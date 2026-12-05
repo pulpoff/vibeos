@@ -7,7 +7,16 @@
 # such name (TS2304, TS2552) without running anything; its other complaints (GI has no types) are ignored. A module
 # that does not parse (TS1xxx) fails to load the same way, and fails here too: a merge's conflict markers passed.
 set -u
-out=$("$2" -p "$1/tests/tsconfig.json" 2>&1)
+src=${1:?source directory}
+tsc=${2:?the checker, tsc}
+out=$("$tsc" -p "$src/tests/tsconfig.json" 2>&1)
+rc=$?
+# a checker that did not run (not found, not executable, no node) checks nothing either: tsc itself ends 0, 1 or 2
+if [ $rc -gt 2 ]; then
+	printf '%s\n' "$out"
+	echo "the checker did not run ($rc)"
+	exit 1
+fi
 bad=$(printf '%s\n' "$out" | grep -E 'error TS(2304|2552|1[0-9]{3}):')
 if [ -n "$bad" ]; then
 	printf '%s\n' "$bad"
