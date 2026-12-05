@@ -1,6 +1,6 @@
 #!/bin/sh
 # build-mutter.sh OUTDIR: mutter 51.0-3+gp1, the MUTTER of build-system.sh: Debian's mutter 51.0-3, unchanged but
-# for this repository's patches/mutter (0001-0008, as debian/patches/vibeos/) and the two symbols patch 0004
+# for this repository's patches/mutter (0001-0009, as debian/patches/vibeos/) and the two symbols patch 0004
 # exports (in debian/libmutter-51-0.symbols), built for arm64 in the build chroot (build-chroot.sh; qemu-user on a
 # PC). The .debs, .buildinfo and .changes go to OUTDIR (new). libmutter-51-0 has /usr/share/vibeos/mutter-patches, the
 # list of the patches applied (mutter-patches-marker.sh): the shell turns Android apps' orientation tags on only with a
@@ -59,7 +59,7 @@ for p in "$PD"/0*.patch; do
 done
 MAINT=$(dpkg-parsechangelog -l "$T/../debian/changelog" -S Maintainer)
 { printf 'mutter (%s) unstable; urgency=medium\n\n' "$V"
-  printf '  * VibeOS: patches 0001-0008 (keep outputs on, phone logical size,\n    orientation inhibit export, blur buffers, resize resync, a maximized\n    window leaving fullscreen fits the work area, no crash on a tag for a\n    toplevel without a window, no raise of a window not shown yet as it\n    goes fullscreen)\n'
+  printf '  * VibeOS: patches 0001-0009 (keep outputs on, phone logical size,\n    orientation inhibit export, blur buffers, resize resync, a maximized\n    window leaving fullscreen fits the work area, no crash on a tag for a\n    toplevel without a window, no raise of a window not shown yet as it\n    goes fullscreen, no crash when a window closes)\n'
   printf '  * VibeOS: the list of them in libmutter-51-0, /usr/share/vibeos/mutter-patches\n\n'
   printf ' -- %s  %s\n\n' "$MAINT" "$CDATE"
   cat "$S/debian/changelog"; } > "$S/debian/changelog.new"

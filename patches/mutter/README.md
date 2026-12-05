@@ -1,9 +1,9 @@
 # mutter: 51.0-3+gp1 and the mobile shell's mutter-mobile 51.1.mobile.22
 
-Eight patches to mutter 51, for a phone. The first five do nothing on a desktop; 0006 fixes a desktop's window too
+Nine patches to mutter 51, for a phone. The first five do nothing on a desktop; 0006 fixes a desktop's window too
 (one maximized when it went fullscreen and the monitors changed before it came out), 0007 a crash any Wayland
-client could cause on any mutter, and 0008 a critical any Wayland client asking for fullscreen before its first
-commit causes beside another window.
+client could cause on any mutter, 0008 a critical any Wayland client asking for fullscreen before its first
+commit causes beside another window, and 0009 a crash 0005 brought in when an app closes its window.
 
 | Patch | What it does |
 | --- | --- |
@@ -15,13 +15,14 @@ commit causes beside another window.
 | `0006-window-a-maximized-window-leaving-fullscreen-fits-the-work-area-as-it-is-now.patch` | window: a maximized (or tiled) window leaving fullscreen is constrained, so it fits the work area as it is now, not as it was when it went fullscreen: the Video Player turned sideways (full screen) and upright again kept its landscape width on the portrait screen |
 | `0007-wayland-a-toplevel-tag-for-a-toplevel-without-a-window-is-ignored.patch` | xdg-toplevel-tag (Wayland): a tag set on a toplevel that has no window just now (a modal dialog unmanaged with its parent) is ignored, as every xdg_toplevel request already does, instead of crashing the compositor and the session |
 | `0008-window-a-window-not-shown-yet-is-not-raised-as-it-goes-fullscreen.patch` | window: a window not shown yet (a Wayland client asking for fullscreen before its first commit) is not raised as it goes fullscreen: it is in no stack yet (no `meta_window_set_stack_position_no_sync` critical). Not shipped: in no build yet, and none is made for it alone; it rides the next `/opt/gnome-mobile` build made for another reason, with that build's phone boot check |
+| `0009-window-actor-wayland-don-t-sync-a-window-actor-that-is-torn-down.patch` | window actor (Wayland): 0005's sync is skipped once the window actor is destroyed; before, GNOME Shell crashed when an app closed its window (`image/test/mutter-close-test.sh`) |
 
 `series` lists them in order. The build scripts take `0*.patch` from this folder in name order.
 
-0006, 0007 and 0008 are in neither build below yet. The next `/opt/gnome-mobile` takes them as they are (0006 and
+0006 to 0009 are in neither build below yet. The next `/opt/gnome-mobile` takes them as they are (0006 and
 0008 apply 159 lines further down; 0007's file is the same in both mutters). A Debian mutter build with them needs a version after
 51.0-3+gp1: [`image/build-mutter.sh`](../../image/build-mutter.sh) still names its build that, though its changelog
-line now lists 0001-0008.
+line now lists 0001-0009.
 
 Each build lists the patches it applied, one file name a line, beside its library: `/opt/gnome-mobile/share/vibeos/mutter-patches`
 ([`image/build-mobile.sh`](../../image/build-mobile.sh)) and `/usr/share/vibeos/mutter-patches` in `libmutter-51-0`

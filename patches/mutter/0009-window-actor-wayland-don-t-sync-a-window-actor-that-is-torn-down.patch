@@ -1,0 +1,37 @@
+From: Pascal Garber <pascal@artandcode.studio>
+Subject: [PATCH] window-actor/wayland: Don't sync a window actor that is torn down
+
+0005 syncs a window's geometry again when one of its surface actors
+reports a new size. A surface actor reports one when it is disposed as
+well: meta_surface_actor_wayland_dispose() clears the texture, and that
+emits size-changed. The window actor disposes its surface actors after
+meta_window_actor_dispose() has dropped the window, so the handler
+asked a NULL window for its display, and GNOME Shell crashed with
+
+  meta_window_get_display <- surface_size_changed <- ...
+  <- meta_surface_actor_wayland_dispose <- ... <- surface_container_dispose
+
+when an app closed its window (twice in 16 minutes on a OnePlus 6T, the
+session falling back to GDM).
+
+Do nothing once the window actor is destroyed: the window is gone and
+there is no geometry left to sync.
+
+For mutter-mobile 51.1.mobile.22 and Debian's mutter 51.0-3, on top of
+0005 (0006 to 0008 do not touch it).
+---
+--- a/src/compositor/meta-window-actor-wayland.c
++++ b/src/compositor/meta-window-actor-wayland.c
+@@ -701,6 +701,12 @@ surface_size_changed (MetaWindowActorWayland *self)
+   if (self->sync_later_id)
+     return;
+ 
++  /* Tearing the window actor down disposes its surface actors, and a surface
++   * actor clears its texture as it goes, which reports a new size too. By
++   * then the window is gone, and there is nothing left to sync. */
++  if (meta_window_actor_is_destroyed (META_WINDOW_ACTOR (self)))
++    return;
++
+   self->sync_later_id = meta_laters_add (get_laters (self),
+                                          META_LATER_BEFORE_REDRAW,
+                                          sync_geometry_later,

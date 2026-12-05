@@ -1,7 +1,7 @@
 #!/bin/sh
 # build-mobile.sh OUT.tar: GNOME Shell mobile in /opt/gnome-mobile, the MOBILE of build-system.sh: the mobile shell
 # project's mutter-mobile and gnome-shell-mobile at tag 51.1.mobile.22 (branch mobile-51), with this repository's
-# patches/mutter (0001-0008) and patches/gnome-shell (0001-0009), built for arm64 in the build chroot
+# patches/mutter (0001-0009) and patches/gnome-shell (0001-0009), built for arm64 in the build chroot
 # (build-chroot.sh; qemu-user on a PC) and installed to /opt/gnome-mobile. OUT.tar holds opt/gnome-mobile.
 #
 #   sudo image/build-mobile.sh OUT.tar           # ~2 h under qemu-user on 8 cores; needs git and the network
