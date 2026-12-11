@@ -27,6 +27,10 @@ DEV=$(nget device)
 SUMS=$T-dsums.txt
 ROOT=$T-mnt
 KINDS="part nested image"
+# LineageOS 22.2's recovery (the 6T's: toybox 0.8.11) has no dd iflag=direct. This zip writes through the page
+# cache anyway, so its read backs drop the device's pages instead (vibeos-lib.sh's dio); without this, check stopped
+# after the boot image was written and before the dtbo was cleared
+DIO_CACHED=1
 SLOT=$(getprop ro.boot.slot_suffix)
 
 # the partition the boot image goes to, by the zip's boot_target
