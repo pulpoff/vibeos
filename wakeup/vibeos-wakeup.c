@@ -9,7 +9,9 @@
  * An app keeps its own timer for what it does at that time and tells this service when that is (Set). At the
  * earliest time asked for, the phone wakes; this service then holds it awake for HOLD_SECONDS (a logind "sleep"
  * block inhibitor, which s10e-sleepd honours) so the app's own timer gets to fire and the app can take over: an alarm
- * clock takes an inhibitor of its own while it rings.
+ * clock takes an inhibitor of its own while it rings. The timer often fires the moment the phone resumes, when logind
+ * still refuses an inhibitor (OperationInProgress): the hold is then taken as soon as logind says the phone is up
+ * (wakeup-hold.c).
  *
  * Wake-ups an app marks "alarm-clock" are alarms the user set. The earliest of them is the NextAlarmClock property,
  * which the status bar's alarm icon and the lock screen show.
@@ -35,8 +37,9 @@
 #include <unistd.h>
 
 #include <gio/gio.h>
-#include <gio/gunixfdlist.h>
 #include <glib-unix.h>
+
+#include "wakeup-hold.h"
 
 #define BUS_NAME        "vibeos.Wakeup"
 #define OBJECT_PATH     "/vibeos/Wakeup"
@@ -74,10 +77,6 @@ static GDBusNodeInfo *introspection;
 static gint64 next_alarm_time;
 static char *next_alarm_app;
 
-/* the logind inhibitor that keeps the phone up after a wake-up: its file descriptor, and the timeout that closes it */
-static int hold_fd = -1;
-static guint hold_id;
-
 static void
 wake_up_free (gpointer data)
 {
@@ -92,45 +91,6 @@ static gint64
 now_seconds (void)
 {
   return g_get_real_time () / G_USEC_PER_SEC;
-}
-
-/* --- the phone held awake after a wake-up */
-
-static gboolean
-release_hold (gpointer data)
-{
-  if (hold_fd >= 0)
-    close (hold_fd);
-  hold_fd = -1;
-  hold_id = 0;
-  return G_SOURCE_REMOVE;
-}
-
-/* takes a logind "sleep" block inhibitor (or keeps the one held) for HOLD_SECONDS from now */
-static void
-hold_awake (const char *why)
-{
-  g_autoptr(GError) error = NULL;
-  g_autoptr(GUnixFDList) fds = NULL;
-  g_autoptr(GVariant) reply = NULL;
-
-  if (hold_id)
-    g_source_remove (hold_id);
-  hold_id = g_timeout_add_seconds (HOLD_SECONDS, release_hold, NULL);
-  if (hold_fd >= 0)
-    return;
-
-  reply = g_dbus_connection_call_with_unix_fd_list_sync (bus, "org.freedesktop.login1", "/org/freedesktop/login1",
-                                                         "org.freedesktop.login1.Manager", "Inhibit",
-                                                         g_variant_new ("(ssss)", "sleep", "vibeos-wakeup", why, "block"),
-                                                         G_VARIANT_TYPE ("(h)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL,
-                                                         &fds, NULL, &error);
-  if (!reply)
-    {
-      g_warning ("could not hold the phone awake: %s", error->message);
-      return;
-    }
-  hold_fd = g_unix_fd_list_get (fds, 0, NULL);
 }
 
 /* --- the timer */
@@ -208,7 +168,7 @@ on_timer (int fd, GIOCondition condition, gpointer data)
       g_autofree char *why = g_strdup_printf ("woke the phone for %s", names->str);
 
       g_message ("%s", why);
-      hold_awake (why);
+      wakeup_hold (why);
     }
   reschedule ();
   return G_SOURCE_CONTINUE;
@@ -320,6 +280,7 @@ on_bus_acquired (GDBusConnection *connection, const char *name, gpointer data)
   g_autoptr(GError) error = NULL;
 
   bus = connection;
+  wakeup_hold_init (connection, HOLD_SECONDS);
   if (!g_dbus_connection_register_object (connection, OBJECT_PATH, introspection->interfaces[0], &vtable,
                                           NULL, NULL, &error))
     g_error ("could not export %s: %s", OBJECT_PATH, error->message);
