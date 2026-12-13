@@ -295,6 +295,7 @@ struct _NbSheet {
   double     dim, shown;
   VibeosAnim   *anim;
   gboolean   closing;
+  GtkWidget *previous;   /* what had the focus before the sheet took it (weak) */
 };
 
 G_DEFINE_FINAL_TYPE (NbSheet, nb_sheet, GTK_TYPE_WIDGET)
@@ -341,7 +342,13 @@ on_sheet_anim (VibeosAnim *anim, double value, gpointer data)
   gtk_widget_queue_allocate (GTK_WIDGET (self));
   if (self->closing && !vibeos_anim_is_running (anim)) {
     GtkWidget *overlay = gtk_widget_get_parent (GTK_WIDGET (self));
+    GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+
     g_object_ref (self);
+    /* the focus goes back to what had it: left to GTK it falls to the first focusable widget of the window, the URL
+     * field, which selects its text and brings the keyboard up over the page */
+    if (root && GTK_IS_WINDOW (root))
+      gtk_window_set_focus (GTK_WINDOW (root), self->previous);
     if (overlay)
       gtk_overlay_remove_overlay (GTK_OVERLAY (overlay), GTK_WIDGET (self));
     g_signal_emit (self, sheet_signals[SHEET_CLOSED], 0);
@@ -365,6 +372,13 @@ nb_sheet_present (NbSheet *self, GtkWidget *parent)
   GtkOverlay *overlay = vibeos_window_get_overlay (parent);
 
   g_return_if_fail (overlay != NULL);
+  GtkRoot *root = gtk_widget_get_root (parent);
+
+  if (root && GTK_IS_WINDOW (root)) {
+    self->previous = gtk_window_get_focus (GTK_WINDOW (root));
+    if (self->previous)
+      g_object_add_weak_pointer (G_OBJECT (self->previous), (gpointer *) &self->previous);
+  }
   gtk_overlay_add_overlay (overlay, GTK_WIDGET (self));
   gtk_overlay_set_measure_overlay (overlay, GTK_WIDGET (self), FALSE);
   gtk_overlay_set_clip_overlay (overlay, GTK_WIDGET (self), TRUE);
@@ -398,6 +412,9 @@ nb_sheet_dispose (GObject *object)
 {
   NbSheet *self = NB_SHEET (object);
 
+  if (self->previous)
+    g_object_remove_weak_pointer (G_OBJECT (self->previous), (gpointer *) &self->previous);
+  self->previous = NULL;
   g_clear_pointer (&self->anim, vibeos_anim_free);
   g_clear_pointer (&self->content, gtk_widget_unparent);
   G_OBJECT_CLASS (nb_sheet_parent_class)->dispose (object);

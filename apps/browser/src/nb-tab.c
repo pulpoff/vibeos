@@ -751,9 +751,12 @@ static gboolean
 on_context_menu (WebKitWebView *v, WebKitContextMenu *menu, WebKitHitTestResult *hit, NbTab *t)
 {
   /* a text field keeps WebKit's own menu (paste); links and images get the sheet; elsewhere nothing */
+  /* a finger held on text selects the word (nb-select.c) and brings its own bar: not WebKit's menu, nor a link's
+   * sheet, as well (the hit test can still name a link the finger was on before) */
+  if (nb_select_recent (t))
+    return TRUE;
   if (webkit_hit_test_result_context_is_editable (hit) || webkit_hit_test_result_context_is_selection (hit))
-    /* a finger held on text selects the word (nb-select.c) and brings its own bar: not WebKit's menu as well */
-    return nb_select_recent (t);
+    return FALSE;
   gboolean image = webkit_hit_test_result_context_is_image (hit);
   const char *url = webkit_hit_test_result_context_is_link (hit) ? webkit_hit_test_result_get_link_uri (hit)
                   : image ? webkit_hit_test_result_get_image_uri (hit) : NULL;

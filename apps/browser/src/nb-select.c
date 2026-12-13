@@ -204,12 +204,17 @@ place_bar (Sel *s)
   gtk_widget_set_visible (s->copy, !s->caret);
   gtk_widget_set_visible (s->all, TRUE);
   gtk_widget_set_visible (s->paste, can_paste);
+  /* a hidden widget measures 0, and the margin of the last placement counts in the width */
+  gtk_widget_set_margin_start (s->bar, 0);
+  gtk_widget_set_margin_top (s->bar, 0);
+  gtk_widget_set_visible (s->bar, TRUE);
   gtk_widget_measure (s->bar, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, &natural, NULL, NULL);
   left = (int) ((s->ax + s->bx) / 2 - natural / 2.0);
   left = CLAMP (left, 8, MAX (8, vw - natural - 8));
   top = (int) (s->ay - BAR_H - BAR_GAP);
   if (top < 8)            /* no room above the selection: below it, past the handle */
     top = (int) (s->by + s->bh + HANDLE + HANDLE_PAD + BAR_GAP);
+  top = CLAMP (top, 8, MAX (8, gtk_widget_get_height (overlay) - BAR_H - 8));
   gtk_widget_set_margin_start (s->bar, left);
   gtk_widget_set_margin_top (s->bar, top);
 }
@@ -220,7 +225,8 @@ show_bar (gpointer data)
   Sel *s = data;
 
   s->bar_id = 0;
-  if (s->has && !s->dragging) {
+  /* a selection scrolled out of the page has no bar (and its handles are hidden by put_handle) */
+  if (s->has && !s->dragging && s->by + s->bh >= 0 && s->ay <= gtk_widget_get_height (s->tab->view_overlay)) {
     place_bar (s);
     gtk_widget_set_visible (s->bar, TRUE);
   }
