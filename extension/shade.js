@@ -658,6 +658,8 @@ export const Shade = GObject.registerClass({
         // a pull opens on the quick settings again
         this._stopPage();
         this._page = QS_PAGE;
+        // and on the first row of toggles
+        this._qs.foldToggles();
         this._ungrab();
         this._queueApply();
     }

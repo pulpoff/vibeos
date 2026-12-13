@@ -1742,7 +1742,9 @@ class QSPanel extends St.Widget {
             tile._row = Math.floor(i / perRow);
             tile._x = qs.left + qs.cardPad + i % perRow * slot + (slot - qs.toggle) / 2;
         });
-        const strip = land.rows > 1 ? LAND_HANDLE_H : qs.cardPad;
+        // (VibeOS 2 has no handle: the card ends as a single row's does, and a slide opens and folds it)
+        const handle = land.rows > 1 && !this._layout.miui;
+        const strip = handle ? LAND_HANDLE_H : qs.cardPad;
         land.collapsedH = qs.cardPad + qs.toggle + strip;
         land.expandedH = qs.cardPad + land.rows * qs.toggle + (land.rows - 1) * qs.gap + strip;
         if (land.rows === 1) {
@@ -1814,7 +1816,7 @@ class QSPanel extends St.Widget {
             const rowAlpha = tile._row === 0 ? 1 : land.expand ** 2;
             place(tile, tile._x, y + qs.cardPad + tile._row * (qs.toggle + qs.gap), alpha * rowAlpha);
         }
-        if (land.rows > 1)
+        if (land.rows > 1 && !this._layout.miui)
             place(land.handle, qs.left, y + togglesH - LAND_HANDLE_H, alpha);
         else
             land.handle.visible = false;
@@ -1842,9 +1844,28 @@ class QSPanel extends St.Widget {
             this._header.setMiuiAlpha(alpha);
     }
 
-    _toggleExpanded() {
+    // VibeOS 2's toggles card is shut again once the shade has closed: the next pull shows its first row (the sideways
+    // quick settings stay as they were left)
+    foldToggles() {
         const land = this._land;
-        land.expanded = !land.expanded;
+        if (!land || !this._layout?.miui || !land.expand && !land.expanded)
+            return;
+        land.expandAnim?.stop();
+        land.expandAnim = null;
+        land.expanded = false;
+        land.expand = 0;
+        land.handle.accessible_name = _('Expand');
+        land.list.offset = land.scroll = 0;
+        this._relayout();
+    }
+
+    _toggleExpanded() {
+        this._setExpanded(!this._land.expanded);
+    }
+
+    _setExpanded(open) {
+        const land = this._land;
+        land.expanded = open;
         land.handle.accessible_name = land.expanded ? _('Collapse') : _('Expand');
         land.expandAnim?.stop();
         land.expandAnim = animate(this, {
@@ -1873,7 +1894,15 @@ class QSPanel extends St.Widget {
         if (this.editing)
             return this._edit.canScroll();
         const land = this._land;
-        if (!this._layout?.pages || !land || y < this._layout.qs.viewTop)
+        if (!this._layout?.pages || !land)
+            return false;
+        // a slide down anywhere on the page opens the rest of the toggles, the card following the finger
+        // (beginScroll takes it from here); VibeOS 2 has no handle, so a slide up folds them, and the next one closes
+        // the shade; the sideways quick settings keep their handle to fold them, a slide up closing the shade
+        land.expandDrag = land.rows > 1 && (land.expanded ? up && this._layout.miui : !up);
+        if (land.expandDrag)
+            return true;
+        if (y < this._layout.qs.viewTop)
             return false;
         if (land.list.stretched)
             return true;
@@ -1886,14 +1915,33 @@ class QSPanel extends St.Widget {
             return;
         }
         this.stopScroll();
+        const land = this._land;
+        if (land.expandDrag) {
+            land.expandAnim?.stop();
+            land.expandAnim = null;
+            land.expandFrom = land.expand;
+            return;
+        }
         this._syncRange();
-        this._land.list.begin(0, this._land.scroll, this._now());
+        land.list.begin(0, land.scroll, this._now());
+    }
+
+    // the finger @dy px (reference px) from where it went down, on the toggles' card: the card grows or shrinks by it
+    _dragExpand(dy) {
+        const land = this._land;
+        land.expand = clamp(land.expandFrom + dy / Math.max(land.expandedH - land.collapsedH, 1));
+        land.list.offset = land.scroll = clamp(land.scroll, 0, this._maxScroll());
+        this._relayout();
     }
 
     // the finger @dy px from where it went down (down positive)
     dragScroll(dy) {
         if (this.editing) {
             this._edit.dragScroll(dy);
+            return;
+        }
+        if (this._land.expandDrag) {
+            this._dragExpand(dy);
             return;
         }
         this._syncRange();
@@ -1907,8 +1955,15 @@ class QSPanel extends St.Widget {
             this._edit.flingScroll(velocity);
             return;
         }
+        const land = this._land;
+        if (land.expandDrag) {
+            land.expandDrag = false;
+            // settles the way the finger was going, else by how far it got
+            this._setExpanded(Math.abs(velocity) > 300 ? velocity > 0 : land.expand > 0.5);
+            return;
+        }
         this._syncRange();
-        this._land.list.end(velocity, this._now());
+        land.list.end(velocity, this._now());
         this._showScroll();
     }
 
@@ -1917,7 +1972,13 @@ class QSPanel extends St.Widget {
             this._edit.cancelScroll();
             return;
         }
-        this._land.list.cancel(this._now());
+        const land = this._land;
+        if (land.expandDrag) {
+            land.expandDrag = false;
+            this._setExpanded(land.expand > 0.5);
+            return;
+        }
+        land.list.cancel(this._now());
         this._showScroll();
     }
 
