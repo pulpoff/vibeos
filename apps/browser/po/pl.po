@@ -731,3 +731,23 @@ msgstr "przycisk opcji"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "pole wyboru"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Wytnij"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Kopiuj"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Wklej"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Zaznacz wszystko"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Skopiowano"

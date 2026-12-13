@@ -708,3 +708,23 @@ msgstr "keuzerondje"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "selectievakje"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Knippen"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Kopiëren"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Plakken"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Alles selecteren"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Gekopieerd"

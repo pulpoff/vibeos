@@ -729,3 +729,23 @@ msgstr "bouton radio"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "case à cocher"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Couper"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Copier"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Coller"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Copié"

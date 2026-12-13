@@ -725,3 +725,23 @@ msgstr "pulsante di opzione"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "casella di controllo"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Taglia"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Copia"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Incolla"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Seleziona tutto"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Copiato"

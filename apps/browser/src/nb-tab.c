@@ -590,6 +590,8 @@ on_progress (WebKitWebView *v, GParamSpec *pspec, NbTab *t)
 static void
 on_load_changed (WebKitWebView *v, WebKitLoadEvent ev, NbTab *t)
 {
+  if (ev == WEBKIT_LOAD_STARTED)
+    nb_select_reset (t);
   if (ev == WEBKIT_LOAD_STARTED && t->tls_error_page) {
     /* WebKit's error page for the refused certificate: its load keeps the warning sign and the certificate */
     t->tls_error_page = FALSE;
@@ -750,7 +752,8 @@ on_context_menu (WebKitWebView *v, WebKitContextMenu *menu, WebKitHitTestResult 
 {
   /* a text field keeps WebKit's own menu (paste); links and images get the sheet; elsewhere nothing */
   if (webkit_hit_test_result_context_is_editable (hit) || webkit_hit_test_result_context_is_selection (hit))
-    return FALSE;
+    /* a finger held on text selects the word (nb-select.c) and brings its own bar: not WebKit's menu as well */
+    return nb_select_recent (t);
   gboolean image = webkit_hit_test_result_context_is_image (hit);
   const char *url = webkit_hit_test_result_context_is_link (hit) ? webkit_hit_test_result_get_link_uri (hit)
                   : image ? webkit_hit_test_result_get_image_uri (hit) : NULL;

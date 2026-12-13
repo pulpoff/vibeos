@@ -691,3 +691,23 @@ msgstr "לחצן בחירה"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "תיבת סימון"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "גזור"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "העתק"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "הדבק"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "בחר הכול"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "הועתק"
