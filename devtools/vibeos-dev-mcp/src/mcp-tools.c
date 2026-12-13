@@ -333,6 +333,30 @@ tool_project_info (Call *call, GError **error)
 }
 
 static JsonObject *
+tool_project_icon (Call *call, GError **error)
+{
+  const char *id = arg_app_id (call, "project", error);
+  const char *glyph = arg_string (call, "glyph", NULL), *color = arg_string (call, "color", NULL);
+  g_autoptr (GVariant) reply = NULL;
+  JsonObject *out;
+
+  if (!id)
+    return NULL;
+  if (!glyph || !color) {
+    g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "glyph and color are both needed");
+    return NULL;
+  }
+  reply = devd (PROJECTS, "SetIcon", g_variant_new ("(sss)", id, glyph, color), "()", error);
+  if (!reply)
+    return NULL;
+  out = json_object_new ();
+  json_object_set_string_member (out, "project", id);
+  json_object_set_string_member (out, "icon", glyph);
+  json_object_set_string_member (out, "color", color);
+  return out;
+}
+
+static JsonObject *
 tool_project_check (Call *call, GError **error)
 {
   const char *id = arg_app_id (call, "project", error);
@@ -741,6 +765,22 @@ static const Tool tools[] = {
     "Checks a project's manifest (vibeos-app.yaml) and files: every problem as \"where: what\". No problems means it "
     "is valid. Fix them before building or packaging.",
     PROJECT_ONLY, TRUE, FALSE, TRUE, tool_project_check },
+  { "vibe_project_icon", "Set the app's icon",
+    "Makes the app's icon (data/<app id>.svg) again: a Font Awesome 4.7 glyph in white on a rounded square of a colour. "
+    "A new project already has one by its name; choose the glyph that fits what the app does and a colour that suits "
+    "it (a deep one: white must read on it). Glyphs: calculator, calendar, camera, clock-o, cloud, music, headphones, "
+    "microphone, film, picture-o, book, pencil, edit, folder, envelope, comment, phone, map-marker, map, compass, "
+    "globe, search, star, heart, home, gamepad, trophy, puzzle-piece, flask, lightbulb-o, bell, lock, key, shield, "
+    "cog, wrench, bolt, fire, leaf, tree, paw, coffee, cutlery, shopping-cart, credit-card, money, line-chart, "
+    "bar-chart, pie-chart, database, rocket, plane, car, bicycle, heartbeat, medkit, user, users, graduation-cap, "
+    "language, list, check-square, tag, gift, code, terminal and more: a wrong name answers with every one.",
+    "{\"type\": \"object\", \"properties\": {" PROJECT_ARG ", "
+    "\"glyph\": {\"type\": \"string\", \"minLength\": 2, \"maxLength\": 40, \"description\": \"A Font Awesome "
+    "glyph's name, as calculator or fa-calculator\"}, "
+    "\"color\": {\"type\": \"string\", \"minLength\": 3, \"maxLength\": 20, \"description\": \"The square's colour: "
+    "#rrggbb (as #1e88e5) or a name (red, orange, green, blue, purple, teal, brown, gray)\"}}, "
+    "\"required\": [\"project\", \"glyph\", \"color\"], \"additionalProperties\": false}",
+    FALSE, FALSE, TRUE, tool_project_icon },
   { "vibe_build_start", "Build a project",
     "Builds a project with Meson and Ninja in VibeOS's developer sandbox (the project read-only, no network, only its "
     "build directory writable; a project's Meson wraps are fetched in a step of their own first). One build runs at "
@@ -950,7 +990,8 @@ mcp_tools_instructions (void)
   return "VibeOS developer tools: make, check, build, run, package and install VibeOS apps (C, GTK 4, libvibeos, "
          "Meson) on this device, through vibeos-devd. A project is a directory named after its app id; "
          "vibe_project_create makes one and vibe_project_info gives its path. Edit its files there with your own "
-         "file tools: these tools never write a project's files. The usual loop: vibe_project_check, "
+         "file tools: these tools never write a project's files, but its icon (vibe_project_icon: a Font Awesome "
+         "glyph on a colour; every new app has one already, make it fit the app). The usual loop: vibe_project_check, "
          "vibe_build_start, then vibe_job_status with wait_seconds and vibe_job_logs until it has finished; "
          "vibe_app_launch to run it; vibe_package_create, vibe_package_info and vibe_package_install to install it "
          "(the user confirms in App Installer). Builds, previews and packages run in a sandbox without the network "

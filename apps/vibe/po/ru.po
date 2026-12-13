@@ -3411,3 +3411,163 @@ msgstr "Установка"
 #: ../dictate/src/dictate-package.c
 msgid "Getting ready"
 msgstr "Подготовка"
+
+msgid "Android apps"
+msgstr "Приложения Android"
+
+msgid "It cannot be set up from here."
+msgstr "Отсюда его нельзя настроить."
+
+msgid "Who writes your apps"
+msgstr "Кто пишет ваши приложения"
+
+msgid "The developer tools did not answer"
+msgstr "Инструменты разработчика не ответили"
+
+msgid "Go back and open this page again"
+msgstr "Вернитесь и откройте эту страницу снова"
+
+msgid "Asking the developer tools…"
+msgstr "Спрашиваю инструменты разработчика…"
+
+msgid "Ready"
+msgstr "Готов"
+
+msgid "Tap to sign in"
+msgstr "Нажмите, чтобы войти"
+
+msgid "Tap to install"
+msgstr "Нажмите, чтобы установить"
+
+msgid "Coding agent"
+msgstr "Агент-программист"
+
+msgid "%s did not accept your key. Check the key in vibe.conf."
+msgstr "%s не принял ваш ключ. Проверьте ключ в vibe.conf."
+
+msgid "%s did not take the question (error %u). Check the model in vibe.conf, and your account."
+msgstr "%s не принял вопрос (ошибка %u). Проверьте модель в vibe.conf и свой аккаунт."
+
+msgid "%s needs a key and a model in vibe.conf."
+msgstr "Для %s нужны ключ и модель в vibe.conf."
+
+msgid "I can't help with that one."
+msgstr "С этим я помочь не могу."
+
+msgid "To %s"
+msgstr "В %s"
+
+msgid "What Vibe reads on the phone to answer goes to %s, under your own account. Web searches go through VibeOS's server, and for the weather, the town's rough position goes to Open-Meteo, as from the Weather app"
+msgstr "То, что Vibe читает на телефоне, чтобы ответить, уходит в %s, под вашим аккаунтом. Поиск в интернете идёт через сервер VibeOS, а для погоды примерное положение города уходит в Open-Meteo, как из приложения «Погода»"
+
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "Кто пишет ваши приложения: установите, войдите, выберите"
+
+msgid "What Vibe remembers"
+msgstr "Что помнит Vibe"
+
+msgid "Forget all"
+msgstr "Забыть всё"
+
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr "Пока ничего. Vibe делает заметки о вас по ходу разговора."
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Vibe reads their screens and taps for you. It asks before it sends, orders or pays"
+msgstr "Vibe читает их экраны и нажимает за вас. Перед отправкой, заказом или оплатой он спрашивает"
+
+msgid "Memory"
+msgstr "Память"
+
+msgid "Vibe keeps notes about you on this phone, so that it still knows you later"
+msgstr "Vibe хранит заметки о вас на этом телефоне, чтобы помнить вас и потом"
+
+msgid "Read it, or have it forgotten"
+msgstr "Прочитать или забыть"
+
+msgid "Deletes it from the phone; the notes about you stay"
+msgstr "Удаляет его с телефона; заметки о вас остаются"
+
+msgid "More options"
+msgstr "Ещё"
+
+msgid "The screen has changed, so nothing was tapped"
+msgstr "Экран изменился, поэтому ничего не нажато"
+
+msgid "Android did not take the tap"
+msgstr "Android не принял нажатие"
+
+msgid "the button without a name"
+msgstr "кнопка без названия"
+
+msgid "Tap “%s” in %s?"
+msgstr "Нажать «%s» в %s?"
+
+msgid "Tap it"
+msgstr "Нажать"
+
+msgid "Tapped"
+msgstr "Нажато"
+
+msgid "Icon"
+msgstr "Значок"
+
+msgid "Save a file"
+msgstr "Сохранить файл"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Saved"
+msgstr "Сохранено"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Size"
+msgstr "Размер"
+
+msgid "opened an Android app"
+msgstr "открыл приложение Android"
+
+msgid "Reading the screen…"
+msgstr "Читаю экран…"
+
+msgid "read an Android app's screen"
+msgstr "прочитал экран приложения Android"
+
+msgid "Working in the app…"
+msgstr "Работаю в приложении…"
+
+msgid "tapped in an Android app"
+msgstr "нажал в приложении Android"
+
+msgid "typed in an Android app"
+msgstr "ввёл текст в приложении Android"
+
+msgid "scrolled in an Android app"
+msgstr "прокрутил в приложении Android"
+
+msgid "went back in an Android app"
+msgstr "вернулся в приложении Android"
+
+msgid "Reading the file…"
+msgstr "Читаю файл…"
+
+msgid "read a file"
+msgstr "прочитал файл"
+
+msgid "Getting the file ready…"
+msgstr "Готовлю файл…"
+
+msgid "a new file, on a card"
+msgstr "новый файл, на карточке"
+
+msgctxt "the coding agent Vibe uses"
+msgid "In use"
+msgstr "Используется"

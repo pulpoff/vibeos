@@ -86,6 +86,7 @@ with `wait_seconds`, up to 30, waits for it to finish), and `vibe_job_logs` read
 | `vibe_project_create` | a new project from a template (`basic-gtk`); returns its directory |
 | `vibe_project_info` | a project's details: directory, built, valid, permissions, problems, whether the sandbox is on |
 | `vibe_project_check` | every problem with the manifest and the files |
+| `vibe_project_icon` | the app's icon made again: a Font Awesome glyph (`calculator`) in white on a colour (`#2e7d32`, `green`) |
 | `vibe_build_start` | a build (Meson, Ninja) in the developer sandbox: a job |
 | `vibe_app_launch` | runs the built app as a preview, with only its declared permissions: a job, whose log is its output |
 | `vibe_job_status` | a job's state, exit status and log size; the end of the log when it failed |

@@ -10,7 +10,7 @@
  * a send button while it has text.
  *
  * The window says what is shown; the stage only lays it out. A tap anywhere on it but its buttons and fields is
- * "tapped", a long press "long-pressed", Settings "settings"; what is sent from the field (its button, or Enter) is
+ * "tapped", a long press "long-pressed", the ⋮ in the header "menu" (the window shows what it holds: Settings, About); what is sent from the field (its button, or Enter) is
  * "typed", and a touch on the field "field-pressed". */
 #pragma once
 
@@ -73,6 +73,9 @@ void        dictate_stage_reset          (DictateStage *self);
 /* the field to type in, under the conversation: Vibe's conversation has it, the introduction's stage and the voice
  * sample's do not (none, the default) */
 void        dictate_stage_set_typing     (DictateStage *self, gboolean typing);
+/* the widest the conversation and its field are, in px: on a wider window they keep to a column in the middle, while
+ * the header runs the whole width; 0 for the whole width */
+void        dictate_stage_set_column     (DictateStage *self, int maximum);
 /* the keyboard down: the field to type in loses the focus, when it has it */
 void        dictate_stage_release_field  (DictateStage *self);
 
@@ -89,7 +92,7 @@ gboolean    dictate_stage_has_past       (DictateStage *self);
 GtkWidget  *dictate_dots_new             (guint n);
 void        dictate_dots_set             (GtkWidget *dots, guint current);
 
-/* Signals: "tapped" (), "long-pressed" (), "settings" (), "typed" (const char *text, stripped and not empty),
+/* Signals: "tapped" (), "long-pressed" (), "menu" (GtkWidget *anchor), "typed" (const char *text, stripped and not empty),
  * "field-pressed" () */
 
 G_END_DECLS

@@ -3429,3 +3429,163 @@ msgstr "Installation"
 #: ../dictate/src/dictate-package.c
 msgid "Getting ready"
 msgstr "Préparation"
+
+msgid "Android apps"
+msgstr "Applications Android"
+
+msgid "It cannot be set up from here."
+msgstr "Impossible de le configurer d'ici."
+
+msgid "Who writes your apps"
+msgstr "Qui écrit vos applications"
+
+msgid "The developer tools did not answer"
+msgstr "Les outils de développement n'ont pas répondu"
+
+msgid "Go back and open this page again"
+msgstr "Revenez en arrière et rouvrez cette page"
+
+msgid "Asking the developer tools…"
+msgstr "Interrogation des outils de développement…"
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Tap to sign in"
+msgstr "Touchez pour vous connecter"
+
+msgid "Tap to install"
+msgstr "Touchez pour installer"
+
+msgid "Coding agent"
+msgstr "Agent de programmation"
+
+msgid "%s did not accept your key. Check the key in vibe.conf."
+msgstr "%s n'a pas accepté votre clé. Vérifiez la clé dans vibe.conf."
+
+msgid "%s did not take the question (error %u). Check the model in vibe.conf, and your account."
+msgstr "%s n'a pas accepté la question (erreur %u). Vérifiez le modèle dans vibe.conf et votre compte."
+
+msgid "%s needs a key and a model in vibe.conf."
+msgstr "%s a besoin d'une clé et d'un modèle dans vibe.conf."
+
+msgid "I can't help with that one."
+msgstr "Je ne peux pas vous aider pour ça."
+
+msgid "To %s"
+msgstr "Vers %s"
+
+msgid "What Vibe reads on the phone to answer goes to %s, under your own account. Web searches go through VibeOS's server, and for the weather, the town's rough position goes to Open-Meteo, as from the Weather app"
+msgstr "Ce que Vibe lit sur le téléphone pour répondre part vers %s, sous votre propre compte. Les recherches web passent par le serveur de VibeOS, et pour la météo, la position approximative de la ville part vers Open-Meteo, comme depuis l'application Météo"
+
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "Qui écrit vos applications : installez-le, connectez-vous, choisissez-en un"
+
+msgid "What Vibe remembers"
+msgstr "Ce dont Vibe se souvient"
+
+msgid "Forget all"
+msgstr "Tout oublier"
+
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr "Rien pour l'instant. Vibe prend des notes sur vous au fil de la conversation."
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Vibe reads their screens and taps for you. It asks before it sends, orders or pays"
+msgstr "Vibe lit leurs écrans et touche à votre place. Il demande avant d'envoyer, de commander ou de payer"
+
+msgid "Memory"
+msgstr "Mémoire"
+
+msgid "Vibe keeps notes about you on this phone, so that it still knows you later"
+msgstr "Vibe garde des notes sur vous sur ce téléphone, pour vous reconnaître plus tard"
+
+msgid "Read it, or have it forgotten"
+msgstr "Les lire ou les faire oublier"
+
+msgid "Deletes it from the phone; the notes about you stay"
+msgstr "Les supprime du téléphone ; les notes sur vous restent"
+
+msgid "More options"
+msgstr "Plus d'options"
+
+msgid "The screen has changed, so nothing was tapped"
+msgstr "L'écran a changé, donc rien n'a été touché"
+
+msgid "Android did not take the tap"
+msgstr "Android n'a pas pris en compte le toucher"
+
+msgid "the button without a name"
+msgstr "le bouton sans nom"
+
+msgid "Tap “%s” in %s?"
+msgstr "Toucher « %s » dans %s ?"
+
+msgid "Tap it"
+msgstr "Toucher"
+
+msgid "Tapped"
+msgstr "Touché"
+
+msgid "Icon"
+msgstr "Icône"
+
+msgid "Save a file"
+msgstr "Enregistrer un fichier"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "opened an Android app"
+msgstr "a ouvert une application Android"
+
+msgid "Reading the screen…"
+msgstr "Lecture de l'écran…"
+
+msgid "read an Android app's screen"
+msgstr "a lu l'écran d'une application Android"
+
+msgid "Working in the app…"
+msgstr "Travail dans l'application…"
+
+msgid "tapped in an Android app"
+msgstr "a touché dans une application Android"
+
+msgid "typed in an Android app"
+msgstr "a saisi du texte dans une application Android"
+
+msgid "scrolled in an Android app"
+msgstr "a fait défiler dans une application Android"
+
+msgid "went back in an Android app"
+msgstr "est revenu en arrière dans une application Android"
+
+msgid "Reading the file…"
+msgstr "Lecture du fichier…"
+
+msgid "read a file"
+msgstr "a lu un fichier"
+
+msgid "Getting the file ready…"
+msgstr "Préparation du fichier…"
+
+msgid "a new file, on a card"
+msgstr "un nouveau fichier, sur une carte"
+
+msgctxt "the coding agent Vibe uses"
+msgid "In use"
+msgstr "Utilisé"

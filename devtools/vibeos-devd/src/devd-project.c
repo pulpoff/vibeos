@@ -1,6 +1,7 @@
 #include "devd-project.h"
 
 #include "devd-paths.h"
+#include "vd-icon.h"
 
 #include <glib/gstdio.h>
 #include <gio/gio.h>
@@ -149,6 +150,50 @@ copy_tree (const char *from, const char *to, const Subst *pairs, guint n, GError
   return TRUE;
 }
 
+/* a new project's icon: the template's data/<app id>.svg replaced by a Font Awesome glyph, the one the app's name asks
+ * for ("Tip calculator": the calculator) or one by its id, white on a colour of the palette (vd-icon.h). A template
+ * without that file is left as it is */
+static gboolean
+default_icon (const char *dir, const char *app_id, const char *name, GError **error)
+{
+  g_autofree char *file = g_strdup_printf ("%s/data/%s.svg", dir, app_id);
+  g_autofree char *svg = NULL, *color = NULL;
+  const char *glyph;
+
+  if (!g_file_test (file, G_FILE_TEST_IS_REGULAR))
+    return TRUE;
+  vd_icon_default (name, app_id, &glyph, &color);
+  svg = vd_icon_svg (glyph, color, error);
+  return svg && g_file_set_contents (file, svg, -1, error);
+}
+
+gboolean
+devd_project_set_icon (const char *app_id, const char *glyph, const char *color, GError **error)
+{
+  g_autofree char *dir = devd_project_path (app_id, error);
+  g_autofree char *file = NULL, *svg = NULL;
+  GError *local = NULL;
+
+  if (!dir)
+    return FALSE;
+  file = g_strdup_printf ("%s/data/%s.svg", dir, app_id);
+  if (!g_file_test (file, G_FILE_TEST_IS_REGULAR) || g_file_test (file, G_FILE_TEST_IS_SYMLINK)) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FILE_NOT_FOUND, "the project has no data/%s.svg", app_id);
+    return FALSE;
+  }
+  if (!(svg = vd_icon_svg (glyph, color, &local))) {
+    g_set_error_literal (error, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS, local->message);
+    g_clear_error (&local);
+    return FALSE;
+  }
+  if (!g_file_set_contents (file, svg, -1, &local)) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "cannot write the icon: %s", local->message);
+    g_clear_error (&local);
+    return FALSE;
+  }
+  return TRUE;
+}
+
 char *
 devd_project_create (const char *template, const char *app_id, const char *name, GError **error)
 {
@@ -207,6 +252,10 @@ devd_project_create (const char *template, const char *app_id, const char *name,
   tmp = g_strdup_printf ("%s/.new-%s-%u", projects, app_id, g_random_int ());
   if (!copy_tree (source, tmp, pairs, G_N_ELEMENTS (pairs), &local)) {
     g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "cannot copy the template: %s", local->message);
+    g_clear_error (&local);
+    devd_remove_tree (tmp);
+  } else if (!default_icon (tmp, app_id, name, &local)) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "cannot make the icon: %s", local->message);
     g_clear_error (&local);
     devd_remove_tree (tmp);
   } else if (g_rename (tmp, dest) != 0) {

@@ -25,7 +25,7 @@ del sys.argv[1:6]
 LATEST = '2026-07-28'
 META = {'io.modelcontextprotocol/protocolVersion': LATEST, 'io.modelcontextprotocol/clientCapabilities': {},
         'io.modelcontextprotocol/clientInfo': {'name': 'test-mcp', 'version': '1'}}
-TOOLS = {'vibe_project_list', 'vibe_project_create', 'vibe_project_info', 'vibe_project_check', 'vibe_build_start',
+TOOLS = {'vibe_project_list', 'vibe_project_create', 'vibe_project_info', 'vibe_project_check', 'vibe_project_icon', 'vibe_build_start',
          'vibe_app_launch', 'vibe_job_status', 'vibe_job_logs', 'vibe_job_cancel', 'vibe_job_list', 'vibe_sdk_search',
          'vibe_sdk_read', 'vibe_package_create', 'vibe_package_validate', 'vibe_package_info',
          'vibe_package_install'}

@@ -234,11 +234,13 @@ static const struct {
   { "get_location", DICTATE_RISK_PERSONAL },
   { "find_files", DICTATE_RISK_PERSONAL },
   { "open_file", DICTATE_RISK_PERSONAL },
+  { "read_file", DICTATE_RISK_PERSONAL },
 
   { "propose_call", DICTATE_RISK_ACTIONS },
   { "propose_message", DICTATE_RISK_ACTIONS },
   { "propose_contact", DICTATE_RISK_ACTIONS },
   { "propose_event", DICTATE_RISK_ACTIONS },
+  { "propose_write_file", DICTATE_RISK_ACTIONS },
   { "answer_call", DICTATE_RISK_ACTIONS },
   { "decline_call", DICTATE_RISK_ACTIONS },
   { "call_control", DICTATE_RISK_ACTIONS },
@@ -611,6 +613,8 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
   gint64 deadline;
   char *result;
 
+  /* (the tool's name only, for whoever debugs a turn: never what it was given or what it found) */
+  g_debug ("tools: the model calls %s", name ? name : "(none)");
   if (!tool)
     return error_json ("There is no such tool.");
   if (!area_on (ctx->areas, tool->area) && !g_strcmp0 (tool->area, DICTATE_DEV_MODE))
