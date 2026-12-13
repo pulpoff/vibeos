@@ -17,6 +17,7 @@
 #define BAR_H       52        /* the bar's height (its buttons are measured only once on screen) */
 #define BAR_GAP     12        /* between the selection and the bar */
 #define BAR_SHOW_MS 220       /* the bar comes back this long after the selection stopped moving */
+#define SLIDE_SLOP  10          /* view px a held finger moves before it is a slide */
 #define RECENT_US   (1500 * G_TIME_SPAN_MILLISECOND)
 
 typedef struct {
@@ -28,6 +29,11 @@ typedef struct {
   double     ax, ay, ah, bx, by, bh;    /* the selection's start and end, view px (y the line's top, h its height) */
   guint      bar_id;
   gint64     last;                      /* when a selection was last there (monotonic) */
+  /* a finger held on text, then sliding: the hold sets the pointer, the slide selects */
+  gboolean   armed, slid;
+  gint64     press;                     /* when the page said a finger was held on its text */
+  double     tx0, ty0;                  /* where the touch came down, view px */
+  GdkEventSequence *seq;
 } Sel;
 
 static void
@@ -39,6 +45,8 @@ sel_free (gpointer data)
     g_source_remove (s->bar_id);
   g_free (s);
 }
+
+static void schedule_bar (Sel *s);
 
 static void
 run_script (NbTab *t, const char *script)
@@ -89,6 +97,7 @@ on_grab_end (GtkGestureDrag *drag, double dx, double dy, gpointer data)
 
   g->sel->dragging = FALSE;
   run_script (g->sel->tab, "__nbsel.end()");
+  schedule_bar (g->sel);
 }
 
 /* a handle's picture, the library's, in the theme's colour: the file is a symbolic icon (black), so its path gets a
@@ -233,6 +242,94 @@ show_bar (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
+/* ---- the finger's slide after a hold ---- */
+
+/* The touch is watched with a legacy controller in the capture phase: a gesture would be cancelled by WebKit's own
+ * long press, which claims the sequence, while a controller that only looks at the events is not. */
+static gboolean
+touch_xy (Sel *s, GdkEvent *event, double *x, double *y)
+{
+  GtkWidget *overlay = s->tab->view_overlay;
+  GtkNative *native = gtk_widget_get_native (overlay);
+  double sx, sy, ex, ey;
+  graphene_point_t p;
+
+  if (!native || !gdk_event_get_position (event, &ex, &ey))
+    return FALSE;
+  gtk_native_get_surface_transform (native, &sx, &sy);
+  if (!gtk_widget_compute_point (GTK_WIDGET (native), overlay, &GRAPHENE_POINT_INIT (ex - sx, ey - sy), &p))
+    return FALSE;
+  *x = p.x;
+  *y = p.y;
+  return TRUE;
+}
+
+static void
+slide_end (Sel *s)
+{
+  if (s->slid) {
+    s->dragging = FALSE;
+    run_script (s->tab, "__nbsel.end()");
+    schedule_bar (s);
+  }
+  s->armed = s->slid = FALSE;
+  s->seq = NULL;
+}
+
+static gboolean
+on_touch (GtkEventControllerLegacy *c, GdkEvent *event, gpointer data)
+{
+  Sel *s = data;
+  GdkEventType type = gdk_event_get_event_type (event);
+  double x, y;
+
+  if (type != GDK_TOUCH_BEGIN && type != GDK_TOUCH_UPDATE && type != GDK_TOUCH_END && type != GDK_TOUCH_CANCEL)
+    return GDK_EVENT_PROPAGATE;
+  if (type == GDK_TOUCH_BEGIN) {
+    if (s->seq)                 /* a second finger */
+      return GDK_EVENT_PROPAGATE;
+    s->seq = gdk_event_get_event_sequence (event);
+    s->armed = s->slid = FALSE;
+    if (touch_xy (s, event, &x, &y)) {
+      s->tx0 = x;
+      s->ty0 = y;
+    }
+    return GDK_EVENT_PROPAGATE;
+  }
+  if (gdk_event_get_event_sequence (event) != s->seq)
+    return GDK_EVENT_PROPAGATE;
+  if (type == GDK_TOUCH_END || type == GDK_TOUCH_CANCEL) {
+    slide_end (s);
+    return GDK_EVENT_PROPAGATE;
+  }
+  if (!s->armed || !touch_xy (s, event, &x, &y))
+    return GDK_EVENT_PROPAGATE;
+  if (!s->slid) {
+    if (hypot (x - s->tx0, y - s->ty0) < SLIDE_SLOP)
+      return GDK_EVENT_PROPAGATE;
+    s->slid = TRUE;
+    s->dragging = TRUE;
+    gtk_widget_set_visible (s->bar, FALSE);
+    g_clear_handle_id (&s->bar_id, g_source_remove);
+  }
+  char xs[G_ASCII_DTOSTR_BUF_SIZE], ys[G_ASCII_DTOSTR_BUF_SIZE];
+  g_autofree char *js = NULL;
+
+  g_ascii_dtostr (xs, sizeof xs, x / s->f);
+  g_ascii_dtostr (ys, sizeof ys, y / s->f);
+  js = g_strdup_printf ("__nbsel.slide(%s,%s)", xs, ys);
+  run_script (s->tab, js);
+  return GDK_EVENT_PROPAGATE;
+}
+
+/* the bar comes back a moment after a drag or a slide has ended */
+static void
+schedule_bar (Sel *s)
+{
+  g_clear_handle_id (&s->bar_id, g_source_remove);
+  s->bar_id = g_timeout_add (BAR_SHOW_MS, show_bar, s);
+}
+
 /* ---- what the page says ---- */
 
 static Sel *
@@ -260,6 +357,13 @@ sel_for (NbTab *t)
   gtk_box_append (GTK_BOX (s->bar), s->paste);
   gtk_box_append (GTK_BOX (s->bar), s->all);
   gtk_widget_set_visible (s->bar, FALSE);
+  {
+    GtkEventController *watch = gtk_event_controller_legacy_new ();
+
+    gtk_event_controller_set_propagation_phase (watch, GTK_PHASE_CAPTURE);
+    g_signal_connect (watch, "event", G_CALLBACK (on_touch), s);
+    gtk_widget_add_controller (t->view_overlay, watch);
+  }
   gtk_overlay_add_overlay (GTK_OVERLAY (t->view_overlay), s->start);
   gtk_overlay_add_overlay (GTK_OVERLAY (t->view_overlay), s->end);
   gtk_overlay_add_overlay (GTK_OVERLAY (t->view_overlay), s->bar);
@@ -356,7 +460,21 @@ on_message (WebKitUserContentManager *ucm, JSCValue *value, gpointer data)
   if (!json_parser_load_from_data (parser, text, -1, NULL) || !(root = json_parser_get_root (parser)) ||
       !JSON_NODE_HOLDS_OBJECT (root))
     return;
-  apply (sel_for (t), json_node_get_object (root));
+  {
+    JsonObject *o = json_node_get_object (root);
+    Sel *s = sel_for (t);
+
+    if (g_strcmp0 (json_object_get_string_member_with_default (o, "t", ""), "press") == 0) {
+      double vw = number (o, "vw");
+
+      /* a finger held on text: the pointer is set; what it slides over from here is selected */
+      s->press = g_get_monotonic_time ();
+      s->armed = TRUE;
+      s->f = vw > 0 ? gtk_widget_get_width (GTK_WIDGET (t->view)) / vw : 1;
+      return;
+    }
+    apply (s, o);
+  }
 }
 
 gboolean
@@ -364,7 +482,8 @@ nb_select_recent (NbTab *t)
 {
   Sel *s = t && t->view_overlay ? g_object_get_data (G_OBJECT (t->view_overlay), "nb-select") : NULL;
 
-  return s && s->has && g_get_monotonic_time () - s->last < RECENT_US;
+  return s && ((s->has && g_get_monotonic_time () - s->last < RECENT_US) ||
+               (s->press && g_get_monotonic_time () - s->press < RECENT_US));
 }
 
 /* the page changed (a load, a tab left): what was selected is gone */

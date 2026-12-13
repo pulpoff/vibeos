@@ -1,8 +1,10 @@
 /* Touch selection for a page, in its own world (the page neither sees it nor can post to it).
  *
- * WebKitGTK has no touch selection: a finger held on text does nothing. Here a finger held on text (a field's text
- * too) selects the word under it. The browser draws the handles and the
- * Cut / Copy / Paste bar from what is posted here, and drags the handles through begin () / drag () / end ().
+ * WebKitGTK has no touch selection: a finger held on text does nothing. Here a finger held on text sets the pointer
+ * there (in a field: the caret, with its Paste bar), and the finger then sliding over the text selects it, from where
+ * it was held to where it is. A hold with no slide selects nothing. The browser draws the handles and the
+ * Cut / Copy / Paste bar from what is posted here, follows the finger's slide through slide () / end () and drags the
+ * handles through begin () / drag () / end ().
  *
  * What it posts: { t: 'sel', has, editable, vw, a: {x, y, h}, b: {x, y, h} }, `a` the selection's start and `b` its
  * end, in CSS px from the visible page's top left; vw is the page's width in CSS px, to turn those into the view's
@@ -13,7 +15,7 @@
   const WORD = /[\p{L}\p{N}_]/u;
   const TEXT_TYPES = /^(text|search|url|tel)?$/;   /* the inputs a range can be set in */
   let drag = null;                                  /* { field, fixed } while a handle is dragged */
-  let caret = null;                                 /* { el, i }: a field held on with no word there: its bar alone */
+  let caret = null;                                 /* { el, i }: a field held on, its caret set: its bar alone */
 
   /* ---- a field's text, laid out in a copy beside it: an input gives no boxes of its own ---- */
   const field = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && TEXT_TYPES.test(el.type))) ? el : null;
@@ -126,8 +128,10 @@
     }
     return true;
   };
-  /* the word under a point: selects it, and says so */
-  const selectAt = (x, y) => {
+  /* where a finger held at a point sets the pointer: the caret of a field, or the spot in the page's text. Nothing is
+   * selected here: that is the slide's. False where there is no text to select (a link, an image, a button, a gap). */
+  let press = null;                                 /* { x, y, el, i } in a field, { x, y, n, o } in the page's text */
+  const pressAt = (x, y) => {
     const hit = document.elementFromPoint(x, y);
     if (!hit || hit.closest('a[href], img, video, audio, canvas, svg, select, button, [role=button]')) return false;
     const el = field(hit.closest('input, textarea'));
@@ -135,9 +139,10 @@
     if (el) {
       if (el.disabled || (el.type === 'password')) return false;
       el.focus({ preventScroll: true });
-      const m = mirror(el), i = indexAt(m, x, y), [a, b] = wordAround(el.value, i);
-      el.setSelectionRange(a, b);
-      caret = a === b ? { el, i: a } : null;
+      const i = indexAt(mirror(el), x, y);
+      el.setSelectionRange(i, i);
+      caret = { el, i };
+      press = { x, y, el, i };
       return true;
     }
     if (!userSelectable(hit)) return false;
@@ -149,19 +154,23 @@
     w.setStart(n, a); w.setEnd(n, b);
     const near = Array.from(w.getClientRects()).some(c => x >= c.left - 24 && x <= c.right + 24 && y >= c.top - 16 && y <= c.bottom + 16);
     if (!near) return false;
-    const s = getSelection();
-    s.removeAllRanges(); s.addRange(w);
+    getSelection().removeAllRanges();
+    press = { x, y, n, o: r.startOffset };
     return true;
   };
 
   /* A finger held on the page is a "contextmenu" for WebKit (its long press claims the touch, so no touch events
-   * tell it): on text, the word is selected and the bar comes instead of WebKit's menu; on a link or an image the
-   * event goes on, to the browser's sheet. */
+   * tell it): on text, the pointer is set and the browser told, which then follows the finger's slide (a hold with no
+   * slide selects nothing); on a link or an image the event goes on, to the browser's sheet. */
   addEventListener('contextmenu', e => {
-    if (e.defaultPrevented || !selectAt(e.clientX, e.clientY)) return;
+    if (e.defaultPrevented || !pressAt(e.clientX, e.clientY)) return;
     e.preventDefault();
+    const v = vv();
+    post({ t: 'press', vw: v ? v.width : innerWidth });
     report(true);
   }, { capture: true });
+  /* a new touch is a new press */
+  addEventListener('touchstart', () => { press = null; }, { capture: true, passive: true });
 
   /* ---- the browser's side: a handle dragged, and the commands ---- */
   window.__nbsel = {
@@ -191,7 +200,13 @@
       }
       report(true);
     },
-    end() { drag = null; report(true); },
+    /* the finger slid, held first at `press`, to a point (CSS px from the visible page's top left): the text between is selected */
+    slide(x, y) {
+      if (!press) return;
+      if (!drag) drag = press.el ? { field: press.el, fixed: press.i } : { n: press.n, o: press.o };
+      this.drag(x, y);
+    },
+    end() { drag = null; press = null; report(true); },
     clear() {
       const el = field(document.activeElement);
       if (el) el.setSelectionRange(el.selectionEnd, el.selectionEnd);
