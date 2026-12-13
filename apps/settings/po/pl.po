@@ -5040,3 +5040,15 @@ msgstr "%s – zmniejsz"
 #, c-format
 msgid "%s larger"
 msgstr "%s – zwiększ"
+
+#: src/ns-pages.c
+msgid "Themes"
+msgstr "Motywy"
+
+#: src/ns-pages.c
+msgid "Back gesture"
+msgstr "Gest cofania"
+
+#: src/ns-pages.c
+msgid "Top shade"
+msgstr "Górny panel"

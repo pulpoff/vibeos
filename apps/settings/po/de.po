@@ -5042,3 +5042,15 @@ msgstr "%s verkleinern"
 #, c-format
 msgid "%s larger"
 msgstr "%s vergrößern"
+
+#: src/ns-pages.c
+msgid "Themes"
+msgstr "Designs"
+
+#: src/ns-pages.c
+msgid "Back gesture"
+msgstr "Zurück-Geste"
+
+#: src/ns-pages.c
+msgid "Top shade"
+msgstr "Oberes Panel"

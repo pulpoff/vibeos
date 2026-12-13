@@ -32,12 +32,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
 import {Aod, Panel} from './aod.js';
+import {MiuiCharge} from './chargemiui.js';
 import {IdleInhibitors, serveScreenSaver} from './idleinhibit.js';
 import {keyRepeat} from './keyrepeat.js';
 import {HardwareKeys} from './keys.js';
 import {animate, bezier, LINEAR} from './motion.js';
 import {displayConfig, STATE_TYPE} from './rotation.js';
 import {panelIndex} from './screens.js';
+import {chargeLook} from './shellthemes.js';
 import {geometry, TABLET} from './units.js';
 
 Gio._promisify(Gio.DBusProxy.prototype, 'call');
@@ -232,6 +234,12 @@ export class Power extends Signals.EventEmitter {
         });
         this._aod = new Aod(this._panel, state);
         this.layer.add_child(this._aod);
+        // the charging animation (Settings > Home screen > Themes > Charging), over the AOD
+        this._charge = new MiuiCharge();
+        this.layer.add_child(this._charge.actor);
+        this._chargeOver = false;   // it plays over the lock screen of a lit screen (the layer comes up for it)
+        this.layer.connectObject('touch-event', () => this._chargeTouched(), 'button-press-event',
+            () => this._chargeTouched(), this);
         // a charger plugged in or out while the screen is off (_syncPlugged)
         this._system = state;
         this._plugged = state?.battery.plugged ?? false;
@@ -496,8 +504,62 @@ export class Power extends Signals.EventEmitter {
         const plugged = this._system?.battery.plugged ?? false;
         if (plugged === this._plugged)
             return;
+        const was = this._plugged;
         this._plugged = plugged;
         this._applyPlugged();
+        if (plugged && !was)
+            this._playCharge();
+    }
+
+    // A charger goes in while the phone is locked: HyperOS's ring and beam, if that is the theme. The screen off, it
+    // lights up for it (the layer's own black, or the AOD, is under it) and goes back; the lock screen lit, the layer
+    // comes up over it and goes again, or at a touch.
+    _playCharge() {
+        if (this._destroyed || this._besideTv || chargeLook() !== 'miui')
+            return;
+        if (this.interactive) {
+            if (!this._keyguard.showing)
+                return;
+            this._chargeOver = true;
+            this._fit();
+            this._showLayer();
+            this._fade(255, 300, LINEAR);
+        } else {
+            this._outputsOff(false);
+            this._panel.lowPower(false);
+        }
+        log('vibeos: a charger went in: the charging animation');
+        this._charge.play(this._system?.battery.level ?? 0, () => this._chargeDone());
+    }
+
+    _chargeDone() {
+        if (this._chargeOver) {
+            this._chargeOver = false;
+            if (this.interactive)
+                this._fade(0, 400, LINEAR, () => this._hideLayer());
+            return;
+        }
+        // back to what the sleep was: the AOD stays up, black goes to the panel's low power
+        if (this._state === State.ASLEEP) {
+            this._panel.lowPower(true);
+            this._outputsOff(true);
+        }
+    }
+
+    // ended before its time (a wake, a sleep, a touch): what _chargeDone would have put back is the caller's
+    _stopCharge() {
+        const over = this._chargeOver;
+        this._chargeOver = false;
+        this._charge.stop();
+        return over;
+    }
+
+    _chargeTouched() {
+        if (!this._chargeOver || !this._charge.playing)
+            return Clutter.EVENT_PROPAGATE;
+        this._stopCharge();
+        this._fade(0, 300, LINEAR, () => this._hideLayer());
+        return Clutter.EVENT_STOP;
     }
 
     _applyPlugged() {
@@ -550,6 +612,7 @@ export class Power extends Signals.EventEmitter {
     goToSleep(reason) {
         if (!this.interactive)
             return;
+        this._stopCharge();
         this._besideTv = this._keyguard.tvShown?.() ?? false;
         log(`vibeos: going to sleep (${reason})${this._besideTv ? ': the panel alone, a TV beside it' : ''}`);
         this._fit();
@@ -603,6 +666,7 @@ export class Power extends Signals.EventEmitter {
             }
         }
         log(`vibeos: waking up (${reason})`);
+        this._stopCharge();
         // the sleep's lock still waiting: now, before anything shows (a double press took it back before this)
         if (this._lockId)
             this._lockNow();
@@ -926,6 +990,8 @@ export class Power extends Signals.EventEmitter {
         this._panel.wakeGesture(false);
         this._panel.lowPower(false);
         this._outputsOff(false);
+        this._charge.stop();
+        this.layer.disconnectObject(this);
         this._aod.destroy();
         this._hideLayer();
         this.layer.destroy();

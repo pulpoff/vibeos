@@ -81,6 +81,61 @@ const CLOCK_FONT = font(14, 650);
 const CLOCK_BIG_FONT = font(36, 650, {opsz: 36});
 const DATE_FONT = font(14, 600);
 const CARRIER_FONT = font(14, 550);
+const WEATHER_ICON = 48;                // the weather's icon in the control center's header, screen px
+const WEATHER_GAP = 12;
+
+// Where °F is the weather's unit: the Weather app's own order, the Formats region (Settings > Region), else the time
+// zone's country, else the interface language's
+const FAHRENHEIT_COUNTRIES = ['US', 'BS', 'BZ', 'KY', 'PW', 'LR'];
+function regionUsesFahrenheit() {
+    const countryOf = locale => /_([A-Z]{2})/.exec(locale ?? '')?.[1] ?? null;
+    let country = null;
+    try {
+        const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.system.locale', true);
+        if (schema)
+            country = countryOf(new Gio.Settings({settings_schema: schema}).get_string('region'));
+    } catch (e) {
+        // no region chosen
+    }
+    if (!country) {
+        try {
+            const zone = GLib.TimeZone.new_local().get_identifier();
+            const table = new TextDecoder().decode(GLib.file_get_contents('/usr/share/zoneinfo/zone.tab')[1]);
+            for (const line of table.split('\n')) {
+                const [code, , id] = line.split('\t');
+                if (id === zone && !line.startsWith('#')) {
+                    country = code;
+                    break;
+                }
+            }
+        } catch (e) {
+            // no zone table
+        }
+    }
+    country ??= countryOf(GLib.get_language_names()[0]);
+    return FAHRENHEIT_COUNTRIES.includes(country);
+}
+
+// The icon for Open-Meteo's weather code (the WMO's): clear, partly cloudy, overcast, fog, drizzle or rain, snow, storm
+function weatherSky(code, day) {
+    if (code === 0)
+        return day ? 'weather-clear-symbolic' : 'weather-clear-night-symbolic';
+    if (code <= 2)
+        return day ? 'weather-few-clouds-symbolic' : 'weather-few-clouds-night-symbolic';
+    if (code === 3)
+        return 'weather-overcast-symbolic';
+    if (code === 45 || code === 48)
+        return 'weather-fog-symbolic';
+    if (code >= 51 && code <= 57)
+        return 'weather-showers-scattered-symbolic';
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82))
+        return 'weather-showers-symbolic';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86)
+        return 'weather-snow-symbolic';
+    if (code >= 95)
+        return 'weather-storm-symbolic';
+    return 'weather-overcast-symbolic';
+}
 
 const CAP_HEIGHT = 0.73;                // cap height / em of the font (0.72-0.74)
 
@@ -585,6 +640,7 @@ class LevelSlider extends St.Widget {
         this._track.set_size(px(x1 - x0), px(THUMB_H));
         this._auto.set_position(px(end - autoSize), px((THUMB_H - autoSize) / 2));
         this._auto.set_size(px(autoSize), px(autoSize));
+        this._auto.visible = autoSize > 0;
         this._styleAuto();
         this._track.queue_repaint();
     }
@@ -1004,6 +1060,14 @@ class ShadeHeader extends St.Widget {
         this._tabletHeader = null;
         this._phoneHeader = null;
         this._barLine = null;
+        this._miuiAlpha = 1;
+        // HyperOS's control center: the weather at the left over the date, as the carrier is over the icons
+        this._weather = new Clutter.Text({font_name: fontName(CARRIER_FONT), color: cogl(Color.white), visible: false});
+        this._weatherIcon = new St.Icon({icon_name: 'weather-clear-symbolic', icon_size: 1, visible: false,
+            style: `color: ${rgba(Color.white, 1)};`});
+        this._weatherOn = false;
+        for (const child of [this._weather, this._weatherIcon])
+            this.add_child(child);
         for (const child of [this._icons, this._clock, this._bigClock, this._date, this._carrier])
             this.add_child(child);
 
@@ -1110,7 +1174,86 @@ class ShadeHeader extends St.Widget {
     // A phone's over the QS expansion q: the big clock grows out of the bar's clock's digits and moves to its place;
     // the date and the icons fade out by 14 %, moving a tenth of their way, and back in from 58 % at their places; the
     // carrier fades in from 58 %. Logical px.
+    // HyperOS's control center (header.miui, shadelayout.js): no clock, the date at the left of its line, the carrier
+    // over the icons at the right, all at one alpha
+    setMiuiAlpha(alpha) {
+        if (alpha === this._miuiAlpha)
+            return;
+        if (alpha > 0 && this._miuiAlpha <= 0)
+            this._readWeather();
+        this._miuiAlpha = alpha;
+        this.setProgress(this._q);
+    }
+
+    // The place and the weather the Weather app (and the home screen's widget) last kept, ~/.cache/vibeos-launcher:
+    // read, never asked of the network. Nothing shows for a forecast more than a day old, or none.
+    _readWeather() {
+        this._weatherOn = false;
+        try {
+            const dir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'vibeos-launcher']);
+            const read = name => JSON.parse(new TextDecoder().decode(
+                GLib.file_get_contents(GLib.build_filenamev([dir, name]))[1]));
+            const place = read('weather.json').place ?? '';
+            const forecast = read('forecast.json');
+            const current = forecast.current;
+            const when = GLib.DateTime.new_from_iso8601(`${current.time}:00`, GLib.TimeZone.new_local());
+            if (!current || typeof current.temperature_2m !== 'number' ||
+                (when && GLib.DateTime.new_now_local().difference(when) > 24 * 3600 * 1e6))
+                throw new Error('no current weather');
+            const sky = weatherSky(current.weather_code, current.is_day !== 0);
+            const celsius = current.temperature_2m;
+            const schema = Gio.SettingsSchemaSource.get_default()?.lookup('vibeos.Weather', true);
+            const unit = schema ? new Gio.Settings({settings_schema: schema}).get_string('temperature-unit') : 'automatic';
+            const fahrenheit = unit === 'fahrenheit' || (unit !== 'celsius' && regionUsesFahrenheit());
+            const degrees = Math.round(fahrenheit ? celsius * 9 / 5 + 32 : celsius);
+            this._weather.text = `${place}   ${degrees}°`.trim();
+            this._weatherIconName = sky;
+            this._weatherOn = true;
+        } catch (e) {
+            // no place or no forecast kept yet: no line
+        }
+    }
+
+    _layoutMiui() {
+        const line = this._barLine, header = this._phoneHeader;
+        for (const child of [this._date, this._icons, this._carrier])
+            child.visible = !!line;
+        this._clock.visible = this._bigClock.visible = false;
+        if (!line)
+            return;
+        const alpha = Math.round(255 * clamp(this._miuiAlpha));
+        this._layoutWeather(header, alpha);
+        this._date.set_position(px(header.dateX) - this._dateInk.x, px(header.dateInkTop) - this._dateInk.y);
+        this._date.opacity = alpha;
+        this._icons.set_position(this._icons.x, 0);
+        this._icons.set_translation(px(header.iconsEnd - line.systemEnd), px(header.iconsCY - line.centerY), 0);
+        this._icons.opacity = alpha;
+        const ink = this._carrierInk ??= inkBox(this._carrier);
+        this._carrier.set_position(px(header.carrierEnd) - ink.x - ink.width, px(header.carrierInkTop) - ink.y);
+        this._carrier.opacity = alpha;
+    }
+
+    // "Berlin", the sky's icon, the temperature: at the left, on the line of the carrier at the right
+    _layoutWeather(header, alpha) {
+        const on = this._weatherOn && alpha > 0;
+        this._weather.visible = this._weatherIcon.visible = on;
+        if (!on)
+            return;
+        const ink = inkBox(this._weather);
+        const size = px(WEATHER_ICON);
+        this._weatherIcon.icon_name = this._weatherIconName;
+        this._weatherIcon.icon_size = Math.round(size);
+        this._weatherIcon.opacity = this._weather.opacity = alpha;
+        const cy = px(header.carrierInkTop) + (this._carrierInk ?? ink).height / 2;
+        this._weatherIcon.set_position(px(header.dateX), cy - size / 2);
+        this._weather.set_position(px(header.dateX) + size + px(WEATHER_GAP) - ink.x, cy - ink.y - ink.height / 2);
+    }
+
     _layoutPhone(q) {
+        if (this._phoneHeader?.miui) {
+            this._layoutMiui();
+            return;
+        }
         const line = this._barLine, header = this._phoneHeader;
         for (const child of [this._clock, this._bigClock, this._date, this._icons, this._carrier])
             child.visible = !!line;
@@ -1351,7 +1494,7 @@ class QSPanel extends St.Widget {
             return;
         this._edit.close(animated);
         // what the edit mode hid that the layouts leave as they find it
-        this._header.visible = !this._layout?.pages;
+        this._header.visible = !this._layout?.pages || !!this._layout.header?.miui;
         this._relayout();
     }
 
@@ -1573,7 +1716,7 @@ class QSPanel extends St.Widget {
         const {qs} = layout;
         this.set_size(px(layout.width), px(layout.height));
         this._header.setPhone(layout.header);
-        this._header.visible = false;
+        this._header.visible = !!layout.header.miui;
         const land = this._land ??= this._makeLand();
         for (const actor of land.actors)
             actor.visible = true;
@@ -1610,16 +1753,23 @@ class QSPanel extends St.Widget {
         land.handle.set_size(px(qs.width), px(LAND_HANDLE_H));
 
         // the two cards side by side, a row's height and a gap between the rows inside
-        const halfW = (qs.width - qs.gap) / 2;
+        // (qs.levelsFull, HyperOS's upright: the levels card across the column with the tracks taking all of it, no
+        // buttons at their ends, and the media card in a row of its own under it)
+        const full = !!qs.levelsFull;
+        const halfW = full ? qs.width : (qs.width - qs.gap) / 2;
         land.halfW = halfW;
+        land.full = full;
         land.levelsH = 2 * qs.cardPad + 2 * THUMB_H + qs.gap;
+        land.noMedia = !!qs.noMedia;           // (no media card at all)
+        land.mediaH = full && !land.noMedia ? land.levelsH : 0;
         land.levels.set_size(px(halfW), px(land.levelsH));
         land.media.setSizePx(halfW, land.levelsH);
         const x0 = qs.left + qs.cardPad, end = qs.left + halfW - qs.cardPad;
-        const trackEnd = end - qs.autoSize - qs.autoGap;
-        this._brightness.setSpan(x0, trackEnd, end, qs.autoSize, SurfaceEffect[2]);
+        const autoSize = full ? 0 : qs.autoSize, autoGap = full ? 0 : qs.autoGap;
+        const trackEnd = end - autoSize - autoGap;
+        this._brightness.setSpan(x0, trackEnd, end, autoSize, SurfaceEffect[2]);
         this._brightness.setButton(this._brightness.landButton);
-        land.volume.setSpan(x0, trackEnd, end, qs.autoSize, SurfaceEffect[2]);
+        land.volume.setSpan(x0, trackEnd, end, autoSize, SurfaceEffect[2]);
 
         this._footer.set_size(px(layout.width), px(FOOTER_BUTTON));
         this._settingsButton.x = px(qs.settingsCX - FOOTER_BUTTON / 2);
@@ -1632,7 +1782,7 @@ class QSPanel extends St.Widget {
     _landHeight() {
         const {qs} = this._layout, land = this._land;
         return TILE_H + qs.gap + lerp(land.collapsedH, land.expandedH, land.expand) + qs.gap + land.levelsH +
-            (land.rest.length > 0 ? qs.gap + TILE_H : 0);
+            (land.full && !land.noMedia ? qs.gap + land.mediaH : 0) + (land.rest.length > 0 ? qs.gap + TILE_H : 0);
     }
 
     _maxScroll() {
@@ -1671,10 +1821,16 @@ class QSPanel extends St.Widget {
         y += togglesH + qs.gap;
 
         place(land.levels, qs.left, y, alpha);
-        place(land.media, qs.left + land.halfW + qs.gap, y, alpha);
+        if (land.noMedia) {
+            land.media.visible = false;
+        } else if (land.full) {
+            place(land.media, qs.left, y + land.levelsH + qs.gap, alpha);
+        } else {
+            place(land.media, qs.left + land.halfW + qs.gap, y, alpha);
+        }
         place(this._brightness, 0, y + qs.cardPad, contentAlpha);
         place(land.volume, 0, y + qs.cardPad + THUMB_H + qs.gap, alpha);
-        y += land.levelsH + qs.gap;
+        y += land.levelsH + qs.gap + (land.full && !land.noMedia ? land.mediaH + qs.gap : 0);
 
         for (const tile of land.rest)
             place(tile, tile._x, y, alpha);
@@ -1682,6 +1838,8 @@ class QSPanel extends St.Widget {
         this._footer.set_position(0, px(qs.actionsCY - FOOTER_BUTTON / 2 + slide));
         this._footer.opacity = Math.round(255 * alpha);
         this._footer.visible = alpha > 0;
+        if (this._layout.header.miui)
+            this._header.setMiuiAlpha(alpha);
     }
 
     _toggleExpanded() {

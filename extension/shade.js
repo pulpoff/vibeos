@@ -30,6 +30,7 @@ import {wholeFrames} from './redraws.js';
 import {shadeLayout} from './shadelayout.js';
 import {NOTIFICATIONS_PAGE, pageAfter, pageOffsets, pageTarget, QS_PAGE, turnedState} from './shadepages.js';
 import {ShadeLook} from './shadelook.js';
+import {shadeLook} from './shellthemes.js';
 import {BAR_HEIGHT} from './statusbar.js';
 import {geometry, HEIGHT, px, SCALE, SCREEN_H} from './units.js';
 
@@ -121,6 +122,7 @@ export const Shade = GObject.registerClass({
         // a turned screen: the shade and its full-screen layers cover it as it is now
         geometry.connectObject('changed', () => this._fit(), this);
         this._layout = null;            // shadelayout.js's
+        this._miuiLook = false;         // the Top shade theme the layout was made for
 
         // expansion: f (0..1), the overshoot in px, the QS expansion q (0..1)
         this._f = 0;
@@ -156,7 +158,11 @@ export const Shade = GObject.registerClass({
         });
         // not while locked: an app's window over the lock screen (whenlocked.js) shows the status bar, not the shade
         this._pull.connect('may-recognize', () => !Main.sessionMode.isLocked);
-        this._pull.connect('recognize', g => this._beginDrag(g, false));
+        this._pull.connect('recognize', g => {
+            this._syncLook();
+            this._pickPage(g);
+            this._beginDrag(g, false);
+        });
         this._pull.connect('pan-update', g => this._updateDrag(g));
         this._pull.connect('end', () => this._endDrag(false));
         this._pull.connect('cancel', () => this._endDrag(true));
@@ -255,6 +261,7 @@ export const Shade = GObject.registerClass({
     // A pull from a heads-up notification: the shade starts as far open as the notification reaches down
     // (@startHeight), and the drag goes on from there
     beginPull(gesture, startHeight) {
+        this._syncLook();
         // sideways, a pulled notification opens the shade on the notifications
         if (this._f === 0 && this._layout?.pages)
             this._page = NOTIFICATIONS_PAGE;
@@ -263,6 +270,22 @@ export const Shade = GObject.registerClass({
 
     updatePull(gesture) {
         this._updateDrag(gesture);
+    }
+
+    // HyperOS's two pages (the Top shade theme MIUI, upright): a pull from the status bar's left half opens the
+    // notifications, from its right half the quick settings
+    _pickPage(gesture) {
+        if (!this._layout?.miui || this._f !== 0)
+            return;
+        const x = gesture.get_begin_centroid_abs().x - this.x;
+        this._page = x < this.width / 2 ? NOTIFICATIONS_PAGE : QS_PAGE;
+    }
+
+    // The theme read while the shade is shut, as it is about to be pulled: a change in Settings shows at the next pull
+    _syncLook() {
+        if (this._f > 0 || this._tracking || this._anim || (shadeLook() === 'vibeos2') === this._miuiLook)
+            return;
+        this._fitLayout();
     }
 
     endPull(cancelled) {
@@ -376,7 +399,7 @@ export const Shade = GObject.registerClass({
 
     // only on the open shade, sideways, while nothing else moves it; on the notifications page not from a card
     _mayTurnPage(gesture) {
-        if (!this._layout?.pages || this._f !== 1 || this._tracking || this._scrolling || this._anim ||
+        if (!this._layout?.pages || this._layout.miui || this._f !== 1 || this._tracking || this._scrolling || this._anim ||
             this._qs.brightnessDragging || this._qs.editing)
             return false;
         if (this._page === NOTIFICATIONS_PAGE && this._pageDrag === 0) {
@@ -572,6 +595,7 @@ export const Shade = GObject.registerClass({
     open() {
         if (this._tracking)
             return;
+        this._syncLook();
         this.visible = true;
         this._flingPanel(true, 0);
     }
@@ -959,8 +983,9 @@ export const Shade = GObject.registerClass({
     // the layout for the screen as it is turned now: a turn to landscape leaves no second pull to be in
     _fitLayout() {
         const before = this._layout;
+        this._miuiLook = shadeLook() === 'vibeos2';
         const layout = this._layout = shadeLayout(this._statusBar?.barHeight ?? BAR_HEIGHT,
-            this._statusBar?.cutout?.insets);
+            this._statusBar?.cutout?.insets, this._miuiLook);
         H = layout.travel;
         QS_TRAVEL = layout.qsTravel;
         // A phone turned with the shade open: it stays open, showing what it showed (shadepages.js turnedState);

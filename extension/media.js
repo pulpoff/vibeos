@@ -21,6 +21,7 @@ const OUTPUT_H = 108;                   // Media output: a squircle of a tile's 
 const OUTPUT_PAD = 48;                  // ... its text this far in
 const CONTROL = 144;                    // previous, play and next: their buttons, and the glyphs in them
 const CONTROL_GAP = 96;
+const MIN_GAP = 24;                     // the least between them, on a narrow card
 const GLYPH = 72;
 const TITLE_GAP = 12;                   // between the title and the artist under it
 const DIM = 0.38;                       // a button that cannot act
@@ -228,10 +229,17 @@ class MediaCard extends St.Widget {
         const titleY = px(PAD + OUTPUT_H / 2) - (this._artist.visible ? titleH / 2 : boxH / 2);
         this._titleButton.set_position(px(PAD), titleY);
         this._titleButton.width = px(titleW);
-        // the controls centred in what is left under them
+        // the controls centred in what is left under them; on a card too narrow for them at their size (an upright
+        // phone's, half the screen's width) they shrink to fit, their gaps with them
         const cy = (PAD + OUTPUT_H + h) / 2;
-        const x0 = (w - 3 * CONTROL - 2 * CONTROL_GAP) / 2;
-        [this._previous, this._play, this._next].forEach((button, i) =>
-            button.set_position(px(x0 + i * (CONTROL + CONTROL_GAP)), px(cy - CONTROL / 2)));
+        const fit = (w - 2 * PAD) / (3 * CONTROL + 2 * MIN_GAP);
+        const k = Math.min(1, Math.max(fit, 0.5));
+        const gap = Math.min(CONTROL_GAP * k, (w - 2 * PAD - 3 * CONTROL * k) / 2);
+        const x0 = (w - 3 * CONTROL * k - 2 * gap) / 2;
+        [this._previous, this._play, this._next].forEach((button, i) => {
+            button.set_pivot_point(0.5, 0.5);
+            button.set_scale(k, k);
+            button.set_position(px(x0 + i * (CONTROL * k + gap) - CONTROL * (1 - k) / 2), px(cy - CONTROL / 2));
+        });
     }
 });

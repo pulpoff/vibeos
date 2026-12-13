@@ -67,13 +67,86 @@ const LAND_CLOCK_INK_TOP = 22 * DP;     // the notifications page: the clock's d
 const LAND_STACK_TOP = 64 * DP;         // ... the first card
 const LAND_FOOTER_H = 44 * DP;          // ... Notification settings and Clear all
 
+// A phone's in HyperOS's way (Settings > Home screen > Themes > Top shade: MIUI), upright: two pages, not one shade.
+// A pull from the left half of the status bar opens the notifications, from the right half the quick settings (the
+// control center), and neither has the other beside it. Measured on a POCO X3 NFC (1080 x 2400): the notifications'
+// clock's digits start 98 dp below the top... in screen px: 196, the date under them, the first card at 448, the
+// cards 40 px in from the sides, a round clear button at the bottom, its centre 176 px above the screen's end.
+const MIUI_SIDE = 40;                   // the cards' margin on each side
+const MIUI_CLOCK_INK_TOP = 190;         // the big clock's digits
+const MIUI_STACK_TOP = 440;             // the first card
+const MIUI_CLEAR = 140;                 // the round clear button's size
+const MIUI_CLEAR_UP = 176;              // its centre above the screen's end
+const MIUI_QS_SIDE = 40;                // the control center's margin
+const MIUI_QS_TOP = 280;                // its first row of tiles, 76 px under the header's line
+const MIUI_QS_GAP = 40;                 // between tiles and cards, across and down
+const MIUI_TOGGLE = 190;                // a round toggle
+const MIUI_CARRIER_INK_TOP = 126;       // the control center's carrier (under the camera's hole), the date and the icons
+const MIUI_DATE_INK_TOP = 188;
+const MIUI_ICONS_CY = 204;
+const MIUI_ACTIONS_UP = 150;            // the edit, settings and power buttons' centre line above the screen's end
+
+function phoneMiuiShade(barHeight) {
+    const W = WIDTH, H = HEIGHT;
+    const rowsW = W - 2 * MIUI_SIDE;
+    const clearY = H - MIUI_CLEAR_UP - MIUI_CLEAR / 2;
+    const qsW = W - 2 * MIUI_QS_SIDE;
+    return {
+        phone: true,
+        landscape: false,
+        pages: true,
+        miui: true,
+        width: W,
+        height: H,
+        travel: H - barHeight,
+        qsTravel: 0,
+        // the date at the left of the line under the carrier's, the icons at its right (no clock: the status bar's is
+        // gone from the page)
+        header: {
+            miui: true,
+            width: W,
+            height: barHeight,
+            dateGap: PHONE_DATE_GAP,
+            clockX: MIUI_QS_SIDE,
+            clockInkTop: PHONE_CLOCK_INK_TOP,
+            dateX: MIUI_QS_SIDE,
+            dateInkTop: MIUI_DATE_INK_TOP,
+            carrierEnd: W - MIUI_QS_SIDE,
+            carrierInkTop: MIUI_CARRIER_INK_TOP,
+            iconsEnd: W - MIUI_QS_SIDE,
+            iconsCY: MIUI_ICONS_CY,
+        },
+        qs: {
+            left: MIUI_QS_SIDE, width: qsW, gap: MIUI_QS_GAP, top: MIUI_QS_TOP, end: H - MIUI_ACTIONS_UP - 60,
+            viewTop: MIUI_QS_TOP - MIUI_QS_GAP,
+            large: 2, perRow: 4, toggle: MIUI_TOGGLE, cardPad: LAND_CARD_PAD, levelsFull: true, noMedia: true,
+            autoSize: AUTO_SIZE, autoGap: AUTO_GAP,
+            // at the bottom: the camera's hole is at the top right, and HyperOS has nothing there but its own icons
+            actionsCY: H - MIUI_ACTIONS_UP, powerCX: W - MIUI_QS_SIDE - LAND_ACTION_END,
+            settingsCX: W - MIUI_QS_SIDE - LAND_ACTION_END - LAND_ACTION_PITCH,
+            editCX: W - MIUI_QS_SIDE - LAND_ACTION_END - 2 * LAND_ACTION_PITCH,
+        },
+        panel: {x: 0, top: barHeight, width: W, height: H, radius: PANEL_RADIUS, roundBottom: false},
+        rows: {
+            top: 0, left: MIUI_SIDE, width: rowsW, end: clearY - MIUI_QS_GAP, scrollEnd: clearY - MIUI_QS_GAP,
+            clipX: 0, clipW: W, translucent: true, pinnedFooter: true,
+        },
+        notifications: {
+            miui: true, left: MIUI_SIDE, width: rowsW, clockInkTop: MIUI_CLOCK_INK_TOP, stackTop: MIUI_STACK_TOP,
+            footerY: clearY, footerH: MIUI_CLEAR, clearSize: MIUI_CLEAR,
+        },
+    };
+}
+
 // The shade's layout: a tablet's, or a phone's whose header row is the status bar's line, @barHeight tall. @insets:
-// how far a cutout reaches in from each edge (cutout.js), which a phone's sideways pages keep clear of
-export function shadeLayout(barHeight, insets = null) {
+// how far a cutout reaches in from each edge (cutout.js), which a phone's sideways pages keep clear of. @miui: the
+// Top shade theme is HyperOS's (an upright phone's two pages)
+export function shadeLayout(barHeight, insets = null, miui = false) {
     if (TABLET)
         return tabletShade();
-    return WIDTH > HEIGHT ? phoneLandShade(barHeight, insets ?? {top: 0, right: 0, bottom: 0, left: 0})
-        : phoneShade(barHeight);
+    if (WIDTH > HEIGHT)
+        return phoneLandShade(barHeight, insets ?? {top: 0, right: 0, bottom: 0, left: 0});
+    return miui ? phoneMiuiShade(barHeight) : phoneShade(barHeight);
 }
 
 function tabletShade() {

@@ -21,6 +21,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BackProbe} from './a11y.js';
 import {BackPanelController} from './backpanel.js';
+import {MiuiBackController} from './backmiui.js';
 import {TouchClaim} from './claim.js';
 import {dismissKeyboard, keyboardShown} from './keyboard/keyboard.js';
 import {cubic, openerOf} from './launch.js';
@@ -30,6 +31,7 @@ import {NAV_GESTURE_H, SCREEN_H, SCREEN_W, Spring, TaskView, clamp, lerp} from '
 import {geometry} from './units.js';
 import {phoneFront} from './screens.js';
 import {sideways} from './sideways.js';
+import {backGestureLook} from './shellthemes.js';
 
 const EDGE_W = 30 * 3;                  // the edge strip a back swipe starts in
 const SLOP = 8 * 3 * 0.75;              // touch slop × 0.75
@@ -211,12 +213,8 @@ export class EdgeBack {
         this._nav = nav;
         this._scale = nav.scale;
         this._probe = new BackProbe();
-        this._panel = new BackPanelController({
-            setTriggerBack: b => this._setTriggerBack(b),
-            triggerBack: () => this._invoke(),
-            cancelBack: () => this._cancel(),
-            haptic: () => nav.haptic(),
-        });
+        this._panelLook = backGestureLook();
+        this._panel = this._makePanel(this._panelLook);
         this._g = null;
         // the swipe's touch, once it is back, the system's: the app under it has it cancelled (claim.js)
         this._claim = new TouchClaim();
@@ -365,6 +363,7 @@ export class EdgeBack {
         } else {
             g.mode = target.kind;
         }
+        this._syncPanel();
         this._panel.isLeft = this._g.left;
         this._panel.onDown(x, y, t);
         // a finger resting on the edge is the app's
@@ -635,6 +634,28 @@ export class EdgeBack {
             if (this._g?.cancelling)
                 this._g = null;
         });
+    }
+
+    // the panel the swipe draws, by the look chosen in Settings (shellthemes.js): the pill and its arrow, or HyperOS's
+    // bulge. Both take the same calls and tell back the same things.
+    _makePanel(look) {
+        const callbacks = {
+            setTriggerBack: b => this._setTriggerBack(b),
+            triggerBack: () => this._invoke(),
+            cancelBack: () => this._cancel(),
+            haptic: () => this._nav.haptic(),
+        };
+        return look === 'miui' ? new MiuiBackController(callbacks) : new BackPanelController(callbacks);
+    }
+
+    // a change of look takes effect with the next swipe, never in the middle of one
+    _syncPanel() {
+        const look = backGestureLook();
+        if (look === this._panelLook)
+            return;
+        this._panel.destroy();
+        this._panelLook = look;
+        this._panel = this._makePanel(look);
     }
 
     // a back is under way (or its window still settling)

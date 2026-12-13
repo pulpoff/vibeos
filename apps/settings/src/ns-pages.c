@@ -1822,6 +1822,13 @@ static const char *const shape_labels[] = { N_("Pack / system"), N_("Circle"), N
                                             N_("Square"), N_("Teardrop"), N_("Cupertino"), N_("Cylinder"), N_("Egg"),
                                             N_("Octagon"), N_("Hexagon"), N_("Diamond"), NULL };
 
+/* the shell's two looks (extension/shellthemes.js): its own, and HyperOS's */
+static const char *const look_values[] = { "vibeos", "miui", NULL };
+static const char *const look_labels[] = { N_("VibeOS"), N_("MIUI"), NULL };
+/* the top shade's: its own look, and VibeOS 2 (HyperOS's layout in VibeOS's colours) */
+static const char *const shade_look_values[] = { "vibeos", "vibeos2", NULL };
+static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS 2"), NULL };
+
 typedef struct {
   char *id, *title;
 } PackName;
@@ -2045,6 +2052,19 @@ ns_page_home (GtkWidget *row, gpointer data)
   if (ns_has_key (vibeos, "icon-shape-legacy"))
     ns_row_switch (g, _("Shape legacy icons"), _("Icons without pack art on a shaped background"), vibeos,
                    "icon-shape-legacy");
+
+  /* the looks the shell offers: how the back swipe and the notification shade are drawn (the shell reads them when
+   * they are used, so a change shows at the next swipe, the next time the shade opens) */
+  if (ns_has_key (vibeos, "back-gesture-theme") || ns_has_key (vibeos, "shade-notification-theme") ||
+      ns_has_key (vibeos, "charging-theme")) {
+    g = ns_group (c, _("Themes"));
+    if (ns_has_key (vibeos, "shade-notification-theme"))
+      ns_row_choice (g, _("Top shade"), vibeos, "shade-notification-theme", shade_look_values, shade_look_labels);
+    if (ns_has_key (vibeos, "back-gesture-theme"))
+      ns_row_choice (g, _("Back gesture"), vibeos, "back-gesture-theme", look_values, look_labels);
+    if (ns_has_key (vibeos, "charging-theme"))
+      ns_row_choice (g, _("Charging"), vibeos, "charging-theme", look_values, look_labels);
+  }
 
   ns_push (page);
 }

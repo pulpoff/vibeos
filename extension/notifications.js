@@ -21,6 +21,7 @@ import {animate, animateSpring, Animator, bezier, clamp, FAST_OUT_LINEAR_IN, FAS
 import {magnetic} from './magnetic.js';
 import {RoundRect} from './roundrect.js';
 import {SpongyList, stretchUnmap} from './spongy.js';
+import {shadeLook} from './shellthemes.js';
 import {Color, cogl, font, fontName, rgba, SurfaceEffect, TabletShade, themed} from './palette.js';
 import {openSettings} from './settings.js';
 import {symbolicIcon} from './statusbar.js';
@@ -40,6 +41,16 @@ const EMPTY_ROW = 64;                   // a tablet's short panel for "No notifi
 export const MIN_H = 216;               // a collapsed row
 const RADIUS = 84;                      // the corners at a section's ends
 const RADIUS_SMALL = 12;                // the corners between rows
+
+// HyperOS's cards (Settings > Home screen > Themes > Top shade: MIUI): every corner as round as a section's ends,
+// a wider gap between them. Measured on a POCO X3 NFC: the cards'
+// corners 21 dp, the gap 6 dp. The cards keep the theme's own colour, the one of the quick settings' buttons above them.
+// The look is read when the shade lays out (setFrame).
+const MIUI_RADIUS = 66;
+const MIUI_GAP = 18;
+const look = {miui: false};
+const gapBetween = () => look.miui ? MIUI_GAP : GAP;
+const cornerRadii = () => look.miui ? [MIUI_RADIUS, MIUI_RADIUS] : [RADIUS_SMALL, RADIUS];
 const ICON_POS = 48;
 const ICON = 120;                       // the app's circle; GLYPH is the symbol in it
 const GLYPH = 72;
@@ -694,7 +705,8 @@ class Row extends St.Widget {
 
     _applyCard() {
         const [top, bottom] = this._roundness;
-        const rt = px(lerp(RADIUS_SMALL, RADIUS, top)), rb = px(lerp(RADIUS_SMALL, RADIUS, bottom));
+        const [small, large] = cornerRadii();
+        const rt = px(lerp(small, large, top)), rb = px(lerp(small, large, bottom));
         this._shape.setRadii(rt, rt, rb, rb);
         // pressed: the press highlight over the card, as one colour
         const [rgb, alpha] = this._cardColor;
@@ -922,13 +934,18 @@ class Footer extends St.Widget {
         // a Clutter.Text right inside a button would take the button's theme font
         const label = new St.Widget({layout_manager: new Clutter.BinLayout()});
         const clearAll = pgettext('notifications', 'Clear all');
-        label.add_child(makeText(CLEAR_ALL_FONT, Color.onSurface, {text: clearAll}));
+        this._clearAll = clearAll;
+        this._clearText = makeText(CLEAR_ALL_FONT, Color.onSurface, {text: clearAll});
+        label.add_child(this._clearText);
         const clear = this._button(CLEAR_X, CLEAR_W, clearAll, label);
         const settings = this._button(SETTINGS_X, ICON_BUTTON_W, _('Notification settings'),
             new VectorIcon('notif_footer_btn_settings', px(FOOTER_ICON), Color.onSurface));
         this._clear = clear;
         this._settings = settings;
+        this._history = history;
         this._buttons = [history, clear, settings];
+        this._miui = false;
+        this._rowW = 0;
         // this phone keeps no notification history: both icon buttons open the notification settings
         history.connect('clicked', () => stack.openSettings());
         settings.connect('clicked', () => stack.openSettings());
@@ -977,14 +994,37 @@ class Footer extends St.Widget {
             button.height = px(h);
         }
         this.setFill(this._fill);
+        this._place();
+    }
+
+    // HyperOS's footer: no history button, and Clear all a round button in the middle with a cross for its words
+    setMiui(on) {
+        this._miui = on;
+        this._history.visible = !on;
+        this._clearText.text = on ? '×' : this._clearAll;
+        this._place();
     }
 
     // under rows of @rowW: Clear all takes what the two icon buttons leave
     setRowWidth(rowW) {
+        this._rowW = rowW;
         this.width = px(rowW + 2 * SIDE);
-        const end = SIDE + rowW;
-        this._settings.x = px(end - ICON_BUTTON_W);
-        this._clear.width = px(rowW - 2 * (CLEAR_X - HISTORY_X));
+        this._place();
+    }
+
+    _place() {
+        const rowW = this._rowW;
+        if (!rowW)
+            return;
+        this._settings.x = px(SIDE + rowW - ICON_BUTTON_W);
+        if (this._miui) {
+            // as wide as it is tall, in the middle of the cards' column
+            this._clear.width = px(this._pillH);
+            this._clear.x = px((rowW + 2 * SIDE - this._pillH) / 2);
+        } else {
+            this._clear.x = px(CLEAR_X);
+            this._clear.width = px(rowW - 2 * (CLEAR_X - HISTORY_X));
+        }
     }
 });
 
@@ -1060,6 +1100,7 @@ class NotificationStack extends St.Widget {
     // footer's buttons pinned at the bottom of the page (frame.pinnedFooter: notifpage.js), not under the last card.
     setFrame(frame) {
         this._frame = frame;
+        look.miui = shadeLook() === 'vibeos2';
         this._rowColors = frame.translucent ? {card: SurfaceEffect[1], glyph: GLYPH_COLOR}
             : {card: [TabletShade.card, 1], glyph: TabletShade.card};
         this.set_size(px(WIDTH), px(HEIGHT));
@@ -1069,6 +1110,7 @@ class NotificationStack extends St.Widget {
             row.setWidth(frame.width);
         }
         this._header.setRowWidth(frame.width);
+        this._footer.setMiui(look.miui);
         this._footer.setRowWidth(frame.width);
         this._footer.setFill(this._rowColors.card);
         this._footer.setPill(frame.footerPillY ?? FOOTER_PILL_Y, frame.footerPillH ?? FOOTER_PILL_H);
@@ -1361,7 +1403,7 @@ class NotificationStack extends St.Widget {
             // Clear all hides the footer while the rows go
             const alpha = item === this._footer && this._clearing ? 0 : 1;
             Object.assign(state, {toOffset: y, toH: h, toAlpha: alpha});
-            y += h + GAP;
+            y += h + gapBetween();
         });
         // what left the stack fades where it is
         for (const [actor, state] of this._layout) {
