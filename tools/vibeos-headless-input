@@ -3,6 +3,9 @@
 #
 #   vibeos-headless-input tap X Y
 #   vibeos-headless-input swipe X0 Y0 X1 Y1 [MS]
+#   vibeos-headless-input type TEXT     the keys that write TEXT, one by one, as a keyboard would
+#   vibeos-headless-input key NAME...   keys by name: Return, BackSpace, Tab, Escape, Left, Right, Up, Down; with
+#                                       modifiers joined by +, as Super+Up (the window maximised) or Ctrl+a
 #   vibeos-headless-input keyboard      a keyboard and a touchscreen plugged in until mutter goes (vibeos-headless
 #                                       start runs it, before any app)
 #
@@ -18,6 +21,10 @@ from gi.repository import Gio, GLib
 MUTTER = 'org.gnome.Mutter.'
 STEP_MS = 8          # a moving finger reports at 120 Hz, like the phone's panel
 SHIFT_L = 0xffe1
+KEYS = {'Return': 0xff0d, 'BackSpace': 0xff08, 'Tab': 0xff09, 'Escape': 0xff1b, 'Left': 0xff51, 'Up': 0xff52,
+        'Right': 0xff53, 'Down': 0xff54, 'Delete': 0xffff, 'Home': 0xff50, 'End': 0xff57}
+MODS = {'Shift': 0xffe1, 'Ctrl': 0xffe3, 'Alt': 0xffe9, 'Super': 0xffeb}
+KEY_MS = 25          # a key held and a pause after it, as fast typing is
 
 
 def call(bus, name, path, interface, method, args=None, reply=None):
@@ -39,7 +46,8 @@ def main():
         os.environ['VIBEOS_HEADLESS_BUS'],
         Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, None)
 
-    command, numbers = sys.argv[1], [float(v) for v in sys.argv[2:]]
+    command = sys.argv[1]
+    numbers = [float(v) for v in sys.argv[2:]] if command in ('tap', 'swipe') else []
     rd_service = MUTTER + 'RemoteDesktop'
     # just after mutter's start its Wayland socket can be there before its D-Bus API
     for _ in range(50):
@@ -105,6 +113,29 @@ def main():
             t = i / steps
             rd('NotifyTouchMotion', '(sudd)', stream, 0, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
         rd('NotifyTouchUp', '(u)', 0)
+    elif command in ('type', 'key'):
+        if command == 'type':
+            # a character's keysym: Latin-1 as it is, the rest 0x01000000 + its code point; a line break is Return
+            keysyms = [0xff0d if c == '\n' else (ord(c) if ord(c) < 0x100 else 0x01000000 + ord(c))
+                       for c in ' '.join(sys.argv[2:])]
+        else:
+            keysyms = []
+            for name in sys.argv[2:]:
+                *mods, last = name.split('+') if len(name) > 1 else ([], name)
+                if any(m not in MODS for m in mods) or (last not in KEYS and len(last) != 1):
+                    sys.exit(f'vibeos-headless-input: no key {name}')
+                keysyms.append(([MODS[m] for m in mods], KEYS.get(last) or ord(last)))
+        if command == 'type':
+            keysyms = [([], keysym) for keysym in keysyms]
+        for mods, keysym in keysyms:
+            for m in mods:
+                rd('NotifyKeyboardKeysym', '(ub)', m, True)
+            rd('NotifyKeyboardKeysym', '(ub)', keysym, True)
+            spin(KEY_MS / 1000)
+            rd('NotifyKeyboardKeysym', '(ub)', keysym, False)
+            for m in reversed(mods):
+                rd('NotifyKeyboardKeysym', '(ub)', m, False)
+            spin(KEY_MS / 1000)
     else:
         sys.exit(f'vibeos-headless-input: no command {command}')
 
