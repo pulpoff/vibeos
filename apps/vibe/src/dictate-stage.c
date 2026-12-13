@@ -28,6 +28,7 @@ struct _DictateStage
   gboolean text_first, large_buttons;
   gboolean pinned;              /* the scroll is at the bottom: it stays there as the page grows */
   gboolean held;                /* the press became a long press: its release is no tap */
+  gboolean pressed_on_button;   /* the press began on a button or a field: a finger that rolls off it is no tap */
   int page_height;
   int column_max;               /* the widest the conversation and the field are; 0: the whole width */
 };
@@ -144,7 +145,7 @@ on_tappable (DictateStage *self, double x, double y)
   GtkWidget *picked = gtk_widget_pick (GTK_WIDGET (self), x, y, GTK_PICK_DEFAULT);
 
   for (GtkWidget *w = picked; w && w != GTK_WIDGET (self); w = gtk_widget_get_parent (w))
-    if (VIBEOS_IS_PRESSABLE (w) || GTK_IS_EDITABLE (w) || w == self->composer)
+    if (VIBEOS_IS_PRESSABLE (w) || GTK_IS_EDITABLE (w) || w == self->composer || w == self->buttons)
       return TRUE;
   return FALSE;
 }
@@ -153,12 +154,15 @@ static void
 on_pressed (GtkGestureClick *gesture, int n, double x, double y, DictateStage *self)
 {
   self->held = FALSE;
+  /* where the finger came down decides: Install tapped with a thumb that lands a little off the button as it lifts
+   * is still Install's, and never "tap anywhere and speak" */
+  self->pressed_on_button = on_tappable (self, x, y);
 }
 
 static void
 on_released (GtkGestureClick *gesture, int n, double x, double y, DictateStage *self)
 {
-  if (n == 1 && !self->held && !on_tappable (self, x, y))
+  if (n == 1 && !self->held && !self->pressed_on_button && !on_tappable (self, x, y))
     g_signal_emit (self, signals[SIGNAL_TAPPED], 0);
 }
 
