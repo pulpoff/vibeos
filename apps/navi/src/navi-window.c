@@ -33,6 +33,9 @@
 #define FIX_STALE_S      5  /* no fix for this long while moving: the speed is unknown ("--", none while browsing) */
 #define CAR_JUMP_M       500 /* metres: the car jumps to a fix this far off, rather than glide there */
 #define HEADING_SMOOTH_S 0.6
+/* The arrow turned by the compass follows the phone as the Compass app's dial does (within 5% in 0.3 s: it settles in
+ * about 2.4 smoothing times, so 0.13 s), not the slow glide of a car's heading, which would trail a turn by hand. */
+#define ARROW_COMPASS_SMOOTH_S 0.13
 #define HEADING_AHEAD_M  20.0
 #define ZOOM_SMOOTH_S    1.6
 #define REROUTE_GAP_US   (6 * G_USEC_PER_SEC)
@@ -295,8 +298,8 @@ advance_car (Navi *n, gint64 now, double dt)
   if (compass) {
     if (!n->arrow_compass)
       n->arrow_rate = 0;
-    n->arrow_heading = fmod (navi_smooth_angle (n->arrow_heading, want, &n->arrow_rate, HEADING_SMOOTH_S, dt) + 360,
-                             360);
+    n->arrow_heading = fmod (navi_smooth_angle (n->arrow_heading, want, &n->arrow_rate, ARROW_COMPASS_SMOOTH_S, dt) +
+                               360, 360);
   } else {
     n->arrow_heading = n->car_heading;
     n->arrow_rate = 0;
