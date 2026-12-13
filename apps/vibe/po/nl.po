@@ -3413,3 +3413,163 @@ msgstr "Installeren"
 #: ../dictate/src/dictate-package.c
 msgid "Getting ready"
 msgstr "Voorbereiden"
+
+msgid "Android apps"
+msgstr "Android-apps"
+
+msgid "It cannot be set up from here."
+msgstr "Dit kan van hieruit niet worden ingesteld."
+
+msgid "Who writes your apps"
+msgstr "Wie je apps schrijft"
+
+msgid "The developer tools did not answer"
+msgstr "De ontwikkelaarstools reageerden niet"
+
+msgid "Go back and open this page again"
+msgstr "Ga terug en open deze pagina opnieuw"
+
+msgid "Asking the developer tools…"
+msgstr "De ontwikkelaarstools worden gevraagd…"
+
+msgid "Ready"
+msgstr "Klaar"
+
+msgid "Tap to sign in"
+msgstr "Tik om in te loggen"
+
+msgid "Tap to install"
+msgstr "Tik om te installeren"
+
+msgid "Coding agent"
+msgstr "Programmeeragent"
+
+msgid "%s did not accept your key. Check the key in vibe.conf."
+msgstr "%s accepteerde je sleutel niet. Controleer de sleutel in vibe.conf."
+
+msgid "%s did not take the question (error %u). Check the model in vibe.conf, and your account."
+msgstr "%s nam de vraag niet aan (fout %u). Controleer het model in vibe.conf en je account."
+
+msgid "%s needs a key and a model in vibe.conf."
+msgstr "%s heeft een sleutel en een model nodig in vibe.conf."
+
+msgid "I can't help with that one."
+msgstr "Daar kan ik niet mee helpen."
+
+msgid "To %s"
+msgstr "Naar %s"
+
+msgid "What Vibe reads on the phone to answer goes to %s, under your own account. Web searches go through VibeOS's server, and for the weather, the town's rough position goes to Open-Meteo, as from the Weather app"
+msgstr "Wat Vibe op de telefoon leest om te antwoorden, gaat naar %s, onder je eigen account. Zoekopdrachten op het web lopen via de server van VibeOS, en voor het weer gaat de ongeveer positie van de stad naar Open-Meteo, net als vanuit de Weer-app"
+
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "Wie je apps schrijft: installeer het, log in, kies er een"
+
+msgid "What Vibe remembers"
+msgstr "Wat Vibe onthoudt"
+
+msgid "Forget all"
+msgstr "Alles vergeten"
+
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr "Nog niets. Vibe maakt aantekeningen over je terwijl je met hem praat."
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Vibe reads their screens and taps for you. It asks before it sends, orders or pays"
+msgstr "Vibe leest hun schermen en tikt voor je. Het vraagt eerst voordat het iets verstuurt, bestelt of betaalt"
+
+msgid "Memory"
+msgstr "Geheugen"
+
+msgid "Vibe keeps notes about you on this phone, so that it still knows you later"
+msgstr "Vibe bewaart aantekeningen over je op deze telefoon, zodat het je later nog kent"
+
+msgid "Read it, or have it forgotten"
+msgstr "Lezen of laten vergeten"
+
+msgid "Deletes it from the phone; the notes about you stay"
+msgstr "Verwijdert het van de telefoon; de aantekeningen over je blijven"
+
+msgid "More options"
+msgstr "Meer opties"
+
+msgid "The screen has changed, so nothing was tapped"
+msgstr "Het scherm is veranderd, dus er is niets aangetikt"
+
+msgid "Android did not take the tap"
+msgstr "Android nam de tik niet aan"
+
+msgid "the button without a name"
+msgstr "de knop zonder naam"
+
+msgid "Tap “%s” in %s?"
+msgstr "“%s” aantikken in %s?"
+
+msgid "Tap it"
+msgstr "Aantikken"
+
+msgid "Tapped"
+msgstr "Aangetikt"
+
+msgid "Icon"
+msgstr "Pictogram"
+
+msgid "Save a file"
+msgstr "Een bestand opslaan"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Saved"
+msgstr "Opgeslagen"
+
+msgid "File"
+msgstr "Bestand"
+
+msgid "Folder"
+msgstr "Map"
+
+msgid "Size"
+msgstr "Grootte"
+
+msgid "opened an Android app"
+msgstr "opende een Android-app"
+
+msgid "Reading the screen…"
+msgstr "Het scherm lezen…"
+
+msgid "read an Android app's screen"
+msgstr "las het scherm van een Android-app"
+
+msgid "Working in the app…"
+msgstr "Bezig in de app…"
+
+msgid "tapped in an Android app"
+msgstr "tikte in een Android-app"
+
+msgid "typed in an Android app"
+msgstr "typte in een Android-app"
+
+msgid "scrolled in an Android app"
+msgstr "scrolde in een Android-app"
+
+msgid "went back in an Android app"
+msgstr "ging terug in een Android-app"
+
+msgid "Reading the file…"
+msgstr "Het bestand lezen…"
+
+msgid "read a file"
+msgstr "las een bestand"
+
+msgid "Getting the file ready…"
+msgstr "Het bestand klaarmaken…"
+
+msgid "a new file, on a card"
+msgstr "een nieuw bestand, op een kaart"
+
+msgctxt "the coding agent Vibe uses"
+msgid "In use"
+msgstr "In gebruik"
