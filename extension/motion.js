@@ -286,7 +286,10 @@ export class VelocityTracker {
 // Calls onFrame(dtSeconds, elapsedSeconds) once per frame of @actor's frame clock until stop() or onFrame returns
 // false; onDone runs after the last frame, or at finish() (not after stop())
 export class Animator {
-    constructor(actor, onFrame, onDone = null) {
+    // @name: what it is, for the journal when it stalls (describe())
+    constructor(actor, onFrame, onDone = null, name = '') {
+        this._name = name;
+        this._startedMapped = !!actor.mapped;
         this._onFrame = onFrame;
         this._onDone = onDone;
         this._last = 0;
@@ -335,6 +338,18 @@ export class Animator {
 
     get running() {
         return !!this._timeline;
+    }
+
+    // what it is and where its actor is now, for the journal: "home: actor detached [Actor < Actor]"
+    describe() {
+        const actor = this._actor;
+        const chain = [];
+        for (let a = actor; a && chain.length < 6; a = a.get_parent?.())
+            chain.push(a.name ? `${a.constructor.name}:${a.name}` : a.constructor.name);
+        const where = !actor ? 'gone' : actor.get_stage?.() ? (actor.mapped ? 'mapped' : 'on the stage, unmapped')
+            : 'detached';
+        return `${this._name || 'animation'}: actor ${where} [${chain.join(' < ')}], started ` +
+            `${this._startedMapped ? 'mapped' : 'unmapped'}, ${this._timeline ? 'timeline up' : 'no timeline'}`;
     }
 
     // An animation that will not end by itself: stopped under its owner (its actor destroyed), or no frame for

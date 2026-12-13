@@ -827,7 +827,12 @@ export class Navigation {
         const P = new Spring(HOME_P, 0, 0, 1, 1 / startH, 1);
         const floating = icon ? new FloatingIcon(app, icon.path, this.scale, task.root) : null;
 
+        task.flying = true;
         this._anim = animate(task.root, 'home', (dt, elapsed) => {
+            // the task or the flying icon gone under the flight (see TaskView.destroy): nothing is left to move, and
+            // the flight ends now, the launcher's icon back, not when the watchdog finds it still
+            if (task.root.is_finalized?.() || !task.root.get_stage() || (floating && !floating.alive))
+                return false;
             const end = target(elapsed * 1000);
             X.animateTo((end[0] + end[2]) / 2);
             Y.animateTo(ty(end));
@@ -852,6 +857,7 @@ export class Navigation {
             return !(X.done && Y.done && P.done);
         }, () => {
             this._anim = null;
+            task.flying = false;
             // whatever the flying icon does, the swipe is over and the launcher's icon comes back
             try {
                 floating?.lift();
@@ -864,6 +870,13 @@ export class Navigation {
                 this._showIcon(floating);
             }
         });
+        // the task let go of under the flight (its window closed: TaskView.destroy): the flight ends at once
+        const anim = this._anim;
+        task.onGone = () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            if (anim.running)
+                anim.finish();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     // The launcher's icon back. The flying one stays over it until the launcher's first frame with it is on screen
@@ -874,7 +887,11 @@ export class Navigation {
                 try {
                     bus.call_finish(res);
                 } catch {}
-                floating?.destroy();
+                try {
+                    floating?.destroy();
+                } catch (e) {
+                    logError(e, 'vibeos: the flying icon, at its end');
+                }
             });
     }
 
@@ -1043,7 +1060,7 @@ export class Navigation {
         // an animation stopped short of its end: ended now, its done run (which may start the next step)
         const stopped = [this._anim, this._g?.anim].filter(a => a?.stalled(STALL_US));
         for (const anim of stopped) {
-            console.warn('vibeos: navigation: an animation stopped short of its end, ended now');
+            console.warn(`vibeos: navigation: an animation stopped short of its end, ended now (${anim.describe?.()})`);
             try {
                 anim.finish();
             } catch (e) {

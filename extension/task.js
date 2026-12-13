@@ -89,7 +89,7 @@ export function animate(actor, name, onFrame, onDone) {
         if (label)
             capture(label, elapsed * 1000 / slow);
         return more;
-    }, onDone);
+    }, onDone, name);
 }
 
 // ---- the spring: exact closed-form steps, done when within a visible change of rest -------------------------------
@@ -379,6 +379,15 @@ export class TaskView {
         if (this._destroyed)
             return;
         this._destroyed = true;
+        // a task let go of while the flight home still runs on it (the Calculator, Contacts and the Dialer, sometimes):
+        // say who did it
+        if (this.flying) {
+            console.warn(`vibeos: a flying task was destroyed under its flight\n${new Error().stack}`);
+            // Its flight has no actor left to run on (the view is back in the pool, off the stage, and its timeline
+            // stops without a word): the flight ends now, the launcher's icon back. Left to the watchdog it hung a
+            // second, the icon missing and the plate still up.
+            this.onGone?.();
+        }
         this.win.disconnectObject(this);
         this._clone.destroy();
         if (TABLET)
@@ -451,8 +460,13 @@ export class FloatingIcon {
         below.get_parent().insert_child_below(this.root, below);
     }
 
+    // whether its actors are still there to be placed
+    get alive() {
+        return !this._destroyed && !this._view.gone && !!this.root.get_stage();
+    }
+
     place(rect, r, p) {
-        if (this._destroyed || this._view.gone)
+        if (!this.alive)
             return;
         const sc = this._scale;
         // the footprint in the root's own coordinates (the root covers the monitor)
@@ -493,7 +507,13 @@ export class FloatingIcon {
         if (this._destroyed)
             return;
         this._destroyed = true;
-        this._icon.destroy();
+        // (the icon may be disposed with the view it was in: the view is let go of whatever happens to it)
+        try {
+            if (!this._view.gone)
+                this._icon.destroy();
+        } catch (e) {
+            logError(e, 'vibeos: the flying icon');
+        }
         keepView(this._view);
     }
 }
