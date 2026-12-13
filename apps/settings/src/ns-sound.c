@@ -745,24 +745,40 @@ has_vibrator (void)
 }
 
 /* A switch for a vibeos.Shell sound that has no value of its own until the user sets it: unset, it shows what the
- * shell plays (on with no motor, off with one: extension/sounds.js enabled()); a touch of it stores the choice. */
+ * shell plays (on with no motor, off with one: extension/sounds.js enabled(); the lock sounds': on for a tablet, off
+ * for a phone: extension/locksound.js lockSoundsOn()); a touch of it stores the choice. */
+typedef gboolean (*ShellDefault) (void);
+
 typedef struct {
   GSettings *s;
   const char *key;
   GtkWidget *sw;
+  ShellDefault dflt;
 } ShellSwitch;
 
 static gboolean
-shell_switch_value (GSettings *s, const char *key)
+default_no_motor (void)
+{
+  return !has_vibrator ();
+}
+
+static gboolean
+default_tablet (void)
+{
+  return ns_is_tablet_device ();
+}
+
+static gboolean
+shell_switch_value (GSettings *s, const char *key, ShellDefault dflt)
 {
   g_autoptr (GVariant) user = g_settings_get_user_value (s, key);
-  return user ? g_variant_get_boolean (user) : !has_vibrator ();
+  return user ? g_variant_get_boolean (user) : dflt ();
 }
 
 static void
 shell_switch_show (GSettings *s, const char *key, ShellSwitch *w)
 {
-  gboolean on = shell_switch_value (w->s, w->key);
+  gboolean on = shell_switch_value (w->s, w->key, w->dflt);
   if (ns_switch_get_active (w->sw) != on)
     ns_switch_quiet (w->sw, on);
 }
@@ -773,7 +789,7 @@ shell_switch_toggled (GtkWidget *sw, GParamSpec *ps, ShellSwitch *w)
   if (ns_switch_syncing (sw))
     return;
   gboolean on = ns_switch_get_active (sw);
-  if (on != shell_switch_value (w->s, w->key))
+  if (on != shell_switch_value (w->s, w->key, w->dflt))
     g_settings_set_boolean (w->s, w->key, on);
 }
 
@@ -785,12 +801,13 @@ shell_switch_free (ShellSwitch *w)
 }
 
 static GtkWidget *
-shell_switch_row (GtkWidget *group, const char *title, GSettings *s, const char *key)
+shell_switch_row (GtkWidget *group, const char *title, GSettings *s, const char *key, ShellDefault dflt)
 {
   GtkWidget *row = ns_row_switch (group, title, NULL, NULL, NULL);
   ShellSwitch *w = g_new0 (ShellSwitch, 1);
   w->s = s;
   w->key = key;
+  w->dflt = dflt;
   w->sw = ns_row_get_switch (row);
   shell_switch_show (s, key, w);
   g_signal_connect (w->sw, "notify::active", G_CALLBACK (shell_switch_toggled), w);
@@ -890,24 +907,28 @@ ns_page_sound (GtkWidget *row, gpointer data)
   }
 
   /* "Other sounds and vibrations" of Android's Sound settings: the dial pad's tones (a phone's, so with a modem
-   * only), the screen locking sound (a tablet's alone: the owner wants no lock sounds on a phone), then the touch
+   * only), the screen locking sound (on for a tablet, off for a phone until the user says), the charger's sounds, then the touch
    * sounds (the keyboard's), then the volume's own, which the shell plays too */
   gboolean dial = ns_has_key (phone, "dtmf-tone-when-dialing");
-  gboolean locking = ns_has_key (shell, "lockscreen-sounds") && ns_is_tablet_device ();
+  gboolean locking = ns_has_key (shell, "lockscreen-sounds");
+  gboolean charging = ns_has_key (shell, "charging-sounds");
   gboolean keys = ns_has_key (shell, "keyboard-sounds");
   gboolean steps = ns_has_key (shell, "volume-change-sound");
-  if (dial || locking || keys || steps) {
+  if (dial || locking || charging || keys || steps) {
     g = ns_group (c, _("System sounds"));
     if (dial)
       ns_caps_bind_visible (ns_row_switch (g, _("Dial pad tones"), NULL, phone, "dtmf-tone-when-dialing"), NS_CAP_MODEM);
+    /* on for a tablet and off for a phone until the user says */
     if (locking)
-      ns_row_switch (g, _("Screen locking sound"), NULL, shell, "lockscreen-sounds");
+      shell_switch_row (g, _("Screen locking sound"), shell, "lockscreen-sounds", default_tablet);
+    if (charging)
+      ns_row_switch (g, _("Charging sounds"), NULL, shell, "charging-sounds");
     if (keys)
-      shell_switch_row (g, _("Keyboard sounds"), shell, "keyboard-sounds");
+      shell_switch_row (g, _("Keyboard sounds"), shell, "keyboard-sounds", default_no_motor);
     if (steps)
-      shell_switch_row (g, _("Volume change sound"), shell, "volume-change-sound");
+      shell_switch_row (g, _("Volume change sound"), shell, "volume-change-sound", default_no_motor);
     /* the dial pad's tones alone: the card goes with them on a device with no modem */
-    if (dial && !locking && !keys && !steps)
+    if (dial && !locking && !charging && !keys && !steps)
       ns_caps_bind_visible (g, NS_CAP_MODEM);
   }
 

@@ -241,7 +241,12 @@
     <key name="lockscreen-sounds" type="b">
       <default>true</default>
       <summary>Screen locking sound</summary>
-      <description>On a tablet, LineageOS's lock sound as the screen locks (the power key, the screen timeout, the cover, a lock action) and its unlock sound as the lock screen is unlocked (vibeos-sounds' ui/Lock.ogg and ui/Unlock.ogg), 6 dB under the event sounds' volume, as Android's lockscreen_sounds_enabled. Neither for the lock the session starts in, nor when the screen only wakes to the lock screen. A phone plays neither, and Settings shows the switch on a tablet only (the device's own panel 600 dp or more at its smallest). Silent in feedbackd's Vibrate and Mute modes, in Do Not Disturb, during a call and while the output is muted or at zero.</description>
+      <description>LineageOS's lock sound as the screen locks (the power key, the screen timeout, the cover, a lock action) and its unlock sound as the lock screen is unlocked (vibeos-sounds' ui/Lock.ogg and ui/Unlock.ogg), 6 dB under the event sounds' volume, as Android's lockscreen_sounds_enabled. Neither for the lock the session starts in, nor when the screen only wakes to the lock screen. The default is the device's, not this key's: until the user sets it, it is on for a tablet (the device's own panel 600 dp or more at its smallest) and off for a phone. Whether a value was set is the key's user value (g_settings_get_user_value is NULL while it was not), which is how the shell and Settings read it; the schema's default of true is only what a reader without that rule sees. Silent in feedbackd's Vibrate and Mute modes, in Do Not Disturb, during a call and while the output is muted or at zero.</description>
+    </key>
+    <key name="charging-sounds" type="b">
+      <default>true</default>
+      <summary>Charging sounds</summary>
+      <description>The sound theme's power-plug and power-unplug, which GNOME's settings daemon plays as the charger comes and goes. Off, the shell keeps empty power-plug.disabled and power-unplug.disabled files in the user's own sounds directory (for the sound theme in use and for freedesktop), which libcanberra reads as no sound for the event.</description>
     </key>
     <key name="ethernet-enabled" type="b">
       <default>true</default>

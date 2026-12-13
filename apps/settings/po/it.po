@@ -4611,6 +4611,10 @@ msgid "Screen locking sound"
 msgstr "Suono blocco schermo"
 
 #: src/ns-sound.c
+msgid "Charging sounds"
+msgstr "Suoni di ricarica"
+
+#: src/ns-sound.c
 msgid "Keyboard sounds"
 msgstr "Suoni tastiera"
 

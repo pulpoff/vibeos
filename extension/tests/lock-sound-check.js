@@ -29,7 +29,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import System from 'system';
 
-import {LOCK, LOCK_SOUND_DB, LOCK_SOUND_VOLUME, LOCK_SOUNDS_KEY, LockSounds, UNLOCK, lockSilence, lockSoundFile,
+import {LOCK, LOCK_SOUND_DB, LOCK_SOUND_VOLUME, LOCK_SOUNDS_KEY, LockSounds, UNLOCK, lockSilence, lockSoundFile, lockSoundsOn,
     lockSoundProps} from './locksound.js';
 
 // units.js reads the primary monitor as it loads: here there is none (its fallback, a phone's size: TABLET false)
@@ -78,10 +78,9 @@ check('files: the stream is an event sound, named for each, 6 dB down (its own v
 // ---- silence --------------------------------------------------------------------------------------------------------
 
 const out = {is_muted: false, volume: 40000};
-const loud = {tablet: true, enabled: true, profile: 'full', dnd: false, inCall: false, streams: [out]};
-check('silence: a tablet with nothing against it plays', lockSilence(loud) === null, lockSilence(loud));
+const loud = {enabled: true, profile: 'full', dnd: false, inCall: false, streams: [out]};
+check('silence: with nothing against it a sound plays', lockSilence(loud) === null, lockSilence(loud));
 for (const [name, change, want] of [
-    ['a phone', {tablet: false}, 'not a tablet'],
     ['the switch off', {enabled: false}, 'switched off'],
     ['Vibrate', {profile: 'quiet'}, 'profile quiet'],
     ['Mute', {profile: 'silent'}, 'profile silent'],
@@ -508,7 +507,8 @@ const plays = (maker, n) => maker.played().slice(n).map(s => s.what).join(' ');
 }
 
 {
-    // a phone: nothing held, no connection, no sound
+    // a phone until its owner turns the sounds on: nothing held, no connection, no sound
+    shell.reset(LOCK_SOUNDS_KEY);
     const {keyguard, maker, log, lock} = setup({tablet: false});
     await idle();
     keyguard.unlock();
@@ -516,7 +516,14 @@ const plays = (maker, n) => maker.played().slice(n).map(s => s.what).join(' ');
     await idle();
     check('keyguard: a phone holds nothing, connects to nothing and plays nothing', maker.played().length === 0 &&
         maker.sounds.length === 0 && maker.connections.length === 0 &&
-        log.every(l => l.includes('silent (not a tablet)')), log.join(' | '));
+        log.every(l => l.includes('silent (switched off)')), log.join(' | '));
+    check('default: a tablet on, a phone off, until the user says', lockSoundsOn(shell, true) === true &&
+        lockSoundsOn(shell, false) === false);
+    shell.set_boolean(LOCK_SOUNDS_KEY, true);
+    check('default: the user\'s value on a phone', lockSoundsOn(shell, false) === true);
+    shell.set_boolean(LOCK_SOUNDS_KEY, false);
+    check('default: the user\'s value on a tablet', lockSoundsOn(shell, true) === false);
+    shell.reset(LOCK_SOUNDS_KEY);
     lock.destroy();
 }
 

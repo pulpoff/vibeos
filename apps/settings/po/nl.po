@@ -4616,6 +4616,10 @@ msgid "Screen locking sound"
 msgstr "Geluid schermvergrendeling"
 
 #: src/ns-sound.c
+msgid "Charging sounds"
+msgstr "Oplaadgeluiden"
+
+#: src/ns-sound.c
 msgid "Keyboard sounds"
 msgstr "Toetsenbordgeluiden"
 

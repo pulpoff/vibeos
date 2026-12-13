@@ -4602,6 +4602,10 @@ msgid "Screen locking sound"
 msgstr "Звук блокування екрана"
 
 #: src/ns-sound.c
+msgid "Charging sounds"
+msgstr "Звуки заряджання"
+
+#: src/ns-sound.c
 msgid "Keyboard sounds"
 msgstr "Звуки клавіатури"
 

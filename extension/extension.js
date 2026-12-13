@@ -30,6 +30,7 @@ import {AppSwitchKey} from './keys.js';
 import {Keyguard} from './keyguard.js';
 import {KeyLaunch} from './keylaunch.js';
 import {LanguageFollow} from './language.js';
+import {ChargingSounds} from './chargesound.js';
 import {LockSounds} from './locksound.js';
 import {MicrophonePrompts} from './micprompt.js';
 import {NoWindowMipmaps} from './mipmaps.js';
@@ -347,6 +348,8 @@ export default class VibeosExtension extends Extension {
         // the sleep or the unlock starts
         this._lockSounds = new LockSounds({keyguard: this._keyguard, power: this._power, sounds: sounds(),
             tablet: () => deviceIsTablet()});
+        // the charger's plug and unplug sounds (gsd-power's), off when Settings says so (chargesound.js)
+        this._chargingSounds = new ChargingSounds();
         this._appSwitch = new AppSwitchKey(() => this._keyLaunch.sideKey());
         // ... and in recents, which takes the keys while it is open
         this._service.navigation.sideKey = () => this._keyLaunch.sideKey();
@@ -494,6 +497,8 @@ export default class VibeosExtension extends Extension {
         this._appSwitch = null;
         this._lockSounds?.destroy();
         this._lockSounds = null;
+        this._chargingSounds?.destroy();
+        this._chargingSounds = null;
         if (this._service?.navigation)
             this._service.navigation.sideKey = null;
         if (this._power)

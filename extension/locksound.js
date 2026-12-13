@@ -1,7 +1,8 @@
 // The lock screen's sounds on a tablet, as LineageOS plays them there (SystemUI's KeyguardViewMediator playSounds): its
 // Lock.ogg as the tablet locks and its Unlock.ogg as the user unlocks it, vibeos-sounds' ($datadir/sounds/vibeos/ui).
 // Settings > Sound and vibration > Screen locking sound turns both off (vibeos.Shell lockscreen-sounds, on by default,
-// as Android's lockscreen_sounds_enabled). A phone plays neither (owner, 2026-11-30: tablets only).
+// as Android's lockscreen_sounds_enabled). Until the user sets it the switch is the device's: on a tablet, off on a phone
+// (owner, 2026-11-30: tablets only; 2026-12-13: a phone's owner can turn them on).
 //
 // When: as Android decides, at the moment the lock or the unlock is decided, not when its animation is over:
 //  - the lock sound as the screen starts going to sleep with a lock (the power key, the screen timeout, the cover
@@ -86,11 +87,16 @@ export function lockSoundProps(what) {
 // the stream's volume, linear: LOCK_SOUND_DB (10^(-6/20), 0.501)
 export const LOCK_SOUND_VOLUME = 10 ** (LOCK_SOUND_DB / 20);
 
-// why a lock or unlock sound is not played, or null. @tablet the device is one, @enabled the switch, @profile
-// feedbackd's, @dnd Do Not Disturb, @inCall, @streams the streams it would play on (each with is_muted and volume)
-export function lockSilence({tablet, enabled, profile = 'full', dnd = false, inCall = false, streams = []}) {
-    if (!tablet)
-        return 'not a tablet';
+// whether the lock sounds are on: the user's value when there is one (a key's default in a schema cannot depend on the
+// device), else the device's, on for a tablet and off for a phone; Settings reads it the same way
+export function lockSoundsOn(settings, tablet) {
+    const user = settings?.get_user_value(LOCK_SOUNDS_KEY) ?? null;
+    return user ? user.get_boolean() : tablet;
+}
+
+// why a lock or unlock sound is not played, or null. @enabled the switch (lockSoundsOn), @profile feedbackd's, @dnd
+// Do Not Disturb, @inCall, @streams the streams it would play on (each with is_muted and volume)
+export function lockSilence({enabled, profile = 'full', dnd = false, inCall = false, streams = []}) {
     if (!enabled)
         return 'switched off';
     return quiet({profile, dnd, inCall}) ?? silence({profile, inCall, streams});
@@ -159,7 +165,7 @@ export class LockSounds {
 
     _enabled() {
         const s = this._settings;
-        return s?.settings_schema?.has_key(LOCK_SOUNDS_KEY) ? s.get_boolean(LOCK_SOUNDS_KEY) : true;
+        return lockSoundsOn(s?.settings_schema?.has_key(LOCK_SOUNDS_KEY) ? s : null, this._tablet());
     }
 
     // keyguard.js's 'changed': a lock as it shows (one that sounded at its sleep's start, not again); an unlock that
@@ -212,7 +218,6 @@ export class LockSounds {
         if (what === UNLOCK && !this._interactive())
             reason = 'screen off';
         reason ??= lockSilence({
-            tablet: this._tablet(),
             enabled: this._enabled(),
             profile: this._feedbackd?.get_string('profile') ?? 'full',
             dnd: this._notifications ? !this._notifications.get_boolean('show-banners') : false,
@@ -285,12 +290,12 @@ export class LockSounds {
         });
     }
 
-    // Which sounds are held ready now: null where none can play (not a tablet, the switch off, no GStreamer: the
+    // Which sounds are held ready now: null where none can play (the switch off, no GStreamer: the
     // connection goes too); else the lock sound while the screen is on and unlocked, the unlock sound while it is on
     // over the lock screen, and neither while it is off (the connection stays, so that making them again as it comes
     // on waits for no server)
     _wanted() {
-        if (this._destroyed || !this._started || !this._tablet() || !this._enabled())
+        if (this._destroyed || !this._started || !this._enabled())
             return null;
         if (!this._maker) {
             this._loadMaker();

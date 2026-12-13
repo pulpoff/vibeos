@@ -58,10 +58,17 @@ endif
 
 # a tablet's lock and unlock sounds (locksound.js) and units.js's deviceIsTablet(): none for the lock the session starts
 # in or for waking to the lock screen, one per lock and per unlock as each starts, held ready while they can be wanted,
-# none on a phone (a docked one too), the switch and the silence rules, on a stand-in keyguard and power
+# none on a phone until its owner turns them on (a docked one too), the switch and the silence rules, on a stand-in
+# keyguard and power
 # (tests/lock-sound.sh); needs gjs and a D-Bus daemon
 if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
   test('lock-sound', find_program('tests/lock-sound.sh'), args: [meson.current_source_dir()], timeout: 120)
+endif
+
+# the charger's plug and unplug sounds off with libcanberra's .disabled files (chargesound.js), in a temporary data
+# directory against the real schema (tests/charging-sound.sh); needs gjs
+if gjs.found() and glib_compile_schemas.found()
+  test('charging-sound', find_program('tests/charging-sound.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
 # fingerprint unlock (fingerprint.js) on a stand-in keyguard and power against a stand-in fprintd on the test's own bus:
