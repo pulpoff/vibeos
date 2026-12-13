@@ -102,8 +102,9 @@ const SENSOR_XML = `<node><interface name="net.hadess.SensorProxy">
   <method name="ClaimAccelerometer"/><method name="ReleaseAccelerometer"/>
   <property name="HasAccelerometer" type="b" access="read"/>
   <property name="AccelerometerOrientation" type="s" access="read"/>
+  <property name="AccelerometerTilt" type="s" access="read"/>
 </interface></node>`;
-const sensor = {reading: 'normal', claims: [], releases: [], vanished: []};
+const sensor = {reading: 'normal', tilt: 'vertical', claims: [], releases: [], vanished: []};
 const sensorIface = Gio.DBusExportedObject.wrapJSObject(SENSOR_XML, {
     ClaimAccelerometerAsync(_params, invocation) {
         const sender = invocation.get_sender();
@@ -121,6 +122,9 @@ const sensorIface = Gio.DBusExportedObject.wrapJSObject(SENSOR_XML, {
     },
     get AccelerometerOrientation() {
         return sensor.reading;
+    },
+    get AccelerometerTilt() {
+        return sensor.tilt;
     },
 });
 sensorIface.export(bus, '/net/hadess/SensorProxy');
@@ -169,6 +173,13 @@ await new Promise(resolve => Gio.bus_own_name_on_connection(session, 'org.gnome.
 async function hold(reading) {
     sensor.reading = reading;
     sensorIface.emit_property_changed('AccelerometerOrientation', new GLib.Variant('s', reading));
+    sensorIface.flush();
+    await spin(250);
+}
+// the phone laid on the table or lifted: iio-sensor-proxy keeps the orientation it had and says face-up in the tilt
+async function lay(tilt) {
+    sensor.tilt = tilt;
+    sensorIface.emit_property_changed('AccelerometerTilt', new GLib.Variant('s', tilt));
     sensorIface.flush();
     await spin(250);
 }
@@ -270,6 +281,19 @@ await hold('undefined');                         // laid on the table
 await expect('show: lying flat: gone at once', () => !shown() && last('gone')());
 await hold('bottom-up');
 await stays('show: a phone upside down: none', () => !shown());
+await hold('normal');
+// flat on a table with the orientation it was laid down in (the S10e: right-up, face-up)
+await hold('right-up');
+await expect('flat: held turned: the button', at(3, 90));
+await lay('face-up');
+await expect('flat: laid on the table with that orientation: gone at once', () => !shown() && last('gone')());
+await hold('left-up');
+await stays('flat: a stale reading while it lies flat: none', () => !shown());
+await lay('vertical');
+await expect('flat: picked up the way it was: the button again', at(1, -90));
+await lay('face-down');
+await expect('flat: face down: gone', () => !shown());
+await lay('vertical');
 await hold('normal');
 
 // the timeout (SUGGEST_MS, rotation-suggest.sh)
