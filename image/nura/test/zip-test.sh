@@ -58,7 +58,7 @@ cleanup() {
 	for m in dev sys proc; do mountpoint -q $R/$m && sudo -n umount $R/$m; done
 	mountpoint -q $R/tmp && { sudo -n cp $R/tmp/vibeos.prop $F/ 2>/dev/null; sudo -n umount $R/tmp; }
 	[ -n "$L" ] && sudo -n losetup -d $L 2>/dev/null
-	sudo -n chown -R pulp:pulp $R/t $F 2>/dev/null
+	sudo -n chown -R "$(id -u):$(id -g)" $R/t $F 2>/dev/null
 	if [ -n "${ZT_KEEP:-}" ]; then mv $D $F/disk.img 2>/dev/null; [ ! -e $W/root.img ] || mv $W/root.img $F/root.img
 	else rm -f $D $W/root.img; fi
 }
@@ -139,7 +139,7 @@ esac
 fi
 # the chroot: recovery's /tmp a tmpfs, by-name as ueventd made it, getprop's answers
 sudo -n mount -t tmpfs -o size=2g,mode=1777 tmpfs $R/tmp
-sudo -n mkdir -p $R/t/bin $R/t/by-name $R/data; sudo -n chown -R pulp:pulp $R/t $R/tmp
+sudo -n mkdir -p $R/t/bin $R/t/by-name $R/data; sudo -n chown -R "$(id -u):$(id -g)" $R/t $R/tmp
 rm -rf $R/t/by-name/*
 for n in 1:efs 2:modem 3:persist 4:misc 5:$B1 6:$B2 7:metadata 8:${UDN:-userdata}; do ln -sfn $(p ${n%%:*}) $R/t/by-name/${n#*:}; done
 [ $KIND = image ] || [ -n "$SYS" ] || ln -sfn $(p 9) $R/t/by-name/linux
