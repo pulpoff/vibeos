@@ -62,11 +62,13 @@ tools_sources = ['src/dictate-tools.c', 'src/dictate-tools-phone.c', 'src/dictat
 devd_xml = meson.current_source_dir() / '../../devtools/vibeos-devd/dbus/vibeos.Devd1.xml'
 devd_args = ['-DDEVD_XML="@0@"'.format(devd_xml)]
 # the manifest's own checks of an app id and an app's name (devtools/manifest), built in from there: the ones devd
-# makes, so a card offers to create only what devd will create
+# makes, so a card offers to create only what devd will create; and its icons (vd-icon.h), so the card says which
+# one the new app gets
 manifest = '../../devtools/manifest'
 manifest_dep = declare_dependency(
-  link_with: static_library('vd-manifest', manifest / 'vd-manifest.c',
-                            dependencies: [dependency('glib-2.0'), dependency('yaml-0.1')]),
+  link_with: static_library('vd-manifest', manifest / 'vd-manifest.c', manifest / 'vd-icon.c',
+                            manifest / 'vd-icon-glyphs.c',
+                            dependencies: [dependency('glib-2.0'), dependency('gio-2.0'), dependency('yaml-0.1')]),
   include_directories: include_directories(manifest))
 # (and the sound server, asked where a reply would play for private mode)
 tools_deps = [dependency('libebook-1.2'), dependency('libecal-2.0'), dependency('sqlite3'), dependency('libpulse'),

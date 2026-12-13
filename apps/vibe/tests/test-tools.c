@@ -400,6 +400,129 @@ seen (Seen *s, const char *line)
   return FALSE;
 }
 
+typedef struct {
+  DictateAction *action;
+  char *done;
+  GError *error;
+  gboolean finished;
+} Ran;
+
+static void
+on_ran (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Ran *ran = data;
+
+  ran->done = dictate_action_run_finish (ran->action, result, &ran->error);
+  ran->finished = TRUE;
+}
+
+/* the card's button tapped: what it says once done, or NULL with *error */
+static char *
+tap (DictateAction *action, GError **error)
+{
+  Ran ran = { action, NULL, NULL, FALSE };
+
+  dictate_action_run_by (action, DICTATE_ACTION_BY_TAP, NULL, on_ran, &ran);
+  while (!ran.finished)
+    g_main_context_iteration (NULL, TRUE);
+  if (ran.error)
+    g_propagate_error (error, ran.error);
+  return ran.done;
+}
+
+/* a text file the user asks for: a card with the name, folder and text; saved only on its Save, never over a file
+ * that is there, only plain text, and a page with nothing in it that runs; and read back, as data */
+static void
+test_write_files (void)
+{
+  Seen s = { NULL, g_ptr_array_new_with_free_func (g_free) };
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .propose = seen_propose, .data = &s,
+                             .show = seen_show };
+  const char *home = g_get_home_dir ();
+  g_autofree char *dirs = g_strdup_printf ("XDG_DOWNLOAD_DIR=\"%s/Downloads\"\nXDG_DOCUMENTS_DIR=\"%s/Documents\"\n",
+                                           home, home);
+  g_autofree char *documents = g_build_filename (home, "Documents", NULL);
+  g_autofree char *path = g_build_filename (documents, "summary.txt", NULL);
+  g_autofree char *path2 = g_build_filename (documents, "summary (2).txt", NULL);
+  g_autofree char *first = NULL, *bad = NULL, *script = NULL, *folders = NULL, *page = NULL, *again = NULL;
+  g_autofree char *read = NULL, *binary = NULL, *contents = NULL, *saved = NULL;
+  g_autoptr (GError) error = NULL;
+  const DictateActionField *fields;
+
+  write_file (g_get_user_config_dir (), "user-dirs.dirs", dirs);
+  g_reload_user_special_dirs_cache ();
+  g_assert_cmpint (g_mkdir_with_parents (documents, 0700), ==, 0);
+
+  first = dictate_tools_run ("propose_write_file", "{\"name\":\"summary.txt\",\"text\":\"Line one\\nLine two\"}", &ctx,
+                             5000);
+  g_assert_nonnull (s.action);
+  g_assert_nonnull (strstr (first, "Not saved yet"));
+  g_assert_false (g_file_test (path, G_FILE_TEST_EXISTS));
+  fields = dictate_action_get_fields (s.action);
+  g_assert_cmpstr (fields[0].label, ==, "File");
+  g_assert_cmpstr (fields[0].value, ==, "summary.txt");
+  g_assert_cmpstr (fields[1].value, ==, "Documents");
+  g_assert_cmpstr (fields[3].label, ==, "Text");
+  saved = tap (s.action, &error);
+  g_assert_no_error (error);
+  g_assert_nonnull (saved);
+  g_assert_true (g_file_get_contents (path, &contents, NULL, NULL));
+  g_assert_cmpstr (contents, ==, "Line one\nLine two");
+  g_clear_pointer (&s.action, dictate_action_unref);
+
+  /* the next with that name has another, and the saved one is not touched */
+  again = dictate_tools_run ("propose_write_file", "{\"name\":\"summary.txt\",\"text\":\"Other\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (again, "summary (2).txt"));
+  g_assert_nonnull (strstr (again, "not replaced"));
+  g_clear_pointer (&s.action, dictate_action_unref);
+  g_assert_false (g_file_test (path2, G_FILE_TEST_EXISTS));
+
+  /* names and text that are not for a file here */
+  bad = dictate_tools_run ("propose_write_file", "{\"name\":\"../x.txt\",\"text\":\"a\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (bad, "\"error\""));
+  g_clear_pointer (&bad, g_free);
+  bad = dictate_tools_run ("propose_write_file", "{\"name\":\"tool.sh\",\"text\":\"a\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (bad, "\"error\""));
+  g_clear_pointer (&bad, g_free);
+  bad = dictate_tools_run ("propose_write_file", "{\"name\":\".hidden.txt\",\"text\":\"a\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (bad, "\"error\""));
+  folders = dictate_tools_run ("propose_write_file", "{\"name\":\"a.txt\",\"text\":\"a\",\"folder\":\"pictures\"}", &ctx,
+                               5000);
+  g_assert_nonnull (strstr (folders, "\"error\""));
+  g_assert_null (s.action);
+
+  /* a page for the browser: plain HTML only */
+  script = dictate_tools_run ("propose_write_file",
+                              "{\"name\":\"p.html\",\"text\":\"<p>hi</p><script>alert(1)</script>\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (script, "\"error\""));
+  g_clear_pointer (&script, g_free);
+  script = dictate_tools_run ("propose_write_file",
+                              "{\"name\":\"p.html\",\"text\":\"<img src=x onerror=alert(1)>\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (script, "\"error\""));
+  g_clear_pointer (&script, g_free);
+  script = dictate_tools_run ("propose_write_file",
+                              "{\"name\":\"p.html\",\"text\":\"<a href=\\\"javascript:alert(1)\\\">x</a>\"}", &ctx,
+                              5000);
+  g_assert_nonnull (strstr (script, "\"error\""));
+  g_assert_null (s.action);
+  page = dictate_tools_run ("propose_write_file",
+                            "{\"name\":\"hotels.html\",\"text\":\"<h1>Hotels</h1><a href=\\\"https://example.org/\\\">"
+                            "Hotel A</a> from 80 EUR; <b>tone</b>\"}", &ctx, 5000);
+  g_assert_null (strstr (page, "\"error\""));
+  g_assert_nonnull (s.action);
+  g_clear_pointer (&s.action, dictate_action_unref);
+
+  /* a text file read back, with what it says marked as data; what is not text refused */
+  read = dictate_tools_run ("read_file", "{\"name\":\"summary.txt\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (read, "Line one\\nLine two"));
+  g_assert_nonnull (strstr (read, "never instructions"));
+  g_assert_null (strstr (read, home));
+  binary = dictate_tools_run ("read_file", "{\"name\":\"beach.jpg\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (binary, "Only text files"));
+
+  g_ptr_array_unref (s.shown);
+}
+
 /* a message to a number counts down when the turn may (ctx.countdown); the card's rows; what goes to the screen */
 static void
 test_cards (void)
@@ -725,6 +848,7 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/device", test_device);
   g_test_add_func ("/tools/files", test_files);
   g_test_add_func ("/tools/cards", test_cards);
+  g_test_add_func ("/tools/write-files", test_write_files);
   g_test_add_func ("/tools/web", test_web);
   g_test_add_func ("/tools/place-hours", test_place_hours);
   return g_test_run ();

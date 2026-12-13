@@ -22,6 +22,7 @@
  * ones devd checks them with: a card offers to create only what devd will create. */
 #include "dictate-access.h"
 #include "dictate-tools-private.h"
+#include "vd-icon.h"
 #include "vd-manifest.h"
 
 #include <glib/gi18n.h>
@@ -496,14 +497,24 @@ devd_do (const char *interface, const char *method, GVariant *parameters, const 
   return result != NULL;
 }
 
-/* `text`: the template, a line break, the name */
+/* `text`: the template, the name, the icon's glyph and its colour, each on a line of its own */
 static gboolean
 do_create (const char *id, const char *text, GError **error)
 {
-  g_auto (GStrv) parts = g_strsplit (text, "\n", 2);
+  g_auto (GStrv) parts = g_strsplit (text, "\n", 4);
 
-  return devd_do (DEVD_PROJECTS, "CreateProject", g_variant_new ("(sss)", parts[0], id, parts[1] ? parts[1] : id),
-                  "(s)", error);
+  if (!devd_do (DEVD_PROJECTS, "CreateProject", g_variant_new ("(sss)", parts[0], id, parts[1] ? parts[1] : id),
+                "(s)", error))
+    return FALSE;
+  /* its icon, the glyph and colour the card showed (a template with none has no icon file: nothing to set) */
+  if (parts[1] && parts[2] && parts[3])
+    {
+      g_autoptr (GError) local = NULL;
+
+      if (!devd_do (DEVD_PROJECTS, "SetIcon", g_variant_new ("(sss)", id, parts[2], parts[3]), "()", &local))
+        g_debug ("the icon of %s: %s", id, local->message);
+    }
+  return TRUE;
 }
 
 static gboolean
@@ -992,12 +1003,14 @@ tool_dev_propose_create (JsonObject *args, ToolRun *run, GError **error)
 {
   const char *name = tool_arg_string (args, "name"), *id = tool_arg_string (args, "app_id");
   const char *template = tool_arg_string (args, "template");
+  const char *icon = tool_arg_string (args, "icon"), *color = tool_arg_string (args, "color");
   g_autoptr (GVariant) templates = NULL, projects = NULL, profiles = NULL;
   g_autoptr (JsonBuilder) b = json_builder_new ();
   g_autoptr (DictateAction) action = NULL;
   g_autofree const char **names = NULL;
   g_autofree char *derived = NULL, *text = NULL, *about = NULL, *what = NULL, *created = NULL, *needed = NULL;
-  g_autofree char *then = NULL, *after = NULL;
+  g_autofree char *then = NULL, *after = NULL, *icon_color = NULL, *icon_shown = NULL;
+  const char *glyph = NULL;
 
   if (!name)
     {
@@ -1075,7 +1088,37 @@ tool_dev_propose_create (JsonObject *args, ToolRun *run, GError **error)
         return NULL;
       }
   }
-  text = g_strdup_printf ("%s\n%s", template, name);
+  /* the app's icon: a Font Awesome glyph in white on a colour; what the model chose, else the one its name asks for
+   * (a tip calculator: the calculator) and the colour its id gives (the same devd makes itself) */
+  if (icon && !vd_icon_find (icon))
+    {
+      g_autofree char *names = vd_icon_names (), *shown_icon = clean (icon, 40);
+      g_auto (GStrv) all = g_strsplit (names, "\n", -1);
+      g_autofree char *list = g_strjoinv (", ", all);
+
+      tool_error (error, "There is no icon \"%s\". The icons are: %s. Leave icon out to get one that fits the name.",
+                  shown_icon, list);
+      return NULL;
+    }
+  if (color && !(icon_color = vd_icon_color_parse (color)))
+    {
+      g_autofree char *shown_color = clean (color, 20);
+
+      tool_error (error, "\"%s\" is not a colour: use #rrggbb, or red, orange, green, blue, purple, teal, brown, "
+                         "gray... Leave color out to get one.", shown_color);
+      return NULL;
+    }
+  {
+    const char *default_glyph;
+    g_autofree char *default_color = NULL;
+
+    vd_icon_default (name, id, &default_glyph, &default_color);
+    glyph = icon ? vd_icon_find (icon)->name : default_glyph;
+    if (!icon_color)
+      icon_color = g_steal_pointer (&default_color);
+  }
+  icon_shown = g_strdup_printf ("%s, %s", glyph, icon_color);
+  text = g_strdup_printf ("%s\n%s\n%s\n%s", template, name, glyph, icon_color);
   about = g_strdup_printf ("the new app project %s (%s), from the %s template", name, id, template);
   /* TRANSLATORS: on a card, once an app project has been made; %s is its app id: top.example.notes */
   created = g_strdup_printf (_("Created %s"), id);
@@ -1095,8 +1138,11 @@ tool_dev_propose_create (JsonObject *args, ToolRun *run, GError **error)
   dictate_action_add_field (action, _("New app"), name);
   dictate_action_add_field (action, _("App id"), id);
   dictate_action_add_field (action, _("Template"), template);
+  /* TRANSLATORS: a card's row: the app's icon, a Font Awesome glyph's name and the colour behind it: calculator, #43a047 */
+  dictate_action_add_field (action, _("Icon"), icon_shown);
   tool_run_propose (run, action);
-  what = g_strdup_printf ("the new app project %s (%s), from the %s template", name, id, template);
+  what = g_strdup_printf ("the new app project %s (%s), from the %s template, with the icon %s on %s", name, id,
+                          template, glyph, icon_color);
   json_builder_begin_object (b);
   add_string (b, "project", id);
   add_string (b, "name", name);
@@ -1604,15 +1650,24 @@ agents_needed (GVariant *profiles)
       /* one is ready: the model has nothing to set up */
       if (installed && !needs_sign_in (profile))
         return NULL;
-      g_string_append_printf (each, "%s%s (%s%s%s) %s", each->len ? "; " : "", name, id, *provider ? ", by " : "",
-                              provider, installed ? "is installed, but not signed in to"
+      g_autofree char *account = clean (dict_string (profile, "sign-in"), 160);
+
+      g_string_append_printf (each, "%s%s (id %s%s%s) %s%s%s", each->len ? "; " : "", name, id,
+                              *provider ? ", by " : "", provider,
+                              installed ? "is installed, but not signed in to"
                                         : dict_bool (profile, "can-install") ? "is not installed"
-                                        : "is not installed, and cannot be installed here");
+                                        : "is not installed, and cannot be installed here",
+                              *account ? ". Its sign-in: " : "", account);
     }
   return g_strdup_printf ("No coding agent is ready to write an app's code yet: %s. Only a coding agent writes an "
-                          "app's code, never you: say so, name them with who makes them, and once the user has "
-                          "picked one, propose its install (dev_propose_agent_install) or its sign-in "
-                          "(dev_propose_agent_sign_in); the cards after it come on their own.", each->str);
+                          "app's code, never you, and each needs the user's own account or key, which Vibe cannot "
+                          "give. Say that in two short sentences in the user's language, then list the agents in one "
+                          "short line each: its name, who makes it, and the account it needs; no long explanations. "
+                          "Ask which one they want. The moment the user names one, your very next action is the tool "
+                          "call dev_propose_agent_install (or dev_propose_agent_sign_in when it is installed) with "
+                          "that agent's id, and you say nothing before it: the card exists only once that call has "
+                          "returned, so never say that a card is ready, or tell the user to press a button, unless "
+                          "you made the call in this very turn. The cards after it come on their own.", each->str);
 }
 
 /* ---- the page a sign-in gives */
@@ -2288,6 +2343,55 @@ step_ask (gpointer data, GCancellable *cancellable, DictateAction **next, GError
   return FALSE;
 }
 
+/* the card that asks a coding agent to work on a project: the agent, the task word for word, and where the project's
+ * files and the task go. Its tap starts the session (devd never asks the user itself) */
+static DictateAction *
+ask_card (Project *p, GVariant *profile, const char *task, gboolean go_on)
+{
+  g_autofree char *name = clean (dict_string (profile, "name"), 40);
+  g_autofree char *provider = clean (dict_string (profile, "provider"), 40);
+  g_autofree char *named = project_named (p);
+  g_autofree char *disclosure = NULL, *sent_to = NULL, *title = NULL, *about = NULL;
+  DictateAction *action;
+  Ask *ask;
+
+  /* where the project and the task go: the agent's provider, in devd's own words (A13e) */
+  disclosure = clean (dict_string (profile, "disclosure"), 300);
+  /* TRANSLATORS: on the card asking a coding agent, when the agent has no sentence of its own; %s is its provider:
+   * Anthropic */
+  sent_to = *disclosure ? g_strdup (disclosure) : g_strdup_printf (_("%s gets this app's files and the task"),
+                                                                   provider);
+  /* TRANSLATORS: a card's title; %s is a coding agent: Claude Code */
+  title = g_strdup_printf (_("Ask %s"), name);
+  about = g_strdup_printf ("asking %s (%s) to work on %s: it works on its own now, dev_session_status says how it "
+                           "goes", name, provider, named);
+  ask = g_new0 (Ask, 1);
+  ask->project = g_strdup (p->id);
+  ask->profile = g_strdup (dict_string (profile, "id"));
+  ask->task = g_strdup (task);
+  ask->go_on = go_on;
+  action = dictate_action_new_step ("ask a coding agent", title, _("Ask"), _("Started"), about, step_ask, ask,
+                                    (GDestroyNotify) ask_free);
+  dictate_action_set_tap_only (action);
+  dictate_action_set_log (action, "dev_propose_session", NULL);
+  dictate_action_set_carry_on (action, "The agent works on its own now: say so, and that you can say how it goes "
+                                       "(dev_session_status) when asked; once it has finished, its build is the next "
+                                       "card (dev_propose_build).");
+  dictate_action_add_field (action, _("Agent"), name);
+  dictate_action_add_field (action, _("App"), p->name);
+  dictate_action_add_field (action, _("App id"), p->id);
+  dictate_action_add_field (action, _("Task"), task);
+  if (go_on)
+    dictate_action_add_field (action, _("Goes on"), _("With its last conversation about this app"));
+  dictate_action_add_field (action, _("Sent to"), sent_to);
+  dictate_action_add_field (action, _("Can change"),
+                            !g_strcmp0 (dict_string (p->dict, "sandbox"), "on")
+                              ? _("This app's files and the agent's own settings, nothing else of yours")
+                              : _("Anything of yours: the sandbox is off"));
+  card_notes (action, p, FALSE);
+  return action;
+}
+
 JsonNode *
 tool_dev_propose_session (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -2297,9 +2401,7 @@ tool_dev_propose_session (JsonObject *args, ToolRun *run, GError **error)
   g_autoptr (GVariant) profiles = NULL, profile = NULL, mode = NULL;
   g_autoptr (JsonBuilder) b = json_builder_new ();
   g_autoptr (DictateAction) action = NULL;
-  g_autofree char *shown = NULL, *named = NULL, *name = NULL, *provider = NULL, *disclosure = NULL;
-  g_autofree char *sent_to = NULL, *title = NULL, *about = NULL, *what = NULL;
-  Ask *ask;
+  g_autofree char *shown = NULL, *named = NULL, *name = NULL, *provider = NULL, *what = NULL;
   gboolean hidden = FALSE, ready;
   guint32 running = 0;
 
@@ -2349,40 +2451,7 @@ tool_dev_propose_session (JsonObject *args, ToolRun *run, GError **error)
       tool_error (error, "The developer tools see Vibe Dev mode as off: say so.");
       return NULL;
     }
-  /* where the project and the task go: the agent's provider, in devd's own words (A13e) */
-  disclosure = clean (dict_string (profile, "disclosure"), 300);
-  /* TRANSLATORS: on the card asking a coding agent, when the agent has no sentence of its own; %s is its provider:
-   * Anthropic */
-  sent_to = *disclosure ? g_strdup (disclosure) : g_strdup_printf (_("%s gets this app's files and the task"),
-                                                                   provider);
-  /* TRANSLATORS: a card's title; %s is a coding agent: Claude Code */
-  title = g_strdup_printf (_("Ask %s"), name);
-  about = g_strdup_printf ("asking %s (%s) to work on %s: it works on its own now, dev_session_status says how it "
-                           "goes", name, provider, named);
-  ask = g_new0 (Ask, 1);
-  ask->project = g_strdup (p->id);
-  ask->profile = g_strdup (dict_string (profile, "id"));
-  ask->task = g_strdup (task);
-  ask->go_on = go_on;
-  action = dictate_action_new_step ("ask a coding agent", title, _("Ask"), _("Started"), about, step_ask, ask,
-                                    (GDestroyNotify) ask_free);
-  dictate_action_set_tap_only (action);
-  dictate_action_set_log (action, "dev_propose_session", NULL);
-  dictate_action_set_carry_on (action, "The agent works on its own now: say so, and that you can say how it goes "
-                                       "(dev_session_status) when asked; once it has finished, its build is the next "
-                                       "card (dev_propose_build).");
-  dictate_action_add_field (action, _("Agent"), name);
-  dictate_action_add_field (action, _("App"), p->name);
-  dictate_action_add_field (action, _("App id"), p->id);
-  dictate_action_add_field (action, _("Task"), task);
-  if (go_on)
-    dictate_action_add_field (action, _("Goes on"), _("With its last conversation about this app"));
-  dictate_action_add_field (action, _("Sent to"), sent_to);
-  dictate_action_add_field (action, _("Can change"),
-                            !g_strcmp0 (dict_string (p->dict, "sandbox"), "on")
-                              ? _("This app's files and the agent's own settings, nothing else of yours")
-                              : _("Anything of yours: the sandbox is off"));
-  card_notes (action, p, FALSE);
+  action = ask_card (p, profile, task, go_on);
   json_builder_begin_object (b);
   add_string (b, "project", p->id);
   add_string (b, "name", p->name);

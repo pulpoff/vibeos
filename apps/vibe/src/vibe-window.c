@@ -2946,6 +2946,20 @@ settings_about (gpointer data)
   vibeos_about_present (self->window, &agent_about);
 }
 
+static void open_settings (gpointer data);
+
+/* the ⋮ at the top right, as in the other apps: Settings, and About last */
+static void
+on_stage_menu (DictateStage *stage, GtkWidget *anchor, gpointer data)
+{
+  Window *self = data;
+  VibeosMenu *menu = vibeos_menu_new ();
+
+  vibeos_menu_append (menu, _("Settings"), open_settings, self);
+  vibeos_menu_append_about (menu, &agent_about);
+  vibeos_menu_present (menu, anchor);
+}
+
 /* a card from Settings' Coding agent page: the conversation again, with it */
 static void
 settings_show_card (DictateAction *action, gpointer data)
@@ -3209,9 +3223,10 @@ vibe_content (Window *self)
   g_signal_connect (self->stage, "long-pressed", G_CALLBACK (on_stage_long_pressed), self);
   g_signal_connect (self->stage, "typed", G_CALLBACK (on_stage_typed), self);
   g_signal_connect (self->stage, "field-pressed", G_CALLBACK (on_stage_field_pressed), self);
-  g_signal_connect_swapped (self->stage, "settings", G_CALLBACK (open_settings), self);
+  g_signal_connect (self->stage, "menu", G_CALLBACK (on_stage_menu), self);
+  dictate_stage_set_column (DICTATE_STAGE (self->stage), COLUMN_MAX);
   gtk_widget_add_css_class (overlay, "dictate-stage");
-  gtk_overlay_set_child (GTK_OVERLAY (overlay), vibeos_clamp_new (self->stage, COLUMN_MAX));
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), self->stage);
   self->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), GTK_WIDGET (self->snackbar));
   return overlay;
