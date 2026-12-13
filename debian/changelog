@@ -1,3 +1,20 @@
+vibeos (1:0.1.9+1) unstable; urgency=medium
+
+  * Browser: hold a finger on text in a page and slide it over the words to
+    select them, with handles to adjust and a bar to cut, copy and paste.
+    Copy and paste now work in the Browser. Closing a link's menu no longer
+    selects the address bar and opens the keyboard over the page.
+  * Vibe makes apps that work: new projects get an icon, a running job keeps
+    its window open (a sign-in could be cut when Vibe closed), a tap that
+    started on a button no longer also starts listening, and Vibe can read
+    and write files you ask for. It has a menu button and a tablet layout,
+    and every language Vibe supports is now fully translated.
+  * The on-screen keyboard keeps a window that was fitted to the screen in
+    its tiled place, and an app can claim the keys while it runs.
+  * The lock screen is held back only for a lock that replaces it.
+
+ -- pulpoff <pashkovsky@gmail.com>  Sun, 13 Dec 2026 16:50:00 +0100
+
 vibeos (1:0.1.9) unstable; urgency=medium
 
   * Vibe can use your Android apps: it opens one, reads its screen, taps and
