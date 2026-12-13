@@ -3,6 +3,7 @@ data/vibeos.Browser.desktop.in
 src/main.c
 src/nb-app.c
 src/nb-menu.c
+src/nb-select.c
 src/nb-pages.c
 src/nb-settings.c
 src/nb-suggest.c

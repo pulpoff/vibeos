@@ -603,3 +603,35 @@ nb-tab-count {
 .nb-tab-card-blank {
   background-color: @vibeos_surface_container_highest;
 }
+
+/* ==== touch selection in a page: the handles and the bar over it (nb-select.c) ==== */
+
+.nb-sel-handle-start,
+.nb-sel-handle-end {
+  color: @vibeos_primary;
+}
+
+.nb-sel-handle-start {
+  -gtk-icon-source: -gtk-recolor(url("resource:///vibeos/libvibeos/handles/text-handle-start-symbolic.svg"));
+}
+
+.nb-sel-handle-end {
+  -gtk-icon-source: -gtk-recolor(url("resource:///vibeos/libvibeos/handles/text-handle-end-symbolic.svg"));
+}
+
+.nb-selbar {
+  background-color: @vibeos_surface_container_high;
+  border-radius: 24dp;
+  padding: 2dp 4dp;
+  box-shadow: 0 2dp 8dp alpha(black, 0.3);
+}
+
+.nb-selbar-button {
+  min-height: 44dp;
+  padding: 0 12dp;
+  border-radius: 22dp;
+}
+
+.nb-selbar-text {
+  color: @vibeos_on_surface;
+}

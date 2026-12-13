@@ -4,6 +4,7 @@
 <gresources>
   <gresource prefix="/vibeos/Browser">
     <file>browser.css</file>
+    <file>select.js</file>
     <file alias="icons/scalable/actions/jelly-apps-symbolic.svg">jelly-apps-symbolic.svg</file>
     <file alias="icons/scalable/actions/jelly-back-symbolic.svg">jelly-back-symbolic.svg</file>
     <file alias="icons/scalable/actions/jelly-cancel-symbolic.svg">jelly-cancel-symbolic.svg</file>

@@ -680,3 +680,23 @@ msgstr "перемикач"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "прапорець"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Вирізати"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Копіювати"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Вставити"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Виділити все"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Скопійовано"

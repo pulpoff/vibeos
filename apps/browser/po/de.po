@@ -718,3 +718,23 @@ msgstr "Optionsfeld"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "Kästchen"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Ausschneiden"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Einfügen"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Alles auswählen"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Kopiert"

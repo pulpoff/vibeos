@@ -727,3 +727,23 @@ msgstr "переключатель"
 #: src/nb-widgets.c
 msgid "check"
 msgstr "флажок"
+
+#: src/nb-select.c
+msgid "Cut"
+msgstr "Вырезать"
+
+#: src/nb-select.c
+msgid "Copy"
+msgstr "Копировать"
+
+#: src/nb-select.c
+msgid "Paste"
+msgstr "Вставить"
+
+#: src/nb-select.c
+msgid "Select all"
+msgstr "Выделить всё"
+
+#: src/nb-select.c
+msgid "Copied"
+msgstr "Скопировано"

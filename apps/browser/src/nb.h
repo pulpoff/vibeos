@@ -12,6 +12,7 @@
  *   nb-widgets.c    dialogs, sheets, switches … in Jelly's look
  *   nb-navigator.c  the transitions between a tab's pages
  *   nb-refresh.c    pull to refresh
+ *   nb-select.c     touch selection in a page: its handles and the Copy / Paste bar (select.js, in the page)
  *   nb-video.c      web video in software: the V4L2 decoders left out, listed by a child process
  *   store.c         history, favourites, prefs (JSON, the old browser's files) */
 #pragma once
@@ -119,6 +120,13 @@ void        nb_video_stop         (void);
 gboolean    nb_video_ready        (void);
 /* `vibeos-browser --probe-decoders`: prints the decoders, one per line */
 int         nb_video_probe_main   (void);
+
+/* nb-select.c: touch selection in a page (select.js is its page's side) */
+void        nb_select_setup       (void);
+/* a selection was there a moment ago (the long press that made it must not also bring WebKit's menu) */
+gboolean    nb_select_recent      (NbTab *t);
+/* the page changed: the handles and the bar go */
+void        nb_select_reset       (NbTab *t);
 
 /* nb-app.c */
 void        nb_app_startup        (GtkApplication *app);
