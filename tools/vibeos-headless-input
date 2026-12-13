@@ -2,7 +2,7 @@
 # vibeos-headless-input: touches on vibeos-headless's display, through mutter's RemoteDesktop D-Bus API.
 #
 #   vibeos-headless-input tap X Y
-#   vibeos-headless-input swipe X0 Y0 X1 Y1 [MS]
+#   vibeos-headless-input swipe X0 Y0 X1 Y1 [MS [HOLD_MS]]
 #   vibeos-headless-input keyboard      a keyboard and a touchscreen plugged in until mutter goes (vibeos-headless
 #                                       start runs it, before any app)
 #
@@ -98,8 +98,11 @@ def main():
     elif command == 'swipe':
         x0, y0, x1, y1 = numbers[:4]
         duration = numbers[4] if len(numbers) > 4 else 300
+        hold = numbers[5] if len(numbers) > 5 else 0      # the finger stays where it came down, then slides
         steps = max(1, int(duration / STEP_MS))
         rd('NotifyTouchDown', '(sudd)', stream, 0, x0, y0)
+        if hold:
+            spin(hold / 1000)
         for i in range(1, steps + 1):
             spin(STEP_MS / 1000)
             t = i / steps

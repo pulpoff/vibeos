@@ -18,7 +18,8 @@
 #   vibeos-headless dump OUT.xml           the app's widgets and where they are (libvibeos's VIBEOS_DUMP), from the same
 #                                       moment as a shot
 #   vibeos-headless tap X Y                a finger down and up at (X, Y) dp
-#   vibeos-headless swipe X0 Y0 X1 Y1 [MS] a finger drawn from one point to the other
+#   vibeos-headless swipe X0 Y0 X1 Y1 [MS [HOLD_MS]]
+#                                       a finger drawn from one point to the other (after HOLD_MS held still)
 #   vibeos-headless stop                   (it stops by itself after 15 minutes unused: VIBEOS_HEADLESS_IDLE)
 #
 # An app already running on the phone's own screen keeps its window there: run again, it only hands its
