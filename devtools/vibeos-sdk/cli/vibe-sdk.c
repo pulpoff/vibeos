@@ -4,6 +4,9 @@
  *   vibe-sdk templates
  *   vibe-sdk init [--template NAME] [--name TEXT] APP_ID     a new project, in ~/.local/share/vibeos/projects/APP_ID
  *   vibe-sdk list
+ *   vibe-sdk icons                                            the Font Awesome glyphs an icon may use
+ *   vibe-sdk icon GLYPH COLOR [PROJECT]                       the app's icon: GLYPH (calculator) in white on COLOR
+ *                                                             (#1e88e5, or blue): a new project has one already
  *   vibe-sdk check [PROJECT]                                  every problem with the manifest and files; exit 1 if any
  *   vibe-sdk build [PROJECT]                                  builds, showing the output; exit 1 if it fails
  *   vibe-sdk run [--follow] [PROJECT]                         starts the built program; --follow shows its output
@@ -17,6 +20,7 @@
  *                                                             word of QUERY, or one of them
  *
  * PROJECT is an app id, or the project's directory (. in it); left out, the project in the current directory. */
+#include "vd-icon.h"
 #include "vd-manifest.h"
 
 #include <gio/gio.h>
@@ -287,6 +291,34 @@ cmd_list (void)
 }
 
 static int
+cmd_icons (void)
+{
+  g_autofree char *names = vd_icon_names ();
+
+  g_print ("%s", names);
+  return 0;
+}
+
+static int
+cmd_icon (int argc, char **argv)
+{
+  GError *error = NULL;
+  g_autofree char *id = NULL;
+  g_autoptr (GVariant) reply = NULL;
+
+  if (argc < 2 || argc > 3)
+    return fail ("icon: vibe-sdk icon GLYPH COLOR [PROJECT]  (vibe-sdk icons lists the glyphs)");
+  id = resolve_project (argc > 2 ? argv[2] : NULL, &error);
+  if (!id)
+    return dbus_fail (error);
+  reply = call (PROJECTS, "SetIcon", g_variant_new ("(sss)", id, argv[0], argv[1]), &error);
+  if (!reply)
+    return dbus_fail (error);
+  g_print ("%s: icon %s on %s\n", id, argv[0], argv[1]);
+  return 0;
+}
+
+static int
 cmd_check (const char *arg)
 {
   GError *error = NULL;
@@ -501,6 +533,8 @@ usage (void)
   g_printerr ("usage: vibe-sdk templates\n"
               "       vibe-sdk init [--template NAME] [--name TEXT] APP_ID\n"
               "       vibe-sdk list\n"
+              "       vibe-sdk icons\n"
+              "       vibe-sdk icon GLYPH COLOR [PROJECT]\n"
               "       vibe-sdk check [PROJECT]\n"
               "       vibe-sdk build [PROJECT]\n"
               "       vibe-sdk run [--follow] [PROJECT]\n"
@@ -544,6 +578,10 @@ main (int argc, char **argv)
     rc = cmd_package (argc - 2, argv + 2);
   else if (!strcmp (cmd, "docs"))
     rc = cmd_docs (argc - 2, argv + 2);
+  else if (!strcmp (cmd, "icons"))
+    rc = cmd_icons ();
+  else if (!strcmp (cmd, "icon"))
+    rc = cmd_icon (argc - 2, argv + 2);
   else if (!strcmp (cmd, "install")) {
     if (argc > 3)
       return fail ("install: do not know %s", argv[3]);

@@ -275,6 +275,37 @@ class DevdTest(unittest.TestCase):
         self.assertIn('top.example.notes\tVibe Notes\t0.1.0\t', self.e.sdk('list', check=0).stdout)
         self.assertIn('no problems', self.e.sdk('check', 'top.example.notes', check=0).stdout)
 
+    def test_a_new_project_has_a_font_awesome_icon(self):
+        self.e.sdk('init', 'top.example.tip', '--name', 'Tip calculator', check=0)
+        path = os.path.join(self.e.project('top.example.tip'), 'data', 'top.example.tip.svg')
+        with open(path) as f:
+            svg = f.read()
+        # the glyph its name asks for, white on a colour of the palette; the template's plain circle is gone
+        self.assertIn('Font Awesome 4.7 "calculator"', svg)
+        self.assertIn('<path fill="#ffffff"', svg)
+        self.assertNotIn('<circle', svg)
+        self.assertRegex(svg, r'<rect width="128" height="128" rx="32" fill="#[0-9a-f]{6}"/>')
+
+    def test_icon_is_set_again(self):
+        self.e.sdk('init', 'top.example.a', check=0)
+        path = os.path.join(self.e.project('top.example.a'), 'data', 'top.example.a.svg')
+        self.assertIn('icon heart on red', self.e.sdk('icon', 'heart', 'red', 'top.example.a', check=0).stdout)
+        with open(path) as f:
+            svg = f.read()
+        self.assertIn('fill="#e53935"', svg)
+        self.assertIn('Font Awesome 4.7 "heart"', svg)
+        self.e.sdk('icon', 'fa-paper-plane', '#1E88E5', 'top.example.a', check=0)
+        with open(path) as f:
+            self.assertIn('fill="#1e88e5"', f.read())
+        # what is not a glyph or a colour changes nothing, and says what is there
+        for args in (('nothing', 'red'), ('heart', 'greenish'), ('heart', '#12345')):
+            p = self.e.sdk('icon', *args, 'top.example.a')
+            self.assertNotEqual(p.returncode, 0, args)
+        self.assertIn('the icons are', self.e.sdk('icon', 'nothing', 'red', 'top.example.a').stderr)
+        with open(path) as f:
+            self.assertIn('fill="#1e88e5"', f.read())
+        self.assertIn('calculator\n', self.e.sdk('icons', check=0).stdout)
+
     def test_init_refuses_what_is_not_an_id_or_a_name(self):
         for bad in ('../x', 'notes', 'top.1a.b', 'top.a/b.c', 'top.my-app.x', '', '/etc/passwd', 'top..a'):
             p = self.e.sdk('init', bad)
