@@ -3082,12 +3082,22 @@ vibe_seen (Window *self)
   return gtk_widget_get_mapped (self->window) && !gtk_window_is_suspended (window) && gtk_window_is_active (window);
 }
 
+/* a card's step is running: an install, or a sign-in waiting for the user to finish in the browser. Closing then
+ * ends it: the sign-in's local page (Codex's port 1455) goes away with Vibe, and the browser has nowhere to come back */
+static gboolean
+card_is_running (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  return card && card->action && dictate_action_is_running (card->action);
+}
+
 /* something that closing would cut short: a call, listening, a reply, the lock screen asked for the PIN, a card
- * counting down, the introduction saying or hearing a step, a language downloading */
+ * counting down or running, the introduction saying or hearing a step, a language downloading */
 static gboolean
 vibe_busy (Window *self)
 {
-  return self->ringing || self->announcing || self->held || self->confirming || self->call_on || self->countdown_id
+  return card_is_running (self) || self->ringing || self->announcing || self->held || self->confirming || self->call_on || self->countdown_id
          || dictate_engine_get_state (self->engine) != DICTATE_IDLE
          || dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE
          || (self->intro && dictate_onboarding_busy (self->intro))
