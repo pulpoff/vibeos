@@ -1755,8 +1755,8 @@ class QSPanel extends St.Widget {
         land.handle.set_size(px(qs.width), px(LAND_HANDLE_H));
 
         // the two cards side by side, a row's height and a gap between the rows inside
-        // (qs.levelsFull, HyperOS's upright: the levels card across the column with the tracks taking all of it, no
-        // buttons at their ends, and the media card in a row of its own under it)
+        // (qs.levelsFull, HyperOS's upright: the levels card across the column, the media card, if any, in a row of its
+        // own under it; the auto-brightness button and the sound mode's stay at the tracks' ends)
         const full = !!qs.levelsFull;
         const halfW = full ? qs.width : (qs.width - qs.gap) / 2;
         land.halfW = halfW;
@@ -1767,10 +1767,11 @@ class QSPanel extends St.Widget {
         land.levels.set_size(px(halfW), px(land.levelsH));
         land.media.setSizePx(halfW, land.levelsH);
         const x0 = qs.left + qs.cardPad, end = qs.left + halfW - qs.cardPad;
-        const autoSize = full ? 0 : qs.autoSize, autoGap = full ? 0 : qs.autoGap;
+        const autoSize = qs.autoSize, autoGap = qs.autoGap;
         const trackEnd = end - autoSize - autoGap;
         this._brightness.setSpan(x0, trackEnd, end, autoSize, SurfaceEffect[2]);
-        this._brightness.setButton(this._brightness.landButton);
+        // (HyperOS's upright keeps adaptive brightness's own button; the sideways rows have Dark theme there)
+        this._brightness.setButton(full ? this._brightness.button : this._brightness.landButton);
         land.volume.setSpan(x0, trackEnd, end, autoSize, SurfaceEffect[2]);
 
         this._footer.set_size(px(layout.width), px(FOOTER_BUTTON));
