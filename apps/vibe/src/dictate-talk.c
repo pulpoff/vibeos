@@ -1747,8 +1747,10 @@ dictate_talk_restore (DictateTalk *self, const DictateExchange *exchanges, guint
 {
   g_autoptr (GString) joined = g_string_new (NULL);
 
-  /* the newest that the model keeps, said and reply in turn, apart by a unit separator (no one says it) */
-  for (guint i = n > DICTATE_TALK_HISTORY ? n - DICTATE_TALK_HISTORY : 0; i < n; i++)
+  /* the newest that the model keeps, said and reply in turn, apart by a unit separator (no one says it). Only a few:
+   * what comes back is their words alone, without the tool calls and cards they had, and a model shown many replies
+   * that say "I prepared a card" with no call behind them answers the same way, saying it and calling nothing */
+  for (guint i = n > DICTATE_TALK_RESTORED ? n - DICTATE_TALK_RESTORED : 0; i < n; i++)
     {
       if (!exchanges[i].said || !exchanges[i].reply || !*exchanges[i].said || !*exchanges[i].reply)
         continue;

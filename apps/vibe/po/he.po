@@ -3446,3 +3446,163 @@ msgstr "מתבצעת התקנה"
 #: ../dictate/src/dictate-package.c
 msgid "Getting ready"
 msgstr "בהכנה"
+
+msgid "Android apps"
+msgstr "אפליקציות אנדרואיד"
+
+msgid "It cannot be set up from here."
+msgstr "אי אפשר להגדיר את זה מכאן."
+
+msgid "Who writes your apps"
+msgstr "מי כותב את האפליקציות שלך"
+
+msgid "The developer tools did not answer"
+msgstr "כלי הפיתוח לא ענו"
+
+msgid "Go back and open this page again"
+msgstr "חזור ופתח את הדף הזה שוב"
+
+msgid "Asking the developer tools…"
+msgstr "שואל את כלי הפיתוח…"
+
+msgid "Ready"
+msgstr "מוכן"
+
+msgid "Tap to sign in"
+msgstr "הקש כדי להתחבר"
+
+msgid "Tap to install"
+msgstr "הקש כדי להתקין"
+
+msgid "Coding agent"
+msgstr "סוכן תכנות"
+
+msgid "%s did not accept your key. Check the key in vibe.conf."
+msgstr "‏%s לא קיבל את המפתח שלך. בדוק את המפתח ב-vibe.conf."
+
+msgid "%s did not take the question (error %u). Check the model in vibe.conf, and your account."
+msgstr "‏%s לא קיבל את השאלה (שגיאה %u). בדוק את המודל ב-vibe.conf ואת החשבון שלך."
+
+msgid "%s needs a key and a model in vibe.conf."
+msgstr "‏%s צריך מפתח ומודל ב-vibe.conf."
+
+msgid "I can't help with that one."
+msgstr "בזה אני לא יכול לעזור."
+
+msgid "To %s"
+msgstr "אל %s"
+
+msgid "What Vibe reads on the phone to answer goes to %s, under your own account. Web searches go through VibeOS's server, and for the weather, the town's rough position goes to Open-Meteo, as from the Weather app"
+msgstr "מה ש-Vibe קורא בטלפון כדי לענות נשלח אל %s, תחת החשבון שלך. חיפושים באינטרנט עוברים דרך השרת של VibeOS, ובשביל מזג האוויר המיקום המשוער של העיר נשלח אל Open-Meteo, כמו באפליקציית מזג האוויר"
+
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "מי כותב את האפליקציות שלך: התקן, התחבר, בחר"
+
+msgid "What Vibe remembers"
+msgstr "מה ש-Vibe זוכר"
+
+msgid "Forget all"
+msgstr "שכח הכול"
+
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr "עדיין שום דבר. Vibe רושם הערות עליך תוך כדי שיחה."
+
+msgid "Close"
+msgstr "סגור"
+
+msgid "Vibe reads their screens and taps for you. It asks before it sends, orders or pays"
+msgstr "‏Vibe קורא את המסכים שלהן ולוחץ במקומך. הוא שואל לפני ששולחים, מזמינים או משלמים"
+
+msgid "Memory"
+msgstr "זיכרון"
+
+msgid "Vibe keeps notes about you on this phone, so that it still knows you later"
+msgstr "‏Vibe שומר הערות עליך בטלפון הזה, כדי שיכיר אותך גם בהמשך"
+
+msgid "Read it, or have it forgotten"
+msgstr "לקרוא או לגרום לשכוח"
+
+msgid "Deletes it from the phone; the notes about you stay"
+msgstr "מוחק אותו מהטלפון; ההערות עליך נשארות"
+
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+msgid "The screen has changed, so nothing was tapped"
+msgstr "המסך השתנה, ולכן שום דבר לא נלחץ"
+
+msgid "Android did not take the tap"
+msgstr "אנדרואיד לא קיבל את ההקשה"
+
+msgid "the button without a name"
+msgstr "הכפתור ללא שם"
+
+msgid "Tap “%s” in %s?"
+msgstr "להקיש על ”%s“ ב-%s?"
+
+msgid "Tap it"
+msgstr "הקש"
+
+msgid "Tapped"
+msgstr "הוקש"
+
+msgid "Icon"
+msgstr "סמל"
+
+msgid "Save a file"
+msgstr "שמירת קובץ"
+
+msgid "Save"
+msgstr "שמור"
+
+msgid "Saved"
+msgstr "נשמר"
+
+msgid "File"
+msgstr "קובץ"
+
+msgid "Folder"
+msgstr "תיקייה"
+
+msgid "Size"
+msgstr "גודל"
+
+msgid "opened an Android app"
+msgstr "פתח אפליקציית אנדרואיד"
+
+msgid "Reading the screen…"
+msgstr "קורא את המסך…"
+
+msgid "read an Android app's screen"
+msgstr "קרא את המסך של אפליקציית אנדרואיד"
+
+msgid "Working in the app…"
+msgstr "עובד באפליקציה…"
+
+msgid "tapped in an Android app"
+msgstr "הקיש באפליקציית אנדרואיד"
+
+msgid "typed in an Android app"
+msgstr "הקליד באפליקציית אנדרואיד"
+
+msgid "scrolled in an Android app"
+msgstr "גלל באפליקציית אנדרואיד"
+
+msgid "went back in an Android app"
+msgstr "חזר אחורה באפליקציית אנדרואיד"
+
+msgid "Reading the file…"
+msgstr "קורא את הקובץ…"
+
+msgid "read a file"
+msgstr "קרא קובץ"
+
+msgid "Getting the file ready…"
+msgstr "מכין את הקובץ…"
+
+msgid "a new file, on a card"
+msgstr "קובץ חדש, בכרטיס"
+
+msgctxt "the coding agent Vibe uses"
+msgid "In use"
+msgstr "בשימוש"

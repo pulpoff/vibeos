@@ -117,6 +117,8 @@ JsonNode *tool_media_control      (JsonObject *args, ToolRun *run, GError **erro
 JsonNode *tool_get_location       (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_find_files         (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_open_file          (JsonObject *args, ToolRun *run, GError **error);
+JsonNode *tool_read_file          (JsonObject *args, ToolRun *run, GError **error);
+JsonNode *tool_propose_write_file (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_web_search         (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_get_place_hours    (JsonObject *args, ToolRun *run, GError **error);
 /* Navi's place search (our own Photon): the features found for `query`, at most `limit`, owned by `parser`, none in

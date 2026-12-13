@@ -113,6 +113,15 @@ call_projects (const char *method, GVariant *params, const char *own, GError **e
     devd_db_audit ("create", id, template);
     return g_variant_new ("(s)", path);
   }
+  if (!strcmp (method, "SetIcon")) {
+    const char *id, *glyph, *color;
+
+    g_variant_get (params, "(&s&s&s)", &id, &glyph, &color);
+    if (!devd_project_set_icon (id, glyph, color, error))
+      return NULL;
+    devd_db_audit ("icon", id, glyph);
+    return g_variant_new ("()");
+  }
   if (!strcmp (method, "ListProjects")) {
     g_autoptr (GPtrArray) list = devd_project_list ();
     GVariantBuilder b;

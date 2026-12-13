@@ -79,6 +79,8 @@ typedef struct {
 /* after a restart, the conversation on the screen (oldest first) goes on: the model is given its newest
  * DICTATE_TALK_HISTORY exchanges */
 #define DICTATE_TALK_HISTORY 12
+/* of them, the newest the model is given back after a restart (the screen has them all): their words alone */
+#define DICTATE_TALK_RESTORED 4
 void             dictate_talk_restore   (DictateTalk *self, const DictateExchange *exchanges, guint n);
 /* the reply stops at once, written and spoken; what was written of it stays in the conversation */
 void             dictate_talk_stop      (DictateTalk *self);

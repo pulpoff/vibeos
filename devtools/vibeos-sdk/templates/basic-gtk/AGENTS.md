@@ -25,6 +25,10 @@ both do the same, through vibeos-devd. If the `vibe_*` tools are not there, the 
 - Do not change `app.id` in `vibeos-app.yaml`: it is the desktop file's name, the GApplication id and the app's
   identity in the store. Keep the three in step if you must (`data/<id>.desktop`, `data/<id>.metainfo.xml`,
   `data/<id>.svg` and `APP_ID` in `meson.build`).
+- The icon, `data/@APP_ID@.svg`, is a Font Awesome glyph in white on a rounded square of one colour, as every app of
+  ours has. A new project already has one picked from its name: when you know what the app does, make it fit with
+  `vibe_project_icon` (`vibe-sdk icon GLYPH COLOR`: `vibe-sdk icon calculator "#2e7d32"`; `vibe-sdk icons` lists the
+  glyphs). Do not draw an icon by hand, and keep the file's name.
 - Declare every permission the app uses under `permissions:` in `vibeos-app.yaml` (`network`, `location`, `camera`,
   `microphone`, `contacts`, `calendar`, `phone`, `sms`, `files`, `background`) and nothing it does not use. The
   sandbox enforces them: what is not declared is denied, the network too, in the preview and once installed.

@@ -24,6 +24,10 @@ char      **devd_templates_list   (void);
  * right), FILE_EXISTS (the id is taken), FAILED */
 char       *devd_project_create   (const char *template, const char *app_id, const char *name, GError **error);
 
+/* its icon (data/<app id>.svg) made again from a Font Awesome glyph (`glyph`: "calculator") and a colour ("#1e88e5",
+ * "blue"): INVALID_ARGS says which is wrong and what is there, FILE_NOT_FOUND when the project has no icon file */
+gboolean    devd_project_set_icon (const char *app_id, const char *glyph, const char *color, GError **error);
+
 /* every project (DevdProject *), by id */
 GPtrArray  *devd_project_list     (void);
 /* its directory: INVALID_ARGS for an id that is not an app id, FILE_NOT_FOUND for no such project */

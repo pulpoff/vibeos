@@ -381,10 +381,14 @@ test_off (void)
   g_assert_cmpstr (calls, ==, "");
   /* the other areas are as they were: the switch is not one of them */
   {
+    const DictateAccess *list;
     guint n;
 
-    dictate_access_list (&n);
-    g_assert_cmpuint (v.ctx.areas & ((1u << n) - 1), ==, (1u << n) - 1);
+    list = dictate_access_list (&n);
+    /* (Android apps are off until the user turns them on) */
+    for (guint i = 0; i < n; i++)
+      if (strcmp (list[i].key, "access-android"))
+        g_assert_true (v.ctx.areas & (1u << i));
   }
   vibe_clear (&v);
   devd_stop (d);
@@ -1891,11 +1895,13 @@ test_carry_on (void)
   /* no agent ready: the model is told so when it plans, each one with who makes it and what it needs */
   list = call (&v, "dev_list_projects", "{}");
   g_assert_true (contains (list, "No coding agent is ready"));
-  g_assert_true (contains (list, "Claude Code (claude-code, by Anthropic) is not installed"));
-  g_assert_true (contains (list, "Codex (codex, by OpenAI) is not installed, and cannot be installed here"));
+  g_assert_true (contains (list, "Claude Code (id claude-code, by Anthropic) is not installed"));
+  g_assert_true (contains (list, "Codex (id codex, by OpenAI) is not installed, and cannot be installed here"));
   g_assert_true (contains (list, "dev_propose_agent_install"));
   shown = call (&v, "dev_propose_create", "{\"name\":\"Hello World\"}");
   g_assert_true (contains (shown, "taps Create"));
+  /* every new app has an icon: a Font Awesome glyph on a colour, which the card says */
+  g_assert_true (contains (shown, "with the icon"));
   g_assert_true (contains (shown, "No coding agent is ready"));
   g_assert_true (contains (shown, "say that too, now"));
   first = dictate_action_ref (v.action);

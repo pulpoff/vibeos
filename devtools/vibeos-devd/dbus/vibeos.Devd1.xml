@@ -60,6 +60,14 @@
       <arg type="s" name="id" direction="in"/>
       <arg type="a{sv}" name="info" direction="out"/>
     </method>
+    <!-- the project's icon (data/<app id>.svg) made again: a Font Awesome glyph by name ("calculator") in white on a
+         rounded square of the colour ("#1e88e5" or a name: blue). A new project already has one, its glyph from its
+         name and its colour from its id. INVALID_ARGS when the glyph or colour is none (it lists what there is) -->
+    <method name="SetIcon">
+      <arg type="s" name="id" direction="in"/>
+      <arg type="s" name="glyph" direction="in"/>
+      <arg type="s" name="color" direction="in"/>
+    </method>
     <!-- every problem with the project's manifest and files, "where: what"; none means it is valid -->
     <method name="ValidateProject">
       <arg type="s" name="id" direction="in"/>
