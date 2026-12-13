@@ -32,6 +32,9 @@ install -D -m 644 wireplumber/scripts/vibeos/call-routing.lua /usr/local/share/w
 install -D -m 644 wireplumber/scripts/vibeos/ducking.lua /usr/local/share/wireplumber/scripts/vibeos/ducking.lua
 install -D -m 644 systemd-system/bluetooth.service.d/50-vibeos.conf /etc/systemd/system/bluetooth.service.d/50-vibeos.conf
 install -D -m 644 systemd-user/obex.service.d/50-vibeos.conf /etc/systemd/user/obex.service.d/50-vibeos.conf
+for unit in xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk; do
+    install -D -m 644 systemd-user/$unit.service.d/50-vibeos.conf /etc/systemd/user/$unit.service.d/50-vibeos.conf
+done
 install -D -m 644 systemd-user/org.gnome.SettingsDaemon.ScreensaverProxy.service.d/50-vibeos.conf \
 	/etc/systemd/user/org.gnome.SettingsDaemon.ScreensaverProxy.service.d/50-vibeos.conf
 install -d /etc/systemd/user/org.gnome.Shell@.service.d

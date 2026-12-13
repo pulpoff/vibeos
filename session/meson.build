@@ -109,6 +109,11 @@ test('default-face', find_program('tests/default-face.sh'), args: [meson.current
 # the standard folders keep their English names in every language, and nothing asks to rename them after a language
 # change (see the files)
 install_data('systemd-user/xdg-user-dirs.service.d/50-vibeos.conf', install_dir: systemd_user / 'xdg-user-dirs.service.d')
+# the desktop portals restarted when they fail or hang at start (a shell crash left Weather and Settings on their splash)
+foreach unit : ['xdg-desktop-portal', 'xdg-desktop-portal-gnome', 'xdg-desktop-portal-gtk']
+  install_data('systemd-user/' + unit + '.service.d/50-vibeos.conf', install_dir: systemd_user / (unit + '.service.d'))
+endforeach
+
 install_data('systemd-user/user-dirs-update-gtk.service.d/50-vibeos.conf',
              install_dir: systemd_user / 'user-dirs-update-gtk.service.d')
 # GNOME's own screen lock off: the keyguard is the lock screen (see the file)
