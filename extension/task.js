@@ -49,7 +49,8 @@ export const TASK_CORNER_R = 84;               // the card's corners
 export const FRAME_MS = 1000 / 60;
 
 export const HOME_ICON_ALPHA_END = 0.9;        // floating icon alpha p/0.9
-export const HOME_SHAPE_START = 0.9;           // the icon's background becomes its shape over p 0.9 … 1
+export const HOME_SHAPE_START = 0.9;
+const FLOAT_END_RADIUS = 0.1;               // the flying icon's crop radius at its end, of its footprint's short side           // the icon's background becomes its shape over p 0.9 … 1
 export const HOME_ICON_PX = 168;               // the launcher's icon box
 export const SPLASH_ICON_DP = 160;             // the launcher's icon files are drawn at this size
 
@@ -181,6 +182,7 @@ function takeView() {
     const m = Main.layoutManager.primaryMonitor;
     const kept = keptViews.pop();
     if (kept) {
+        kept.kept = false;
         kept.root.set({x: m.x, y: m.y, width: m.width, height: m.height, visible: true, scale_x: 1, scale_y: 1,
             translation_x: 0, translation_y: 0});
         kept.inner.set_size(m.width, m.height);       // (the screen may have turned since)
@@ -192,6 +194,7 @@ function takeView() {
         inner: new Clutter.Actor({width: m.width, height: m.height, background_color: black()}),
         effect: new CropEffect(),
         gone: false,
+        kept: false,
     };
     view.root.add_child(view.inner);
     view.inner.add_effect(view.effect);
@@ -200,14 +203,20 @@ function takeView() {
     return view;
 }
 
+// A view is let go of once: its holder's destroy() may run twice (a flight's end, then the watchdog's drop of what a
+// swipe still held), and a view put in the pool twice was taken by two holders at once, one of which took it from
+// under the other (or destroyed it, the pool being full): the flight's next frame found its actor disposed, threw, and
+// stopped, the launcher's icon hidden and the flying one left on the screen (the Calculator, S10e, 12-13).
 function keepView(view) {
-    if (view.gone)
+    if (view.gone || view.kept)
         return;
     view.root.get_parent()?.remove_child(view.root);
-    if (keptViews.length < VIEWS_KEPT)
+    if (keptViews.length < VIEWS_KEPT) {
+        view.kept = true;
         keptViews.push(view);
-    else
+    } else {
         view.root.destroy();
+    }
 }
 
 let warming = null;
@@ -367,6 +376,9 @@ export class TaskView {
     }
 
     destroy() {
+        if (this._destroyed)
+            return;
+        this._destroyed = true;
         this.win.disconnectObject(this);
         this._clone.destroy();
         if (TABLET)
@@ -440,6 +452,8 @@ export class FloatingIcon {
     }
 
     place(rect, r, p) {
+        if (this._destroyed || this._view.gone)
+            return;
         const sc = this._scale;
         // the footprint in the root's own coordinates (the root covers the monitor)
         const [x0, y0, x1, y1] = rect.map((v, i) => v / sc - (i % 2 ? this.root.y : this.root.x));
@@ -453,13 +467,22 @@ export class FloatingIcon {
         this._icon.set_pivot_point(0, 0);
         this._icon.scale_x = this._icon.scale_y = size / this._size;
         this._icon.set_position(x0 + (w - size) / 2, y0 + (h - size) / 2);
-        this._effect.setGeometry(this._view.inner, [x0, y0, x1, y1], r / sc, 1 / sc);
+        // The crop's corners end where the launcher's icon has its own: the window's (round) corners shrink to the
+        // icon's footprint, which then stops cutting. A circle of the footprint's size cut the art's corners (a squircle's,
+        // or any shape the pack has) and the launcher's own icon, drawn a moment later, had them: the swap showed. The
+        // art has its own shape in its alpha; the crop is left a small radius (0.1: inside every squircle's corner), as
+        // the plate behind it, which was the crop's shape, fades out (HOME_SHAPE_START).
+        const release = 1 - plate;
+        this._effect.setGeometry(this._view.inner, [x0, y0, x1, y1],
+            lerp(r / sc, FLOAT_END_RADIUS * Math.min(w, h), release), 1 / sc);
         this._effect.setAlpha(clamp(p / HOME_ICON_ALPHA_END, 0, 1));
     }
 
     // out of the layer it flew in, which goes when the flight ends, into the shell's UI just above the windows,
     // where it stays put
     lift() {
+        if (this._destroyed || this._view.gone)
+            return;
         const [x, y] = this.root.get_transformed_position();
         this.root.get_parent()?.remove_child(this.root);
         Main.layoutManager.uiGroup.insert_child_above(this.root, global.window_group);
@@ -467,6 +490,9 @@ export class FloatingIcon {
     }
 
     destroy() {
+        if (this._destroyed)
+            return;
+        this._destroyed = true;
         this._icon.destroy();
         keepView(this._view);
     }

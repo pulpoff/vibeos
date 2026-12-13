@@ -852,9 +852,17 @@ export class Navigation {
             return !(X.done && Y.done && P.done);
         }, () => {
             this._anim = null;
-            floating?.lift();
-            done();
-            this._showIcon(floating);
+            // whatever the flying icon does, the swipe is over and the launcher's icon comes back
+            try {
+                floating?.lift();
+            } catch (e) {
+                logError(e, 'vibeos: lifting the flying icon');
+            }
+            try {
+                done();
+            } finally {
+                this._showIcon(floating);
+            }
         });
     }
 
