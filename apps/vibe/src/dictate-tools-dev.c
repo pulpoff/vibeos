@@ -2323,6 +2323,7 @@ step_ask (gpointer data, GCancellable *cancellable, DictateAction **next, GError
   GVariantBuilder options;
   g_autoptr (GVariant) reply = NULL, profiles = NULL;
 
+  g_message ("action: asking the agent (devd StartSession)");
   g_variant_builder_init (&options, G_VARIANT_TYPE_VARDICT);
   if (ask->go_on)
     g_variant_builder_add (&options, "{sv}", "continue", g_variant_new_boolean (TRUE));
@@ -2330,6 +2331,7 @@ step_ask (gpointer data, GCancellable *cancellable, DictateAction **next, GError
                                                                    &options), "(u)", TRUE, cancellable, error);
   if (reply)
     return TRUE;
+  g_message ("action: devd StartSession failed: %s", *error ? (*error)->message : "?");
   if ((g_error_matches (*error, G_IO_ERROR, DEVD_NOT_INSTALLED) || g_error_matches (*error, G_IO_ERROR,
                                                                                     DEVD_NOT_SIGNED_IN))
       && (profiles = devd_call (DEVD_SESSIONS, "ListProfiles", NULL, "(aa{sv})", TRUE, cancellable, NULL)))

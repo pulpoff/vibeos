@@ -34,6 +34,7 @@
 #include "dictate-output.h"
 #include "dictate-owner.h"
 #include "dictate-settings.h"
+#include "dictate-projects-page.h"
 #include "dictate-stage.h"
 #include "dictate-talk.h"
 #include "dictate-text.h"
@@ -923,6 +924,7 @@ on_card_do (VibeosPressable *button, GtkWidget *widget)
   Card *card = g_object_get_data (G_OBJECT (widget), "dictate-card");
   GtkRoot *root = gtk_widget_get_root (widget);
 
+  g_message ("window: the card's button tapped");
   card_running (root ? g_object_get_data (G_OBJECT (root), "dictate-window") : NULL, widget);
   dictate_action_run (card->action, card->stop, on_card_done, g_object_ref (widget));
 }
@@ -2948,6 +2950,7 @@ settings_about (gpointer data)
 }
 
 static void open_settings (gpointer data);
+static void open_projects (gpointer data);
 
 /* the ⋮ at the top right, as in the other apps: Settings, and About last */
 static void
@@ -2956,6 +2959,8 @@ on_stage_menu (DictateStage *stage, GtkWidget *anchor, gpointer data)
   Window *self = data;
   VibeosMenu *menu = vibeos_menu_new ();
 
+  if (g_settings_get_boolean (self->settings, "dev-mode"))
+    vibeos_menu_append (menu, _("Projects"), open_projects, self);
   vibeos_menu_append (menu, _("Settings"), open_settings, self);
   vibeos_menu_append_about (menu, &agent_about);
   vibeos_menu_present (menu, anchor);
@@ -2995,6 +3000,68 @@ open_settings (gpointer data)
       }
   }
   vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), dictate_settings_page_new (self->window, &hooks));
+}
+
+/* a sentence from the Projects pages, as if typed: back to the conversation with it asked */
+static void
+projects_say (const char *text, gpointer data)
+{
+  Window *self = data;
+
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (self->pages));
+  vibe_send (self, text, NULL, DICTATE_ASK_TAPPED);
+}
+
+/* the card the tool proposes comes to the conversation as the model's own would */
+static void
+projects_propose (DictateAction *action, gpointer data)
+{
+  Window *self = data;
+
+  dictate_talk_propose_next (self->talk, action);
+}
+
+/* the coding agent's card for a task written on a project's page: the same tool the model would call, without the
+ * model, so the card is there whatever it says */
+static void
+projects_ask (const char *project, const char *task, gpointer data)
+{
+  Window *self = data;
+  g_autoptr (JsonBuilder) b = json_builder_new ();
+  g_autoptr (JsonGenerator) g = json_generator_new ();
+  g_autoptr (JsonNode) root = NULL;
+  g_autofree char *args = NULL, *result = NULL;
+  DictateToolContext ctx = { dictate_tools_areas (self->settings), settings_language (self), projects_propose, self,
+                             FALSE, FALSE };
+
+  json_builder_begin_object (b);
+  json_builder_set_member_name (b, "project");
+  json_builder_add_string_value (b, project);
+  json_builder_set_member_name (b, "task");
+  json_builder_add_string_value (b, task);
+  json_builder_end_object (b);
+  root = json_builder_get_root (b);
+  json_generator_set_root (g, root);
+  args = json_generator_to_data (g, NULL);
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (self->pages));
+  result = dictate_tools_run ("dev_propose_session", args, &ctx, 20000);
+  if (result && strstr (result, "\"error\""))
+    {
+      g_message ("projects: the agent's card: %s", result);
+      vibeos_snackbar_show (self->snackbar, _("The coding agent could not be asked: see Settings, Coding agent"), NULL,
+                            NULL, NULL, VIBEOS_SNACKBAR_LONG);
+    }
+}
+
+static void
+open_projects (gpointer data)
+{
+  Window *self = data;
+  DictateProjectsHooks hooks = { .say = projects_say, .ask = projects_ask, .data = self };
+
+  if (vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1)
+    return;
+  vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), dictate_projects_page_new (self->window, VIBEOS_PAGE_STACK (self->pages), &hooks));
 }
 
 /* --- Vibe's introduction, once (dictate-onboarding.h) */

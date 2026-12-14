@@ -1,3 +1,17 @@
+vibeos (1:0.2.1) unstable; urgency=medium
+
+  * Vibe: the microphone button is a small circle in the top bar, beside
+    full screen and the menu, instead of inside the conversation. Every app
+    Vibe makes has a menu with About in it, kept to its name, icon and a
+    short line. Projects has a direct way to ask a coding agent to write or
+    change an app, with a sheet for the task that stays above the keyboard.
+  * Vibe can read an existing Android app's screens, to help build a VibeOS
+    app with the same flow. It never taps or types into anything that
+    sends, pays, deletes or confirms; that stays the user's own tap, in the
+    Android app itself.
+
+ -- pulpoff <pashkovsky@gmail.com>  Mon, 14 Dec 2026 18:30:00 +0100
+
 vibeos (1:0.2.0) unstable; urgency=medium
 
   * Settings > Home screen > Themes: the back gesture is VibeOS (the screen's

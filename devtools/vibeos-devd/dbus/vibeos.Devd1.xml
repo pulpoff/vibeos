@@ -135,6 +135,59 @@
       <arg type="s" name="project" direction="in"/>
       <arg type="u" name="job" direction="out"/>
     </method>
+    <!-- a picture of the running preview's window, a PNG (a few MiB at most): drawn by the app itself from its own
+         widgets, so it has nothing of the rest of the screen, nor the on-screen keyboard. FILE_NOT_FOUND when the
+         project's preview is not running, FAILED when it did not answer within five seconds (an app that does not
+         use libvibeos's windows, or a window not shown). Needs the developer sandbox: it is how the app's own data
+         directory, where it leaves the picture, is known -->
+    <method name="Screenshot">
+      <arg type="s" name="project" direction="in"/>
+      <arg type="ay" name="png" direction="out"/>
+    </method>
+  </interface>
+
+  <!--
+    Android: an agent session's view of the phone's Android apps (Waydroid, through vibeos-android-helper), so it can
+    read an existing app's interface and flow before building a native one of its own. A screen's elements are
+    numbered from 1, as devd-android-screen.h describes them; Tap/Type/Open/Screen/Scroll/Back all return the new
+    numbering. Tap and Type refuse (PERMISSION_DENIED) a button that looks like it sends, pays, deletes, calls or
+    confirms something, and Type refuses a password field: those are the user's to do themselves, never an
+    unattended session's. NOT_FOUND when vibeos-android-apps is not set up, or Open is asked for an app that is not
+    installed.
+  -->
+  <interface name="vibeos.Devd1.Android">
+    <!-- the Android apps on the phone: package, display name -->
+    <method name="ListApps">
+      <arg type="a(ss)" name="apps" direction="out"/>
+    </method>
+    <!-- brings `app` (its name, or the closest match) to the front and reads its screen once it has settled -->
+    <method name="Open">
+      <arg type="s" name="app" direction="in"/>
+      <arg type="s" name="screen" direction="out"/>
+    </method>
+    <!-- the screen already open, read again -->
+    <method name="Screen">
+      <arg type="s" name="screen" direction="out"/>
+    </method>
+    <!-- `button`: a number from the screen last read, or its exact words -->
+    <method name="Tap">
+      <arg type="s" name="button" direction="in"/>
+      <arg type="s" name="screen" direction="out"/>
+    </method>
+    <method name="Type">
+      <arg type="s" name="button" direction="in"/>
+      <arg type="s" name="text" direction="in"/>
+      <arg type="b" name="enter" direction="in"/>
+      <arg type="s" name="screen" direction="out"/>
+    </method>
+    <!-- "up" or "down" the screen last read -->
+    <method name="Scroll">
+      <arg type="s" name="direction" direction="in"/>
+      <arg type="s" name="screen" direction="out"/>
+    </method>
+    <method name="Back">
+      <arg type="s" name="screen" direction="out"/>
+    </method>
   </interface>
 
   <!--

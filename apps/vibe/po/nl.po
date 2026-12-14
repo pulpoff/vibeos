@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 04:07+0100\n"
+"POT-Creation-Date: 2026-12-14 18:22+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -171,11 +171,11 @@ msgstr "Dit kan van hieruit niet worden ingesteld."
 msgid "Who writes your apps"
 msgstr "Wie je apps schrijft"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "The developer tools did not answer"
 msgstr "De ontwikkelaarstools reageerden niet"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "Go back and open this page again"
 msgstr "Ga terug en open deze pagina opnieuw"
 
@@ -850,6 +850,163 @@ msgstr "Ik ben klaar. Eén regel:"
 msgid "Tap anywhere and speak"
 msgstr "Tik ergens en spreek"
 
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Create"
+msgstr "Maken"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Write"
+msgstr "Schrijven"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Build"
+msgstr "Bouwen"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Try"
+msgstr "Proberen"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Publish"
+msgstr "Publiceren"
+
+#: src/dictate-projects-page.c
+msgid "The coding agent is writing it"
+msgstr "De programmeeragent is hem aan het schrijven"
+
+#: src/dictate-projects-page.c
+msgid "The coding agent stopped: ask again"
+msgstr "De programmeeragent is gestopt: vraag het opnieuw"
+
+#: src/dictate-projects-page.c
+msgid "Building"
+msgstr "Wordt gebouwd"
+
+#: src/dictate-projects-page.c
+msgid "The build failed"
+msgstr "Bouwen is mislukt"
+
+#: src/dictate-projects-page.c
+msgid "Running"
+msgstr "Actief"
+
+#: src/dictate-projects-page.c
+msgid "It did not run"
+msgstr "Niet gestart"
+
+#: src/dictate-projects-page.c
+msgid "Nothing written yet"
+msgstr "Nog niets geschreven"
+
+#: src/dictate-projects-page.c
+msgid "Written, to build"
+msgstr "Geschreven, klaar om te bouwen"
+
+#: src/dictate-projects-page.c
+msgid "Built, to try"
+msgstr "Gebouwd, klaar om te proberen"
+
+#: src/dictate-projects-page.c
+msgid "Works, not published"
+msgstr "Werkt, nog niet gepubliceerd"
+
+#: src/dictate-projects-page.c
+msgid "Published"
+msgstr "Gepubliceerd"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Done"
+msgstr "Klaar"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Now"
+msgstr "Nu"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Failed"
+msgstr "Mislukt"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "To do"
+msgstr "Nog te doen"
+
+#: src/dictate-projects-page.c
+msgid "I want to make a new app."
+msgstr "Ik wil een nieuwe app maken."
+
+#. TRANSLATORS: a sheet's title; %s is the coding agent's name: Codex
+#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+#, c-format
+msgid "Ask %s"
+msgstr "%s vragen"
+
+#: src/dictate-projects-page.c
+msgid "the coding agent"
+msgstr "de programmeeragent"
+
+#: src/dictate-projects-page.c
+msgid "What should it write or change? The next screen shows exactly what is sent."
+msgstr "Wat moet hij schrijven of wijzigen? Het volgende scherm laat precies zien wat er wordt verstuurd."
+
+#: src/dictate-projects-page.c
+msgid "Continue"
+msgstr "Doorgaan"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "New app"
+msgstr "Nieuwe app"
+
+#: src/dictate-projects-page.c
+msgid "Tell Vibe what it should do"
+msgstr "Vertel Vibe wat hij moet doen"
+
+#: src/dictate-projects-page.c
+msgid "Your apps"
+msgstr "Jouw apps"
+
+#: src/dictate-projects-page.c
+msgid "This app is no longer here"
+msgstr "Deze app is er niet meer"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Next"
+msgstr "Daarna"
+
+#: src/dictate-projects-page.c
+#, c-format
+msgid "Ask %s to write or change it"
+msgstr "%s vragen om hem te schrijven of te wijzigen"
+
+#: src/dictate-projects-page.c
+msgid "Build again"
+msgstr "Opnieuw bouwen"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Build"
+msgstr "Bouwen"
+
+#: src/dictate-projects-page.c
+msgid "Try it"
+msgstr "Proberen"
+
+#: src/dictate-projects-page.c
+msgid "Starts it in the developer sandbox"
+msgstr "Start hem in de ontwikkelaarssandbox"
+
+#: src/dictate-projects-page.c src/vibe-window.c
+msgid "Projects"
+msgstr "Projecten"
+
 #: src/dictate-remote.c
 msgid "The assistant cannot be reached. Is the phone online?"
 msgstr "De assistent is niet bereikbaar. Is de telefoon online?"
@@ -1282,6 +1439,10 @@ msgid "Step %u of %u"
 msgstr "Stap %u van %u"
 
 #: src/dictate-stage.c
+msgid "Talk to Vibe"
+msgstr "Praat met Vibe"
+
+#: src/dictate-stage.c
 msgid "Full screen"
 msgstr "Volledig scherm"
 
@@ -1433,10 +1594,6 @@ msgid "Created %s"
 msgstr "%s gemaakt"
 
 #: src/dictate-tools-dev.c
-msgid "New app"
-msgstr "Nieuwe app"
-
-#: src/dictate-tools-dev.c
 msgid "Create"
 msgstr "Maken"
 
@@ -1448,10 +1605,6 @@ msgstr "Sjabloon"
 #: src/dictate-tools-dev.c
 msgid "Icon"
 msgstr "Pictogram"
-
-#: src/dictate-tools-dev.c
-msgid "Build"
-msgstr "Bouwen"
 
 #: src/dictate-tools-dev.c
 msgid "Build started"
@@ -1492,10 +1645,6 @@ msgstr "Doorgegeven aan App-installer"
 #: src/dictate-tools-dev.c
 msgid "Package"
 msgstr "Pakket"
-
-#: src/dictate-tools-dev.c
-msgid "Next"
-msgstr "Daarna"
 
 #: src/dictate-tools-dev.c
 msgid "App Installer asks you once more, with your password"
@@ -1687,12 +1836,6 @@ msgstr "Plak de code van de aanmeldpagina"
 #, c-format
 msgid "%s gets this app's files and the task"
 msgstr "%s krijgt de bestanden van deze app en de opdracht"
-
-#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
-#: src/dictate-tools-dev.c
-#, c-format
-msgid "Ask %s"
-msgstr "%s vragen"
 
 #: src/dictate-tools-dev.c
 msgid "Ask"
@@ -3324,6 +3467,10 @@ msgstr "Opnemen"
 msgctxt "screen title: a call in progress"
 msgid "Call"
 msgstr "Gesprek"
+
+#: src/vibe-window.c
+msgid "The coding agent could not be asked: see Settings, Coding agent"
+msgstr "De programmeeragent kon niet gevraagd worden: zie Instellingen, Programmeeragent"
 
 #: src/vibe-window.c
 msgid "Exit full screen"

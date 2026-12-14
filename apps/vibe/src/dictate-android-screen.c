@@ -309,11 +309,12 @@ static const char *const ACTION_WORDS[] = {
   "send", "pay", "buy", "purchase", "order", "book", "request", "reserve", "confirm", "checkout", "subscribe",
   "transfer", "donate", "withdraw", "delete", "remove", "erase", "reset", "format", "uninstall", "install", "block",
   "unfriend", "post", "publish", "share", "call", "dial", "accept", "agree", "submit", "authorize", "approve",
+  "sign in", "log in", "login", "sign up", "signup", "register", "verify",
   /* de */
   "senden", "absenden", "abschicken", "bezahlen", "zahlen", "kaufen", "bestellen", "buchen", "anfordern",
   "reservieren", "bestätigen", "abonnieren", "überweisen", "spenden", "löschen", "entfernen", "zurücksetzen",
   "deinstallieren", "installieren", "blockieren", "posten", "veröffentlichen", "teilen", "anrufen", "annehmen",
-  "zustimmen", "akzeptieren",
+  "zustimmen", "akzeptieren", "anmelden", "einloggen", "registrieren",
   /* es, fr, it, nl */
   "enviar", "pagar", "comprar", "pedir", "reservar", "confirmar", "eliminar", "borrar", "llamar", "aceptar",
   "envoyer", "payer", "acheter", "commander", "réserver", "confirmer", "supprimer", "appeler", "accepter",

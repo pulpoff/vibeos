@@ -42,6 +42,21 @@ both do the same, through vibeos-devd. If the `vibe_*` tools are not there, the 
 
 ## UI
 
+**Read `ui.md` (`vibe_sdk_read`) before you write any interface**: it is the checklist for an app that fits a phone, and
+it says where VibeOS's own apps are, public, to base yours on:
+<https://github.com/pulpoff/vibeos/tree/main/apps> (libvibeos itself: <https://github.com/pulpoff/vibeos/tree/main/libvibeos>).
+Pick the app nearest to what you are making, read how it is built and follow it. Use libvibeos's widgets, the theme's
+colours, a text field styled `vibeos-entry`, buttons the user must reach while typing **at the top** (the on-screen
+keyboard covers the bottom), and look at the screenshot of the running app (`vibe_app_screenshot`) before you call it
+done.
+
+**Every app has the ⋮ menu at the top right of its first screen, with "About" in it** (the template's `on_more` does
+this: `vibeos_top_bar_add_action (…, "vibeos-more-symbolic")`, `vibeos_menu_append_about`). Keep it when you change
+the template's screen, put the app's own actions above About, and never ship an app without it. About stays minimal: the
+app's name, its icon and one line about what it is (the template's `credits` section); VibeOS adds the release and
+the links.
+
+
 - Call `vibeos_init ()` once in the application's `startup`; make windows with `vibeos_window_new ()` and put the
   content in with `vibeos_window_set_content ()`.
 - Sizes are dp (one GTK pixel is one dp on the phone). Touch targets are at least 48 dp. Use libvibeos's widgets

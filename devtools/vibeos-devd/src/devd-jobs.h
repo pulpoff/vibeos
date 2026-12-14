@@ -23,6 +23,9 @@ void     devd_jobs_init       (const DevdJobEvents *events, gpointer data);
 
 /* a build of the project: a new job, or the one already queued or running for it. Errors are G_DBUS_ERROR codes. */
 guint    devd_jobs_build      (const char *project, GError **error);
+/* the picture of the project's running preview (a PNG), asked of the app itself and waited for up to five seconds;
+ * NULL with `error` when it is not running or did not answer. Blocks for that time. */
+GBytes  *devd_jobs_screenshot (const char *project, GError **error);
 /* the built program: a new job, or the one already running; FAILED when it is not built */
 guint    devd_jobs_run        (const char *project, GError **error);
 /* the project as a .deb: a new job, or the one already queued or running for it */

@@ -19,7 +19,7 @@
 struct _DictateStage
 {
   GtkWidget parent;
-  GtkWidget *header, *start, *end, *title, *more, *full, *call;
+  GtkWidget *header, *start, *right, *end, *title, *more, *full, *call;
   double header_reveal;         /* how much of the header shows: 1, or 0 in full screen (it slides away and back) */
   VibeosAnim *reveal_anim;
   GtkWidget *banner;            /* under the bar, outside the scroll: the notice, then the call going on, over an exchange */
@@ -456,7 +456,6 @@ dictate_stage_set_middle (DictateStage *self, GtkWidget *widget)
   if (self->card)
     gtk_box_remove (GTK_BOX (self->middle), self->card);
   self->card = widget;
-  gtk_widget_set_visible (self->orb, widget == NULL);
   if (widget)
     {
       gtk_widget_set_valign (widget, GTK_ALIGN_CENTER);
@@ -852,26 +851,37 @@ dictate_stage_init (DictateStage *self)
   gtk_widget_set_focusable (widget, TRUE);
 
   /* the bar: the app's name, and Settings */
-  self->header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  /* the name on the left, the orb in the middle, Full screen and the menu on the right */
+  self->header = gtk_center_box_new ();
   gtk_widget_add_css_class (self->header, "dictate-stage-header");
   self->start = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_widget_set_hexpand (self->start, TRUE);
   gtk_widget_set_valign (self->start, GTK_ALIGN_CENTER);
   self->title = g_object_ref_sink (label_new ("dictate-stage-title", FALSE));
   gtk_label_set_ellipsize (GTK_LABEL (self->title), PANGO_ELLIPSIZE_END);
   gtk_label_set_text (GTK_LABEL (self->title), _("Vibe"));
   gtk_box_append (GTK_BOX (self->start), self->title);
-  gtk_box_append (GTK_BOX (self->header), self->start);
   self->call = label_new ("dictate-stage-call", FALSE);
-  gtk_widget_set_hexpand (self->call, TRUE);
   gtk_widget_set_valign (self->call, GTK_ALIGN_CENTER);
   gtk_widget_set_visible (self->call, FALSE);
-  gtk_box_append (GTK_BOX (self->header), self->call);
+  self->right = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_widget_set_halign (self->right, GTK_ALIGN_START);
+  gtk_widget_set_hexpand (self->right, TRUE);
+  gtk_box_append (GTK_BOX (self->right), self->call);
+  gtk_box_append (GTK_BOX (self->right), self->start);
   self->end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_valign (self->end, GTK_ALIGN_CENTER);
+  gtk_widget_set_halign (self->end, GTK_ALIGN_END);
+  gtk_widget_set_hexpand (self->end, TRUE);
   self->header_reveal = 1.0;
   self->reveal_anim = vibeos_anim_new (widget, on_reveal, self);
   gtk_widget_set_overflow (widget, GTK_OVERFLOW_HIDDEN);
+  /* the orb, what Vibe is doing at a glance, is in the middle of the bar, and stays there: it is not in the
+   * conversation. A tap on it, as anywhere on the stage, listens. */
+  self->orb = dictate_orb_new (NULL);
+  dictate_orb_set_compact (DICTATE_ORB (self->orb), TRUE);
+  gtk_widget_set_valign (self->orb, GTK_ALIGN_CENTER);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->orb), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Talk to Vibe"), -1);
+  gtk_center_box_set_center_widget (GTK_CENTER_BOX (self->header), self->orb);
   self->full = vibeos_icon_button_new ("dictate-fullscreen-symbolic");
   gtk_widget_add_css_class (self->full, "dictate-stage-action");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
@@ -882,7 +892,8 @@ dictate_stage_init (DictateStage *self)
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (self->more, "clicked", G_CALLBACK (on_more), self);
   gtk_box_append (GTK_BOX (self->end), self->more);
-  gtk_box_append (GTK_BOX (self->header), self->end);
+  gtk_center_box_set_start_widget (GTK_CENTER_BOX (self->header), self->right);
+  gtk_center_box_set_end_widget (GTK_CENTER_BOX (self->header), self->end);
   gtk_widget_set_parent (self->header, widget);
   self->banner = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (self->banner, "dictate-stage-banner");
@@ -904,10 +915,6 @@ dictate_stage_init (DictateStage *self)
   self->middle = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (self->middle, "dictate-stage-middle");
   gtk_widget_set_vexpand (self->middle, TRUE);
-  self->orb = dictate_orb_new (NULL);
-  gtk_widget_set_vexpand (self->orb, TRUE);
-  gtk_widget_set_valign (self->orb, GTK_ALIGN_FILL);
-  gtk_box_append (GTK_BOX (self->middle), self->orb);
   gtk_box_append (GTK_BOX (self->page), self->middle);
   self->text = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
   gtk_widget_set_size_request (self->text, -1, 150);

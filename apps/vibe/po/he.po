@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 04:07+0100\n"
+"POT-Creation-Date: 2026-12-14 18:22+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -181,11 +181,11 @@ msgstr "אי אפשר להגדיר את זה מכאן."
 msgid "Who writes your apps"
 msgstr "מי כותב את האפליקציות שלך"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "The developer tools did not answer"
 msgstr "כלי הפיתוח לא ענו"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "Go back and open this page again"
 msgstr "חזור ופתח את הדף הזה שוב"
 
@@ -866,6 +866,163 @@ msgstr "אני מוכן. כלל אחד:"
 msgid "Tap anywhere and speak"
 msgstr "אפשר להקיש במקום כלשהו ולדבר"
 
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Create"
+msgstr "יצירה"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Write"
+msgstr "כתיבה"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Build"
+msgstr "בנייה"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Try"
+msgstr "ניסיון"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Publish"
+msgstr "פרסום"
+
+#: src/dictate-projects-page.c
+msgid "The coding agent is writing it"
+msgstr "סוכן התכנות כותב אותה כעת"
+
+#: src/dictate-projects-page.c
+msgid "The coding agent stopped: ask again"
+msgstr "סוכן התכנות נעצר: בקש ממנו שוב"
+
+#: src/dictate-projects-page.c
+msgid "Building"
+msgstr "בבנייה"
+
+#: src/dictate-projects-page.c
+msgid "The build failed"
+msgstr "הבנייה נכשלה"
+
+#: src/dictate-projects-page.c
+msgid "Running"
+msgstr "פועל"
+
+#: src/dictate-projects-page.c
+msgid "It did not run"
+msgstr "לא פעל"
+
+#: src/dictate-projects-page.c
+msgid "Nothing written yet"
+msgstr "עדיין לא נכתב כלום"
+
+#: src/dictate-projects-page.c
+msgid "Written, to build"
+msgstr "נכתב, מוכן לבנייה"
+
+#: src/dictate-projects-page.c
+msgid "Built, to try"
+msgstr "נבנה, מוכן לניסיון"
+
+#: src/dictate-projects-page.c
+msgid "Works, not published"
+msgstr "עובד, לא פורסם"
+
+#: src/dictate-projects-page.c
+msgid "Published"
+msgstr "פורסם"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Done"
+msgstr "סיום"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Now"
+msgstr "עכשיו"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Failed"
+msgstr "נכשל"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "To do"
+msgstr "ממתין"
+
+#: src/dictate-projects-page.c
+msgid "I want to make a new app."
+msgstr "אני רוצה ליצור אפליקציה חדשה."
+
+#. TRANSLATORS: a sheet's title; %s is the coding agent's name: Codex
+#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+#, c-format
+msgid "Ask %s"
+msgstr "בקשה מ-%s"
+
+#: src/dictate-projects-page.c
+msgid "the coding agent"
+msgstr "סוכן התכנות"
+
+#: src/dictate-projects-page.c
+msgid "What should it write or change? The next screen shows exactly what is sent."
+msgstr "מה הוא צריך לכתוב או לשנות? המסך הבא מציג בדיוק מה נשלח."
+
+#: src/dictate-projects-page.c
+msgid "Continue"
+msgstr "המשך"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "New app"
+msgstr "אפליקציה חדשה"
+
+#: src/dictate-projects-page.c
+msgid "Tell Vibe what it should do"
+msgstr "תגיד ל-Vibe מה לעשות"
+
+#: src/dictate-projects-page.c
+msgid "Your apps"
+msgstr "האפליקציות שלך"
+
+#: src/dictate-projects-page.c
+msgid "This app is no longer here"
+msgstr "האפליקציה הזו כבר לא כאן"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Next"
+msgstr "אחר כך"
+
+#: src/dictate-projects-page.c
+#, c-format
+msgid "Ask %s to write or change it"
+msgstr "לבקש מ-%s לכתוב או לשנות אותה"
+
+#: src/dictate-projects-page.c
+msgid "Build again"
+msgstr "בנה מחדש"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Build"
+msgstr "בנייה"
+
+#: src/dictate-projects-page.c
+msgid "Try it"
+msgstr "נסה אותה"
+
+#: src/dictate-projects-page.c
+msgid "Starts it in the developer sandbox"
+msgstr "מפעיל אותה בארגז החול למפתחים"
+
+#: src/dictate-projects-page.c src/vibe-window.c
+msgid "Projects"
+msgstr "פרויקטים"
+
 #: src/dictate-remote.c
 msgid "The assistant cannot be reached. Is the phone online?"
 msgstr "אין חיבור לעוזר. האם הטלפון מחובר לאינטרנט?"
@@ -1296,6 +1453,10 @@ msgid "Step %u of %u"
 msgstr "שלב %u מתוך %u"
 
 #: src/dictate-stage.c
+msgid "Talk to Vibe"
+msgstr "דבר עם Vibe"
+
+#: src/dictate-stage.c
 msgid "Full screen"
 msgstr "מסך מלא"
 
@@ -1447,10 +1608,6 @@ msgid "Created %s"
 msgstr "נוצרה: %s"
 
 #: src/dictate-tools-dev.c
-msgid "New app"
-msgstr "אפליקציה חדשה"
-
-#: src/dictate-tools-dev.c
 msgid "Create"
 msgstr "יצירה"
 
@@ -1462,10 +1619,6 @@ msgstr "תבנית"
 #: src/dictate-tools-dev.c
 msgid "Icon"
 msgstr "סמל"
-
-#: src/dictate-tools-dev.c
-msgid "Build"
-msgstr "בנייה"
 
 #: src/dictate-tools-dev.c
 msgid "Build started"
@@ -1506,10 +1659,6 @@ msgstr "הועבר למתקין האפליקציות"
 #: src/dictate-tools-dev.c
 msgid "Package"
 msgstr "חבילה"
-
-#: src/dictate-tools-dev.c
-msgid "Next"
-msgstr "אחר כך"
 
 #: src/dictate-tools-dev.c
 msgid "App Installer asks you once more, with your password"
@@ -1700,12 +1849,6 @@ msgstr "יש להדביק את הקוד מדף ההתחברות"
 #, c-format
 msgid "%s gets this app's files and the task"
 msgstr "%s יקבל את הקבצים של האפליקציה הזו ואת המשימה"
-
-#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
-#: src/dictate-tools-dev.c
-#, c-format
-msgid "Ask %s"
-msgstr "בקשה מ-%s"
 
 #: src/dictate-tools-dev.c
 msgid "Ask"
@@ -3363,6 +3506,10 @@ msgstr "מענה"
 msgctxt "screen title: a call in progress"
 msgid "Call"
 msgstr "שיחה"
+
+#: src/vibe-window.c
+msgid "The coding agent could not be asked: see Settings, Coding agent"
+msgstr "לא ניתן היה לפנות לסוכן התכנות: ראה הגדרות, סוכן תכנות"
 
 #: src/vibe-window.c
 msgid "Exit full screen"

@@ -10,7 +10,7 @@ devd_resources = gnome.compile_resources('devd-resources', 'dbus/devd.gresource.
 devd_core = static_library('devd-core',
   'src/devd-paths.c', 'src/devd-db.c', 'src/devd-project.c', 'src/devd-jobs.c', 'src/devd-dbus.c', 'src/devd-sandbox.c',
   'src/devd-caps.c', 'src/devd-package.c', 'src/devd-install.c', 'src/devd-docs.c', 'src/devd-profiles.c',
-  'src/devd-sessions.c',
+  'src/devd-sessions.c', 'src/devd-android.c', 'src/devd-android-screen.c',
   c_args: ['-DTEMPLATES_DIR="@0@"'.format(datadir / 'vibeos-sdk' / 'templates'),
            '-DDOCS_DIR="@0@"'.format(datadir / 'vibeos-sdk' / 'docs'),
            '-DAGENTS_DIR="@0@"'.format(datadir / 'vibeos-sdk' / 'agents'),

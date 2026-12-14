@@ -3,6 +3,7 @@
 #include "vibeos-text.h"
 
 #include <glib-unix.h>
+#include <glib/gstdio.h>
 #include <math.h>
 #include <signal.h>
 #include <string.h>
@@ -521,11 +522,11 @@ vibeos_style_reload (void)
  * unlocks for the test. (A window hidden there gets no frames, though, so its animations stop where they are: for
  * those, run the app on a display of its own, such as a headless compositor, with VIBEOS_SHOT_SCALE=3.) */
 
+/* the window drawn into the PNG at `path`; FALSE when it cannot be (not shown, or the file cannot be written) */
 static gboolean
-shoot (gpointer data)
+draw_window (GtkWidget *window, const char *path)
 {
-  GtkWidget *window = data;
-  const char *path = g_getenv ("VIBEOS_SHOT");
+  gboolean ok = FALSE;
   int width = gtk_widget_get_width (window), height = gtk_widget_get_height (window);
   /* the screen's scale, or VIBEOS_SHOT_SCALE: a window on a test display at scale 1 still makes a phone-sized picture */
   double scale = vibeos_device_scale (window);
@@ -544,15 +545,86 @@ shoot (gpointer data)
       GdkTexture *texture = gsk_renderer_render_texture (gtk_native_get_renderer (GTK_NATIVE (window)), node,
                                                          &GRAPHENE_RECT_INIT (0, 0, picture_w, picture_h));
       if (gdk_texture_save_to_png (texture, path))
-        g_message ("VIBEOS_SHOT: %s, %d×%d", path, picture_w, picture_h);
+        {
+          g_message ("VIBEOS_SHOT: %s, %d×%d", path, picture_w, picture_h);
+          ok = TRUE;
+        }
       else
         g_message ("VIBEOS_SHOT: cannot write %s", path);
       g_object_unref (texture);
     }
   g_clear_pointer (&node, gsk_render_node_unref);
   g_object_unref (paintable);
+  return ok;
+}
+
+static gboolean
+shoot (gpointer data)
+{
+  draw_window (data, g_getenv ("VIBEOS_SHOT"));
   return G_SOURCE_REMOVE;
 }
+
+/* ---- the preview's picture, for the coding agent that makes the app ---------------------------------------------
+ *
+ * An app that vibeos-devd runs as a preview (Runtime.Launch) has a directory of this name in its own data directory,
+ * $XDG_DATA_HOME/vibeos-preview, made by devd before it starts. When it is there, the window watches the file
+ * "request" in it: devd writes a number there, the window draws itself (only itself: nothing else on the screen, nor
+ * the on-screen keyboard, which is the shell's) into "shot-<number>.png" and the picture is devd's to give the agent
+ * (Runtime.Screenshot, vibe_app_screenshot). An installed app has no such directory and does nothing. */
+
+static void
+on_preview_request (GFileMonitor *monitor, GFile *file, GFile *other, GFileMonitorEvent event, gpointer data)
+{
+  g_autofree char *name = g_file_get_basename (file);
+  g_autofree char *text = NULL;
+  GListModel *windows;
+
+  if (strcmp (name, "request") || (event != G_FILE_MONITOR_EVENT_CHANGES_DONE_HINT && event != G_FILE_MONITOR_EVENT_CREATED))
+    return;
+  if (!g_file_load_contents (file, NULL, &text, NULL, NULL, NULL) || !text || strlen (text) > 20)
+    return;
+  g_strstrip (text);
+  for (const char *c = text; *c; c++)
+    if (!g_ascii_isdigit (*c))
+      return;
+  windows = gtk_window_get_toplevels ();
+  for (guint i = 0; *text && i < g_list_model_get_n_items (windows); i++)
+    {
+      g_autoptr (GtkWidget) window = g_list_model_get_item (windows, i);
+      g_autoptr (GFile) parent = g_file_get_parent (file);
+      g_autofree char *dir = g_file_get_path (parent);
+      g_autofree char *shot = g_strdup_printf ("%s/shot-%s.png", dir, text);
+      g_autofree char *partial = g_strconcat (shot, ".part", NULL);
+
+      if (!gtk_widget_has_css_class (window, "vibeos") || !gtk_widget_get_mapped (window))
+        continue;
+      if (draw_window (window, partial))
+        g_rename (partial, shot);
+      return;
+    }
+}
+
+static void
+preview_attach (void)
+{
+  static gboolean done;
+  g_autofree char *dir = NULL;
+  g_autoptr (GFile) file = NULL;
+  GFileMonitor *monitor;
+
+  if (done)
+    return;
+  done = TRUE;
+  dir = g_build_filename (g_get_user_data_dir (), "vibeos-preview", NULL);
+  if (!g_file_test (dir, G_FILE_TEST_IS_DIR))
+    return;
+  file = g_file_new_for_path (dir);
+  monitor = g_file_monitor_directory (file, G_FILE_MONITOR_NONE, NULL, NULL);
+  if (monitor)
+    g_signal_connect (monitor, "changed", G_CALLBACK (on_preview_request), NULL);
+}
+
 
 static void
 on_shot_map (GtkWidget *window)
@@ -591,6 +663,7 @@ vibeos_window_new (GtkApplication *app)
         g_unix_signal_add (SIGUSR1, on_shot_signal, NULL);
       shots = TRUE;
     }
+  preview_attach ();
   { extern void vibeos_dump_attach (GtkWidget *window); vibeos_dump_attach (window); }  /* VIBEOS_DUMP: vibeos-dump.c */
   return window;
 }

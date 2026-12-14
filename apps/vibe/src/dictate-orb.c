@@ -25,6 +25,7 @@
 #define HALO_LIVE_ALPHA 0.18f
 #define CORE            120
 #define SMALL           0.8     /* beside a bubble: 160 and 96 */
+#define COMPACT         48      /* in a bar: the size of its icon buttons */
 #define GLYPH           40      /* the ✓, and the ✕ 4 dp larger */
 #define INITIALS_SP     44
 #define LOOK_MS         250     /* a new look comes in */
@@ -41,6 +42,7 @@ struct _DictateOrb
   char *initials, *was_initials;
   double change;                /* from `was` to `look`, 0 .. 1 */
   double scale;                 /* 1 large .. SMALL */
+  gboolean compact;             /* in a bar: 48 dp, whatever the exchange is doing */
   double level;                 /* the loudness as drawn, eased */
   double cloud_time;            /* seconds the cloud has moved */
   VibeosAnim *look_anim, *size_anim;
@@ -286,6 +288,11 @@ dictate_orb_measure (GtkWidget *widget, GtkOrientation orientation, int for_size
 {
   DictateOrb *self = DICTATE_ORB (widget);
 
+  if (self->compact)
+    {
+      *minimum = *natural = COMPACT;
+      return;
+    }
   /* as large as it is, or what the box can spare: never under the small core */
   *minimum = (int) (CORE * SMALL);
   *natural = (int) ceil (RING * self->scale);
@@ -368,9 +375,21 @@ dictate_orb_get_look (DictateOrb *self)
 }
 
 void
+dictate_orb_set_compact (DictateOrb *self, gboolean compact)
+{
+  if (self->compact == compact)
+    return;
+  self->compact = compact;
+  gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
+void
 dictate_orb_set_small (DictateOrb *self, gboolean small)
 {
   double to = small ? SMALL : 1;
+
+  if (self->compact)
+    return;
 
   if (vibeos_anim_get_to (self->size_anim) == to && (vibeos_anim_is_running (self->size_anim) || self->scale == to))
     return;

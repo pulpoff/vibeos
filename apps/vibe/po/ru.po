@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 04:07+0100\n"
+"POT-Creation-Date: 2026-12-14 18:22+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -172,11 +172,11 @@ msgstr "Отсюда его нельзя настроить."
 msgid "Who writes your apps"
 msgstr "Кто пишет ваши приложения"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "The developer tools did not answer"
 msgstr "Инструменты разработчика не ответили"
 
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-projects-page.c
 msgid "Go back and open this page again"
 msgstr "Вернитесь и откройте эту страницу снова"
 
@@ -850,6 +850,163 @@ msgstr "Всё готово. Одно правило:"
 msgid "Tap anywhere and speak"
 msgstr "Нажмите на экран и говорите"
 
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Create"
+msgstr "Создать"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Write"
+msgstr "Написать"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Build"
+msgstr "Собрать"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Try"
+msgstr "Попробовать"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Publish"
+msgstr "Опубликовать"
+
+#: src/dictate-projects-page.c
+msgid "The coding agent is writing it"
+msgstr "Агент-программист сейчас пишет его."
+
+#: src/dictate-projects-page.c
+msgid "The coding agent stopped: ask again"
+msgstr "Агент-программист остановился: попроси его снова"
+
+#: src/dictate-projects-page.c
+msgid "Building"
+msgstr "Сборка"
+
+#: src/dictate-projects-page.c
+msgid "The build failed"
+msgstr "Сборка не удалась"
+
+#: src/dictate-projects-page.c
+msgid "Running"
+msgstr "Выполняется"
+
+#: src/dictate-projects-page.c
+msgid "It did not run"
+msgstr "Не запустилось"
+
+#: src/dictate-projects-page.c
+msgid "Nothing written yet"
+msgstr "Пока ничего не написано"
+
+#: src/dictate-projects-page.c
+msgid "Written, to build"
+msgstr "Написано, можно собирать"
+
+#: src/dictate-projects-page.c
+msgid "Built, to try"
+msgstr "Собрано, можно попробовать"
+
+#: src/dictate-projects-page.c
+msgid "Works, not published"
+msgstr "Работает, не опубликовано"
+
+#: src/dictate-projects-page.c
+msgid "Published"
+msgstr "Опубликовано"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Done"
+msgstr "Готово"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Now"
+msgstr "Сейчас"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "Failed"
+msgstr "Неудачно"
+
+#: src/dictate-projects-page.c
+msgctxt "a step of making an app"
+msgid "To do"
+msgstr "Предстоит"
+
+#: src/dictate-projects-page.c
+msgid "I want to make a new app."
+msgstr "Я хочу создать новое приложение."
+
+#. TRANSLATORS: a sheet's title; %s is the coding agent's name: Codex
+#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+#, c-format
+msgid "Ask %s"
+msgstr "Попросить %s"
+
+#: src/dictate-projects-page.c
+msgid "the coding agent"
+msgstr "агент-программист"
+
+#: src/dictate-projects-page.c
+msgid "What should it write or change? The next screen shows exactly what is sent."
+msgstr "Что ему написать или изменить? На следующем экране видно точно, что будет отправлено."
+
+#: src/dictate-projects-page.c
+msgid "Continue"
+msgstr "Продолжить"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "New app"
+msgstr "Новое приложение"
+
+#: src/dictate-projects-page.c
+msgid "Tell Vibe what it should do"
+msgstr "Скажи Vibe, что делать"
+
+#: src/dictate-projects-page.c
+msgid "Your apps"
+msgstr "Твои приложения"
+
+#: src/dictate-projects-page.c
+msgid "This app is no longer here"
+msgstr "Этого приложения больше нет"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Next"
+msgstr "Дальше"
+
+#: src/dictate-projects-page.c
+#, c-format
+msgid "Ask %s to write or change it"
+msgstr "Попросить %s написать или изменить его"
+
+#: src/dictate-projects-page.c
+msgid "Build again"
+msgstr "Собрать снова"
+
+#: src/dictate-projects-page.c src/dictate-tools-dev.c
+msgid "Build"
+msgstr "Собрать"
+
+#: src/dictate-projects-page.c
+msgid "Try it"
+msgstr "Попробовать"
+
+#: src/dictate-projects-page.c
+msgid "Starts it in the developer sandbox"
+msgstr "Запускает его в песочнице разработчика"
+
+#: src/dictate-projects-page.c src/vibe-window.c
+msgid "Projects"
+msgstr "Проекты"
+
 #: src/dictate-remote.c
 msgid "The assistant cannot be reached. Is the phone online?"
 msgstr "Помощник недоступен. Телефон подключён к интернету?"
@@ -1280,6 +1437,10 @@ msgid "Step %u of %u"
 msgstr "Шаг %u из %u"
 
 #: src/dictate-stage.c
+msgid "Talk to Vibe"
+msgstr "Поговорить с Vibe"
+
+#: src/dictate-stage.c
 msgid "Full screen"
 msgstr "Полный экран"
 
@@ -1431,10 +1592,6 @@ msgid "Created %s"
 msgstr "Создано: %s"
 
 #: src/dictate-tools-dev.c
-msgid "New app"
-msgstr "Новое приложение"
-
-#: src/dictate-tools-dev.c
 msgid "Create"
 msgstr "Создать"
 
@@ -1446,10 +1603,6 @@ msgstr "Шаблон"
 #: src/dictate-tools-dev.c
 msgid "Icon"
 msgstr "Значок"
-
-#: src/dictate-tools-dev.c
-msgid "Build"
-msgstr "Собрать"
 
 #: src/dictate-tools-dev.c
 msgid "Build started"
@@ -1490,10 +1643,6 @@ msgstr "Передано Установщику приложений"
 #: src/dictate-tools-dev.c
 msgid "Package"
 msgstr "Пакет"
-
-#: src/dictate-tools-dev.c
-msgid "Next"
-msgstr "Дальше"
 
 #: src/dictate-tools-dev.c
 msgid "App Installer asks you once more, with your password"
@@ -1685,12 +1834,6 @@ msgstr "Вставьте код со страницы входа"
 #, c-format
 msgid "%s gets this app's files and the task"
 msgstr "%s получит файлы этого приложения и задачу"
-
-#. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
-#: src/dictate-tools-dev.c
-#, c-format
-msgid "Ask %s"
-msgstr "Попросить %s"
 
 #: src/dictate-tools-dev.c
 msgid "Ask"
@@ -3324,6 +3467,10 @@ msgstr "Ответить"
 msgctxt "screen title: a call in progress"
 msgid "Call"
 msgstr "Звонок"
+
+#: src/vibe-window.c
+msgid "The coding agent could not be asked: see Settings, Coding agent"
+msgstr "Не удалось обратиться к агенту-программисту: см. Настройки, Агент-программист"
 
 #: src/vibe-window.c
 msgid "Exit full screen"
