@@ -14,6 +14,8 @@
 #include "search-bar.h"
 #include "search-page.h"
 
+#include <dictate-input.h>
+
 #include <glib/gi18n.h>
 #include <vibeos.h>
 
@@ -49,6 +51,7 @@ typedef struct
   gboolean searching;           /* the search UI is up (regular or the dialpad's) */
   gboolean fab_shown;
   VibeosSnackbar *snackbar;
+  DictateInput *voice;          /* the search's microphone (libvibeos-speech), made at its first tap */
   int tab;
   gint64 tab_since;             /* when the tab was shown, or 0 while the window is away */
 } Shell;
@@ -62,6 +65,7 @@ shell_free (gpointer data)
   if (shell->layout)
     g_signal_handlers_disconnect_by_data (shell->layout, shell);
   g_clear_object (&shell->layout);
+  g_clear_pointer (&shell->voice, dictate_input_free);
   g_clear_pointer (&shell->screens, g_ptr_array_unref);
   g_clear_object (&shell->contacts);
   g_clear_object (&shell->settings);
@@ -222,11 +226,36 @@ on_query_changed (Shell *shell)
                          FALSE);
 }
 
+/* what the speaker has said so far is the query, as if it were typed */
+static void
+on_voice_text (const char *text, gpointer data)
+{
+  Shell *shell = data;
+
+  dialer_search_bar_set_query (DIALER_SEARCH_BAR (shell->search_bar), text);
+  on_query_changed (shell);
+}
+
+/* "Getting ready…", or why it cannot listen (no speech model for the language on the phone, no microphone) */
+static void
+on_voice_state (gboolean listening, const char *message, gpointer data)
+{
+  Shell *shell = data;
+
+  if (message)
+    vibeos_snackbar_show (shell->snackbar, message, NULL, NULL, NULL, VIBEOS_SNACKBAR_SHORT);
+}
+
+/* a tap on the microphone: the search opens, and the name is spoken into it. The recogniser, the language's model and
+ * its download are the ones Dictate, Vibe and Navi use (libvibeos-speech) */
 static void
 on_voice_clicked (Shell *shell)
 {
-  /* voice search: no recogniser on this phone */
-  vibeos_snackbar_show (shell->snackbar, _("Voice search not available"), NULL, NULL, NULL, VIBEOS_SNACKBAR_SHORT);
+  if (!shell->voice)
+    shell->voice = dictate_input_new (GTK_WINDOW (shell->window), on_voice_text, on_voice_state, shell);
+  if (!shell->searching)
+    on_search_clicked (shell);
+  dictate_input_toggle (shell->voice);
 }
 
 /* the dialpad's digits are the query of a dialpad search */

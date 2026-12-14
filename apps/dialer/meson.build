@@ -48,7 +48,9 @@ executable('vibeos-dialer', 'src/dialer-main.c', 'src/dialer-window.c', 'src/dia
            'src/recording-player.c', resources,
            link_with: [common, call_audio_ucm, sounds], include_directories: sounds_inc, install: true,
            dependencies: [gio, ebook, m, gtk, dependency('vibeos-1'), dependency('spongy-gtk-1'),
-                          dependency('gstreamer-1.0')])
+                          dependency('gstreamer-1.0'),
+                          # the search's microphone: speech to text as Dictate, Vibe and Navi do it
+                          dependency('vibeos-speech-1')])
 
 unit = configuration_data({'bindir': bindir})
 configure_file(input: 'data/vibeos-dialer-calls.service.in', output: 'vibeos-dialer-calls.service',

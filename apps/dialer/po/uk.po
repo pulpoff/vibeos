@@ -753,12 +753,6 @@ msgctxt "bottom_nav_count_9_plus"
 msgid "9+"
 msgstr "9+"
 
-# android: Dialer voice_search_not_available
-#. voice search: no recogniser on this phone
-#: src/dialer-window.c
-msgid "Voice search not available"
-msgstr "Голосовий пошук недоступний"
-
 #: src/dialer-window.c
 msgid "Call recording announcement"
 msgstr "Повідомлення про запис"
