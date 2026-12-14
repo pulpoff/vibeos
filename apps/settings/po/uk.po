@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-14 03:34+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -1423,6 +1423,10 @@ msgstr "Усі додатки"
 #: src/ns-apps.c
 msgid "Browser"
 msgstr "Вебпереглядач"
+
+#: src/ns-apps.c
+msgid "File manager"
+msgstr "Файловий менеджер"
 
 # android: Settings preview_pager_email_title (several translations, short)
 #: src/ns-apps.c src/ns-pages.c
@@ -3705,6 +3709,26 @@ msgid "Diamond"
 msgstr "Ромб"
 
 #: src/ns-pages.c
+msgid "VibeOS"
+msgstr "VibeOS"
+
+#: src/ns-pages.c
+msgid "Material"
+msgstr "Material"
+
+#: src/ns-pages.c
+msgid "One UI"
+msgstr "One UI"
+
+#: src/ns-pages.c
+msgid "None"
+msgstr "Немає"
+
+#: src/ns-pages.c
+msgid "VibeOS split"
+msgstr "VibeOS розділений"
+
+#: src/ns-pages.c
 msgid "4 columns"
 msgstr "4 стовпці"
 
@@ -3783,6 +3807,18 @@ msgstr "Форма для старих значків"
 #: src/ns-pages.c
 msgid "Icons without pack art on a shaped background"
 msgstr "Значки без зображення з набору – на фоні вибраної форми"
+
+#: src/ns-pages.c
+msgid "Themes"
+msgstr "Теми"
+
+#: src/ns-pages.c
+msgid "Top shade"
+msgstr "Верхня шторка"
+
+#: src/ns-pages.c
+msgid "Back gesture"
+msgstr "Жест «Назад»"
 
 #: src/ns-pages.c
 msgid "Language, formats"
@@ -4363,11 +4399,13 @@ msgstr "Змінити PIN-код"
 msgid ""
 "A pattern protects your phone if it’s lost or stolen.\n"
 "\n"
-"This also deletes the fingerprint model stored on your device. You won’t be able to use your fingerprint for authentication in apps."
+"This also deletes the fingerprint model stored on your device. You won’t be "
+"able to use your fingerprint for authentication in apps."
 msgstr ""
 "Ключ захищає телефон у разі втрати чи викрадення.\n"
 "\n"
-"Модель відбитка пальця, що зберігається на пристрої, також буде видалено. Ви не зможете використовувати відбиток пальця для автентифікації в додатках."
+"Модель відбитка пальця, що зберігається на пристрої, також буде видалено. Ви "
+"не зможете використовувати відбиток пальця для автентифікації в додатках."
 
 # android: Settings unlock_disable_frp_warning_content_pattern_fingerprint
 #. android: Settings unlock_disable_frp_warning_content_pattern_fingerprint
@@ -4388,11 +4426,13 @@ msgstr ""
 msgid ""
 "A PIN protects your phone if it’s lost or stolen.\n"
 "\n"
-"This also deletes the fingerprint model stored on your device. You won’t be able to use your fingerprint for authentication in apps."
+"This also deletes the fingerprint model stored on your device. You won’t be "
+"able to use your fingerprint for authentication in apps."
 msgstr ""
 "PIN-код захищає телефон у разі втрати чи викрадення.\n"
 "\n"
-"Модель відбитка пальця, що зберігається на пристрої, також буде видалено. Ви не зможете використовувати відбиток пальця для автентифікації в додатках."
+"Модель відбитка пальця, що зберігається на пристрої, також буде видалено. Ви "
+"не зможете використовувати відбиток пальця для автентифікації в додатках."
 
 # android: Settings unlock_disable_frp_warning_content_pin_fingerprint
 #. android: Settings unlock_disable_frp_warning_content_pin_fingerprint
@@ -5024,15 +5064,3 @@ msgstr "%s: зменшити"
 #, c-format
 msgid "%s larger"
 msgstr "%s: збільшити"
-
-#: src/ns-pages.c
-msgid "Themes"
-msgstr "Теми"
-
-#: src/ns-pages.c
-msgid "Back gesture"
-msgstr "Жест «Назад»"
-
-#: src/ns-pages.c
-msgid "Top shade"
-msgstr "Верхня шторка"

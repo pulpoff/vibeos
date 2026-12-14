@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-14 03:34+0100\n"
 "PO-Revision-Date: 2026-11-24 03:44+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -1424,6 +1424,10 @@ msgstr "Alle Apps"
 #: src/ns-apps.c
 msgid "Browser"
 msgstr "Browser"
+
+#: src/ns-apps.c
+msgid "File manager"
+msgstr "Dateimanager"
 
 # android: Settings preview_pager_email_title (several translations, short)
 #: src/ns-apps.c src/ns-pages.c
@@ -3723,6 +3727,26 @@ msgid "Diamond"
 msgstr "Raute"
 
 #: src/ns-pages.c
+msgid "VibeOS"
+msgstr "VibeOS"
+
+#: src/ns-pages.c
+msgid "Material"
+msgstr "Material"
+
+#: src/ns-pages.c
+msgid "One UI"
+msgstr "One UI"
+
+#: src/ns-pages.c
+msgid "None"
+msgstr "Keine"
+
+#: src/ns-pages.c
+msgid "VibeOS split"
+msgstr "VibeOS geteilt"
+
+#: src/ns-pages.c
 msgid "4 columns"
 msgstr "4 Spalten"
 
@@ -3801,6 +3825,18 @@ msgstr "Ältere Symbole formen"
 #: src/ns-pages.c
 msgid "Icons without pack art on a shaped background"
 msgstr "Symbole ohne Paketgrafik auf einem geformten Hintergrund"
+
+#: src/ns-pages.c
+msgid "Themes"
+msgstr "Designs"
+
+#: src/ns-pages.c
+msgid "Top shade"
+msgstr "Oberes Panel"
+
+#: src/ns-pages.c
+msgid "Back gesture"
+msgstr "Zurück-Geste"
 
 #: src/ns-pages.c
 msgid "Language, formats"
@@ -4379,11 +4415,15 @@ msgstr "PIN ändern"
 msgid ""
 "A pattern protects your phone if it’s lost or stolen.\n"
 "\n"
-"This also deletes the fingerprint model stored on your device. You won’t be able to use your fingerprint for authentication in apps."
+"This also deletes the fingerprint model stored on your device. You won’t be "
+"able to use your fingerprint for authentication in apps."
 msgstr ""
-"Ein Muster schützt dein Smartphone, falls es verloren geht oder gestohlen wird.\n"
+"Ein Muster schützt dein Smartphone, falls es verloren geht oder gestohlen "
+"wird.\n"
 "\n"
-"Dadurch wird auch das Fingerabdruckmodell gelöscht, das auf deinem Gerät gespeichert ist. Du kannst deinen Fingerabdruck dann nicht mehr zur Authentifizierung in Apps verwenden."
+"Dadurch wird auch das Fingerabdruckmodell gelöscht, das auf deinem Gerät "
+"gespeichert ist. Du kannst deinen Fingerabdruck dann nicht mehr zur "
+"Authentifizierung in Apps verwenden."
 
 # android: Settings unlock_disable_frp_warning_content_pattern_fingerprint
 #. android: Settings unlock_disable_frp_warning_content_pattern_fingerprint
@@ -4405,11 +4445,15 @@ msgstr ""
 msgid ""
 "A PIN protects your phone if it’s lost or stolen.\n"
 "\n"
-"This also deletes the fingerprint model stored on your device. You won’t be able to use your fingerprint for authentication in apps."
+"This also deletes the fingerprint model stored on your device. You won’t be "
+"able to use your fingerprint for authentication in apps."
 msgstr ""
-"Eine PIN schützt dein Smartphone, falls es verloren geht oder gestohlen wird.\n"
+"Eine PIN schützt dein Smartphone, falls es verloren geht oder gestohlen "
+"wird.\n"
 "\n"
-"Dadurch wird auch das Fingerabdruckmodell gelöscht, das auf deinem Gerät gespeichert ist. Du kannst deinen Fingerabdruck dann nicht mehr zur Authentifizierung in Apps verwenden."
+"Dadurch wird auch das Fingerabdruckmodell gelöscht, das auf deinem Gerät "
+"gespeichert ist. Du kannst deinen Fingerabdruck dann nicht mehr zur "
+"Authentifizierung in Apps verwenden."
 
 # android: Settings unlock_disable_frp_warning_content_pin_fingerprint
 #. android: Settings unlock_disable_frp_warning_content_pin_fingerprint
@@ -5046,15 +5090,3 @@ msgstr "%s verkleinern"
 #, c-format
 msgid "%s larger"
 msgstr "%s vergrößern"
-
-#: src/ns-pages.c
-msgid "Themes"
-msgstr "Designs"
-
-#: src/ns-pages.c
-msgid "Back gesture"
-msgstr "Zurück-Geste"
-
-#: src/ns-pages.c
-msgid "Top shade"
-msgstr "Oberes Panel"

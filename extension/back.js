@@ -636,8 +636,8 @@ export class EdgeBack {
         });
     }
 
-    // the panel the swipe draws, by the look chosen in Settings (shellthemes.js): the pill and its arrow, or HyperOS's
-    // bulge. Both take the same calls and tell back the same things.
+    // the panel the swipe draws, by the look chosen in Settings (shellthemes.js): the edge's bulge, or the pill and its arrow.
+    // Both take the same calls and tell back the same things.
     _makePanel(look) {
         const callbacks = {
             setTriggerBack: b => this._setTriggerBack(b),
@@ -645,7 +645,7 @@ export class EdgeBack {
             cancelBack: () => this._cancel(),
             haptic: () => this._nav.haptic(),
         };
-        return look === 'miui' ? new MiuiBackController(callbacks) : new BackPanelController(callbacks);
+        return look === 'material' ? new BackPanelController(callbacks) : new MiuiBackController(callbacks);
     }
 
     // a change of look takes effect with the next swipe, never in the middle of one

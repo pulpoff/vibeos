@@ -82,11 +82,11 @@
     <key name="back-gesture-theme" type="s">
       <choices>
         <choice value="vibeos"/>
-        <choice value="miui"/>
+        <choice value="material"/>
       </choices>
       <default>'vibeos'</default>
       <summary>Back gesture theme</summary>
-      <description>How the swipe in from the screen's edge is drawn (Settings > Home screen). vibeos: the pill with its arrow that follows the finger. miui: HyperOS's, the edge itself bulging in under the finger, with a chevron on it. What back does is the same; a change shows at the next swipe.</description>
+      <description>How the swipe in from the screen's edge is drawn (Settings > Home screen). vibeos (the default): the edge itself bulging in under the finger, with a chevron on it. material: the pill with its arrow that follows the finger. What back does is the same; a change shows at the next swipe.</description>
     </key>
     <key name="shade-notification-theme" type="s">
       <choices>
@@ -95,16 +95,17 @@
       </choices>
       <default>'vibeos'</default>
       <summary>Notification shade theme</summary>
-      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2: HyperOS's layout in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). A change shows the next pull.</description>
+      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2 (VibeOS split in Settings): two pages in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). A change shows the next pull.</description>
     </key>
     <key name="charging-theme" type="s">
       <choices>
         <choice value="vibeos"/>
-        <choice value="miui"/>
+        <choice value="oneui"/>
+        <choice value="none"/>
       </choices>
-      <default>'miui'</default>
+      <default>'vibeos'</default>
       <summary>Charging animation theme</summary>
-      <description>What the screen shows when a charger is plugged in while the phone is locked (Settings > Home screen). miui (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it, drawn in the style of HyperOS's. vibeos: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
+      <description>What the screen shows when a charger is plugged in while the phone is locked (Settings > Home screen). vibeos (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it. oneui: a green bar along the bottom that fills to the battery's level, with the percent in it. none: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
     </key>
     <key name="search-drawer-enabled" type="b">
       <!-- off by default: Settings > Home screen > Layout turns it on -->
