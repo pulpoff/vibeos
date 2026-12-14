@@ -33,6 +33,7 @@ import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
 
 import {Aod, Panel} from './aod.js';
 import {MiuiCharge} from './chargemiui.js';
+import {OneUiCharge} from './chargeoneui.js';
 import {IdleInhibitors, serveScreenSaver} from './idleinhibit.js';
 import {keyRepeat} from './keyrepeat.js';
 import {HardwareKeys} from './keys.js';
@@ -236,7 +237,10 @@ export class Power extends Signals.EventEmitter {
         this.layer.add_child(this._aod);
         // the charging animation (Settings > Home screen > Themes > Charging), over the AOD
         this._charge = new MiuiCharge();
+        this._chargeBar = new OneUiCharge();
+        this._chargeNow = null;     // the one of the two that was played last
         this.layer.add_child(this._charge.actor);
+        this.layer.add_child(this._chargeBar.actor);
         this._chargeOver = false;   // it plays over the lock screen of a lit screen (the layer comes up for it)
         this.layer.connectObject('touch-event', () => this._chargeTouched(), 'button-press-event',
             () => this._chargeTouched(), this);
@@ -511,11 +515,12 @@ export class Power extends Signals.EventEmitter {
             this._playCharge();
     }
 
-    // A charger goes in while the phone is locked: HyperOS's ring and beam, if that is the theme. The screen off, it
+    // A charger goes in while the phone is locked: the ring and beam, or One UI's bar, whichever the theme is. The screen off, it
     // lights up for it (the layer's own black, or the AOD, is under it) and goes back; the lock screen lit, the layer
     // comes up over it and goes again, or at a touch.
     _playCharge() {
-        if (this._destroyed || this._besideTv || chargeLook() !== 'miui')
+        const look = chargeLook();
+        if (this._destroyed || this._besideTv || look === 'none')
             return;
         if (this.interactive) {
             if (!this._keyguard.showing)
@@ -529,7 +534,8 @@ export class Power extends Signals.EventEmitter {
             this._panel.lowPower(false);
         }
         log('vibeos: a charger went in: the charging animation');
-        this._charge.play(this._system?.battery.level ?? 0, () => this._chargeDone());
+        this._chargeNow = look === 'oneui' ? this._chargeBar : this._charge;
+        this._chargeNow.play(this._system?.battery.level ?? 0, () => this._chargeDone());
     }
 
     _chargeDone() {
@@ -551,11 +557,12 @@ export class Power extends Signals.EventEmitter {
         const over = this._chargeOver;
         this._chargeOver = false;
         this._charge.stop();
+        this._chargeBar.stop();
         return over;
     }
 
     _chargeTouched() {
-        if (!this._chargeOver || !this._charge.playing)
+        if (!this._chargeOver || !this._chargeNow?.playing)
             return Clutter.EVENT_PROPAGATE;
         this._stopCharge();
         this._fade(0, 300, LINEAR, () => this._hideLayer());
@@ -991,6 +998,7 @@ export class Power extends Signals.EventEmitter {
         this._panel.lowPower(false);
         this._outputsOff(false);
         this._charge.stop();
+        this._chargeBar.stop();
         this.layer.disconnectObject(this);
         this._aod.destroy();
         this._hideLayer();
