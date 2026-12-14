@@ -76,6 +76,7 @@ struct _Job {
   char        *cwd;
   char        *src, *build;    /* the project's directory and its build directory */
   char       **permissions;    /* a run: what its manifest declares */
+  char        *token;          /* a run: the xdg-activation token for its window (may be NULL) */
   /* a package */
   char        *pkg, *out;      /* its build directory (the project's code writes it) and its out directory (never) */
   char        *deb;            /* the .deb's file name */
@@ -153,6 +154,7 @@ job_free (Job *job)
   g_free (job->install_status);
   g_free (job->stopped_by);
   g_strfreev (job->permissions);
+  g_free (job->token);
   g_free (job);
 }
 
@@ -619,6 +621,8 @@ start_job (Job *job)
     g_subprocess_launcher_take_stdout_fd (launcher, fd);
     g_subprocess_launcher_set_stdin_file_path (launcher, "/dev/null");
   }
+  if (job->token && *job->token)
+    g_subprocess_launcher_setenv (launcher, "XDG_ACTIVATION_TOKEN", job->token, TRUE);
   g_subprocess_launcher_set_cwd (launcher, step->cwd ? step->cwd : job->cwd);
   g_subprocess_launcher_set_child_setup (launcher, new_session, NULL, NULL);
   job->proc = g_subprocess_launcher_spawnv (launcher, (const char *const *) argv, &error);
@@ -956,8 +960,10 @@ devd_jobs_build (const char *project, GError **error)
   return id;
 }
 
+static char *preview_dir (const char *project);
+
 guint
-devd_jobs_run (const char *project, GError **error)
+devd_jobs_run (const char *project, const char *token, GError **error)
 {
   g_autofree char *dir = devd_project_path (project, error);
   g_autofree char *exe = NULL;
@@ -990,11 +996,93 @@ devd_jobs_run (const char *project, GError **error)
   job->src = g_strdup (dir);
   job->build = devd_build_dir (project);
   job->cwd = g_steal_pointer (&dir);
+  job->token = token && *token ? g_strdup (token) : NULL;
+  /* the folder through which the window gives its picture (Screenshot), there before the app is */
+  if (devd_sandbox_enabled ()) {
+    g_autofree char *pdir = preview_dir (project);
+
+    g_mkdir_with_parents (pdir, 0700);
+  }
   add_step (job, HOW_PREVIEW, "run", exe, NULL);
   devd_db_audit ("run", project, NULL);
   mark_started (job);
   start_job (job);               /* `job` may be gone after this */
   return id;
+}
+
+/* where the preview leaves its picture: its own data directory in the sandbox (vibeos-sandbox's layout), the folder
+ * libvibeos's windows look for (vibeos-style.c, "the preview's picture") */
+static char *
+preview_dir (const char *project)
+{
+  return g_build_filename (g_get_user_data_dir (), "vibeos-sandbox", "data", project, ".local", "share",
+                           "vibeos-preview", NULL);
+}
+
+GBytes *
+devd_jobs_screenshot (const char *project, GError **error)
+{
+  g_autofree char *dir = devd_project_path (project, error);
+  g_autofree char *pdir = NULL, *request = NULL, *shot = NULL, *number = NULL;
+  static guint serial;
+  gint64 end;
+
+  if (!dir)
+    return NULL;
+  if (!find_for (project, KIND_RUN)) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FILE_NOT_FOUND, "%s is not running: start it with vibe_app_launch",
+                 project);
+    return NULL;
+  }
+  if (!devd_sandbox_enabled ()) {
+    g_set_error_literal (error, G_DBUS_ERROR, G_DBUS_ERROR_NOT_SUPPORTED,
+                         "a picture of the preview needs the developer sandbox, which is off here");
+    return NULL;
+  }
+  pdir = preview_dir (project);
+  if (g_mkdir_with_parents (pdir, 0700) != 0) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "cannot make %s", pdir);
+    return NULL;
+  }
+  /* the pictures of earlier asks go; the number is new each time, so a late old one is not taken for this one's */
+  {
+    g_autoptr (GDir) d = g_dir_open (pdir, 0, NULL);
+    const char *name;
+
+    while (d && (name = g_dir_read_name (d))) {
+      g_autofree char *old = g_build_filename (pdir, name, NULL);
+
+      if (g_str_has_prefix (name, "shot-"))
+        g_unlink (old);
+    }
+  }
+  number = g_strdup_printf ("%" G_GINT64_FORMAT "%u", g_get_real_time () / 1000, ++serial);
+  shot = g_strdup_printf ("%s/shot-%s.png", pdir, number);
+  request = g_build_filename (pdir, "request", NULL);
+  if (!g_file_set_contents (request, number, -1, NULL)) {
+    g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "cannot ask the app for its picture");
+    return NULL;
+  }
+  end = g_get_monotonic_time () + 5 * G_USEC_PER_SEC;
+  while (g_get_monotonic_time () < end) {
+    gchar *data = NULL;
+    gsize len = 0;
+
+    if (g_file_get_contents (shot, &data, &len, NULL)) {
+      g_unlink (shot);
+      /* a PNG, and not more than a phone's screen at three times can be */
+      if (len < 8 || len > 8 * 1024 * 1024 || memcmp (data, "\x89PNG", 4) != 0) {
+        g_free (data);
+        g_set_error_literal (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED, "the app's picture is not usable");
+        return NULL;
+      }
+      return g_bytes_new_take (data, len);
+    }
+    g_usleep (50 * 1000);
+  }
+  g_set_error_literal (error, G_DBUS_ERROR, G_DBUS_ERROR_FAILED,
+                       "the app did not answer: is its window shown, and made with vibeos_window_new?");
+  return NULL;
 }
 
 guint

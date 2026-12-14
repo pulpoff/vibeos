@@ -12,6 +12,7 @@
 #define RUNTIME          "vibeos.Devd1.Runtime"
 #define PACKAGES         "vibeos.Devd1.Packages"
 #define SDK              "vibeos.Devd1.Sdk"
+#define ANDROID          "vibeos.Devd1.Android"
 #define CALL_TIMEOUT_MS  60000
 #define LOG_DEFAULT      16384
 #define LOG_MAX          65536          /* what one vibe_job_logs gives at most */
@@ -27,6 +28,7 @@ typedef struct {
   gpointer    idle_data;
   gboolean    cancelled;
   char       *text;               /* the result's text, when it is not its JSON (a log, a document) */
+  char       *image;              /* a PNG as base64, to go with it as an image */
 } Call;
 
 /* a tool's work: its structured result, or NULL with the reason (a tool error, isError) */
@@ -236,6 +238,12 @@ arg_int (Call *call, const char *name, gint64 otherwise)
   return json_object_has_member (call->args, name) ? json_object_get_int_member (call->args, name) : otherwise;
 }
 
+static gboolean
+arg_bool (Call *call, const char *name, gboolean otherwise)
+{
+  return json_object_has_member (call->args, name) ? json_object_get_boolean_member (call->args, name) : otherwise;
+}
+
 /* an app id argument (`name`): what vd_app_id_is_valid takes, nothing else (it is never a path) */
 static const char *
 arg_app_id (Call *call, const char *name, GError **error)
@@ -410,7 +418,199 @@ tool_build_start (Call *call, GError **error)
 static JsonObject *
 tool_app_launch (Call *call, GError **error)
 {
-  return start_job (call, RUNTIME, "Launch", "run", error);
+  const char *id = arg_app_id (call, "project", error);
+  /* no tap of the user's started this: no activation token to give its window */
+  g_autoptr (GVariant) reply = id ? devd (RUNTIME, "Launch", g_variant_new ("(ss)", id, ""), "(u)", error) : NULL;
+
+  return reply ? job_started (id, reply, "run") : NULL;
+}
+
+static JsonObject *
+tool_app_screenshot (Call *call, GError **error)
+{
+  const char *id = arg_app_id (call, "project", error);
+  g_autoptr (GVariant) reply = id ? devd (RUNTIME, "Screenshot", g_variant_new ("(s)", id), "(ay)", error) : NULL;
+  g_autoptr (GVariant) bytes = NULL;
+  gsize n = 0;
+  gconstpointer p;
+  JsonObject *out;
+
+  if (!reply)
+    return NULL;
+  bytes = g_variant_get_child_value (reply, 0);
+  p = g_variant_get_fixed_array (bytes, &n, 1);
+  call->image = g_base64_encode (p, n);
+  call->text = g_strdup_printf ("The running app's window (a PNG, %" G_GSIZE_FORMAT " bytes): its own widgets only, without "
+                                "the on-screen keyboard, which VibeOS draws apart from the app. Look for what is cut "
+                                "off, too small to touch, unstyled or out of the theme.", n);
+  out = json_object_new ();
+  json_object_set_string_member (out, "project", id);
+  json_object_set_int_member (out, "bytes", n);
+  return out;
+}
+
+/* an Android screen, as devd's Android methods return it: the call's structured result (the app's name on its own
+ * line) and, in full, call->text (long: the elements an agent reads numbers from) */
+static JsonObject *
+android_screen_result (const char *screen, GError **error)
+{
+  const char *colon, *newline;
+  JsonObject *out = json_object_new ();
+
+  if (!screen)
+    return NULL;
+  colon = strchr (screen, ':');
+  newline = strchr (screen, '\n');
+  if (colon && newline && colon < newline) {
+    g_autofree char *name = g_strndup (screen, colon - screen);
+    g_autofree char *s = shown (name);
+
+    json_object_set_string_member (out, "app", s);
+  }
+  return out;
+}
+
+static JsonObject *
+tool_android_list (Call *call, GError **error)
+{
+  g_autoptr (GVariant) reply = devd (ANDROID, "ListApps", NULL, "(a(ss))", error);
+  g_autoptr (GVariant) apps = NULL;
+  GVariantIter iter;
+  const char *package, *name;
+  JsonArray *array;
+  JsonObject *out;
+
+  if (!reply)
+    return NULL;
+  apps = g_variant_get_child_value (reply, 0);
+  array = json_array_new ();
+  g_variant_iter_init (&iter, apps);
+  while (g_variant_iter_next (&iter, "(&s&s)", &package, &name)) {
+    JsonObject *app = json_object_new ();
+
+    json_object_set_string_member (app, "package", package);
+    json_object_set_string_member (app, "name", name);
+    json_array_add_object_element (array, app);
+  }
+  out = json_object_new ();
+  json_object_set_array_member (out, "apps", array);
+  return out;
+}
+
+static JsonObject *
+tool_android_open (Call *call, GError **error)
+{
+  const char *app = arg_string (call, "app", NULL);
+  g_autoptr (GVariant) reply = NULL;
+  const char *screen;
+  JsonObject *out;
+
+  if (!app || !*app) {
+    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "app is missing: vibe_android_list has the "
+                         "Android apps on the phone");
+    return NULL;
+  }
+  if (!(reply = devd (ANDROID, "Open", g_variant_new ("(s)", app), "(s)", error)))
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
+}
+
+static JsonObject *
+tool_android_screen (Call *call, GError **error)
+{
+  g_autoptr (GVariant) reply = devd (ANDROID, "Screen", NULL, "(s)", error);
+  const char *screen;
+  JsonObject *out;
+
+  if (!reply)
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
+}
+
+static JsonObject *
+tool_android_tap (Call *call, GError **error)
+{
+  const char *button = arg_string (call, "button", NULL);
+  g_autoptr (GVariant) reply = NULL;
+  const char *screen;
+  JsonObject *out;
+
+  if (!button || !*button) {
+    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "button is missing: its number on the "
+                         "screen last read, or its exact words");
+    return NULL;
+  }
+  if (!(reply = devd (ANDROID, "Tap", g_variant_new ("(s)", button), "(s)", error)))
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
+}
+
+static JsonObject *
+tool_android_type (Call *call, GError **error)
+{
+  const char *button = arg_string (call, "button", NULL);
+  const char *text = arg_string (call, "text", NULL);
+  gboolean enter = arg_bool (call, "enter", FALSE);
+  g_autoptr (GVariant) reply = NULL;
+  const char *screen;
+  JsonObject *out;
+
+  if (!button || !*button || !text) {
+    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "button and text are both needed");
+    return NULL;
+  }
+  if (!(reply = devd (ANDROID, "Type", g_variant_new ("(ssb)", button, text, enter), "(s)", error)))
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
+}
+
+static JsonObject *
+tool_android_scroll (Call *call, GError **error)
+{
+  const char *direction = arg_string (call, "direction", "down");
+  g_autoptr (GVariant) reply = devd (ANDROID, "Scroll", g_variant_new ("(s)", direction), "(s)", error);
+  const char *screen;
+  JsonObject *out;
+
+  if (!reply)
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
+}
+
+static JsonObject *
+tool_android_back (Call *call, GError **error)
+{
+  g_autoptr (GVariant) reply = devd (ANDROID, "Back", NULL, "(s)", error);
+  const char *screen;
+  JsonObject *out;
+
+  if (!reply)
+    return NULL;
+  g_variant_get (reply, "(&s)", &screen);
+  if (!(out = android_screen_result (screen, error)))
+    return NULL;
+  call->text = g_strdup (screen);
+  return out;
 }
 
 static JsonObject *
@@ -791,6 +991,12 @@ static const Tool tools[] = {
     "permissions its manifest declares. The job's log is the program's output; it runs until it exits or "
     "vibe_job_cancel stops it. Build it first." JOB_TOOL_NOTE,
     PROJECT_ONLY, FALSE, FALSE, TRUE, tool_app_launch },
+  { "vibe_app_screenshot", "Look at the running app",
+    "A picture of the running preview's window (start it with vibe_app_launch and give it a moment to show its first "
+    "page). It is drawn by the app itself from its own widgets, so it shows the app and nothing else of the user's "
+    "screen, and not the on-screen keyboard. Look at it: is anything cut off, too small to touch, in the wrong "
+    "colours, plain GTK instead of libvibeos, or empty? Fix what you see, build and look again.",
+    PROJECT_ONLY, TRUE, FALSE, TRUE, tool_app_screenshot },
   { "vibe_job_status", "Job status",
     "A job's state (queued, running, succeeded, failed or cancelled; done once it is one of the last three), exit "
     "status, start and finish times (Unix seconds, 0 while not) and how much output it has (log_size). "
@@ -860,6 +1066,52 @@ static const Tool tools[] = {
     "prompt) and installs it; nothing here can confirm for the user. The job follows App Installer: it succeeds "
     "once installed, fails if refused or it fails, and is cancelled if the user cancels." JOB_TOOL_NOTE,
     PROJECT_ONLY, FALSE, TRUE, FALSE, tool_package_install },
+  { "vibe_android_list", "List Android apps",
+    "The Android apps installed on the phone (through Waydroid): each one's package and display name. Use this to "
+    "find the exact name vibe_android_open takes, before copying an app's interface or flow into a native one.",
+    NOTHING, TRUE, FALSE, TRUE, tool_android_list },
+  { "vibe_android_open", "Open an Android app",
+    "Brings an Android app to the front and reads its screen: a numbered list of what is on it (text, buttons, "
+    "switches, text fields). Read an app's screens this way to see how its interface and flow work before building "
+    "a VibeOS app that does the same; never to operate the Android app itself, and never a banking, payment or "
+    "wallet app.",
+    "{\"type\": \"object\", \"properties\": {"
+    "\"app\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 200, \"description\": \"The app's name, or "
+    "close to it, as vibe_android_list has it\"}}, "
+    "\"required\": [\"app\"], \"additionalProperties\": false}",
+    FALSE, FALSE, FALSE, tool_android_open },
+  { "vibe_android_screen", "Read the Android screen again",
+    "Re-reads the Android app's current screen (after waiting for something to load, say).",
+    NOTHING, TRUE, FALSE, TRUE, tool_android_screen },
+  { "vibe_android_tap", "Tap in the Android app",
+    "Taps a button, switch or text field on the screen last read: its number, or its exact words. Refused "
+    "(PERMISSION_DENIED) for anything that looks like it sends, pays, orders, deletes, calls or confirms something: "
+    "that is the user's to tap, in the Android app itself, not an unattended session's.",
+    "{\"type\": \"object\", \"properties\": {"
+    "\"button\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 200, \"description\": \"A number from the "
+    "screen last read, or its exact words\"}}, "
+    "\"required\": [\"button\"], \"additionalProperties\": false}",
+    FALSE, FALSE, FALSE, tool_android_tap },
+  { "vibe_android_type", "Type into an Android text field",
+    "Types text into the text field \"button\" names. Refused for a password or code field: those are the user's to "
+    "type themselves.",
+    "{\"type\": \"object\", \"properties\": {"
+    "\"button\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 200, \"description\": \"The text field's "
+    "number or exact words\"}, "
+    "\"text\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 1000, \"description\": \"What to type\"}, "
+    "\"enter\": {\"type\": \"boolean\", \"description\": \"Submit afterwards, where the app takes that\"}}, "
+    "\"required\": [\"button\", \"text\"], \"additionalProperties\": false}",
+    FALSE, FALSE, FALSE, tool_android_type },
+  { "vibe_android_scroll", "Scroll the Android screen",
+    "Swipes the Android app's screen up or down and reads what is there afterwards.",
+    "{\"type\": \"object\", \"properties\": {"
+    "\"direction\": {\"type\": \"string\", \"enum\": [\"up\", \"down\"], \"description\": \"down when left out\"}}, "
+    "\"additionalProperties\": false}",
+    FALSE, FALSE, FALSE, tool_android_scroll },
+  { "vibe_android_back", "Go back in the Android app",
+    "The Android app's own Back, as the gesture would: closes a dialog, a keyboard, or the screen under the one "
+    "before it.",
+    NOTHING, FALSE, FALSE, FALSE, tool_android_back },
 };
 
 static const Tool *
@@ -963,6 +1215,7 @@ mcp_tools_call (const char *name, JsonObject *arguments, McpIdle idle, gpointer 
     *cancelled = TRUE;
     g_clear_error (&e);
     g_free (call.text);
+    g_free (call.image);
     return NULL;
   }
   if (!structured) {
@@ -970,6 +1223,7 @@ mcp_tools_call (const char *name, JsonObject *arguments, McpIdle idle, gpointer 
 
     g_clear_error (&e);
     g_free (call.text);
+    g_free (call.image);
     return text_result (text, NULL, TRUE);
   }
   if (call.text) {
@@ -980,6 +1234,15 @@ mcp_tools_call (const char *name, JsonObject *arguments, McpIdle idle, gpointer 
 
     out = text_result (json, structured, FALSE);
   }
+  if (call.image) {
+    JsonObject *block = json_object_new ();
+
+    json_object_set_string_member (block, "type", "image");
+    json_object_set_string_member (block, "data", call.image);
+    json_object_set_string_member (block, "mimeType", "image/png");
+    json_array_add_object_element (json_object_get_array_member (out, "content"), block);
+  }
+  g_free (call.image);
   g_free (call.text);
   return out;
 }
@@ -993,8 +1256,11 @@ mcp_tools_instructions (void)
          "file tools: these tools never write a project's files, but its icon (vibe_project_icon: a Font Awesome "
          "glyph on a colour; every new app has one already, make it fit the app). The usual loop: vibe_project_check, "
          "vibe_build_start, then vibe_job_status with wait_seconds and vibe_job_logs until it has finished; "
-         "vibe_app_launch to run it; vibe_package_create, vibe_package_info and vibe_package_install to install it "
+         "vibe_app_launch to run it and vibe_app_screenshot to look at it; vibe_package_create, vibe_package_info and vibe_package_install to install it "
          "(the user confirms in App Installer). Builds, previews and packages run in a sandbox without the network "
-         "and with only the permissions the manifest (vibeos-app.yaml) declares. The SDK's documents: vibe_sdk_read "
-         "and vibe_sdk_search; read docs/agents.md and docs/manifest.md first.";
+         "and with only the permissions the manifest (vibeos-app.yaml) declares. To base an app on an existing "
+         "Android app's interface and flow, read it with vibe_android_list, vibe_android_open and vibe_android_screen "
+         "first; vibe_android_tap, vibe_android_type and vibe_android_scroll are refused on anything that looks like "
+         "it sends, pays, deletes, calls or confirms something, which is the user's to do themselves. The SDK's "
+         "documents: vibe_sdk_read and vibe_sdk_search; read docs/agents.md, docs/ui.md and docs/manifest.md first.";
 }

@@ -365,7 +365,7 @@ class DevdTest(unittest.TestCase):
         for call in (['vibeos.Devd1.Projects', 'GetProject', 's', '../x'],
                      ['vibeos.Devd1.Projects', 'ValidateProject', 's', '/etc'],
                      ['vibeos.Devd1.Builds', 'StartBuild', 's', '../../x'],
-                     ['vibeos.Devd1.Runtime', 'Launch', 's', 'top.example.nothing'],
+                     ['vibeos.Devd1.Runtime', 'Launch', 'ss', 'top.example.nothing', ''],
                      ['vibeos.Devd1.Builds', 'GetJob', 'u', '999'],
                      ['vibeos.Devd1.Builds', 'GetJobLog', 'ut', '999', '0']):
             self.assertNotEqual(self.e.call(*call).returncode, 0, call)

@@ -349,7 +349,9 @@ cmd_job_of (const char *iface, const char *method, const char *arg, gboolean fol
 
   if (!id)
     return dbus_fail (error);
-  reply = call (iface, method, g_variant_new ("(s)", id), &error);
+  /* Launch also wants an xdg-activation token: none from a command line */
+  reply = call (iface, method, strcmp (method, "Launch") ? g_variant_new ("(s)", id)
+                                                          : g_variant_new ("(ss)", id, ""), &error);
   if (!reply)
     return dbus_fail (error);
   g_variant_get (reply, "(u)", &job);

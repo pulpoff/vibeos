@@ -42,6 +42,49 @@ both do the same, through vibeos-devd. If the `vibe_*` tools are not there, the 
 
 ## UI
 
+**Read `ui.md` (`vibe_sdk_read`) before you write any interface**: it is the checklist for an app that fits a phone, and
+it says where VibeOS's own apps are, public, to base yours on:
+<https://github.com/pulpoff/vibeos/tree/main/apps> (libvibeos itself: <https://github.com/pulpoff/vibeos/tree/main/libvibeos>).
+Pick the app nearest to what you are making, read how it is built and follow it. Use libvibeos's widgets, the theme's
+colours, a text field styled `vibeos-entry`, buttons the user must reach while typing **at the top** (the on-screen
+keyboard covers the bottom), and look at the screenshot of the running app (`vibe_app_screenshot`) before you call it
+done.
+
+**Every app has the ⋮ menu at the top right of its first screen, with "About" in it** (the template's `on_more` does
+this: `vibeos_top_bar_add_action (…, "vibeos-more-symbolic")`, `vibeos_menu_append_about`). Keep it when you change
+the template's screen, put the app's own actions above About, and never ship an app without it. About stays minimal: the
+app's name, its icon and one line about what it is (the template's `credits` section); VibeOS adds the release and
+the links.
+
+**More than one screen: `VibeosPageStack`, never swapping the window's content by hand.** The template has one
+screen, so it has nothing to go back from; a second one (a detail, a settings page, an editor) needs a page stack, or
+there is nothing for the system's back gesture (an edge swipe, a hardware or on-screen Back) to work with. Make the
+window's one content a `VibeosPageStack` with the first screen as its root, push each further screen onto it, and give
+that pushed screen's own `VibeosTopBar` a back button connected to pop the stack — the gesture finds and clicks that
+button by its accessible label, so nothing else is needed for it to work:
+
+    /* once, in the window: the root screen stays under everything pushed on it */
+    self->pages = vibeos_page_stack_new ();
+    vibeos_page_stack_set_root (VIBEOS_PAGE_STACK (self->pages), root_page);
+    vibeos_window_set_content (window, self->pages);
+
+    /* a screen pushed over it: its own VibeosTopBar, with a back button that pops the stack */
+    static void
+    on_detail_back (VibeosTopBar *bar, Self *self)
+    {
+      vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages));
+    }
+    ...
+    GtkWidget *bar = vibeos_top_bar_new (_("Details"));
+    vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
+    g_signal_connect (bar, "back", G_CALLBACK (on_detail_back), self);
+    /* put `bar` at the top of the pushed page, then: */
+    vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), page);
+
+A pushed page with no back button, or one whose "back" signal is not connected to `vibeos_page_stack_pop`, is a dead
+end: tapping it does nothing and the back gesture has nothing to click, which leaves the user stuck on that screen.
+Never open a second top-level window for another screen; one window, one page stack.
+
 - Call `vibeos_init ()` once in the application's `startup`; make windows with `vibeos_window_new ()` and put the
   content in with `vibeos_window_set_content ()`.
 - Sizes are dp (one GTK pixel is one dp on the phone). Touch targets are at least 48 dp. Use libvibeos's widgets

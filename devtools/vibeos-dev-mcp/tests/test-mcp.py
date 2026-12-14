@@ -26,9 +26,10 @@ LATEST = '2026-07-28'
 META = {'io.modelcontextprotocol/protocolVersion': LATEST, 'io.modelcontextprotocol/clientCapabilities': {},
         'io.modelcontextprotocol/clientInfo': {'name': 'test-mcp', 'version': '1'}}
 TOOLS = {'vibe_project_list', 'vibe_project_create', 'vibe_project_info', 'vibe_project_check', 'vibe_project_icon', 'vibe_build_start',
-         'vibe_app_launch', 'vibe_job_status', 'vibe_job_logs', 'vibe_job_cancel', 'vibe_job_list', 'vibe_sdk_search',
+         'vibe_app_launch', 'vibe_app_screenshot', 'vibe_job_status', 'vibe_job_logs', 'vibe_job_cancel', 'vibe_job_list', 'vibe_sdk_search',
          'vibe_sdk_read', 'vibe_package_create', 'vibe_package_validate', 'vibe_package_info',
-         'vibe_package_install'}
+         'vibe_package_install', 'vibe_android_list', 'vibe_android_open', 'vibe_android_screen', 'vibe_android_tap',
+         'vibe_android_type', 'vibe_android_scroll', 'vibe_android_back'}
 SANITIZERS = ('AddressSanitizer', 'LeakSanitizer', 'runtime error:', 'UndefinedBehaviorSanitizer')
 KEEP = os.environ.get('VIBEOS_DEVD_TEST_KEEP') == '1'
 

@@ -89,6 +89,7 @@ with `wait_seconds`, up to 30, waits for it to finish), and `vibe_job_logs` read
 | `vibe_project_icon` | the app's icon made again: a Font Awesome glyph (`calculator`) in white on a colour (`#2e7d32`, `green`) |
 | `vibe_build_start` | a build (Meson, Ninja) in the developer sandbox: a job |
 | `vibe_app_launch` | runs the built app as a preview, with only its declared permissions: a job, whose log is its output |
+| `vibe_app_screenshot` | a picture (PNG, as an image) of the running preview's window, drawn by the app itself: only its own widgets, nothing else of the screen, not the on-screen keyboard. For the agent to look at what it made |
 | `vibe_job_status` | a job's state, exit status and log size; the end of the log when it failed |
 | `vibe_job_logs` | a job's output from an offset (at most 64 KiB a read), or its last bytes (`tail`) |
 | `vibe_job_cancel` | stops a job |
@@ -111,7 +112,7 @@ The usual loop:
 2. `vibe_project_check` until it has no problems.
 3. `vibe_build_start`, then `vibe_job_status` with `wait_seconds` until `done`; on a failure, its `log_tail`, or
    `vibe_job_logs`.
-4. `vibe_app_launch` to see it run; `vibe_job_cancel` to stop it.
+4. `vibe_app_launch` to run it, `vibe_app_screenshot` to look at it (fix what is cut off or unstyled and look again); `vibe_job_cancel` to stop it.
 5. `vibe_package_create`, `vibe_package_info`, and `vibe_package_install` when the user wants it installed.
 
 ## What an agent may and may not do

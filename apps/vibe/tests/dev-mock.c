@@ -600,6 +600,9 @@ on_call (GDBusConnection *bus, const char *sender, const char *path, const char 
   g_mutex_lock (&self->lock);
   if (g_variant_is_of_type (params, G_VARIANT_TYPE ("(s)")))
     g_variant_get (params, "(&s)", &id);
+  /* Launch: the project, then its activation token (unused here) */
+  else if (g_variant_is_of_type (params, G_VARIANT_TYPE ("(ss)")))
+    g_variant_get (params, "(&s&s)", &id, NULL);
 
   if (on_session_call (self, method, params, invocation))
     ;

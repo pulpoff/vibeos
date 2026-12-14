@@ -64,7 +64,7 @@ resources = gnome.compile_resources('vibe-resources', 'src/vibe.gresource.xml',
 vibe_sources = ['src/dictate-stage.c', 'src/dictate-orb.c', 'src/dictate-history.c', 'src/dictate-owner.c',
                 'src/dictate-l10n.c', 'src/dictate-enroll.c', 'src/dictate-voicematch-page.c',
                 'src/dictate-debuglog-page.c', 'src/dictate-onboarding.c', 'src/dictate-confirm-page.c',
-                'src/dictate-settings.c', 'src/dictate-agent-page.c']
+                'src/dictate-settings.c', 'src/dictate-agent-page.c', 'src/dictate-projects-page.c']
 
 vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', dictate / 'src/dictate-env.c',
                          'src/dictate-talk.c', 'src/dictate-voicematch.c', 'src/dictate-fbank.c',

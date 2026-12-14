@@ -2,3 +2,4 @@ usr/share/vibeos-sdk/templates
 usr/share/vibeos-sdk/agents
 docs/developer/manifest.md usr/share/vibeos-sdk/docs
 docs/developer/agents.md usr/share/vibeos-sdk/docs
+docs/developer/ui.md usr/share/vibeos-sdk/docs

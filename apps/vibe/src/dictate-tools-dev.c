@@ -526,7 +526,8 @@ do_build (const char *id, const char *unused, GError **error)
 static gboolean
 do_run (const char *id, const char *unused, GError **error)
 {
-  return devd_do (DEVD_RUNTIME, "Launch", g_variant_new ("(s)", id), "(u)", error);
+  /* no tap of the user's started this: no activation token to give its window */
+  return devd_do (DEVD_RUNTIME, "Launch", g_variant_new ("(ss)", id, ""), "(u)", error);
 }
 
 static gboolean
@@ -2323,6 +2324,7 @@ step_ask (gpointer data, GCancellable *cancellable, DictateAction **next, GError
   GVariantBuilder options;
   g_autoptr (GVariant) reply = NULL, profiles = NULL;
 
+  g_message ("action: asking the agent (devd StartSession)");
   g_variant_builder_init (&options, G_VARIANT_TYPE_VARDICT);
   if (ask->go_on)
     g_variant_builder_add (&options, "{sv}", "continue", g_variant_new_boolean (TRUE));
@@ -2330,6 +2332,7 @@ step_ask (gpointer data, GCancellable *cancellable, DictateAction **next, GError
                                                                    &options), "(u)", TRUE, cancellable, error);
   if (reply)
     return TRUE;
+  g_message ("action: devd StartSession failed: %s", *error ? (*error)->message : "?");
   if ((g_error_matches (*error, G_IO_ERROR, DEVD_NOT_INSTALLED) || g_error_matches (*error, G_IO_ERROR,
                                                                                     DEVD_NOT_SIGNED_IN))
       && (profiles = devd_call (DEVD_SESSIONS, "ListProfiles", NULL, "(aa{sv})", TRUE, cancellable, NULL)))

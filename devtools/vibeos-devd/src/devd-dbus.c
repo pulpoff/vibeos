@@ -1,5 +1,7 @@
 #include "devd-dbus.h"
 
+#include "devd-android.h"
+
 #include "devd-caps.h"
 #include "devd-db.h"
 #include "devd-docs.h"
@@ -17,6 +19,7 @@
 #define IFACE_PACKAGES "vibeos.Devd1.Packages"
 #define IFACE_SDK      "vibeos.Devd1.Sdk"
 #define IFACE_SESSIONS "vibeos.Devd1.Sessions"
+#define IFACE_ANDROID  "vibeos.Devd1.Android"
 
 static GDBusConnection *bus;
 static GDBusNodeInfo *node;
@@ -235,12 +238,74 @@ static GVariant *
 call_runtime (const char *method, GVariant *params, GError **error)
 {
   if (!strcmp (method, "Launch")) {
-    const char *id;
+    const char *id, *token;
     guint job;
 
-    g_variant_get (params, "(&s)", &id);
-    job = devd_jobs_run (id, error);
+    g_variant_get (params, "(&s&s)", &id, &token);
+    job = devd_jobs_run (id, token, error);
     return job ? g_variant_new ("(u)", job) : NULL;
+  }
+  if (!strcmp (method, "Screenshot")) {
+    const char *id;
+    g_autoptr (GBytes) png = NULL;
+
+    g_variant_get (params, "(&s)", &id);
+    png = devd_jobs_screenshot (id, error);
+    return png ? g_variant_new ("(@ay)", g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, g_bytes_get_data (png, NULL),
+                                                                      g_bytes_get_size (png), 1))
+               : NULL;
+  }
+  g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD, "no method %s", method);
+  return NULL;
+}
+
+static GVariant *
+call_android (const char *method, GVariant *params, GError **error)
+{
+  if (!strcmp (method, "ListApps"))
+    return devd_android_list (error);
+  if (!strcmp (method, "Open")) {
+    const char *app;
+    g_autofree char *screen = NULL;
+
+    g_variant_get (params, "(&s)", &app);
+    screen = devd_android_open (app, error);
+    return screen ? g_variant_new ("(s)", screen) : NULL;
+  }
+  if (!strcmp (method, "Screen")) {
+    g_autofree char *screen = devd_android_screen (error);
+
+    return screen ? g_variant_new ("(s)", screen) : NULL;
+  }
+  if (!strcmp (method, "Tap")) {
+    const char *button;
+    g_autofree char *screen = NULL;
+
+    g_variant_get (params, "(&s)", &button);
+    screen = devd_android_tap (button, error);
+    return screen ? g_variant_new ("(s)", screen) : NULL;
+  }
+  if (!strcmp (method, "Type")) {
+    const char *button, *text;
+    gboolean enter;
+    g_autofree char *screen = NULL;
+
+    g_variant_get (params, "(&s&sb)", &button, &text, &enter);
+    screen = devd_android_type (button, text, enter, error);
+    return screen ? g_variant_new ("(s)", screen) : NULL;
+  }
+  if (!strcmp (method, "Scroll")) {
+    const char *direction;
+    g_autofree char *screen = NULL;
+
+    g_variant_get (params, "(&s)", &direction);
+    screen = devd_android_scroll (direction, error);
+    return screen ? g_variant_new ("(s)", screen) : NULL;
+  }
+  if (!strcmp (method, "Back")) {
+    g_autofree char *screen = devd_android_back (error);
+
+    return screen ? g_variant_new ("(s)", screen) : NULL;
   }
   g_set_error (error, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD, "no method %s", method);
   return NULL;
@@ -419,7 +484,8 @@ session_may_call (GDBusConnection *bus, const char *sender, const char *iface, c
                   char **own, GError **error)
 {
   static const char *const any_project[] = { "ListTemplates", "ListProjects", NULL };
-  static const char *const tools[] = { IFACE_PROJECTS, IFACE_BUILDS, IFACE_RUNTIME, IFACE_PACKAGES, IFACE_SDK, NULL };
+  static const char *const tools[] = { IFACE_PROJECTS, IFACE_BUILDS, IFACE_RUNTIME, IFACE_PACKAGES, IFACE_SDK,
+                                       IFACE_ANDROID, NULL };
   g_autofree char *about = NULL;
   gboolean ended;
   guint session = devd_sessions_caller (bus, sender, own, &ended);
@@ -436,7 +502,8 @@ session_may_call (GDBusConnection *bus, const char *sender, const char *iface, c
   }
   if (!g_strv_contains (tools, iface) || (!strcmp (iface, IFACE_PROJECTS) && !strcmp (method, "CreateProject")))
     goto denied;
-  if (!strcmp (iface, IFACE_SDK) || (!strcmp (iface, IFACE_PROJECTS) && g_strv_contains (any_project, method)))
+  if (!strcmp (iface, IFACE_SDK) || !strcmp (iface, IFACE_ANDROID)
+      || (!strcmp (iface, IFACE_PROJECTS) && g_strv_contains (any_project, method)))
     return TRUE;
   about = project_of_call (iface, method, params);
   /* (a job that is not there: the call says so itself) */
@@ -473,6 +540,8 @@ on_method_call (GDBusConnection *connection, const char *sender, const char *pat
     result = call_sdk (method, params, &error);
   else if (!strcmp (iface, IFACE_SESSIONS))
     result = call_sessions (connection, sender, method, params, &error);
+  else if (!strcmp (iface, IFACE_ANDROID))
+    result = call_android (method, params, &error);
   else
     result = call_runtime (method, params, &error);
 
