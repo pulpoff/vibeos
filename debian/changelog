@@ -1,3 +1,32 @@
+vibeos (1:0.2.0) unstable; urgency=medium
+
+  * Settings > Home screen > Themes: the back gesture is VibeOS (the screen's
+    edge bulges in under your finger) or Material (the pill); Charging is
+    None, VibeOS (a ring of light) or One UI (a green bar along the bottom
+    that fills to the battery's level); the top shade is VibeOS or VibeOS
+    split (two pages, with the brightness and volume sliders under Wi-Fi
+    and Bluetooth, and the weather, date, network and battery in its header).
+  * Vibe: a full screen button beside the menu, the standard top bar, and
+    its Settings no longer crash. Dictate has a line under the microphone to
+    type in and edit, full screen, New and earlier documents, and Phone's
+    search bar can dictate (one speech library hears and speaks for them).
+  * Files is the file chooser of every app, and Settings has File manager
+    among the default apps.
+  * Messages and Contacts have a menu with their settings and About; Calendar
+    and Clock keep Settings in the menu above About. Browser favorites show
+    their address, date and how often they were opened. Camera's lens
+    follows the zoom, with the lens steps on its slider.
+  * Terminal: black by default, with Settings for the background, colours,
+    font and size, and a full screen that slides the bar away. Opening its
+    Settings no longer crashes it.
+  * The lock sounds can be turned on and the charger's sounds off. The home
+    gesture ends cleanly when its window is lost, and the flying icon ends
+    in the icon's own shape. No rotation suggestion for a phone lying flat.
+    Navi's arrow follows the compass as quickly as the Compass app. The
+    desktop portals restart by themselves.
+
+ -- pulpoff <pashkovsky@gmail.com>  Mon, 14 Dec 2026 05:00:00 +0100
+
 vibeos (1:0.1.9+1) unstable; urgency=medium
 
   * Browser: hold a finger on text in a page and slide it over the words to
