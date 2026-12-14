@@ -1,6 +1,6 @@
 /* Dictate's styles, over libvibeos's (vibeos.css): the app bar is libvibeos's, the document is the app's. The language
- * and download dialogs' and the notice's are the speech code's that Vibe and Navi build in too, and they load this
- * stylesheet for them (Vibe's own are apps/vibe/src/vibe.css). Text sizes are sp and every other size dp (libvibeos
+ * and download dialogs' are the speech library's (speech/data/dictate-dialogs.css); the notice's is used by Vibe too,
+ * which loads this stylesheet for it (Vibe's own are apps/vibe/src/vibe.css). Text sizes are sp and every other size dp (libvibeos
  * converts them for Font size); Bold text draws each weight 300 heavier. */
 
 /* the language button: its code in a key cap's outline, as the keyboard's language key */
@@ -11,41 +11,6 @@
   border: 2dp solid @vibeos_on_surface;
   border-radius: 6dp;
   padding: 1dp 4dp;
-}
-
-/* the language dialog's rows, as the Calendar's list dialogs: edge to edge, the checked radio in the primary
-   colour */
-.dictate-dialog-list {
-  margin: 0 -24dp;
-}
-
-.dictate-dialog-item {
-  min-height: 48dp;
-  padding: 0 24dp;
-  color: @vibeos_on_surface;
-}
-
-.dictate-dialog-item label {
-  font-size: 16sp;
-}
-
-/* a language not on the phone yet: what it lacks, under its name */
-.dictate-dialog-item.dictate-dialog-item-two {
-  padding: 8dp 24dp;
-}
-
-.dictate-dialog-item label.dictate-dialog-note {
-  font-size: 14sp;
-  color: @vibeos_on_surface_variant;
-}
-
-.dictate-radio {
-  margin-right: 16dp;
-  color: @vibeos_on_surface_variant;
-}
-
-.dictate-radio.dictate-radio-checked {
-  color: @vibeos_primary;
 }
 
 /* the document: body text a size up, on the surface, with the primary colour's caret and selection */
@@ -91,59 +56,6 @@
   background-image: linear-gradient(to bottom, alpha(@vibeos_surface, 0), @vibeos_surface 70%);
 }
 
-/* the download dialogs: what comes, each with its size at the end, and the sum */
-.dictate-download-list {
-  margin-top: 16dp;
-}
-
-.dictate-download-item {
-  margin-bottom: 12dp;
-}
-
-.dictate-download-name,
-.dictate-download-status {
-  font-size: 16sp;
-  color: @vibeos_on_surface;
-}
-
-.dictate-download-size,
-.dictate-download-percent {
-  font-size: 14sp;
-  color: @vibeos_on_surface;
-  margin-left: 16dp;
-}
-
-.dictate-download-detail {
-  font-size: 14sp;
-  color: @vibeos_on_surface_variant;
-}
-
-.dictate-download-total {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
-/* the progress: Material's linear indicator, as the App Installer's */
-progressbar.dictate-progress {
-  margin: 12dp 0 8dp 0;
-}
-
-progressbar.dictate-progress trough {
-  min-height: 4dp;
-  border-radius: 2dp;
-  background-color: @vibeos_secondary_container;
-  border: none;
-}
-
-progressbar.dictate-progress progress {
-  min-height: 4dp;
-  min-width: 0;
-  margin: 0;
-  border-radius: 2dp;
-  background-color: @vibeos_primary;
-  border: none;
-}
 
 /* what is missing (no microphone, no network), under the bar of Vibe's and over the document of Dictate's */
 .dictate-notice {
@@ -154,4 +66,26 @@ progressbar.dictate-progress progress {
   font-weight: 500;
   color: @vibeos_on_surface;
   background-color: @vibeos_surface_container_high;
+}
+
+/* the compose line under the microphone: a rounded field on the surface's raised tone, with Send at its end */
+.dictate-compose {
+  margin: 4dp 12dp 12dp 12dp;
+  border-radius: 24dp;
+  background-color: @vibeos_surface_container_high;
+}
+
+.dictate-compose-view,
+.dictate-compose-view > text {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  background-color: transparent;
+  min-height: 24dp;
+}
+
+.dictate-compose-hint {
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
 }

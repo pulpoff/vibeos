@@ -1,7 +1,8 @@
 /* The Dictate window: see dictate-window.h.
  *
- * The document is not typed in: what is said goes at its end, and it can be selected and copied, with no keyboard
- * coming up (an on-screen keyboard opens for an editable text that has the focus). A finger selects as on Android, a
+ * The document is not typed in: it can be selected and copied, with no keyboard coming up (an on-screen keyboard
+ * opens for an editable text that has the focus). What is said goes into the compose line under the microphone, which
+ * is typed in and edited like any text, and Send adds it to the document's end. A finger selects as on Android, a
  * long press or a double tap on a word, and selected text gets Android's floating toolbar over it: Copy and Select
  * all.
  *
@@ -21,6 +22,7 @@
 #include "dictate-text.h"
 
 #include <errno.h>
+#include <glib/gstdio.h>
 #include <string.h>
 #include <glib/gi18n.h>
 #include <vibeos.h>
@@ -32,12 +34,17 @@
 #define FAB_SIZE        88
 #define SAVE_DELAY_MS   1000    /* after the last change, the document is written */
 #define TEXT_MARGIN     24      /* the document's margins on a phone */
+#define COMPOSE_MARGIN  16      /* the compose line's text from its sides */
+#define COMPOSE_MARGIN_V 12     /* and above and under it, which makes the line a touch target tall enough */
+#define COMPOSE_MAX_HEIGHT 132  /* the compose line grows to this, then scrolls */
 #define COLUMN_MAX      640     /* on a wider window the text keeps to a column this wide, in the middle */
 
 typedef struct {
   GtkWidget *window;
   GtkWidget *pages, *marker;    /* the document and any page over it; Back's marker */
-  GtkWidget *page, *scroller, *view, *hint, *mic, *language, *copy, *clear;
+  GtkWidget *page, *scroller, *view, *hint, *mic, *language, *copy;
+  GtkWidget *bar, *leave;       /* the app bar, and the button out of full screen that takes its place there */
+  GPtrArray *previous;          /* the ⋮ menu's rows for the earlier documents (Previous): which one each opens */
   GtkWidget *selection_bar, *select_all;
   DictateEnv *env;              /* what is there to use: audio, microphone, network */
   char *notice_shown;           /* the notice as last shown, for the log */
@@ -54,8 +61,15 @@ typedef struct {
   guint locale_sub;
   char **session_languages;
   GtkTextBuffer *buffer;
-  GtkTextMark *from, *to;
+  GtkTextMark *from, *to;       /* the document's dictation point: now always at its end, empty */
   GtkTextTag *partial;
+  /* the compose line under the microphone: what is said goes into it at its cursor, as it is being said, and what
+   * is typed or edited there; Send adds it to the document */
+  GtkWidget *compose, *compose_view, *compose_hint, *send;
+  GtkTextBuffer *compose_buffer;
+  GtkTextMark *compose_from, *compose_to;       /* the dictation point in the compose line */
+  GtkTextTag *compose_partial;
+  gboolean send_when_idle;      /* Send tapped while listening: the last words are waited for, then it is sent */
   DictateEngine *engine;
   char *path;                   /* the document's file */
   guint save_id;
@@ -179,7 +193,6 @@ show_state (Window *self)
   gtk_label_set_text (GTK_LABEL (self->hint), listening ? _("Listening…") : _("Tap the microphone and start talking"));
   gtk_widget_set_visible (self->hint, empty);
   gtk_widget_set_sensitive (self->copy, !empty);
-  gtk_widget_set_sensitive (self->clear, !empty);
 }
 
 static void
@@ -192,14 +205,14 @@ on_changed (GtkTextBuffer *buffer, Window *self)
 
 /* --- the dictation point */
 
-/* `text` as it goes in at the dictation point: after a space, unless it starts the document or a line, or follows
+/* `text` as it goes in at the dictation point: after a space, unless it starts the line or a line, or follows
  * one */
 static char *
 spaced (Window *self, const char *text)
 {
   GtkTextIter at;
 
-  gtk_text_buffer_get_iter_at_mark (self->buffer, &at, self->from);
+  gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &at, self->compose_from);
   if (!gtk_text_iter_is_start (&at))
     {
       GtkTextIter before = at;
@@ -218,44 +231,51 @@ starts_sentence (Window *self)
   GtkTextIter from, back;
   g_autofree char *before = NULL;
 
-  gtk_text_buffer_get_iter_at_mark (self->buffer, &from, self->from);
+  gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &from, self->compose_from);
   back = from;
   gtk_text_iter_backward_chars (&back, 80);
-  before = gtk_text_buffer_get_text (self->buffer, &back, &from, FALSE);
+  before = gtk_text_buffer_get_text (self->compose_buffer, &back, &from, FALSE);
+  /* nothing before it in the line: it starts after what the document ends with */
+  if (!*before)
+    {
+      GtkTextIter doc_end, doc_back;
+
+      gtk_text_buffer_get_end_iter (self->buffer, &doc_end);
+      doc_back = doc_end;
+      gtk_text_iter_backward_chars (&doc_back, 80);
+      g_free (before);
+      before = gtk_text_buffer_get_text (self->buffer, &doc_back, &doc_end, FALSE);
+    }
   return dictate_text_ends_sentence (before);
 }
 
-/* the dictation point's text: `text` as heard, cased by its sentences in the document, tagged `tag` (NULL for
- * none) */
+/* the dictation point's text: `text` as heard, cased by its sentences, tagged `tag` (NULL for none) */
 static void
 fill (Window *self, const char *text, GtkTextTag *tag)
 {
   GtkTextIter from, to;
 
-  gtk_text_buffer_get_iter_at_mark (self->buffer, &from, self->from);
-  gtk_text_buffer_get_iter_at_mark (self->buffer, &to, self->to);
-  gtk_text_buffer_delete (self->buffer, &from, &to);
+  gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &from, self->compose_from);
+  gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &to, self->compose_to);
+  gtk_text_buffer_delete (self->compose_buffer, &from, &to);
   if (*text)
     {
       g_autofree char *tidy = dictate_text_tidy (text, starts_sentence (self), self->speaking);
       g_autofree char *spaced_text = spaced (self, tidy);
 
-      gtk_text_buffer_get_iter_at_mark (self->buffer, &from, self->from);
+      gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &from, self->compose_from);
       if (tag)
-        gtk_text_buffer_insert_with_tags (self->buffer, &from, spaced_text, -1, tag, NULL);
+        gtk_text_buffer_insert_with_tags (self->compose_buffer, &from, spaced_text, -1, tag, NULL);
       else
-        gtk_text_buffer_insert (self->buffer, &from, spaced_text, -1);
+        gtk_text_buffer_insert (self->compose_buffer, &from, spaced_text, -1);
     }
 }
 
-/* the dictation point in sight, above the FAB's row */
+/* the dictation point in sight in the compose line */
 static void
 follow (Window *self)
 {
-  int height = gtk_widget_get_height (self->scroller);
-  double margin = height > 0 ? MIN (0.45, (double) (self->fab_row + 16) / height) : 0;
-
-  gtk_text_view_scroll_to_mark (GTK_TEXT_VIEW (self->view), self->to, margin, FALSE, 0, 0);
+  gtk_text_view_scroll_to_mark (GTK_TEXT_VIEW (self->compose_view), self->compose_to, 0, FALSE, 0, 0);
 }
 
 static void
@@ -267,10 +287,10 @@ on_text (DictateEngine *engine, char **finished, const char *partial, Window *se
     {
       fill (self, finished[i], NULL);
       /* past it: the next goes after it */
-      gtk_text_buffer_get_iter_at_mark (self->buffer, &to, self->to);
-      gtk_text_buffer_move_mark (self->buffer, self->from, &to);
+      gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &to, self->compose_to);
+      gtk_text_buffer_move_mark (self->compose_buffer, self->compose_from, &to);
     }
-  fill (self, partial, self->partial);
+  fill (self, partial, self->compose_partial);
   follow (self);
 }
 
@@ -436,6 +456,8 @@ set_inhibit (Window *self, gboolean on)
     }
 }
 
+static void send_compose (Window *self);
+
 static void
 on_state_changed (DictateEngine *engine, Window *self)
 {
@@ -446,12 +468,18 @@ on_state_changed (DictateEngine *engine, Window *self)
     {
       GtkTextIter to;
 
-      /* the partial sentence is gone (the last one finished), the point empty at the end */
-      gtk_text_buffer_get_iter_at_mark (self->buffer, &to, self->to);
-      gtk_text_buffer_move_mark (self->buffer, self->from, &to);
+      /* the partial sentence is gone (the last one finished), the point empty after it */
+      gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &to, self->compose_to);
+      gtk_text_buffer_move_mark (self->compose_buffer, self->compose_from, &to);
       follow (self);
+      if (self->send_when_idle)
+        {
+          self->send_when_idle = FALSE;
+          send_compose (self);
+        }
       if (self->close_when_idle)
         {
+          send_compose (self);
           save (self);
           gtk_window_destroy (GTK_WINDOW (self->window));
           return;
@@ -472,7 +500,7 @@ on_error (DictateEngine *engine, const char *message, Window *self)
   vibeos_snackbar_show (self->snackbar, message, NULL, NULL, NULL, VIBEOS_SNACKBAR_LONG);
 }
 
-/* listening, with what is said going at the document's end */
+/* listening, with what is said going into the compose line, at its cursor */
 static void
 start (Window *self)
 {
@@ -492,9 +520,10 @@ start (Window *self)
       show_state (self);
       return;
     }
-  gtk_text_buffer_get_end_iter (self->buffer, &at);
-  gtk_text_buffer_move_mark (self->buffer, self->from, &at);
-  gtk_text_buffer_move_mark (self->buffer, self->to, &at);
+  /* what is said goes in at the compose line's cursor (wherever the user put it) */
+  gtk_text_buffer_get_iter_at_mark (self->compose_buffer, &at, gtk_text_buffer_get_insert (self->compose_buffer));
+  gtk_text_buffer_move_mark (self->compose_buffer, self->compose_from, &at);
+  gtk_text_buffer_move_mark (self->compose_buffer, self->compose_to, &at);
   g_free (self->speaking);
   self->speaking = g_strdup (dictate_engine_get_language (self->engine));
   dictate_engine_set_turns (self->engine, FALSE);
@@ -525,6 +554,110 @@ dictate_window_toggle_dictation (GtkWidget *window)
 
   if (self)
     on_mic (DICTATE_MIC (self->mic), self);
+}
+
+/* --- the compose line */
+
+static GtkWidget *action (const char *icon, const char *name, GCallback callback, Window *self);
+
+/* what is in the compose line goes to the document's end, as a line of its own, and the line is empty again; a line
+ * with nothing in it is left */
+static void
+send_compose (Window *self)
+{
+  GtkTextIter start, end, at;
+  g_autofree char *text = NULL;
+
+  gtk_text_buffer_get_bounds (self->compose_buffer, &start, &end);
+  text = g_strstrip (gtk_text_buffer_get_text (self->compose_buffer, &start, &end, FALSE));
+  if (!*text)
+    return;
+  gtk_text_buffer_get_end_iter (self->buffer, &at);
+  if (!gtk_text_iter_is_start (&at))
+    {
+      GtkTextIter before = at;
+
+      gtk_text_iter_backward_char (&before);
+      if (gtk_text_iter_get_char (&before) != '\n')
+        gtk_text_buffer_insert (self->buffer, &at, "\n", 1);
+    }
+  gtk_text_buffer_insert (self->buffer, &at, text, -1);
+  gtk_text_buffer_set_text (self->compose_buffer, "", -1);
+  gtk_text_buffer_get_end_iter (self->buffer, &at);
+  gtk_text_view_scroll_to_iter (GTK_TEXT_VIEW (self->view), &at, 0, FALSE, 0, 0);
+}
+
+/* the send button: with words still being recognised, they come first */
+static void
+on_send (VibeosPressable *button, Window *self)
+{
+  if (dictate_engine_get_state (self->engine) != DICTATE_IDLE)
+    {
+      self->send_when_idle = TRUE;
+      dictate_engine_stop (self->engine);
+      return;
+    }
+  send_compose (self);
+}
+
+/* the line empty or not: the placeholder shows and Send waits for something to send */
+static void
+on_compose_changed (GtkTextBuffer *buffer, Window *self)
+{
+  gboolean empty = gtk_text_buffer_get_char_count (buffer) == 0;
+
+  gtk_widget_set_visible (self->compose_hint, empty);
+  gtk_widget_set_sensitive (self->send, !empty);
+}
+
+/* the line under the microphone: a text that can be typed in, and edited where the finger puts the cursor. Having the
+ * focus it brings the keyboard up. It grows to a few lines, then scrolls. */
+static GtkWidget *
+compose_new (Window *self)
+{
+  GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  GtkWidget *overlay = gtk_overlay_new ();
+  GtkWidget *scroll = gtk_scrolled_window_new ();
+  GtkTextIter start;
+  GdkRGBA variant = vibeos_color (VIBEOS_ON_SURFACE_VARIANT);
+
+  gtk_widget_add_css_class (row, "dictate-compose");
+  self->compose_view = gtk_text_view_new ();
+  gtk_widget_add_css_class (self->compose_view, "dictate-compose-view");
+  gtk_text_view_set_wrap_mode (GTK_TEXT_VIEW (self->compose_view), GTK_WRAP_WORD_CHAR);
+  gtk_text_view_set_left_margin (GTK_TEXT_VIEW (self->compose_view), COMPOSE_MARGIN);
+  gtk_text_view_set_right_margin (GTK_TEXT_VIEW (self->compose_view), COMPOSE_MARGIN);
+  gtk_text_view_set_top_margin (GTK_TEXT_VIEW (self->compose_view), COMPOSE_MARGIN_V);
+  gtk_text_view_set_bottom_margin (GTK_TEXT_VIEW (self->compose_view), COMPOSE_MARGIN_V);
+  gtk_text_view_set_input_hints (GTK_TEXT_VIEW (self->compose_view), GTK_INPUT_HINT_SPELLCHECK
+                                                                      | GTK_INPUT_HINT_UPPERCASE_SENTENCES);
+  self->compose_buffer = gtk_text_view_get_buffer (GTK_TEXT_VIEW (self->compose_view));
+  self->compose_partial = gtk_text_buffer_create_tag (self->compose_buffer, "partial", "foreground-rgba", &variant,
+                                                      NULL);
+  gtk_text_buffer_get_start_iter (self->compose_buffer, &start);
+  self->compose_from = gtk_text_buffer_create_mark (self->compose_buffer, "dictation-from", &start, TRUE);
+  self->compose_to = gtk_text_buffer_create_mark (self->compose_buffer, "dictation-to", &start, FALSE);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroll), self->compose_view);
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (scroll), TRUE);
+  gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (scroll), COMPOSE_MAX_HEIGHT);
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), scroll);
+  /* what the line is for, while it is empty */
+  self->compose_hint = gtk_label_new (_("Type or say something"));
+  gtk_widget_add_css_class (self->compose_hint, "dictate-compose-hint");
+  gtk_widget_set_halign (self->compose_hint, GTK_ALIGN_START);
+  gtk_widget_set_valign (self->compose_hint, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_start (self->compose_hint, COMPOSE_MARGIN);
+  gtk_widget_set_can_target (self->compose_hint, FALSE);
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->compose_hint);
+  gtk_widget_set_hexpand (overlay, TRUE);
+  gtk_box_append (GTK_BOX (row), overlay);
+  self->send = action ("dictate-send-symbolic", _("Add to the document"), G_CALLBACK (on_send), self);
+  gtk_widget_set_valign (self->send, GTK_ALIGN_END);
+  gtk_box_append (GTK_BOX (row), self->send);
+  g_signal_connect (self->compose_buffer, "changed", G_CALLBACK (on_compose_changed), self);
+  on_compose_changed (self->compose_buffer, self);
+  return row;
 }
 
 /* --- the app bar's actions */
@@ -592,25 +725,197 @@ on_window_map (GtkWidget *window, Window *self)
 
 /* the shell's back gesture asks the accessibility tree: a dialog showing means "send Escape", nothing means "leave
  * the app". So the marker shows while a page is over the document, and Escape takes that page off. */
+/* Back's marker shows while there is something for Back to leave: a page over the document, or full screen */
+static void
+update_marker (Window *self)
+{
+  gtk_widget_set_visible (self->marker, vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1
+                                        || gtk_window_is_fullscreen (GTK_WINDOW (self->window)));
+}
+
 static void
 on_top_changed (VibeosPageStack *pages, Window *self)
 {
-  gtk_widget_set_visible (self->marker, vibeos_page_stack_get_depth (pages) > 1);
+  update_marker (self);
 }
 
+/* Back: a page over the document goes first, then full screen */
 static gboolean
 on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
 {
   Window *self = data;
 
-  return vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages));
+  if (vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages)))
+    return TRUE;
+  if (!gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
+    return FALSE;
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+  return TRUE;
 }
 
+/* --- full screen: no app bar, the document and the line under the microphone over the whole screen */
+
+static void
+on_fullscreen_button (VibeosPressable *button, Window *self)
+{
+  gtk_window_fullscreen (GTK_WINDOW (self->window));
+}
+
+static void
+on_leave_fullscreen (VibeosPressable *button, Window *self)
+{
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+}
+
+static void
+on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
+{
+  gboolean full = gtk_window_is_fullscreen (window);
+
+  gtk_widget_set_visible (self->bar, !full);
+  gtk_widget_set_visible (self->leave, full);
+  update_marker (self);
+}
+
+/* --- documents: the one being written, and the earlier ones (New puts it by) */
+
+#define PREVIOUS_SHOWN 10       /* the ⋮ menu lists this many of the earlier documents, the newest first */
+
+typedef struct {
+  Window *self;
+  char *path;
+} Previous;
+
+static void
+previous_free (gpointer data)
+{
+  Previous *p = data;
+
+  g_free (p->path);
+  g_free (p);
+}
+
+static char *
+documents_dir (Window *self)
+{
+  g_autofree char *base = g_path_get_dirname (self->path);
+
+  return g_build_filename (base, "documents", NULL);
+}
+
+/* the document so far goes to the earlier ones, named by when it was last written, and the document is empty; with
+ * nothing in it, nothing happens */
+static void
+shelve_document (Window *self)
+{
+  g_autofree char *dir = documents_dir (self);
+  g_autofree char *path = NULL;
+  GStatBuf st;
+  gint64 when;
+
+  if (gtk_text_buffer_get_char_count (self->buffer) == 0)
+    return;
+  save (self);
+  when = g_stat (self->path, &st) == 0 ? (gint64) st.st_mtime : g_get_real_time () / G_USEC_PER_SEC;
+  g_mkdir_with_parents (dir, 0700);
+  do
+    {
+      g_free (path);
+      path = g_strdup_printf ("%s/%" G_GINT64_FORMAT ".txt", dir, when++);
+    }
+  while (g_file_test (path, G_FILE_TEST_EXISTS));
+  if (g_rename (self->path, path) != 0)
+    g_warning ("%s: %s", path, g_strerror (errno));
+  gtk_text_buffer_set_text (self->buffer, "", -1);
+}
+
+/* New: what is in the compose line goes into the document, the document goes to the earlier ones, and a page is empty */
+static void
+on_menu_new (gpointer data)
+{
+  Window *self = data;
+
+  send_compose (self);
+  shelve_document (self);
+}
+
+/* an earlier document is the one written again, and the one before goes to the earlier ones in its place */
+static void
+on_menu_previous (gpointer data)
+{
+  Previous *p = data;
+  Window *self = p->self;
+  g_autofree char *text = NULL;
+  GtkTextIter end;
+
+  if (!g_file_get_contents (p->path, &text, NULL, NULL) || !g_utf8_validate (text, -1, NULL))
+    return;
+  send_compose (self);
+  shelve_document (self);
+  g_unlink (p->path);
+  gtk_text_buffer_set_text (self->buffer, text, -1);
+  gtk_text_buffer_get_end_iter (self->buffer, &end);
+  gtk_text_buffer_place_cursor (self->buffer, &end);
+}
+
+static void
+on_menu_delete (gpointer data)
+{
+  on_clear (NULL, data);
+}
+
+static gint
+by_newest (gconstpointer a, gconstpointer b)
+{
+  return g_strcmp0 (*(char *const *) b, *(char *const *) a);
+}
+
+/* the earlier documents' file names, the newest first: a number of seconds, and ".txt" */
+static GPtrArray *
+previous_names (Window *self)
+{
+  g_autofree char *dir = documents_dir (self);
+  g_autoptr (GDir) d = g_dir_open (dir, 0, NULL);
+  GPtrArray *names = g_ptr_array_new_with_free_func (g_free);
+  const char *name;
+
+  while (d && (name = g_dir_read_name (d)))
+    {
+      char *end;
+
+      g_ascii_strtoll (name, &end, 10);
+      if (end != name && !g_strcmp0 (end, ".txt"))
+        g_ptr_array_add (names, g_strdup (name));
+    }
+  /* the same number of digits for any date this century, so the names sort as the dates do */
+  g_ptr_array_sort_values (names, by_newest);
+  return names;
+}
+
+/* ⋮: New, Delete, the earlier documents (once New has put one by) named by their date and time, About */
 static void
 on_more (VibeosPressable *button, Window *self)
 {
   VibeosMenu *menu = vibeos_menu_new ();
+  g_autofree char *dir = documents_dir (self);
+  g_autoptr (GPtrArray) names = previous_names (self);
 
+  g_clear_pointer (&self->previous, g_ptr_array_unref);
+  self->previous = g_ptr_array_new_with_free_func (previous_free);
+  vibeos_menu_append (menu, _("New"), on_menu_new, self);
+  vibeos_menu_append (menu, _("Delete"), on_menu_delete, self);
+  for (guint i = 0; i < names->len && i < PREVIOUS_SHOWN; i++)
+    {
+      const char *name = names->pdata[i];
+      g_autoptr (GDateTime) when = g_date_time_new_from_unix_local (g_ascii_strtoll (name, NULL, 10));
+      g_autofree char *label = when ? vibeos_format_date (when, "yMMMdjm") : g_strdup (name);
+      Previous *p = g_new0 (Previous, 1);
+
+      p->self = self;
+      p->path = g_build_filename (dir, name, NULL);
+      g_ptr_array_add (self->previous, p);
+      vibeos_menu_append (menu, label, on_menu_previous, p);
+    }
   vibeos_menu_append_about (menu, &dictate_about);
   vibeos_menu_present (menu, GTK_WIDGET (button));
 }
@@ -917,6 +1222,8 @@ on_close_request (GtkWindow *window, Window *self)
 
   if (state == DICTATE_IDLE)
     {
+      /* what is in the compose line is not lost: it goes into the document */
+      send_compose (self);
       save (self);
       return FALSE;
     }
@@ -951,6 +1258,8 @@ update_partial (Window *self)
 
   if (self->partial)
     g_object_set (self->partial, "foreground-rgba", &variant, NULL);
+  if (self->compose_partial)
+    g_object_set (self->compose_partial, "foreground-rgba", &variant, NULL);
 }
 
 static void
@@ -974,6 +1283,7 @@ window_free (gpointer data)
   g_strfreev (self->session_languages);
   g_free (self->speaking);
   g_free (self->notice_shown);
+  g_clear_pointer (&self->previous, g_ptr_array_unref);
   g_free (self->path);
   g_free (self);
 }
@@ -1013,8 +1323,8 @@ dictate_content (Window *self)
   gtk_box_append (GTK_BOX (bar), self->language);
   self->copy = action ("dictate-copy-symbolic", _("Copy"), G_CALLBACK (on_copy), self);
   gtk_box_append (GTK_BOX (bar), self->copy);
-  self->clear = action ("dictate-delete-symbolic", _("Clear"), G_CALLBACK (on_clear), self);
-  gtk_box_append (GTK_BOX (bar), self->clear);
+  gtk_box_append (GTK_BOX (bar), action ("dictate-fullscreen-symbolic", _("Full screen"),
+                                         G_CALLBACK (on_fullscreen_button), self));
   {
     /* Material's ⋮, as the other actions' glyphs (Adwaita's view-more is a size larger beside them) */
     GtkWidget *more = action ("dictate-more-symbolic", _("More options"), G_CALLBACK (on_more), self);
@@ -1022,6 +1332,7 @@ dictate_content (Window *self)
     gtk_widget_add_css_class (more, "vibeos-top-bar-end");
     gtk_box_append (GTK_BOX (bar), more);
   }
+  self->bar = bar;
   gtk_box_append (GTK_BOX (content), bar);
 
   /* the document */
@@ -1106,7 +1417,18 @@ dictate_content (Window *self)
   g_signal_connect (self->snackbar, "notify::lift", G_CALLBACK (on_lift), self);
   gtk_overlay_add_overlay (GTK_OVERLAY (page), GTK_WIDGET (self->snackbar));
 
+  /* the way out of full screen, where the bar was: Back does it too */
+  self->leave = vibeos_icon_button_new ("go-previous-symbolic");
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->leave), GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                  _("Exit full screen"), -1);
+  gtk_widget_set_halign (self->leave, GTK_ALIGN_START);
+  gtk_widget_set_valign (self->leave, GTK_ALIGN_START);
+  gtk_widget_set_visible (self->leave, FALSE);
+  g_signal_connect (self->leave, "clicked", G_CALLBACK (on_leave_fullscreen), self);
+  gtk_overlay_add_overlay (GTK_OVERLAY (page), self->leave);
+
   gtk_box_append (GTK_BOX (content), page);
+  gtk_box_append (GTK_BOX (content), compose_new (self));
   return content;
 }
 
@@ -1169,6 +1491,7 @@ dictate_window_new (GtkApplication *app)
   g_signal_connect (self->engine, "error", G_CALLBACK (on_error), self);
   g_signal_connect (self->window, "map", G_CALLBACK (on_window_map), self);
   g_signal_connect (self->window, "close-request", G_CALLBACK (on_close_request), self);
+  g_signal_connect (self->window, "notify::fullscreened", G_CALLBACK (on_fullscreened), self);
   g_signal_connect_swapped (vibeos_layout_get_for_window (GTK_WINDOW (self->window)), "changed",
                             G_CALLBACK (update_margins), self);
   g_signal_connect_swapped (vibeos_theme_get_default (), "changed", G_CALLBACK (update_partial), self);
