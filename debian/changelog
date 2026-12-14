@@ -23,7 +23,9 @@ vibeos (1:0.2.0) unstable; urgency=medium
     gesture ends cleanly when its window is lost, and the flying icon ends
     in the icon's own shape. No rotation suggestion for a phone lying flat.
     Navi's arrow follows the compass as quickly as the Compass app. The
-    desktop portals restart by themselves.
+    desktop portals restart by themselves. The hold that keeps the phone awake
+    after a wake-up is taken once the system has finished resuming, and a
+    second turn-off of the keyring no longer raises an error in the shell.
 
  -- pulpoff <pashkovsky@gmail.com>  Mon, 14 Dec 2026 05:00:00 +0100
 
