@@ -67,14 +67,17 @@
   color: @vibeos_on_surface;
 }
 
+/* the standard top bar's measures (libvibeos: VIBEOS_TOP_BAR_HEIGHT, the title 24 dp from the start, the ⋮'s own
+ * class at the end), as the Calculator's and the Weather's */
 .dictate-stage-header {
-  min-height: 48dp;
-  padding: 16dp 16dp 0 28dp;
+  min-height: 64dp;
+  padding: 0 0 0 24dp;
 }
 
 .dictate-stage-title {
   font-size: 22sp;
-  font-weight: 500;
+  font-weight: 400;
+  color: @vibeos_on_surface;
 }
 
 .dictate-stage-call {

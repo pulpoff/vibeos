@@ -826,7 +826,7 @@ dictate_stage_init (DictateStage *self)
   self->end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_valign (self->end, GTK_ALIGN_CENTER);
   self->more = g_object_ref_sink (vibeos_icon_button_new ("vibeos-more-symbolic"));
-  gtk_widget_set_size_request (self->more, 48, 48);
+  gtk_widget_add_css_class (self->more, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (self->more, "clicked", G_CALLBACK (on_more), self);
   gtk_box_append (GTK_BOX (self->end), self->more);
