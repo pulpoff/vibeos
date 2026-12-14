@@ -1526,6 +1526,7 @@ typedef struct {
 
 static const char *const web[] = { "x-scheme-handler/http", "x-scheme-handler/https", "text/html",
                                    "x-scheme-handler/about", "x-scheme-handler/unknown", NULL };
+static const char *const files[] = { "inode/directory", NULL };
 static const char *const mail[] = { "x-scheme-handler/mailto", NULL };
 static const char *const cal[] = { "text/calendar", NULL };
 static const char *const music[] = { "audio/x-vorbis+ogg", "audio/mpeg", "audio/x-wav", "audio/x-flac", "audio/ogg",
@@ -1536,7 +1537,7 @@ static const char *const photos[] = { "image/jpeg", "image/png", "image/gif", "i
                                       "image/tiff", NULL };
 
 static const Kind kinds[] = {
-  { N_("Browser"), web }, { N_("Email"), mail }, { N_("Calendar"), cal }, { N_("Music"), music },
+  { N_("Browser"), web }, { N_("File manager"), files }, { N_("Email"), mail }, { N_("Calendar"), cal }, { N_("Music"), music },
   { N_("Video"), video }, { N_("Photos"), photos },
 };
 
