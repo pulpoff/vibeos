@@ -34,6 +34,7 @@
  * is what VTE shows (update_offset ()), again whenever the contents change while something is selected. */
 #pragma once
 
+#include <gio/gio.h>
 #include <vte/vte.h>
 
 #include "term-session.h"
@@ -53,6 +54,10 @@ void      term_view_copy              (TermView *self);
 void      term_view_paste             (TermView *self);
 /* selects everything VTE keeps, the history and the screen */
 void      term_view_select_all        (TermView *self);
+/* the looks Settings keep ("background", "colors", "font-family", "font-size"), followed while they change */
+void      term_view_set_settings      (TermView *self, GSettings *settings);
+/* while the window changes size (full screen's animation) the program is told the final grid, not each step */
+void      term_view_hold_size         (TermView *self, gboolean hold);
 
 /* Signals: "two-finger-tap" () */
 

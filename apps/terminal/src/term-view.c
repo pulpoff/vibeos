@@ -8,6 +8,8 @@
 #include <string.h>
 #include <vibeos.h>
 
+#include "term-appearance.h"
+
 #define SCROLLBACK_LINES  10000     /* GNOME Console's */
 #define DEFAULT_FONT      "Monospace 11"
 #define TOUCH_SLOP        8         /* px (dp): Android's */
@@ -27,12 +29,6 @@
 
 /* VTE's word characters for a double click (its default exceptions), with ':' for URLs */
 #define WORD_CHARS        "-#%&+,./=?@\\_~:"
-
-/* the 16 colours: the GNOME palette, as GNOME Console has them; the foreground and background are the theme's */
-static const char *const palette_hex[16] = {
-  "#241f31", "#c01c28", "#2ec27e", "#f5c211", "#1e78e4", "#9841bb", "#0ab9dc", "#c0bfbc",
-  "#5e5c64", "#ed333b", "#57e389", "#f8e45c", "#51a1ff", "#c061cb", "#4fd2fd", "#f6f5f4",
-};
 
 /* a place between two cells: before column `col` (0 to the column count) of the absolute row `row` */
 typedef struct {
@@ -60,6 +56,8 @@ struct _TermView {
   VteTerminal     parent;
   TermSession    *session;
   long            rows, columns;          /* the size last given to the session */
+  gboolean        size_held;              /* the window is changing size: the program hears the final one only */
+  GSettings      *settings;               /* the looks (background, colours, font); NULL: the defaults */
 
   /* touch */
   TouchState      state;
@@ -923,14 +921,22 @@ on_event (GtkEventControllerLegacy *legacy, GdkEvent *event, TermView *self)
 
 /* ---- the terminal --------------------------------------------------------------------------------------------- */
 
+/* the 16 colours of the scheme chosen in Settings (GNOME's, as GNOME Console has them, by default), over the chosen
+ * background (black by default); the text is the theme's */
 static void
 apply_colors (TermView *self)
 {
   GdkRGBA palette[16];
   GdkRGBA fg = vibeos_color (VIBEOS_ON_SURFACE), bg = vibeos_color (VIBEOS_SURFACE);
+  g_autofree char *background = self->settings ? g_settings_get_string (self->settings, "background") : NULL;
+  g_autofree char *scheme = self->settings ? g_settings_get_string (self->settings, "colors") : NULL;
+  const TermBackground *look = term_background_find (background);
+  const TermColors *colors = term_colors_find (scheme);
 
+  if (look->colour)
+    gdk_rgba_parse (&bg, look->colour);
   for (int i = 0; i < 16; i++)
-    gdk_rgba_parse (&palette[i], palette_hex[i]);
+    gdk_rgba_parse (&palette[i], colors->palette[i]);
   vte_terminal_set_colors (VTE_TERMINAL (self), &fg, &bg, palette, G_N_ELEMENTS (palette));
 }
 
@@ -955,6 +961,16 @@ apply_font (TermView *self)
     name = g_settings_get_string (settings, "monospace-font-name");
   }
   font = pango_font_description_from_string (name && *name ? name : DEFAULT_FONT);
+  /* what Settings chose over the system's: the family, and the size in points */
+  if (self->settings) {
+    g_autofree char *family = g_settings_get_string (self->settings, "font-family");
+    int size = g_settings_get_int (self->settings, "font-size");
+
+    if (*family)
+      pango_font_description_set_family (font, family);
+    if (size > 0)
+      pango_font_description_set_size (font, size * PANGO_SCALE);
+  }
   vte_terminal_set_font (VTE_TERMINAL (self), font);
   pango_font_description_free (font);
 }
@@ -987,17 +1003,14 @@ on_scrolled (GtkAdjustment *adj, TermView *self)
     show_toolbar (self);
 }
 
+/* the program learns the grid's size from the pty, unless the window is still changing size */
 static void
-term_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
+sync_size (TermView *self)
 {
-  TermView *self = TERM_VIEW (widget);
-  long rows, columns;
+  long rows = vte_terminal_get_row_count (VTE_TERMINAL (self));
+  long columns = vte_terminal_get_column_count (VTE_TERMINAL (self));
 
-  GTK_WIDGET_CLASS (term_view_parent_class)->size_allocate (widget, width, height, baseline);
-  /* VTE sizes its grid to the allocation; the program learns it from the pty */
-  rows = vte_terminal_get_row_count (VTE_TERMINAL (self));
-  columns = vte_terminal_get_column_count (VTE_TERMINAL (self));
-  if (rows == self->rows && columns == self->columns)
+  if (self->size_held || (rows == self->rows && columns == self->columns))
     return;
   self->rows = rows;
   self->columns = columns;
@@ -1006,6 +1019,14 @@ term_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
   /* VTE rewraps its lines for the new width: the selection's rows are no longer where they were */
   term_view_end_selection (self);
   self->offset_known = FALSE;
+}
+
+static void
+term_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
+{
+  GTK_WIDGET_CLASS (term_view_parent_class)->size_allocate (widget, width, height, baseline);
+  /* VTE sizes its grid to the allocation */
+  sync_size (TERM_VIEW (widget));
 }
 
 static void
@@ -1066,6 +1087,9 @@ term_view_dispose (GObject *object)
     g_clear_object (&self->toolbar);
   }
   g_clear_object (&self->session);
+  if (self->settings)
+    g_signal_handlers_disconnect_by_data (self->settings, self);
+  g_clear_object (&self->settings);
   G_OBJECT_CLASS (term_view_parent_class)->dispose (object);
 }
 
@@ -1130,4 +1154,36 @@ term_view_set_session (TermView *self, TermSession *session)
   g_set_object (&self->session, session);
   if (session && self->rows > 0)
     term_session_set_size (session, self->rows, self->columns);
+}
+
+void
+term_view_hold_size (TermView *self, gboolean hold)
+{
+  g_return_if_fail (TERM_IS_VIEW (self));
+
+  self->size_held = hold;
+  sync_size (self);
+}
+
+static void
+on_settings_changed (GSettings *settings, const char *key, TermView *self)
+{
+  if (!strcmp (key, "background") || !strcmp (key, "colors"))
+    apply_colors (self);
+  else if (!strcmp (key, "font-family") || !strcmp (key, "font-size"))
+    apply_font (self);
+}
+
+void
+term_view_set_settings (TermView *self, GSettings *settings)
+{
+  g_return_if_fail (TERM_IS_VIEW (self));
+
+  if (self->settings)
+    g_signal_handlers_disconnect_by_data (self->settings, self);
+  g_set_object (&self->settings, settings);
+  if (settings)
+    g_signal_connect (settings, "changed", G_CALLBACK (on_settings_changed), self);
+  apply_colors (self);
+  apply_font (self);
 }

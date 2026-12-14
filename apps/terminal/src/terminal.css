@@ -5,6 +5,20 @@ window.vibeos.terminal {
   background-color: @vibeos_surface;
 }
 
+/* the background chosen in Settings (term-appearance.c), over the whole window: the bar too, so that a black one
+ * is black to the edges on an OLED screen. The class is the window's, set by term-window.c. */
+window.vibeos.terminal.term-bg-black {
+  background-color: #000000;
+}
+
+window.vibeos.terminal.term-bg-dark {
+  background-color: #1e1e1e;
+}
+
+window.vibeos.terminal.term-bg-midnight {
+  background-color: #00212b;
+}
+
 /* no padding of its own: the selection's arithmetic takes the grid from the widget's top left corner */
 window.terminal vte-terminal {
   padding: 0;

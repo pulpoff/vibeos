@@ -1,16 +1,21 @@
 /* term-window: see term-window.h */
 #include "term-window.h"
 #include "term-session.h"
+#include "term-appearance.h"
+#include "term-settings.h"
 #include "term-view.h"
 
 #include <glib/gi18n.h>
 #include <vibeos.h>
 
+#define FULLSCREEN_MS 250         /* the bar sliding away into full screen and back */
 #define REFOCUS_MS 1000         /* the shell's FOCUS_WAIT_MS (extension/oskfocus.js) and a fifth more */
 
 typedef struct {
   GtkWindow    *window;
   VibeosTopBar *bar;
+  GtkWidget    *bar_revealer;   /* the bar slides away and back with full screen */
+  GtkWidget    *pages;          /* the terminal, and Settings over it */
   GtkWidget    *back;           /* full screen's unseen Back button, for the shell's back gesture (term_window_new) */
   TermView     *view;
   TermSession  *session;
@@ -37,6 +42,8 @@ window_free (gpointer data)
   if (self->session)
     g_signal_handlers_disconnect_by_data (self->session, self);
   g_clear_object (&self->session);
+  if (self->settings)
+    g_signal_handlers_disconnect_by_data (self->settings, self);
   g_clear_object (&self->settings);
   g_free (self);
 }
@@ -84,6 +91,14 @@ menu_new_window (gpointer data)
 }
 
 static void
+menu_settings (gpointer data)
+{
+  Window *self = data;
+
+  term_settings_open (VIBEOS_PAGE_STACK (self->pages), self->settings);
+}
+
+static void
 menu_paste (gpointer data)
 {
   Window *self = data;
@@ -98,6 +113,8 @@ on_more (GtkWidget *button, Window *self)
 
   vibeos_menu_append (menu, _("New window"), menu_new_window, self);
   vibeos_menu_append (menu, _("Paste"), menu_paste, self);
+  if (self->settings)
+    vibeos_menu_append (menu, _("Settings"), menu_settings, self);
   vibeos_menu_append_about (menu, &term_about);
   vibeos_menu_present (menu, button);
 }
@@ -138,6 +155,8 @@ toggle_fullscreen (GtkWidget *button, Window *self)
 static gboolean
 step_back (Window *self)
 {
+  if (vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages)))
+    return TRUE;
   if (term_view_end_selection (self->view))
     return TRUE;
   if (!gtk_window_is_fullscreen (self->window))
@@ -166,8 +185,41 @@ on_fullscreen (GtkWindow *window, GParamSpec *pspec, Window *self)
 {
   gboolean full = gtk_window_is_fullscreen (window);
 
-  gtk_widget_set_visible (GTK_WIDGET (self->bar), !full);
+  /* the bar slides up out of the way (or back down) while the terminal grows (or shrinks) with it; the program is
+   * told the size it ends up at, not every step of it */
+  term_view_hold_size (self->view, TRUE);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (self->bar_revealer), !full);
   gtk_widget_set_visible (self->back, full);
+}
+
+/* the slide is over: the grid's size is final */
+static void
+on_bar_revealed (GtkRevealer *revealer, GParamSpec *pspec, Window *self)
+{
+  term_view_hold_size (self->view, FALSE);
+}
+
+/* the background chosen in Settings is a class of the window: the bar is black too */
+static void
+update_background (Window *self)
+{
+  g_autofree char *id = self->settings ? g_settings_get_string (self->settings, "background") : NULL;
+  const TermBackground *look = term_background_find (id);
+
+  for (guint i = 0; i < term_n_backgrounds; i++) {
+    g_autofree char *name = g_strconcat ("term-bg-", term_backgrounds[i].id, NULL);
+
+    if (&term_backgrounds[i] == look)
+      gtk_widget_add_css_class (GTK_WIDGET (self->window), name);
+    else
+      gtk_widget_remove_css_class (GTK_WIDGET (self->window), name);
+  }
+}
+
+static void
+on_settings_key (GSettings *settings, const char *key, Window *self)
+{
+  update_background (self);
 }
 
 static gboolean
@@ -214,7 +266,13 @@ term_window_new (GtkApplication *app)
   g_signal_connect (full, "clicked", G_CALLBACK (toggle_fullscreen), self);
   more = vibeos_top_bar_add_action (self->bar, "term-more-symbolic");
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), self);
-  gtk_box_append (GTK_BOX (content), GTK_WIDGET (self->bar));
+  self->bar_revealer = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (self->bar_revealer), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (self->bar_revealer), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (self->bar_revealer), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (self->bar_revealer), GTK_WIDGET (self->bar));
+  g_signal_connect (self->bar_revealer, "notify::child-revealed", G_CALLBACK (on_bar_revealed), self);
+  gtk_box_append (GTK_BOX (content), self->bar_revealer);
 
   self->view = term_view_new ();
   gtk_widget_set_vexpand (GTK_WIDGET (self->view), TRUE);
@@ -222,12 +280,20 @@ term_window_new (GtkApplication *app)
   gtk_box_append (GTK_BOX (content), GTK_WIDGET (self->view));
   /* the text size a pinch sets (term-view.h), kept for the next window, and every window's the same */
   self->settings = terminal_settings ();
-  if (self->settings)
+  if (self->settings) {
     g_settings_bind (self->settings, "font-scale", self->view, "font-scale", G_SETTINGS_BIND_DEFAULT);
+    /* and the looks Settings keep: background (black), colours, font */
+    term_view_set_settings (self->view, self->settings);
+    g_signal_connect (self->settings, "changed::background", G_CALLBACK (on_settings_key), self);
+  }
+  update_background (self);
 
   /* the keyboard comes up over the window, which the shell slides up as far as the cursor's line needs (its extra keys,
    * Esc, Tab, Ctrl, Alt and the arrows, are the keyboard's own in a terminal's field) */
-  vibeos_window_set_content (self->window, content);
+  /* the terminal is the root of the pages; Settings opens over it */
+  self->pages = vibeos_page_stack_new ();
+  vibeos_page_stack_set_root (VIBEOS_PAGE_STACK (self->pages), content);
+  vibeos_window_set_content (self->window, self->pages);
   update_title (self);
 
   /* Full screen has no bar, and back leaves it. The shell's back gesture asks the window over the accessibility bus

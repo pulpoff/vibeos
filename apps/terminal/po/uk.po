@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-terminal\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-08 06:51+0100\n"
+"POT-Creation-Date: 2026-12-14 02:04+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -29,6 +29,55 @@ msgid "Terminal;Shell;Command;Prompt;Console;"
 msgstr ""
 "термінал;оболонка;команда;командний "
 "рядок;консоль;Terminal;Shell;Command;Prompt;Console;"
+
+#: src/term-appearance.c
+msgid "Black"
+msgstr "Чорний"
+
+#: src/term-appearance.c
+msgid "Dark gray"
+msgstr "Темно-сірий"
+
+#: src/term-appearance.c
+msgid "Midnight"
+msgstr "Північ"
+
+#: src/term-appearance.c
+msgid "Theme"
+msgstr "Тема"
+
+#: src/term-settings.c
+msgid "Background"
+msgstr "Тло"
+
+#. TRANSLATORS: the first colour scheme is the one GNOME's terminal has; the others are named for their makers
+#: src/term-settings.c
+msgid "GNOME (default)"
+msgstr "GNOME (типово)"
+
+#: src/term-settings.c
+msgid "Colours"
+msgstr "Кольори"
+
+#: src/term-settings.c
+msgid "Default"
+msgstr "Типово"
+
+#: src/term-settings.c
+msgid "Font"
+msgstr "Шрифт"
+
+#: src/term-settings.c
+msgid "Font size"
+msgstr "Розмір шрифту"
+
+#: src/term-settings.c src/term-window.c
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/term-settings.c
+msgid "Text"
+msgstr "Текст"
 
 # android: Framework copy (short)
 #: src/term-view.c

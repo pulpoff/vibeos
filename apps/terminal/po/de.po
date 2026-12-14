@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-terminal\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-08 06:51+0100\n"
+"POT-Creation-Date: 2026-12-14 02:04+0100\n"
 "PO-Revision-Date: 2026-11-24 16:50+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -26,6 +26,55 @@ msgstr "Eine Kommandozeile für Touchscreens"
 #: data/vibeos.Terminal.desktop.in
 msgid "Terminal;Shell;Command;Prompt;Console;"
 msgstr "Terminal;Shell;Befehl;Kommandozeile;Eingabeaufforderung;Konsole;"
+
+#: src/term-appearance.c
+msgid "Black"
+msgstr "Schwarz"
+
+#: src/term-appearance.c
+msgid "Dark gray"
+msgstr "Dunkelgrau"
+
+#: src/term-appearance.c
+msgid "Midnight"
+msgstr "Mitternacht"
+
+#: src/term-appearance.c
+msgid "Theme"
+msgstr "Design"
+
+#: src/term-settings.c
+msgid "Background"
+msgstr "Hintergrund"
+
+#. TRANSLATORS: the first colour scheme is the one GNOME's terminal has; the others are named for their makers
+#: src/term-settings.c
+msgid "GNOME (default)"
+msgstr "GNOME (Standard)"
+
+#: src/term-settings.c
+msgid "Colours"
+msgstr "Farben"
+
+#: src/term-settings.c
+msgid "Default"
+msgstr "Standard"
+
+#: src/term-settings.c
+msgid "Font"
+msgstr "Schrift"
+
+#: src/term-settings.c
+msgid "Font size"
+msgstr "Schriftgröße"
+
+#: src/term-settings.c src/term-window.c
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/term-settings.c
+msgid "Text"
+msgstr "Text"
 
 # android: DocumentsUI menu_copy_to_clipboard
 #: src/term-view.c

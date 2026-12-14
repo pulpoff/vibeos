@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-terminal\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-08 06:51+0100\n"
+"POT-Creation-Date: 2026-12-14 02:04+0100\n"
 "PO-Revision-Date: 2026-11-24 16:50+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -26,6 +26,55 @@ msgstr "Een opdrachtregel, gemaakt voor aanraakschermen"
 #: data/vibeos.Terminal.desktop.in
 msgid "Terminal;Shell;Command;Prompt;Console;"
 msgstr "Terminal;Shell;Opdracht;Opdrachtregel;Prompt;Console;"
+
+#: src/term-appearance.c
+msgid "Black"
+msgstr "Zwart"
+
+#: src/term-appearance.c
+msgid "Dark gray"
+msgstr "Donkergrijs"
+
+#: src/term-appearance.c
+msgid "Midnight"
+msgstr "Middernacht"
+
+#: src/term-appearance.c
+msgid "Theme"
+msgstr "Thema"
+
+#: src/term-settings.c
+msgid "Background"
+msgstr "Achtergrond"
+
+#. TRANSLATORS: the first colour scheme is the one GNOME's terminal has; the others are named for their makers
+#: src/term-settings.c
+msgid "GNOME (default)"
+msgstr "GNOME (standaard)"
+
+#: src/term-settings.c
+msgid "Colours"
+msgstr "Kleuren"
+
+#: src/term-settings.c
+msgid "Default"
+msgstr "Standaard"
+
+#: src/term-settings.c
+msgid "Font"
+msgstr "Lettertype"
+
+#: src/term-settings.c
+msgid "Font size"
+msgstr "Lettergrootte"
+
+#: src/term-settings.c src/term-window.c
+msgid "Settings"
+msgstr "Instellingen"
+
+#: src/term-settings.c
+msgid "Text"
+msgstr "Tekst"
 
 # android: DocumentsUI menu_copy_to_clipboard
 #: src/term-view.c

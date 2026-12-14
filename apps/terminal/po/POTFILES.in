@@ -1,4 +1,6 @@
 # the files with translatable strings
 data/vibeos.Terminal.desktop.in
+src/term-appearance.c
+src/term-settings.c
 src/term-view.c
 src/term-window.c

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-terminal\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-08 06:51+0100\n"
+"POT-Creation-Date: 2026-12-14 02:04+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -29,6 +29,55 @@ msgid "Terminal;Shell;Command;Prompt;Console;"
 msgstr ""
 "Terminal;Powłoka;Polecenie;Wiersz "
 "poleceń;Konsola;Shell;Command;Prompt;Console;"
+
+#: src/term-appearance.c
+msgid "Black"
+msgstr "Czarne"
+
+#: src/term-appearance.c
+msgid "Dark gray"
+msgstr "Ciemnoszare"
+
+#: src/term-appearance.c
+msgid "Midnight"
+msgstr "Północ"
+
+#: src/term-appearance.c
+msgid "Theme"
+msgstr "Motyw"
+
+#: src/term-settings.c
+msgid "Background"
+msgstr "Tło"
+
+#. TRANSLATORS: the first colour scheme is the one GNOME's terminal has; the others are named for their makers
+#: src/term-settings.c
+msgid "GNOME (default)"
+msgstr "GNOME (domyślny)"
+
+#: src/term-settings.c
+msgid "Colours"
+msgstr "Kolory"
+
+#: src/term-settings.c
+msgid "Default"
+msgstr "Domyślna"
+
+#: src/term-settings.c
+msgid "Font"
+msgstr "Czcionka"
+
+#: src/term-settings.c
+msgid "Font size"
+msgstr "Rozmiar czcionki"
+
+#: src/term-settings.c src/term-window.c
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: src/term-settings.c
+msgid "Text"
+msgstr "Tekst"
 
 # android: Framework copy (short)
 #: src/term-view.c

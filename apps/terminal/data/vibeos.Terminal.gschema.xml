@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The Terminal's preferences: the text size a pinch set. -->
+<!-- The Terminal's preferences: how it looks (Settings in its ⋮ menu), and the text size a pinch set. -->
 <schemalist>
   <schema id="vibeos.Terminal" path="/vibeos/Terminal/">
     <key name="font-scale" type="d">
       <range min="0.5" max="3.0"/>
       <default>1.0</default>
       <summary>The text's size, as a scale of the monospace font's</summary>
+    </key>
+    <key name="background" type="s">
+      <default>'black'</default>
+      <summary>The terminal's background: black (dark all over on an OLED screen), dark, midnight or the theme's</summary>
+    </key>
+    <key name="colors" type="s">
+      <default>'gnome'</default>
+      <summary>The 16 ANSI colours' scheme: gnome, tango, xterm, solarized, dracula, nord, gruvbox or monokai</summary>
+    </key>
+    <key name="font-family" type="s">
+      <default>''</default>
+      <summary>The monospace font's family, or empty for the system's</summary>
+    </key>
+    <key name="font-size" type="i">
+      <range min="0" max="48"/>
+      <default>0</default>
+      <summary>The font's size in points, or 0 for the system's</summary>
     </key>
   </schema>
 </schemalist>

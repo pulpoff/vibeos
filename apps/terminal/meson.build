@@ -8,7 +8,7 @@ glib = dependency('glib-2.0', version: '>= 2.76')
 m = meson.get_compiler('c').find_library('m')
 
 # the private modes read from the program's output: no GTK, shared by the app and the tests
-core = static_library('core', 'src/term-modes.c', dependencies: glib)
+core = static_library('core', 'src/term-modes.c', 'src/term-appearance.c', dependencies: glib)
 
 # the app
 gnome = import('gnome')
@@ -18,7 +18,7 @@ datadir = get_option('prefix') / get_option('datadir')
 resources = gnome.compile_resources('terminal-resources', 'src/terminal.gresource.xml',
                                     source_dir: ['src', 'data'])
 executable('vibeos-terminal', 'src/term-main.c', 'src/term-window.c', 'src/term-view.c',
-           'src/term-session.c', 'src/term-toolbar.c', resources,
+           'src/term-session.c', 'src/term-toolbar.c', 'src/term-settings.c', resources,
            link_with: core, install: true,
            dependencies: [glib, m, dependency('gtk4', version: '>= 4.14'), dependency('vte-2.91-gtk4', version: '>= 0.78'),
                           dependency('vibeos-1'), dependency('spongy-1')])
@@ -36,3 +36,5 @@ subdir('po')
 
 test('modes', executable('test-modes', 'tests/test-modes.c', include_directories: 'src', link_with: core,
                          dependencies: glib))
+test('appearance', executable('test-appearance', 'tests/test-appearance.c', include_directories: 'src',
+                              link_with: core, dependencies: glib))
