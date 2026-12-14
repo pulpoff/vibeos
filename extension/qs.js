@@ -1810,6 +1810,24 @@ class QSPanel extends St.Widget {
             place(tile, tile._x, y, alpha);
         y += TILE_H + qs.gap;
 
+        // the brightness and volume levels card: VibeOS 2 has it right under Wi-Fi and Bluetooth, above the toggles
+        const placeLevels = () => {
+            place(land.levels, qs.left, y, alpha);
+            if (land.noMedia) {
+                land.media.visible = false;
+            } else if (land.full) {
+                place(land.media, qs.left, y + land.levelsH + qs.gap, alpha);
+            } else {
+                place(land.media, qs.left + land.halfW + qs.gap, y, alpha);
+            }
+            place(this._brightness, 0, y + qs.cardPad, contentAlpha);
+            place(land.volume, 0, y + qs.cardPad + THUMB_H + qs.gap, alpha);
+            y += land.levelsH + qs.gap + (land.full && !land.noMedia ? land.mediaH + qs.gap : 0);
+        };
+        const levelsFirst = !!this._layout.miui;
+        if (levelsFirst)
+            placeLevels();
+
         const togglesH = lerp(land.collapsedH, land.expandedH, land.expand);
         land.toggles.height = px(togglesH);
         place(land.toggles, qs.left, y, alpha);
@@ -1823,17 +1841,8 @@ class QSPanel extends St.Widget {
             land.handle.visible = false;
         y += togglesH + qs.gap;
 
-        place(land.levels, qs.left, y, alpha);
-        if (land.noMedia) {
-            land.media.visible = false;
-        } else if (land.full) {
-            place(land.media, qs.left, y + land.levelsH + qs.gap, alpha);
-        } else {
-            place(land.media, qs.left + land.halfW + qs.gap, y, alpha);
-        }
-        place(this._brightness, 0, y + qs.cardPad, contentAlpha);
-        place(land.volume, 0, y + qs.cardPad + THUMB_H + qs.gap, alpha);
-        y += land.levelsH + qs.gap + (land.full && !land.noMedia ? land.mediaH + qs.gap : 0);
+        if (!levelsFirst)
+            placeLevels();
 
         for (const tile of land.rest)
             place(tile, tile._x, y, alpha);
