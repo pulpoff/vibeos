@@ -40,7 +40,8 @@ prop_size (const GstStructure *props, const char *name, int *w, int *h)
 }
 
 /* VIBEOS_CAMERA_TEST_SOURCE (cam-pipeline.c): a back camera turned 90° and a front one turned 270°, as on most phones,
- * with the sizes a phone's camera lists */
+ * with the sizes a phone's camera lists, and a second, smaller back camera with a sensor that is in the lens table
+ * (an ultrawide, 0.5×), to try the zoom crossing from one camera to the other on a machine without a phone */
 static void
 add_test_cameras (GPtrArray *cameras)
 {
@@ -49,18 +50,28 @@ add_test_cameras (GPtrArray *cameras)
     "video/x-raw,format=BGRx,width=1600,height=1200; video/x-raw,format=BGRx,width=1920,height=1080;"
     "video/x-raw,format=BGRx,width=2592,height=1944";
 
-  for (int i = 0; i < 2; i++)
+  static const struct {
+    const char *id, *model;
+    CamFacing   facing;
+    int         orientation, pixels_w, pixels_h;
+  } test[] = {
+    { "test-back",      "test",   CAM_FACING_BACK,  90,  2592, 1944 },
+    { "test-front",     "test",   CAM_FACING_FRONT, 270, 2592, 1944 },
+    { "test-back-wide", "s5k3p9", CAM_FACING_BACK,  90,  1600, 1200 },
+  };
+
+  for (guint i = 0; i < G_N_ELEMENTS (test); i++)
     {
       CamCamera *camera = g_new0 (CamCamera, 1);
 
-      camera->id = g_strdup (i ? "test-front" : "test-back");
-      camera->model = g_strdup ("test");
-      camera->facing = i ? CAM_FACING_FRONT : CAM_FACING_BACK;
-      camera->orientation = i ? 270 : 90;
-      camera->pixels_w = 2592;
-      camera->pixels_h = 1944;
+      camera->id = g_strdup (test[i].id);
+      camera->model = g_strdup (test[i].model);
+      camera->facing = test[i].facing;
+      camera->orientation = test[i].orientation;
+      camera->pixels_w = test[i].pixels_w;
+      camera->pixels_h = test[i].pixels_h;
       camera->caps = gst_caps_from_string (sizes);
-      camera->flash = !i && cam_flash_led () != NULL;
+      camera->flash = camera->facing == CAM_FACING_BACK && cam_flash_led () != NULL;
       g_ptr_array_add (cameras, camera);
     }
 }
@@ -75,6 +86,7 @@ cam_devices_enumerate (void)
   if (g_getenv ("VIBEOS_CAMERA_TEST_SOURCE"))
     {
       add_test_cameras (cameras);
+      cam_devices_place (cameras);
       return cameras;
     }
   provider = gst_device_provider_factory_get_by_name ("libcameraprovider");
@@ -115,6 +127,7 @@ cam_devices_enumerate (void)
     }
   g_list_free_full (devices, gst_object_unref);
   gst_object_unref (provider);
+  cam_devices_place (cameras);
   return cameras;
 }
 
@@ -134,6 +147,79 @@ cam_devices_main_for (GPtrArray *cameras, CamFacing facing)
         best = camera;
     }
   return best;
+}
+
+/* ---- the zoom axis -------------------------------------------------------------------------------------------- */
+
+/* The zoom ratio of a sensor against the main camera of its facing, for sensors a phone is known to use as its
+ * ultrawide (below 1) or its telephoto (above 1). Only sensors checked on a phone are listed (the first column is
+ * libcamera's Model); more are added as phones are tried. */
+static const struct {
+  const char *model;
+  double      ratio;
+} LENS_RATIOS[] = {
+  { "s5k3p9", 0.5 },            /* the Galaxy S10 family's 16 MP ultrawide, 12 mm against the main camera's 26 mm */
+};
+
+static double
+lens_ratio_for_model (const char *model)
+{
+  for (guint i = 0; model && i < G_N_ELEMENTS (LENS_RATIOS); i++)
+    if (!g_ascii_strcasecmp (model, LENS_RATIOS[i].model))
+      return LENS_RATIOS[i].ratio;
+  return 0;
+}
+
+void
+cam_devices_place (GPtrArray *cameras)
+{
+  for (guint i = 0; i < cameras->len; i++)
+    {
+      CamCamera *camera = cameras->pdata[i];
+
+      if (camera == cam_devices_main_for (cameras, camera->facing))
+        camera->zoom_ratio = 1;
+      else
+        camera->zoom_ratio = lens_ratio_for_model (camera->model);
+      if (camera->zoom_ratio <= 0)
+        g_message ("camera: %s (sensor %s) is not offered: no zoom ratio is known for this sensor", camera->id,
+                   camera->model ? camera->model : "?");
+    }
+}
+
+static int
+compare_ratio (gconstpointer a, gconstpointer b)
+{
+  double x = (*(CamCamera *const *) a)->zoom_ratio, y = (*(CamCamera *const *) b)->zoom_ratio;
+
+  return x < y ? -1 : x > y;
+}
+
+GPtrArray *
+cam_devices_lenses_for (GPtrArray *cameras, CamFacing facing)
+{
+  GPtrArray *lenses = g_ptr_array_new ();
+
+  for (guint i = 0; i < cameras->len; i++)
+    {
+      CamCamera *camera = cameras->pdata[i];
+
+      if (camera->facing == facing && camera->zoom_ratio > 0)
+        g_ptr_array_add (lenses, camera);
+    }
+  g_ptr_array_sort (lenses, compare_ratio);
+  return lenses;
+}
+
+CamCamera *
+cam_devices_lens_at (GPtrArray *lenses, double zoom)
+{
+  CamCamera *lens = lenses->len ? lenses->pdata[0] : NULL;
+
+  for (guint i = 0; i < lenses->len; i++)
+    if (((CamCamera *) lenses->pdata[i])->zoom_ratio <= zoom + 1e-6)
+      lens = lenses->pdata[i];
+  return lens;
 }
 
 /* ---- sizes ---------------------------------------------------------------------------------------------------- */

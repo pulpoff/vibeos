@@ -1054,6 +1054,7 @@ struct _CamZoomSlider {
   double     progress;
   char      *text;
   double     angle;
+  GArray    *steps;             /* double: where on the track the zoom changes camera */
 };
 
 G_DEFINE_FINAL_TYPE (CamZoomSlider, cam_zoom_slider, GTK_TYPE_WIDGET)
@@ -1085,7 +1086,18 @@ cam_zoom_slider_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   gtk_snapshot_append_outset_shadow (snapshot, &track, &black, 0, 0, 0, 1 / 3.0);
   gtk_snapshot_push_rounded_clip (snapshot, &track);
   gtk_snapshot_append_color (snapshot, &track_color, &track.bounds);
-  gtk_snapshot_pop (snapshot);
+  /* a mark where the camera changes: a dot in the track's height, so that the thumb is seen to pass it */
+  for (guint i = 0; self->steps && i < self->steps->len; i++)
+    {
+      double x = left + (right - left) * g_array_index (self->steps, double, i);
+      GdkRGBA mark = CAM_CA (CAM_C_ZOOM_STEP);
+      GskRoundedRect dot;
+
+      gsk_rounded_rect_init_from_rect (&dot, &GRAPHENE_RECT_INIT (x - th / 2, (h - th) / 2, th, th), th / 2);
+      gtk_snapshot_push_rounded_clip (snapshot, &dot);
+      gtk_snapshot_append_color (snapshot, &mark, &dot.bounds);
+      gtk_snapshot_pop (snapshot);
+    }
 
   /* the thumb turns with the phone about its centre */
   gtk_snapshot_save (snapshot);
@@ -1138,6 +1150,7 @@ static void
 cam_zoom_slider_finalize (GObject *object)
 {
   g_free (CAM_ZOOM_SLIDER (object)->text);
+  g_clear_pointer (&CAM_ZOOM_SLIDER (object)->steps, g_array_unref);
   G_OBJECT_CLASS (cam_zoom_slider_parent_class)->finalize (object);
 }
 
@@ -1175,6 +1188,18 @@ cam_zoom_slider_set (CamZoomSlider *self, double progress, const char *text)
   self->progress = CLAMP (progress, 0, 1);
   g_free (self->text);
   self->text = g_strdup (text);
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+void
+cam_zoom_slider_set_steps (CamZoomSlider *self, const double *progress, guint n)
+{
+  g_clear_pointer (&self->steps, g_array_unref);
+  if (n)
+    {
+      self->steps = g_array_sized_new (FALSE, FALSE, sizeof (double), n);
+      g_array_append_vals (self->steps, progress, n);
+    }
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 

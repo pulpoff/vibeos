@@ -51,6 +51,10 @@ test('qr-classify', executable('test-qr', 'tests/test-qr.c', 'src/cam-qr-sheet.c
 test('shutdown-wait', executable('test-shutdown', 'tests/test-shutdown.c', 'src/cam-shutdown.c',
                                  include_directories: 'src', dependencies: deps))
 
+# the cameras of a facing on one zoom axis: placed by their sensor, picked by the zoom
+test('lenses', executable('test-lenses', 'tests/test-lenses.c', 'src/cam-devices.c',
+                          include_directories: 'src', dependencies: deps))
+
 # the encoder is read from the cache and never probed at start
 test('encoder-no-probe', executable('test-encoder', 'tests/test-encoder.c', 'src/cam-encoder.c',
                                     include_directories: 'src', dependencies: deps))

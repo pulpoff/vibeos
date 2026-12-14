@@ -6,9 +6,11 @@
  * sizes are what libcamera lists. A wrong value there is the kernel's (the sensor's devicetree "orientation" and
  * "rotation") to fix, not the app's.
  *
- * Another camera of the same facing would be offered by its zoom ratio, from the lens' focal length. libcamera
- * reports no focal length, so there is no honest ratio to give a second back camera: this build shows the main
- * camera of each facing (the one with the most pixels). */
+ * A facing with more than one camera (a wide and an ultrawide back, a dual front) is one zoom range, as on Android:
+ * the camera with the most pixels is the main one, at 1×, and another is placed on the zoom axis by its ratio
+ * against it (0.5× an ultrawide, 2× a telephoto). libcamera reports no focal length, so a ratio comes from a table
+ * by sensor model (cam-devices.c), which every phone with that sensor shares; a camera whose sensor is not in it is
+ * not offered, rather than given a ratio that may be wrong, and its model is logged so that it can be added. */
 #pragma once
 
 #include <gst/gst.h>
@@ -30,6 +32,8 @@ typedef struct {
   int        pixels_w, pixels_h;/* properties::PixelArraySize, 0 if not reported */
   GstCaps   *caps;              /* the stream formats */
   gboolean   flash;             /* a flash LED to light for it (back-facing, and the phone has one) */
+  double     zoom_ratio;        /* its place on the facing's zoom axis, the main camera being 1; 0: not placed, so
+                                 * not offered (cam_devices_place) */
 } CamCamera;
 
 /* All cameras libcamera reports, in its order (CamCamera *, owned by the array). Never NULL; empty if none. It
@@ -37,6 +41,15 @@ typedef struct {
 GPtrArray *cam_devices_enumerate   (void);
 /* The main camera for the facing: the one with the largest pixel array; NULL if none faces so */
 CamCamera *cam_devices_main_for    (GPtrArray *cameras, CamFacing facing);
+/* Gives each camera its zoom_ratio: the facing's main one 1, the others by their sensor (the table), else 0.
+ * cam_devices_enumerate does it; tests that build their own cameras call it too. */
+void       cam_devices_place       (GPtrArray *cameras);
+/* The cameras of the facing that are placed on its zoom axis, the widest first (CamCamera *, borrowed from
+ * @cameras); empty if the facing has none. One entry when the facing has only its main camera. */
+GPtrArray *cam_devices_lenses_for  (GPtrArray *cameras, CamFacing facing);
+/* The lens that takes a zoom ratio: the one with the largest ratio not above it, the widest if all are above. NULL
+ * for no lenses. */
+CamCamera *cam_devices_lens_at     (GPtrArray *lenses, double zoom);
 
 /* A stream size of aspect aw:ah (4:3, 16:9) near `pixels` pixels among the sizes the camera lists (exact sizes
  * first, then its ranges), never larger than it can give. FALSE if it lists none of that aspect. */

@@ -86,6 +86,8 @@ GtkWidget *cam_zoom_slider_new      (void);
 /* the track position 0 … 1 and the thumb's text */
 void       cam_zoom_slider_set      (CamZoomSlider *self, double progress, const char *text);
 void       cam_zoom_slider_set_angle (CamZoomSlider *self, double angle);
+/* Marks on the track where the zoom changes camera: @n positions in 0…1, none for n = 0 */
+void       cam_zoom_slider_set_steps (CamZoomSlider *self, const double *progress, guint n);
 /* Signals: "changed" (double progress): the user moved it */
 
 typedef enum {

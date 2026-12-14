@@ -117,6 +117,9 @@ struct _CamView {
   double     zoom, pinch_base;
   gint64     pinch_end;
   VibeosAnim   *zoom_anim;
+  GPtrArray    *lens_list;      /* the cameras of this facing on its zoom axis, the widest first (borrowed) */
+  guint         lens_shown;     /* which of them the lens buttons show selected */
+  gboolean      lens_switch;    /* the camera changes with the zoom: the zoom is kept (bind_camera) */
   guint      slider_hide;
 
   /* the pro row */
@@ -144,6 +147,7 @@ G_DEFINE_FINAL_TYPE (CamView, cam_view, GTK_TYPE_WIDGET)
 static void bind_camera (CamView *self);
 static void update_controls (CamView *self);
 static void update_flash (CamView *self);
+static void update_lenses (CamView *self);
 static void sync_running (CamView *self);
 static void take_photo (CamView *self);
 static void record_after_probe (CamView *self);
@@ -237,17 +241,18 @@ facing_name (CamFacing facing)
   return facing == CAM_FACING_FRONT ? "front" : facing == CAM_FACING_EXTERNAL ? "external" : "back";
 }
 
+/* The zoom axis: the main camera is 1×; a wider camera of the facing (cam-devices.h) extends it below 1, so the
+ * slider runs from @min to ZOOM_MAX. The linear zoom: the view's width moves linearly from 1/min to 1/max. */
 static double
-zoom_progress (double ratio)
+zoom_progress (double min, double ratio)
 {
-  /* the linear zoom: the crop width moves linearly from 1/min to 1/max */
-  return CLAMP ((1 - 1 / ratio) / (1 - 1 / ZOOM_MAX), 0, 1);
+  return CLAMP ((1 / min - 1 / ratio) / (1 / min - 1 / ZOOM_MAX), 0, 1);
 }
 
 static double
-zoom_ratio (double progress)
+zoom_ratio (double min, double progress)
 {
-  return 1 / (1 - CLAMP (progress, 0, 1) * (1 - 1 / ZOOM_MAX));
+  return 1 / (1 / min - CLAMP (progress, 0, 1) * (1 / min - 1 / ZOOM_MAX));
 }
 
 static gboolean
@@ -510,17 +515,59 @@ on_slider_hide (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
+/* The widest the zoom goes out. While the camera cannot change (recording, a countdown) it is the camera's own: the
+ * lens it uses is the widest there is. */
+static double
+zoom_min (CamView *self)
+{
+  if (self->state == ST_IDLE && self->lens_list && self->lens_list->len)
+    return ((CamCamera *) self->lens_list->pdata[0])->zoom_ratio;
+  return self->camera && self->camera->zoom_ratio > 0 ? self->camera->zoom_ratio : 1;
+}
+
+/* How far the frame of the camera in use is cropped for the zoom asked: the zoom is of the axis (1 at the main
+ * camera), the camera's own view is at its ratio. 1 is the whole frame. */
+static double
+crop_zoom (CamView *self)
+{
+  double ratio = self->camera && self->camera->zoom_ratio > 0 ? self->camera->zoom_ratio : 1;
+
+  return MAX (self->zoom / ratio, 1);
+}
+
+/* The zoom crossed into another lens' range: the camera changes, as on Android, the zoom stays. Not while the
+ * stream is still being set up for the last change, nor while it cannot change (zoom_min); on_streaming asks again */
+static void
+follow_zoom (CamView *self)
+{
+  CamCamera *lens;
+
+  if (!self->lens_list || self->state != ST_IDLE || !self->pipeline || !cam_pipeline_is_streaming (self->pipeline))
+    return;
+  lens = cam_devices_lens_at (self->lens_list, self->zoom);
+  if (!lens || lens == self->camera)
+    return;
+  g_message ("camera: the zoom %.2f× is %s's (%.2f×)", self->zoom, lens->id, lens->zoom_ratio);
+  self->camera = lens;
+  self->lens_switch = TRUE;
+  update_flash (self);
+  update_lenses (self);
+  bind_camera (self);
+}
+
 static void
 apply_zoom (CamView *self, double ratio, gboolean show_slider)
 {
   g_autofree char *text = NULL;
+  double min = zoom_min (self);
 
-  self->zoom = CLAMP (ratio, 1, ZOOM_MAX);
-  cam_viewfinder_set_zoom (CAM_VIEWFINDER (self->viewfinder), self->zoom);
+  self->zoom = CLAMP (ratio, min, ZOOM_MAX);
+  follow_zoom (self);
+  cam_viewfinder_set_zoom (CAM_VIEWFINDER (self->viewfinder), crop_zoom (self));
   if (self->pipeline)
-    cam_pipeline_set_zoom (self->pipeline, self->zoom);
+    cam_pipeline_set_zoom (self->pipeline, crop_zoom (self));
   text = g_strdup_printf ("%.1fx", self->zoom);
-  cam_zoom_slider_set (CAM_ZOOM_SLIDER (self->zoom_slider), zoom_progress (self->zoom), text);
+  cam_zoom_slider_set (CAM_ZOOM_SLIDER (self->zoom_slider), zoom_progress (min, self->zoom), text);
   if (show_slider)
     {
       /* shown on every change, hidden 2 s after the last (no animation) */
@@ -540,7 +587,7 @@ static void
 smooth_zoom (CamView *self, double ratio)
 {
   /* from the current ratio, 300 ms accelerate-decelerate */
-  vibeos_anim_start (self->zoom_anim, self->zoom, CLAMP (ratio, 1, ZOOM_MAX), CAM_MS_DEFAULT, 0,
+  vibeos_anim_start (self->zoom_anim, self->zoom, CLAMP (ratio, zoom_min (self), ZOOM_MAX), CAM_MS_DEFAULT, 0,
                   SPONGY_ACCELERATE_DECELERATE);
 }
 
@@ -550,15 +597,15 @@ zoom_step (CamView *self, int direction)
   double target = vibeos_anim_is_running (self->zoom_anim) ? vibeos_anim_get_to (self->zoom_anim) : self->zoom;
   double power = direction > 0 ? floor (log2 (target) + 1e-6) + 1 : ceil (log2 (target) - 1e-6) - 1;
 
-  /* the next or previous power of two */
-  smooth_zoom (self, pow (2, MAX (power, 0)));
+  /* the next or previous power of two (smooth_zoom keeps it in the range: 0.5× where there is a wide camera) */
+  smooth_zoom (self, pow (2, power));
 }
 
 static void
 on_slider_changed (CamZoomSlider *slider, double progress, CamView *self)
 {
   vibeos_anim_stop (self->zoom_anim);
-  apply_zoom (self, zoom_ratio (progress), TRUE);
+  apply_zoom (self, zoom_ratio (zoom_min (self), progress), TRUE);
 }
 
 static void
@@ -612,11 +659,14 @@ ui_tilt (CamView *self)
   return isnan (tilt) ? tilt : fmod (tilt - self->display_rotation + 720, 360);
 }
 
+/* a lens button: the zoom goes to the lens' ratio, the camera changing on the way (follow_zoom); the selected one,
+ * tapped again, is where it started */
 static void
 on_lens_clicked (CamLens *lens, CamView *self)
 {
-  /* one camera per facing (cam-devices.h), so the one button is the selected one: a tap resets the zoom */
-  smooth_zoom (self, 1);
+  CamCamera *camera = g_object_get_data (G_OBJECT (lens), "camera");
+
+  smooth_zoom (self, camera ? camera->zoom_ratio : 1);
 }
 
 static void
@@ -631,14 +681,33 @@ update_lenses (CamView *self)
     }
   if (!self->camera)
     return;
+  /* a button for each camera on the facing's zoom axis, the one whose range the zoom is in selected: "0.5×  1×  2×";
+   * a facing with only its main camera has the one "1×" */
   {
-    /* "1×": the main camera, selected */
-    GtkWidget *lens = cam_lens_new ("1×", TRUE);
-    GtkWidget *rot = rotator (self, lens);
+    CamCamera *current = self->lens_list ? cam_devices_lens_at (self->lens_list, self->zoom) : NULL;
+    guint n = self->lens_list ? self->lens_list->len : 0;
+    double *steps = g_new (double, n + 1);
+    guint marks = 0;
 
-    cam_rotator_set_angle (CAM_ROTATOR (rot), CAM_COMPENSATION (ui_turn (self)), FALSE);
-    g_signal_connect (lens, "clicked", G_CALLBACK (on_lens_clicked), self);
-    gtk_box_append (GTK_BOX (self->lenses), rot);
+    for (guint i = 0; i < MAX (n, 1); i++)
+      {
+        CamCamera *camera = n ? self->lens_list->pdata[i] : self->camera;
+        g_autofree char *text = g_strdup_printf ("%g×", camera->zoom_ratio > 0 ? camera->zoom_ratio : 1);
+        GtkWidget *lens = cam_lens_new (text, !current || camera == current);
+        GtkWidget *rot = rotator (self, lens);
+
+        if (camera == current)
+          self->lens_shown = i;
+        g_object_set_data (G_OBJECT (lens), "camera", camera);
+        cam_rotator_set_angle (CAM_ROTATOR (rot), CAM_COMPENSATION (ui_turn (self)), FALSE);
+        g_signal_connect (lens, "clicked", G_CALLBACK (on_lens_clicked), self);
+        gtk_box_append (GTK_BOX (self->lenses), rot);
+        /* the slider is marked where a camera takes over from the one before */
+        if (i > 0)
+          steps[marks++] = zoom_progress (zoom_min (self), camera->zoom_ratio);
+      }
+    cam_zoom_slider_set_steps (CAM_ZOOM_SLIDER (self->zoom_slider), steps, marks);
+    g_free (steps);
   }
 }
 
@@ -1046,8 +1115,10 @@ preview_cover (CamView *self)
 static void
 bind_camera (CamView *self)
 {
+  gboolean keep_zoom = self->lens_switch;       /* the camera changes because the zoom crossed into its range */
   int width, height;
 
+  self->lens_switch = FALSE;
   if (!self->running || !self->camera)
     return;
   if (!stream_size (self, &width, &height))
@@ -1069,9 +1140,13 @@ bind_camera (CamView *self)
   self->bound_id = g_strdup (self->camera->id);
   self->bound_w = width;
   self->bound_h = height;
-  /* a new binding starts at 1× (the zoom belongs to the camera bound) */
-  vibeos_anim_stop (self->zoom_anim);
-  apply_zoom (self, 1, FALSE);
+  /* a new binding starts at its camera's own ratio, 1× for a main camera (the zoom belongs to the camera bound); a
+   * camera the zoom crossed into takes the zoom on, and the animation that crossed it goes on */
+  if (!keep_zoom)
+    {
+      vibeos_anim_stop (self->zoom_anim);
+      apply_zoom (self, self->camera->zoom_ratio > 0 ? self->camera->zoom_ratio : 1, FALSE);
+    }
   cam_pipeline_set_scanning (self->pipeline, FALSE);
   g_message ("camera: %s (%s) at %d×%d", self->camera->id, facing_name (self->camera->facing), width, height);
   cam_pipeline_start (self->pipeline, self->camera->id, width, height);
@@ -1086,12 +1161,14 @@ on_streaming (CamPipeline *pipeline, CamView *self)
   cam_viewfinder_set_geometry (CAM_VIEWFINDER (self->viewfinder), preview_turn (self), is_front (self),
                                preview_cover (self), width, height);
   cam_viewfinder_thaw (CAM_VIEWFINDER (self->viewfinder));
-  cam_pipeline_set_zoom (pipeline, self->zoom);
+  cam_pipeline_set_zoom (pipeline, crop_zoom (self));
   cam_pipeline_set_scanning (pipeline, self->mode == CAM_MODE_SCAN);
   self->scanning_paused = FALSE;
   sync_torch (self);
   update_controls (self);
   record_after_probe (self);
+  /* the zoom may have moved on into another lens' range while this stream was set up */
+  follow_zoom (self);
 }
 
 static void
@@ -1125,6 +1202,10 @@ select_camera (CamView *self, CamFacing facing)
     camera = self->cameras->pdata[0];
   self->camera = camera;
   self->facing = camera ? camera->facing : facing;
+  self->lens_switch = FALSE;
+  g_clear_pointer (&self->lens_list, g_ptr_array_unref);
+  if (camera)
+    self->lens_list = cam_devices_lenses_for (self->cameras, camera->facing);
   update_lenses (self);
   update_flash (self);
 }
@@ -1298,7 +1379,7 @@ on_grabbed (GstSample *frame, gpointer data)
   photo->time = g_date_time_new_now_local ();
   photo->rotation = capture_rotation (self);
   photo->mirror = is_front (self) && g_settings_get_boolean (self->settings, "photo-ffc-mirror");
-  photo->zoom = self->zoom;
+  photo->zoom = crop_zoom (self);
   photo->path = cam_storage_new_path (self->storage, FALSE, photo->time);
   if (g_str_equal (save_location, "on"))
     photo->location = cam_sensors_get_location (self->sensors);
@@ -2119,6 +2200,7 @@ cam_view_dispose (GObject *object)
   if (self->privacy)
     g_signal_handlers_disconnect_by_data (self->privacy, self);
   g_clear_object (&self->privacy);
+  g_clear_pointer (&self->lens_list, g_ptr_array_unref);
   g_clear_pointer (&self->cameras, g_ptr_array_unref);
   g_clear_pointer (&self->rotators, g_ptr_array_unref);
   g_clear_pointer (&self->bound_id, g_free);
@@ -2443,6 +2525,7 @@ on_setup_done (GPtrArray *cameras, CamPipeline *pipeline, GError *error, gpointe
       cam_viewfinder_set_paintable (CAM_VIEWFINDER (self->viewfinder), cam_pipeline_get_paintable (self->pipeline));
       cam_mode_selector_set_available (CAM_MODE_SELECTOR (self->modes), CAM_MODE_SCAN,
                                        cam_pipeline_can_scan (self->pipeline));
+      g_clear_pointer (&self->lens_list, g_ptr_array_unref);
       g_ptr_array_unref (self->cameras);
       self->cameras = cameras;
       self->setup = SETUP_READY;

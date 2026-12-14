@@ -65,6 +65,7 @@
 #define CAM_C_PRO_ROW_BG           0x99000000 /* ARGB                                               */
 #define CAM_C_GRID                 0x7FFFFFFF /* ARGB, the grid's and the leveler's lines */
 #define CAM_C_ZOOM_TRACK           0x7FCCCCCC /* ARGB                                               */
+#define CAM_C_ZOOM_STEP            0xFFFFFFFF /* ARGB: where the zoom changes camera                       */
 
 /* timing (ms) */
 #define CAM_MS_DEFAULT             300      /* the usual animation, accelerate-decelerate          */
