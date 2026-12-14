@@ -118,7 +118,7 @@ entries_node (GPtrArray *entries, gboolean visits)
 }
 
 static GPtrArray *
-entries_from (JsonNode *node)
+entries_from (JsonNode *node, int default_visits)
 {
   GPtrArray *out = g_ptr_array_new_with_free_func (entry_free);
 
@@ -135,7 +135,7 @@ entries_from (JsonNode *node)
       continue;
     NbEntry *e = entry_new (url, json_object_get_string_member_with_default (o, "title", ""),
                             json_object_get_double_member_with_default (o, "time", 0),
-                            (int) json_object_get_int_member_with_default (o, "visits", 1));
+                            (int) json_object_get_int_member_with_default (o, "visits", default_visits));
     const char *color = json_object_get_string_member_with_default (o, "color", NULL);
     e->color = color && *color ? g_strdup (color) : NULL;
     g_ptr_array_add (out, e);
@@ -151,7 +151,7 @@ write_now (NbStore *store, const char *name)
   if (g_str_equal (name, "history.json"))
     node = entries_node (store->history, TRUE);
   else if (g_str_equal (name, "bookmarks.json"))
-    node = entries_node (store->bookmarks, FALSE);
+    node = entries_node (store->bookmarks, TRUE);
   else {
     node = json_node_new (JSON_NODE_OBJECT);
     json_node_set_object (node, store->prefs);
@@ -230,10 +230,10 @@ nb_store_new (const char *dir, const char *old_dir)
   store->pending = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
 
   JsonNode *node = nb_store_load (store, "history.json");
-  store->history = entries_from (node);
+  store->history = entries_from (node, 1);
   g_clear_pointer (&node, json_node_unref);
   node = nb_store_load (store, "bookmarks.json");
-  store->bookmarks = entries_from (node);
+  store->bookmarks = entries_from (node, 0);   /* a favourite from before the counter: not opened yet */
   g_clear_pointer (&node, json_node_unref);
   node = nb_store_load (store, "prefs.json");
   if (node && JSON_NODE_HOLDS_OBJECT (node))
@@ -452,6 +452,37 @@ nb_store_set_filter_time (NbStore *store, double t)
 
 /* ---- favourites (Jelly) ---- */
 
+static char *
+favicon_file (NbStore *store, const char *url)
+{
+  g_autofree char *name = g_strconcat (g_compute_checksum_for_string (G_CHECKSUM_SHA1, url, -1), ".png", NULL);
+
+  return g_build_filename (store->dir, "favicons", name, NULL);
+}
+
+void
+nb_store_set_favicon (NbStore *store, const char *url, GBytes *png)
+{
+  g_autofree char *path = favicon_file (store, url);
+  g_autofree char *dir = g_path_get_dirname (path);
+  g_autoptr (GError) error = NULL;
+
+  g_mkdir_with_parents (dir, 0700);
+  if (!g_file_set_contents (path, g_bytes_get_data (png, NULL), (gssize) g_bytes_get_size (png), &error))
+    g_warning ("Could not save the favicon of %s: %s", url, error->message);
+}
+
+char *
+nb_store_favicon_path (NbStore *store, const char *url)
+{
+  char *path = favicon_file (store, url);
+
+  if (g_file_test (path, G_FILE_TEST_IS_REGULAR))
+    return path;
+  g_free (path);
+  return NULL;
+}
+
 void
 nb_store_add_favorite (NbStore *store, const char *url, const char *title, const char *color)
 {
@@ -466,7 +497,7 @@ nb_store_add_favorite (NbStore *store, const char *url, const char *title, const
       e->color = g_strdup (color);
     }
   } else {
-    NbEntry *e = entry_new (url, title, now_s (), 0);
+    NbEntry *e = entry_new (url, title, now_s (), 0);   /* opened 0 times */
     e->color = g_strdup (color);
     g_ptr_array_insert (store->bookmarks, 0, e);
   }
@@ -481,10 +512,26 @@ nb_store_edit_favorite (NbStore *store, const char *old_url, const char *url, co
   if (at < 0)
     return;
   NbEntry *e = store->bookmarks->pdata[at];
+  g_autofree char *from = favicon_file (store, old_url);
+  g_autofree char *to = favicon_file (store, url);
+
+  if (g_strcmp0 (from, to))
+    g_rename (from, to);
   g_free (e->url);
   e->url = g_strdup (url);
   g_free (e->title);
   e->title = g_strdup (title ? title : "");
+  save (store, "bookmarks.json");
+}
+
+void
+nb_store_count_favorite_open (NbStore *store, const char *url)
+{
+  int at = find_url (store->bookmarks, url);
+
+  if (at < 0)
+    return;
+  ((NbEntry *) store->bookmarks->pdata[at])->visits++;
   save (store, "bookmarks.json");
 }
 
@@ -494,6 +541,9 @@ nb_store_remove_favorite (NbStore *store, const char *url)
   int at = find_url (store->bookmarks, url);
 
   if (at >= 0) {
+    g_autofree char *icon = favicon_file (store, url);
+
+    g_unlink (icon);
     g_ptr_array_remove_index (store->bookmarks, at);
     save (store, "bookmarks.json");
   }

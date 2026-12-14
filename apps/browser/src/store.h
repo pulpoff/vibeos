@@ -11,7 +11,7 @@ typedef struct {
   char  *url;
   char  *title;
   double time;      /* seconds since the epoch */
-  int    visits;    /* history only */
+  int    visits;    /* history: the visits; favourites: how many times they were opened from their card */
   char  *color;     /* favourites: "#rrggbb", or NULL (drawn in the default colour) */
 } NbEntry;
 
@@ -41,7 +41,13 @@ void        nb_store_toggle_bookmark (NbStore *store, const char *url, const cha
 void        nb_store_add_favorite (NbStore *store, const char *url, const char *title, const char *color);
 /* the favourite `old_url` becomes `url` / `title` (Edit favorite) */
 void        nb_store_edit_favorite (NbStore *store, const char *old_url, const char *url, const char *title);
+/* a favourite was opened from its card: its counter, which the card shows, goes up by one */
+void        nb_store_count_favorite_open (NbStore *store, const char *url);
 void        nb_store_remove_favorite (NbStore *store, const char *url);
+/* a favourite's icon, a PNG kept as favicons/<sha1 of the URL>.png beside bookmarks.json; the path is NULL (and
+ * the path returned a new string) when there is none. Edit moves it with the URL, Remove deletes it. */
+void        nb_store_set_favicon  (NbStore *store, const char *url, GBytes *png);
+char       *nb_store_favicon_path (NbStore *store, const char *url);
 /* history rows: one removed (the swipe), and put back where it was (Undo) */
 NbEntry    *nb_store_take_history (NbStore *store, guint index);
 void        nb_store_put_history  (NbStore *store, guint index, NbEntry *entry);

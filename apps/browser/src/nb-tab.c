@@ -98,11 +98,12 @@ nb_tab_snackbar (NbTab *t, const char *text, const char *action, void (*cb) (gpo
   vibeos_snackbar_show (VIBEOS_SNACKBAR (t->snackbar), text, action, cb, data, VIBEOS_SNACKBAR_LONG);
 }
 
-/* ---- favourites: the favicon's vibrant colour, else primary50 ---- */
+/* ---- favourites: the site's own colour (its theme-color), else the favicon's, else the theme's ---- */
 
-/* Palette's vibrant swatch, near enough: the most common saturated mid-light hue among the favicon's pixels */
+/* Palette's vibrant swatch, near enough: the most common hue among the favicon's pixels that is at least
+ * `min_saturation` saturated and between `min_light` and `max_light` light */
 static char *
-vibrant_color (GdkTexture *texture)
+dominant_color (GdkTexture *texture, double min_saturation, double min_light, double max_light)
 {
   if (!texture)
     return NULL;
@@ -123,7 +124,7 @@ vibrant_color (GdkTexture *texture)
     if (d < 1e-6)
       continue;
     double s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-    if (s < 0.35 || l < 0.3 || l > 0.7)
+    if (s < min_saturation || l < min_light || l > max_light)
       continue;
     double hue = mx == r ? fmod ((g - b) / d, 6) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
     int bin = ((int) (hue * 6 + 36)) % 36;
@@ -142,14 +143,85 @@ vibrant_color (GdkTexture *texture)
                           (int) (255 * sum[best][1] / count[best]), (int) (255 * sum[best][2] / count[best]));
 }
 
+/* the favicon's colour: its vibrant hue, and failing that (a grey or pale icon) its most common hue of any kind */
+static char *
+favicon_color (GdkTexture *texture)
+{
+  char *color = dominant_color (texture, 0.35, 0.3, 0.7);
+
+  return color ? color : dominant_color (texture, 0.15, 0.15, 0.85);
+}
+
+/* a CSS colour as "#rrggbb", or NULL when it is none */
+static char *
+css_color_hex (const char *css)
+{
+  GdkRGBA rgba;
+
+  if (!css || !*css || !gdk_rgba_parse (&rgba, css))
+    return NULL;
+  return g_strdup_printf ("#%02x%02x%02x", (int) (255 * rgba.red + 0.5), (int) (255 * rgba.green + 0.5),
+                          (int) (255 * rgba.blue + 0.5));
+}
+
+typedef struct {
+  char *url;
+  char *title;
+} PageColor;
+
+static void
+page_color_free (PageColor *p)
+{
+  g_free (p->url);
+  g_free (p->title);
+  g_free (p);
+}
+
+/* the page's <meta name="theme-color"> is the colour its site chose for itself (the first one that is not for a dark
+ * scheme): the favourite takes it over the favicon's guess, unless it was removed meanwhile */
+static void
+on_page_color (GObject *source, GAsyncResult *result, gpointer data)
+{
+  PageColor *p = data;
+  g_autoptr (JSCValue) value = webkit_web_view_evaluate_javascript_finish (WEBKIT_WEB_VIEW (source), result, NULL);
+  g_autofree char *css = value && jsc_value_is_string (value) ? jsc_value_to_string (value) : NULL;
+  g_autofree char *color = css_color_hex (css);
+
+  if (color && nb_store_is_bookmarked (nb->store, p->url))
+    nb_store_add_favorite (nb->store, p->url, p->title, color);
+  page_color_free (p);
+}
+
 void
 nb_tab_add_favorite (NbTab *t, const char *title, const char *url)
 {
   if (!url || !*url)
     return;
-  g_autofree char *color = vibrant_color (nb_tab_favicon (t));
+  /* the tab's favicon and colour are its page's: a link's favourite (its URL is not the page's) has neither */
+  const char *page = t->view ? webkit_web_view_get_uri (t->view) : NULL;
+  gboolean of_page = page && !g_strcmp0 (page, url);
+  GdkTexture *favicon = of_page ? nb_tab_favicon (t) : NULL;
+  g_autofree char *color = favicon_color (favicon);
+  g_autofree char *name = g_strdup (title && *title ? title : url);
+
   /* without a colour of its own (no favicon) it is saved with none: its card is then in the theme's colours */
-  nb_store_add_favorite (nb->store, url, title && *title ? title : url, color);
+  nb_store_add_favorite (nb->store, url, name, color);
+  if (favicon) {
+    g_autoptr (GBytes) png = gdk_texture_save_to_png_bytes (favicon);
+
+    if (png)
+      nb_store_set_favicon (nb->store, url, png);
+  }
+  if (of_page) {
+    PageColor *p = g_new0 (PageColor, 1);
+
+    p->url = g_strdup (url);
+    p->title = g_strdup (name);
+    webkit_web_view_evaluate_javascript (t->view,
+        "(function () { var m = document.querySelectorAll ('meta[name=\"theme-color\"]');"
+        " for (var i = 0; i < m.length; i++) if (!m[i].media || !/dark/.test (m[i].media)) return m[i].content;"
+        " return ''; }) ()", -1, NULL, NULL, NULL, on_page_color, p);
+  }
   nb_tab_snackbar (t, _("Added to favorites"), NULL, NULL, NULL);
 }
 

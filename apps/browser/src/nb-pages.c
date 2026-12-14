@@ -807,28 +807,101 @@ g_signal_connect (d, "response", G_CALLBACK (on_fav_edit_response), e);
 static void
 on_fav_click (GtkWidget *card, Favorites *fav)
 {
-  nb_open_tab (g_object_get_data (G_OBJECT (card), "nb-url"), FALSE, NULL, NULL);
+  const char *url = g_object_get_data (G_OBJECT (card), "nb-url");
+
+  nb_store_count_favorite_open (nb->store, url);
+  nb_open_tab (url, FALSE, NULL, NULL);
 }
 
-/* a raised card in the favourite's colour (its site's), the title centred in up to two lines, black or white for
- * contrast; a favourite without a colour of its own is in the theme's primary container */
+/* how many characters of the address a favourite shows */
+#define FAVORITE_ADDRESS_CHARS 20
+
+/* the address as a favourite shows it, over its title: without the scheme and "www.", cut at 20 characters, so two
+ * sites of one name, or two pages of one site, differ at a glance */
+static char *
+favorite_address (const char *url)
+{
+  const char *start = strstr (url, "://");
+  g_autofree char *address = NULL;
+
+  start = start ? start + 3 : url;
+  if (g_str_has_prefix (start, "www."))
+    start += 4;
+  address = g_strdup (start);
+  if (g_utf8_strlen (address, -1) > FAVORITE_ADDRESS_CHARS)
+    {
+      *g_utf8_offset_to_pointer (address, FAVORITE_ADDRESS_CHARS) = '\0';
+      return g_strconcat (address, "…", NULL);
+    }
+  return g_steal_pointer (&address);
+}
+
+/* the size of the site's icon on a card */
+#define FAVORITE_ICON_PX 14
+
+/* the card's bottom line: the day it was added in the short form of the user's language ("2/12/26"), and on the
+ * right how many times it was opened from its card ("3×") */
+static GtkWidget *
+favorite_footer (const NbEntry *e, const char *text_class)
+{
+  GtkWidget *footer = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+  g_autoptr (GDateTime) added = g_date_time_new_from_unix_local ((gint64) e->time);
+  g_autofree char *date = added ? vibeos_format_date (added, "yyMd") : g_strdup ("");
+  g_autofree char *opened = g_strdup_printf ("%d×", e->visits);
+  GtkWidget *date_label = nb_label (date, 11, text_class, FALSE);
+  GtkWidget *count_label = nb_label (opened, 11, text_class, FALSE);
+
+  gtk_widget_add_css_class (date_label, "nb-fav-url");
+  gtk_widget_add_css_class (count_label, "nb-fav-url");
+  gtk_widget_set_hexpand (date_label, TRUE);
+  gtk_label_set_xalign (GTK_LABEL (date_label), 0);
+  gtk_label_set_xalign (GTK_LABEL (count_label), 1);
+  gtk_box_append (GTK_BOX (footer), date_label);
+  gtk_box_append (GTK_BOX (footer), count_label);
+  return footer;
+}
+
+/* a raised card in the favourite's colour (its site's): the icon and address small on top, under it the title centred
+ * in up to two lines, the date added and the times opened at the bottom, black or white for contrast; a favourite without a colour of its own is in the theme's primary
+ * container */
 static GtkWidget *
 favorite_card (Favorites *fav, const NbEntry *e)
 {
   GdkRGBA color;
   gboolean own = e->color && gdk_rgba_parse (&color, e->color);
-  GtkWidget *label = nb_label (e->title && *e->title ? e->title : e->url, 18,
-                               !own ? "nb-fav-theme-text" : is_light (&color) ? "nb-fav-dark-text"
-                                                                               : "nb-fav-light-text", FALSE);
+  const char *text_class = !own ? "nb-fav-theme-text" : is_light (&color) ? "nb-fav-dark-text" : "nb-fav-light-text";
+  g_autofree char *address = favorite_address (e->url);
+  GtkWidget *lines = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *top = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  GtkWidget *url_label = nb_label (address, 11, text_class, FALSE);
+  GtkWidget *label = nb_label (e->title && *e->title ? e->title : e->url, 18, text_class, FALSE);
+  gtk_label_set_ellipsize (GTK_LABEL (url_label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_xalign (GTK_LABEL (url_label), 0.5);
+  gtk_widget_add_css_class (url_label, "nb-fav-url");
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
   gtk_label_set_lines (GTK_LABEL (label), 2);
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   gtk_label_set_justify (GTK_LABEL (label), GTK_JUSTIFY_CENTER);
   gtk_label_set_xalign (GTK_LABEL (label), 0.5);
-  gtk_widget_add_css_class (label, "nb-fav-title");
+  gtk_widget_set_vexpand (label, TRUE);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-  GtkWidget *card = vibeos_pressable_new (label);
+  /* on top the site's icon (saved when it was added) and its address */
+  gtk_widget_set_halign (top, GTK_ALIGN_CENTER);
+  g_autofree char *icon_path = nb_store_favicon_path (nb->store, e->url);
+  g_autoptr (GdkTexture) icon = icon_path ? gdk_texture_new_from_filename (icon_path, NULL) : NULL;
+  if (icon) {
+    GtkWidget *image = gtk_image_new_from_paintable (GDK_PAINTABLE (icon));
+
+    gtk_image_set_pixel_size (GTK_IMAGE (image), FAVORITE_ICON_PX);
+    gtk_box_append (GTK_BOX (top), image);
+  }
+  gtk_box_append (GTK_BOX (top), url_label);
+  gtk_box_append (GTK_BOX (lines), top);
+  gtk_box_append (GTK_BOX (lines), label);
+  gtk_box_append (GTK_BOX (lines), favorite_footer (e, text_class));
+  gtk_widget_add_css_class (lines, "nb-fav-title");
+  GtkWidget *card = vibeos_pressable_new (lines);
   gtk_widget_set_hexpand (card, TRUE);
   gtk_widget_add_css_class (card, "nb-fav-card");
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (card), VIBEOS_RIPPLE_BOUNDED, 2);
