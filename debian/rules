@@ -1,7 +1,7 @@
 #!/usr/bin/make -f
 # VibeOS is several meson projects: the top level (libspongy, libtonal, vibeos-launcher, input-boost, vibeos-auth, vibeos-wakeup,
-# vibeos-sandbox), libvibeos, the developer tools (vibeos-devd, vibe-sdk), the extension, the session files and one per
-# app. libvibeos and the apps find libspongy and libvibeos through the -uninstalled.pc files meson writes into each
+# vibeos-sandbox), libvibeos, libvibeos-speech (hearing and speaking, after libvibeos), the developer tools (vibeos-devd, vibe-sdk), the extension, the session files and one per
+# app. libvibeos, libvibeos-speech and the apps find libspongy and libvibeos through the -uninstalled.pc files meson writes into each
 # build directory, so the projects are configured and built one after the other, in this order.
 
 include /usr/share/dpkg/pkg-info.mk
@@ -10,12 +10,12 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 APPS := calculator calendar clock compass contacts dialer messaging browser settings weather camera files dictate vibe installer software video terminal
 # build directory:source directory
-PROJECTS := top:. libvibeos:libvibeos devtools:devtools extension:extension session:session $(foreach a,$(APPS),$(a):apps/$(a))
+PROJECTS := top:. libvibeos:libvibeos speech:speech devtools:devtools extension:extension session:session $(foreach a,$(APPS),$(a):apps/$(a))
 BUILDDIRS := $(foreach p,$(PROJECTS),obj-$(firstword $(subst :, ,$(p))))
 
 # the libraries being built come before anything installed (a hand-built libspongy or libvibeos in /usr/local)
-export PKG_CONFIG_PATH := $(CURDIR)/obj-top/meson-uninstalled:$(CURDIR)/obj-libvibeos/meson-uninstalled
-TEST_LIBS := $(CURDIR)/obj-top/libspongy:$(CURDIR)/obj-libvibeos:$(CURDIR)/obj-top/libtonal
+export PKG_CONFIG_PATH := $(CURDIR)/obj-top/meson-uninstalled:$(CURDIR)/obj-libvibeos/meson-uninstalled:$(CURDIR)/obj-speech/meson-uninstalled
+TEST_LIBS := $(CURDIR)/obj-top/libspongy:$(CURDIR)/obj-libvibeos:$(CURDIR)/obj-speech:$(CURDIR)/obj-top/libtonal
 # the extension's theme test against the vibeos-theme being built (extension/tests/theme-colors.sh), vibeos-devd's
 # against the vibeos-sandbox being built (where it can run: not in a chroot without user namespaces)
 TEST_ENV := LD_LIBRARY_PATH=$(TEST_LIBS) VIBEOS_THEME_TOOL=$(CURDIR)/obj-top/libtonal/vibeos-theme \
@@ -73,7 +73,7 @@ override_dh_installsystemd:
 # The apps and the launcher need the very libraries they were built with: libvibeos's, libspongy's and libtonal's
 # interfaces change from one release to the next (vibeos_device_scale returns a double now, not an int), and an app
 # run against another release's library reads wrong values or does not start
-SHARED_LIBS := libspongy-1-0 libspongy-gtk-1-0 libtonal-1-0 libvibeos-1-0
+SHARED_LIBS := libspongy-1-0 libspongy-gtk-1-0 libtonal-1-0 libvibeos-1-0 libvibeos-speech-1-0
 override_dh_makeshlibs:
 	set -e; for p in $(SHARED_LIBS); do dh_makeshlibs -p$$p -V "$$p (= $(DEB_VERSION))"; done
 	dh_makeshlibs $(foreach p,$(SHARED_LIBS),-N$(p))

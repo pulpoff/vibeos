@@ -115,76 +115,34 @@ app_args = ['-DGETTEXT_PACKAGE="vibeos-navi"', '-DLOCALEDIR="@0@"'.format(get_op
 if get_option('debug_privacy')
   app_args += '-DNAVI_DEBUG'
 endif
-# Vibe's voices: Piper models run by ONNX Runtime, with espeak-ng's phonemes, and Russian's tiny-voca. Their code is Vibe's
-# (apps/vibe/src, the option voice_src), built from its sources (not copied here), until it is a library the apps link;
-# so is the choice of a language's voice (dictate_voice_choose: Vibe's settings, then its voices), which Navi has none
-# of its own of. Where a voice is, the speech recognition and the downloads are Dictate's speech code, which Vibe
-# builds in too (apps/dictate/src, the option speech_src: by default voice_src's ../../dictate/src).
+# Navi speaks and listens through libvibeos-speech (../../speech), which Dictate, Vibe and the Dialer link too: Vibe's
+# voices (Piper models run by ONNX Runtime, with espeak-ng's phonemes, and Russian's tiny-voca), the choice of a
+# language's voice (dictate_voice_choose: Vibe's settings, then its voices), the search's microphone (Moonshine,
+# Vosk and the voice activity detector, with the models and recognisers the language packages install) and the
+# downloads of a language's voice or model with their dialogs. Navi hands in no conversation
+# (dictate_download_set_talk), and asks only for a voice.
+speech = dependency('vibeos-speech-1')
 voice_sources = []
-voice_deps = []
-voice_src = get_option('voice_src')
-speech_src = get_option('speech_src')
-if voice_src != '' and speech_src == ''
-  speech_src = voice_src / '..' / '..' / 'dictate' / 'src'
-endif
-if voice_src != ''
-  onnxruntime = dependency('libonnxruntime', required: false)
-  if not onnxruntime.found()
-    onnxruntime = meson.get_compiler('c').find_library('onnxruntime')
-  endif
-  voice_sources = files(voice_src / 'dictate-voice.c', voice_src / 'dictate-phonemes.c',
-                        speech_src / 'dictate-voice-find.c')
-  # Russian's voice, tiny-voca, reads its own front end's tokens
-  foreach ru : ['', '-numbers', '-tables', '-text', '-normalize', '-stress', '-g2p']
-    voice_sources += files(voice_src / 'dictate-ru@0@.c'.format(ru))
-  endforeach
-  voice_deps = [onnxruntime, dependency('espeak-ng'), dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0')]
-  app_args += ['-DHAVE_PIPER', '-I' + voice_src, '-I' + speech_src]
-  # the search's microphone: Dictate's and Vibe's speech recognition (Moonshine, Vosk, the voice activity detector),
-  # built from the same sources, its models and recognisers the ones vibeos-dictate's language packages install.
-  # Its messages stay in Dictate's translation domain. dictate-gst is the engine's gate on GStreamer's start, which
-  # Navi makes itself (gst_init before the engine): that counts as started.
-  dictation = static_library('navi-dictation',
-    files(speech_src / 'dictate-engine.c', speech_src / 'dictate-models.c', speech_src / 'dictate-moonshine.c',
-          speech_src / 'dictate-vosk.c', speech_src / 'dictate-vad.c', speech_src / 'dictate-gst.c'),
-    c_args: ['-DGETTEXT_PACKAGE="vibeos-dictate"', '-DLIBRARY_DIR="@0@"'.format(get_option('dictate_library_dir')),
-             '-I' + speech_src],
-    dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0'), dependency('gstreamer-1.0'),
-                   dependency('gstreamer-app-1.0'), onnxruntime, meson.get_compiler('c').find_library('m'),
-                   meson.get_compiler('c').find_library('dl')])
-  voice_deps += declare_dependency(link_with: dictation)
-  app_args += '-DHAVE_DICTATION'
-  # a voice not on the phone, downloaded as Vibe downloads it (Settings' Voice language): the packs, their dialogs
-  # and their stylesheet, into Vibe's voices, where either app finds it. Navi hands in no conversation
-  # (dictate_download_set_talk), and asks only for a voice.
-  voice_download = static_library('navi-voice-download',
-    files(speech_src / 'dictate-download.c', speech_src / 'dictate-download-dialog.c', speech_src / 'dictate-pk.c',
-          speech_src / 'dictate-package.c'),
-    c_args: ['-I' + speech_src],
-    dependencies: [dependency('gtk4'), dependency('vibeos-1'), dependency('gio-2.0'), dependency('json-glib-1.0'),
-                   dependency('libsoup-3.0'), dependency('libarchive')])
-  voice_deps += declare_dependency(link_with: voice_download, dependencies: dependency('libarchive'))
-  voice_sources += gnome.compile_resources('navi-voice-resources', 'data/navi-voice.gresource.xml',
-                                           source_dir: speech_src, c_name: 'navi_voice_resources')
-  # a test's: TEXT spoken into a WAV file, for the microphone's test input (DICTATE_TEST_INPUT)
-  executable('navi-say', 'tests/navi-say.c', voice_sources, c_args: ['-I' + voice_src, '-I' + speech_src],
-             dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0'), meson.get_compiler('c').find_library('m')] +
-                           voice_deps,
-             install: false)
-  # Navi's voice for a language is Vibe's (dictate_voice_choose): stand-in voices, the settings schema Vibe and
-  # Dictate share compiled here, on a memory backend
-  dictate_schemas = custom_target('dictate-schemas', input: speech_src / '..' / 'data' / 'vibeos.Dictate.gschema.xml',
-                                  output: 'gschemas.compiled',
-                                  command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
-                                            speech_src / '..' / 'data'])
-  test('voice-choice', executable('test-voice-choice', 'tests/test-voice-choice.c', voice_sources,
-                                  c_args: ['-I' + voice_src, '-I' + speech_src],
-                                  dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0'),
-                                                 meson.get_compiler('c').find_library('m')] + voice_deps),
-       depends: dictate_schemas,
-       env: ['G_TEST_SRCDIR=' + meson.current_source_dir() / 'tests', 'G_TEST_BUILDDIR=' + meson.current_build_dir(),
-             'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()])
-endif
+voice_deps = [speech]
+app_args += ['-DHAVE_PIPER', '-DHAVE_DICTATION']
+speech_data = meson.current_source_dir() / '..' / 'dictate' / 'data'
+# a test's: TEXT spoken into a WAV file, for the microphone's test input (DICTATE_TEST_INPUT)
+executable('navi-say', 'tests/navi-say.c',
+           dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0'), meson.get_compiler('c').find_library('m')] +
+                         voice_deps,
+           install: false)
+# Navi's voice for a language is Vibe's (dictate_voice_choose): stand-in voices, the settings schema Vibe and
+# Dictate share compiled here, on a memory backend
+dictate_schemas = custom_target('dictate-schemas', input: speech_data / 'vibeos.Dictate.gschema.xml',
+                                output: 'gschemas.compiled',
+                                command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
+                                          speech_data])
+test('voice-choice', executable('test-voice-choice', 'tests/test-voice-choice.c',
+                                dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0'),
+                                               meson.get_compiler('c').find_library('m')] + voice_deps),
+     depends: dictate_schemas,
+     env: ['G_TEST_SRCDIR=' + meson.current_source_dir() / 'tests', 'G_TEST_BUILDDIR=' + meson.current_build_dir(),
+           'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()])
 navi = executable('vibeos-navi', 'src/navi-main.c', 'src/navi-window.c', 'src/navi-alerts.c', 'src/navi-panels.c',
                   'src/navi-draw.c', 'src/navi-settings.c', 'src/navi-voice.c', 'src/navi-plan.c', voice_sources,
                   c_args: app_args,

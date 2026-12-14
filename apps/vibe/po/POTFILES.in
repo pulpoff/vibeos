@@ -20,8 +20,4 @@ src/dictate-voicematch.c
 src/vibe-main.c
 src/vibe-window.c
 # Dictate's speech code, built in from apps/dictate/src
-../dictate/src/dictate-download-dialog.c
-../dictate/src/dictate-download.c
-../dictate/src/dictate-engine.c
 ../dictate/src/dictate-env.c
-../dictate/src/dictate-package.c

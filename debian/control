@@ -382,6 +382,37 @@ Description: Material 3 widgets of the VibeOS phone apps - development files
  .
  This package contains the headers and the pkg-config file.
 
+Package: libvibeos-speech-1-0
+Architecture: any
+Multi-Arch: same
+Section: libs
+Depends: libvibeos-1-0 (= ${binary:Version}),
+         ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: vibeos-dictate-en | vibeos-dictate-de | vibeos-dictate-es | vibeos-dictate-fr | vibeos-dictate-it | vibeos-dictate-ru,
+            gstreamer1.0-pulseaudio,
+Description: speech to text and text to speech for the VibeOS phone apps
+ libvibeos-speech holds what Dictate, Vibe, Navi and the Dialer share to
+ hear and to speak: the microphone through GStreamer, the speech recognisers
+ (Moonshine's and Vosk's libraries, loaded from the language packages), the
+ voice activity detector that ends a turn, the voices, and the download of a
+ language's model or voice with the dialogs that offer it.
+ .
+ This package contains the shared library.
+
+Package: libvibeos-speech-dev
+Architecture: any
+Multi-Arch: same
+Section: libdevel
+Depends: libvibeos-speech-1-0 (= ${binary:Version}),
+         libvibeos-dev (= ${binary:Version}),
+         ${misc:Depends},
+Description: speech to text and text to speech for the VibeOS phone apps - development files
+ libvibeos-speech holds what Dictate, Vibe, Navi and the Dialer share to
+ hear and to speak.
+ .
+ This package contains the headers and the pkg-config file.
+
 Package: fonts-vibeos-roboto
 Architecture: all
 Multi-Arch: foreign

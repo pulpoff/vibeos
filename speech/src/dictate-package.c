@@ -3,7 +3,7 @@
 #include "dictate-package.h"
 #include "dictate-pk.h"
 
-#include <glib/gi18n.h>
+#include <glib/gi18n-lib.h>
 #include <string.h>
 
 typedef enum { STEP_NONE, STEP_RESOLVE, STEP_REFRESH, STEP_DETAILS, STEP_INSTALL } Step;

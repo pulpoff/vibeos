@@ -1,0 +1,93 @@
+/* The look of the speech code's dialogs (the language list, the downloads and their progress), over libvibeos's
+ * (vibeos.css). The library loads it by itself, the first time it shows one: the apps that use it need nothing of it.
+ * Text sizes are sp and every other size dp (libvibeos converts them for Font size). */
+
+
+/* the language dialog's rows, as the Calendar's list dialogs: edge to edge, the checked radio in the primary
+   colour */
+.dictate-dialog-list {
+  margin: 0 -24dp;
+}
+
+.dictate-dialog-item {
+  min-height: 48dp;
+  padding: 0 24dp;
+  color: @vibeos_on_surface;
+}
+
+.dictate-dialog-item label {
+  font-size: 16sp;
+}
+
+/* a language not on the phone yet: what it lacks, under its name */
+.dictate-dialog-item.dictate-dialog-item-two {
+  padding: 8dp 24dp;
+}
+
+.dictate-dialog-item label.dictate-dialog-note {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.dictate-radio {
+  margin-right: 16dp;
+  color: @vibeos_on_surface_variant;
+}
+
+.dictate-radio.dictate-radio-checked {
+  color: @vibeos_primary;
+}
+
+/* the download dialogs: what comes, each with its size at the end, and the sum */
+.dictate-download-list {
+  margin-top: 16dp;
+}
+
+.dictate-download-item {
+  margin-bottom: 12dp;
+}
+
+.dictate-download-name,
+.dictate-download-status {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.dictate-download-size,
+.dictate-download-percent {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+  margin-left: 16dp;
+}
+
+.dictate-download-detail {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.dictate-download-total {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+/* the progress: Material's linear indicator, as the App Installer's */
+progressbar.dictate-progress {
+  margin: 12dp 0 8dp 0;
+}
+
+progressbar.dictate-progress trough {
+  min-height: 4dp;
+  border-radius: 2dp;
+  background-color: @vibeos_secondary_container;
+  border: none;
+}
+
+progressbar.dictate-progress progress {
+  min-height: 4dp;
+  min-width: 0;
+  margin: 0;
+  border-radius: 2dp;
+  background-color: @vibeos_primary;
+  border: none;
+}

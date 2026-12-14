@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-09 16:01+0100\n"
+"POT-Creation-Date: 2026-12-14 00:09+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -47,13 +47,17 @@ msgstr "Kalender"
 msgid "Alarms and timers"
 msgstr "Wecker und Timer"
 
-#: src/dictate-access.c src/dictate-settings.c src/dictate-stage.c
+#: src/dictate-access.c src/dictate-settings.c src/vibe-window.c
 msgid "Settings"
 msgstr "Einstellungen"
 
 #: src/dictate-access.c
 msgid "Apps"
 msgstr "Apps"
+
+#: src/dictate-access.c
+msgid "Android apps"
+msgstr "Android-Apps"
 
 #: src/dictate-access.c
 msgid "Files"
@@ -153,6 +157,51 @@ msgstr "Drei Sekunden herunterzählen"
 msgid "Sends unless you say or tap “cancel”"
 msgstr "Wird gesendet, außer du sagst oder tippst „abbrechen“"
 
+#: src/dictate-agent-page.c
+msgid "OK"
+msgstr "OK"
+
+#: src/dictate-agent-page.c
+msgid "It cannot be set up from here."
+msgstr "Von hier aus lässt es sich nicht einrichten."
+
+#: src/dictate-agent-page.c
+msgid "Who writes your apps"
+msgstr "Wer Ihre Apps schreibt"
+
+#: src/dictate-agent-page.c
+msgid "The developer tools did not answer"
+msgstr "Die Entwicklerwerkzeuge haben nicht geantwortet"
+
+#: src/dictate-agent-page.c
+msgid "Go back and open this page again"
+msgstr "Gehen Sie zurück und öffnen Sie diese Seite erneut"
+
+#: src/dictate-agent-page.c
+msgid "Asking the developer tools…"
+msgstr "Entwicklerwerkzeuge werden gefragt…"
+
+#: src/dictate-agent-page.c
+msgid "Ready"
+msgstr "Bereit"
+
+#: src/dictate-agent-page.c
+msgid "Tap to sign in"
+msgstr "Zum Anmelden tippen"
+
+#: src/dictate-agent-page.c
+msgid "Tap to install"
+msgstr "Zum Installieren tippen"
+
+#: src/dictate-agent-page.c
+msgctxt "the coding agent Vibe uses"
+msgid "In use"
+msgstr "In Verwendung"
+
+#: src/dictate-agent-page.c src/dictate-settings.c
+msgid "Coding agent"
+msgstr "Programmier-Agent"
+
 #. TRANSLATORS: a time in the debug log; %d is milliseconds
 #: src/dictate-debuglog-page.c
 #, c-format
@@ -197,7 +246,7 @@ msgstr "Antwort"
 msgid "Tool"
 msgstr "Werkzeug"
 
-#: src/dictate-debuglog-page.c ../dictate/src/dictate-download-dialog.c
+#: src/dictate-debuglog-page.c
 msgid "Retry"
 msgstr "Wiederholen"
 
@@ -258,7 +307,6 @@ msgstr "Ergebnis"
 
 #. how Vibe talks
 #: src/dictate-debuglog-page.c src/dictate-settings.c
-#: ../dictate/src/dictate-download-dialog.c
 msgid "Language"
 msgstr "Sprache"
 
@@ -332,7 +380,6 @@ msgstr "Alle aufgezeichneten Runden werden vom Telefon gelöscht."
 
 #: src/dictate-debuglog-page.c src/dictate-settings.c
 #: src/dictate-voicematch-page.c src/vibe-window.c
-#: ../dictate/src/dictate-download-dialog.c
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -811,6 +858,22 @@ msgstr ""
 "Zu viele Fragen auf einmal. Warte eine Minute und frage dann noch einmal."
 
 #: src/dictate-remote.c
+#, c-format
+msgid "%s did not accept your key. Check the key in vibe.conf."
+msgstr ""
+"%s hat Ihren Schlüssel nicht akzeptiert. Prüfen Sie den Schlüssel in "
+"vibe.conf."
+
+#: src/dictate-remote.c
+#, c-format
+msgid ""
+"%s did not take the question (error %u). Check the model in vibe.conf, and "
+"your account."
+msgstr ""
+"%s hat die Frage nicht angenommen (Fehler %u). Prüfen Sie das Modell in "
+"vibe.conf und Ihr Konto."
+
+#: src/dictate-remote.c
 msgid "This phone may not use the assistant."
 msgstr "Dieses Telefon darf den Assistenten nicht nutzen."
 
@@ -822,6 +885,47 @@ msgstr "Ich bekomme zu viele Anfragen, gib mir einen Moment."
 msgid "The assistant is not working right now. Try again later."
 msgstr ""
 "Der Assistent funktioniert gerade nicht. Versuche es später noch einmal."
+
+#: src/dictate-remote.c
+#, c-format
+msgid "%s needs a key and a model in vibe.conf."
+msgstr "%s braucht einen Schlüssel und ein Modell in vibe.conf."
+
+#: src/dictate-remote.c
+msgid "I can't help with that one."
+msgstr "Dabei kann ich nicht helfen."
+
+#. TRANSLATORS: %s is a company: Anthropic
+#: src/dictate-settings.c
+#, c-format
+msgid "To %s"
+msgstr "An %s"
+
+#: src/dictate-settings.c
+#, c-format
+msgid ""
+"What Vibe reads on the phone to answer goes to %s, under your own account. "
+"Web searches go through VibeOS's server, and for the weather, the town's "
+"rough position goes to Open-Meteo, as from the Weather app"
+msgstr ""
+"Was Vibe auf dem Telefon liest, um zu antworten, geht unter Ihrem eigenen "
+"Konto an %s. Websuchen laufen über den Server von VibeOS, und für das Wetter "
+"geht die ungefähre Position der Stadt an Open-Meteo, wie bei der Wetter-App"
+
+#. where what it reads goes, before the switches
+#: src/dictate-settings.c
+msgid "Only to VibeOS"
+msgstr "Nur an VibeOS"
+
+#: src/dictate-settings.c
+msgid ""
+"What Vibe reads on the phone goes only to VibeOS's own model server, never "
+"to anyone else. For the weather, the town's rough position goes to Open-"
+"Meteo, as from the Weather app"
+msgstr ""
+"Was Vibe auf dem Telefon liest, geht nur an den eigenen Modellserver von "
+"VibeOS, niemals an jemand anderen. Für das Wetter geht die ungefähre "
+"Position des Ortes an Open-Meteo, wie bei der Wetter-App"
 
 #. TRANSLATORS: a language in Vibe's settings; %s is a size: 90.4 MB
 #: src/dictate-settings.c
@@ -926,12 +1030,16 @@ msgid "Vibe Dev mode"
 msgstr "Vibe-Entwicklermodus"
 
 #: src/dictate-settings.c
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "Wer Ihre Apps schreibt: installieren, anmelden, auswählen"
+
+#: src/dictate-settings.c
 msgid "Speech rate"
 msgstr "Sprechtempo"
 
 #. TRANSLATORS: the dialog choosing whether a man or a woman speaks for Vibe
 #. TRANSLATORS: a row in Vibe's settings, under Speech rate; its summary says what it chooses
-#: src/dictate-settings.c ../dictate/src/dictate-download-dialog.c
+#: src/dictate-settings.c
 msgid "Voice"
 msgstr "Stimme"
 
@@ -962,6 +1070,23 @@ msgstr ""
 #: src/dictate-settings.c
 msgid "Remove"
 msgstr "Entfernen"
+
+#: src/dictate-settings.c
+msgid "What Vibe remembers"
+msgstr "Was Vibe sich merkt"
+
+#: src/dictate-settings.c
+msgid "Forget all"
+msgstr "Alles vergessen"
+
+#: src/dictate-settings.c
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr ""
+"Noch nichts. Vibe macht sich Notizen über Sie, während Sie mit ihm sprechen."
+
+#: src/dictate-settings.c
+msgid "Close"
+msgstr "Schließen"
 
 #: src/dictate-settings.c
 msgid "What Vibe hears and speaks"
@@ -1063,33 +1188,42 @@ msgstr "Anrufe werden weiterhin angesagt"
 msgid "What Vibe can use"
 msgstr "Was Vibe nutzen darf"
 
-#. where what it reads goes, before the switches
-#: src/dictate-settings.c
-msgid "Only to VibeOS"
-msgstr "Nur an VibeOS"
-
+#. TRANSLATORS: under the switch "Android apps" in "What Vibe can use"
 #: src/dictate-settings.c
 msgid ""
-"What Vibe reads on the phone goes only to VibeOS's own model server, never "
-"to anyone else. For the weather, the town's rough position goes to Open-"
-"Meteo, as from the Weather app"
+"Vibe reads their screens and taps for you. It asks before it sends, orders "
+"or pays"
 msgstr ""
-"Was Vibe auf dem Telefon liest, geht nur an den eigenen Modellserver von "
-"VibeOS, niemals an jemand anderen. Für das Wetter geht die ungefähre "
-"Position des Ortes an Open-Meteo, wie bei der Wetter-App"
+"Vibe liest deren Bildschirme und tippt für Sie. Es fragt nach, bevor es "
+"etwas sendet, bestellt oder bezahlt"
 
-#. the conversation kept on the screen, which is what Vibe remembers
+#. the conversation kept on the screen, and the notes about the user
 #: src/dictate-settings.c
 msgid "Conversation"
 msgstr "Unterhaltung"
+
+#: src/dictate-settings.c
+msgid "Memory"
+msgstr "Gedächtnis"
+
+#: src/dictate-settings.c
+msgid ""
+"Vibe keeps notes about you on this phone, so that it still knows you later"
+msgstr ""
+"Vibe speichert Notizen über Sie auf diesem Telefon, damit es Sie später noch "
+"kennt"
+
+#: src/dictate-settings.c
+msgid "Read it, or have it forgotten"
+msgstr "Lesen oder vergessen lassen"
 
 #: src/dictate-settings.c
 msgid "Clear conversation"
 msgstr "Unterhaltung löschen"
 
 #: src/dictate-settings.c
-msgid "Deletes it from the phone, and Vibe forgets it"
-msgstr "Löscht sie vom Telefon, und Vibe vergisst sie"
+msgid "Deletes it from the phone; the notes about you stay"
+msgstr "Löscht es vom Telefon; die Notizen über Sie bleiben"
 
 #. the languages, and what of each is on the phone
 #: src/dictate-settings.c
@@ -1149,6 +1283,10 @@ msgstr "Vibe: %s"
 msgid "Step %u of %u"
 msgstr "Schritt %u von %u"
 
+#: src/dictate-stage.c
+msgid "More options"
+msgstr "Weitere Optionen"
+
 #: src/dictate-talk.c
 msgid "Vibe needs a language model, and none is installed"
 msgstr "Vibe braucht ein Sprachmodell, aber keines ist installiert"
@@ -1176,6 +1314,31 @@ msgstr "Das ist zu lang, um darauf zu antworten"
 #: src/dictate-talk.c
 msgid "The language model could not answer"
 msgstr "Das Sprachmodell konnte nicht antworten"
+
+#: src/dictate-tools-android.c
+msgid "The screen has changed, so nothing was tapped"
+msgstr "Der Bildschirm hat sich geändert, deshalb wurde nichts angetippt"
+
+#: src/dictate-tools-android.c
+msgid "Android did not take the tap"
+msgstr "Android hat das Tippen nicht angenommen"
+
+#: src/dictate-tools-android.c
+msgid "the button without a name"
+msgstr "die Schaltfläche ohne Namen"
+
+#: src/dictate-tools-android.c
+#, c-format
+msgid "Tap “%s” in %s?"
+msgstr "„%s“ in %s antippen?"
+
+#: src/dictate-tools-android.c
+msgid "Tap it"
+msgstr "Antippen"
+
+#: src/dictate-tools-android.c
+msgid "Tapped"
+msgstr "Angetippt"
 
 #: src/dictate-tools-dev.c
 msgid "The developer tools cannot be reached"
@@ -1278,6 +1441,11 @@ msgstr "Erstellen"
 #: src/dictate-tools-dev.c
 msgid "Template"
 msgstr "Vorlage"
+
+#. TRANSLATORS: a card's row: the app's icon, a Font Awesome glyph's name and the colour behind it: calculator, #43a047
+#: src/dictate-tools-dev.c
+msgid "Icon"
+msgstr "Symbol"
 
 #: src/dictate-tools-dev.c
 msgid "Build"
@@ -1392,7 +1560,7 @@ msgstr "%s installieren"
 msgid "Installed"
 msgstr "Installiert"
 
-#: src/dictate-tools-dev.c ../dictate/src/dictate-download-dialog.c
+#: src/dictate-tools-dev.c
 msgid "Installing…"
 msgstr "Wird installiert…"
 
@@ -1605,6 +1773,34 @@ msgid "Brightness"
 msgstr "Helligkeit"
 
 #: src/dictate-tools-device.c
+msgid "Save a file"
+msgstr "Datei speichern"
+
+#: src/dictate-tools-device.c
+msgid "Save"
+msgstr "Speichern"
+
+#: src/dictate-tools-device.c
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: src/dictate-tools-device.c
+msgid "File"
+msgstr "Datei"
+
+#: src/dictate-tools-device.c
+msgid "Folder"
+msgstr "Ordner"
+
+#: src/dictate-tools-device.c
+msgid "Size"
+msgstr "Größe"
+
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Text"
+msgstr "Text"
+
+#: src/dictate-tools-device.c
 msgid "Opening hours not known"
 msgstr "Öffnungszeiten unbekannt"
 
@@ -1736,10 +1932,6 @@ msgstr "Gesendet"
 #: src/dictate-tools-phone.c
 msgid "Message to"
 msgstr "Nachricht an"
-
-#: src/dictate-tools-phone.c
-msgid "Text"
-msgstr "Text"
 
 #: src/dictate-tools-phone.c
 msgid "Wi-Fi"
@@ -2071,6 +2263,38 @@ msgid "opened an app"
 msgstr "App geöffnet"
 
 #: src/dictate-tools-phone.c
+msgid "opened an Android app"
+msgstr "hat eine Android-App geöffnet"
+
+#: src/dictate-tools-phone.c
+msgid "Reading the screen…"
+msgstr "Bildschirm wird gelesen…"
+
+#: src/dictate-tools-phone.c
+msgid "read an Android app's screen"
+msgstr "hat den Bildschirm einer Android-App gelesen"
+
+#: src/dictate-tools-phone.c
+msgid "Working in the app…"
+msgstr "In der App wird gearbeitet…"
+
+#: src/dictate-tools-phone.c
+msgid "tapped in an Android app"
+msgstr "in einer Android-App getippt"
+
+#: src/dictate-tools-phone.c
+msgid "typed in an Android app"
+msgstr "in einer Android-App eingegeben"
+
+#: src/dictate-tools-phone.c
+msgid "scrolled in an Android app"
+msgstr "in einer Android-App gescrollt"
+
+#: src/dictate-tools-phone.c
+msgid "went back in an Android app"
+msgstr "in einer Android-App zurückgegangen"
+
+#: src/dictate-tools-phone.c
 msgid "Looking up the opening hours…"
 msgstr "Öffnungszeiten werden nachgeschlagen…"
 
@@ -2157,6 +2381,22 @@ msgstr "Datei wird geöffnet…"
 #: src/dictate-tools-phone.c
 msgid "opened a file"
 msgstr "Datei geöffnet"
+
+#: src/dictate-tools-phone.c
+msgid "Reading the file…"
+msgstr "Datei wird gelesen…"
+
+#: src/dictate-tools-phone.c
+msgid "read a file"
+msgstr "hat eine Datei gelesen"
+
+#: src/dictate-tools-phone.c
+msgid "Getting the file ready…"
+msgstr "Datei wird vorbereitet…"
+
+#: src/dictate-tools-phone.c
+msgid "a new file, on a card"
+msgstr "eine neue Datei, auf einer Karte"
 
 #: src/dictate-tools-phone.c
 msgid "Checking what you missed…"
@@ -3083,494 +3323,14 @@ msgctxt "screen title: a call in progress"
 msgid "Call"
 msgstr "Anruf"
 
-#. TRANSLATORS: under a language in the list; %s is a speech recogniser (Vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "Needs %s, which is not installed"
-msgstr "Braucht %s, das nicht installiert ist"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "Not available on this phone"
-msgstr "Auf diesem Telefon nicht verfügbar"
-
-#. TRANSLATORS: under a language in the list; the first %s is a speech recogniser (Vosk), the second a size
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s and %s to download"
-msgstr "%s und %s zum Herunterladen"
-
-#. TRANSLATORS: under a language in the list; %s is a speech recogniser (Vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s to install"
-msgstr "%s zum Installieren"
-
-#. TRANSLATORS: under a language in the list; %s is a size: 90.4 MB
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s to download"
-msgstr "%s zum Herunterladen"
-
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s was not downloaded"
-msgstr "%s wurde nicht heruntergeladen"
-
-#. TRANSLATORS: the first %s is what went wrong, the second a speech recogniser (Vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s. %s was installed, but none of the files were kept on the phone."
-msgstr ""
-"%s. %s wurde installiert, aber keine der Dateien blieb auf dem Telefon."
-
-#. TRANSLATORS: %s is what went wrong
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s. Nothing of it was kept on the phone."
-msgstr "%s. Nichts davon blieb auf dem Telefon."
-
-#. TRANSLATORS: the progress, two sizes: 12.3 MB of 90.4 MB
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s of %s"
-msgstr "%s von %s"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "Unpacking and installing…"
-msgstr "Wird entpackt und installiert…"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "Speech recognition"
-msgstr "Spracherkennung"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "The files came, but the language is still not ready"
-msgstr "Die Dateien sind da, aber die Sprache ist noch nicht bereit"
-
-#. TRANSLATORS: in the progress dialog; %s is a speech recogniser (Vosk)
-#. TRANSLATORS: what is installed, in the download dialog; %s is a speech recogniser (Vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s speech recogniser"
-msgstr "Spracherkennung %s"
-
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "Downloading %s"
-msgstr "%s wird heruntergeladen"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "The package was installed, but the language is still not ready"
-msgstr "Das Paket ist installiert, aber die Sprache ist noch nicht bereit"
-
-#. TRANSLATORS: the sum of the sizes in the download dialog; %s is a size: 90.4 MB
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s in all"
-msgstr "%s insgesamt"
-
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "Download %s?"
-msgstr "%s herunterladen?"
-
-#. TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "To speak this language, %s needs this on the phone:"
-msgstr "Um diese Sprache zu sprechen, braucht %s Folgendes auf dem Telefon:"
-
-#. TRANSLATORS: under the title "Download Deutsch?"
-#: ../dictate/src/dictate-download-dialog.c
-msgid "To hear and speak this language, Vibe needs these on the phone:"
-msgstr ""
-"Um diese Sprache zu hören und zu sprechen, braucht Vibe Folgendes auf dem "
-"Telefon:"
-
-#. TRANSLATORS: under the title "Download Deutsch?"
-#: ../dictate/src/dictate-download-dialog.c
-msgid "To hear this language, Dictate needs these on the phone:"
-msgstr ""
-"Um diese Sprache zu hören, braucht Diktieren Folgendes auf dem Telefon:"
-
-#. TRANSLATORS: under it; %s is its Debian package (vibeos-dictate-vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "the %s package from the VibeOS archive"
-msgstr "das Paket %s aus dem VibeOS-Archiv"
-
-#. TRANSLATORS: under what is downloaded: what it is, its licence and where it comes from
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s · %s · from %s"
-msgstr "%s · %s · von %s"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "Download"
-msgstr "Herunterladen"
-
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Français)
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid "%s is not available"
-msgstr "%s ist nicht verfügbar"
-
-#. TRANSLATORS: the first %s is the language's name for itself, the second a speech recogniser (Vosk), the
-#. * third its Debian package (vibeos-dictate-vosk)
-#: ../dictate/src/dictate-download-dialog.c
-#, c-format
-msgid ""
-"%s is heard by %s, which is not installed on this phone. Install the %s "
-"package, then choose %s again."
-msgstr ""
-"%s wird von %s erkannt, das auf diesem Telefon nicht installiert ist. "
-"Installiere das Paket %s und wähle dann noch einmal %s."
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "OK"
-msgstr "OK"
-
-#: ../dictate/src/dictate-download-dialog.c
-msgid "There is nothing to download for it."
-msgstr "Dafür gibt es nichts herunterzuladen."
-
-#. TRANSLATORS: %s is what went wrong, from the network or the file system
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "The download failed: %s"
-msgstr "Das Herunterladen ist fehlgeschlagen: %s"
-
-#. TRANSLATORS: %s is what went wrong
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "The files could not be put in place: %s"
-msgstr "Die Dateien konnten nicht an ihren Platz gelegt werden: %s"
-
-#. TRANSLATORS: %s is a file's name
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "%s did not come whole"
-msgstr "%s kam nicht vollständig an"
-
-#. TRANSLATORS: %s is a file's name
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "%s is not the file it should be: its checksum does not match"
-msgstr "%s ist nicht die erwartete Datei: die Prüfsumme stimmt nicht"
-
-#. TRANSLATORS: %s is a file's name
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "%s is larger than it should be"
-msgstr "%s ist größer als erwartet"
-
-#. TRANSLATORS: %s is a file's name, %u and the last %s the server's answer (404, Not Found)
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "The server did not give %s: %u %s"
-msgstr "Der Server hat %s nicht geliefert: %u %s"
-
-#. TRANSLATORS: %s is a file's name
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "%s is not the size it should be: it has changed on the server"
-msgstr ""
-"%s hat nicht die erwartete Größe: die Datei hat sich auf dem Server geändert"
-
-#. TRANSLATORS: the %s are sizes: 90.4 MB
-#: ../dictate/src/dictate-download.c
-#, c-format
-msgid "There is not enough space on the phone: %s are needed, %s are free"
-msgstr ""
-"Auf dem Telefon ist nicht genug Platz: %s werden gebraucht, %s sind frei"
-
-#. TRANSLATORS: why the microphone cannot be used yet: the audio has not started
 #. TRANSLATORS: a notice at the top of Vibe's and Dictate's window while the audio (GStreamer) has not started,
 #. * and the microphone and the voice cannot be used
-#: ../dictate/src/dictate-engine.c ../dictate/src/dictate-env.c
+#: ../dictate/src/dictate-env.c
 msgid "Audio unavailable"
 msgstr "Audio nicht verfügbar"
-
-#. TRANSLATORS: the first %s is the language's name for itself (Deutsch), the second the package's name
-#. * (vibeos-dictate-de)
-#: ../dictate/src/dictate-engine.c
-#, c-format
-msgid "There is no speech model for %s. Install the %s package."
-msgstr "Für %s gibt es kein Spracherkennungsmodell. Installiere das Paket %s."
-
-#: ../dictate/src/dictate-engine.c
-msgid ""
-"There is no speech model. Install a vibeos-dictate language package, such as "
-"vibeos-dictate-en."
-msgstr ""
-"Es gibt kein Spracherkennungsmodell. Installiere ein vibeos-dictate-"
-"Sprachpaket, zum Beispiel vibeos-dictate-en."
-
-#. TRANSLATORS: %s is the package's name (vibeos-dictate-moonshine)
-#: ../dictate/src/dictate-engine.c
-#, c-format
-msgid "Speech recognition is not installed. Install the %s package."
-msgstr "Die Spracherkennung ist nicht installiert. Installiere das Paket %s."
-
-#: ../dictate/src/dictate-engine.c
-msgid "The speech model could not be loaded."
-msgstr "Das Spracherkennungsmodell konnte nicht geladen werden."
-
-#: ../dictate/src/dictate-engine.c
-msgid "Speech recognition could not be started."
-msgstr "Die Spracherkennung konnte nicht gestartet werden."
-
-#: ../dictate/src/dictate-engine.c
-msgid "The microphone could not be opened."
-msgstr "Das Mikrofon konnte nicht geöffnet werden."
 
 #. TRANSLATORS: a notice at the top of Vibe's and Dictate's window when the phone has no microphone to listen to
 #. * (none plugged in, or the sound server is not running); it goes when one appears
 #: ../dictate/src/dictate-env.c
 msgid "No microphone"
 msgstr "Kein Mikrofon"
-
-#: ../dictate/src/dictate-package.c
-msgid "Software cannot be installed on this phone: PackageKit is not there"
-msgstr ""
-"Auf diesem Telefon kann keine Software installiert werden: PackageKit fehlt"
-
-#: ../dictate/src/dictate-package.c
-msgid "The password was not given"
-msgstr "Das Passwort wurde nicht eingegeben"
-
-#: ../dictate/src/dictate-package.c
-msgid "The installation was cancelled"
-msgstr "Die Installation wurde abgebrochen"
-
-#: ../dictate/src/dictate-package.c
-msgid "The VibeOS archive could not be reached. Is the phone online?"
-msgstr "Das VibeOS-Archiv ist nicht erreichbar. Ist das Telefon online?"
-
-#. TRANSLATORS: %s is a package's name (vibeos-dictate-vosk)
-#: ../dictate/src/dictate-package.c
-#, c-format
-msgid "%s is not in the archives this phone uses"
-msgstr "%s ist in den Archiven dieses Telefons nicht vorhanden"
-
-#: ../dictate/src/dictate-package.c
-msgid "The package's signature could not be checked, so it was not installed"
-msgstr ""
-"Die Signatur des Pakets konnte nicht geprüft werden, daher wurde es nicht "
-"installiert"
-
-#: ../dictate/src/dictate-package.c
-msgid "Another installation is running. Try again when it is done"
-msgstr ""
-"Eine andere Installation läuft gerade. Versuche es noch einmal, wenn sie "
-"fertig ist"
-
-#: ../dictate/src/dictate-package.c
-msgid "There is not enough space on the phone"
-msgstr "Auf dem Telefon ist nicht genug Platz"
-
-#: ../dictate/src/dictate-package.c
-msgid "What the package needs cannot be installed with it"
-msgstr "Was das Paket benötigt, lässt sich nicht mitinstallieren"
-
-#. TRANSLATORS: %s is PackageKit's own explanation
-#: ../dictate/src/dictate-package.c
-#, c-format
-msgid "The package could not be installed: %s"
-msgstr "Das Paket konnte nicht installiert werden: %s"
-
-#: ../dictate/src/dictate-package.c
-msgid "The package could not be installed"
-msgstr "Das Paket konnte nicht installiert werden"
-
-#: ../dictate/src/dictate-package.c
-msgid "Waiting for the password"
-msgstr "Warte auf das Passwort"
-
-#: ../dictate/src/dictate-package.c
-msgid "Waiting for another installation to finish"
-msgstr "Warte auf eine andere Installation"
-
-#: ../dictate/src/dictate-package.c
-msgid "Updating the package lists"
-msgstr "Paketlisten werden aktualisiert"
-
-#: ../dictate/src/dictate-package.c
-msgid "Downloading"
-msgstr "Wird heruntergeladen"
-
-#: ../dictate/src/dictate-package.c
-msgid "Checking the signature"
-msgstr "Signatur wird geprüft"
-
-#: ../dictate/src/dictate-package.c
-msgid "Installing"
-msgstr "Wird installiert"
-
-#: ../dictate/src/dictate-package.c
-msgid "Getting ready"
-msgstr "Wird vorbereitet"
-
-msgid "Android apps"
-msgstr "Android-Apps"
-
-msgid "It cannot be set up from here."
-msgstr "Von hier aus lässt es sich nicht einrichten."
-
-msgid "Who writes your apps"
-msgstr "Wer Ihre Apps schreibt"
-
-msgid "The developer tools did not answer"
-msgstr "Die Entwicklerwerkzeuge haben nicht geantwortet"
-
-msgid "Go back and open this page again"
-msgstr "Gehen Sie zurück und öffnen Sie diese Seite erneut"
-
-msgid "Asking the developer tools…"
-msgstr "Entwicklerwerkzeuge werden gefragt…"
-
-msgid "Ready"
-msgstr "Bereit"
-
-msgid "Tap to sign in"
-msgstr "Zum Anmelden tippen"
-
-msgid "Tap to install"
-msgstr "Zum Installieren tippen"
-
-msgid "Coding agent"
-msgstr "Programmier-Agent"
-
-msgid "%s did not accept your key. Check the key in vibe.conf."
-msgstr "%s hat Ihren Schlüssel nicht akzeptiert. Prüfen Sie den Schlüssel in vibe.conf."
-
-msgid "%s did not take the question (error %u). Check the model in vibe.conf, and your account."
-msgstr "%s hat die Frage nicht angenommen (Fehler %u). Prüfen Sie das Modell in vibe.conf und Ihr Konto."
-
-msgid "%s needs a key and a model in vibe.conf."
-msgstr "%s braucht einen Schlüssel und ein Modell in vibe.conf."
-
-msgid "I can't help with that one."
-msgstr "Dabei kann ich nicht helfen."
-
-msgid "To %s"
-msgstr "An %s"
-
-msgid "What Vibe reads on the phone to answer goes to %s, under your own account. Web searches go through VibeOS's server, and for the weather, the town's rough position goes to Open-Meteo, as from the Weather app"
-msgstr "Was Vibe auf dem Telefon liest, um zu antworten, geht unter Ihrem eigenen Konto an %s. Websuchen laufen über den Server von VibeOS, und für das Wetter geht die ungefähre Position der Stadt an Open-Meteo, wie bei der Wetter-App"
-
-msgid "Who writes your apps: install it, sign in, pick one"
-msgstr "Wer Ihre Apps schreibt: installieren, anmelden, auswählen"
-
-msgid "What Vibe remembers"
-msgstr "Was Vibe sich merkt"
-
-msgid "Forget all"
-msgstr "Alles vergessen"
-
-msgid "Nothing yet. Vibe takes notes about you as you talk with it."
-msgstr "Noch nichts. Vibe macht sich Notizen über Sie, während Sie mit ihm sprechen."
-
-msgid "Close"
-msgstr "Schließen"
-
-msgid "Vibe reads their screens and taps for you. It asks before it sends, orders or pays"
-msgstr "Vibe liest deren Bildschirme und tippt für Sie. Es fragt nach, bevor es etwas sendet, bestellt oder bezahlt"
-
-msgid "Memory"
-msgstr "Gedächtnis"
-
-msgid "Vibe keeps notes about you on this phone, so that it still knows you later"
-msgstr "Vibe speichert Notizen über Sie auf diesem Telefon, damit es Sie später noch kennt"
-
-msgid "Read it, or have it forgotten"
-msgstr "Lesen oder vergessen lassen"
-
-msgid "Deletes it from the phone; the notes about you stay"
-msgstr "Löscht es vom Telefon; die Notizen über Sie bleiben"
-
-msgid "More options"
-msgstr "Weitere Optionen"
-
-msgid "The screen has changed, so nothing was tapped"
-msgstr "Der Bildschirm hat sich geändert, deshalb wurde nichts angetippt"
-
-msgid "Android did not take the tap"
-msgstr "Android hat das Tippen nicht angenommen"
-
-msgid "the button without a name"
-msgstr "die Schaltfläche ohne Namen"
-
-msgid "Tap “%s” in %s?"
-msgstr "„%s“ in %s antippen?"
-
-msgid "Tap it"
-msgstr "Antippen"
-
-msgid "Tapped"
-msgstr "Angetippt"
-
-msgid "Icon"
-msgstr "Symbol"
-
-msgid "Save a file"
-msgstr "Datei speichern"
-
-msgid "Save"
-msgstr "Speichern"
-
-msgid "Saved"
-msgstr "Gespeichert"
-
-msgid "File"
-msgstr "Datei"
-
-msgid "Folder"
-msgstr "Ordner"
-
-msgid "Size"
-msgstr "Größe"
-
-msgid "opened an Android app"
-msgstr "hat eine Android-App geöffnet"
-
-msgid "Reading the screen…"
-msgstr "Bildschirm wird gelesen…"
-
-msgid "read an Android app's screen"
-msgstr "hat den Bildschirm einer Android-App gelesen"
-
-msgid "Working in the app…"
-msgstr "In der App wird gearbeitet…"
-
-msgid "tapped in an Android app"
-msgstr "in einer Android-App getippt"
-
-msgid "typed in an Android app"
-msgstr "in einer Android-App eingegeben"
-
-msgid "scrolled in an Android app"
-msgstr "in einer Android-App gescrollt"
-
-msgid "went back in an Android app"
-msgstr "in einer Android-App zurückgegangen"
-
-msgid "Reading the file…"
-msgstr "Datei wird gelesen…"
-
-msgid "read a file"
-msgstr "hat eine Datei gelesen"
-
-msgid "Getting the file ready…"
-msgstr "Datei wird vorbereitet…"
-
-msgid "a new file, on a card"
-msgstr "eine neue Datei, auf einer Karte"
-
-msgctxt "the coding agent Vibe uses"
-msgid "In use"
-msgstr "In Verwendung"

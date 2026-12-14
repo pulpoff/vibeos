@@ -1,0 +1,362 @@
+# Russian translations of vibeos-dictate.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-dictate\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"PO-Revision-Date: 2026-11-24 16:47+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#. TRANSLATORS: under a language in the list; %s is a speech recogniser (Vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Needs %s, which is not installed"
+msgstr "Требуется %s, но он не установлен"
+
+#: src/dictate-download-dialog.c
+msgid "Not available on this phone"
+msgstr "Недоступно на этом телефоне"
+
+#. TRANSLATORS: under a language in the list; the first %s is a speech recogniser (Vosk), the second a size
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s and %s to download"
+msgstr "%s и %s для скачивания"
+
+#. TRANSLATORS: under a language in the list; %s is a speech recogniser (Vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s to install"
+msgstr "Нужно установить %s"
+
+#. TRANSLATORS: under a language in the list; %s is a size: 90.4 MB
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s to download"
+msgstr "%s для скачивания"
+
+#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s was not downloaded"
+msgstr "Язык %s не скачан"
+
+#. TRANSLATORS: the first %s is what went wrong, the second a speech recogniser (Vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s. %s was installed, but none of the files were kept on the phone."
+msgstr "%s. %s установлен, но ни один из файлов не сохранен на телефоне."
+
+#. TRANSLATORS: %s is what went wrong
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s. Nothing of it was kept on the phone."
+msgstr "%s. На телефоне ничего не сохранено."
+
+# android: Framework cancel (several translations, short)
+#: src/dictate-download-dialog.c
+msgid "Cancel"
+msgstr "Отмена"
+
+# android: Settings retry (several translations, short)
+#: src/dictate-download-dialog.c
+msgid "Retry"
+msgstr "Повторить"
+
+# android: SystemUI screen_record_video_preview_elapsed_time_a11y_template
+#. TRANSLATORS: the progress, two sizes: 12.3 MB of 90.4 MB
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s из %s"
+
+#: src/dictate-download-dialog.c
+msgid "Unpacking and installing…"
+msgstr "Распаковка и установка…"
+
+# android: PackageInstaller installing (short)
+#: src/dictate-download-dialog.c
+msgid "Installing…"
+msgstr "Установка…"
+
+#: src/dictate-download-dialog.c
+msgid "Voice"
+msgstr "Голос"
+
+#: src/dictate-download-dialog.c
+msgid "Speech recognition"
+msgstr "Распознавание речи"
+
+#: src/dictate-download-dialog.c
+msgid "The files came, but the language is still not ready"
+msgstr "Файлы получены, но язык еще не готов"
+
+#. TRANSLATORS: in the progress dialog; %s is a speech recogniser (Vosk)
+#. TRANSLATORS: what is installed, in the download dialog; %s is a speech recogniser (Vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s speech recogniser"
+msgstr "Распознаватель речи %s"
+
+#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Downloading %s"
+msgstr "Скачивание: %s"
+
+#: src/dictate-download-dialog.c
+msgid "The package was installed, but the language is still not ready"
+msgstr "Пакет установлен, но язык еще не готов"
+
+#. TRANSLATORS: the sum of the sizes in the download dialog; %s is a size: 90.4 MB
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s in all"
+msgstr "Всего %s"
+
+#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Download %s?"
+msgstr "Скачать %s?"
+
+#. TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "To speak this language, %s needs this on the phone:"
+msgstr "Чтобы говорить на этом языке, приложению %s нужно на телефоне:"
+
+#. TRANSLATORS: under the title "Download Deutsch?"
+#: src/dictate-download-dialog.c
+msgid "To hear and speak this language, Vibe needs these on the phone:"
+msgstr ""
+"Чтобы слушать и говорить на этом языке, приложению Vibe нужно на телефоне:"
+
+#. TRANSLATORS: under the title "Download Deutsch?"
+#: src/dictate-download-dialog.c
+msgid "To hear this language, Dictate needs these on the phone:"
+msgstr "Чтобы распознавать этот язык, приложению «Диктовка» нужно на телефоне:"
+
+#. TRANSLATORS: under it; %s is its Debian package (vibeos-dictate-vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "the %s package from the VibeOS archive"
+msgstr "пакет %s из архива VibeOS"
+
+#. TRANSLATORS: under what is downloaded: what it is, its licence and where it comes from
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s · %s · from %s"
+msgstr "%s · %s · источник: %s"
+
+# android: Messaging action_download (several translations, short)
+#: src/dictate-download-dialog.c
+msgid "Download"
+msgstr "Скачать"
+
+#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Français)
+#. TRANSLATORS: a dialog's title; %s is the language's name for itself
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s is not available"
+msgstr "%s: недоступно"
+
+#. TRANSLATORS: the first %s is the language's name for itself, the second a speech recogniser (Vosk), the
+#. * third its Debian package (vibeos-dictate-vosk)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid ""
+"%s is heard by %s, which is not installed on this phone. Install the %s "
+"package, then choose %s again."
+msgstr ""
+"Язык %s распознает %s, который не установлен на этом телефоне. Установите "
+"пакет %s и снова выберите %s."
+
+# android: Framework httpErrorOk (several translations, short)
+#: src/dictate-download-dialog.c
+msgid "OK"
+msgstr "ОК"
+
+#: src/dictate-download-dialog.c
+msgid "There is nothing to download for it."
+msgstr "Скачивать нечего."
+
+#: src/dictate-download-dialog.c
+msgid "Language"
+msgstr "Язык"
+
+#. TRANSLATORS: %s is what went wrong, from the network or the file system
+#: src/dictate-download.c
+#, c-format
+msgid "The download failed: %s"
+msgstr "Ошибка скачивания: %s"
+
+#. TRANSLATORS: %s is what went wrong
+#: src/dictate-download.c
+#, c-format
+msgid "The files could not be put in place: %s"
+msgstr "Не удалось разместить файлы: %s"
+
+#. TRANSLATORS: %s is a file's name
+#: src/dictate-download.c
+#, c-format
+msgid "%s did not come whole"
+msgstr "Файл %s получен не полностью"
+
+#. TRANSLATORS: %s is a file's name
+#: src/dictate-download.c
+#, c-format
+msgid "%s is not the file it should be: its checksum does not match"
+msgstr "Файл %s не тот, что ожидался: контрольная сумма не совпадает"
+
+#. TRANSLATORS: %s is a file's name
+#: src/dictate-download.c
+#, c-format
+msgid "%s is larger than it should be"
+msgstr "Файл %s больше, чем должен быть"
+
+#. TRANSLATORS: %s is a file's name, %u and the last %s the server's answer (404, Not Found)
+#: src/dictate-download.c
+#, c-format
+msgid "The server did not give %s: %u %s"
+msgstr "Сервер не отдал файл %s: %u %s"
+
+#. TRANSLATORS: %s is a file's name
+#: src/dictate-download.c
+#, c-format
+msgid "%s is not the size it should be: it has changed on the server"
+msgstr "Размер файла %s не совпадает: он изменился на сервере"
+
+#. TRANSLATORS: the %s are sizes: 90.4 MB
+#: src/dictate-download.c
+#, c-format
+msgid "There is not enough space on the phone: %s are needed, %s are free"
+msgstr "На телефоне недостаточно места: нужно %s, свободно %s"
+
+#. TRANSLATORS: why the microphone cannot be used yet: the audio has not started
+#: src/dictate-engine.c
+msgid "Audio unavailable"
+msgstr "Звук недоступен"
+
+#. TRANSLATORS: the first %s is the language's name for itself (Deutsch), the second the package's name
+#. * (vibeos-dictate-de)
+#: src/dictate-engine.c
+#, c-format
+msgid "There is no speech model for %s. Install the %s package."
+msgstr "Для языка %s нет речевой модели. Установите пакет %s."
+
+#: src/dictate-engine.c
+msgid ""
+"There is no speech model. Install a vibeos-dictate language package, such as "
+"vibeos-dictate-en."
+msgstr ""
+"Нет речевой модели. Установите языковой пакет vibeos-dictate, например "
+"vibeos-dictate-en."
+
+#. TRANSLATORS: %s is the package's name (vibeos-dictate-moonshine)
+#: src/dictate-engine.c
+#, c-format
+msgid "Speech recognition is not installed. Install the %s package."
+msgstr "Распознавание речи не установлено. Установите пакет %s."
+
+#: src/dictate-engine.c
+msgid "The speech model could not be loaded."
+msgstr "Не удалось загрузить речевую модель."
+
+#: src/dictate-engine.c
+msgid "Speech recognition could not be started."
+msgstr "Не удалось запустить распознавание речи."
+
+#: src/dictate-engine.c
+msgid "The microphone could not be opened."
+msgstr "Не удалось открыть микрофон."
+
+#: src/dictate-input.c
+msgid "Getting ready…"
+msgstr "Подготовка…"
+
+#: src/dictate-package.c
+msgid "Software cannot be installed on this phone: PackageKit is not there"
+msgstr ""
+"На этом телефоне нельзя устанавливать программы: PackageKit отсутствует"
+
+#: src/dictate-package.c
+msgid "The password was not given"
+msgstr "Пароль не введён"
+
+#: src/dictate-package.c
+msgid "The installation was cancelled"
+msgstr "Установка отменена"
+
+#: src/dictate-package.c
+msgid "The VibeOS archive could not be reached. Is the phone online?"
+msgstr "Не удалось связаться с архивом VibeOS. Телефон подключён к интернету?"
+
+#. TRANSLATORS: %s is a package's name (vibeos-dictate-vosk)
+#: src/dictate-package.c
+#, c-format
+msgid "%s is not in the archives this phone uses"
+msgstr "%s нет в архивах, которые использует этот телефон"
+
+#: src/dictate-package.c
+msgid "The package's signature could not be checked, so it was not installed"
+msgstr "Не удалось проверить подпись пакета, поэтому он не установлен"
+
+#: src/dictate-package.c
+msgid "Another installation is running. Try again when it is done"
+msgstr "Выполняется другая установка. Повторите попытку, когда она завершится"
+
+#: src/dictate-package.c
+msgid "There is not enough space on the phone"
+msgstr "На телефоне недостаточно места"
+
+#: src/dictate-package.c
+msgid "What the package needs cannot be installed with it"
+msgstr "Необходимые пакету компоненты нельзя установить вместе с ним"
+
+#. TRANSLATORS: %s is PackageKit's own explanation
+#: src/dictate-package.c
+#, c-format
+msgid "The package could not be installed: %s"
+msgstr "Не удалось установить пакет: %s"
+
+#: src/dictate-package.c
+msgid "The package could not be installed"
+msgstr "Не удалось установить пакет"
+
+#: src/dictate-package.c
+msgid "Waiting for the password"
+msgstr "Ожидание пароля"
+
+#: src/dictate-package.c
+msgid "Waiting for another installation to finish"
+msgstr "Ожидание завершения другой установки"
+
+#: src/dictate-package.c
+msgid "Updating the package lists"
+msgstr "Обновление списков пакетов"
+
+#: src/dictate-package.c
+msgid "Downloading"
+msgstr "Скачивание"
+
+#: src/dictate-package.c
+msgid "Checking the signature"
+msgstr "Проверка подписи"
+
+#: src/dictate-package.c
+msgid "Installing"
+msgstr "Установка"
+
+#: src/dictate-package.c
+msgid "Getting ready"
+msgstr "Подготовка"

@@ -13,7 +13,7 @@
 #include "dictate-recogniser.h"
 #include "dictate-voice-find.h"
 
-#include <glib/gi18n.h>
+#include <glib/gi18n-lib.h>
 #include <string.h>
 #include <vibeos.h>
 
@@ -636,10 +636,24 @@ ask (Offer *offer)
   vibeos_dialog_present (dialog, offer->window);
 }
 
+/* the dialogs' stylesheet, the library's own (data/dictate-dialogs.css): loaded once, with the first dialog, over the
+ * app's */
+static void
+load_style (void)
+{
+  static gboolean loaded;
+
+  if (loaded)
+    return;
+  loaded = TRUE;
+  vibeos_css_load_resource ("/vibeos/Speech/dictate-dialogs.css", GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+}
+
 static void
 ensure (GtkWidget *window, const char *language, DictateTalk *talk, const char *app, DictateLanguageReady ready,
         gpointer data)
 {
+  load_style ();
   const char *name = language_name (language);
   Offer *offer;
 
@@ -726,6 +740,7 @@ void
 dictate_download_choose_language (GtkWidget *window, const char *current, DictateTalk *talk,
                                   DictateLanguageReady ready, gpointer data)
 {
+  load_style ();
   guint n;
   const DictateLanguage *languages = dictate_languages (&n);
   VibeosDialog *dialog = vibeos_dialog_new (_("Language"));

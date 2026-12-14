@@ -1,9 +1,5 @@
 # the files with translatable strings
 data/vibeos.Dictate.desktop.in
-src/dictate-download-dialog.c
-src/dictate-download.c
-src/dictate-engine.c
 src/dictate-env.c
 src/dictate-mic.c
-src/dictate-package.c
 src/dictate-window.c

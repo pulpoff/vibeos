@@ -6,49 +6,31 @@ gnome = import('gnome')
 i18n = import('i18n')
 bindir = get_option('prefix') / get_option('bindir')
 datadir = get_option('prefix') / get_option('datadir')
-# the recognisers (Moonshine, Vosk) are not built here: Vibe loads their libraries at run time
-# (dictate-recogniser.h), from vibeos-dictate's directory first, where their packages install them
 library_dir = get_option('prefix') / 'lib' / 'vibeos-dictate'
 cc = meson.get_compiler('c')
 
-# Dictate's speech code (apps/dictate/src), built in here as Contacts and Messaging build the Dialer's: the engine and
-# its recognisers, the voice activity detector, the models and their downloads with the language list, the
-# environment's notices, the casing and where a voice is. Its messages are in Vibe's catalogue too (po/POTFILES.in)
+# Hearing, speaking and the language downloads are libvibeos-speech's (../../speech): the engine and its recognisers
+# (Moonshine's and Vosk's libraries, loaded at run time from the language packages), the voice activity detector, the
+# models and their downloads with the language list, and the voices. What stays Dictate's (apps/dictate/src) is built in
+# here as Contacts and Messaging build the Dialer's: the casing of what was heard and the environment's notices.
+speech = dependency('vibeos-speech-1')
 dictate = '../dictate'
 inc = include_directories('src', dictate / 'src')
 args = ['-DGETTEXT_PACKAGE="vibeos-vibe"', '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
         '-DLIBRARY_DIR="@0@"'.format(library_dir)]
 
-# the model (llama.cpp), the voices (onnxruntime, with espeak-ng for their phonemes) and the voice activity detector
-# (onnxruntime) are linked, not loaded: they are the app's own, not a language package's
+# the model (llama.cpp) is linked, not loaded: it is the app's own, not a language package's; so is onnxruntime,
+# which Voice Match runs its model on (the voices and the detector of the end of a turn are the library's)
 onnxruntime = dependency('libonnxruntime', required: false)
 if not onnxruntime.found()
   onnxruntime = cc.find_library('onnxruntime')
 endif
-agent_deps = [dependency('llama'), onnxruntime, dependency('espeak-ng')]
+agent_deps = [dependency('llama'), onnxruntime, speech]
 # a model on a server instead (dictate-remote.c): the Agent's gateway, an OpenAI-style API
 remote_deps = [dependency('libsoup-3.0'), dependency('json-glib-1.0')]
-# a language's model and voice downloaded (dictate-download.c): libsoup for the files, libarchive for Vosk's zips
-download_deps = [dependency('glib-2.0'), dependency('gio-2.0'), dependency('libsoup-3.0'), dependency('libarchive')]
 
-# hearing: Dictate's engine with the voice activity detector, which finds the end of a turn
-hearing = static_library('hearing', dictate / 'src/dictate-engine.c', dictate / 'src/dictate-models.c',
-                         dictate / 'src/dictate-moonshine.c', dictate / 'src/dictate-vosk.c',
-                         dictate / 'src/dictate-vad.c', dictate / 'src/dictate-gst.c',
-                         include_directories: inc, c_args: args,
-                         dependencies: [dependency('gio-2.0'), dependency('gstreamer-1.0'),
-                                        dependency('gstreamer-app-1.0'), dependency('json-glib-1.0'), onnxruntime,
-                                        cc.find_library('m'), cc.find_library('dl')])
 # the casing of what was heard
 text = static_library('text', dictate / 'src/dictate-text.c', dependencies: dependency('glib-2.0'))
-# a language's downloads, with their dialogs and the language list; where a voice is
-download = static_library('download', dictate / 'src/dictate-download.c', dictate / 'src/dictate-download-dialog.c',
-                          dictate / 'src/dictate-voice-find.c', dictate / 'src/dictate-pk.c',
-                          dictate / 'src/dictate-package.c',
-                          include_directories: inc, c_args: args,
-                          dependencies: [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1')]
-                                        + download_deps)
-
 brain_sources = ['src/dictate-brain.c', 'src/dictate-remote.c', 'src/dictate-device.c', 'src/dictate-debuglog.c',
                  'src/dictate-claude.c', 'src/dictate-provider.c', 'src/dictate-memory.c']
 # what the model can use on the phone (dictate-tools.h): Contacts and Calendar through EDS, the call log and the
@@ -74,12 +56,6 @@ manifest_dep = declare_dependency(
 tools_deps = [dependency('libebook-1.2'), dependency('libecal-2.0'), dependency('sqlite3'), dependency('libpulse'),
               dependency('gdk-pixbuf-2.0'),
               dependency('libsoup-3.0'), dependency('json-glib-1.0'), cc.find_library('m'), manifest_dep]
-# the voices (dictate-voice.h): Piper and Kokoro read espeak-ng's phonemes, Russian's tiny-voca its own front end
-# (dictate-ru.h: numbers and dates in words, the stress, the phones). Navi builds them in from here too.
-ru_sources = ['src/dictate-ru.c', 'src/dictate-ru-numbers.c', 'src/dictate-ru-tables.c', 'src/dictate-ru-text.c',
-              'src/dictate-ru-normalize.c', 'src/dictate-ru-stress.c', 'src/dictate-ru-g2p.c']
-voice_sources = ['src/dictate-voice.c', 'src/dictate-phonemes.c', dictate / 'src/dictate-voice-find.c'] + ru_sources
-
 resources = gnome.compile_resources('vibe-resources', 'src/vibe.gresource.xml',
                                     source_dir: ['src', 'data', dictate / 'src', dictate / 'data'])
 
@@ -92,17 +68,17 @@ vibe_sources = ['src/dictate-stage.c', 'src/dictate-orb.c', 'src/dictate-history
 
 vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', dictate / 'src/dictate-env.c',
                          'src/dictate-talk.c', 'src/dictate-voicematch.c', 'src/dictate-fbank.c',
-                         'src/dictate-voice.c', 'src/dictate-phonemes.c', ru_sources, brain_sources,
+                         brain_sources,
                          'src/dictate-access.c', 'src/dictate-cues.c', 'src/dictate-handsfree.c', vibe_sources,
                          tools_sources, resources,
-                         link_with: [hearing, text, download], install: true,
+                         link_with: text, install: true,
                          include_directories: inc, c_args: args,
                          dependencies: [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'),
                                         dependency('spongy-gtk-1'), dependency('gstreamer-1.0'),
                                         dependency('gstreamer-app-1.0'), dependency('json-glib-1.0'),
                                         dependency('libpulse-mainloop-glib'), cc.find_library('m'),
                                         cc.find_library('dl')]
-                                       + agent_deps + remote_deps + download_deps + tools_deps)
+                                       + agent_deps + remote_deps + tools_deps)
 
 configure_file(input: 'data/vibeos.Agent.service.in', output: 'vibeos.Agent.service',
                configuration: configuration_data({'bindir': bindir}), install_dir: datadir / 'dbus-1/services')
@@ -129,23 +105,23 @@ install_data('data/sounds/agent-listening.wav', 'data/sounds/agent-working.wav',
 gnome.post_install(glib_compile_schemas: true, gtk_update_icon_cache: true, update_desktop_database: true)
 
 # the voices and the model, timed on the phone (not run by meson test: they need models)
-executable('voice-bench', 'tests/voice-bench.c', voice_sources, include_directories: inc,
+executable('voice-bench', 'tests/voice-bench.c', include_directories: inc,
            dependencies: [dependency('glib-2.0'), dependency('gio-2.0'), dependency('json-glib-1.0'),
-                          cc.find_library('m'), onnxruntime, dependency('espeak-ng')])
+                          cc.find_library('m'), speech])
 executable('brain-bench', 'tests/brain-bench.c', brain_sources, include_directories: inc, c_args: args,
            dependencies: [dependency('glib-2.0'), dependency('gio-2.0'), dependency('llama')] + remote_deps)
 
 # Vibe's whole loop on recorded questions, timed (tests/talk-bench.c)
 executable('talk-bench', 'tests/talk-bench.c', 'src/dictate-talk.c', 'src/dictate-voicematch.c',
-           'src/dictate-fbank.c', 'src/dictate-access.c', voice_sources, brain_sources, tools_sources,
-           link_with: hearing, include_directories: inc, c_args: args,
+           'src/dictate-fbank.c', 'src/dictate-access.c', brain_sources, tools_sources,
+           include_directories: inc, c_args: args,
            dependencies: [dependency('gio-2.0'), dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'),
                           dependency('json-glib-1.0'), cc.find_library('m'), cc.find_library('dl')] + agent_deps
                           + remote_deps + tools_deps)
 
 # Vibe's loop from typed text: the model's reply spoken on the speaker (tests/agent-say.c)
-executable('agent-say', 'tests/agent-say.c', dictate / 'src/dictate-gst.c', 'src/dictate-talk.c',
-           'src/dictate-voicematch.c', 'src/dictate-fbank.c', 'src/dictate-access.c', voice_sources, brain_sources,
+executable('agent-say', 'tests/agent-say.c', 'src/dictate-talk.c',
+           'src/dictate-voicematch.c', 'src/dictate-fbank.c', 'src/dictate-access.c', brain_sources,
            tools_sources,
            include_directories: inc, c_args: args,
            dependencies: [dependency('gio-2.0'), dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'),
@@ -155,8 +131,8 @@ executable('agent-say', 'tests/agent-say.c', dictate / 'src/dictate-gst.c', 'src
 # the tools' test set: questions in a private copy of the phone's data (fixtures made by it, the phone's services
 # stood in for on a private bus), each answer scored (tests/agent-eval.c, tests/agent-eval/)
 executable('agent-eval', 'tests/agent-eval.c', 'tests/agent-eval-mock.c', 'tests/dev-mock.c',
-           dictate / 'src/dictate-gst.c', 'src/dictate-talk.c', 'tests/agent-eval-voice.c', 'src/dictate-access.c',
-           voice_sources, brain_sources, tools_sources,
+           'src/dictate-talk.c', 'tests/agent-eval-voice.c', 'src/dictate-access.c',
+           brain_sources, tools_sources,
            include_directories: inc, c_args: args + devd_args,
            dependencies: [dependency('gio-2.0'), dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'),
                           dependency('json-glib-1.0'), cc.find_library('m'), cc.find_library('dl')] + agent_deps
@@ -179,8 +155,8 @@ test('l10n', executable('test-l10n', 'tests/test-l10n.c', 'src/dictate-l10n.c', 
 
 # the Russian front end against tiny-voca-ru's own (tests/ru-golden.c): not run by meson test, as it needs the voice's
 # downloaded data
-executable('ru-golden', 'tests/ru-golden.c', ru_sources, include_directories: inc,
-           dependencies: [dependency('gio-2.0'), onnxruntime, cc.find_library('m')])
+executable('ru-golden', 'tests/ru-golden.c', include_directories: inc,
+           dependencies: [dependency('gio-2.0'), speech, cc.find_library('m')])
 
 # what Vibe is told it can use, from the settings' switches (the schema compiled here, a memory backend)
 schemas = custom_target('schemas', input: dictate / 'data/vibeos.Dictate.gschema.xml', output: 'gschemas.compiled',
@@ -234,9 +210,10 @@ test('offline', executable('test-offline', 'tests/test-offline.c', 'src/dictate-
 # skipped without weston)
 test('stage', find_program('tests/test-stage.sh'),
      args: [executable('test-stage', 'tests/test-stage.c', 'src/dictate-stage.c', 'src/dictate-orb.c',
-                       link_with: hearing, include_directories: inc, c_args: args,
+                       include_directories: inc, c_args: args,
                        dependencies: [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'),
-                                      dependency('spongy-gtk-1'), cc.find_library('m')])],
+                                      dependency('spongy-gtk-1'), dependency('vibeos-speech-1'),
+                                      cc.find_library('m')])],
      timeout: 60)
 
 # the translations, and their checks

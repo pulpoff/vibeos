@@ -2598,10 +2598,6 @@ navi_panels_new (Navi *n)
                             G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, NULL, "vibeos.Shell", "/vibeos/Shell",
                             "vibeos.Shell", p->shell_cancel, shell_ready, p);
   vibeos_css_load_string (CSS, GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-#ifdef HAVE_PIPER
-  /* Agent's download dialogs (Voice language) look as they do in Agent */
-  vibeos_css_load_resource ("/vibeos/Navi/dictate.css", GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-#endif
 
   p->stack = gtk_stack_new ();
   gtk_stack_set_vhomogeneous (GTK_STACK (p->stack), FALSE);

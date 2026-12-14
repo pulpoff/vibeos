@@ -20,7 +20,7 @@
 #include "dictate-vad.h"
 
 #include <dlfcn.h>
-#include <glib/gi18n.h>
+#include <glib/gi18n-lib.h>
 #include <gst/app/gstappsink.h>
 #include <gst/gst.h>
 #include <math.h>
