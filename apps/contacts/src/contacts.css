@@ -67,7 +67,7 @@ ct-page.translucent {
 
 /* ---- the list's head: the search pill, the filter row, its chips, "Your info" ---- */
 
-/* the account picture sits 6 px in from the pill's end, closer than the search bar puts an end widget */
+/* the ⋮ button sits 6 px in from the pill's end, closer than the search bar puts an end widget */
 .ct-pill-disc {
   margin-right: -2dp;
 }
@@ -212,30 +212,10 @@ ct-page.translucent {
   color: @vibeos_on_primary_container;
 }
 
-/* ---- the account sheet ---- */
+/* ---- the address books ---- */
 
 .ct-sheet {
   padding: 8dp 16dp 8dp 16dp;
-}
-
-.ct-sheet-header {
-  padding: 16dp 8dp;
-}
-
-.ct-sheet-header ct-avatar {
-  margin-right: 16dp;
-}
-
-.ct-sheet-name {
-  font-size: 16sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
-.ct-sheet-summary {
-  font-size: 14sp;
-  font-weight: 400;
-  color: @vibeos_on_surface_variant;
 }
 
 /* ---- search ---- */

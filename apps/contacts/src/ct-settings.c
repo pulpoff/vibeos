@@ -418,7 +418,7 @@ on_export (VibeosPressable *row, Settings *s)
   ct_export_all (s->window, s->page);
 }
 
-/* --- About Contacts: VibeOS's About sheet, as every VibeOS app has it */
+/* --- About: VibeOS's About sheet, as every VibeOS app has it (the ⋮ menu's) */
 
 static const VibeosAboutInfo ct_about = { .name = N_("Contacts"), .icon_name = "vibeos.Contacts" };
 
@@ -426,12 +426,6 @@ void
 ct_settings_present_about (GtkWidget *window)
 {
   vibeos_about_present (window, &ct_about);
-}
-
-static void
-on_about (VibeosPressable *row, Settings *s)
-{
-  ct_settings_present_about (s->window);
 }
 
 GtkWidget *
@@ -471,7 +465,6 @@ ct_settings_new (GtkWidget *window)
   gtk_box_append (GTK_BOX (rows), pref_row (_("Import"), NULL, NULL, G_CALLBACK (on_import), s));
   s->export_row = pref_row (_("Export"), NULL, NULL, G_CALLBACK (on_export), s);
   gtk_box_append (GTK_BOX (rows), s->export_row);
-  gtk_box_append (GTK_BOX (rows), pref_row (_("About Contacts"), NULL, NULL, G_CALLBACK (on_about), s));
   gtk_box_append (GTK_BOX (content), rows);
 
 

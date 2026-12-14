@@ -22,8 +22,7 @@
 #define CT_PILL_H_DP                     48.0f
 #define CT_PILL_ICON_X_DP                16.0f       /* the magnifier's start, from the pill's */
 #define CT_PILL_TEXT_X_DP                52.0f       /* the hint's */
-#define CT_PILL_DISC_DP                  42.0f       /* the account picture at its end */
-#define CT_SHEET_AVATAR_DP               40.0f       /* the account sheet's profile picture */
+#define CT_PILL_DISC_DP                  42.0f       /* the ⋮ button at its end */
 #define CT_ACCOUNT_BUTTON_H_DP           40.0f       /* "All contacts ▾" */
 #define CT_ACCOUNT_ICON_DP               18.0f
 #define CT_CHIP_ICON_DP                  18.0f

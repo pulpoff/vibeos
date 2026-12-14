@@ -360,7 +360,7 @@ update_head (People *people)
 static void on_search_activated (VibeosSearchBar *bar, People *people);
 static void open_search (People *people, const char *text);
 
-/* --- the account sheet, from the pill's picture: the profile, Settings, Import, Export and the address books */
+/* --- the ⋮ menu's "Address books": each book with how many it has */
 
 typedef struct {
   People *people;
@@ -371,55 +371,6 @@ static void
 sheet_close (Sheet *sheet)
 {
   vibeos_dialog_respond (sheet->dialog, VIBEOS_RESPONSE_CANCEL);
-}
-
-static void
-on_sheet_profile (VibeosPressable *row, Sheet *sheet)
-{
-  People *people = sheet->people;
-
-  sheet_close (sheet);
-  if (ct_store_get_profile (people->store))
-    ct_window_show_contact (people->window, CT_PROFILE_UID);
-  else
-    ct_window_edit_contact (people->window, CT_PROFILE_UID);
-}
-
-static void
-on_sheet_settings (VibeosPressable *row, Sheet *sheet)
-{
-  People *people = sheet->people;
-
-  sheet_close (sheet);
-  ct_window_push (people->window, ct_settings_new (people->window));
-}
-
-/* About: VibeOS's About sheet, as every VibeOS app has it (ct_settings_present_about) */
-static void
-on_sheet_about (VibeosPressable *row, Sheet *sheet)
-{
-  People *people = sheet->people;
-
-  sheet_close (sheet);
-  ct_settings_present_about (people->window);
-}
-
-static void
-on_sheet_import (VibeosPressable *row, Sheet *sheet)
-{
-  People *people = sheet->people;
-
-  sheet_close (sheet);
-  ct_import_contacts (people->window, people->root);
-}
-
-static void
-on_sheet_export (VibeosPressable *row, Sheet *sheet)
-{
-  People *people = sheet->people;
-
-  sheet_close (sheet);
-  ct_export_all (people->window, people->root);
 }
 
 static void
@@ -460,64 +411,22 @@ on_sheet_response (VibeosDialog *dialog, int response, Sheet *sheet)
   g_free (sheet);
 }
 
+/* the address books, each with how many people it has; a tap shows only its people */
 static void
-on_account_disc (VibeosPressable *button, People *people)
+on_menu_books (gpointer data)
 {
+  People *people = data;
   Sheet *sheet = g_new0 (Sheet, 1);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *lines = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *avatar = ct_avatar_view_new (CT_SHEET_AVATAR_DP);
   GtkWidget *cards = vibeos_card_list_new ();
-  GtkWidget *profile_row;
-  EContact *profile = ct_store_get_profile (people->store);
-  g_autofree char *name = profile ? ct_contact_display_name (profile, ct_display_order (people->settings)) : NULL;
-  g_autoptr(GBytes) photo = profile_photo (profile);
   g_autoptr(GPtrArray) entries = ct_store_dup_entries (people->store);
   GPtrArray *books = ct_store_get_books (people->store);
-  GtkWidget *label;
 
   sheet->people = people;
-  sheet->dialog = vibeos_dialog_new (NULL);
+  sheet->dialog = vibeos_dialog_new (_("Address books"));
   vibeos_dialog_set_flush (sheet->dialog, TRUE);
   gtk_widget_add_css_class (box, "ct-sheet");
-
-  /* the profile: the picture, the name, a tap opens it */
-  ct_avatar_view_set (avatar, CT_PROFILE_UID, name, photo);
-  gtk_widget_set_valign (avatar, GTK_ALIGN_CENTER);
-  gtk_box_append (GTK_BOX (header), avatar);
-  label = ct_text (profile && *name ? name : _("Your info"), "ct-sheet-name");
-  gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-  gtk_box_append (GTK_BOX (lines), label);
-  label = ct_text (profile ? _("Your info") : _("Set up your profile"), "ct-sheet-summary");
-  gtk_box_append (GTK_BOX (lines), label);
-  gtk_widget_set_valign (lines, GTK_ALIGN_CENTER);
-  gtk_widget_set_hexpand (lines, TRUE);
-  gtk_box_append (GTK_BOX (header), lines);
-  gtk_widget_add_css_class (header, "ct-sheet-header");
-  profile_row = vibeos_pressable_new (header);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (profile_row), VIBEOS_RIPPLE_BOUNDED, 0);
-  g_signal_connect (profile_row, "clicked", G_CALLBACK (on_sheet_profile), sheet);
-  gtk_widget_set_visible (profile_row, ct_store_can_have_profile (people->store));
-  gtk_box_append (GTK_BOX (box), profile_row);
-
-  /* on cards under it: Settings, Import and Export; then the address books */
   vibeos_card_list_set_margins (VIBEOS_CARD_LIST (cards), 0, 8);
-  vibeos_card_list_append (VIBEOS_CARD_LIST (cards), sheet_row ("ct-settings-symbolic", _("Contacts settings"), NULL,
-                                                                G_CALLBACK (on_sheet_settings), sheet));
-  vibeos_card_list_append (VIBEOS_CARD_LIST (cards), sheet_row ("ct-download-symbolic", _("Import"),
-                                                                _("From a .vcf file"),
-                                                                G_CALLBACK (on_sheet_import), sheet));
-  if (ct_store_count (people->store) > 0)
-    vibeos_card_list_append (VIBEOS_CARD_LIST (cards), sheet_row ("ct-upload-symbolic", _("Export"),
-                                                                  _("To a .vcf file"),
-                                                                  G_CALLBACK (on_sheet_export), sheet));
-
-  vibeos_card_list_append (VIBEOS_CARD_LIST (cards), sheet_row ("ct-info-symbolic", _("About"), NULL,
-                                                                G_CALLBACK (on_sheet_about), sheet));
-
-  /* the address books, each with how many it has; a tap shows only its people */
-  vibeos_card_list_add_group (VIBEOS_CARD_LIST (cards), _("Address books"));
   for (guint i = 0; i < books->len; i++)
     {
       CtBook *book = books->pdata[i];
@@ -535,10 +444,48 @@ on_account_disc (VibeosPressable *button, People *people)
       vibeos_card_list_append (VIBEOS_CARD_LIST (cards), row);
     }
   gtk_box_append (GTK_BOX (box), cards);
-
   vibeos_dialog_set_content (sheet->dialog, box);
   g_signal_connect (sheet->dialog, "response", G_CALLBACK (on_sheet_response), sheet);
   vibeos_dialog_present (sheet->dialog, people->root);
+}
+
+static void
+on_menu_import (gpointer data)
+{
+  People *people = data;
+
+  ct_import_contacts (people->window, people->root);
+}
+
+static void
+on_menu_settings (gpointer data)
+{
+  People *people = data;
+
+  ct_window_push (people->window, ct_settings_new (people->window));
+}
+
+/* About: VibeOS's About sheet, as every VibeOS app has it (ct_settings_present_about) */
+static void
+on_menu_about (gpointer data)
+{
+  People *people = data;
+
+  ct_settings_present_about (people->window);
+}
+
+/* the pill's ⋮ button: Address books, Import, Settings, About. The profile is "Your info" on the list and in
+ * Settings; Export is in Settings. */
+static void
+on_more (VibeosPressable *button, People *people)
+{
+  VibeosMenu *menu = vibeos_menu_new ();
+
+  vibeos_menu_append (menu, _("Address books"), on_menu_books, people);
+  vibeos_menu_append (menu, _("Import"), on_menu_import, people);
+  vibeos_menu_append (menu, _("Settings"), on_menu_settings, people);
+  vibeos_menu_append (menu, _("About"), on_menu_about, people);
+  vibeos_menu_present (menu, GTK_WIDGET (button));
 }
 
 /* --- "All contacts ▾": the address book the list shows */
@@ -716,23 +663,6 @@ make_label_bar (People *people)
   return box;
 }
 
-/* the pill's picture follows the profile's */
-static void
-update_disc (GtkWidget *avatar, People *people)
-{
-  EContact *profile = ct_store_get_profile (people->store);
-  g_autofree char *name = profile ? ct_contact_display_name (profile, ct_display_order (people->settings)) : NULL;
-  g_autoptr(GBytes) photo = profile_photo (profile);
-
-  ct_avatar_view_set (avatar, CT_PROFILE_UID, name, photo);
-}
-
-static void
-on_disc_profile (CtStore *store, GtkWidget *avatar)
-{
-  update_disc (avatar, people_of (g_object_get_data (G_OBJECT (avatar), "ct-people")));
-}
-
 static void
 on_pill_activated (VibeosSearchBar *bar, GtkWidget *root)
 {
@@ -740,9 +670,9 @@ on_pill_activated (VibeosSearchBar *bar, GtkWidget *root)
 }
 
 static void
-on_pill_disc (VibeosPressable *button, GtkWidget *root)
+on_pill_more (VibeosPressable *button, GtkWidget *root)
 {
-  on_account_disc (button, people_of (root));
+  on_more (button, people_of (root));
 }
 
 static void
@@ -753,32 +683,24 @@ on_pill_theme (VibeosTheme *theme, GtkWidget *bar)
   vibeos_search_bar_set_fill (VIBEOS_SEARCH_BAR (bar), &fill);
 }
 
-/* the search pill, the account picture at its end: a tap on the pill opens search, one on the picture the sheet */
+/* the search pill, the ⋮ menu button at its end: a tap on the pill opens search, one on the button the menu */
 static GtkWidget *
 make_pill (People *people)
 {
   GtkWidget *bar = vibeos_search_bar_new (_("Search contacts"));
-  GtkWidget *avatar = ct_avatar_view_new (CT_PILL_DISC_DP);
-  GtkWidget *disc = vibeos_pressable_new (avatar);
+  GtkWidget *more = ct_icon_button ("ct-more-vert-symbolic", _("More options"), CT_PILL_DISC_DP, CT_PILL_DISC_DP);
 
   vibeos_search_bar_set_geometry (VIBEOS_SEARCH_BAR (bar), (int) CT_PILL_H_DP, (int) CT_LIST_SIDE_DP,
                                   (int) CT_PILL_ICON_X_DP, (int) CT_PILL_TEXT_X_DP);
   gtk_widget_set_margin_top (bar, (int) CT_HEAD_GAP_DP);
   gtk_widget_add_css_class (bar, "ct-pill");
   g_signal_connect (bar, "activated", G_CALLBACK (on_pill_activated), people->root);
-  gtk_widget_add_css_class (disc, "ct-pill-disc");
-  gtk_widget_set_valign (disc, GTK_ALIGN_CENTER);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (disc), VIBEOS_RIPPLE_CIRCLE, CT_PILL_DISC_DP / 2);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (disc), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Account and settings"),
-                                  -1);
-  g_signal_connect (disc, "clicked", G_CALLBACK (on_pill_disc), people->root);
-  vibeos_search_bar_set_end (VIBEOS_SEARCH_BAR (bar), disc);
+  gtk_widget_add_css_class (more, "ct-pill-disc");
+  gtk_widget_set_valign (more, GTK_ALIGN_CENTER);
+  g_signal_connect (more, "clicked", G_CALLBACK (on_pill_more), people->root);
+  vibeos_search_bar_set_end (VIBEOS_SEARCH_BAR (bar), more);
   on_pill_theme (NULL, bar);
   g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (on_pill_theme), bar, 0);
-  g_object_set_data (G_OBJECT (avatar), "ct-people", people->root);
-  g_signal_connect_object (people->store, "profile-changed", G_CALLBACK (on_disc_profile), avatar, 0);
-  g_signal_connect_object (people->store, "ready", G_CALLBACK (on_disc_profile), avatar, 0);
-  update_disc (avatar, people);
   return bar;
 }
 
