@@ -38,3 +38,12 @@ test('modes', executable('test-modes', 'tests/test-modes.c', include_directories
                          dependencies: glib))
 test('appearance', executable('test-appearance', 'tests/test-appearance.c', include_directories: 'src',
                               link_with: core, dependencies: glib))
+
+# the Settings page clicked through on a display (skipped without one), against the schema compiled into the build folder
+schemas = custom_target('terminal-schemas', input: 'data/vibeos.Terminal.gschema.xml', output: 'gschemas.compiled',
+                        command: [find_program('glib-compile-schemas'), '--targetdir', '@OUTDIR@',
+                                  meson.current_source_dir() / 'data'])
+test('settings', executable('test-settings', 'tests/test-settings.c', include_directories: 'src',
+                            sources: ['src/term-settings.c'], link_with: core,
+                            dependencies: [glib, dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1')]),
+     depends: schemas, env: {'GSETTINGS_BACKEND': 'memory', 'GSETTINGS_SCHEMA_DIR': meson.current_build_dir()})

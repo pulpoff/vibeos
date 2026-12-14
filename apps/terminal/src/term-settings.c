@@ -135,10 +135,12 @@ colour_schemes (GtkWidget *group, VibeosPageStack *pages, GSettings *settings)
               g_strv_builder_end (values), FALSE);
 }
 
+/* g_ptr_array_sort_values: the compare function is given the elements themselves (g_ptr_array_sort gives pointers to
+ * them) */
 static int
 by_name (gconstpointer a, gconstpointer b)
 {
-  return g_utf8_collate (*(char *const *) a, *(char *const *) b);
+  return g_utf8_collate (a, b);
 }
 
 /* the monospace families installed, by name */
