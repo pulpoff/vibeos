@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-clock\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-14 02:02+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -23,7 +23,7 @@ msgid "Alarm"
 msgstr "Alarme"
 
 # android: DeskClock app_label
-#. ⋮: About, VibeOS's About sheet, as every VibeOS app has it
+#. ⋮: Settings, then About, VibeOS's About sheet, as every VibeOS app has it
 #: data/vibeos.Clock.desktop.in src/clock-window.c src/settings-page.c
 msgid "Clock"
 msgstr "Horloge"
@@ -69,8 +69,7 @@ msgid "Label"
 msgstr "Libellé"
 
 # android: DeskClock timer_cancel
-#: src/alarm-card.c src/ringtone-picker.c src/timer-card.c
-#: src/timer-page.c
+#: src/alarm-card.c src/ringtone-picker.c src/timer-card.c src/timer-page.c
 msgid "Cancel"
 msgstr "Annuler"
 

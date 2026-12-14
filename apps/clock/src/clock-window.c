@@ -289,12 +289,12 @@ show_settings (Shell *shell)
 }
 
 static void
-on_settings_button (VibeosPressable *button, Shell *shell)
+on_menu_settings (gpointer data)
 {
-  show_settings (shell);
+  show_settings (data);
 }
 
-/* ⋮: About, VibeOS's About sheet, as every VibeOS app has it */
+/* ⋮: Settings, then About, VibeOS's About sheet, as every VibeOS app has it */
 static const VibeosAboutInfo clock_about = { .name = N_("Clock"), .icon_name = "vibeos.Clock" };
 
 static void
@@ -302,6 +302,7 @@ on_more_button (VibeosPressable *button, Shell *shell)
 {
   VibeosMenu *menu = vibeos_menu_new ();
 
+  vibeos_menu_append (menu, _("Settings"), on_menu_settings, shell);
   vibeos_menu_append_about (menu, &clock_about);
   vibeos_menu_present (menu, GTK_WIDGET (button));
 }
@@ -448,9 +449,8 @@ clock_window_new (GtkApplication *app, GSettings *settings)
   GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *gear = gtk_image_new_from_icon_name ("clock-settings-symbolic");
   GtkWidget *more = gtk_image_new_from_icon_name ("clock-more-symbolic");
-  GtkWidget *settings_button, *more_button;
+  GtkWidget *more_button;
   GtkEventController *key, *shortcuts;
 
   shell->window = window;
@@ -467,18 +467,7 @@ clock_window_new (GtkApplication *app, GSettings *settings)
   gtk_label_set_xalign (GTK_LABEL (shell->title), 0);
   vibeos_label_set_font_padding_sp (shell->title, 22);
   gtk_box_append (GTK_BOX (bar), shell->title);
-  /* the Settings action, a white gear in a button flush with the end */
-  gtk_image_set_pixel_size (GTK_IMAGE (gear), 24);
-  settings_button = vibeos_pressable_new (gear);
-  gtk_widget_set_size_request (settings_button, 48, 48);
-  gtk_widget_set_valign (settings_button, GTK_ALIGN_CENTER);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (settings_button), VIBEOS_RIPPLE_CIRCLE, 20);
-  gtk_widget_add_css_class (settings_button, "clock-settings-button");
-  gtk_accessible_update_property (GTK_ACCESSIBLE (settings_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Settings"),
-                                  -1);
-  g_signal_connect (settings_button, "clicked", G_CALLBACK (on_settings_button), shell);
-  gtk_box_append (GTK_BOX (bar), settings_button);
-  /* then ⋮, the same size, for the menu */
+  /* the ⋮ at the end, for the menu (Settings, About) */
   gtk_image_set_pixel_size (GTK_IMAGE (more), 24);
   more_button = vibeos_pressable_new (more);
   gtk_widget_set_size_request (more_button, 48, 48);
