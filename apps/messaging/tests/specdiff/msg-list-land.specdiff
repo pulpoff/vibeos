@@ -13,8 +13,6 @@ tolerance 1
 bar height          | h('css=msg-list-bar')                         | h('id=toolbar')                        | 64
 search left         | x0('css=msg-list-bar >> css=msg-action-icon#0') | x0('id=action_zero_state_search')   | 617.3
 search top          | y0('css=msg-list-bar >> css=msg-action-icon#0') | y0('id=action_zero_state_search')   | 8
-picture right       | x1('id=account_button >> class=MsgAvatar')    | x1('id=og_apd_internal_image_view')    | 711.3
-picture top         | y0('id=account_button >> class=MsgAvatar')    | y0('id=og_apd_internal_image_view')    | 10
 
 # a whole row
 row height          | h('id=conversation_row#1')                    | h('id=swipeableContainer#1')           | 80

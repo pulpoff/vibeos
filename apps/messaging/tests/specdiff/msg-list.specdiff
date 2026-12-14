@@ -10,14 +10,12 @@ ref-offset 0,116
 ref-density 3
 tolerance 1
 
-# the bar: the title, the search button and the account picture
+# the bar: the title and the search button (the reference's account picture is our ⋮ menu button, which opens the same
+# page, so it is not held against the picture)
 bar height          | h('css=msg-list-bar')                         | h('id=toolbar')                        | 64
 search left         | x0('css=msg-list-bar >> css=msg-action-icon#0') | x0('id=action_zero_state_search')   | 256
 search top          | y0('css=msg-list-bar >> css=msg-action-icon#0') | y0('id=action_zero_state_search')   | 8
 search size         | w('css=msg-list-bar >> css=msg-action-icon#0') | w('id=action_zero_state_search')    | 48
-picture left        | x0('id=account_button >> class=MsgAvatar')    | x0('id=og_apd_internal_image_view')    | 306
-picture top         | y0('id=account_button >> class=MsgAvatar')    | y0('id=og_apd_internal_image_view')    | 10
-picture size        | w('id=account_button >> class=MsgAvatar')     | w('id=og_apd_internal_image_view')     | 44
 
 # the first row
 row top             | y0('id=conversation_row#0')                   | y0('id=swipeableContainer#0')          | 72

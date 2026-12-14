@@ -40,7 +40,7 @@ i18n = import('i18n')
 gtk = dependency('gtk4', version: '>= 4.14')
 resources = gnome.compile_resources('messaging-resources', 'src/messaging.gresource.xml', source_dir: ['src', 'data'])
 executable('vibeos-messaging', 'src/messaging-main.c', 'src/messaging-window.c',
-           'src/msg-account.c', 'src/msg-account-menu.c', 'src/msg-card.c', 'src/msg-search.c', 'src/msg-thread.c',
+           'src/msg-card.c', 'src/msg-search.c', 'src/msg-thread.c',
            'src/blocked-contacts.c', 'src/people-options.c', 'src/msg-settings.c', 'src/msg-sound.c',
            'src/conversation-list.c', 'src/conversation-view.c', 'src/contact-picker.c', 'src/msg-action-bar.c',
            'src/msg-add-contact.c', 'src/msg-avatar.c', 'src/msg-bubble.c', 'src/msg-dates.c',

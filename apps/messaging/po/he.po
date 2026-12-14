@@ -177,13 +177,9 @@ msgstr "שיחות חדשות יופיעו ברשימה כאן"
 msgid "Search"
 msgstr "חיפוש"
 
-#: src/conversation-list.c
-msgid "Account and settings"
-msgstr "חשבון והגדרות"
-
 # android: Messaging action_menu_show_archived
 #. "Messages", with search and the account; the archived list: "Archived" with the back arrow
-#: src/conversation-list.c src/msg-account-menu.c
+#: src/conversation-list.c src/messaging-window.c
 msgid "Archived"
 msgstr "הועברו לארכיון"
 
@@ -360,30 +356,21 @@ msgstr "העברת הודעה"
 
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #. the ✕ is what Back does here: the back gesture presses it
-#: src/msg-account-menu.c src/msg-action-bar.c src/msg-search.c
+#: src/msg-action-bar.c src/msg-search.c
 msgid "Back"
 msgstr "חזרה"
 
-# android: Contacts non_phone_close (short)
-#: src/msg-account-menu.c
-msgid "Close"
-msgstr "סגירה"
-
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Spam & blocked"
 msgstr "ספאם וחסומים"
 
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Mark all as read"
 msgstr "סימון הכול כנקרא"
 
-#: src/msg-account-menu.c src/msg-settings.c
+#: src/msg-settings.c
 msgid "Messages settings"
 msgstr "הגדרות ההודעות"
-
-#: src/msg-account-menu.c
-msgid "About"
-msgstr "מידע על האפליקציה"
 
 # android: Framework action_bar_up_description (several translations, short)
 #: src/msg-action-bar.c
@@ -684,3 +671,7 @@ msgstr "מספר פרטי"
 #: ../dialer/src/phone-number.c
 msgid "Payphone"
 msgstr "טלפון ציבורי"
+
+#: src/messaging-window.c
+msgid "Settings"
+msgstr "הגדרות"

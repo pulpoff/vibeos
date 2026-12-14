@@ -176,13 +176,9 @@ msgstr "Коли ви почнете новий чат, він з’явитьс
 msgid "Search"
 msgstr "Пошук"
 
-#: src/conversation-list.c
-msgid "Account and settings"
-msgstr "Обліковий запис і налаштування"
-
 # android: Messaging action_menu_show_archived
 #. "Messages", with search and the account; the archived list: "Archived" with the back arrow
-#: src/conversation-list.c src/msg-account-menu.c
+#: src/conversation-list.c src/messaging-window.c
 msgid "Archived"
 msgstr "Архів"
 
@@ -365,30 +361,21 @@ msgstr "Переслати повідомлення"
 
 # android: Messaging back
 #. the ✕ is what Back does here: the back gesture presses it
-#: src/msg-account-menu.c src/msg-action-bar.c src/msg-search.c
+#: src/msg-action-bar.c src/msg-search.c
 msgid "Back"
 msgstr "Назад"
 
-# android: Contacts non_phone_close (short)
-#: src/msg-account-menu.c
-msgid "Close"
-msgstr "Закрити"
-
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Spam & blocked"
 msgstr "Спам і заблоковані"
 
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Mark all as read"
 msgstr "Позначити всі як прочитані"
 
-#: src/msg-account-menu.c src/msg-settings.c
+#: src/msg-settings.c
 msgid "Messages settings"
 msgstr "Налаштування Повідомлень"
-
-#: src/msg-account-menu.c
-msgid "About"
-msgstr "Про додаток"
 
 # android: Framework action_bar_up_description (short)
 #: src/msg-action-bar.c
@@ -686,3 +673,7 @@ msgstr "Приватний номер"
 #: ../dialer/src/phone-number.c
 msgid "Payphone"
 msgstr "Таксофон"
+
+#: src/messaging-window.c
+msgid "Settings"
+msgstr "Налаштування"

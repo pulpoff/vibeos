@@ -1,5 +1,5 @@
 /* Segmented cards: rows stacked into one card with 2 px gaps, the card's outer corners round and the corners
- * between rows small, as the settings, the account menu and New chat's contacts show them. The colours and radii
+ * between rows small, as the settings and New chat's contacts show them. The colours and radii
  * are the stylesheet's (.msg-card, .msg-card.first, .msg-card.last). */
 #pragma once
 

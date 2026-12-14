@@ -2,7 +2,6 @@
 #include "conversation-list.h"
 #include "blocked-numbers.h"
 #include "msg-add-contact.h"
-#include "msg-account.h"
 #include "msg-action-bar.h"
 #include "msg-avatar.h"
 #include "msg-dates.h"
@@ -25,7 +24,6 @@
 #define ERROR_ICON 16
 #define ERROR_GAP 2
 #define ERROR_TOP 2             /* the error sign's inset from the snippet's top */
-#define ACCOUNT 44              /* the account's picture in its 48 px button */
 #define BAR_END 8               /* the last button's inset from the end */
 #define FAB_MARGIN 24
 #define GO_TOP 44
@@ -54,7 +52,7 @@ struct _ConversationList {
   GtkWidget *box;               /* the page: bar over the content */
   GtkWidget *bar, *select_bar;
   GtkWidget *archive_action, *unarchive_action, *add_contact_action, *block_action;
-  GtkWidget *scroll, *list, *empty, *fab, *go_top, *account;
+  GtkWidget *scroll, *list, *empty, *fab, *go_top;
   VibeosSnackbar *snackbar;
   GHashTable *rows;             /* id -> Row */
   GHashTable *selected;         /* ids */
@@ -65,7 +63,7 @@ struct _ConversationList {
 
 G_DEFINE_FINAL_TYPE (ConversationList, conversation_list, GTK_TYPE_WIDGET)
 
-enum { OPEN_CONVERSATION, START_CHAT, CLOSED, AT_TOP_CHANGED, SHOW_SEARCH, SHOW_ACCOUNT, N_SIGNALS };
+enum { OPEN_CONVERSATION, START_CHAT, CLOSED, AT_TOP_CHANGED, SHOW_SEARCH, SHOW_MENU, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
 static void reload (ConversationList *self);
@@ -730,19 +728,9 @@ on_search (ConversationList *self)
 }
 
 static void
-on_account (ConversationList *self)
+on_menu (GtkWidget *button, ConversationList *self)
 {
-  g_signal_emit (self, signals[SHOW_ACCOUNT], 0);
-}
-
-static void
-update_account (ConversationList *self)
-{
-  MsgAccount *account = msg_account_get_default ();
-  GtkWidget *avatar = vibeos_pressable_get_child (VIBEOS_PRESSABLE (self->account));
-
-  msg_avatar_set_person (MSG_AVATAR (avatar), msg_account_get_name (account), msg_account_get_login (account),
-                         msg_account_get_picture (account));
+  g_signal_emit (self, signals[SHOW_MENU], 0, button);
 }
 
 /* the FAB and the button rise over the snackbar while it shows */
@@ -833,7 +821,6 @@ conversation_list_dispose (GObject *object)
   if (self->contacts)
     g_signal_handlers_disconnect_by_data (self->contacts, self);
   g_signal_handlers_disconnect_by_data (blocked_numbers_get_default (), self);
-  g_signal_handlers_disconnect_by_data (msg_account_get_default (), self);
   g_signal_handlers_disconnect_by_data (vibeos_theme_get_default (), self);
   if (self->settings)
     g_signal_handlers_disconnect_by_data (self->settings, self);
@@ -864,8 +851,8 @@ conversation_list_class_init (ConversationListClass *klass)
                                           NULL, NULL, G_TYPE_NONE, 0);
   signals[SHOW_SEARCH] = g_signal_new ("show-search", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
                                        NULL, G_TYPE_NONE, 0);
-  signals[SHOW_ACCOUNT] = g_signal_new ("show-account", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
-                                        NULL, G_TYPE_NONE, 0);
+  signals[SHOW_MENU] = g_signal_new ("show-menu", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+                                     NULL, G_TYPE_NONE, 1, GTK_TYPE_WIDGET);
 }
 
 static void
@@ -877,29 +864,18 @@ conversation_list_init (ConversationList *self)
   gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
 }
 
-/* the bar's search button and the account's picture */
+/* the bar's search button and the ⋮ menu button, which the window answers with its menu (Mark all as read,
+ * Archived, Spam & blocked, Settings, About) */
 static void
 add_home_buttons (ConversationList *self)
 {
   GtkWidget *end = msg_action_bar_get_end (self->bar);
   GtkWidget *search = msg_action_bar_add_action (self->bar, "msg-search-symbolic", _("Search"));
-  GtkWidget *avatar = msg_avatar_new (ACCOUNT);
+  GtkWidget *menu = msg_action_bar_add_action (self->bar, "msg-more-vert-symbolic", _("More options"));
 
   g_signal_connect_swapped (search, "clicked", G_CALLBACK (on_search), self);
-  gtk_widget_set_halign (avatar, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign (avatar, GTK_ALIGN_CENTER);
-  self->account = vibeos_pressable_new (avatar);
-  gtk_widget_set_size_request (self->account, 48, 48);
-  gtk_widget_set_valign (self->account, GTK_ALIGN_CENTER);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->account), VIBEOS_RIPPLE_CIRCLE, 24);
-  gtk_widget_set_name (self->account, "account_button");
-  gtk_accessible_update_property (GTK_ACCESSIBLE (self->account), GTK_ACCESSIBLE_PROPERTY_LABEL,
-                                  _("Account and settings"), -1);
-  g_signal_connect_swapped (self->account, "clicked", G_CALLBACK (on_account), self);
-  gtk_box_append (GTK_BOX (end), self->account);
+  g_signal_connect (menu, "clicked", G_CALLBACK (on_menu), self);
   gtk_widget_set_margin_end (end, BAR_END);
-  g_signal_connect_swapped (msg_account_get_default (), "changed", G_CALLBACK (update_account), self);
-  update_account (self);
 }
 
 static GtkWidget *
@@ -920,7 +896,7 @@ build (SmsClient *client, Contacts *contacts, gboolean archived, gboolean forwar
   gtk_widget_set_parent (self->box, GTK_WIDGET (self));
   gtk_widget_add_css_class (self->box, forward ? "msg-forward-page" : "msg-list-page");
 
-  /* "Messages", with search and the account; the archived list: "Archived" with the back arrow */
+  /* "Messages", with search and the menu; the archived list: "Archived" with the back arrow */
   self->bar = msg_action_bar_new (archived, archived ? _("Archived") : _("Messages"));
   gtk_widget_add_css_class (self->bar, "msg-list-bar");
   if (archived)

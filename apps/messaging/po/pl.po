@@ -183,13 +183,9 @@ msgstr "Po rozpoczęciu nowej rozmowy zobaczysz ją tutaj"
 msgid "Search"
 msgstr "Szukaj"
 
-#: src/conversation-list.c
-msgid "Account and settings"
-msgstr "Konto i ustawienia"
-
 # android: Messaging action_menu_show_archived (several translations, short)
 #. "Messages", with search and the account; the archived list: "Archived" with the back arrow
-#: src/conversation-list.c src/msg-account-menu.c
+#: src/conversation-list.c src/messaging-window.c
 msgid "Archived"
 msgstr "Archiwum"
 
@@ -374,30 +370,21 @@ msgstr "Przekaż wiadomość dalej"
 
 # android: Messaging back (several translations, short)
 #. the ✕ is what Back does here: the back gesture presses it
-#: src/msg-account-menu.c src/msg-action-bar.c src/msg-search.c
+#: src/msg-action-bar.c src/msg-search.c
 msgid "Back"
 msgstr "Wstecz"
 
-# android: Contacts non_phone_close (short)
-#: src/msg-account-menu.c
-msgid "Close"
-msgstr "Zamknij"
-
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Spam & blocked"
 msgstr "Spam i zablokowane"
 
-#: src/msg-account-menu.c
+#: src/messaging-window.c
 msgid "Mark all as read"
 msgstr "Oznacz wszystkie jako przeczytane"
 
-#: src/msg-account-menu.c src/msg-settings.c
+#: src/msg-settings.c
 msgid "Messages settings"
 msgstr "Ustawienia Wiadomości"
-
-#: src/msg-account-menu.c
-msgid "About"
-msgstr "Informacje"
 
 # android: Framework action_bar_up_description (short)
 #: src/msg-action-bar.c
@@ -704,3 +691,7 @@ msgstr "Numer prywatny"
 #: ../dialer/src/phone-number.c
 msgid "Payphone"
 msgstr "Automat telefoniczny"
+
+#: src/messaging-window.c
+msgid "Settings"
+msgstr "Ustawienia"

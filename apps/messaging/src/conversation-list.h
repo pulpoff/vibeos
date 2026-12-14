@@ -1,6 +1,6 @@
 /* The conversation list, and with @archived the archived conversations.
  *
- * Under a bar with the title, a search button and the account's picture, the conversations on a sheet with round
+ * Under a bar with the title, a search button and the ⋮ menu, the conversations on a sheet with round
  * top corners, newest first: a row each with its avatar, its people, the newest message (or the draft) and when it
  * was. A tap opens it; a long press selects it, and the bar then archives, deletes or blocks the selected ones. A
  * swipe to either side archives one, with Undo. The extended FAB starts a new chat; scrolled away from the top it
@@ -34,7 +34,7 @@ GtkWidget *conversation_list_get_pressed_row (ConversationList *self);
 /* marks every unread conversation read, archived ones too */
 void       conversation_list_mark_all_read (SmsClient *client);
 
-/* Signals: "open-conversation" (gint64), "start-chat" (), "show-search" (), "show-account" () (the account's
- * picture), "closed" () (the back arrow), "at-top-changed" () */
+/* Signals: "open-conversation" (gint64), "start-chat" (), "show-search" (), "show-menu" (GtkWidget *) (the ⋮
+ * button, which the menu opens at), "closed" () (the back arrow), "at-top-changed" () */
 
 G_END_DECLS

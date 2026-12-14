@@ -1,5 +1,5 @@
 /* Messages' look. Sizes in sp (text) and dp, weights as designed (Bold text adds to them); colours from the theme:
- * the list, the search page, the account menu and the settings in its colours (@vibeos_*), the conversation and New
+ * the list, the search page and the settings in its colours (@vibeos_*), the conversation and New
  * chat in the calmer set the original rules give (@vibeos_original_*, vibeos-original-colors.h). */
 
 .msg-window {
@@ -318,32 +318,6 @@
   color: @vibeos_on_surface;
 }
 
-/* --- the account menu */
-
-.msg-account-menu {
-  background-color: @vibeos_surface_container;
-}
-
-.msg-account-menu .msg-card {
-  background-color: @vibeos_surface_container_lowest;
-}
-
-.msg-account-name {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 20sp;
-  line-height: 28.33sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
-
-.msg-account-login {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  line-height: 19.67sp;
-  font-weight: 400;
-  color: @vibeos_on_surface_variant;
-}
-
 /* --- the search page */
 
 .msg-search-page {
@@ -460,8 +434,8 @@
 
 /* --- two panes, on a tablet (messaging-window.c): the list and the conversation are rounded panes on the
  * window's surface, 16 dp from its sides and bottom and 16 dp apart, each under its own top bar on that surface (the
- * list's title, search and account over the list; the person, Call and the menu over the conversation). What the
- * list opens (search, the account menu and its places) opens in the list's pane; New chat and the details in the
+ * list's title, search and menu over the list; the person, Call and the menu over the conversation). What the
+ * list opens (search, the menu's pages) opens in the list's pane; New chat and the details in the
  * conversation's. */
 
 .msg-split > .vibeos-list-pane > * {

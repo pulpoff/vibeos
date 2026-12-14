@@ -5,7 +5,6 @@
 #include "contacts.h"
 #include "conversation-list.h"
 #include "conversation-view.h"
-#include "msg-account-menu.h"
 #include "msg-search.h"
 #include "msg-settings.h"
 #include "people-options.h"
@@ -30,11 +29,10 @@ typedef struct
   GtkWidget *window;
   SmsClient *client;
   Contacts *contacts;
-  GtkWidget *pager;             /* the pages over everything: search, the account menu, New chat, settings … */
+  GtkWidget *pager;             /* the pages over everything: search, New chat, settings … */
   GtkWidget *home;              /* the list and the conversation open, beside it on a tablet */
   GtkWidget *list;
   GtkWidget *shown;             /* the conversation view last on top, whose draft is kept when it goes */
-  GtkWidget *menu;              /* the account menu while it is open (a weak pointer) */
   GtkWidget *empty;             /* the picture and the line on the conversation pane with nothing open */
   GtkWidget *empty_text;
   VibeosLayout *layout;
@@ -59,7 +57,6 @@ shell_free (gpointer data)
   g_clear_object (&shell->contacts);
   g_clear_object (&shell->client);
   g_clear_object (&shell->shown);
-  g_clear_weak_pointer (&shell->menu);
   if (shell->layout)
     {
       g_signal_handlers_disconnect_by_data (shell->layout, shell);
@@ -167,7 +164,7 @@ in_pane (VibeosPageTransition transition)
   return transition == VIBEOS_PAGE_TRANSITION_SHARED_AXIS ? VIBEOS_PAGE_TRANSITION_SHARED_AXIS_PANE : transition;
 }
 
-/* In two panes what the list opens (search, the account menu and its places) opens in the list pane, over the list,
+/* In two panes what the list opens (search, the menu's pages) opens in the list pane, over the list,
  * and the conversations those open beside it; in one pane over everything. */
 static void
 push_listward (Shell *shell, GtkWidget *page, VibeosPageTransition transition)
@@ -206,21 +203,6 @@ push_from (Shell *shell, GtkWidget *from, GtkWidget *page, VibeosPageTransition 
     }
   else
     push (shell, page, transition);
-}
-
-/* closes `page` if it is on top of its stack: the pager's, the list pane's, or the detail pane's (where a turn from
- * one pane to two moves what was over the list) */
-static void
-close_page (Shell *shell, GtkWidget *page)
-{
-  if (!page)
-    return;
-  if (vibeos_page_stack_get_depth (pager (shell)) > 1 && vibeos_page_stack_get_top (pager (shell)) == page)
-    pop (shell);
-  else if (vibeos_page_stack_get_depth (list_stack (shell)) > 1 && vibeos_page_stack_get_top (list_stack (shell)) == page)
-    pop_list_pane (shell);
-  else if (is_on (page, detail_stack (shell)) && vibeos_page_stack_get_top (detail_stack (shell)) == page)
-    vibeos_list_detail_back (home (shell));
 }
 
 /* --- what is on screen (SetVisible) */
@@ -504,73 +486,61 @@ on_show_advanced_settings (GtkWidget *settings, gpointer data)
   push_from (shell, settings, page, VIBEOS_PAGE_TRANSITION_SHARED_AXIS);
 }
 
-/* a page the account menu opens takes its place, in the list pane or over everything: Back from it goes to the
- * list */
-static void
-replace_menu (Shell *shell, GtkWidget *page)
-{
-  VibeosPageStack *stacks[] = { pager (shell), list_stack (shell), detail_stack (shell) };
-
-  set_transition (page, VIBEOS_PAGE_TRANSITION_SHARED_AXIS);
-  for (guint i = 0; i < G_N_ELEMENTS (stacks); i++)
-    if (is_on (shell->menu, stacks[i]) && vibeos_page_stack_get_top (stacks[i]) == shell->menu)
-      {
-        vibeos_page_stack_set_transition (stacks[i], i == 0 ? VIBEOS_PAGE_TRANSITION_SHARED_AXIS
-                                                            : VIBEOS_PAGE_TRANSITION_SHARED_AXIS_PANE);
-        vibeos_page_stack_replace (stacks[i], page);
-        return;
-      }
-  /* the menu went meanwhile */
-  g_object_ref_sink (page);
-  g_object_unref (page);
-}
-
 /* About: VibeOS's About sheet, as every VibeOS app has it */
 static const VibeosAboutInfo msg_about = { .name = N_("Messaging"), .icon_name = "vibeos.Messaging" };
 
+/* the ⋮ menu's rows: what each opens is a page over the list (in the list's pane in two panes), Back from it goes to
+ * the list */
 static void
-on_menu (MsgAccountMenuItem item, gpointer data)
+on_menu_archived (gpointer data)
 {
   Shell *shell = data;
-  GtkWidget *page = NULL;
 
-  switch (item)
-    {
-    case MSG_ACCOUNT_MENU_CLOSE:
-      close_page (shell, shell->menu);
-      return;
-    case MSG_ACCOUNT_MENU_MARK_ALL_READ:
-      conversation_list_mark_all_read (shell->client);
-      close_page (shell, shell->menu);
-      return;
-    case MSG_ACCOUNT_MENU_ABOUT:
-      close_page (shell, shell->menu);
-      vibeos_about_present (shell->window, &msg_about);
-      return;
-    case MSG_ACCOUNT_MENU_ARCHIVED:
-      page = make_list (shell, TRUE);
-      break;
-    case MSG_ACCOUNT_MENU_BLOCKED:
-      page = blocked_contacts_new (shell->client, shell->contacts);
-      g_signal_connect (page, "closed", G_CALLBACK (on_page_closed), shell);
-      break;
-    case MSG_ACCOUNT_MENU_SETTINGS:
-      page = msg_settings_new ();
-      g_signal_connect (page, "closed", G_CALLBACK (on_page_closed), shell);
-      g_signal_connect (page, "show-advanced", G_CALLBACK (on_show_advanced_settings), shell);
-      break;
-    }
-  replace_menu (shell, page);
+  push_listward (shell, make_list (shell, TRUE), VIBEOS_PAGE_TRANSITION_SHARED_AXIS);
 }
 
 static void
-on_account (GtkWidget *list, gpointer data)
+on_menu_blocked (gpointer data)
 {
   Shell *shell = data;
-  GtkWidget *menu = msg_account_menu_new (on_menu, shell);
+  GtkWidget *page = blocked_contacts_new (shell->client, shell->contacts);
 
-  g_set_weak_pointer (&shell->menu, menu);
-  push_listward (shell, menu, VIBEOS_PAGE_TRANSITION_FADE_THROUGH);
+  g_signal_connect (page, "closed", G_CALLBACK (on_page_closed), shell);
+  push_listward (shell, page, VIBEOS_PAGE_TRANSITION_SHARED_AXIS);
+}
+
+static void
+on_menu_mark_all_read (gpointer data)
+{
+  Shell *shell = data;
+
+  conversation_list_mark_all_read (shell->client);
+}
+
+static void
+on_menu_settings (gpointer data)
+{
+  Shell *shell = data;
+  GtkWidget *page = msg_settings_new ();
+
+  g_signal_connect (page, "closed", G_CALLBACK (on_page_closed), shell);
+  g_signal_connect (page, "show-advanced", G_CALLBACK (on_show_advanced_settings), shell);
+  push_listward (shell, page, VIBEOS_PAGE_TRANSITION_SHARED_AXIS);
+}
+
+/* the list's ⋮ button: Mark all as read, Archived, Spam & blocked, Settings, About (the sheet every VibeOS app has) */
+static void
+on_show_menu (GtkWidget *list, GtkWidget *button, gpointer data)
+{
+  Shell *shell = data;
+  VibeosMenu *menu = vibeos_menu_new ();
+
+  vibeos_menu_append (menu, _("Mark all as read"), on_menu_mark_all_read, shell);
+  vibeos_menu_append (menu, _("Archived"), on_menu_archived, shell);
+  vibeos_menu_append (menu, _("Spam & blocked"), on_menu_blocked, shell);
+  vibeos_menu_append (menu, _("Settings"), on_menu_settings, shell);
+  vibeos_menu_append_about (menu, &msg_about);
+  vibeos_menu_present (menu, button);
 }
 
 /* the person blocked from the details: the page and its conversation both close */
@@ -847,7 +817,7 @@ messaging_window_new (GtkApplication *app)
   shell->list = make_list (shell, FALSE);
   g_signal_connect (shell->list, "start-chat", G_CALLBACK (on_start_chat), shell);
   g_signal_connect (shell->list, "show-search", G_CALLBACK (on_search), shell);
-  g_signal_connect (shell->list, "show-account", G_CALLBACK (on_account), shell);
+  g_signal_connect (shell->list, "show-menu", G_CALLBACK (on_show_menu), shell);
   shell->home = vibeos_list_detail_new ();
   gtk_widget_add_css_class (shell->home, "msg-home");
   vibeos_list_detail_set_list (home (shell), shell->list);

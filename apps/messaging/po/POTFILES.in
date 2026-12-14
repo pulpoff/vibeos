@@ -5,7 +5,6 @@ src/contact-picker.c
 src/conversation-list.c
 src/conversation-view.c
 src/messaging-window.c
-src/msg-account-menu.c
 src/msg-action-bar.c
 src/msg-add-contact.c
 src/msg-dates.c
