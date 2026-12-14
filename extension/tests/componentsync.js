@@ -397,6 +397,33 @@ async function evict() {
     sync.destroy();
 }
 
+// the shell's update and the sweep turn the keyring off one after the other under a prompt that has not asked: the
+// second call throws in the shell's own disable(), and the manager's update, calling it, would stop half way
+async function disableTwice() {
+    prompterOwner = null;
+    const mode = new Mode();
+    const manager = new Manager(mode);
+    const sync = new ComponentSync(manager, mode, load, fakeBus());
+    manager.release();
+    await settle();
+    const keyring = manager._allComponents.keyring;
+    const {prompt} = keyring.newPrompt();
+    const before = errors.length;
+    let threw = null;
+    try {
+        keyring.disable();
+        keyring.disable();
+    } catch (e) {
+        threw = e;
+    }
+    check('turned off twice under a prompt: nothing thrown to the caller', threw === null);
+    check('turned off twice under a prompt: the second logged', errors.length === before + 1);
+    prompt.askPassword();
+    check('turned off twice under a prompt: the prompt cancelled once it asks', prompt.cancelled);
+    errors.splice(before);
+    sync.destroy();
+}
+
 const loop = new GLib.MainLoop(null, false);
 (async () => {
     await run('unsynced', false, true);
@@ -407,6 +434,7 @@ const loop = new GLib.MainLoop(null, false);
     await evict();
     await promptUnderLock(false);
     await promptUnderLock(true);
+    await disableTwice();
 })().catch(e => {
     logError(e);
     failed++;
