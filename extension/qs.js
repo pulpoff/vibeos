@@ -1717,6 +1717,9 @@ class QSPanel extends St.Widget {
         this.set_size(px(layout.width), px(layout.height));
         this._header.setPhone(layout.header);
         this._header.visible = !!layout.header.miui;
+        // the upright layouts fade the header with the shade's content and leave it at the last fade's end, 0 once the
+        // shade has closed: switching to the split look then showed no carrier, date or icons at all
+        this._header.opacity = 255;
         const land = this._land ??= this._makeLand();
         for (const actor of land.actors)
             actor.visible = true;
