@@ -123,7 +123,8 @@ endif
 # (dictate_download_set_talk), and asks only for a voice.
 speech = dependency('vibeos-speech-1')
 voice_sources = []
-voice_deps = [speech]
+# Navi's own sources include GStreamer's headers (the voice and the panels' sounds), which the library's package does not name
+voice_deps = [speech, dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0')]
 app_args += ['-DHAVE_PIPER', '-DHAVE_DICTATION']
 speech_data = meson.current_source_dir() / '..' / 'dictate' / 'data'
 # a test's: TEXT spoken into a WAV file, for the microphone's test input (DICTATE_TEST_INPUT)
