@@ -18,5 +18,6 @@
     <file alias="icons/scalable/actions/dictate-check-symbolic.svg">icons/dictate-check-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-close-symbolic.svg">icons/dictate-close-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-send-symbolic.svg">icons/dictate-send-symbolic.svg</file>
+    <file alias="icons/scalable/actions/dictate-fullscreen-symbolic.svg">icons/dictate-fullscreen-symbolic.svg</file>
   </gresource>
 </gresources>

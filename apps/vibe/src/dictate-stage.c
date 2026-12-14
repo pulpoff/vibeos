@@ -19,7 +19,9 @@
 struct _DictateStage
 {
   GtkWidget parent;
-  GtkWidget *header, *start, *end, *title, *more, *call;
+  GtkWidget *header, *start, *end, *title, *more, *full, *call;
+  double header_reveal;         /* how much of the header shows: 1, or 0 in full screen (it slides away and back) */
+  VibeosAnim *reveal_anim;
   GtkWidget *banner;            /* under the bar, outside the scroll: the notice, then the call going on, over an exchange */
   GtkWidget *notice;            /* the banner's first line: what is missing ("No microphone") */
   GtkWidget *scroller, *column, *past, *page;
@@ -33,7 +35,7 @@ struct _DictateStage
   int column_max;               /* the widest the conversation and the field are; 0: the whole width */
 };
 
-enum { SIGNAL_TAPPED, SIGNAL_LONG_PRESSED, SIGNAL_MENU, SIGNAL_TYPED, SIGNAL_FIELD_PRESSED, N_SIGNALS };
+enum { SIGNAL_TAPPED, SIGNAL_LONG_PRESSED, SIGNAL_MENU, SIGNAL_FULLSCREEN, SIGNAL_TYPED, SIGNAL_FIELD_PRESSED, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
 G_DEFINE_FINAL_TYPE (DictateStage, dictate_stage, GTK_TYPE_WIDGET)
@@ -76,6 +78,11 @@ dictate_stage_measure (GtkWidget *widget, GtkOrientation orientation, int for_si
   int header_min, header_nat, scroll_min, scroll_nat, banner_min = 0, banner_nat = 0, field_min, field_nat;
 
   gtk_widget_measure (self->header, orientation, for_size, &header_min, &header_nat, NULL, NULL);
+  if (orientation == GTK_ORIENTATION_VERTICAL)
+    {
+      header_min = (int) round (header_min * self->header_reveal);
+      header_nat = (int) round (header_nat * self->header_reveal);
+    }
   gtk_widget_measure (self->scroller, orientation, -1, &scroll_min, &scroll_nat, NULL, NULL);
   field_min = field_nat = 0;
   if (gtk_widget_get_visible (self->composer))
@@ -98,7 +105,7 @@ static void
 dictate_stage_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   DictateStage *self = DICTATE_STAGE (widget);
-  int header = 0, banner = 0, field = 0, page;
+  int header = 0, shown, banner = 0, field = 0, page;
   /* the header runs the window's whole width, its ⋮ in the corner; the conversation and the field keep to a column
    * in the middle on a wide window (a tablet) */
   int column = self->column_max > 0 ? MIN (width, self->column_max) : width;
@@ -109,7 +116,9 @@ dictate_stage_size_allocate (GtkWidget *widget, int width, int height, int basel
     gtk_widget_measure (self->composer, GTK_ORIENTATION_VERTICAL, column, NULL, &field, NULL, NULL);
   if (gtk_widget_get_visible (self->banner))
     gtk_widget_measure (self->banner, GTK_ORIENTATION_VERTICAL, column, NULL, &banner, NULL, NULL);
-  page = MAX (0, height - header - banner - field);
+  /* the header slides up out of the way in full screen: the rest takes its room as it goes */
+  shown = (int) round (header * self->header_reveal);
+  page = MAX (0, height - shown - banner - field);
   /* the page of the exchange going on, as tall as what shows of the scroller: laid out again in this frame */
   if (page != self->page_height)
     {
@@ -117,12 +126,12 @@ dictate_stage_size_allocate (GtkWidget *widget, int width, int height, int basel
       gtk_widget_set_size_request (self->page, -1, page);
       follow (self);
     }
-  gtk_widget_size_allocate (self->header, &(GtkAllocation) { 0, 0, width, header }, -1);
+  gtk_widget_size_allocate (self->header, &(GtkAllocation) { 0, shown - header, width, header }, -1);
   if (gtk_widget_get_visible (self->banner))
-    gtk_widget_size_allocate (self->banner, &(GtkAllocation) { x, header, column, banner }, -1);
-  gtk_widget_size_allocate (self->scroller, &(GtkAllocation) { x, header + banner, column, page }, -1);
+    gtk_widget_size_allocate (self->banner, &(GtkAllocation) { x, shown, column, banner }, -1);
+  gtk_widget_size_allocate (self->scroller, &(GtkAllocation) { x, shown + banner, column, page }, -1);
   if (gtk_widget_get_visible (self->composer))
-    gtk_widget_size_allocate (self->composer, &(GtkAllocation) { x, header + banner + page, column, field }, -1);
+    gtk_widget_size_allocate (self->composer, &(GtkAllocation) { x, shown + banner + page, column, field }, -1);
 }
 
 void
@@ -180,6 +189,37 @@ static void
 on_more (VibeosPressable *button, DictateStage *self)
 {
   g_signal_emit (self, signals[SIGNAL_MENU], 0, button);
+}
+
+/* the full screen button beside it: the window goes full screen (and leaves it by the same button, the back gesture) */
+static void
+on_full (VibeosPressable *button, DictateStage *self)
+{
+  g_signal_emit (self, signals[SIGNAL_FULLSCREEN], 0);
+}
+
+static void
+on_reveal (VibeosAnim *anim, double value, gpointer data)
+{
+  DictateStage *self = data;
+
+  self->header_reveal = value;
+  gtk_widget_set_can_target (self->header, value > 0.5);
+  gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
+void
+dictate_stage_set_header_shown (DictateStage *self, gboolean shown)
+{
+  double to = shown ? 1.0 : 0.0;
+
+  g_return_if_fail (DICTATE_IS_STAGE (self));
+  if (self->header_reveal == to && !vibeos_anim_is_running (self->reveal_anim))
+    return;
+  if (gtk_widget_get_mapped (GTK_WIDGET (self)))
+    vibeos_anim_start (self->reveal_anim, self->header_reveal, to, 250, 0, SPONGY_FAST_OUT_SLOW_IN);
+  else
+    on_reveal (self->reveal_anim, to, self);
 }
 
 /* --- the field to type in */
@@ -317,6 +357,8 @@ void
 dictate_stage_set_header_end (DictateStage *self, GtkWidget *widget)
 {
   set_slot (self->end, widget, self->more);
+  /* a page of its own at the end (the steps' dots) has no full screen button beside it */
+  gtk_widget_set_visible (self->full, widget == NULL);
 }
 
 void
@@ -789,6 +831,8 @@ dictate_stage_class_init (DictateStageClass *klass)
                                                NULL, NULL, G_TYPE_NONE, 0);
   signals[SIGNAL_MENU] = g_signal_new ("menu", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
                                        G_TYPE_NONE, 1, GTK_TYPE_WIDGET);
+  signals[SIGNAL_FULLSCREEN] = g_signal_new ("fullscreen", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+                                             NULL, G_TYPE_NONE, 0);
   signals[SIGNAL_TYPED] = g_signal_new ("typed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
                                         G_TYPE_NONE, 1, G_TYPE_STRING);
   signals[SIGNAL_FIELD_PRESSED] = g_signal_new ("field-pressed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL,
@@ -825,6 +869,14 @@ dictate_stage_init (DictateStage *self)
   gtk_box_append (GTK_BOX (self->header), self->call);
   self->end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_valign (self->end, GTK_ALIGN_CENTER);
+  self->header_reveal = 1.0;
+  self->reveal_anim = vibeos_anim_new (widget, on_reveal, self);
+  gtk_widget_set_overflow (widget, GTK_OVERFLOW_HIDDEN);
+  self->full = vibeos_icon_button_new ("dictate-fullscreen-symbolic");
+  gtk_widget_add_css_class (self->full, "dictate-stage-action");
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
+  g_signal_connect (self->full, "clicked", G_CALLBACK (on_full), self);
+  gtk_box_append (GTK_BOX (self->end), self->full);
   self->more = g_object_ref_sink (vibeos_icon_button_new ("vibeos-more-symbolic"));
   gtk_widget_add_css_class (self->more, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);

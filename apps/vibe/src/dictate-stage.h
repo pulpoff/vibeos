@@ -92,7 +92,10 @@ gboolean    dictate_stage_has_past       (DictateStage *self);
 GtkWidget  *dictate_dots_new             (guint n);
 void        dictate_dots_set             (GtkWidget *dots, guint current);
 
-/* Signals: "tapped" (), "long-pressed" (), "menu" (GtkWidget *anchor), "typed" (const char *text, stripped and not empty),
+/* the header slides up out of the way (full screen) or back down */
+void        dictate_stage_set_header_shown (DictateStage *self, gboolean shown);
+
+/* Signals: "tapped" (), "long-pressed" (), "menu" (GtkWidget *anchor), "fullscreen" () (the button beside the ⋮), "typed" (const char *text, stripped and not empty),
  * "field-pressed" () */
 
 G_END_DECLS

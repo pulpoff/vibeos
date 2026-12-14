@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"POT-Creation-Date: 2026-12-14 04:07+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -733,7 +733,7 @@ msgstr ""
 msgid "Skip"
 msgstr "Überspringen"
 
-#: src/dictate-onboarding.c
+#: src/dictate-onboarding.c src/vibe-window.c
 msgid "Back"
 msgstr "Zurück"
 
@@ -1282,6 +1282,10 @@ msgstr "Vibe: %s"
 #, c-format
 msgid "Step %u of %u"
 msgstr "Schritt %u von %u"
+
+#: src/dictate-stage.c
+msgid "Full screen"
+msgstr "Vollbild"
 
 #: src/dictate-stage.c
 msgid "More options"
@@ -3322,6 +3326,10 @@ msgstr "Annehmen"
 msgctxt "screen title: a call in progress"
 msgid "Call"
 msgstr "Anruf"
+
+#: src/vibe-window.c
+msgid "Exit full screen"
+msgstr "Vollbild beenden"
 
 #. TRANSLATORS: a notice at the top of Vibe's and Dictate's window while the audio (GStreamer) has not started,
 #. * and the microphone and the voice cannot be used

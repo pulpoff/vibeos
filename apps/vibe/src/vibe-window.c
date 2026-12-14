@@ -123,6 +123,7 @@ typedef struct {
   GtkWidget *call_banner;       /* the call over an exchange, under the bar (weak) */
   GtkWidget *call_banner_text;  /* its "On a call · 02:41" (weak) */
   char *call_banner_key;        /* what the banner shows (name, mute, hold): built again only when that changes */
+  GtkWidget *back_probe;        /* in full screen: the Back button the shell's gesture finds (nobody sees or touches it) */
 } Window;
 
 /* --- what the screen shows */
@@ -3150,7 +3151,39 @@ on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
 {
   Window *self = data;
 
-  return vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages));
+  if (vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages)))
+    return TRUE;
+  /* the conversation itself: back leaves full screen */
+  if (!gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
+    return FALSE;
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+  return TRUE;
+}
+
+/* the button beside the ⋮: full screen, out of which the back gesture (or Back, Escape) takes the window */
+static void
+on_stage_fullscreen (DictateStage *stage, Window *self)
+{
+  if (gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
+    gtk_window_unfullscreen (GTK_WINDOW (self->window));
+  else
+    gtk_window_fullscreen (GTK_WINDOW (self->window));
+}
+
+static void
+on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
+{
+  gboolean full = gtk_window_is_fullscreen (window);
+
+  /* the header slides up out of the way (or back down) while the conversation grows (or shrinks) with it */
+  dictate_stage_set_header_shown (DICTATE_STAGE (self->stage), !full);
+  gtk_widget_set_visible (self->back_probe, full);
+}
+
+static void
+on_back_probe (GtkButton *button, Window *self)
+{
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
 }
 
 /* --- the window */
@@ -3234,6 +3267,7 @@ vibe_content (Window *self)
   g_signal_connect (self->stage, "typed", G_CALLBACK (on_stage_typed), self);
   g_signal_connect (self->stage, "field-pressed", G_CALLBACK (on_stage_field_pressed), self);
   g_signal_connect (self->stage, "menu", G_CALLBACK (on_stage_menu), self);
+  g_signal_connect (self->stage, "fullscreen", G_CALLBACK (on_stage_fullscreen), self);
   dictate_stage_set_column (DICTATE_STAGE (self->stage), COLUMN_MAX);
   gtk_widget_add_css_class (overlay, "dictate-stage");
   gtk_overlay_set_child (GTK_OVERLAY (overlay), self->stage);
@@ -3280,6 +3314,22 @@ vibe_window_new (GtkApplication *app)
     gtk_widget_set_visible (self->marker, FALSE);
     gtk_box_append (GTK_BOX (outer), self->marker);
     vibeos_window_set_content (GTK_WINDOW (self->window), outer);
+    /* Full screen has no header, and back leaves it. The shell's back gesture asks the window over the accessibility
+     * bus whether a Back button shows in its top band and clicks one it finds (the Terminal's way, extension/a11y.js):
+     * so in full screen there is one that no one sees or touches */
+    self->back_probe = gtk_button_new ();
+    gtk_widget_set_focusable (self->back_probe, FALSE);
+    gtk_widget_set_can_target (self->back_probe, FALSE);
+    gtk_widget_set_halign (self->back_probe, GTK_ALIGN_START);
+    gtk_widget_set_valign (self->back_probe, GTK_ALIGN_START);
+    gtk_widget_set_opacity (self->back_probe, 0);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
+                                    _("Exit full screen"), -1);
+    gtk_widget_set_visible (self->back_probe, FALSE);
+    g_signal_connect (self->back_probe, "clicked", G_CALLBACK (on_back_probe), self);
+    gtk_overlay_add_overlay (vibeos_window_get_overlay (self->window), self->back_probe);
+    g_signal_connect (self->window, "notify::fullscreened", G_CALLBACK (on_fullscreened), self);
     /* Back, Escape, Alt+Left: the page over the conversation goes */
     gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),
                                           gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_Escape, 0),

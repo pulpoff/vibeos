@@ -74,6 +74,8 @@
   padding: 0 0 0 24dp;
 }
 
+.dictate-stage-action { min-width: 48dp; }
+
 .dictate-stage-title {
   font-size: 22sp;
   font-weight: 400;
