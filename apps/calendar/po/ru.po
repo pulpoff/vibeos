@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-calendar\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-28 05:15+0100\n"
+"POT-Creation-Date: 2026-12-14 02:01+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -17,7 +17,7 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 # android: Etar app_label
-#. About, from the drawer or the ⋮ menu: VibeOS's About sheet, as every VibeOS app has it
+#. About, from the ⋮ menu: VibeOS's About sheet, as every VibeOS app has it
 #. to assistive technology (and the shell's back gesture) the open drawer is a dialog: Back closes it
 #: data/vibeos.Calendar.desktop.in src/cal-window.c src/event-editor.c
 #: src/reminders-main.c
@@ -1257,7 +1257,8 @@ msgid "Show notifications"
 msgstr "Показывать уведомления"
 
 # android: Etar preferences_alerts_ringtone_title
-#. the sound: the default one, none, or one of the phone's notification sounds
+#. the sound: the phone's default notification sound on top, none, then the phone's notification sounds, as
+#. * Settings lists them (vibeos-sounds); a file chosen before that is not one of them (a sound theme's) last
 #: src/cal-settings.c
 msgid "Sound"
 msgstr "Звук"
@@ -1457,10 +1458,6 @@ msgstr "Служба календаря не запущена, поэтому с
 #: src/cal-window.c
 msgid "Try again"
 msgstr "Повторить"
-
-#: src/cal-window.c
-msgid "About Calendar"
-msgstr "О приложении «Календарь»"
 
 # android: Etar goto_date
 #: src/cal-window.c src/event-editor.c

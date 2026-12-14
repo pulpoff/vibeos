@@ -184,11 +184,6 @@ cal-day-view {
   color: @vibeos_on_secondary_container;
 }
 
-.cal-drawer-divider {
-  min-height: 1dp;
-  margin: 8dp 28dp;
-  background-color: @vibeos_outline;
-}
 
 /* --- menus and spinner dropdowns */
 

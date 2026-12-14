@@ -673,22 +673,8 @@ on_drawer_item (VibeosPressable *item, Shell *shell)
   switch_view (shell, index);
 }
 
-static void
-on_settings_item (VibeosPressable *item, Shell *shell)
-{
-  open_drawer (shell, FALSE);
-  cal_window_push (shell->window, cal_settings_page_new (shell->window));
-}
-
-/* About, from the drawer or the ⋮ menu: VibeOS's About sheet, as every VibeOS app has it */
+/* About, from the ⋮ menu: VibeOS's About sheet, as every VibeOS app has it */
 static const VibeosAboutInfo cal_about = { .name = N_("Calendar"), .icon_name = "vibeos.Calendar" };
-
-static void
-on_about_item (VibeosPressable *item, Shell *shell)
-{
-  open_drawer (shell, FALSE);
-  vibeos_about_present (shell->window, &cal_about);
-}
 
 static void
 on_scrim_pressed (GtkGestureClick *gesture, int n, double x, double y, Shell *shell)
@@ -762,7 +748,6 @@ make_drawer (Shell *shell)
   GtkGesture *drag = gtk_gesture_drag_new ();
   static const char *icons[N_VIEWS] = { "cal-view-day-symbolic", "cal-view-week-symbolic", "cal-view-month-symbolic",
                                         "cal-view-agenda-symbolic" };
-  GtkWidget *divider = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
   gtk_widget_add_css_class (scrim, "vibeos-scrim");
   gtk_widget_set_hexpand (scrim, TRUE);
@@ -782,12 +767,6 @@ make_drawer (Shell *shell)
       shell->drawer_items[i] = drawer_item (shell, icons[i], _(view_titles[i]), G_CALLBACK (on_drawer_item), i);
       gtk_box_append (GTK_BOX (sheet), shell->drawer_items[i]);
     }
-  gtk_widget_add_css_class (divider, "cal-drawer-divider");
-  gtk_box_append (GTK_BOX (sheet), divider);
-  gtk_box_append (GTK_BOX (sheet), drawer_item (shell, "cal-settings-symbolic", _("Settings"),
-                                                G_CALLBACK (on_settings_item), -1));
-  gtk_box_append (GTK_BOX (sheet), drawer_item (shell, "cal-info-symbolic", _("About Calendar"),
-                                                G_CALLBACK (on_about_item), -1));
   g_signal_connect (drag, "drag-begin", G_CALLBACK (on_sheet_drag_begin), shell);
   g_signal_connect (drag, "drag-update", G_CALLBACK (on_sheet_drag_update), shell);
   g_signal_connect (drag, "drag-end", G_CALLBACK (on_sheet_drag_end), shell);
@@ -867,6 +846,13 @@ on_refreshed (GObject *client, GAsyncResult *result, gpointer data)
   if (!e_client_refresh_finish (E_CLIENT (client), result, &error)
       && !g_error_matches (error, E_CLIENT_ERROR, E_CLIENT_ERROR_NOT_SUPPORTED))
     g_message ("refresh: %s", error->message);
+}
+
+static void
+on_menu_settings (VibeosPressable *item, Shell *shell)
+{
+  close_menu (shell);
+  cal_window_push (shell->window, cal_settings_page_new (shell->window));
 }
 
 static void
@@ -1002,6 +988,7 @@ on_more (VibeosPressable *button, Shell *shell)
   /* View settings: the Month view only */
   if (shell->view == VIEW_MONTH)
     gtk_box_append (GTK_BOX (menu), menu_item (shell, _("View settings"), G_CALLBACK (on_menu_view_settings)));
+  gtk_box_append (GTK_BOX (menu), menu_item (shell, _("Settings"), G_CALLBACK (on_menu_settings)));
   gtk_box_append (GTK_BOX (menu), menu_item (shell, _("About"), G_CALLBACK (on_menu_about)));
   /* it opens with the modal motion, as About's dialog (and every ⋮ menu), out of the ⋮'s corner */
   menu = vibeos_menu_bin_new (menu, GTK_WIDGET (button));
@@ -1035,7 +1022,8 @@ cal_today_icon_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   PangoFontDescription *font = pango_font_description_from_string (vibeos_font_families ("VibeOS Roboto, Roboto"));
   int w, h;
 
-  /* the Today icon: its outline with the day's date in bold inside, the baseline at (bottom + height + 1) / 1.75 */
+  /* the Today icon: its outline with the day's date in bold inside, the digits' middle (half the cap height over the
+   * baseline) at the middle of the icon's body, which is under its header: 8 to 21 of the glyph's 24 */
   vibeos_snapshot_icon (snapshot, widget, "cal-today-symbolic", x, y, size, &color);
   pango_font_description_set_absolute_size (font, 12 * PANGO_SCALE);
   pango_font_description_set_weight (font, PANGO_WEIGHT_BOLD);
@@ -1043,9 +1031,8 @@ cal_today_icon_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   pango_layout_get_pixel_size (layout, &w, &h);
   gtk_snapshot_save (snapshot);
   gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (x + (size - w) / 2.0,
-                                                          y + (size + 12 * 0.711 + 1) / 1.75
-                                                            - pango_layout_get_baseline (layout) / (double) PANGO_SCALE
-                                                            + 2));
+                                                          y + size * 14.5 / 24 + 12 * 0.711 / 2
+                                                            - pango_layout_get_baseline (layout) / (double) PANGO_SCALE));
   gtk_snapshot_append_layout (snapshot, layout, &color);
   gtk_snapshot_restore (snapshot);
   pango_font_description_free (font);
