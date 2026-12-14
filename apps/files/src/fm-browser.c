@@ -1,6 +1,7 @@
 /* The folder page (fm-browser.h). */
 #include "fm-browser.h"
 #include "fm-drawer.h"
+#include "fm-picker.h"
 #include "fm-icon.h"
 #include "fm-mount.h"
 #include "fm-scan.h"
@@ -764,6 +765,10 @@ on_activate (FmList *list, FmItem *item, FmBrowser *b)
 {
   g_autoptr(GFile) location = fm_item_get_location (item);
 
+  /* another app's file chooser: a file is the answer (or the start of one) */
+  if (b->shell->picker && fm_picker_activate (b->shell->picker, item))
+    return;
+
   /* a file in the Recycle Bin is not opened from there: a tap selects it, to restore or delete */
   if (b->place->kind == FM_PLACE_TRASH)
     {
@@ -810,6 +815,9 @@ on_long_press (FmList *list, FmItem *item, double x, double y, FmBrowser *b)
 {
   /* the Local Network's computers and shares are only opened */
   if (b->place && b->place->kind == FM_PLACE_NETWORK)
+    return;
+  /* a chooser selects only to choose several files: its tap does it */
+  if (b->shell->picker)
     return;
   if (b->search_shown && !fm_list_get_selecting (list))
     {

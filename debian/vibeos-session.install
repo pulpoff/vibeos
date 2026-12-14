@@ -29,6 +29,7 @@ usr/share/pixmaps/faces/vibeos.png
 usr/share/wayland-sessions/vibeos.desktop
 usr/share/glib-2.0/schemas/90_vibeos.gschema.override
 etc/xdg/gnome-mimeapps.list
+etc/xdg-desktop-portal/gnome-portals.conf
 usr/lib/systemd/system/bluetooth.service.d
 usr/lib/systemd/logind.conf.d/vibeos-lid.conf
 usr/lib/systemd/logind.conf.d/vibeos-power-key.conf

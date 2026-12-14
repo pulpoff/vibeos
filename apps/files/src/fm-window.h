@@ -23,6 +23,7 @@ typedef enum {
 typedef struct _FmBrowser FmBrowser;
 typedef struct _FmDrawer FmDrawer;
 typedef struct _FmHome FmHome;
+typedef struct _FmPicker FmPicker;
 typedef struct _FmRemotePage FmRemotePage;
 typedef struct _FmShell FmShell;
 
@@ -57,6 +58,8 @@ struct _FmShell {
   gboolean clip_cut;
 
   GPtrArray *back;              /* the places gone through, for Back */
+
+  FmPicker *picker;             /* the window answers another app's file chooser (fm-picker.h); NULL otherwise */
 };
 
 FmShell    *fm_shell_get          (GtkWidget *widget);

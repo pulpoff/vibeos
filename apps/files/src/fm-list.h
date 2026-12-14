@@ -24,6 +24,9 @@ void        fm_list_set_items          (FmList *self, GPtrArray *items, gboolean
 void        fm_list_append_items       (FmList *self, GPtrArray *items);
 /* every row, filtered or not (FmItem) */
 GListModel *fm_list_get_items          (FmList *self);
+/* a file chooser's type filter: only the rows @accept says yes to show (with the search's text too); NULL for all */
+typedef gboolean (*FmListAccept) (FmItem *item, gpointer data);
+void        fm_list_set_accept         (FmList *self, FmListAccept accept, gpointer data);
 /* the search bar's text: only the rows whose names hold it show; NULL or "" for all */
 void        fm_list_set_filter         (FmList *self, const char *text);
 /* a message in the list's place, or NULL for the list */

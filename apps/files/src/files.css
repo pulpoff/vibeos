@@ -239,6 +239,29 @@ window.fm-window,
   opacity: 0.4;
 }
 
+/* ---- the file chooser's bar (fm-picker.c): the name to save under, the filter, Cancel and the accept button ---- */
+
+.fm-picker-bar {
+  background-color: @vibeos_primary_container;
+  box-shadow: inset 0 2.67dp @vibeos_primary;
+  padding: 8dp 12dp;
+}
+
+.fm-picker-bar .fm-entry {
+  margin-bottom: 8dp;
+}
+
+.fm-picker-row {
+  min-height: 48dp;
+}
+
+.fm-picker-count,
+.fm-picker-filter {
+  font-size: 14sp;
+  font-weight: 400;
+  color: @vibeos_on_primary_container;
+}
+
 /* ---- Home ---- */
 
 .fm-home-grid {

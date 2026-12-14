@@ -123,3 +123,5 @@ test('fingerprint-login-screen', find_program('tests/fingerprint-login-screen.sh
      args: [meson.current_source_dir(), meson.current_build_dir()])
 # the session's default apps: App Installer for .deb files, Files for folders (see the file)
 install_data('gnome-mimeapps.list', install_dir: get_option('sysconfdir') / 'xdg')
+# the file chooser of every app is Files' (apps/files/data/vibeos.Files.portal)
+install_data('gnome-portals.conf', install_dir: get_option('sysconfdir') / 'xdg-desktop-portal')

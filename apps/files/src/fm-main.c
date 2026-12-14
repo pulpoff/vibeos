@@ -6,6 +6,7 @@
  * another app) browses that folder; a file's URI browses the folder it is in.
  *
  * VIBEOS_FILES_PAGE=settings opens the window on Settings, for pictures of it (VIBEOS_SHOT) and the tests. */
+#include "fm-portal.h"
 #include "fm-share.h"
 #include "fm-window.h"
 
@@ -25,6 +26,8 @@ on_startup (GApplication *app, gpointer data)
   vibeos_css_load_resource ("/vibeos/Files/files.css", GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
   settings = g_settings_new (FM_APP_ID);
   fm_share_init ();
+  /* every app's file chooser is a window of this one (fm-portal.h) */
+  fm_portal_init (GTK_APPLICATION (app), settings);
 }
 
 static void
@@ -33,19 +36,32 @@ on_shutdown (GApplication *app, gpointer data)
   g_clear_object (&settings);
 }
 
+/* the app's one window (a chooser's is another app's, and goes when it has answered) */
+static GtkWidget *
+browsing_window (GApplication *app)
+{
+  for (GList *l = gtk_application_get_windows (GTK_APPLICATION (app)); l; l = l->next) {
+    FmShell *shell = g_object_get_data (G_OBJECT (l->data), "fm-shell");
+
+    if (shell && !shell->picker)
+      return l->data;
+  }
+  return NULL;
+}
+
 /* the one window, made on the first need */
 static GtkWidget *
 files_window (GApplication *app)
 {
-  GtkWindow *window = gtk_application_get_active_window (GTK_APPLICATION (app));
+  GtkWidget *window = browsing_window (app);
 
-  return window ? GTK_WIDGET (window) : fm_window_new (GTK_APPLICATION (app), settings);
+  return window ? window : fm_window_new (GTK_APPLICATION (app), settings);
 }
 
 static void
 on_activate (GApplication *app, gpointer data)
 {
-  gboolean first = gtk_application_get_active_window (GTK_APPLICATION (app)) == NULL;
+  gboolean first = browsing_window (app) == NULL;
   GtkWidget *window = files_window (app);
   FmShell *shell = g_object_get_data (G_OBJECT (window), "fm-shell");
 

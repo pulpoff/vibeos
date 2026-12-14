@@ -25,6 +25,8 @@ struct _FmList {
   GtkSelectionModel *selection;
   GtkCustomFilter *filter;
   char *needle;                 /* the filter, case-folded */
+  FmListAccept accept;          /* a file chooser's filter by type, or NULL */
+  gpointer accept_data;
   gboolean selecting, thumbnails;
   GtkWidget *activated_icon;    /* the icon of the row being activated, while "activate" runs */
   /* thumbnails: one decoded at a time, the last asked first (the rows on screen) */
@@ -463,7 +465,8 @@ filter_func (gpointer object, gpointer data)
 {
   FmList *self = data;
 
-  return fm_name_matches (FM_ITEM (object)->name, self->needle);
+  return fm_name_matches (FM_ITEM (object)->name, self->needle)
+         && (!self->accept || self->accept (FM_ITEM (object), self->accept_data));
 }
 
 static void
@@ -621,6 +624,14 @@ GListModel *
 fm_list_get_items (FmList *self)
 {
   return G_LIST_MODEL (self->store);
+}
+
+void
+fm_list_set_accept (FmList *self, FmListAccept accept, gpointer data)
+{
+  self->accept = accept;
+  self->accept_data = data;
+  gtk_filter_changed (GTK_FILTER (self->filter), GTK_FILTER_CHANGE_DIFFERENT);
 }
 
 void

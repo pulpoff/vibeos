@@ -1,0 +1,4 @@
+[portal]
+DBusName=vibeos.Files
+Interfaces=org.freedesktop.impl.portal.FileChooser;
+UseIn=gnome

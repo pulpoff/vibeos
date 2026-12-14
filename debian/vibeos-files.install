@@ -2,6 +2,7 @@ usr/bin/vibeos-files
 usr/share/applications/vibeos.Files.desktop
 apps/files/data/vibeos.Files.metainfo.xml usr/share/metainfo
 usr/share/dbus-1/services/vibeos.Files.service
+usr/share/xdg-desktop-portal/portals/vibeos.Files.portal
 usr/share/glib-2.0/schemas/vibeos.Files.gschema.xml
 usr/share/icons/hicolor/scalable/apps/vibeos.Files.svg
 usr/share/locale/*/LC_MESSAGES/vibeos-files.mo

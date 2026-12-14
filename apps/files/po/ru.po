@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-files\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-14 02:06+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -18,7 +18,8 @@ msgstr ""
 
 # android: DocumentsUI files_label
 #. About: VibeOS's About sheet, as every VibeOS app has it
-#: data/vibeos.Files.desktop.in src/fm-drawer.c src/fm-main.c src/fm-window.c
+#: data/vibeos.Files.desktop.in src/fm-drawer.c src/fm-main.c src/fm-picker.c
+#: src/fm-window.c
 msgid "Files"
 msgstr "Файлы"
 
@@ -60,7 +61,7 @@ msgid "Empty folder"
 msgstr "Папка пуста"
 
 # android: DocumentsUI menu_open
-#: src/fm-browser.c
+#: src/fm-browser.c src/fm-picker.c
 msgid "Open"
 msgstr "Открыть"
 
@@ -69,8 +70,8 @@ msgid "Open location"
 msgstr "Показать в папке"
 
 # android: Framework cancel (several translations, short)
-#: src/fm-dialogs.c src/fm-jobs.c src/fm-mount.c src/fm-remote-page.c
-#: src/fm-window.c
+#: src/fm-dialogs.c src/fm-jobs.c src/fm-mount.c src/fm-picker.c
+#: src/fm-remote-page.c src/fm-window.c
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -83,7 +84,7 @@ msgstr "ОК"
 msgid "Batch Rename"
 msgstr "Пакетное переименование"
 
-#: src/fm-dialogs.c
+#: src/fm-dialogs.c src/fm-picker.c
 msgid "Name"
 msgstr "Имя"
 
@@ -632,6 +633,43 @@ msgstr "Анонимный вход"
 msgid "Remember password"
 msgstr "Запомнить пароль"
 
+#: src/fm-picker.c
+msgid "A name has no slash in it"
+msgstr "В имени не может быть косой черты"
+
+#: src/fm-picker.c
+#, c-format
+msgid "“%s” is there already. Replace it?"
+msgstr "«%s» уже существует. Заменить?"
+
+#: src/fm-picker.c
+msgid "Replace the file?"
+msgstr "Заменить файл?"
+
+#: src/fm-picker.c
+msgid "All files"
+msgstr "Все файлы"
+
+#: src/fm-picker.c
+msgid "Show"
+msgstr "Показать"
+
+#: src/fm-picker.c
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/fm-picker.c
+msgid "Select"
+msgstr "Выбрать"
+
+#: src/fm-picker.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "%u выбран"
+msgstr[1] "%u выбрано"
+msgstr[2] "%u выбрано"
+
 # android: Framework storage_sd_card (short)
 #: src/fm-places.c
 msgid "SD card"
@@ -699,6 +737,11 @@ msgstr "Добавить сервер"
 #: src/fm-remote-page.c
 msgid "Add a remote location"
 msgstr "Добавить удаленное расположение"
+
+# android: Framework global_action_settings (several translations, short)
+#: src/fm-settings.c src/fm-window.c
+msgid "Settings"
+msgstr "Настройки"
 
 #: src/fm-settings.c
 msgid "Recycle Bin Settings"
@@ -793,11 +836,6 @@ msgstr "Поделиться"
 msgid "Add Bookmark"
 msgstr "Добавить закладку"
 
-# android: Framework global_action_settings (several translations, short)
-#: src/fm-window.c
-msgid "Settings"
-msgstr "Настройки"
-
 #: src/fm-window.c
 msgid "Empty Recycle Bin"
 msgstr "Очистить корзину"
@@ -869,7 +907,6 @@ msgid "New location"
 msgstr "Новое расположение"
 
 # android: DocumentsUI button_back
-#. Settings: ← and the title
 #. search: ←, the field with its hint, the spinner while the folders are searched
 #: src/fm-window.c
 msgid "Back"

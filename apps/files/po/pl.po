@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-files\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-14 02:06+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -18,7 +18,8 @@ msgstr ""
 
 # android: DocumentsUI files_label
 #. About: VibeOS's About sheet, as every VibeOS app has it
-#: data/vibeos.Files.desktop.in src/fm-drawer.c src/fm-main.c src/fm-window.c
+#: data/vibeos.Files.desktop.in src/fm-drawer.c src/fm-main.c src/fm-picker.c
+#: src/fm-window.c
 msgid "Files"
 msgstr "Pliki"
 
@@ -61,7 +62,7 @@ msgid "Empty folder"
 msgstr "Pusty folder"
 
 # android: DocumentsUI menu_open
-#: src/fm-browser.c
+#: src/fm-browser.c src/fm-picker.c
 msgid "Open"
 msgstr "Otwórz"
 
@@ -70,8 +71,8 @@ msgid "Open location"
 msgstr "Otwórz lokalizację"
 
 # android: Framework cancel (short)
-#: src/fm-dialogs.c src/fm-jobs.c src/fm-mount.c src/fm-remote-page.c
-#: src/fm-window.c
+#: src/fm-dialogs.c src/fm-jobs.c src/fm-mount.c src/fm-picker.c
+#: src/fm-remote-page.c src/fm-window.c
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -85,7 +86,7 @@ msgid "Batch Rename"
 msgstr "Zmień nazwy wielu"
 
 # android: DocumentsUI sort_dimension_name (several translations, short)
-#: src/fm-dialogs.c
+#: src/fm-dialogs.c src/fm-picker.c
 msgid "Name"
 msgstr "Nazwa"
 
@@ -637,6 +638,43 @@ msgstr "Anonimowa"
 msgid "Remember password"
 msgstr "Zapamiętaj hasło"
 
+#: src/fm-picker.c
+msgid "A name has no slash in it"
+msgstr "Nazwa nie może zawierać ukośnika"
+
+#: src/fm-picker.c
+#, c-format
+msgid "“%s” is there already. Replace it?"
+msgstr "„%s” już istnieje. Zastąpić go?"
+
+#: src/fm-picker.c
+msgid "Replace the file?"
+msgstr "Zastąpić plik?"
+
+#: src/fm-picker.c
+msgid "All files"
+msgstr "Wszystkie pliki"
+
+#: src/fm-picker.c
+msgid "Show"
+msgstr "Pokaż"
+
+#: src/fm-picker.c
+msgid "Save"
+msgstr "Zapisz"
+
+#: src/fm-picker.c
+msgid "Select"
+msgstr "Wybierz"
+
+#: src/fm-picker.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "%u zaznaczony"
+msgstr[1] "%u zaznaczone"
+msgstr[2] "%u zaznaczonych"
+
 # android: Framework storage_sd_card (short)
 #: src/fm-places.c
 msgid "SD card"
@@ -703,6 +741,11 @@ msgstr "Dodaj serwer"
 #: src/fm-remote-page.c
 msgid "Add a remote location"
 msgstr "Dodaj lokalizację zdalną"
+
+# android: Framework global_action_settings (short)
+#: src/fm-settings.c src/fm-window.c
+msgid "Settings"
+msgstr "Ustawienia"
 
 #: src/fm-settings.c
 msgid "Recycle Bin Settings"
@@ -796,11 +839,6 @@ msgstr "Udostępnij"
 msgid "Add Bookmark"
 msgstr "Dodaj zakładkę"
 
-# android: Framework global_action_settings (short)
-#: src/fm-window.c
-msgid "Settings"
-msgstr "Ustawienia"
-
 #: src/fm-window.c
 msgid "Empty Recycle Bin"
 msgstr "Opróżnij kosz"
@@ -874,7 +912,6 @@ msgid "New location"
 msgstr "Nowa lokalizacja"
 
 # android: DocumentsUI button_back (several translations, short)
-#. Settings: ← and the title
 #. search: ←, the field with its hint, the spinner while the folders are searched
 #: src/fm-window.c
 msgid "Back"

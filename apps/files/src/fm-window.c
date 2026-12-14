@@ -1,5 +1,6 @@
 /* The window (fm-window.h). */
 #include "fm-window.h"
+#include "fm-picker.h"
 #include "fm-browser.h"
 #include "fm-dialogs.h"
 #include "fm-drawer.h"
@@ -1324,6 +1325,12 @@ update_bottom (FmShell *shell, gboolean selecting, guint selected)
   g_autofree char *mode = NULL;
   GtkWidget *child;
 
+  /* a chooser has its own bar (fm-picker.c) */
+  if (shell->picker)
+    {
+      gtk_widget_set_visible (shell->bottom, FALSE);
+      return;
+    }
   if (selecting)
     mode = g_strdup_printf ("select:%d", trash);
   else if (shell->clip)
@@ -1438,6 +1445,8 @@ fm_shell_update_bars (FmShell *shell)
   gtk_spinner_set_spinning (GTK_SPINNER (shell->search_spinner), searching && fm_browser_search_busy (shell->browser));
 
   update_bottom (shell, selecting, selected);
+  if (shell->picker)
+    fm_picker_update (shell->picker);
   gtk_widget_set_visible (s->back_marker, has_back (shell));
 }
 
@@ -1614,6 +1623,8 @@ shell_free (gpointer data)
   if (s->layout)
     g_signal_handlers_disconnect_by_data (s->layout, shell);
   g_clear_object (&s->layout);
+  fm_picker_free (shell->picker);
+  shell->picker = NULL;
   fm_browser_free (shell->browser);
   fm_home_free (shell->home);
   fm_remote_page_free (shell->remote_page);
