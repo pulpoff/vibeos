@@ -2040,11 +2040,20 @@ static void
 shade_theme_changed (GSettings *s, const char *key, GtkWidget *row)
 {
   g_autofree char *v = g_settings_get_string (s, key);
-  if (g_strcmp0 (v, "gnome"))
+  const char *prev = g_object_get_data (G_OBJECT (row), "shade-theme-prev");
+  gboolean was_gnome = g_strcmp0 (prev, "gnome") == 0, now_gnome = g_strcmp0 (v, "gnome") == 0;
+  g_object_set_data_full (G_OBJECT (row), "shade-theme-prev", g_strdup (v), g_free);
+  /* a restart is needed crossing the "gnome" boundary either way (extension.js builds the mobile shell's own panel,
+   * or VibeOS's, once, at enable()); not between vibeos and vibeos2, which the shell itself reads live */
+  if (was_gnome == now_gnome)
     return;
   ns_confirm (row, _("Restart the shell to apply this?"),
-              _("The top shade you picked only shows once the shell restarts. You can keep using the current one "
-                "and restart later, or it takes effect the next time the phone restarts on its own."),
+              now_gnome
+              ? _("The top shade you picked only shows once the shell restarts. You can keep using the current one "
+                  "and restart later, or it takes effect the next time the phone restarts on its own.")
+              : _("Switching back only takes effect once the shell restarts too. You can keep using the one you "
+                  "picked a little longer and restart later, or it takes effect the next time the phone restarts "
+                  "on its own."),
               _("Restart"), FALSE, shade_theme_restart_answered, NULL);
 }
 
@@ -2092,6 +2101,8 @@ ns_page_home (GtkWidget *row, gpointer data)
     if (ns_has_key (vibeos, "shade-notification-theme")) {
       GtkWidget *shade_row = ns_row_choice (g, _("Top shade"), vibeos, "shade-notification-theme",
                                              shade_look_values, shade_look_labels);
+      g_autofree char *shade_now = g_settings_get_string (vibeos, "shade-notification-theme");
+      g_object_set_data_full (G_OBJECT (shade_row), "shade-theme-prev", g_steal_pointer (&shade_now), g_free);
       g_signal_connect_object (vibeos, "changed::shade-notification-theme", G_CALLBACK (shade_theme_changed),
                                 shade_row, 0);
     }
