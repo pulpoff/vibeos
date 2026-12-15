@@ -51,6 +51,10 @@ const IFACE = `<node>
     <method name="Drawer">
       <arg type="b" name="open" direction="in"/>
     </method>
+    <!-- reloads the shell extension (Settings, after a theme that only takes effect at the next one, like the
+         top shade's "gnome": shellthemes.js). Replies at once, then reloads on the next turn of the loop, so the
+         reply reaches the caller before the extension that would otherwise be answering it is torn down -->
+    <method name="RestartShell"/>
     <!-- Android's full-screen intent (Notification.Builder.setFullScreenIntent): an app's urgent screen, a ringing alarm
          or a call coming in, starts when the phone is asleep or locked, and the screen comes on for it; with the phone
          in use the app's heads-up notification is enough. app_id: a desktop file id; started: whether it started it.
@@ -329,6 +333,18 @@ export class Service {
 
     Drawer(open) {
         this._nav.drawerOpen = open;
+    }
+
+    // Settings calls this once the owner has confirmed the restart a theme they just picked needs. Reloading the
+    // extension that is itself answering this call, from inside the call, would tear this object down while its own
+    // method is still on the stack; GLib.idle_add waits for the reply to go out first
+    RestartShell() {
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            const manager = Main.extensionManager;
+            manager.reloadExtension(manager.lookup('shell@vibeos')).catch(e =>
+                logError(e, 'vibeos: restarting the shell'));
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     ConfirmOwnerAsync([appId], invocation) {

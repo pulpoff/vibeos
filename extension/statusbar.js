@@ -829,3 +829,74 @@ export function hideShellPanel() {
         layout._queueUpdateRegions();
     };
 }
+
+// The mobile shell's own top panel left up (shade-notification-theme "gnome"): the bar ends before a camera hole in
+// its top-left or top-right corner (the S10e's), not under it - stock panel.js's own vfunc_allocate lays its three
+// boxes out edge to edge in whatever width it is given, ignoring CSS padding entirely, so the only way to keep them
+// off the hole is to give the bar itself less width, flush to the side the hole is not on (x_align, set_width()). A
+// hole in the middle (the S20 FE's) cannot be dodged that way without splitting panelCenter around it; padded clear
+// of it from above instead, the one case stock #panel's fixed CSS height still leaves the bar visibly taller for.
+// transparent (stock #panel's own background-color, over St's "transparent" keyword, which it does not take), over
+// the launcher the way the status bar it replaces is too. Follows the hole as the panel turns with the phone; a
+// side the panel is not along (left, right, bottom here: the panel stays physically on top) does nothing extra,
+// matching how a phone's status bar never moves off the top edge either. Hidden under a fullscreen app's own window
+// (not the home screen's, fullscreen too, under the panel): matching the status bar it replaces, the only time
+// that one hides (CutoutBand). Its own fullscreen tracking (stock layout.js's _init(), trackFullscreen: true) does
+// not tell those two apart and would leave it hidden under the home screen as well: turned off here, replaced with
+// the narrower check. Returns the undo.
+export function padShellPanelForCutout(cutout) {
+    const panel = Main.panel;
+    const layout = Main.layoutManager;
+    const data = layout._trackedActors.find(a => a.actor === layout.panelBox);
+    const savedTrackFullscreen = data?.trackFullscreen;
+    if (data)
+        data.trackFullscreen = false;
+    layout.panelBox.show();
+    const savedXAlign = panel.x_align;
+    const fullscreenApp = () => {
+        const win = global.display.focus_window;
+        return !!win && win.is_fullscreen() && win.get_window_type() === Meta.WindowType.NORMAL &&
+            win.get_monitor() === layout.primaryIndex;
+    };
+    const watch = win => win.connectObject('notify::fullscreen', sync, panel);
+    const sync = () => {
+        layout.panelBox.visible = !fullscreenApp();
+        const m = layout.primaryMonitor;
+        const [x, y, w, h] = cutout.upright;
+        let style = 'background-color: rgba(0, 0, 0, 0);';
+        panel.x_align = savedXAlign;
+        panel.set_width(-1);
+        if (w > 0 && h > 0 && cutout.side === 'top' && m) {
+            if (x >= SCREEN_W / 2) {
+                panel.x_align = Clutter.ActorAlign.START;
+                panel.set_width(m.width - Math.ceil(px(SCREEN_W - x)));
+            } else if (x + w <= SCREEN_W / 2) {
+                panel.x_align = Clutter.ActorAlign.END;
+                panel.set_width(m.width - Math.ceil(px(x + w)));
+            } else {
+                style += ` padding-top: ${Math.ceil(px(y + h))}px;`;
+            }
+        }
+        panel.set_style(style);
+        layout._queueUpdateRegions();
+    };
+    cutout.connectObject('changed', sync, panel);
+    global.display.connectObject('notify::focus-window', sync, 'window-created', (_d, win) => watch(win), panel);
+    for (const win of global.display.list_all_windows())
+        watch(win);
+    sync();
+    return () => {
+        cutout.disconnectObject(panel);
+        global.display.disconnectObject(panel);
+        for (const win of global.display.list_all_windows())
+            win.disconnectObject(panel);
+        panel.set_style(null);
+        panel.set_width(-1);
+        panel.x_align = savedXAlign;
+        if (data)
+            data.trackFullscreen = savedTrackFullscreen;
+        layout.panelBox.show();
+        layout._updateVisibility();
+        layout._queueUpdateRegions();
+    };
+}

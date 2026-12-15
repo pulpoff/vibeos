@@ -1829,9 +1829,10 @@ static const char *const back_look_labels[] = { N_("VibeOS"), N_("Material"), NU
 /* the charging animation: none first, then VibeOS's (the ring and the beam) and One UI's (the bar along the bottom) */
 static const char *const charge_look_values[] = { "none", "vibeos", "oneui", NULL };
 static const char *const charge_look_labels[] = { N_("None"), N_("VibeOS"), N_("One UI"), NULL };
-/* the top shade's: its own look, and VibeOS split (two pages: the notifications and the quick settings) */
-static const char *const shade_look_values[] = { "vibeos", "vibeos2", NULL };
-static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), NULL };
+/* the top shade's: its own look, VibeOS split (two pages: the notifications and the quick settings), or the mobile
+ * shell's own panel and shade, its own icons and widgets (only takes effect once the shell is restarted) */
+static const char *const shade_look_values[] = { "vibeos", "vibeos2", "gnome", NULL };
+static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("GNOME"), NULL };
 
 typedef struct {
   char *id, *title;
@@ -2021,6 +2022,32 @@ layout_group (NsPage *page, GtkWidget *c, GSettings *vibeos)
  * Not on this page, and why: the dock's icons (dock-num-icons: the dock keeps 5 cells whatever the grid),
  * the clock widget (home-widgets: always on the first page) and "Home gesture opens" (launcher: VibeOS's home
  * gesture always shows VibeOS); the launcher reads none of them. */
+/* the top shade's theme picked just now: unlike the others on this page, it only takes effect at the next start of
+ * the shell (extension.js builds the mobile shell's own panel, or VibeOS's, once, at enable()) */
+static void
+shade_theme_restart_answered (gboolean yes, gpointer data)
+{
+  if (!yes)
+    return;
+  GApplication *app = g_application_get_default ();
+  GDBusConnection *bus = app ? g_application_get_dbus_connection (app) : NULL;
+  if (bus)
+    g_dbus_connection_call (bus, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "RestartShell", NULL, NULL,
+                             G_DBUS_CALL_FLAGS_NO_AUTO_START, -1, NULL, NULL, NULL);
+}
+
+static void
+shade_theme_changed (GSettings *s, const char *key, GtkWidget *row)
+{
+  g_autofree char *v = g_settings_get_string (s, key);
+  if (g_strcmp0 (v, "gnome"))
+    return;
+  ns_confirm (row, _("Restart the shell to apply this?"),
+              _("The top shade you picked only shows once the shell restarts. You can keep using the current one "
+                "and restart later, or it takes effect the next time the phone restarts on its own."),
+              _("Restart"), FALSE, shade_theme_restart_answered, NULL);
+}
+
 void
 ns_page_home (GtkWidget *row, gpointer data)
 {
@@ -2062,8 +2089,12 @@ ns_page_home (GtkWidget *row, gpointer data)
   if (ns_has_key (vibeos, "back-gesture-theme") || ns_has_key (vibeos, "shade-notification-theme") ||
       ns_has_key (vibeos, "charging-theme")) {
     g = ns_group (c, _("Themes"));
-    if (ns_has_key (vibeos, "shade-notification-theme"))
-      ns_row_choice (g, _("Top shade"), vibeos, "shade-notification-theme", shade_look_values, shade_look_labels);
+    if (ns_has_key (vibeos, "shade-notification-theme")) {
+      GtkWidget *shade_row = ns_row_choice (g, _("Top shade"), vibeos, "shade-notification-theme",
+                                             shade_look_values, shade_look_labels);
+      g_signal_connect_object (vibeos, "changed::shade-notification-theme", G_CALLBACK (shade_theme_changed),
+                                shade_row, 0);
+    }
     if (ns_has_key (vibeos, "back-gesture-theme"))
       ns_row_choice (g, _("Back gesture"), vibeos, "back-gesture-theme", back_look_values, back_look_labels);
     if (ns_has_key (vibeos, "charging-theme"))

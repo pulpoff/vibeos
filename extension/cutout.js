@@ -266,6 +266,8 @@ class CutoutBand extends St.Widget {
             'notify::focus-window', () => this._sync(), this);
         cutout.connectObject('changed', () => this._sync(), this);
         statusBar.connectObject('notify::visible', () => this._sync(), this);
+        // "gnome": the mobile shell's own panel over the hole instead, hidden under a fullscreen app the same way
+        Main.layoutManager.panelBox.connectObject('notify::visible', () => this._sync(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._sync(), this);
         this._sync();
     }
@@ -312,8 +314,10 @@ class CutoutBand extends St.Widget {
         const m = Main.layoutManager.primaryMonitor;
         const side = this._cutout.side, d = this._depth;
         // upright the status bar is over the hole but under a fullscreen app (the only time it hides); the shell
-        // takes struts from hidden actors too: no band is no size
-        if (!d || (side === 'top' && this._statusBar.visible) || this._extended()) {
+        // takes struts from hidden actors too: no band is no size. With the top shade's theme "gnome" the status bar
+        // is left hidden for good and the mobile shell's own panel is over the hole instead (extension.js)
+        if (!d || (side === 'top' && (this._statusBar.visible || Main.layoutManager.panelBox.visible)) ||
+            this._extended()) {
             this.hide();
             this.set_position(m?.x ?? 0, m?.y ?? 0);
             this.set_size(0, 0);
@@ -365,6 +369,7 @@ class CutoutBand extends St.Widget {
         this._refit();
         this._cutout.disconnectObject(this);
         this._statusBar.disconnectObject(this);
+        Main.layoutManager.panelBox.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         super.destroy();
     }

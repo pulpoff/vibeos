@@ -1,15 +1,19 @@
 // The looks Settings > Home screen lets a person choose (vibeos.Shell): the back gesture's "vibeos" (the edge bulging
 // under the finger) or "material" (the pill with its arrow), the charging animation's "vibeos" (the ring and the beam),
-// "oneui" (the bar along the bottom) or "none", and the top shade's "vibeos" (the cards) or "vibeos2", VibeOS split: two
-// pages, the notifications and the quick settings.
-// Read when they are used, never kept, so a change shows at the next gesture or the next time the shade opens. A
-// schema without the key (an older vibeos-launcher) reads as "vibeos".
+// "oneui" (the bar along the bottom) or "none", and the top shade's "vibeos" (the cards), "vibeos2", VibeOS split (two
+// pages, the notifications and the quick settings), or "gnome", the mobile shell's own panel and shade left up instead
+// of VibeOS's (extension.js), its own icons and widgets, padded clear of the camera hole (statusbar.js's
+// padShellPanelForCutout).
+// Read when they are used, never kept, so a change shows at the next gesture or the next time the shade opens - except
+// "gnome", which only takes effect at the next restart of the shell (extension.js builds the panel or VibeOS's own
+// once, at enable()); Settings asks to restart it the moment that one is picked (ns-pages.c).
+// A schema without the key (an older vibeos-launcher) reads as "vibeos".
 import Gio from 'gi://Gio';
 
 const LOOKS = {
     'back-gesture-theme': ['vibeos', 'material'],
     'charging-theme': ['vibeos', 'oneui', 'none'],
-    'shade-notification-theme': ['vibeos', 'vibeos2'],
+    'shade-notification-theme': ['vibeos', 'vibeos2', 'gnome'],
 };
 
 let settings;

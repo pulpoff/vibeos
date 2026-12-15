@@ -46,11 +46,12 @@ import {Rotation} from './rotation.js';
 import {OwnerSecret} from './secret.js';
 import {Service} from './service.js';
 import {Shade} from './shade.js';
+import {shadeLook} from './shellthemes.js';
 import {SideFps} from './sidefps.js';
 import {LOCK_DEADLINE_S, StartCover, endSession} from './startcover.js';
 import {destroySounds, sounds} from './sounds.js';
 import {SystemState} from './state.js';
-import {StatusBar, hideShellPanel} from './statusbar.js';
+import {StatusBar, hideShellPanel, padShellPanelForCutout} from './statusbar.js';
 import {Taskbar} from './taskbar.js';
 import {SystemTheme} from './theme.js';
 import {TABLET, deviceIsTablet, geometry} from './units.js';
@@ -216,17 +217,30 @@ export default class VibeosExtension extends Extension {
         this._home = new Home(this);
         this._service = new Service(this._home);
 
-        // the system UI: the status bar in place of the shell's top panel
+        // the system UI: the status bar in place of the shell's top panel, unless the top shade's theme is "gnome":
+        // the mobile shell's own panel and shade left up instead, its camera hole padding the mobile shell's panel
+        // in place of the status bar (a restart-only choice: shellthemes.js, ns-pages.c)
         this._state = new SystemState();
-        this._restorePanel = hideShellPanel();
+        this._gnomeShade = shadeLook() === 'gnome';
         // the camera hole: under the status bar upright, on a short edge turned, where apps keep clear of it
         this._cutout = new Cutout();
+        this._restorePanel = this._gnomeShade ? padShellPanelForCutout(this._cutout) : hideShellPanel();
         this._statusBar = new StatusBar(this._state, this._home, this._cutout);
         this._cutoutBand = new CutoutBand(this._cutout, this._statusBar);
         Main.layoutManager.addChrome(this._cutoutBand, {affectsStruts: true});
         overWindows(this._cutoutBand);
-        Main.layoutManager.addChrome(this._statusBar, {affectsStruts: true});
+        // "gnome": no struts of its own (the mobile shell's own panel, left up, already reserves that space)
+        Main.layoutManager.addChrome(this._statusBar, {affectsStruts: !this._gnomeShade});
         overWindows(this._statusBar);
+        if (this._gnomeShade) {
+            // the status bar shows and hides itself under a fullscreen app on its own (StatusBar's _queueSyncMode):
+            // left hidden for good instead, since the mobile shell's own panel is up in its place
+            this._statusBar.connectObject('notify::visible', () => {
+                if (this._statusBar.visible)
+                    this._statusBar.hide();
+            }, this);
+            this._statusBar.hide();
+        }
         // a tablet's taskbar, over apps and recents
         if (TABLET) {
             this._taskbar = new Taskbar(this._service.navigation, this._home);
@@ -234,14 +248,20 @@ export default class VibeosExtension extends Extension {
             overWindows(this._taskbar.actor);
             this._service.navigation.taskbar = this._taskbar;
         }
-        // ... and the notification shade pulled from it, above everything
+        // ... and the notification shade pulled from it, above everything (left hidden for "gnome": the mobile
+        // shell's own shade opens from its own panel instead, with no pull from a status bar that is itself hidden)
         this._shade = new Shade(this._state, this._statusBar);
         Main.layoutManager.addTopChrome(this._shade);
         overWindows(this._shade);
+        if (this._gnomeShade)
+            this._shade.hide();
         // heads-up notifications in place of GNOME's banners, over the shade too: it takes them along as it opens
+        // ("gnome": GNOME's own banners show instead, like the rest of its notification UI)
         this._headsUp = new HeadsUp(this._shade);
         Main.layoutManager.addTopChrome(this._headsUp.layer);
         overWindows(this._headsUp.layer);
+        if (this._gnomeShade)
+            this._headsUp.layer.hide();
         // ... and their sounds, as each is posted, peeking or not (notifysound.js)
         this._notifySound = new NotifySound({
             tray: Main.messageTray,
