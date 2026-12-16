@@ -7,6 +7,7 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -440,6 +441,14 @@ function plateColour(path) {
 
 // An app's icon: the launcher's own picture of it (its icon theme, at SPLASH_ICON_DP) when it sent one, else the app's
 export function appGicon(app, path) {
+    if (!path && app) {
+        // a project run from Vibe (Try it): not in the launcher's grid, so never in nav.icons - its own icon, the
+        // same file Vibe's steps page and Your apps show, by the app id its window and D-Bus name are given
+        const id = app.get_id()?.replace(/\.desktop$/, '');
+        const guess = id && GLib.build_filenamev([GLib.get_user_data_dir(), 'vibeos', 'projects', id, 'data', `${id}.svg`]);
+        if (guess && GLib.file_test(guess, GLib.FileTest.EXISTS))
+            path = guess;
+    }
     return path ? new Gio.FileIcon({file: Gio.File.new_for_path(path)}) : app?.get_icon() ?? null;
 }
 
