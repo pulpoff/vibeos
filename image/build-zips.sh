@@ -171,7 +171,20 @@ package_extract_dir("boot-logo", "/tmp/vibeos-boot-logo");'
 		DONE='ui_print("Power on starts Android (or Linux, with no Android).");
 ui_print("Restart to recovery starts Linux. Restarting into it.");
 run_program("/system/bin/setprop", "sys.powerctl", "reboot,recovery");'
-		BOOTF="uboot.img s10e-logo boot-logo" ;;
+		BOOTF="uboot.img s10e-logo boot-logo"
+		# the Galaxy S10 and S10+ (one U-Boot with the three devicetrees, in each phone's own boot image header: a
+		# device folder with $D/boot/uboot-beyond1lte.img and uboot-beyond2lte.img makes the S10e's zip theirs too).
+		# The power-on logo stays as it is on those two: the picture is the S10e's size
+		for X in beyond1lte beyond2lte; do
+			[ -s "$D/boot/uboot-$X.img" ] || continue
+			cp "$D/boot/uboot-$X.img" "$W/"; sum uboot-$X "$W/uboot-$X.img" >> "$W/device-sums.txt"
+			BOOTFILES="$BOOTFILES
+package_extract_file(\"uboot-$X.img\", \"/tmp/vibeos-uboot-$X.img\") || abort(\"ERROR: could not unpack U-Boot ($X)\");"
+			BOOTF="$BOOTF uboot-$X.img"
+			CODES="$CODES, $X"
+			ASSERT="$ASSERT || getprop(\"ro.product.device\") == \"$X\" || getprop(\"ro.build.product\") == \"$X\""
+			NAME="Galaxy S10e, S10 and S10+"
+		done ;;
 	poco)
 		NAME="POCO X3 NFC" CODES="surya, karna"
 		ASSERT='getprop("ro.product.device") == "surya" || getprop("ro.build.product") == "surya" || getprop("ro.product.device") == "karna" || getprop("ro.build.product") == "karna"'

@@ -14,6 +14,7 @@ for Samsung phones.
 | `0005-dts-exynos9820-beyond0lte-add-the-Galaxy-S10e-device.patch` | dts: `exynos9820-beyond0lte.dts`, the S10e's devicetree (U-Boot's own, and the kernel's) |
 | `0006-video-a-32x64-console-font.patch` | video: `CONFIG_VIDEO_FONT_32X64`, Terminus 16x32 with every pixel doubled |
 | `0007-exynos9820-quiet-boot-of-Linux-from-the-linux-partit.patch` | the environment (quiet boot, Linux from the `linux` partition with booti, the Volume Down menu) and `exynos9820_defconfig` (beyond0lte in `CONFIG_OF_LIST`, no logo, no framebuffer clear) |
+| `0008-dts-exynos9820-beyond1lte-beyond2lte-the-Galaxy-S10-.patch` | dts: `exynos9820-beyond1lte.dts` and `exynos9820-beyond2lte.dts`, the Galaxy S10 and S10+ devicetrees (the S10e's, with the 1440x3040 framebuffer, their batteries, the S6E3HA9 panel and the cameras off), in place of the two 39-line stubs the base has; not in a release yet: the S10 and S10+ one-zip is a test build, not booted on either phone when this was written |
 
 `series` lists them in order.
 

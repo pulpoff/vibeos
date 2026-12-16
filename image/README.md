@@ -244,6 +244,42 @@ What the installers never write: `efs`, `sec_efs`, `cpefs`, `radio`, `modem`, `p
 `fsg`, `fsc` (`NEVER` in `zip/vibeos-lib.sh`), nor any partition but the root's, the boot partitions the device zip
 names and, for a new partition, userdata's table entry. They print no IMEI, serial number, MAC or Bluetooth address.
 
+### The Galaxy S10 and S10+ (a test build)
+
+The S10e's one-zip is also the Galaxy S10's (beyond1lte, SM-G973F) and S10+'s (beyond2lte, SM-G975F): the three phones
+are one board with different panels, batteries and cameras, and U-Boot already carries all three devicetrees and
+picks one by the model S-Boot gives it (G970, G973, G975). The zip's check accepts those three codenames (the S10 5G,
+beyondx, another board and modem, is refused like every other phone). It was **not run on an S10 or S10+** when it was
+made: the S10e's pieces are the release's byte for byte, the S10 and S10+ are the test.
+
+What the zip carries besides the S10e's:
+
+- `uboot-beyond1lte.img` and `uboot-beyond2lte.img`: the same U-Boot (`patches/u-boot-s10e`, patch 0008 adds the two
+  devicetrees: the S10e's with the 1440x3040 framebuffer, the S10's and S10+'s battery, the S6E3HA9 panel and the
+  cameras off) in each phone's own boot image header (`s10e/make-uboot-img.py`: header and recovery dtbo of that
+  phone's LineageOS recovery image, U-Boot as the kernel, a 109-byte ramdisk). The device installer writes the one for
+  `ro.product.device` to BOOT (`UBN` in `zip/device-install.sh`); the S10e keeps its own `uboot.img`, the release's.
+  The power-on logo (`up_param`) is left as the phone had it on the S10 and S10+: the S10e's picture is the wrong
+  size for them.
+- the DECON module with the panel size read from S-Boot's registers in place of the S10e's 1080x2280 (it takes only
+  those two sizes), and the S6E3HA9 panel module, in `vibeos-device-s10e` `+s10x1` (`s10e/make-s10-device-deb.sh`:
+  the archive's device package with only those modules, their depmod files and the version changed; the same modules
+  for each of its two kernels, built against that kernel's own build directory). The version is a new revision of the
+  release's: apt keeps it until a release carries the same modules.
+
+Not on the S10 and S10+, because nothing is known of them yet: the camera, the fingerprint sensor (the S10e's side
+key sensor; theirs is ultrasonic), the always-on display (the S10e's panel driver does it), the cutout and corner file
+for the shell, and the name in Settings (the hostname and the model name say Galaxy S10e).
+
+Making it: build the two modules (linux-beyond0lte's commits "drm/panel: S6E3HA9 panels of the Galaxy S10 and S10+" and
+"drm/tiny: exynos9820-decon-kms: the panel size from S-Boot's registers", with "take over only the S10 family's panel
+sizes") as external modules against each kernel's build directory, so that the S10e's own modules come out
+byte for byte first (`exynos9820-decon-kms.ko` a009b8e1... and the panel `f9b9d887...` for 7.2.15-s10e-2 do);
+`build-uboot.sh`-style, U-Boot of `patches/u-boot-s10e` with patch 0008; the boot images; the device package; then the
+S10e's steps above with `FULL_BOOT` holding the two extra images. The test: `ZT_MODEL=beyond1lte ZT_UBOOT=uboot-beyond1lte.img
+test/zip-test.sh ZIP full fresh -- s10e` (and `beyond2lte`) runs the zip as that phone's recovery would, on the S10e's
+partition table (theirs are not known here).
+
 ### Porting the one-zip install to another device
 
 A checklist for adding a device to `build-zips.sh full`; the Galaxy S10e and S20 FE are the worked examples.

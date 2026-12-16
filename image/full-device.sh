@@ -6,7 +6,8 @@
 #   GNSS_DEBS     optional: a folder with vibeos-gnss_*.deb and vibeos-gnss-box-DEVICE_*.deb (the 0.1.6 zips'), into debs/
 #   FULL_DEBS     (the Tab S5e, the Xiaomi Pad 5) the release device folder's debs/: FULL_DEB and the device's own
 #                 builds and picks beside it (libcamera, hexagonrpcd, ...), every one into debs/
-#   FULL_BOOT     a folder with the boot pieces: uboot.img (S10e) or boot.img (S20 FE), s10e-logo, boot-logo/*.jpg;
+#   FULL_BOOT     a folder with the boot pieces: uboot.img (S10e) or boot.img (S20 FE), s10e-logo, boot-logo/*.jpg (the
+#                 S10e's zip is the Galaxy S10's and S10+'s too with uboot-beyond1lte.img and uboot-beyond2lte.img);
 #                 the Tab S5e's: recovery.img and uboot.img (s5e/recovery-whole.sh) and keepmisc, no logos (its
 #                 U-Boot logo and the initramfs's first frame become VibeOS's here: s5e/boot-logo.py); the
 #                 Xiaomi Pad 5's: boot_b.img (the release's, slot b's boot image), no logos
@@ -298,6 +299,19 @@ else
 	for f in "$BOOTD/$BP" "$BOOTD/s10e-logo" "$BOOTD/boot-logo/logo.jpg" "$BOOTD/boot-logo/svb_orange.jpg" "$BOOTD/boot-logo/booting_warning.jpg"; do
 		[ -s "$f" ] || { echo "no $f" >&2; exit 1; }
 	done
+	if [ $DEV = s10e ]; then
+		# the Galaxy S10 and S10+: the same zip, U-Boot in their own boot image headers (s10e/make-uboot-img.py),
+		# both or neither
+		n=0; for X in beyond1lte beyond2lte; do [ ! -e "$BOOTD/uboot-$X.img" ] || n=$((n + 1)); done
+		[ $n = 0 ] || [ $n = 2 ] || { echo "$BOOTD: uboot-beyond1lte.img and uboot-beyond2lte.img, both or neither" >&2; exit 1; }
+		if [ $n = 2 ]; then
+			for X in beyond1lte beyond2lte; do
+				[ "$(head -c 8 "$BOOTD/uboot-$X.img")" = ANDROID! ] && [ $(stat -c %s "$BOOTD/uboot-$X.img") = 4194304 ] ||
+					{ echo "$BOOTD/uboot-$X.img: not a 4 MiB Android boot image" >&2; exit 1; }
+			done
+			BF="$BF uboot-beyond1lte.img uboot-beyond2lte.img"
+		fi
+	fi
 fi
 W=$(mktemp -d "${TMPDIR:-/tmp}/full-device.XXXXXX")
 trap 'st=$?; if [ $st = 0 ]; then rm -rf "${W:?}"; else echo "full-device.sh stopped: its work folder stays, $W" >&2; fi' EXIT	# (removed only after success)

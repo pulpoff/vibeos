@@ -26,8 +26,14 @@ set -u
 DEV=@DEV@
 SUMS=$T-dsums.txt
 ROOT=$T-mnt
+# the Galaxy S10e's zip is the S10 and S10+'s too (one U-Boot, three devicetrees): UBN names the boot image of this
+# phone, uboot (the S10e's) or uboot-beyond1lte, uboot-beyond2lte (the same U-Boot in that phone's own boot image
+# header), both its file in /tmp ($T-UBN.img) and its sum in the zip's sums
+UBN=uboot
 case $DEV in
-s10e) KINDS=part ;;		# U-Boot boots the partition named linux
+s10e) KINDS=part		# U-Boot boots the partition named linux
+      MODEL=$(getprop ro.product.device); [ -n "$MODEL" ] || MODEL=$(getprop ro.build.product)
+      case $MODEL in beyond1lte|beyond1) UBN=uboot-beyond1lte ;; beyond2lte|beyond2) UBN=uboot-beyond2lte ;; esac ;;
 poco) KINDS=nested; DIO_CACHED=1 ;;	# U-Boot (in BOOT) boots the GPT inside the partition named linux. LineageOS 22.2's recovery: dio
 s5e)  KINDS=image; DIO_CACHED=1	# LineageOS 22.2's recovery: dio. The initramfs maps the image file in Android's data by
       [ "$(get full)" != 1 ] || KINDS=part ;;	# its extents, or boots the partition named linux, or userdata labelled
@@ -95,7 +101,7 @@ check)
 	fi
 	b=$(part $BN) || die "no $BN partition. Nothing was changed"
 	guard $b
-	case $DEV in s10e|s5e) BP=uboot ;; s20|poco) BP=boot ;; nabu) BP=boot_b ;; *) die "no one-zip install for $DEV" ;; esac
+	case $DEV in s10e) BP=$UBN ;; s5e) BP=uboot ;; s20|poco) BP=boot ;; nabu) BP=boot_b ;; *) die "no one-zip install for $DEV" ;; esac
 	# this recovery's dd with O_DIRECT (dio_check): one 4 KiB read of BOOT. Without it the S10e and the S20 FE stop
 	# here (they need LineageOS 23's recovery or newer); the POCO and the Tab S5e, whose own recoveries are
 	# LineageOS 22.2's, and the Xiaomi Pad 5 (22.1's) write cached
@@ -316,9 +322,10 @@ boot)
 		# boot-logo/, every other picture kept; not a reason to fail). Then U-Boot to boot when Android is gone
 		# (no userdata: a whole-phone install), and to recovery, last: until then a failure leaves LineageOS
 		# recovery to try again. Each read back.
-		put_logo
-		UB=$(($(grep '^uboot ' $SUMS | cut -d' ' -f2) / 4096))
-		[ $UB -gt 0 ] || die "no sum for uboot"
+		# (the S10 and S10+: not that picture, it is the S10e's size, 1080x2280; S-Boot keeps its own)
+		[ $UBN != uboot ] || put_logo
+		UB=$(($(grep "^$UBN " $SUMS | cut -d' ' -f2) / 4096))
+		[ $UB -gt 0 ] || die "no sum for $UBN"
 		# (in the session of a whole-device install userdata keeps its by-name link until the next boot)
 		B=; { [ "$(get mode)" = whole ] || [ ! -e $BY/userdata ]; } && B=boot
 		# a one-zip install: BOOT alone. RECOVERY keeps LineageOS's recovery (Volume Up + Bixby + Power at power-on),
@@ -330,9 +337,9 @@ boot)
 			guard $b
 			n=$(blocks4k $b)
 			[ $n -ge $UB ] || die "the $p partition ($n blocks) is smaller than U-Boot ($UB)"
-			dd if=$T-uboot.img of=$b bs=1048576 2>/dev/null || die "cannot write U-Boot to $p"
+			dd if=$T-$UBN.img of=$b bs=1048576 2>/dev/null || die "cannot write U-Boot to $p"
 			dd if=/dev/zero of=$b bs=4096 seek=$UB count=$((n - UB)) 2>/dev/null || die "cannot clear the rest of $p"
-			check $b uboot $SUMS
+			check $b $UBN $SUMS
 		done
 		;;
 	poco)

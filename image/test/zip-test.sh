@@ -23,6 +23,9 @@
 #   those: no question on the screen, the partition named PNAME up to the disk's last usable block (the whole
 #   storage), BOOT = U-Boot (the S10e) or the boot image (the S20) and the rest of it zeros, RECOVERY and every other
 #   partition but userdata/PNAME, up_param and the harness's metadata untouched.
+#   ZT_MODEL=beyond1lte|beyond2lte, ZT_UBOOT=uboot-beyond1lte.img|uboot-beyond2lte.img (environment, the S10e's one-zip
+#            built with those two boot images): getprop answers that codename, BOOT must hold that image, and up_param
+#            must stay as it was (the S10's and S10+'s partition tables are not known here: the S10e's is used)
 #   s5e (with full): the Galaxy Tab S5e Wi-Fi's table instead (work/test/sda-s5e.img: test/gpt-s5e.py, the 57
 #            partitions a tablet on LineageOS has, as read from one, on 512-byte sectors), getprop answering
 #            gts4lvwifi; PRE fresh, wholed or r3stuck. BOOT = U-Boot and the rest zeros; RECOVERY = the zip's
@@ -414,6 +417,10 @@ rm -f $R/t/bin/getprop
 # another zip stays an unknown device, which every kind of install is offered to
 GP=; [ $TABLE = s20 ] && GP=r8s; [ $TABLE = s10e ] && [ -n "$FULL" ] && GP=beyond0lte; [ $TABLE = s5e ] && GP=gts4lvwifi
 [ $TABLE = nabu ] && GP=nabu
+# ZT_MODEL=beyond1lte|beyond2lte: the S10e's one-zip as the Galaxy S10 or S10+ gets it (ZT_UBOOT: that phone's boot
+# image in the zip, which BOOT must hold), on the S10e's partition table (the S10's and S10+'s are not known here)
+[ -z "${ZT_MODEL:-}" ] || { [ $TABLE = s10e ] && [ -n "$FULL" ] || { echo "ZT_MODEL: only the S10e's one-zip" >&2; exit 1; }; GP=$ZT_MODEL; }
+UBI=${ZT_UBOOT:-uboot.img}
 if [ -n "$GP" ]; then
 	# the Xiaomi Pad 5's recovery runs in slot a (ZT_SLOT: another, which its zip must refuse)
 	SLOT=; [ $TABLE != nabu ] || SLOT=" ro.boot.slot_suffix) echo ${ZT_SLOT:-_a} ;;"
@@ -796,8 +803,8 @@ if [ "$DRC" = 0 ]; then
 	s10e|s20)
 		if [ $DEVICE = s10e ] && [ -n "$FULL" ]; then
 			# the one-zip install: BOOT = U-Boot, the rest zeros; LineageOS recovery stays in RECOVERY
-			same $(p $PBOOT) uboot.img 4194304 && [ -z "$(sudo -n tail -c +$((4194304 + 1)) $(p $PBOOT) | tr -d '\000' | head -c 1)" ] &&
-				ok "boot = U-Boot (4 MiB), the rest zeros" || bad "boot"
+			same $(p $PBOOT) $UBI 4194304 && [ -z "$(sudo -n tail -c +$((4194304 + 1)) $(p $PBOOT) | tr -d '\000' | head -c 1)" ] &&
+				ok "boot = U-Boot ($UBI, 4 MiB), the rest zeros" || bad "boot"
 			[ "$(sumof $(p $PREC))" = "${BEFORE[$PREC]}" ] && ok "recovery (LineageOS recovery) untouched" || bad "recovery changed"
 			ch=; for n in $PNS; do
 				[ -n "${BEFORE[$n]:-}" ] || continue
@@ -829,7 +836,10 @@ if [ "$DRC" = 0 ]; then
 		sudo -n dd if=$(p $PUP) of=$UPA bs=1M status=none
 		pics() { local k=0 j; for j in logo.jpg svb_orange.jpg booting_warning.jpg; do
 			[ "$(tar -xOf $1 $j 2>/dev/null | sha256sum)" = "$(unzip -p $DEVZIP boot-logo/$j | sha256sum)" ] && k=$((k + 1)); done; echo $k; }
-		if [ "$(pics $UPB)" = 3 ]; then
+		if [ -n "${ZT_UBOOT:-}" ]; then
+			# the S10 and S10+: the S10e's pictures are the wrong size, so up_param stays as the phone had it
+			cmp -s $UPB $UPA && ok "up_param: not written (the S10 and S10+ keep their own pictures)" || bad "up_param was written"
+		elif [ "$(pics $UPB)" = 3 ]; then
 			cmp -s $UPB $UPA && ok "up_param: Debian's pictures already, nothing written" || bad "up_param written although it had them"
 		else
 			[ "$(pics $UPA)" = 3 ] && ok "up_param: logo.jpg, svb_orange.jpg and booting_warning.jpg are the zip's" ||

@@ -86,14 +86,14 @@ ROOT=$T-mnt
 SIZES_NEW="10 20 30 50"
 SIZES_IMG="10 20 30 40 50 100"
 DEVICE=$(getprop ro.product.device); [ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
-# what each device's zip boots: the S10e's U-Boot a partition named linux; the POCO's U-Boot the GPT inside a
+# what each device's zip boots: the S10e's, S10's and S10+'s U-Boot a partition named linux; the POCO's U-Boot the GPT inside a
 # linux partition (which only the POCO's own zip makes); the Tab S5e's initramfs a file in Android's data, mapped
 # by its extents; the S20 FE's initramfs (in its kernel, which U-Boot starts from BOOT) the partition named vibeos:
 # the whole phone (owner, 2026-11-24), LineageOS Recovery staying in RECOVERY as the way back. Any other device:
 # everything is offered. PNAME: the name new and whole give the partition
 AUTO= PNAME=linux
 case $DEVICE in
-beyond0lte|beyond0) KINDS="existing new whole" ;;
+beyond0lte|beyond0|beyond1lte|beyond1|beyond2lte|beyond2) KINDS="existing new whole" ;;
 surya|karna)        KINDS="nested"; AUTO=1; DIO_CACHED=1 ;;	# no questions (owner, 2026-11-23): see choose. LineageOS 22.2's recovery: dio
 gts4lvwifi|gts4lv)  KINDS="image"; DIO_CACHED=1 ;;	# LineageOS 22.2's recovery: dio. The one-zip: inplace (auto)
 r8s|r8sxx)          KINDS="existing whole"; PNAME=vibeos ;;
@@ -327,10 +327,10 @@ auto)
 	[ -s $SUMS ] && [ -n "$RB" ] || die "the zip's sums are missing"
 	INPLACE= GENERIC=
 	case $DEVICE in
-	beyond0lte|beyond0|r8s|r8sxx|nabu) FK=part ;;
+	beyond0lte|beyond0|beyond1lte|beyond1|beyond2lte|beyond2|r8s|r8sxx|nabu) FK=part ;;
 	gts4lvwifi|gts4lv) FK=part INPLACE=1 ;;	# userdata itself (see the top)
 	surya|karna) FK=nested ;;
-	*) [ -n "$ALONE" ] || die "the one-zip install is for the Galaxy S10e, the Galaxy S20 FE, the Galaxy Tab S5e, the POCO X3 NFC and the Xiaomi Pad 5, not ${DEVICE:-this device}. Nothing was changed"
+	*) [ -n "$ALONE" ] || die "the one-zip install is for the Galaxy S10e, S10 and S10+, the Galaxy S20 FE, the Galaxy Tab S5e, the POCO X3 NFC and the Xiaomi Pad 5, not ${DEVICE:-this device}. Nothing was changed"
 	   FK=part GENERIC=1 ;;	# the system zip alone: "linux", the root itself (0.1.6's whole)
 	esac
 	say " "
