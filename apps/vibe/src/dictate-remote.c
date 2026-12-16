@@ -903,6 +903,32 @@ dictate_remote_step (DictateRemote *self, const char *text, const char *tools, D
           g_message ("agent: the model takes no pictures of the screen: its words only from now on");
         }
     }
+  /* the VibeOS server's model changed while Vibe ran (gpu3 serving another, under another name: vLLM's 404 for the
+   * one asked for): its name read again from the server, and the question asked once more (owner, 12-15: "u should
+   * re-read model name from llm") */
+  if (!in && !self->provider && msg && soup_message_get_status (msg) == SOUP_STATUS_NOT_FOUND)
+    {
+      g_autofree char *was = g_steal_pointer (&self->model);
+      g_autoptr (GError) unread = NULL;
+
+      if (find_model (self, cancellable, &unread) && g_strcmp0 (was, self->model))
+        {
+          g_message ("agent: the server's model is %s now, not %s", self->model, was);
+          g_clear_error (error);
+          g_clear_object (&msg);
+          g_clear_pointer (&body, g_bytes_unref);
+          body = claude ? dictate_claude_body (self->model, self->messages,
+                                               tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL)
+                        : chat_body (self, tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL);
+          in = call (self, &msg, "POST", url, body, cancellable, error);
+        }
+      else
+        {
+          /* the same name, or no list: the 404 was not the name's, and the name stays */
+          g_free (self->model);
+          self->model = g_steal_pointer (&was);
+        }
+    }
   if (!in)
     {
       /* the question was not asked: it is not part of the conversation */
