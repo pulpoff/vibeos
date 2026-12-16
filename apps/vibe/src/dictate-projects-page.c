@@ -790,6 +790,7 @@ page_new (GtkWidget *window, VibeosPageStack *pages, const DictateProjectsHooks 
 {
   Page *p = g_new0 (Page, 1);
   GtkWidget *bar = vibeos_top_bar_new (title), *scroll = spongy_scroll_view_new ();
+  GtkWidget *scrolled = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
   p->window = window;
   p->pages = pages;
@@ -806,8 +807,9 @@ page_new (GtkWidget *window, VibeosPageStack *pages, const DictateProjectsHooks 
   g_signal_connect (bar, "back", G_CALLBACK (on_back), p);
   gtk_box_append (GTK_BOX (p->page), bar);
   if (project)
-    gtk_box_append (GTK_BOX (p->page), icon_row (p));
-  spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroll), vibeos_clamp_new (p->holder, VIBEOS_CLAMP_SETTINGS));
+    gtk_box_append (GTK_BOX (scrolled), icon_row (p));
+  gtk_box_append (GTK_BOX (scrolled), vibeos_clamp_new (p->holder, VIBEOS_CLAMP_SETTINGS));
+  spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroll), scrolled);
   gtk_widget_set_vexpand (scroll, TRUE);
   gtk_box_append (GTK_BOX (p->page), scroll);
   g_object_set_data_full (G_OBJECT (p->page), "dictate-projects", p, page_free);

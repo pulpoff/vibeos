@@ -6,6 +6,7 @@ src/dictate-agent-page.c
 src/dictate-debuglog-page.c
 src/dictate-enroll.c
 src/dictate-onboarding.c
+src/dictate-projects-page.c
 src/dictate-remote.c
 src/dictate-settings.c
 src/dictate-stage.c

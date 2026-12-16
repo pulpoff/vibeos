@@ -606,7 +606,7 @@ devd_sessions_start (const char *project, const char *profile, const char *promp
   static const char *const calls[] = {
     "vibeos.Devd=vibeos.Devd1.Projects.*@/vibeos/Devd", "vibeos.Devd=vibeos.Devd1.Builds.*@/vibeos/Devd",
     "vibeos.Devd=vibeos.Devd1.Runtime.*@/vibeos/Devd", "vibeos.Devd=vibeos.Devd1.Packages.*@/vibeos/Devd",
-    "vibeos.Devd=vibeos.Devd1.Sdk.*@/vibeos/Devd", NULL,
+    "vibeos.Devd=vibeos.Devd1.Sdk.*@/vibeos/Devd", "vibeos.Devd=vibeos.Devd1.Android.*@/vibeos/Devd", NULL,
   };
   g_autoptr (DevdProfile) p = NULL;
   g_autoptr (GPtrArray) ro_home = NULL;
@@ -652,8 +652,23 @@ devd_sessions_start (const char *project, const char *profile, const char *promp
     g_ptr_array_add (ro, g_strdup (mcp));
   g_ptr_array_add (rw, g_strdup (dir));
   env = environment (p, mcp);
-  /* a prompt is an argument of its own; one that starts with "-" would be taken for an option */
-  text = prompt[0] == '-' ? g_strconcat (" ", prompt, NULL) : g_strdup (prompt);
+  /* what every session is told before the task: where the rules are and what "done" means. The project's AGENTS.md
+   * says the same; an older project's copy may lack the newer parts, so the SDK's documents, which are current, are
+   * named here. (A prompt is an argument of its own: this text does not start with "-".) */
+  text = g_strconcat ("You are making a native app for VibeOS, a phone operating system, in the current directory. "
+                      "Before you write code, read AGENTS.md here and the SDK documents ui.md and agents.md "
+                      "(vibe_sdk_read), and look at how VibeOS's own apps are built "
+                      "(https://github.com/pulpoff/vibeos/tree/main/apps) and use libvibeos's widgets "
+                      "(/usr/include/vibeos-1/*.h) rather than plain GTK ones. The app must fit a phone (about 360 x "
+                      "760 dp), be usable with a finger over the on-screen keyboard, follow the theme and keep its data "
+                      "in the user's data directory. Every app has the \u22ee menu at the top right of its first screen with About in "
+                      "it (vibeos_menu_append_about: the name, the icon and one line about the app). To base an app on an "
+                      "existing Android app's interface and flow, read it first with the vibe_android_* tools; never tap, "
+                      "type into or scroll a button that sends, pays, deletes or confirms something (it is refused anyway: "
+                      "that is the user's to do themselves, in the Android app). Build and run it with the vibe_* tools, "
+                      "look at the screenshot vibe_app_screenshot gives you, and fix every problem you find before you stop. "
+                      "Finish with a short summary of what the app does and what you checked.\n\nThe task:\n",
+                      prompt, NULL);
   command = devd_profile_command (p, text, mcp, continue_);
   return begin (KIND_AGENT, project, p, command, home, ro_home, ro, rw, dir, env, calls, session_timeout (), FALSE,
                 error);

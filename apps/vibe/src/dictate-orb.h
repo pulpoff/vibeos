@@ -37,5 +37,7 @@ void       dictate_orb_set_engine (DictateOrb *self, DictateEngine *engine);
 void       dictate_orb_set_look  (DictateOrb *self, DictateOrbLook look, const char *initials);
 DictateOrbLook dictate_orb_get_look (DictateOrb *self);
 void       dictate_orb_set_small (DictateOrb *self, gboolean small);
+/* the orb as a control in a bar: a fixed 48 dp square (the drawing shrinks to fit), which no bubble makes smaller */
+void       dictate_orb_set_compact (DictateOrb *self, gboolean compact);
 
 G_END_DECLS

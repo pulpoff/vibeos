@@ -601,3 +601,40 @@ progressbar.dictate-stage-progress > trough > progress {
     box-shadow: inset 0 0 0 2dp @vibeos_on_surface;
   }
 }
+
+/* the steps of making an app (dictate-projects-page.c) */
+.dictate-step.step-done {
+  color: @vibeos_primary;
+}
+
+.dictate-step.step-active {
+  color: @vibeos_tertiary;
+}
+
+.dictate-step.step-failed {
+  color: @vibeos_error;
+}
+
+.dictate-step.step-todo {
+  color: @vibeos_on_surface_variant;
+}
+
+/* the task written for a coding agent (dictate-projects-page.c) */
+.dictate-task-field {
+  background-color: @vibeos_surface_container_highest;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  border-radius: 12dp;
+  padding: 12dp;
+  font-size: 16sp;
+}
+
+.dictate-task-field text {
+  background: none;
+  color: @vibeos_on_surface;
+}
+
+.dictate-task-hint {
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+}
