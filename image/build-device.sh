@@ -368,6 +368,23 @@ s10e)
 		{ echo "the stage's S10e.conf is not bb5d0855 (its HiFi-only one): look at it before replacing it" >&2; exit 1; }
 	install -m 644 "$T/s10e/ucm/S10e.conf" "$T/s10e/ucm/VoiceCall.conf" "$P/usr/share/alsa/ucm2/conf.d/S10e/"
 	log "UCM S10e: S10e.conf and VoiceCall.conf <- s10e/ucm ($(sha256sum < "$T/s10e/ucm/S10e.conf" | cut -c1-16), $(sha256sum < "$T/s10e/ucm/VoiceCall.conf" | cut -c1-16))"
+	# HiFi.conf: the amps at stock's levels (digital 817) without the speaker-protection firmware (owner 12-15: full
+	# volume, no protection); the stage's had them a few dB under (769, 761)
+	[ "$(sha256sum < "$P/usr/share/alsa/ucm2/conf.d/S10e/HiFi.conf" | cut -c1-16)" = 9d92d61f161c2e6e ] ||
+		{ echo "the stage's HiFi.conf is not 9d92d61f (amps at 769/761): look at it before replacing it" >&2; exit 1; }
+	install -m 644 "$T/s10e/ucm/HiFi.conf" "$P/usr/share/alsa/ucm2/conf.d/S10e/"
+	log "UCM S10e: HiFi.conf <- s10e/ucm ($(sha256sum < "$T/s10e/ucm/HiFi.conf" | cut -c1-16))"
+	# The stage's call audio has the same levels written in: exynos-callaudio puts the amps back to them as a call
+	# ends, exynos-callaudiod plays a call at them and puts them back after. 817 there too, or every call would take
+	# the full volume away again.
+	CA=$P/usr/local/sbin/exynos-callaudio CAD=$P/usr/local/bin/exynos-callaudiod
+	sed -i "s/\(cset name='SPK Digital PCM Volume'\) 769\b/\1 817/; s/\(cset name='RCV Digital PCM Volume'\) 761\b/\1 817/" "$CA"
+	sed -i "s/'RCV Digital PCM Volume': 761, 'SPK Digital PCM Volume': 769,/'RCV Digital PCM Volume': 817, 'SPK Digital PCM Volume': 817,/; s/{'RCV': 761, 'SPK': 769}/{'RCV': 817, 'SPK': 817}/" "$CAD"
+	[ "$(grep -c "cset name='\(SPK\|RCV\) Digital PCM Volume' 817" "$CA")" = 2 ] &&
+		[ "$(grep -c "817, 'SPK Digital PCM Volume': 817,\|{'RCV': 817, 'SPK': 817}" "$CAD")" = 3 ] &&
+		! grep -q "\b\(769\|761\)\b" "$CA" "$CAD" ||
+		{ echo "exynos-callaudio(d): the amps' levels not where they were (769/761): look before patching" >&2; exit 1; }
+	log "call audio S10e: the amps back to 817 after a call, and 817 in it (exynos-callaudio, exynos-callaudiod)"
 	# WirePlumber: each of the card's PCMs in the one sample format it takes. The stage's rule gave every node of the
 	# card S32LE, which the call's own PCMs refuse (Call Record is S16_LE, Call Voice and Call Local S24_LE in 32):
 	# PipeWire then offers them no format, and nothing records the call or plays into it.
@@ -1046,6 +1063,13 @@ s20)
 		{ echo "the kit's r8s.conf is not 1e34ddda (its HiFi-only one): look at it before replacing it" >&2; exit 1; }
 	install -m 644 "$T/s20/ucm/r8s.conf" "$T/s20/ucm/VoiceCall.conf" "$U/"
 	log "UCM S20 FE: r8s.conf and VoiceCall.conf <- s20/ucm ($(sha256sum < "$U/r8s.conf" | cut -c1-16), $(sha256sum < "$U/VoiceCall.conf" | cut -c1-16))"
+	# HiFi.conf: the amps at stock's levels (digital 817) without the speaker-protection firmware (owner 12-15: full
+	# volume, no protection); the kit's had them ~15 and ~21 dB under (speaker 700, earpiece 650). exynos-callaudiod
+	# reads its in-call top levels from it.
+	[ "$(sha256sum < "$U/HiFi.conf" | cut -c1-16)" = 1d6c3f2f772d8060 ] ||
+		{ echo "the kit's HiFi.conf is not 1d6c3f2f (amps at 700/650): look at it before replacing it" >&2; exit 1; }
+	install -m 644 "$T/s20/ucm/HiFi.conf" "$U/"
+	log "UCM S20 FE: HiFi.conf <- s20/ucm ($(sha256sum < "$U/HiFi.conf" | cut -c1-16))"
 	# WirePlumber: the card's profile around a call is exynos-callaudio's alone, as on the S10e, not also
 	# WirePlumber's own Voice Call switch on ModemManager's calls (HiFi back before the call let go of the card)
 	install -D -m 644 "$T/s20/61-exynos-callaudio-profile.conf" \
