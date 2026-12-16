@@ -36,17 +36,51 @@ compare_names (gconstpointer a, gconstpointer b)
   return g_strcmp0 (*(char *const *) a, *(char *const *) b);
 }
 
-char *
-dictate_voice_find (const char *language)
+/* vibeos-dictate/voices/LANGUAGE where the voices are kept: the user's data directory, then the system's */
+static GPtrArray *
+voice_dirs (const char *language)
 {
-  g_autoptr (GPtrArray) dirs = g_ptr_array_new_with_free_func (g_free);
+  GPtrArray *dirs = g_ptr_array_new_with_free_func (g_free);
   const char *const *system = g_get_system_data_dirs ();
 
-  if (!language || !*language || strchr (language, '/') || strstr (language, ".."))
-    return NULL;
   g_ptr_array_add (dirs, g_build_filename (g_get_user_data_dir (), "vibeos-dictate", "voices", language, NULL));
   for (guint i = 0; system[i]; i++)
     g_ptr_array_add (dirs, g_build_filename (system[i], "vibeos-dictate", "voices", language, NULL));
+  return dirs;
+}
+
+char *
+dictate_voice_find_other (const char *language)
+{
+  g_autoptr (GPtrArray) dirs = NULL;
+
+  if (g_strcmp0 (language, DICTATE_CHOTU_LANGUAGE) != 0)
+    return NULL;
+  dirs = voice_dirs (language);
+  for (guint i = 0; i < dirs->len; i++)
+    {
+      g_autofree char *dir = g_build_filename (dirs->pdata[i], DICTATE_CHOTU_DIR, NULL);
+      g_autofree char *model = g_build_filename (dir, DICTATE_CHOTU_MODEL, NULL);
+      g_autofree char *vocab = g_build_filename (dir, "vocab.json", NULL);
+      /* its speaker in voices/, as its makers have it, or beside the model, as it is downloaded */
+      g_autofree char *speaker = g_build_filename (dir, "voices", DICTATE_CHOTU_SPEAKER ".bin", NULL);
+      g_autofree char *beside = g_build_filename (dir, DICTATE_CHOTU_SPEAKER ".bin", NULL);
+
+      if (g_file_test (model, G_FILE_TEST_IS_REGULAR) && g_file_test (vocab, G_FILE_TEST_IS_REGULAR)
+          && (g_file_test (speaker, G_FILE_TEST_IS_REGULAR) || g_file_test (beside, G_FILE_TEST_IS_REGULAR)))
+        return g_steal_pointer (&model);
+    }
+  return NULL;
+}
+
+char *
+dictate_voice_find (const char *language)
+{
+  g_autoptr (GPtrArray) dirs = NULL;
+
+  if (!language || !*language || strchr (language, '/') || strstr (language, ".."))
+    return NULL;
+  dirs = voice_dirs (language);
   for (guint i = 0; i < dirs->len; i++)
     {
       g_autoptr (GDir) dir = NULL;

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"POT-Creation-Date: 2026-12-16 20:38+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -42,6 +42,12 @@ msgstr "%s om te installeren"
 #, c-format
 msgid "%s to download"
 msgstr "%s om te downloaden"
+
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "The voice %s was not downloaded"
+msgstr "De stem %s is niet gedownload"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -98,6 +104,10 @@ msgid "Speech recognition"
 msgstr "Spraakherkenning"
 
 #: src/dictate-download-dialog.c
+msgid "The files came, but the voice is still not ready"
+msgstr "De bestanden zijn binnen, maar de stem is nog niet klaar"
+
+#: src/dictate-download-dialog.c
 msgid "The files came, but the language is still not ready"
 msgstr "De bestanden zijn binnen, maar de taal is nog niet klaar"
 
@@ -107,6 +117,12 @@ msgstr "De bestanden zijn binnen, maar de taal is nog niet klaar"
 #, c-format
 msgid "%s speech recogniser"
 msgstr "Spraakherkenning %s"
+
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Downloading the voice %s"
+msgstr "De stem %s downloaden"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -124,11 +140,22 @@ msgstr "Het pakket is geïnstalleerd, maar de taal is nog niet klaar"
 msgid "%s in all"
 msgstr "%s in totaal"
 
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Download the voice %s?"
+msgstr "De stem %s downloaden?"
+
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
 #, c-format
 msgid "Download %s?"
 msgstr "%s downloaden?"
+
+#. TRANSLATORS: under the title "Download the voice Chotu-TTS?"
+#: src/dictate-download-dialog.c
+msgid "To speak in this voice, Vibe needs it on the phone:"
+msgstr "Om met deze stem te spreken heeft Vibe deze nodig op de telefoon:"
 
 #. TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi)
 #: src/dictate-download-dialog.c

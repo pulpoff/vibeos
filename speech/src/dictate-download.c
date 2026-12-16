@@ -4,6 +4,7 @@
  * the .part file and added to its sum. Unpacking and moving into place, and removing a download's directory, run on
  * a thread of their own. */
 #include "dictate-download.h"
+#include "dictate-voice-find.h"
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -117,6 +118,15 @@ static const DictateFile PIPER_FR[] = {
   { NULL }
 };
 
+/* Ukrainian's is Lada, x_low rather than medium: Piper's medium Ukrainian voice (ukrainian_tts) reads letters, not
+ * espeak's phonemes, and the high ones (Tetiana, Mykyta, Oleksa) take 2.2 s for a first sentence on the Galaxy S10e
+ * where Lada takes 0.2 s (RTF 0.07; what it says, heard back by the Ukrainian recogniser, is right but for a word) */
+static const DictateFile PIPER_UK[] = {
+  { "uk_UA-lada-x_low.onnx", 20628813, "f8d015d3fc19ea6bd8ac3ca1fd0c0fbac5054c609599ee73799235fd2cf5c786" },
+  { "uk_UA-lada-x_low.onnx.json", 4186, "2df74b622e78930e8a62432d1cc8380f79f34f02c8c58ebd68e6ccbc857d80aa" },
+  { NULL }
+};
+
 static const DictateFile PIPER_IT[] = {
   { "it_IT-paola-medium.onnx", 63221984, "f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20" },
   { "it_IT-paola-medium.onnx.json", 6114, "10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa" },
@@ -149,6 +159,32 @@ static const DictateFile TINY_VOCA_RU[] = {
   { NULL }
 };
 
+/* Chotu-TTS v0.3 (KingNish/Chotu-TTS-v0.3, revision v0.3.4-s15 of 2026-12-15): English's other voice, a 0.8M-parameter
+ * streaming model distilled from Kokoro-82M, with Kokoro's phonemes and eight of its speakers. Apache-2.0, as its card
+ * says (README.md, which comes with it for that); Kokoro-82M is Apache-2.0 too, trained on permissive and synthetic
+ * audio by its card. The full-precision model (3.7 MB), the best of its three by its card's scores; on an S10e it reads
+ * 50 times faster than real time. Its speakers come from voices/ there into its directory, beside the model, as
+ * plain names. The .onnx and .bin sums are Hugging Face's (its LFS ids), the others taken of the files whose git ids
+ * are the revision's. */
+#define CHOTU "https://huggingface.co/KingNish/Chotu-TTS-v0.3/resolve/1af3810a58e16ab40b0585a3601f8b1fe97d27fd"
+#define CHOTU_SPEAKER(name, sha256) { name ".bin", 896, sha256, CHOTU "/voices/" name ".bin" }
+
+static const DictateFile CHOTU_EN[] = {
+  { "README.md", 11137, "9a4bc6f9d895b86cb0509badbc8b352f057fc6128492877847dcb1963cef4d9b" },
+  { "config.json", 6069, "65fc3a3e709f001ba06ee060f9511b924b7d94447f25ed726683cb654fb78093" },
+  { "vocab.json", 1144, "5a648d3e7d4e2a961671c5e01b1a183341fd73859d160ad5b4d6efb9e4624835" },
+  CHOTU_SPEAKER ("af_heart", "6452ae6529f835d0331f427150f55c84f8e3f643959ae864bafb1134aeac33fb"),
+  CHOTU_SPEAKER ("af_bella", "d9345e7ccf291d86bfcebed7d1dd451123e6acb72c7a6129fe6462517624009a"),
+  CHOTU_SPEAKER ("af_nicole", "f9ffe877a441a8d59dc2f4064085c426384f659281c2a2db7bfc6d9170b8e4f9"),
+  CHOTU_SPEAKER ("am_adam", "f0c61ed8b50da5e1c90000ddf8b7919c3beca3c572cdfa0245617a7fa28d4183"),
+  CHOTU_SPEAKER ("am_fenrir", "f6716398b1b00b1e66c16b42eee0f04ba1eb721db8cd8c4f8e338266b654708d"),
+  CHOTU_SPEAKER ("am_michael", "c1a4ede452168785d34c320407cdc4ab71b7f958b8626a01e094dc90b07965b6"),
+  CHOTU_SPEAKER ("bf_emma", "c3b192c8b6682f9e0919d0f239f2d56e35eb3f5ad9070df96dd3e5e7da5b7780"),
+  CHOTU_SPEAKER ("bm_lewis", "4c0286be891b2c6841965e2fe2911f2d66820ae391225236085147cab1e4ea14"),
+  { DICTATE_CHOTU_MODEL, 3687316, "6b58e02fed437fca06aa0d98881608af10d6367e9b412aac77c6e65ff6009f4f" },
+  { NULL }
+};
+
 #define MOONSHINE_PACK(code, revision, files) \
   { code, DICTATE_PACK_MODEL, DICTATE_MOONSHINE, "Moonshine tiny streaming model", "MIT License", \
     MOONSHINE "tiny-streaming-" code "/" revision, "models/tiny-streaming-" code, NULL, files }
@@ -174,10 +210,14 @@ static const DictatePack PACKS[] = {
               "fr/fr_FR/siwis/medium", PIPER_FR),
   PIPER_PACK ("it", "Piper voice Paola", "MIT; recordings CC0; trained from Hi-Fi TTS, CC BY 4.0",
               "it/it_IT/paola/medium", PIPER_IT),
+  PIPER_PACK ("uk", "Piper voice Lada", "MIT; Lada recordings, Apache License 2.0", "uk/uk_UA/lada/x_low", PIPER_UK),
   /* Russian's voice was Piper's Denis (ru/ru_RU/denis/medium), unused now: its files go once this one is there */
   { "ru", DICTATE_PACK_VOICE, 0, "tiny-voca-ru voice, with ruaccent stress data",
     "Apache-2.0; stress data MIT; trained on synthetic speech (Qwen3-TTS), CC BY 4.0", TINY_VOCA "/onnx",
     "voices/ru/tiny-voca", NULL, TINY_VOCA_RU, "stress-", DENIS },
+  { DICTATE_CHOTU_LANGUAGE, DICTATE_PACK_OTHER_VOICE, 0, "Chotu-TTS",
+    "Apache-2.0; distilled from Kokoro-82M, Apache-2.0", CHOTU,
+    "voices/" DICTATE_CHOTU_LANGUAGE "/" DICTATE_CHOTU_DIR, NULL, CHOTU_EN },
 };
 
 const DictatePack *
@@ -196,12 +236,27 @@ dictate_pack_find (const char *language, DictatePackKind kind)
   return NULL;
 }
 
+/* what VibeOS's archive has (their packaging: vibe-stt-fast-hebrew and -ukrainian, made from asfberlin's models) */
+static const DictateModelPackage MODEL_PACKAGES[] = {
+  { "he", DICTATE_GIGAAM, "vibe-stt-fast-hebrew" },
+  { "uk", DICTATE_GIGAAM, "vibe-stt-fast-ukrainian" },
+};
+
+const DictateModelPackage *
+dictate_model_package (const char *language)
+{
+  for (guint i = 0; language && i < G_N_ELEMENTS (MODEL_PACKAGES); i++)
+    if (g_str_equal (MODEL_PACKAGES[i].language, language))
+      return &MODEL_PACKAGES[i];
+  return NULL;
+}
+
 const DictatePack *
 dictate_pack_for_voice (const char *model)
 {
   for (guint i = 0; model && i < G_N_ELEMENTS (PACKS); i++)
     {
-      if (PACKS[i].kind != DICTATE_PACK_VOICE)
+      if (PACKS[i].kind == DICTATE_PACK_MODEL)
         continue;
       for (const DictateFile *f = PACKS[i].files; f->name; f++)
         {
@@ -888,6 +943,7 @@ install_thread (GTask *task, gpointer source, gpointer data, GCancellable *cance
       g_autofree char *aside = g_strconcat (from, ".old", NULL);
       gboolean ok;
 
+      /* (another voice is a directory of its own, as a model is) */
       if (pack->kind == DICTATE_PACK_VOICE)
         ok = install_voice (pack, from, dest, &error) && remove_replaced (pack, install->root, NULL);
       else if (pack->archive_top)
@@ -1376,14 +1432,15 @@ dictate_download_downloaded_size (const char *language)
   g_autofree char *root = g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
   guint64 size = 0;
 
-  for (int kind = DICTATE_PACK_MODEL; kind <= DICTATE_PACK_VOICE; kind++)
+  for (int kind = DICTATE_PACK_MODEL; kind <= DICTATE_PACK_OTHER_VOICE; kind++)
     {
       const DictatePack *pack = dictate_pack_find (language, kind);
       g_autofree char *dest = pack ? g_build_filename (root, pack->place, NULL) : NULL;
 
       if (!pack)
         continue;
-      if (kind == DICTATE_PACK_MODEL)
+      /* a directory of its own: all of it */
+      if (kind != DICTATE_PACK_VOICE)
         size += size_at (AT_FDCWD, dest);
       else
         {
@@ -1411,35 +1468,42 @@ dictate_download_downloaded_size (const char *language)
   return size;
 }
 
+/* a pack that is a directory of its own (a model, another voice) taken off the phone */
+static gboolean
+remove_dir_pack (const char *root, const DictatePack *pack, GError **error)
+{
+  g_autofree char *dest = g_build_filename (root, pack->place, NULL);
+  g_autofree char *downloads = g_build_filename (root, ".downloads", NULL);
+  g_autofree char *aside = g_strdup_printf ("%s/%s-%d-XXXXXX", downloads, pack->language, (int) getpid ());
+  g_autofree char *moved = NULL;
+  struct stat st;
+
+  /* out of where it is found first, in one rename: a removal cut short leaves no half model there (and what is
+   * left in .downloads goes with the next download's sweep) */
+  if (lstat (dest, &st) != 0)
+    return TRUE;
+  if (g_mkdir_with_parents (downloads, 0700) != 0 || !g_mkdtemp_full (aside, 0700))
+    return install_error (error, downloads);
+  moved = g_build_filename (aside, "model", NULL);
+  if (rename (dest, moved) != 0)
+    return install_error (error, dest);
+  g_debug ("download: %s removed", dest);
+  return dictate_download_remove_tree (aside, error);
+}
+
 gboolean
 dictate_download_remove (const char *language, GError **error)
 {
   g_autofree char *root = g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
   const DictatePack *model = dictate_pack_find (language, DICTATE_PACK_MODEL);
   const DictatePack *voice = dictate_pack_find (language, DICTATE_PACK_VOICE);
+  const DictatePack *other = dictate_pack_find (language, DICTATE_PACK_OTHER_VOICE);
 
-  if (model)
-    {
-      g_autofree char *dest = g_build_filename (root, model->place, NULL);
-      g_autofree char *downloads = g_build_filename (root, ".downloads", NULL);
-      g_autofree char *aside = g_strdup_printf ("%s/%s-%d-XXXXXX", downloads, language, (int) getpid ());
-      g_autofree char *moved = NULL;
-      struct stat st;
-
-      /* out of where it is found first, in one rename: a removal cut short leaves no half model there (and what
-       * is left in .downloads goes with the next download's sweep) */
-      if (lstat (dest, &st) == 0)
-        {
-          if (g_mkdir_with_parents (downloads, 0700) != 0 || !g_mkdtemp_full (aside, 0700))
-            return install_error (error, downloads);
-          moved = g_build_filename (aside, "model", NULL);
-          if (rename (dest, moved) != 0)
-            return install_error (error, dest);
-          g_debug ("download: %s removed", dest);
-          if (!dictate_download_remove_tree (aside, error))
-            return FALSE;
-        }
-    }
+  if (model && !remove_dir_pack (root, model, error))
+    return FALSE;
+  /* before the voice: its directory is in the voice's, which then goes when nothing else is in it */
+  if (other && !remove_dir_pack (root, other, error))
+    return FALSE;
   if (voice)
     {
       g_autofree char *dest = g_build_filename (root, voice->place, NULL);

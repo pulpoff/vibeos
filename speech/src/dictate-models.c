@@ -12,6 +12,8 @@ static const DictateLanguage LANGUAGES[] = {
   { "fr", "Français" },
   { "it", "Italiano" },
   { "ru", "Русский" },
+  { "uk", "Українська" },
+  { "he", "עברית" },
 };
 
 /* Moonshine's streaming models, in the order they are preferred: the tiny one keeps up with speech on both reference
@@ -22,7 +24,8 @@ static const struct { const char *prefix; guint arch; } MOONSHINE[] = {
   { "base-streaming-", MOONSHINE_MODEL_ARCH_BASE_STREAMING },
   { "medium-streaming-", MOONSHINE_MODEL_ARCH_MEDIUM_STREAMING },
 };
-#define VOSK_RANK G_N_ELEMENTS (MOONSHINE)
+#define GIGAAM_RANK G_N_ELEMENTS (MOONSHINE)
+#define VOSK_RANK (GIGAAM_RANK + 1)
 
 const DictateLanguage *
 dictate_languages (guint *n)
@@ -76,6 +79,8 @@ rank (const char *dir, const char *name, DictateModel *model)
   static const char *const MOONSHINE_FILES[] = { "streaming_config.json", "tokenizer.bin", "encoder.ort",
                                                  "decoder_kv.ort", NULL };
   static const char *const VOSK_FILES[] = { "am/final.mdl", "conf/model.conf", NULL };
+  /* the encoder's graph and the head's files are what gigaam.json names (dictate-gigaam.c) */
+  static const char *const GIGAAM_FILES[] = { "gigaam.json", NULL };
 
   for (guint i = 0; i < G_N_ELEMENTS (MOONSHINE); i++)
     if (g_str_has_prefix (name, MOONSHINE[i].prefix) && has_files (dir, MOONSHINE_FILES))
@@ -84,6 +89,12 @@ rank (const char *dir, const char *name, DictateModel *model)
         model->arch = MOONSHINE[i].arch;
         return i;
       }
+  if (g_str_has_prefix (name, "gigaam-") && has_files (dir, GIGAAM_FILES))
+    {
+      model->kind = DICTATE_GIGAAM;
+      model->arch = 0;
+      return GIGAAM_RANK;
+    }
   if (g_str_has_prefix (name, "vosk-") && has_files (dir, VOSK_FILES))
     {
       model->kind = DICTATE_VOSK;

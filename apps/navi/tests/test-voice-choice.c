@@ -1,6 +1,7 @@
 /* test-voice-choice: the voice Navi speaks a language in is the one Agent speaks it in (dictate_voice_choose, from
  * Agent's settings and its voices): Russian's tiny-voca and the man or the woman Agent's Voice setting has, a Piper
- * voice for the others, talk-voice's file for all where it is there, and none where Agent has none. And Agent's name
+ * voice for the others (or for English Chotu, where Agent's English voice setting chooses it and it is there),
+ * talk-voice's file for all where it is there, and none where Agent has none. And Agent's name
  * and credit for each voice (dictate_voice_title, dictate_pack_for_voice), which Navi's Settings and About show.
  *
  * The voices are stand-ins (empty files: the choice looks at names, never loads a model) in the test's own data
@@ -42,7 +43,7 @@ put_tiny_voca (void)
 static void
 reset_agent (void)
 {
-  const char *keys[] = { "talk-voice", "talk-voice-name", "talk-voice-gender" };
+  const char *keys[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", "talk-english-voice" };
   for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
     g_settings_reset (agent, keys[i]);
 }
@@ -129,6 +130,79 @@ test_chosen_file (void)
   g_assert_cmpstr (name, ==, "af_heart");
 }
 
+/* English's other voice: Chotu where talk-english-voice chooses it and it is whole, with talk-voice-name where Chotu
+ * has that speaker; Piper's Lessac otherwise, and for the other languages nothing changes */
+static void
+test_english_voice (void)
+{
+  g_autofree char *lessac = NULL, *chotu = NULL, *model = NULL, *name = NULL, *mine = NULL;
+
+  reset_agent ();
+  lessac = put ("en", "en_US-lessac-medium.onnx");
+  g_free (put ("en", "en_US-lessac-medium.onnx.json"));
+  g_settings_set_string (agent, "talk-english-voice", "chotu");
+  /* chosen, not downloaded yet: Lessac speaks */
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, lessac);
+  g_clear_pointer (&model, g_free);
+  chotu = put ("en", DICTATE_CHOTU_DIR "/" DICTATE_CHOTU_MODEL);
+  g_free (put ("en", DICTATE_CHOTU_DIR "/am_michael.bin"));
+  /* not whole (no vocab.json, not its own speaker) */
+  g_assert_null (dictate_voice_find_other ("en"));
+  g_free (put ("en", DICTATE_CHOTU_DIR "/vocab.json"));
+  g_free (put ("en", DICTATE_CHOTU_DIR "/" DICTATE_CHOTU_SPEAKER ".bin"));
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, chotu);
+  g_assert_null (name);
+  g_clear_pointer (&model, g_free);
+  /* dictate_voice_find () never takes it, even with Lessac gone */
+  g_assert_cmpint (g_remove (lessac), ==, 0);
+  model = dictate_voice_find ("en");
+  g_assert_true (!model || !strstr (model, DICTATE_CHOTU_DIR));
+  g_clear_pointer (&model, g_free);
+  g_free (put ("en", "en_US-lessac-medium.onnx"));
+  /* a speaker it has, by Kokoro's name; one it has not: its own */
+  g_settings_set_string (agent, "talk-voice-name", "am_michael");
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, chotu);
+  g_assert_cmpstr (name, ==, "am_michael");
+  g_clear_pointer (&model, g_free);
+  g_clear_pointer (&name, g_free);
+  g_settings_set_string (agent, "talk-voice-name", "af_sky");
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, chotu);
+  g_assert_null (name);
+  g_clear_pointer (&model, g_free);
+  /* English only */
+  g_assert_null (dictate_voice_choose (agent, "de", NULL, NULL));
+  /* talk-voice, where it is there, comes first */
+  mine = put ("kokoro", "model_quantized.onnx");
+  g_settings_set_string (agent, "talk-voice", mine);
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, mine);
+  g_assert_cmpstr (name, ==, "af_sky");
+  g_clear_pointer (&model, g_free);
+  g_clear_pointer (&name, g_free);
+  g_settings_reset (agent, "talk-voice");
+  /* Piper chosen again: Lessac */
+  g_settings_set_string (agent, "talk-english-voice", "piper");
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, lessac);
+  g_clear_pointer (&model, g_free);
+  g_clear_pointer (&name, g_free);
+  /* its name and credit, as for the others */
+  {
+    const DictatePack *pack = dictate_pack_for_voice (chotu);
+    g_autofree char *title = dictate_voice_title (chotu);
+
+    g_assert_nonnull (pack);
+    g_assert_cmpint (pack->kind, ==, DICTATE_PACK_OTHER_VOICE);
+    g_assert_cmpstr (title, ==, "Chotu-TTS");
+    g_assert_nonnull (strstr (pack->licence, "Apache-2.0"));
+  }
+  reset_agent ();
+}
+
 /* a language Navi is asked for that no voice dictate_voice_find () reads can be: nothing outside the voices */
 static void
 test_no_voice (void)
@@ -147,6 +221,7 @@ test_keys (void)
   g_assert_true (dictate_voice_is_choice_key ("talk-voice"));
   g_assert_true (dictate_voice_is_choice_key ("talk-voice-name"));
   g_assert_true (dictate_voice_is_choice_key ("talk-voice-gender"));
+  g_assert_true (dictate_voice_is_choice_key ("talk-english-voice"));
   g_assert_false (dictate_voice_is_choice_key ("talk-speed"));
   g_assert_false (dictate_voice_is_choice_key ("language"));
   g_assert_false (dictate_voice_is_choice_key (NULL));
@@ -228,6 +303,7 @@ main (int argc, char **argv)
   g_test_add_func ("/voice-choice/russian", test_russian);
   g_test_add_func ("/voice-choice/piper", test_piper);
   g_test_add_func ("/voice-choice/chosen-file", test_chosen_file);
+  g_test_add_func ("/voice-choice/english-voice", test_english_voice);
   g_test_add_func ("/voice-choice/no-voice", test_no_voice);
   g_test_add_func ("/voice-choice/keys", test_keys);
   g_test_add_func ("/voice-choice/titles", test_titles);

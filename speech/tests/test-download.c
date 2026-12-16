@@ -1,6 +1,7 @@
 /* test-download: what dictate-download.c unpacks and removes, and its table of packs. Nothing is downloaded: the
  * archives are made here, with libarchive, the bad ones as an attacker would make them. */
 #include "dictate-download.h"
+#include "dictate-voice-find.h"
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -235,8 +236,8 @@ test_remove_tree (Fixture *f, gconstpointer data)
   g_assert_true (g_file_test (keep_file, G_FILE_TEST_IS_REGULAR));
 }
 
-/* every pack: HTTPS, a place in models/ or voices/LANGUAGE (a voice's own directory in it, if it makes files), plain
- * names, sizes and sums, a file from elsewhere by its own HTTPS address, under its name */
+/* every pack: HTTPS, a place in models/ or voices/LANGUAGE (a voice's own directory in it, if it makes files; another
+ * voice's always), plain names, sizes and sums, a file from elsewhere by its own HTTPS address, under its name */
 static void
 test_table (void)
 {
@@ -281,6 +282,18 @@ test_table (void)
                 }
             }
         }
+      else if (pack->kind == DICTATE_PACK_OTHER_VOICE)
+        {
+          g_autofree char *own = g_strconcat ("voices/", pack->language, "/", NULL);
+
+          /* a directory of its own, which it is all of: nothing made, nothing replaced, nothing unpacked */
+          g_assert_true (g_str_has_prefix (pack->place, own));
+          g_assert_cmpuint (strlen (pack->place), >, strlen (own));
+          g_assert_null (strchr (pack->place + strlen (own), '/'));
+          g_assert_null (pack->replaces);
+          g_assert_null (pack->made);
+          g_assert_null (pack->archive_top);
+        }
       else
         {
           g_assert_null (pack->replaces);
@@ -315,6 +328,26 @@ test_table (void)
     {
       g_assert_nonnull (dictate_pack_find (languages[i], DICTATE_PACK_MODEL));
       g_assert_nonnull (dictate_pack_find (languages[i], DICTATE_PACK_VOICE));
+      /* English's other voice, Chotu, and only English's */
+      if (g_str_equal (languages[i], DICTATE_CHOTU_LANGUAGE))
+        {
+          const DictatePack *other = dictate_pack_find (languages[i], DICTATE_PACK_OTHER_VOICE);
+          g_autofree char *place = g_strconcat ("voices/" DICTATE_CHOTU_LANGUAGE "/", DICTATE_CHOTU_DIR, NULL);
+          gboolean model = FALSE, speaker = FALSE, vocab = FALSE;
+
+          g_assert_nonnull (other);
+          g_assert_cmpstr (other->place, ==, place);
+          /* what dictate_voice_find_other () looks for, all of it in the pack */
+          for (const DictateFile *f = other->files; f->name; f++)
+            {
+              model |= g_str_equal (f->name, DICTATE_CHOTU_MODEL);
+              speaker |= g_str_equal (f->name, DICTATE_CHOTU_SPEAKER ".bin");
+              vocab |= g_str_equal (f->name, "vocab.json");
+            }
+          g_assert_true (model && speaker && vocab);
+        }
+      else
+        g_assert_null (dictate_pack_find (languages[i], DICTATE_PACK_OTHER_VOICE));
     }
 }
 
@@ -367,6 +400,54 @@ test_voice_dir (Fixture *f, gconstpointer data)
   g_assert_true (dictate_download_remove_tree (root, &error));
 }
 
+/* English's other voice (Chotu), downloaded beside its own: found as the other voice and never as its own, counted in
+ * what was downloaded for English, and taken off the phone with it; the other languages have none */
+static void
+test_other_voice (Fixture *f, gconstpointer data)
+{
+  const DictatePack *pack = dictate_pack_find ("en", DICTATE_PACK_OTHER_VOICE);
+  const DictatePack *own = dictate_pack_find ("en", DICTATE_PACK_VOICE);
+  g_autofree char *root = g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
+  g_autofree char *place = NULL, *language = NULL, *model = NULL, *found = NULL, *mine = NULL;
+  g_autoptr (GError) error = NULL;
+  guint64 size = 0;
+
+  g_assert_nonnull (pack);
+  g_assert_nonnull (own);
+  place = g_build_filename (root, pack->place, NULL);
+  language = g_build_filename (root, "voices", "en", NULL);
+  g_assert_cmpint (g_mkdir_with_parents (place, 0700), ==, 0);
+  /* not all of it: not there */
+  put_file (place, DICTATE_CHOTU_MODEL, 3);
+  g_assert_null (dictate_voice_find_other ("en"));
+  for (const DictateFile *file = pack->files; file->name; file++, size += 3)
+    put_file (place, file->name, 3);
+  model = g_build_filename (place, DICTATE_CHOTU_MODEL, NULL);
+  found = dictate_voice_find_other ("en");
+  g_assert_cmpstr (found, ==, model);
+  g_assert_null (dictate_voice_find_other ("de"));
+  g_assert_true (dictate_pack_for_voice (model) == pack);
+  /* English's own voice is still English's voice (the system's, where it has one; then the downloaded one) */
+  g_clear_pointer (&found, g_free);
+  found = dictate_voice_find ("en");
+  g_assert_true (!found || !g_str_has_prefix (found, place));
+  for (const DictateFile *file = own->files; file->name; file++, size += 5)
+    put_file (language, file->name, 5);
+  mine = g_build_filename (language, own->files[0].name, NULL);
+  g_clear_pointer (&found, g_free);
+  found = dictate_voice_find ("en");
+  g_assert_cmpstr (found, ==, mine);
+  g_assert_cmpuint (dictate_download_downloaded_size ("en"), ==, size);
+
+  g_assert_true (dictate_download_remove ("en", &error));
+  g_assert_no_error (error);
+  g_assert_false (g_file_test (place, G_FILE_TEST_EXISTS));
+  g_assert_false (g_file_test (language, G_FILE_TEST_EXISTS));
+  g_assert_null (dictate_voice_find_other ("en"));
+  g_assert_cmpuint (dictate_download_downloaded_size ("en"), ==, 0);
+  g_assert_true (dictate_download_remove_tree (root, &error));
+}
+
 int
 main (int argc, char **argv)
 {
@@ -395,6 +476,7 @@ main (int argc, char **argv)
   g_test_add ("/download/unpack/tar/hardlink", Fixture, NULL, setup, test_hardlink, teardown);
   g_test_add ("/download/remove-tree", Fixture, NULL, setup, test_remove_tree, teardown);
   g_test_add ("/download/voice-dir", Fixture, NULL, setup, test_voice_dir, teardown);
+  g_test_add ("/download/other-voice", Fixture, NULL, setup, test_other_voice, teardown);
   {
     int result = g_test_run ();
     g_rmdir (home);

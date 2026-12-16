@@ -1,6 +1,7 @@
 /* dictate-voice: see dictate-voice.h. */
 #include "dictate-voice.h"
 #include "dictate-phonemes.h"
+#include "dictate-release.h"
 #include "dictate-ru.h"
 
 #include <gio/gio.h>
@@ -15,8 +16,27 @@
 #define CLUSTER_MAX     4       /* phonemes in a Piper vowel cluster */
 #define TINY_VOCA_MARGIN 12     /* tokens a tiny-voca utterance keeps free of its max_tokens, as its synthesizer does */
 #define TINY_VOCA_PEAK  0.99    /* the loudest a tiny-voca text is let be: it is scaled down to it */
+#define CHOTU_RATE      24000
+#define CHOTU_VOICE     224     /* a speaker's floats */
+#define CHOTU_CHUNK     8       /* phonemes a step says, as its card reads it */
+#define CHOTU_AHEAD     8       /* and those it sees past them */
+#define CHOTU_DIMS      8       /* the most dimensions a state of it has */
+#define CHOTU_HEARD     0.01f   /* a sample this loud is speech, not the silence it pads a text with */
+#define CHOTU_LEAD_MS   40      /* the silence kept before a text's first sound, and after its last: Piper's */
+#define CHOTU_TAIL_MS   150
+#define STRETCH_FRAME_MS 24     /* a time stretch's frames, overlapped by half */
+#define STRETCH_SEEK_MS  6      /* how far from its place a frame is looked for, either way */
 
-typedef enum { KOKORO, PIPER, TINY_VOCA } Kind;
+typedef enum { KOKORO, PIPER, TINY_VOCA, CHOTU } Kind;
+
+/* a state Chotu carries from one step to the next: its input `name`, which the step gives back as new_NAME */
+typedef struct {
+  char *input, *output;
+  ONNXTensorElementDataType type;
+  int64_t shape[CHOTU_DIMS];
+  gsize dims, bytes;
+  void *data;                   /* zeros at a text's start */
+} ChotuState;
 
 /* Piper 1.5's vowel clusters: phonemes that follow each other (a, ɪ) read as one id, the id of their joined name
  * (aɪ) in the phoneme map, as Piper's phonemizer merges them (phonemize_espeak.py, _merge_known_vowel_clusters) */
@@ -52,6 +72,9 @@ struct _DictateVoice {
   gint64 speaker;               /* the one speaking */
   guint max_tokens, max_frames;
   gboolean has_durations;       /* it says how long each token lasts: an utterance over max_frames is split */
+  /* Chotu */
+  float speaker_vec[CHOTU_VOICE];
+  GArray *states;               /* ChotuState */
 };
 
 static const OrtApi *ort;
@@ -244,6 +267,146 @@ load_kokoro (DictateVoice *self, const char *model, const char *voice, GError **
   return TRUE;
 }
 
+static void
+clear_state (gpointer data)
+{
+  ChotuState *state = data;
+
+  g_free (state->input);
+  g_free (state->output);
+  g_free (state->data);
+}
+
+/* the type and shape of the model's input `i`, a dimension it leaves open taken as 1 (there is one text at a time) */
+static gboolean
+chotu_state (DictateVoice *self, gsize i, ChotuState *state, GError **error)
+{
+  OrtTypeInfo *type_info = NULL;
+  const OrtTensorTypeAndShapeInfo *info = NULL;
+  size_t dims = 0, elements = 1, size;
+  gboolean ok = ort_ok (ort->SessionGetInputTypeInfo (self->session, i, &type_info), error) &&
+                ort_ok (ort->CastTypeInfoToTensorInfo (type_info, &info), error) && info &&
+                ort_ok (ort->GetTensorElementType (info, &state->type), error) &&
+                ort_ok (ort->GetDimensionsCount (info, &dims), error);
+
+  if (ok && (dims == 0 || dims > CHOTU_DIMS))
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "the state %s has %zu dimensions", self->inputs[i], dims);
+      ok = FALSE;
+    }
+  ok = ok && ort_ok (ort->GetDimensions (info, state->shape, dims), error);
+  if (type_info)
+    ort->ReleaseTypeInfo (type_info);
+  if (!ok)
+    return FALSE;
+  size = state->type == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ? sizeof (float)
+       : state->type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64 ? sizeof (int64_t) : 0;
+  if (!size)
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "the state %s is neither floats nor integers",
+                   self->inputs[i]);
+      return FALSE;
+    }
+  state->dims = dims;
+  for (gsize d = 0; d < dims; d++)
+    {
+      if (state->shape[d] <= 0)
+        state->shape[d] = 1;
+      elements *= state->shape[d];
+    }
+  state->bytes = elements * size;
+  state->data = g_malloc0 (state->bytes);
+  return TRUE;
+}
+
+static gboolean
+load_chotu (DictateVoice *self, const char *model, const char *vocab_file, const char *voice, GError **error)
+{
+  static const char *const FIXED[] = { "phoneme_chunk", "voice_vec", "commit_len", NULL };
+  g_autofree char *dir = g_path_get_dirname (model);
+  g_autofree char *voice_file = NULL;
+  g_autoptr (JsonNode) root = read_json (vocab_file, error);
+  g_autofree char *bytes = NULL;
+  JsonObject *vocab;
+  GList *members;
+  gsize length = 0;
+
+  if (!root)
+    return FALSE;
+  if (!voice || !*voice)
+    voice = "af_heart";
+  if (strchr (voice, '/') || strchr (voice, '.'))
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "not a voice name: %s", voice);
+      return FALSE;
+    }
+  vocab = JSON_NODE_HOLDS_OBJECT (root) ? json_node_get_object (root) : NULL;
+  if (!vocab)
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "%s is not a phoneme's ids", vocab_file);
+      return FALSE;
+    }
+  members = json_object_get_members (vocab);
+  for (GList *l = members; l; l = l->next)
+    add_id (self, l->data, json_object_get_int_member (vocab, l->data));
+  g_list_free (members);
+
+  /* in voices/, as its makers have it, or beside the model, as it is downloaded (dictate-download.c) */
+  voice_file = g_strdup_printf ("%s/voices/%s.bin", dir, voice);
+  if (!g_file_test (voice_file, G_FILE_TEST_IS_REGULAR))
+    {
+      g_free (voice_file);
+      voice_file = g_strdup_printf ("%s/%s.bin", dir, voice);
+    }
+  if (!g_file_get_contents (voice_file, &bytes, &length, error))
+    return FALSE;
+  if (length != sizeof self->speaker_vec)
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "%s is not %d floats", voice_file, CHOTU_VOICE);
+      return FALSE;
+    }
+  memcpy (self->speaker_vec, bytes, length);
+  self->british = voice[0] == 'b';
+  self->language = g_strdup (self->british ? "en-gb" : "en-us");
+  self->rate = CHOTU_RATE;
+  for (guint i = 0; FIXED[i]; i++)
+    if (!has_input (self, FIXED[i]))
+      {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "%s does not take %s", model, FIXED[i]);
+        return FALSE;
+      }
+  if (!g_str_equal (self->output, "audio_chunk"))
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "%s does not give audio_chunk first", model);
+      return FALSE;
+    }
+  /* everything else it takes is a state, given back as new_NAME */
+  self->states = g_array_new (FALSE, TRUE, sizeof (ChotuState));
+  g_array_set_clear_func (self->states, clear_state);
+  for (gsize i = 0; i < self->n_inputs; i++)
+    {
+      ChotuState state = { 0 };
+
+      if (g_strv_contains (FIXED, self->inputs[i]))
+        continue;
+      state.input = g_strdup (self->inputs[i]);
+      state.output = g_strconcat ("new_", self->inputs[i], NULL);
+      if (!g_strv_contains ((const char *const *) self->outputs, state.output))
+        {
+          g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "%s does not give %s back", model, state.output);
+          clear_state (&state);
+          return FALSE;
+        }
+      if (!chotu_state (self, i, &state, error))
+        {
+          clear_state (&state);
+          return FALSE;
+        }
+      g_array_append_val (self->states, state);
+    }
+  return TRUE;
+}
+
 static gint
 longer_first (gconstpointer a, gconstpointer b)
 {
@@ -420,16 +583,20 @@ dictate_voice_load (const char *model, const char *voice, int threads, GError **
   g_autofree char *config = g_strconcat (model, ".json", NULL);
   g_autofree char *dir = g_path_get_dirname (model);
   g_autofree char *tiny_voca = g_build_filename (dir, "model.json", NULL);
+  g_autofree char *chotu = g_build_filename (dir, "vocab.json", NULL);
   DictateVoice *self = g_new0 (DictateVoice, 1);
   gboolean ok;
 
+  dictate_release_prepare ();
   self->ids = g_hash_table_new (NULL, NULL);
-  /* MODEL.json beside it: Piper's; model.json: tiny-voca's; else Kokoro's directory */
+  /* MODEL.json beside it: Piper's; model.json: tiny-voca's; vocab.json: Chotu's; else Kokoro's directory */
   self->kind = g_file_test (config, G_FILE_TEST_EXISTS) ? PIPER
-             : g_file_test (tiny_voca, G_FILE_TEST_EXISTS) ? TINY_VOCA : KOKORO;
+             : g_file_test (tiny_voca, G_FILE_TEST_EXISTS) ? TINY_VOCA
+             : g_file_test (chotu, G_FILE_TEST_EXISTS) ? CHOTU : KOKORO;
   ok = open_session (self, model, threads, error) &&
        (self->kind == PIPER ? load_piper (self, model, config, error)
         : self->kind == TINY_VOCA ? load_tiny_voca (self, model, tiny_voca, error)
+        : self->kind == CHOTU ? load_chotu (self, model, chotu, voice, error)
         : load_kokoro (self, model, voice, error));
   if (!ok)
     {
@@ -456,7 +623,11 @@ dictate_voice_free (DictateVoice *self)
   g_free (self->styles);
   if (self->clusters)
     g_array_unref (self->clusters);
+  if (self->states)
+    g_array_unref (self->states);
   g_free (self);
+  /* the next voice (another language's, or Chotu for Piper's) comes into the memory this one gave back */
+  dictate_release_memory ("a voice");
 }
 
 guint
@@ -469,19 +640,23 @@ dictate_voice_get_rate (DictateVoice *self)
 
 static char *tiny_voca_phonemes (DictateVoice *self, const char *text);
 static float *tiny_voca_speak (DictateVoice *self, const char *text, double speed, gsize *n, GError **error);
+static gboolean chotu_speak (DictateVoice *self, const gunichar *phonemes, gsize count, double speed, GArray *out,
+                             GError **error);
 
 char *
 dictate_voice_phonemes (DictateVoice *self, const char *text, GError **error)
 {
   if (self->kind == TINY_VOCA)
     return tiny_voca_phonemes (self, text);
-  g_autofree char *ipa = dictate_espeak_phonemes (self->language, text, self->kind == KOKORO, error);
+  /* Chotu reads Kokoro's notation */
+  gboolean misaki = self->kind == KOKORO || self->kind == CHOTU;
+  g_autofree char *ipa = dictate_espeak_phonemes (self->language, text, misaki, error);
   g_autoptr (GString) known = NULL;
   g_autofree char *notation = NULL;
 
   if (!ipa)
     return NULL;
-  notation = self->kind == KOKORO ? dictate_kokoro_phonemes (ipa, self->british) : g_strdup (ipa);
+  notation = misaki ? dictate_kokoro_phonemes (ipa, self->british) : g_strdup (ipa);
   /* what the model has no id for is left out, as its own tokenizer does */
   known = g_string_new (NULL);
   for (const char *p = notation; *p; p = g_utf8_next_char (p))
@@ -645,6 +820,17 @@ dictate_voice_speak (DictateVoice *self, const char *text, double speed, gsize *
   chars = g_utf8_to_ucs4_fast (phonemes, -1, &count);
   /* room made at once: a text with nothing to say gives no samples, but not NULL, which is a failure */
   out = g_array_sized_new (FALSE, FALSE, sizeof (float), self->rate);
+  /* Chotu reads any length, a few phonemes at a time */
+  if (self->kind == CHOTU)
+    {
+      if (count && !chotu_speak (self, chars, count, speed, out, error))
+        {
+          g_array_free (out, TRUE);
+          return NULL;
+        }
+      *n = out->len;
+      return (float *) g_array_free (out, FALSE);
+    }
   /* Kokoro reads at most KOKORO_MAX phonemes a run: a longer text goes in pieces, cut after a sentence's or a
    * clause's mark, else at a space */
   while (from < (gsize) count)
@@ -675,6 +861,213 @@ dictate_voice_speak (DictateVoice *self, const char *text, double speed, gsize *
     }
   *n = out->len;
   return (float *) g_array_free (out, FALSE);
+}
+
+/* ---------------- Chotu ---------------- */
+
+/* one step: `n` ids from `ids`, of which the first `commit` are said and the rest only looked at; its samples
+ * appended to `out`, its states kept for the next step */
+static gboolean
+chotu_step (DictateVoice *self, const gint64 *ids, gsize n, gsize commit, GArray *out, GError **error)
+{
+  guint n_states = self->states->len, n_in = 3 + n_states, n_out = 1 + n_states;
+  g_autofree const char **in_names = g_new0 (const char *, n_in);
+  g_autofree const char **out_names = g_new0 (const char *, n_out);
+  g_autofree OrtValue **in = g_new0 (OrtValue *, n_in);
+  g_autofree OrtValue **result = g_new0 (OrtValue *, n_out);
+  int64_t shape[2] = { 1, n }, voice_shape[2] = { 1, CHOTU_VOICE }, one = 1;
+  /* kept alive until the run is over: the tensors only point at them */
+  int64_t commit_len = commit;
+  gboolean ok;
+
+  in_names[0] = "phoneme_chunk", in_names[1] = "voice_vec", in_names[2] = "commit_len";
+  out_names[0] = "audio_chunk";
+  ok = tensor (self, (void *) ids, n * sizeof (gint64), shape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &in[0], error) &&
+       tensor (self, self->speaker_vec, sizeof self->speaker_vec, voice_shape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT,
+               &in[1], error) &&
+       tensor (self, &commit_len, sizeof commit_len, &one, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64, &in[2], error);
+  for (guint i = 0; ok && i < n_states; i++)
+    {
+      ChotuState *state = &g_array_index (self->states, ChotuState, i);
+
+      in_names[3 + i] = state->input, out_names[1 + i] = state->output;
+      ok = tensor (self, state->data, state->bytes, state->shape, state->dims, state->type, &in[3 + i], error);
+    }
+  ok = ok && ort_ok (ort->Run (self->session, NULL, in_names, (const OrtValue *const *) in, n_in, out_names, n_out,
+                               result), error);
+  for (guint i = 0; ok && i < n_out; i++)
+    {
+      OrtTensorTypeAndShapeInfo *info = NULL;
+      size_t count = 0;
+      void *data = NULL;
+
+      ok = ort_ok (ort->GetTensorTypeAndShape (result[i], &info), error) &&
+           ort_ok (ort->GetTensorShapeElementCount (info, &count), error) &&
+           ort_ok (ort->GetTensorMutableData (result[i], &data), error);
+      if (info)
+        ort->ReleaseTensorTypeAndShapeInfo (info);
+      if (!ok)
+        break;
+      if (i == 0)
+        {
+          const float *samples = data;
+          for (size_t k = 0; k < count; k++)
+            if (!isfinite (samples[k]))
+              {
+                g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "the voice gave samples that are not numbers");
+                ok = FALSE;
+                break;
+              }
+          if (ok)
+            g_array_append_vals (out, samples, count);
+        }
+      else
+        {
+          ChotuState *state = &g_array_index (self->states, ChotuState, i - 1);
+          gsize size = state->type == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ? sizeof (float) : sizeof (int64_t);
+
+          if (count * size != state->bytes)
+            {
+              g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA, "the voice gave %s of another size",
+                           state->output);
+              ok = FALSE;
+            }
+          else
+            memcpy (state->data, data, state->bytes);
+        }
+    }
+  for (guint i = 0; i < n_in; i++)
+    if (in[i])
+      ort->ReleaseValue (in[i]);
+  for (guint i = 0; i < n_out; i++)
+    if (result[i])
+      ort->ReleaseValue (result[i]);
+  return ok;
+}
+
+/* how alike `in` is at `a` and at `b` over `frame` samples, every `step`th: -G_MAXDOUBLE where either is not all in */
+static double
+correlate (const float *in, gsize n, gssize a, gssize b, gsize frame, gsize step)
+{
+  double score = 0;
+
+  if (a < 0 || b < 0 || a + (gssize) frame > (gssize) n || b + (gssize) frame > (gssize) n)
+    return -G_MAXDOUBLE;
+  for (gsize i = 0; i < frame; i += step)
+    score += in[a + i] * in[b + i];
+  return score;
+}
+
+/* `in` (n samples) played `speed` times as fast, at the same pitch: WSOLA. Frames of STRETCH_FRAME_MS under a Hann
+ * window go out every half frame; each is taken from about `speed` times as far into `in`, where within
+ * STRETCH_SEEK_MS it best goes on from the one before (its cross-correlation with what followed that one in `in`). */
+static GArray *
+time_stretch (const float *in, gsize n, double speed, guint rate)
+{
+  gsize frame = (gsize) (rate * STRETCH_FRAME_MS / 1000) & ~(gsize) 1, hop = frame / 2;
+  gssize seek = rate * STRETCH_SEEK_MS / 1000;
+  gsize frames = n > frame ? (gsize) ((n - frame) / (hop * speed)) + 1 : 0;
+  GArray *out = g_array_new (FALSE, TRUE, sizeof (float));
+  g_autofree float *window = g_new (float, frame);
+  gssize last = 0;      /* where the frame before was taken from */
+
+  if (!frames)
+    {
+      g_array_append_vals (out, in, n);
+      return out;
+    }
+  g_array_set_size (out, (frames - 1) * hop + frame);
+  for (gsize i = 0; i < frame; i++)
+    window[i] = 0.5f - 0.5f * cosf (2.0f * (float) G_PI * i / frame);
+  for (gsize k = 0; k < frames; k++)
+    {
+      gssize at = (gssize) (k * hop * speed), best = at;
+
+      if (k > 0)
+        {
+          /* what followed the last frame in `in`, against the places near this one's: every other place on every
+           * fourth sample (6 kHz at 24: enough for a voice's period), then the two beside the best on every other */
+          gssize natural = last + hop, coarse = at;
+          double best_score = -G_MAXDOUBLE;
+
+          for (gssize d = -seek; d <= seek; d += 2)
+            {
+              double score = correlate (in, n, natural, at + d, frame, 4);
+
+              if (score > best_score)
+                best_score = score, coarse = at + d;
+            }
+          best_score = -G_MAXDOUBLE, best = coarse;
+          for (gssize d = -1; d <= 1; d++)
+            {
+              double score = correlate (in, n, natural, coarse + d, frame, 2);
+
+              if (score > best_score)
+                best_score = score, best = coarse + d;
+            }
+        }
+      best = CLAMP (best, 0, (gssize) n - (gssize) frame);
+      for (gsize i = 0; i < frame; i++)
+        g_array_index (out, float, k * hop + i) += window[i] * in[best + i];
+      last = best;
+    }
+  return out;
+}
+
+/* `phonemes` said from a fresh state: <bos> = <eos> = 0 around them, CHOTU_CHUNK of them a step with CHOTU_AHEAD
+ * more seen, as the model's card reads a text. The silence it pads a text with (a quarter of a second or more, each
+ * end) cut to Piper's, so that it starts as soon, and pauses between sentences as long; then at `speed`. */
+static gboolean
+chotu_speak (DictateVoice *self, const gunichar *phonemes, gsize count, double speed, GArray *out, GError **error)
+{
+  g_autoptr (GArray) ids = g_array_sized_new (FALSE, FALSE, sizeof (gint64), count + 2);
+  g_autoptr (GArray) said = g_array_new (FALSE, FALSE, sizeof (float));
+  gsize first = 0, last = 0, start, end;
+  gboolean heard = FALSE;
+  gint64 id = 0;
+
+  g_array_append_val (ids, id);
+  for (gsize i = 0; i < count; i++)
+    {
+      id = id_of (self, phonemes[i]);
+      g_array_append_val (ids, id);
+    }
+  id = 0;
+  g_array_append_val (ids, id);
+  for (guint i = 0; i < self->states->len; i++)
+    {
+      ChotuState *state = &g_array_index (self->states, ChotuState, i);
+      memset (state->data, 0, state->bytes);
+    }
+  for (gsize at = 0; at < ids->len;)
+    {
+      gsize commit = MIN (CHOTU_CHUNK, ids->len - at);
+      gsize n = MIN (ids->len - at, commit + CHOTU_AHEAD);
+
+      if (!chotu_step (self, &g_array_index (ids, gint64, at), n, commit, said, error))
+        return FALSE;
+      at += commit;
+    }
+  for (guint i = 0; i < said->len; i++)
+    if (fabsf (g_array_index (said, float, i)) > CHOTU_HEARD)
+      {
+        if (!heard)
+          first = i;
+        heard = TRUE, last = i;
+      }
+  if (!heard)
+    return TRUE;
+  start = first > self->rate * CHOTU_LEAD_MS / 1000 ? first - self->rate * CHOTU_LEAD_MS / 1000 : 0;
+  end = MIN (said->len, last + 1 + self->rate * CHOTU_TAIL_MS / 1000);
+  if (fabs (speed - 1.0) < 0.01)
+    g_array_append_vals (out, &g_array_index (said, float, start), end - start);
+  else
+    {
+      g_autoptr (GArray) faster = time_stretch (&g_array_index (said, float, start), end - start,
+                                                CLAMP (speed, 0.25, 4.0), self->rate);
+      g_array_append_vals (out, faster->data, faster->len);
+    }
+  return TRUE;
 }
 
 /* ---------------- tiny-voca ---------------- */
@@ -874,7 +1267,8 @@ dictate_voice_set_gender (DictateVoice *self, const char *gender)
 #define SETTINGS_SCHEMA "vibeos.Dictate"
 
 /* the settings dictate_voice_choose () reads */
-static const char *const CHOICE_KEYS[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", NULL };
+static const char *const CHOICE_KEYS[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", "talk-english-voice",
+                                           NULL };
 
 /* `key`'s value, NULL where it is empty or the settings have no such key (an older vibeos-dictate's) */
 static char *
@@ -898,13 +1292,37 @@ char *
 dictate_voice_choose (GSettings *settings, const char *language, char **name, char **gender)
 {
   g_autofree char *chosen = setting (settings, CHOICE_KEYS[0]);
+  g_autofree char *speaker = setting (settings, CHOICE_KEYS[1]);
+  g_autofree char *english = setting (settings, CHOICE_KEYS[3]);
+  g_autofree char *other = NULL;
 
-  if (name)
-    *name = setting (settings, CHOICE_KEYS[1]);
   if (gender)
     *gender = setting (settings, CHOICE_KEYS[2]);
   if (chosen && g_file_test (chosen, G_FILE_TEST_IS_REGULAR))
-    return g_steal_pointer (&chosen);
+    {
+      if (name)
+        *name = g_steal_pointer (&speaker);
+      return g_steal_pointer (&chosen);
+    }
+  /* English's other voice where it is chosen and there; else, as when it is not, English's own */
+  if (!g_strcmp0 (language, DICTATE_CHOTU_LANGUAGE) && !g_strcmp0 (english, "chotu")
+      && (other = dictate_voice_find_other (language)))
+    {
+      g_autofree char *dir = g_path_get_dirname (other);
+      gboolean known = FALSE;
+
+      /* talk-voice-name where it is one of its speakers (Kokoro's names are its), else its own */
+      for (guint i = 0; i < 2 && speaker && !strchr (speaker, '/') && !strchr (speaker, '.') && !known; i++)
+        {
+          g_autofree char *file = g_strdup_printf ("%s/%s%s.bin", dir, i ? "" : "voices/", speaker);
+          known = g_file_test (file, G_FILE_TEST_IS_REGULAR);
+        }
+      if (name)
+        *name = known ? g_steal_pointer (&speaker) : NULL;
+      return g_steal_pointer (&other);
+    }
+  if (name)
+    *name = g_steal_pointer (&speaker);
   return dictate_voice_find (language);
 }
 

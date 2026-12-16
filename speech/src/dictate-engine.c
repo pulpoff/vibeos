@@ -17,6 +17,7 @@
 #include "dictate-engine.h"
 #include "dictate-gst.h"
 #include "dictate-recogniser.h"
+#include "dictate-release.h"
 #include "dictate-vad.h"
 
 #include <dlfcn.h>
@@ -231,12 +232,15 @@ load (DictateEngine *self, DictateModel *model)
       dictate_model_free (model);
       return TRUE;
     }
+  /* one model at a time: the old one gone, and its memory given back, before the new one comes */
   if (self->recogniser)
     {
       dictate_recogniser_class (self->loaded->kind)->unload (self->recogniser);
       self->recogniser = NULL;
+      dictate_release_memory (self->loaded->dir);
     }
   g_clear_pointer (&self->loaded, dictate_model_free);
+  dictate_release_prepare ();
   self->recogniser = recogniser->load (model, &error);
   if (!self->recogniser)
     {
@@ -746,7 +750,10 @@ dictate_engine_finalize (GObject *object)
   /* the worker holds a reference while it runs: it is over by now */
   stop_capture (self);
   if (self->recogniser)
-    dictate_recogniser_class (self->loaded->kind)->unload (self->recogniser);
+    {
+      dictate_recogniser_class (self->loaded->kind)->unload (self->recogniser);
+      dictate_release_memory (self->loaded->dir);
+    }
   dictate_model_free (self->loaded);
   dictate_model_free (self->wanted);
   dictate_vad_free (self->vad);

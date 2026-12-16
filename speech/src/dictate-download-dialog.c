@@ -17,6 +17,10 @@
 #include <string.h>
 #include <vibeos.h>
 
+/* what is wanted: a language, heard and spoken; a language's voice alone (an app that only speaks); or the other voice
+ * Vibe may speak it in (dictate_voice_find_other) */
+typedef enum { WANT_LANGUAGE, WANT_VOICE, WANT_OTHER_VOICE } Want;
+
 /* what a language lacks */
 typedef struct {
   const DictatePack *packs[2];
@@ -44,16 +48,29 @@ talk_has_voice (DictateTalk *talk, const char *language)
   return talk_hooks->has_voice (talk, language);
 }
 
-/* `voice_only`: an app that only speaks (Navi), which needs the language's voice and nothing else */
+/* WANT_VOICE: an app that only speaks (Navi), which needs the language's voice and nothing else; WANT_OTHER_VOICE: the
+ * other voice alone */
 static void
-find_needs (const char *language, DictateTalk *talk, gboolean voice_only, Needs *needs)
+find_needs (const char *language, DictateTalk *talk, Want want, Needs *needs)
 {
   g_autoptr (DictateModel) model = NULL;
   const DictatePack *model_pack = NULL;
+  const DictateModelPackage *model_package = NULL;
   const DictateRecogniserClass *recogniser;
 
   memset (needs, 0, sizeof *needs);
-  if (voice_only)
+  if (want == WANT_OTHER_VOICE)
+    {
+      g_autofree char *voice = dictate_voice_find_other (language);
+      const DictatePack *pack = voice ? NULL : dictate_pack_find (language, DICTATE_PACK_OTHER_VOICE);
+
+      if (pack)
+        needs->packs[needs->n++] = pack;
+      else if (!voice)
+        needs->nothing = TRUE;
+      return;
+    }
+  if (want == WANT_VOICE)
     {
       g_autofree char *voice = dictate_voice_find (language);
       const DictatePack *pack = voice ? NULL : dictate_pack_find (language, DICTATE_PACK_VOICE);
@@ -66,15 +83,23 @@ find_needs (const char *language, DictateTalk *talk, gboolean voice_only, Needs 
     }
   model = dictate_model_find (language);
   model_pack = dictate_pack_find (language, DICTATE_PACK_MODEL);
+  model_package = model ? NULL : dictate_model_package (language);
   recogniser = dictate_recogniser_class (model ? model->kind : model_pack ? model_pack->recogniser
-                                                                          : DICTATE_MOONSHINE);
+                                         : model_package ? model_package->recogniser : DICTATE_MOONSHINE);
   /* code only from its package, installed by the system's package manager */
   if (!recogniser->installed ())
     {
       needs->library = recogniser;
       needs->package = recogniser->package;
     }
-  if (!model)
+  /* a model that is a package of its own: installed as a recogniser's library is (the dialog says so with the
+   * recogniser's name, "GigaAM to install", and the package's size) */
+  if (!model && model_package && !needs->package)
+    {
+      needs->library = recogniser;
+      needs->package = model_package->package;
+    }
+  else if (!model)
     {
       if (model_pack)
         needs->packs[needs->n++] = model_pack;
@@ -111,11 +136,11 @@ language_name (const char *language)
 }
 
 static char *
-note (const char *language, DictateTalk *talk, gboolean voice_only)
+note (const char *language, DictateTalk *talk, Want want)
 {
   Needs needs;
 
-  find_needs (language, talk, voice_only, &needs);
+  find_needs (language, talk, want, &needs);
   if (needs.library && !needs.package)
     /* TRANSLATORS: under a language in the list; %s is a speech recogniser (Vosk) */
     return g_strdup_printf (_("Needs %s, which is not installed"), needs.library->name);
@@ -144,13 +169,13 @@ note (const char *language, DictateTalk *talk, gboolean voice_only)
 char *
 dictate_download_note (const char *language, DictateTalk *talk)
 {
-  return note (language, talk, FALSE);
+  return note (language, talk, WANT_LANGUAGE);
 }
 
 char *
 dictate_download_voice_note (const char *language)
 {
-  return note (language, NULL, TRUE);
+  return note (language, NULL, WANT_VOICE);
 }
 
 /* ---------------- the offer ---------------- */
@@ -160,6 +185,7 @@ typedef struct {
   char *language;
   DictateTalk *talk;
   char *app;                    /* an app that only speaks (dictate_download_ensure_voice): its name */
+  gboolean other;               /* the other voice (dictate_download_ensure_other_voice) */
   Needs needs;
   DictateLanguageReady ready;
   gpointer data;
@@ -199,6 +225,21 @@ static void
 offer_release (Offer *offer)
 {
   g_rc_box_release_full (offer, (GDestroyNotify) offer_clear);
+}
+
+static Want
+offer_want (Offer *offer)
+{
+  return offer->other ? WANT_OTHER_VOICE : offer->app ? WANT_VOICE : WANT_LANGUAGE;
+}
+
+/* the other voice's name (Chotu-TTS), for the dialogs' titles */
+static const char *
+other_name (Offer *offer)
+{
+  const DictatePack *pack = dictate_pack_find (offer->language, DICTATE_PACK_OTHER_VOICE);
+
+  return pack ? pack->title : offer->language;
 }
 
 /* `dialog` holds the offer while it is there */
@@ -258,8 +299,11 @@ on_failed_response (VibeosDialog *dialog, int response, Offer *offer)
 static void
 show_failure (Offer *offer, const char *why)
 {
-  /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
-  g_autofree char *title = g_strdup_printf (_("%s was not downloaded"), language_name (offer->language));
+  g_autofree char *title = offer->other
+    /* TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS) */
+    ? g_strdup_printf (_("The voice %s was not downloaded"), other_name (offer))
+    /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
+    : g_strdup_printf (_("%s was not downloaded"), language_name (offer->language));
   g_autofree char *message = NULL;
   VibeosDialog *dialog;
 
@@ -328,7 +372,7 @@ show_progress (DictateDownload *download, Offer *offer)
   if (dictate_download_get_state (download) == DICTATE_DOWNLOAD_INSTALLING)
     status = pack->archive_top ? _("Unpacking and installing…") : _("Installing…");
   else
-    status = pack->kind == DICTATE_PACK_VOICE ? _("Voice") : _("Speech recognition");
+    status = pack->kind != DICTATE_PACK_MODEL ? _("Voice") : _("Speech recognition");
   gtk_label_set_text (GTK_LABEL (offer->status), status);
   gtk_label_set_text (GTK_LABEL (offer->percent), percent);
   gtk_label_set_text (GTK_LABEL (offer->sizes), sizes);
@@ -349,8 +393,10 @@ on_finished (DictateDownload *download, Offer *offer)
     show_failure (offer, dictate_download_get_error (download));
   else if (state == DICTATE_DOWNLOAD_DONE && offer->window)
     {
-      find_needs (offer->language, offer->talk, offer->app != NULL, &left);
-      if (left.n || left.library || left.nothing)
+      find_needs (offer->language, offer->talk, offer_want (offer), &left);
+      if ((left.n || left.library || left.nothing) && offer->other)
+        show_failure (offer, _("The files came, but the voice is still not ready"));
+      else if (left.n || left.library || left.nothing)
         show_failure (offer, _("The files came, but the language is still not ready"));
       else
         offer->ready (offer->language, offer->data);
@@ -439,8 +485,11 @@ progress_gone (DictateDownload *download)
 static void
 start (Offer *offer)
 {
-  /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
-  g_autofree char *title = g_strdup_printf (_("Downloading %s"), language_name (offer->language));
+  g_autofree char *title = offer->other
+    /* TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS) */
+    ? g_strdup_printf (_("Downloading the voice %s"), other_name (offer))
+    /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
+    : g_strdup_printf (_("Downloading %s"), language_name (offer->language));
   VibeosDialog *dialog;
   GtkWidget *content = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
@@ -510,7 +559,7 @@ start_files (Offer *offer)
       Offer *keep = g_rc_box_acquire (offer);
 
       vibeos_dialog_respond (dialog, VIBEOS_RESPONSE_OK);
-      find_needs (offer->language, offer->talk, offer->app != NULL, &left);
+      find_needs (offer->language, offer->talk, offer_want (offer), &left);
       if (offer->window && !left.library && !left.n && !left.nothing)
         offer->ready (offer->language, offer->data);
       else if (offer->window)
@@ -577,14 +626,20 @@ static void
 ask (Offer *offer)
 {
   const char *name = language_name (offer->language);
-  /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
-  g_autofree char *title = g_strdup_printf (_("Download %s?"), name);
+  g_autofree char *title = offer->other
+    /* TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS) */
+    ? g_strdup_printf (_("Download the voice %s?"), other_name (offer))
+    /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
+    : g_strdup_printf (_("Download %s?"), name);
   g_autofree char *message = NULL, *total_line = NULL;
   VibeosDialog *dialog = vibeos_dialog_new (title);
   GtkWidget *list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *sum;
 
   /* the title names the language, in its own name, which a sentence could not decline: the message refers to it */
-  if (offer->app)
+  if (offer->other)
+    /* TRANSLATORS: under the title "Download the voice Chotu-TTS?" */
+    message = g_strdup (_("To speak in this voice, Vibe needs it on the phone:"));
+  else if (offer->app)
     /* TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi) */
     message = g_strdup_printf (_("To speak this language, %s needs this on the phone:"), offer->app);
   else if (offer->talk)
@@ -615,7 +670,7 @@ ask (Offer *offer)
       /* TRANSLATORS: under what is downloaded: what it is, its licence and where it comes from */
       g_autofree char *detail = g_strdup_printf (_("%s · %s · from %s"), pack->title, pack->licence, host);
 
-      gtk_box_append (GTK_BOX (list), item (pack->kind == DICTATE_PACK_VOICE ? _("Voice") : _("Speech recognition"),
+      gtk_box_append (GTK_BOX (list), item (pack->kind != DICTATE_PACK_MODEL ? _("Voice") : _("Speech recognition"),
                                             detail, size));
     }
   total_line = total_text (offer);
@@ -650,19 +705,22 @@ load_style (void)
 }
 
 static void
-ensure (GtkWidget *window, const char *language, DictateTalk *talk, const char *app, DictateLanguageReady ready,
-        gpointer data)
+ensure (GtkWidget *window, const char *language, DictateTalk *talk, const char *app, gboolean other,
+        DictateLanguageReady ready, gpointer data)
 {
   load_style ();
   const char *name = language_name (language);
   Offer *offer;
 
   offer = g_rc_box_new0 (Offer);
-  find_needs (language, talk, app != NULL, &offer->needs);
   g_set_weak_pointer (&offer->window, window);
   offer->language = g_strdup (language);
   offer->talk = talk ? g_object_ref (talk) : NULL;
   offer->app = g_strdup (app);
+  offer->other = other;
+  find_needs (language, talk, offer_want (offer), &offer->needs);
+  if (other)
+    name = other_name (offer);
   offer->ready = ready;
   offer->data = data;
 
@@ -695,7 +753,7 @@ void
 dictate_download_ensure (GtkWidget *window, const char *language, DictateTalk *talk, DictateLanguageReady ready,
                          gpointer data)
 {
-  ensure (window, language, talk, NULL, ready, data);
+  ensure (window, language, talk, NULL, FALSE, ready, data);
 }
 
 /* --- the language list */
@@ -802,5 +860,18 @@ void
 dictate_download_ensure_voice (GtkWidget *window, const char *language, const char *app, DictateLanguageReady ready,
                                gpointer data)
 {
-  ensure (window, language, NULL, app, ready, data);
+  ensure (window, language, NULL, app, FALSE, ready, data);
+}
+
+char *
+dictate_download_other_voice_note (const char *language)
+{
+  return note (language, NULL, WANT_OTHER_VOICE);
+}
+
+void
+dictate_download_ensure_other_voice (GtkWidget *window, const char *language, DictateLanguageReady ready,
+                                     gpointer data)
+{
+  ensure (window, language, NULL, NULL, TRUE, ready, data);
 }

@@ -15,12 +15,21 @@
     <key name="talk-voice" type="s">
       <default>''</default>
       <summary>Agent's voice</summary>
-      <description>A Piper, Kokoro or tiny-voca ONNX model's path. Empty, or a file that is not there: the voice in vibeos-dictate/voices/LANGUAGE under the user's data directory or the system's (for Russian tiny-voca, in its tiny-voca directory).</description>
+      <description>A Piper, Kokoro, Chotu or tiny-voca ONNX model's path. Empty, or a file that is not there: the voice in vibeos-dictate/voices/LANGUAGE under the user's data directory or the system's (for Russian tiny-voca, in its tiny-voca directory).</description>
     </key>
     <key name="talk-voice-name" type="s">
       <default>''</default>
       <summary>Kokoro's speaker</summary>
       <description>The voice file's name in the model's voices directory (af_heart). Empty: the first there is. Piper voices have one speaker each and ignore it.</description>
+    </key>
+    <key name="talk-english-voice" type="s">
+      <choices>
+        <choice value="piper"/>
+        <choice value="chotu"/>
+      </choices>
+      <default>"piper"</default>
+      <summary>Agent's English voice</summary>
+      <description>"English voice" in Agent's settings: piper, English's own voice (Piper's Lessac), or chotu, Chotu-TTS, a download of its own (vibeos-dictate/voices/en/chotu-tts). From the next reply on; while Chotu is not on the phone, or cannot speak, Piper's speaks. Navi speaks English with the same one. talk-voice, where it is set, comes first.</description>
     </key>
     <key name="talk-voice-gender" type="s">
       <choices>

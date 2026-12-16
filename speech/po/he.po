@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"POT-Creation-Date: 2026-12-16 20:38+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -42,6 +42,12 @@ msgstr "%s להתקנה"
 #, c-format
 msgid "%s to download"
 msgstr "%s להורדה"
+
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "The voice %s was not downloaded"
+msgstr "ההורדה של הקול %s לא בוצעה"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -95,6 +101,10 @@ msgid "Speech recognition"
 msgstr "זיהוי דיבור"
 
 #: src/dictate-download-dialog.c
+msgid "The files came, but the voice is still not ready"
+msgstr "הקבצים הגיעו, אבל הקול עדיין לא מוכן"
+
+#: src/dictate-download-dialog.c
 msgid "The files came, but the language is still not ready"
 msgstr "הקבצים הגיעו, אבל השפה עדיין לא מוכנה"
 
@@ -104,6 +114,12 @@ msgstr "הקבצים הגיעו, אבל השפה עדיין לא מוכנה"
 #, c-format
 msgid "%s speech recogniser"
 msgstr "מזהה הדיבור %s"
+
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Downloading the voice %s"
+msgstr "מתבצעת הורדה של הקול %s"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -121,11 +137,22 @@ msgstr "החבילה הותקנה, אבל השפה עדיין לא מוכנה"
 msgid "%s in all"
 msgstr "סה\"כ %s"
 
+#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "Download the voice %s?"
+msgstr "להוריד את הקול %s?"
+
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
 #, c-format
 msgid "Download %s?"
 msgstr "להוריד את %s?"
+
+#. TRANSLATORS: under the title "Download the voice Chotu-TTS?"
+#: src/dictate-download-dialog.c
+msgid "To speak in this voice, Vibe needs it on the phone:"
+msgstr "כדי לדבר בקול הזה, Vibe צריך אותו בטלפון:"
 
 #. TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi)
 #: src/dictate-download-dialog.c

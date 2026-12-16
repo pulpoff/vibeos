@@ -4,8 +4,9 @@
  * models from download.moonshine.ai, Vosk's small models from alphacephei.com, the same files and sums as Dictate's
  * language packages, tools/vibeos-dictate-speech/build-debs.sh) or Agent's voice for it (a Piper voice from
  * rhasspy/piper-voices on Hugging Face, at one revision; Russian's tiny-voca from egnch/tiny-voca-ru there, with its
- * front end's stress data from its source on GitHub, at one commit). Every file is pinned here, with its size and
- * SHA-256.
+ * front end's stress data from its source on GitHub, at one commit), or the other voice Agent may speak it in
+ * (English's Chotu-TTS, from KingNish/Chotu-TTS-v0.3 there, at one revision). Every file is pinned here, with its
+ * size and SHA-256.
  * Only data comes this way: a recogniser's library (dictate-recogniser.h) is code, and comes from its package.
  *
  * A download has a directory of its own in vibeos-dictate/.downloads under the user's data directory. Each file comes
@@ -32,6 +33,9 @@ typedef struct {
 typedef enum {
   DICTATE_PACK_MODEL,   /* a speech model: a directory in vibeos-dictate/models */
   DICTATE_PACK_VOICE,   /* Agent's voice: files in vibeos-dictate/voices/LANGUAGE */
+  DICTATE_PACK_OTHER_VOICE,     /* the voice Agent's settings may choose instead (English's Chotu,
+                                 * dictate_voice_find_other): a directory of its own in vibeos-dictate/voices/LANGUAGE,
+                                 * downloaded only when it is chosen */
 } DictatePackKind;
 
 typedef struct {
@@ -55,6 +59,17 @@ typedef struct {
 
 /* the pack for `language`'s speech model or voice; NULL if there is none to download */
 const DictatePack *dictate_pack_find   (const char *language, DictatePackKind kind);
+
+/* a language whose speech model is a Debian package of its own (GigaAM's Hebrew and Ukrainian, about 200 MB each),
+ * installed by the system's package manager as a recogniser's library is, not downloaded */
+typedef struct {
+  const char *language;
+  DictateKind recogniser;
+  const char *package;
+} DictateModelPackage;
+
+/* `language`'s, NULL where its model is downloaded or there is none */
+const DictateModelPackage *dictate_model_package (const char *language);
 guint64            dictate_pack_size   (const DictatePack *pack);
 /* its files' hosts, for the user: "huggingface.co", "huggingface.co, raw.githubusercontent.com" */
 char              *dictate_pack_host   (const DictatePack *pack);
@@ -110,8 +125,8 @@ gboolean  dictate_download_unpack      (const char *archive, const char *dir, co
 gboolean  dictate_download_remove_tree (const char *path, GError **error);
 
 /* what was downloaded for `language` and is in its place under the user's data directory (its model's directory, its
- * voice's files, and those of the voice it replaces while they are there), in bytes; 0 when nothing (what the system
- * has is not counted) */
+ * voice's files, and those of the voice it replaces while they are there, and its other voice's directory), in bytes;
+ * 0 when nothing (what the system has is not counted) */
 guint64   dictate_download_downloaded_size (const char *language);
 /* takes that off the phone again, without following a link */
 gboolean  dictate_download_remove          (const char *language, GError **error);

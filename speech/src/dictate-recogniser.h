@@ -1,9 +1,10 @@
 /* dictate-recogniser: the speech recognisers Dictate runs, behind one interface, driven by dictate-engine.c.
  *
- * Neither is part of VibeOS. Each is a library loaded at run time from LIBRARY_DIR (else from the system's
- * library path), once, and kept: Moonshine's (dictate-moonshine.c; English, German, Spanish) and Vosk's
- * (dictate-vosk.c; Russian, French, Italian). Their models are found by dictate-models.c. All of it but `installed`
- * runs on the engine's worker thread, one stream at a time. */
+ * Moonshine's and Vosk's are not part of VibeOS: each is a library loaded at run time from LIBRARY_DIR (else from
+ * the system's library path), once, and kept: Moonshine's (dictate-moonshine.c; English, German, Spanish) and
+ * Vosk's (dictate-vosk.c; Russian, French, Italian). GigaAM's (dictate-gigaam.c; Hebrew, Ukrainian) is the
+ * library's own, on the ONNX Runtime it links: its language packages hold only a model. The models are found by
+ * dictate-models.c. All of it but `installed` runs on the engine's worker thread, one stream at a time. */
 #pragma once
 
 #include "dictate-models.h"
@@ -35,11 +36,21 @@ typedef struct {
 
 extern const DictateRecogniserClass dictate_moonshine;
 extern const DictateRecogniserClass dictate_vosk;
+extern const DictateRecogniserClass dictate_gigaam;
 
 static inline const DictateRecogniserClass *
 dictate_recogniser_class (DictateKind kind)
 {
-  return kind == DICTATE_VOSK ? &dictate_vosk : &dictate_moonshine;
+  switch (kind)
+    {
+    case DICTATE_VOSK:
+      return &dictate_vosk;
+    case DICTATE_GIGAAM:
+      return &dictate_gigaam;
+    case DICTATE_MOONSHINE:
+    default:
+      return &dictate_moonshine;
+    }
 }
 
 /* library: "libvosk.so", the path LIBRARY_DIR/library if it is there, else library itself, for dlopen's search */

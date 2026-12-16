@@ -56,6 +56,12 @@ char *dictate_download_voice_note   (const char *language);
  * app's name in the question ("Navi") */
 void  dictate_download_ensure_voice (GtkWidget *window, const char *language, const char *app,
                                      DictateLanguageReady ready, gpointer data);
+/* the same for the other voice Vibe may speak `language` in (English's Chotu-TTS, dictate_voice_find_other): the line
+ * under its choice ("3.7 MB to download"), NULL when it is there; and `ready` at once when it is there, else the user
+ * is asked to download it, as above */
+char *dictate_download_other_voice_note   (const char *language);
+void  dictate_download_ensure_other_voice (GtkWidget *window, const char *language, DictateLanguageReady ready,
+                                           gpointer data);
 /* a download or an installation is going on, its progress on the screen (closing its window would stop it) */
 gboolean dictate_download_running   (void);
 

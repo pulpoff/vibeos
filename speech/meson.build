@@ -54,6 +54,7 @@ sources = files(
   'src/dictate-download-dialog.c',
   'src/dictate-download.c',
   'src/dictate-engine.c',
+  'src/dictate-gigaam.c',
   'src/dictate-gst.c',
   'src/dictate-i18n.c',
   'src/dictate-input.c',
@@ -62,6 +63,7 @@ sources = files(
   'src/dictate-package.c',
   'src/dictate-phonemes.c',
   'src/dictate-pk.c',
+  'src/dictate-release.c',
   'src/dictate-ru-g2p.c',
   'src/dictate-ru-normalize.c',
   'src/dictate-ru-numbers.c',
@@ -93,7 +95,7 @@ import('pkgconfig').generate(speech_lib, name: 'vibeos-speech-1', subdirs: 'vibe
 
 # what a download unpacks and removes (archives made by the test, nothing fetched), and the table of packs
 test('download', executable('test-download', 'tests/test-download.c', 'src/dictate-download.c',
-                            include_directories: 'src', c_args: '-DGETTEXT_PACKAGE="vibeos-speech-1"',
+                            'src/dictate-voice-find.c', include_directories: 'src', c_args: '-DGETTEXT_PACKAGE="vibeos-speech-1"',
                             dependencies: download_deps))
 # a language's packs fetched for real, as the app fetches them (not run by meson test: it needs the network)
 executable('download-try', 'tests/download-try.c', 'src/dictate-download.c', 'src/dictate-models.c',
