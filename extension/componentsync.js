@@ -114,7 +114,14 @@ export class ComponentSync {
         const disable = keyring.disable;
         keyring.disable = () => {
             const prompt = keyring._currentPrompt;
-            disable.call(keyring);
+            // a second turn-off under a prompt throws (this._currentPrompt is null, GNOME Shell 51's keyring.js); the
+            // manager's update calls this too, and a throw there would leave the rest of its components and its
+            // record undone
+            try {
+                disable.call(keyring);
+            } catch (e) {
+                logError(e, "vibeos: turning the shell's keyring off");
+            }
             if (prompt)
                 this._dismiss(keyring, prompt);
         };
