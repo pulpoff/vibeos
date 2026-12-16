@@ -12,5 +12,10 @@ SUBSYSTEM=="block", KERNEL=="mmcblk*", ATTRS{type}=="MMC", ENV{UDISKS_IGNORE}="1
 # UDISKS_AUTO=0 for every ext2/3/4 filesystem: its guard against an "evil maid" who plugs a crafted ext4 disk into
 # an unattended computer. On a phone the slot's card is the owner's own storage, and Android mounts it at once, so
 # undo that for the slot's card only (MMC card type SD). Internal storage never matches: UFS is sd*, not mmcblk*,
-# and an eMMC is type MMC (ignored above). A USB drive keeps e2fsprogs' rule. FAT and exFAT cards were never held back.
+# and an eMMC is type MMC (ignored above). FAT and exFAT cards were never held back.
 SUBSYSTEM=="block", KERNEL=="mmcblk*", ATTRS{type}=="SD", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_TYPE}=="ext2|ext3|ext4", ENV{UDISKS_AUTO}="1"
+
+# USB drive: the same (owner, 12-15: a USB drive in a hub mounts by itself, so apps and Files have it). The shell
+# mounts it as it comes, or at the unlock when the phone was locked; e2fsprogs held back an ext2/3/4 one only.
+# Internal storage never matches: UFS is on the platform bus, not usb.
+SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_TYPE}=="ext2|ext3|ext4", ENV{UDISKS_AUTO}="1"
