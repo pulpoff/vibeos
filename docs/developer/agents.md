@@ -123,7 +123,7 @@ The usual loop:
 - A build, a preview and a package's steps run in the developer sandbox: the project read-only, the build directory
   writable, no network (a project's Meson wraps are fetched in a step of their own, before the build), none of the
   user's other files, with memory, task and processor limits. A preview and the installed app get exactly the
-  permissions `vibeos-app.yaml` declares.
+  permissions `vibeos-app.yaml` declares, and of USB devices only those it lists under `usb:`.
 - Nothing is installed without the user. `vibe_package_install` hands the package to App Installer, which shows the
   user what it is and asks for the password; the job waits for the answer, and a refusal is a failed job.
 
@@ -218,7 +218,8 @@ scripts. A file in a place the system reads (systemd, D-Bus, autostart, polkitâ€
 metainfo and an icon are required.
 
 The desktop file gets `X-VibeOS-Permissions` from the manifest's `permissions:` (empty when it declares none: a desktop
-file without the key would get them all), which is what vibeos-sandbox registers the installed app with. dpkg-deb
+file without the key would get them all), and `X-VibeOS-USB-Devices` from its `usb:` (no key when it lists none), which
+is what vibeos-sandbox registers the installed app with. dpkg-deb
 makes the package; dpkg-shlibdeps (from dpkg-dev, which vibeos-devd only suggests), when it is installed, names the
 libraries it needs, and lintian, when it is installed, gives its advice, which does not stop anything.
 

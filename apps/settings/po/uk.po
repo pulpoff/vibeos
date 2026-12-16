@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 03:34+0100\n"
+"POT-Creation-Date: 2026-12-16 01:01+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -3717,16 +3717,20 @@ msgid "Material"
 msgstr "Material"
 
 #: src/ns-pages.c
-msgid "One UI"
-msgstr "One UI"
-
-#: src/ns-pages.c
 msgid "None"
 msgstr "Немає"
 
 #: src/ns-pages.c
+msgid "One UI"
+msgstr "One UI"
+
+#: src/ns-pages.c
 msgid "VibeOS split"
 msgstr "VibeOS розділений"
+
+#: src/ns-pages.c
+msgid "GNOME"
+msgstr "GNOME"
 
 #: src/ns-pages.c
 msgid "4 columns"
@@ -3775,6 +3779,34 @@ msgstr "Розмір значків у списку додатків"
 #: src/ns-pages.c
 msgid "Search bar in the app drawer"
 msgstr "Рядок пошуку в списку додатків"
+
+#: src/ns-pages.c
+msgid "Restart the shell to apply this?"
+msgstr "Перезапустити оболонку, щоб застосувати?"
+
+#: src/ns-pages.c
+msgid ""
+"The top shade you picked only shows once the shell restarts. You can keep "
+"using the current one and restart later, or it takes effect the next time "
+"the phone restarts on its own."
+msgstr ""
+"Вибрана верхня шторка з'явиться лише після перезапуску оболонки. Можна поки "
+"користуватися поточною й перезапустити пізніше, інакше вона ввімкнеться під "
+"час наступного перезапуску телефона."
+
+#: src/ns-pages.c
+msgid ""
+"Switching back only takes effect once the shell restarts too. You can keep "
+"using the one you picked a little longer and restart later, or it takes "
+"effect the next time the phone restarts on its own."
+msgstr ""
+"Повернення теж набуде чинності лише після перезапуску оболонки. Можна ще "
+"трохи користуватися вибраною й перезапустити пізніше, інакше воно набуде "
+"чинності під час наступного перезапуску телефона."
+
+#: src/ns-pages.c
+msgid "Restart"
+msgstr "Перезапустити"
 
 #: src/ns-pages.c
 msgid "None (theme icons)"
@@ -4066,6 +4098,26 @@ msgstr "SMS"
 #: src/ns-perms.c
 msgid "Files and media"
 msgstr "Файли й медіафайли"
+
+#: src/ns-perms.c
+msgid "Wi-Fi status"
+msgstr "Стан Wi-Fi"
+
+#: src/ns-perms.c
+msgid "Nearby Wi-Fi networks"
+msgstr "Мережі Wi-Fi поблизу"
+
+#: src/ns-perms.c
+msgid "Bluetooth status"
+msgstr "Стан Bluetooth"
+
+#: src/ns-perms.c
+msgid "Mobile network status"
+msgstr "Стан мобільної мережі"
+
+#: src/ns-perms.c
+msgid "USB devices"
+msgstr "USB-пристрої"
 
 # android: Framework permlab_runInBackground (adapted)
 #: src/ns-perms.c

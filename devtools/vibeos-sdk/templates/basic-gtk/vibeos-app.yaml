@@ -22,9 +22,12 @@ build:
 # What the app asks the sandbox for, and all it gets: what is not here is denied, the network too. Of these, network
 # is allowed; location, camera and the microphone are asked for when the app first wants them; the others are off
 # until the user turns them on. Choose from: network, location, camera, microphone, contacts, calendar, phone, sms,
-# files, background.
+# files, background, wifi, bluetooth, modem (the radios' status, read-only), wifi-scan (the Wi-Fi networks around),
+# usb (the USB devices listed under usb:).
 # permissions:
 #   - files
+# usb:
+#   - "1d50:6089"
 
 # market:
 #   icon: assets/icon.png

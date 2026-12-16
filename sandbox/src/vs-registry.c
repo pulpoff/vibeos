@@ -2,6 +2,7 @@
 #include "vs-registry.h"
 #include "vs-bwrap.h"
 #include "vs-exec.h"
+#include "vs-usb.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -326,6 +327,13 @@ vs_app_declares (const VsApp *app)
          && g_key_file_has_key (k, G_KEY_FILE_DESKTOP_GROUP, VS_REQUESTS_KEY, NULL);
 }
 
+static char **
+usb_ids (GKeyFile *k)
+{
+  g_auto (GStrv) ids = g_key_file_get_string_list (k, G_KEY_FILE_DESKTOP_GROUP, VS_USB_KEY, NULL, NULL);
+  return vs_usb_ids_clean ((const char *const *) ids);
+}
+
 guint
 vs_app_requests (const VsApp *app)
 {
@@ -340,7 +348,19 @@ vs_app_requests (const VsApp *app)
     if (perm >= 0)
       mask |= 1u << perm;
   }
+  g_auto (GStrv) usb = usb_ids (k);
+  if (!usb)
+    mask &= ~(1u << VS_PERM_USB);
   return mask;
+}
+
+char **
+vs_app_usb_ids (const VsApp *app)
+{
+  g_autoptr (GKeyFile) k = g_key_file_new ();
+  if (!app->source || !g_key_file_load_from_file (k, app->source, G_KEY_FILE_NONE, NULL))
+    return NULL;
+  return usb_ids (k);
 }
 
 static void

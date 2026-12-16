@@ -6,8 +6,8 @@ sqlite = dependency('sqlite3')
 udev = dependency('libudev')
 
 sandbox_core = static_library('vibeos-sandbox-core',
-  'src/vs-perms.c', 'src/vs-bwrap.c', 'src/vs-exec.c', 'src/vs-registry.c', 'src/vs-run.c', 'src/vs-input.c',
-  'src/vs-dev.c',
+  'src/vs-perms.c', 'src/vs-bwrap.c', 'src/vs-exec.c', 'src/vs-registry.c', 'src/vs-run.c', 'src/vs-follow.c',
+  'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c',
   dependencies: [gio, gio_unix, sqlite, udev])
 
 sandbox_exe = executable('vibeos-sandbox', 'src/vs-main.c', link_with: sandbox_core,
@@ -36,11 +36,29 @@ test('sandbox', executable('test-sandbox', 'tests/test-sandbox.c', link_with: sa
 test('sandbox-dev', find_program('tests/verify-dev.sh'), args: [sandbox_exe], timeout: 120)
 # a game in the sandbox, with virtual game controllers and keyboards (uinput): only with VIBEOS_TEST_VIRTUAL_INPUT=1,
 # bubblewrap, udev and /dev/uinput (UINPUT_AS="sudo -n" for that), and skipped otherwise
+device_probe = executable('controller-probe', 'tests/controller-probe.c')
 test('sandbox-controllers', find_program('tests/verify-controllers.sh'),
-     args: [sandbox_exe, executable('controller-probe', 'tests/controller-probe.c'),
-            executable('uinput-device', 'tests/uinput-device.c')],
+     args: [sandbox_exe, device_probe, executable('uinput-device', 'tests/uinput-device.c')],
+     is_parallel: false, timeout: 180)
+# an app's declared USB devices, with a virtual one on a virtual bus (dummy_hcd, g_zero): only with
+# VIBEOS_TEST_VIRTUAL_USB=1, bubblewrap, udev and root for the modules (MODPROBE_AS="sudo -n"), and skipped otherwise
+test('sandbox-usb', find_program('tests/verify-usb.sh'), args: [sandbox_exe, device_probe],
      is_parallel: false, timeout: 180)
 lua = find_program('lua5.4', required: false)
 if lua.found()
   test('sandbox-wireplumber', lua, args: [files('tests/test-wp-access.lua'), files('data/sandbox-access.lua')])
 endif
+
+# what an app with the wifi, wifi-scan, bluetooth or modem permission may know of the radios (vibeos.Device.*), one
+# process per name, which the session bus starts
+status_exe = executable('vibeos-sandbox-status', 'src/vs-status.c', dependencies: [gio], install: true,
+                        install_dir: get_option('libexecdir'))
+status_path = get_option('prefix') / get_option('libexecdir') / 'vibeos-sandbox-status'
+foreach radio : ['Wifi', 'WifiScan', 'Bluetooth', 'Modem']
+  configure_file(input: 'data/vibeos.Device.@0@.service.in'.format(radio),
+                 output: 'vibeos.Device.@0@.service'.format(radio), configuration: {'path': status_path},
+                 install_dir: get_option('prefix') / get_option('datadir') / 'dbus-1' / 'services')
+endforeach
+# against mock NetworkManager, BlueZ and ModemManager on buses of its own
+test('sandbox-status', find_program('python3'),
+     args: [files('tests/test-status.py'), status_exe, meson.current_build_dir()], timeout: 120)

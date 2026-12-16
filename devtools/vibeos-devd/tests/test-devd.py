@@ -408,6 +408,22 @@ class DevdTest(unittest.TestCase):
         if SANDBOX:
             self.assertIn(' %s run ' % SANDBOX, p.stdout)
             self.assertIn("--declared ''", p.stdout)
+            self.assertNotIn('--usb', p.stdout)
+
+    def test_a_preview_has_the_usb_devices_its_manifest_lists(self):
+        self.e.init_plain('top.example.usbdev')
+        path = os.path.join(self.e.project('top.example.usbdev'), 'vibeos-app.yaml')
+        with open(path) as f:
+            text = f.read()
+        with open(path, 'w') as f:
+            f.write(text.replace('# permissions:\n#   - files\n',
+                                 "permissions:\n  - usb\nusb:\n  - '1D50:6089'\n  - '0483:*'\n"))
+        self.e.sdk('build', 'top.example.usbdev', check=0)
+        # the preview's command line, whether or not this vibeos-sandbox takes it
+        p = self.e.sdk('run', '--follow', 'top.example.usbdev')
+        if SANDBOX:
+            self.assertIn('--declared usb', p.stdout)
+            self.assertRegex(p.stdout, r"--usb '?1d50:6089,0483:\*'?")
 
     def test_a_program_that_fails_is_a_failed_job(self):
         self.e.init_plain('top.example.fails', HELLO % 3)
@@ -1190,6 +1206,41 @@ class Package(unittest.TestCase):
         lines = desktop_lines(e.extract(e.deb('top.example.none')), 'top.example.none')
         self.assertIn('X-VibeOS-Permissions=', lines)
         self.assertNotIn('X-VibeOS-Permissions=network;camera;', lines)
+
+    def test_the_usb_devices_go_into_the_desktop_file(self):
+        e = self.e
+        e.init_app('top.example.usbpkg', permissions=['usb'])
+        path = os.path.join(e.project('top.example.usbpkg'), 'vibeos-app.yaml')
+        with open(path, 'a') as f:
+            f.write("usb:\n  - '1D50:6089'\n  - '0483:*'\n")
+        p = e.sdk('package', 'top.example.usbpkg', timeout=300)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn('[and the USB devices: 1d50:6089 0483:*]', p.stdout)
+        lines = desktop_lines(e.extract(e.deb('top.example.usbpkg')), 'top.example.usbpkg')
+        self.assertIn('X-VibeOS-Permissions=usb;', lines)
+        self.assertIn('X-VibeOS-USB-Devices=1d50:6089;0483:*;', lines)
+        # the manifest lists another device than the package has
+        self.assertIn('"valid" b true', e.package_info('top.example.usbpkg'))
+        with open(path) as f:
+            text = f.read()
+        with open(path, 'w') as f:
+            f.write(text.replace("'0483:*'", "'0483:5740'"))
+        self.assertIn('USB devices', e.package_info('top.example.usbpkg').split('"problems"')[1])
+        with open(path, 'w') as f:
+            f.write(text)
+        self.assertIn('"valid" b true', e.package_info('top.example.usbpkg'))
+
+    def test_no_usb_devices_takes_the_key_out(self):
+        e = self.e
+        e.init_app('top.example.nousb', permissions=[])
+        e.write('top.example.nousb', 'data/top.example.nousb.desktop',
+                '[Desktop Entry]\nType=Application\nName=None\nExec=nousb\nIcon=top.example.nousb\n'
+                'X-VibeOS-USB-Devices=1d50:6089;\n')
+        p = e.sdk('package', 'top.example.nousb', timeout=300)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn('[the desktop file said X-VibeOS-USB-Devices=1d50:6089;; the manifest\'s are none]', p.stdout)
+        lines = desktop_lines(e.extract(e.deb('top.example.nousb')), 'top.example.nousb')
+        self.assertFalse([l for l in lines if l.startswith('X-VibeOS-USB-Devices')], lines)
 
     def test_what_an_app_may_not_install_is_refused(self):
         e = self.e

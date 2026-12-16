@@ -30,8 +30,16 @@ both do the same, through vibeos-devd. If the `vibe_*` tools are not there, the 
   `vibe_project_icon` (`vibe-sdk icon GLYPH COLOR`: `vibe-sdk icon calculator "#2e7d32"`; `vibe-sdk icons` lists the
   glyphs). Do not draw an icon by hand, and keep the file's name.
 - Declare every permission the app uses under `permissions:` in `vibeos-app.yaml` (`network`, `location`, `camera`,
-  `microphone`, `contacts`, `calendar`, `phone`, `sms`, `files`, `background`) and nothing it does not use. The
-  sandbox enforces them: what is not declared is denied, the network too, in the preview and once installed.
+  `microphone`, `contacts`, `calendar`, `phone`, `sms`, `files`, `background`, `wifi`, `wifi-scan`, `bluetooth`,
+  `modem`, `usb`) and nothing it does not use. The sandbox enforces them: what is not declared is denied, the network
+  too, in the preview and once installed. `wifi`, `bluetooth` and `modem` are the radios' status, read-only, from
+  `vibeos.Device.Wifi`, `vibeos.Device.Bluetooth` and `vibeos.Device.Modem` on the session bus; `usb` gives only the
+  USB devices listed under `usb:` (`"1d50:6089"`, or `"1d50:*"` for a vendor's), writable only where the user's own
+  udev rules make them so; `wifi-scan` is the Wi-Fi networks around (`vibeos.Device.WifiScan`: name, access point,
+  channel, signal, security) and a `Scan()` to look again; never run `nmcli` or `iw`, the sandbox has neither the
+  system bus nor the radios. Those that are off until the user turns them on are off in a preview too: tell the
+  user to run `vibeos-sandbox set APP-ID PERMISSION allow` to try one. `docs/manifest.md` says how to use them,
+  with an example.
 - Install with Meson what the package needs, and only that: the program into `bindir`, the desktop file, metainfo
   and icon from `data/` as `meson.build` already does. A package refuses files anywhere else than the app's own
   places (`/usr/share/<app id>`, `/usr/lib/localapp-<app id>`…).

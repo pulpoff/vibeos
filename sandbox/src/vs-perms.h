@@ -7,13 +7,19 @@
  *   location      "location"/"location"     the location portal's own: ["EXACT", time] or ["NONE", time]
  *   camera        "devices"/"camera"        the camera portal's own: "yes", "no" or "ask"
  *   background    "background"/"background" the background portal's own: "yes", "no" or "ask"
- *   the others    "vibeos-sandbox"/<name>   "yes" or "no": network, microphone, contacts, calendar, phone, sms, files
+ *   the others    "vibeos-sandbox"/<name>   "yes" or "no": network, microphone, contacts, calendar, phone, sms, files,
+ *                                           wifi, wifi-scan, bluetooth, modem, usb
  *
  * An app with no entry gets the permission's default: network is allowed (an app may use the internet from the
  * start), location and camera ask (their portals ask when the app first wants them), the microphone asks (sound has
  * no portal: WirePlumber's sandbox-access.lua holds the app's capture stream and puts a bus name up for the question,
  * the shell asks the user and writes "yes" or "no" to the app's microphone entry), background is allowed (what the
- * background portal does with no entry; registering an app sets it to "ask"), the rest are not allowed. */
+ * background portal does with no entry; registering an app sets it to "ask"), the rest are not allowed.
+ *
+ * wifi, bluetooth and modem are what vibeos-sandbox-status says of them (vibeos.Device.Wifi, .Bluetooth, .Modem: on or
+ * off, connected, signal), never a way to change them; wifi-scan is the networks around (vibeos.Device.WifiScan: their
+ * names, access points, channels, signal and security) and asking for a new look at them, which tell where the phone
+ * is, so apart from wifi; usb is the nodes of the USB devices the app declares (X-VibeOS-USB-Devices, vs-usb.h). */
 #pragma once
 
 #include <gio/gio.h>
@@ -31,6 +37,11 @@ typedef enum {
   VS_PERM_SMS,
   VS_PERM_FILES,
   VS_PERM_BACKGROUND,
+  VS_PERM_WIFI,
+  VS_PERM_WIFI_SCAN,
+  VS_PERM_BLUETOOTH,
+  VS_PERM_MODEM,
+  VS_PERM_USB,
   VS_N_PERMS
 } VsPerm;
 

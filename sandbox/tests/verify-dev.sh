@@ -42,7 +42,11 @@ check "the user's home is empty" "0" "$(dev -- sh -c 'ls -A "$HOME" | wc -l' | t
 check "it is not root" "$(id -u)" "$(dev -- id -u)"
 check "no network but the loopback" "lo" "$(dev -- sh -c "tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' ' | tr '\n' ' ' | sed 's/ *$//'")"
 check "no /run" "gone" "$(dev -- sh -c '[ -e /run ] && echo seen || echo gone')"
-check "no device identity" "0" "$(dev -- sh -c 'wc -c < /etc/machine-id' | tr -d ' ')"
+# a machine id (D-Bus needs one), the same each time, but not the device's
+DEV_ID=$(dev -- cat /etc/machine-id)
+check "a machine id, of the right shape" "yes" "$(printf '%s' "$DEV_ID" | grep -qx '[0-9a-f]\{32\}' && echo yes || echo no)"
+check "not the device's identity" "other" "$([ "$DEV_ID" = "$(cat /etc/machine-id 2> /dev/null)" ] && echo same || echo other)"
+check "the same machine id each time" "$DEV_ID" "$(dev -- cat /etc/machine-id)"
 check "no core files" "0" "$(dev -- sh -c 'ulimit -c')"
 check "files are limited" "$((4 * 1024 * 1024 * 2))" "$(dev -- sh -c 'ulimit -f')"
 check "or as asked" "2048" "$(dev --max-file-size 1048576 -- sh -c 'ulimit -f')"

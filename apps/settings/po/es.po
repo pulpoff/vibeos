@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 03:34+0100\n"
+"POT-Creation-Date: 2026-12-16 01:01+0100\n"
 "PO-Revision-Date: 2026-11-24 03:44+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -3740,16 +3740,20 @@ msgid "Material"
 msgstr "Material"
 
 #: src/ns-pages.c
-msgid "One UI"
-msgstr "One UI"
-
-#: src/ns-pages.c
 msgid "None"
 msgstr "Ninguna"
 
 #: src/ns-pages.c
+msgid "One UI"
+msgstr "One UI"
+
+#: src/ns-pages.c
 msgid "VibeOS split"
 msgstr "VibeOS dividido"
+
+#: src/ns-pages.c
+msgid "GNOME"
+msgstr "GNOME"
 
 #: src/ns-pages.c
 msgid "4 columns"
@@ -3798,6 +3802,34 @@ msgstr "Tamaño de iconos de la lista de aplicaciones"
 #: src/ns-pages.c
 msgid "Search bar in the app drawer"
 msgstr "Barra de búsqueda en la lista de aplicaciones"
+
+#: src/ns-pages.c
+msgid "Restart the shell to apply this?"
+msgstr "¿Reiniciar la interfaz para aplicarlo?"
+
+#: src/ns-pages.c
+msgid ""
+"The top shade you picked only shows once the shell restarts. You can keep "
+"using the current one and restart later, or it takes effect the next time "
+"the phone restarts on its own."
+msgstr ""
+"El panel superior que elegiste solo aparece cuando se reinicia la interfaz. "
+"Puedes seguir usando el actual y reiniciar más tarde, o se aplicará la "
+"próxima vez que el teléfono se reinicie."
+
+#: src/ns-pages.c
+msgid ""
+"Switching back only takes effect once the shell restarts too. You can keep "
+"using the one you picked a little longer and restart later, or it takes "
+"effect the next time the phone restarts on its own."
+msgstr ""
+"Volver al anterior también se aplica solo cuando se reinicia la interfaz. "
+"Puedes seguir usando el que elegiste un poco más y reiniciar más tarde, o se "
+"aplicará la próxima vez que el teléfono se reinicie."
+
+#: src/ns-pages.c
+msgid "Restart"
+msgstr "Reiniciar"
 
 #: src/ns-pages.c
 msgid "None (theme icons)"
@@ -4090,6 +4122,26 @@ msgstr "SMS"
 #: src/ns-perms.c
 msgid "Files and media"
 msgstr "Archivos y contenido multimedia"
+
+#: src/ns-perms.c
+msgid "Wi-Fi status"
+msgstr "Estado del Wi-Fi"
+
+#: src/ns-perms.c
+msgid "Nearby Wi-Fi networks"
+msgstr "Redes Wi-Fi cercanas"
+
+#: src/ns-perms.c
+msgid "Bluetooth status"
+msgstr "Estado del Bluetooth"
+
+#: src/ns-perms.c
+msgid "Mobile network status"
+msgstr "Estado de la red móvil"
+
+#: src/ns-perms.c
+msgid "USB devices"
+msgstr "Dispositivos USB"
 
 # android: Framework permlab_runInBackground (adapted)
 #: src/ns-perms.c

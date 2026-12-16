@@ -5,6 +5,7 @@
 #include "vs-exec.h"
 #include "vs-input.h"
 #include "vs-registry.h"
+#include "vs-usb.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -435,6 +436,19 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
         sb.grants.grant[perm] = VS_GRANT_DENY;
   }
 
+  /* the USB devices it declares: a preview's from its manifest, an installed app's from its desktop file */
+  g_auto (GStrv) usb_ids = NULL;
+  if (options && options->usb) {
+    g_auto (GStrv) listed = g_strsplit (options->usb, ",", -1);
+    usb_ids = vs_usb_ids_clean ((const char *const *) listed);
+  } else {
+    for (guint i = 0; package && i < package->apps->len && !usb_ids; i++)
+      if (!strcmp (((VsApp *) package->apps->pdata[i])->app_id, app_id))
+        usb_ids = vs_app_usb_ids (package->apps->pdata[i]);
+  }
+  if (!usb_ids)
+    sb.grants.grant[VS_PERM_USB] = VS_GRANT_DENY;
+
   const char *runtime = g_get_user_runtime_dir ();
   const char *home = g_get_home_dir ();
   g_autofree char *app_home = vs_app_data_dir (dirs, package ? package->name : app_id);
@@ -458,6 +472,7 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   g_autofree char *wayland = g_build_filename (runtime, display ? display : "wayland-0", NULL);
   g_autofree char *pipewire = g_build_filename (runtime, "pipewire-0", NULL);
   g_autofree char *pulse = g_build_filename (runtime, "pulse", "native", NULL);
+  g_autofree char *a11y = g_build_filename (runtime, "at-spi", "bus", NULL);
   g_autofree char *mount = documents_mount (bus);
   g_autofree char *by_app = mount ? g_build_filename (mount, "by-app", app_id, NULL) : NULL;
   g_autofree char *resolv_real = realpath ("/etc/resolv.conf", NULL);
@@ -489,8 +504,11 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   add_if_exists (gpu, "/dev/mali0");
   g_autoptr (GPtrArray) cameras = strv_new ();
   glob_dev (cameras, (const char *const[]) { "video", "media", "v4l-subdev", NULL });
-  /* the game controllers plugged in now; udev is followed from here on, for the ones plugged in and out later */
-  g_autoptr (VsControllers) controllers = vs_controllers_new ();
+  /* the game controllers plugged in now, and with the usb permission the USB devices it declares; udev is followed
+   * from here on, for the ones plugged in and out later */
+  g_autoptr (VsFollow) controllers = vs_follow_new (&vs_input_controllers, NULL);
+  g_autoptr (VsFollow) usb = vs_grants_allowed (&sb.grants, VS_PERM_USB) ? vs_follow_new (&vs_usb_devices, usb_ids)
+                                                                          : NULL;
   g_autoptr (GPtrArray) home_files = strv_new ();
   static const char *const read_through[] = {
     ".config/gtk-3.0/gtk.css", ".config/gtk-3.0/settings.ini", ".config/gtk-4.0/gtk.css",
@@ -519,6 +537,7 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   sb.wayland = g_file_test (wayland, G_FILE_TEST_EXISTS) ? wayland : NULL;
   sb.pipewire = g_file_test (pipewire, G_FILE_TEST_EXISTS) ? pipewire : NULL;
   sb.pulse = g_file_test (pulse, G_FILE_TEST_EXISTS) ? pulse : NULL;
+  sb.a11y = g_file_test (a11y, G_FILE_TEST_EXISTS) ? a11y : NULL;
   sb.bus_proxy = proxy_socket;
   sb.documents = by_app && g_file_test (by_app, G_FILE_TEST_IS_DIR) ? by_app : NULL;
   sb.resolv_conf = resolv_real && !g_str_has_prefix (resolv_real, "/etc/") && !g_str_has_prefix (resolv_real, "/usr/")
@@ -530,7 +549,9 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   sb.media_dirs = strv_end (media);
   sb.gpu_devices = strv_end (gpu);
   sb.camera_devices = strv_end (cameras);
-  sb.controller_devices = controllers ? vs_controllers_nodes (controllers) : NULL;
+  sb.controller_devices = controllers ? vs_follow_nodes (controllers) : NULL;
+  sb.usb = usb != NULL;
+  sb.usb_devices = usb ? vs_follow_nodes (usb) : NULL;
   sb.home_files = strv_end (home_files);
   sb.extra_ro = options ? options->ro_bind : NULL;
   sb.chdir = options ? options->chdir : NULL;
@@ -632,10 +653,13 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
     g_file_set_contents (bwrapinfo_path, bwrapinfo, -1, NULL);
     if (write (block_pipe[1], "x", 1) != 1)
       g_printerr ("vibeos-sandbox: %s\n", g_strerror (errno));
-    /* the controllers plugged in and out from now on, once bubblewrap has made the sandbox: it has when it has read
-     * the go */
+    /* the devices plugged in and out from now on, once bubblewrap has made the sandbox: it has when it has read the
+     * go */
+    pid_t child = read_child_pid (bwrapinfo_path);
+    if (usb)
+      vs_follow_start (usb, child, fcntl (block_pipe[1], F_DUPFD_CLOEXEC, 3));
     if (controllers)
-      vs_controllers_follow (controllers, read_child_pid (bwrapinfo_path), g_steal_fd (&block_pipe[1]));
+      vs_follow_start (controllers, child, g_steal_fd (&block_pipe[1]));
     g_clear_fd (&block_pipe[1], NULL);
 
     guint sigs[3] = {
@@ -647,7 +671,8 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
     g_main_loop_run (s.loop);
     for (guint i = 0; i < G_N_ELEMENTS (sigs); i++)
       g_source_remove (sigs[i]);
-    g_clear_pointer (&controllers, vs_controllers_free);
+    g_clear_pointer (&controllers, vs_follow_free);
+    g_clear_pointer (&usb, vs_follow_free);
     status = s.status;
     g_clear_object (&s.app);
     g_main_loop_unref (s.loop);

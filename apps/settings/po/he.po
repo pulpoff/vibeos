@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 03:34+0100\n"
+"POT-Creation-Date: 2026-12-16 01:01+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -3657,16 +3657,20 @@ msgid "Material"
 msgstr "Material"
 
 #: src/ns-pages.c
-msgid "One UI"
-msgstr "One UI"
-
-#: src/ns-pages.c
 msgid "None"
 msgstr "ללא"
 
 #: src/ns-pages.c
+msgid "One UI"
+msgstr "One UI"
+
+#: src/ns-pages.c
 msgid "VibeOS split"
 msgstr "VibeOS מפוצל"
+
+#: src/ns-pages.c
+msgid "GNOME"
+msgstr "GNOME"
 
 #: src/ns-pages.c
 msgid "4 columns"
@@ -3716,6 +3720,32 @@ msgstr "גודל הסמלים ברשימת האפליקציות"
 #: src/ns-pages.c
 msgid "Search bar in the app drawer"
 msgstr "סרגל חיפוש ברשימת האפליקציות"
+
+#: src/ns-pages.c
+msgid "Restart the shell to apply this?"
+msgstr "להפעיל מחדש את הממשק כדי להחיל זאת?"
+
+#: src/ns-pages.c
+msgid ""
+"The top shade you picked only shows once the shell restarts. You can keep "
+"using the current one and restart later, or it takes effect the next time "
+"the phone restarts on its own."
+msgstr ""
+"המגש העליון שבחרת יופיע רק לאחר שהממשק יופעל מחדש. אפשר להמשיך להשתמש בנוכחי "
+"ולהפעיל מחדש מאוחר יותר, או שהשינוי יחול בפעם הבאה שהטלפון יופעל מחדש."
+
+#: src/ns-pages.c
+msgid ""
+"Switching back only takes effect once the shell restarts too. You can keep "
+"using the one you picked a little longer and restart later, or it takes "
+"effect the next time the phone restarts on its own."
+msgstr ""
+"גם החזרה תחול רק לאחר שהממשק יופעל מחדש. אפשר להמשיך להשתמש בזה שבחרת עוד "
+"קצת ולהפעיל מחדש מאוחר יותר, או שהשינוי יחול בפעם הבאה שהטלפון יופעל מחדש."
+
+#: src/ns-pages.c
+msgid "Restart"
+msgstr "הפעלה מחדש"
 
 #: src/ns-pages.c
 msgid "None (theme icons)"
@@ -4005,6 +4035,26 @@ msgstr "SMS"
 #: src/ns-perms.c
 msgid "Files and media"
 msgstr "קבצים ומדיה"
+
+#: src/ns-perms.c
+msgid "Wi-Fi status"
+msgstr "מצב Wi-Fi"
+
+#: src/ns-perms.c
+msgid "Nearby Wi-Fi networks"
+msgstr "רשתות Wi-Fi בסביבה"
+
+#: src/ns-perms.c
+msgid "Bluetooth status"
+msgstr "מצב Bluetooth"
+
+#: src/ns-perms.c
+msgid "Mobile network status"
+msgstr "מצב הרשת הסלולרית"
+
+#: src/ns-perms.c
+msgid "USB devices"
+msgstr "התקני USB"
 
 # android: Framework permlab_runInBackground (adapted)
 #: src/ns-perms.c

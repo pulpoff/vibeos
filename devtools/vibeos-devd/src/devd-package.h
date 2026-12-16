@@ -53,10 +53,11 @@ gboolean  devd_package_check_tree  (const char *root, const char *app_id, gboole
                                     GPtrArray *elf, guint64 *size, GError **error);
 /* makes the tree's DEBIAN directory, empty (dpkg-shlibdeps finds the package's root by it); there must be none */
 gboolean  devd_package_make_debian (const char *root, GError **error);
-/* writes X-VibeOS-Permissions (the manifest's permissions, `;`-separated, empty for none) into the tree's desktop file:
- * what vibeos-sandbox registers the installed app with. `note` gets a line when it had another value. */
-gboolean  devd_package_set_permissions (const char *root, const char *app_id, char **permissions, GString *note,
-                                        GError **error);
+/* writes X-VibeOS-Permissions (the manifest's permissions, `;`-separated, empty for none) into the tree's desktop file,
+ * and X-VibeOS-USB-Devices (the manifest's usb:, the key taken out when there are none): what vibeos-sandbox registers
+ * the installed app with. `note` gets a line when the desktop file had another value. */
+gboolean  devd_package_set_permissions (const char *root, const char *app_id, char **permissions, char **usb,
+                                        GString *note, GError **error);
 /* the Depends dpkg-shlibdeps wrote into `substvars` ("" when it found none); NULL with the reason when it is not one */
 char     *devd_package_read_depends (const char *substvars, GError **error);
 /* writes DEBIAN/control into the tree */
@@ -69,6 +70,7 @@ typedef struct {
   guint64  size;
   gint64   built;
   char   **permissions;
+  char   **usb;            /* the USB devices its desktop file has, as the manifest listed them */
   char   **lintian_tags;
   char   **problems;
 } DevdPackageRecord;
@@ -83,7 +85,7 @@ char              *devd_package_record_path (const char *app_id, const DevdPacka
 char              *devd_package_sha256      (const char *path, guint64 *size, GError **error);
 
 /* What is wrong with the package made last, as it is now: none made, its .deb gone or changed since, made from
- * another version or other permissions than the manifest has now, or the problems its checks found. Empty: it can be
+ * another version or other permissions or USB devices than the manifest has now, or the problems its checks found. Empty: it can be
  * installed. */
 GPtrArray         *devd_package_problems    (const char *app_id);
 /* GetPackage's answer (dbus/vibeos.Devd1.xml) */

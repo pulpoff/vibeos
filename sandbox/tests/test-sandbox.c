@@ -7,6 +7,7 @@
 #include "vs-input.h"
 #include "vs-perms.h"
 #include "vs-registry.h"
+#include "vs-usb.h"
 
 #include <glib/gstdio.h>
 #include <sqlite3.h>
@@ -88,12 +89,25 @@ test_perm_defaults (void)
   g_assert_cmpint (vs_perm_get (store, app, VS_PERM_SMS), ==, VS_GRANT_DENY);
   g_assert_cmpint (vs_perm_get (store, app, VS_PERM_FILES), ==, VS_GRANT_DENY);
   g_assert_cmpint (vs_perm_get (store, app, VS_PERM_BACKGROUND), ==, VS_GRANT_ALLOW);
+  /* what only an app made for VibeOS uses: off until the user turns it on, and nothing asks */
+  for (VsPerm p = VS_PERM_WIFI; p <= VS_PERM_USB; p++) {
+    g_assert_cmpint (vs_perm_get (store, app, p), ==, VS_GRANT_DENY);
+    g_assert_false (vs_perm_can_ask (p));
+    g_assert_false (vs_perm_is_live (p));
+  }
+  g_assert_cmpstr (vs_perm_name (VS_PERM_WIFI), ==, "wifi");
+  g_assert_cmpstr (vs_perm_name (VS_PERM_WIFI_SCAN), ==, "wifi-scan");
+  g_assert_cmpint (vs_perm_from_name ("wifi-scan"), ==, VS_PERM_WIFI_SCAN);
+  g_assert_cmpstr (vs_perm_name (VS_PERM_BLUETOOTH), ==, "bluetooth");
+  g_assert_cmpstr (vs_perm_name (VS_PERM_MODEM), ==, "modem");
+  g_assert_cmpstr (vs_perm_name (VS_PERM_USB), ==, "usb");
   /* no store at all: the defaults */
   g_assert_cmpint (vs_perm_get (NULL, app, VS_PERM_MICROPHONE), ==, VS_GRANT_ASK);
 
   for (int i = 0; i < VS_N_PERMS; i++)
     g_assert_cmpint (vs_perm_from_name (vs_perm_name (i)), ==, i);
-  g_assert_cmpint (vs_perm_from_name ("modem"), ==, -1);
+  g_assert_cmpint (vs_perm_from_name ("lte"), ==, -1);
+  g_assert_cmpint (vs_perm_from_name ("Wifi"), ==, -1);
   g_assert_cmpint (vs_grant_from_name ("allow"), ==, VS_GRANT_ALLOW);
   g_assert_cmpint (vs_grant_from_name ("deny"), ==, VS_GRANT_DENY);
   g_assert_cmpint (vs_grant_from_name ("ask"), ==, VS_GRANT_ASK);
@@ -150,6 +164,12 @@ test_perm_store (void)
   g_clear_error (&error);
   g_assert_true (vs_perm_set (store, app, VS_PERM_NETWORK, VS_GRANT_DENY, &error));
   g_assert_cmpint (vs_perm_get (store, app, VS_PERM_NETWORK), ==, VS_GRANT_DENY);
+  g_assert_true (vs_perm_set (store, app, VS_PERM_USB, VS_GRANT_ALLOW, &error));
+  g_auto (GStrv) usb = store->get (store, VS_STORE_TABLE, "usb", app, NULL);
+  g_assert_cmpstr (usb[0], ==, "yes");
+  g_assert_false (vs_perm_set (store, app, VS_PERM_MODEM, VS_GRANT_ASK, &error));
+  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED);
+  g_clear_error (&error);
   /* an "ask" where nothing asks means no */
   const char *ask[] = { "ask", NULL };
   store->set (store, VS_STORE_TABLE, "sms", app, ask, NULL);
@@ -318,6 +338,7 @@ fill (VsSandbox *sb)
   sb->wayland = "/run/user/1000/wayland-0";
   sb->pipewire = "/run/user/1000/pipewire-0";
   sb->pulse = "/run/user/1000/pulse/native";
+  sb->a11y = "/run/user/1000/at-spi/bus";
   sb->bus_proxy = "/run/user/1000/.vibeos-sandbox/1234/bus";
   sb->documents = "/run/user/1000/doc/by-app/org.example.Foo";
   sb->resolv_conf = "/run/systemd/resolve/stub-resolv.conf";
@@ -372,6 +393,7 @@ test_bwrap_defaults (void)
   g_assert_true (has3 (a, "--ro-bind", "/run/user/1000/pipewire-0", "/run/user/1000/pipewire-0"));
   g_assert_false (has (a, "/run/user/1000/pipewire-0-manager"));
   g_assert_true (has3 (a, "--ro-bind", "/run/user/1000/.vibeos-sandbox/1234/bus", "/run/user/1000/bus"));
+  g_assert_true (has3 (a, "--ro-bind", "/run/user/1000/at-spi/bus", "/run/user/1000/at-spi/bus"));
   g_assert_true (has3 (a, "--bind", "/run/user/1000/doc/by-app/org.example.Foo", "/run/user/1000/doc"));
   g_assert_true (has3 (a, "--ro-bind-data", "3", "/.flatpak-info"));
   g_assert_true (has3 (a, "--tmpfs", "/tmp", "--dir") || has (a, "/tmp"));
@@ -434,6 +456,112 @@ test_bwrap_defaults (void)
   /* nothing of the system bus */
   g_assert_false (has_prefix (a, "/run/dbus"));
   g_assert_false (has_prefix (a, "/var/run/dbus"));
+}
+
+static int
+index_of (GPtrArray *a, const char *s)
+{
+  for (guint i = 0; i < a->len; i++)
+    if (!g_strcmp0 (a->pdata[i], s))
+      return i;
+  return -1;
+}
+
+static void
+test_bwrap_usb (void)
+{
+  static const char *const usb[] = { "/dev/bus/usb/001/006", "/dev/bus/usb/003/012", NULL };
+  VsSandbox sb;
+  fill (&sb);
+  /* none by default */
+  g_autoptr (GPtrArray) a = vs_bwrap_args (&sb);
+  g_assert_false (has_prefix (a, "/dev/bus"));
+  g_assert_false (has (a, VS_USB_HOTPLUG_DIR));
+  /* devices declared, the permission not given */
+  sb.usb = TRUE;
+  sb.usb_devices = usb;
+  g_autoptr (GPtrArray) b = vs_bwrap_args (&sb);
+  g_assert_false (has_prefix (b, "/dev/bus"));
+  g_assert_false (has (b, VS_USB_HOTPLUG_DIR));
+  /* given: a /dev/bus/usb of its own (a mount, so the app cannot move them) with those nodes, each alone, and the
+   * directory those plugged in later go in; nothing else of /dev/bus */
+  sb.grants.grant[VS_PERM_USB] = VS_GRANT_ALLOW;
+  g_autoptr (GPtrArray) c = vs_bwrap_args (&sb);
+  g_assert_true (has3 (c, "--dev-bind-try", "/dev/bus/usb/001/006", "/dev/bus/usb/001/006"));
+  g_assert_true (has3 (c, "--dev-bind-try", "/dev/bus/usb/003/012", "/dev/bus/usb/003/012"));
+  for (guint i = 1; i < c->len; i++) {
+    if (!g_str_has_prefix (c->pdata[i], "/dev/bus"))
+      continue;
+    if (!g_strcmp0 (c->pdata[i], VS_USB_DIR))
+      g_assert_cmpstr (c->pdata[i - 1], ==, "--tmpfs");
+    else
+      g_assert_true (g_strv_contains (usb, c->pdata[i]));
+  }
+  int dev = index_of (c, "--dev"), dir = index_of (c, VS_USB_DIR), hotplug = index_of (c, VS_USB_HOTPLUG_DIR);
+  int node = index_of (c, "/dev/bus/usb/001/006");
+  g_assert_cmpint (dev, >=, 0);
+  g_assert_cmpint (dev, <, dir);
+  g_assert_cmpint (dir, <, node);
+  g_assert_cmpint (hotplug, <, node);
+  g_assert_cmpstr (c->pdata[hotplug - 1], ==, "--tmpfs");
+  /* none plugged in now: the directories still, for those plugged in later */
+  sb.usb_devices = NULL;
+  g_autoptr (GPtrArray) d = vs_bwrap_args (&sb);
+  g_assert_true (has (d, VS_USB_DIR) && has (d, VS_USB_HOTPLUG_DIR));
+  /* the permission, and nothing declared */
+  sb.usb = FALSE;
+  g_autoptr (GPtrArray) e = vs_bwrap_args (&sb);
+  g_assert_false (has_prefix (e, "/dev/bus"));
+}
+
+/* the USB devices an app may declare, and which of those udev reports it has */
+static void
+test_usb_ids (void)
+{
+  g_assert_true (vs_usb_id_valid ("1d50:6089"));
+  g_assert_true (vs_usb_id_valid ("1D50:60AF"));
+  g_assert_true (vs_usb_id_valid ("0483:*"));
+  const char *const bad[] = { "", "1d50", "1d50:", "1d50:608", "1d50:60899", "1d5g:6089", "1d50-6089", "*:6089", "*:*",
+                              " 1d50:6089", "1d50:6089 ", "1d50:*x", "1d50:60*9", NULL };
+  for (guint i = 0; bad[i]; i++)
+    g_assert_false (vs_usb_id_valid (bad[i]));
+  g_assert_false (vs_usb_id_valid (NULL));
+
+  /* clean: trimmed, lower case, each once, only the valid ones */
+  const char *const listed[] = { " 1D50:6089 ", "1d50:6089", "teleport", "0483:*", "", NULL };
+  g_auto (GStrv) clean = vs_usb_ids_clean (listed);
+  g_assert_cmpuint (g_strv_length (clean), ==, 2);
+  g_assert_cmpstr (clean[0], ==, "1d50:6089");
+  g_assert_cmpstr (clean[1], ==, "0483:*");
+  g_assert_null (vs_usb_ids_clean ((const char *const[]) { "nope", NULL }));
+  g_assert_null (vs_usb_ids_clean (NULL));
+  g_autoptr (GPtrArray) many = g_ptr_array_new_with_free_func (g_free);
+  for (int i = 0; i < 40; i++)
+    g_ptr_array_add (many, g_strdup_printf ("1d50:%04x", i));
+  g_ptr_array_add (many, NULL);
+  g_auto (GStrv) capped = vs_usb_ids_clean ((const char *const *) many->pdata);
+  g_assert_cmpuint (g_strv_length (capped), ==, VS_USB_MAX_IDS);
+
+  /* match: the vendor and the product as /sys has them, a vendor's every product with * */
+  g_assert_true (vs_usb_ids_match ((const char *const *) clean, "1d50", "6089"));
+  g_assert_true (vs_usb_ids_match ((const char *const *) clean, "1D50", "6089"));
+  g_assert_false (vs_usb_ids_match ((const char *const *) clean, "1d50", "608a"));
+  g_assert_true (vs_usb_ids_match ((const char *const *) clean, "0483", "5740"));
+  g_assert_false (vs_usb_ids_match ((const char *const *) clean, "0484", "5740"));
+  g_assert_false (vs_usb_ids_match ((const char *const *) clean, NULL, "6089"));
+  g_assert_false (vs_usb_ids_match ((const char *const *) clean, "1d50", NULL));
+  g_assert_false (vs_usb_ids_match ((const char *const *) clean, "1d5", "6089"));
+  g_assert_false (vs_usb_ids_match (NULL, "1d50", "6089"));
+
+  /* their nodes: usbfs's, and nothing else */
+  g_assert_true (vs_usb_is_node ("/dev/bus/usb/001/006"));
+  g_assert_true (vs_usb_is_node ("/dev/bus/usb/003/127"));
+  const char *const not_nodes[] = { "/dev/bus/usb/001/06", "/dev/bus/usb/001", "/dev/bus/usb/../usb/001/006",
+                                    "/dev/bus/usb/001/006/x", "/dev/bus/usb/00a/006", "/dev/usb/001/006",
+                                    "/dev/bus/usb/001//06", "/dev/hidraw0", NULL };
+  for (guint i = 0; not_nodes[i]; i++)
+    g_assert_false (vs_usb_is_node (not_nodes[i]));
+  g_assert_false (vs_usb_is_node (NULL));
 }
 
 /* which of the devices udev reports the sandbox has: game controllers' event and js nodes, nothing else */
@@ -528,6 +656,18 @@ test_environment (void)
   g_assert_cmpstr (env_value (env, "GIO_USE_VFS"), ==, "local");
   g_assert_cmpstr (env_value (env, "QT_QPA_PLATFORM"), ==, "wayland;xcb");
   g_assert_cmpstr (env_value (env, "PATH"), ==, "/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games");
+  /* AT-SPI, bind-mounted at its usual runtime-dir path: the bridge is told its address directly, not left to ask
+   * org.a11y.Bus over the filtered session bus (which does not allow it) */
+  g_assert_cmpstr (env_value (env, "AT_SPI_BUS_ADDRESS"), ==, "unix:path=/run/user/1000/at-spi/bus");
+  g_assert_null (env_value (env, "NO_AT_BRIDGE"));
+  {
+    VsSandbox no_a11y;
+    fill (&no_a11y);
+    no_a11y.a11y = NULL;
+    g_autoptr (GPtrArray) env2 = vs_sandbox_env (&no_a11y);
+    g_assert_null (env_value (env2, "AT_SPI_BUS_ADDRESS"));
+    g_assert_cmpstr (env_value (env2, "NO_AT_BRIDGE"), ==, "1");
+  }
   /* bubblewrap's --setenv for each, after --clearenv */
   g_autoptr (GPtrArray) a = vs_bwrap_args (&sb);
   g_assert_true (has (a, "--clearenv"));
@@ -591,6 +731,29 @@ test_proxy_rules (void)
   g_assert_false (has (d, "--talk=org.gnome.evolution.dataserver.AddressBook10"));
   g_assert_true (has (d, "--talk=vibeos.Dialer.Calls"));
   g_assert_true (has (d, "--talk=vibeos.Messaging.Sms"));
+  g_assert_false (has_prefix (d, "--talk=vibeos.Device."));
+
+  /* Wi-Fi, Bluetooth and the mobile network: each its own name, as it is allowed, and never the system's services */
+  sb.grants.grant[VS_PERM_WIFI] = VS_GRANT_ALLOW;
+  sb.grants.grant[VS_PERM_MODEM] = VS_GRANT_ALLOW;
+  g_autoptr (GPtrArray) e = vs_proxy_rules (&sb);
+  g_assert_true (has (e, "--talk=vibeos.Device.Wifi"));
+  g_assert_true (has (e, "--talk=vibeos.Device.Modem"));
+  g_assert_false (has (e, "--talk=vibeos.Device.Bluetooth"));
+  g_assert_false (has (e, "--talk=vibeos.Device.*"));
+  /* the networks around: not with the Wi-Fi's status, only with their own permission */
+  g_assert_false (has (e, "--talk=vibeos.Device.WifiScan"));
+  sb.grants.grant[VS_PERM_WIFI_SCAN] = VS_GRANT_ALLOW;
+  g_autoptr (GPtrArray) e2 = vs_proxy_rules (&sb);
+  g_assert_true (has (e2, "--talk=vibeos.Device.WifiScan"));
+  sb.grants.grant[VS_PERM_BLUETOOTH] = VS_GRANT_ALLOW;
+  g_autoptr (GPtrArray) f = vs_proxy_rules (&sb);
+  g_assert_true (has (f, "--talk=vibeos.Device.Bluetooth"));
+  for (guint i = 0; i < f->len; i++) {
+    g_assert_null (strstr (f->pdata[i], "NetworkManager"));
+    g_assert_null (strstr (f->pdata[i], "bluez"));
+    g_assert_null (strstr (f->pdata[i], "ModemManager"));
+  }
 
   g_autoptr (GPtrArray) p = vs_proxy_bwrap_args ("/run/user/1000/.vibeos-sandbox/1234", 7, "unix:path=/run/user/1000/bus",
                                                  "/run/user/1000/.vibeos-sandbox/1234/bus", 8, sb.root);
@@ -635,9 +798,11 @@ test_flatpak_info (void)
   g_autofree char *inst = g_key_file_get_string (k, "Instance", "instance-id", NULL);
   g_autofree char *shared = g_key_file_get_string (k, "Context", "shared", NULL);
   g_autofree char *devices = g_key_file_get_string (k, "Context", "devices", NULL);
+  g_autofree char *sockets = g_key_file_get_string (k, "Context", "sockets", NULL);
   g_assert_cmpstr (name, ==, "org.example.Foo");
   g_assert_cmpstr (inst, ==, "1234");
   g_assert_cmpstr (shared, ==, "network;");
+  g_assert_nonnull (strstr (sockets, "a11y;"));
   g_assert_null (strstr (devices, "all"));
   g_assert_false (g_key_file_has_key (k, "Context", "filesystems", NULL));
 
@@ -793,10 +958,32 @@ test_requests (Tree *t, gconstpointer data)
 {
   g_autofree char *root = g_strdup (t->dirs->sysroot);
   VsApp app = { 0 };
-  /* no key: it may be given any of them */
+  /* no key: it may be given any of them but those only an app made for VibeOS uses */
   app.source = g_build_filename (root, "usr/share/applications/org.gnome.Mines.desktop", NULL);
   g_assert_cmpuint (vs_app_requests (&app), ==, VS_REQUESTS_ALL);
+  g_assert_true (vs_app_requests (&app) & (1u << VS_PERM_CONTACTS));
+  for (VsPerm p = VS_PERM_WIFI; p <= VS_PERM_USB; p++)
+    g_assert_false (vs_app_requests (&app) & (1u << p));
   g_assert_false (vs_app_declares (&app));
+  g_assert_null (vs_app_usb_ids (&app));
+  g_free (app.source);
+  /* Wi-Fi's status, and USB without a device declared: no USB */
+  write_file (root, "usr/share/applications/meter.desktop",
+              "[Desktop Entry]\nType=Application\nName=Meter\nExec=meter\n" VS_REQUESTS_KEY "=wifi;usb;\n");
+  app.source = g_build_filename (root, "usr/share/applications/meter.desktop", NULL);
+  g_assert_cmpuint (vs_app_requests (&app), ==, 1u << VS_PERM_WIFI);
+  g_assert_null (vs_app_usb_ids (&app));
+  g_free (app.source);
+  /* USB with its devices, the valid ones, in lower case */
+  write_file (root, "usr/share/applications/flasher.desktop",
+              "[Desktop Entry]\nType=Application\nName=Flasher\nExec=flasher\n" VS_REQUESTS_KEY "=usb;\n"
+              VS_USB_KEY "=1D50:6089;teleport;0483:*;\n");
+  app.source = g_build_filename (root, "usr/share/applications/flasher.desktop", NULL);
+  g_assert_cmpuint (vs_app_requests (&app), ==, 1u << VS_PERM_USB);
+  g_auto (GStrv) ids = vs_app_usb_ids (&app);
+  g_assert_cmpuint (g_strv_length (ids), ==, 2);
+  g_assert_cmpstr (ids[0], ==, "1d50:6089");
+  g_assert_cmpstr (ids[1], ==, "0483:*");
   g_free (app.source);
   write_file (root, "usr/share/applications/game.desktop",
               "[Desktop Entry]\nType=Application\nName=Game\nExec=game\n"
@@ -1424,6 +1611,8 @@ main (int argc, char **argv)
   g_test_add_func ("/bwrap/defaults", test_bwrap_defaults);
   g_test_add_func ("/bwrap/grants", test_bwrap_grants);
   g_test_add_func ("/bwrap/controllers", test_controllers);
+  g_test_add_func ("/bwrap/usb", test_bwrap_usb);
+  g_test_add_func ("/usb/ids", test_usb_ids);
   g_test_add_func ("/bwrap/env", test_environment);
   g_test_add_func ("/dev/args", test_dev_args);
   g_test_add_func ("/dev/bind-order", test_dev_bind_order);

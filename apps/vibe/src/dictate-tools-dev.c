@@ -283,6 +283,11 @@ static const struct {
   { "sms", N_("SMS") },
   { "files", N_("Files and media") },
   { "background", N_("Run in the background") },
+  { "wifi", N_("Wi-Fi status") },
+  { "wifi-scan", N_("Nearby Wi-Fi networks") },
+  { "bluetooth", N_("Bluetooth status") },
+  { "modem", N_("Mobile network status") },
+  { "usb", N_("USB devices") },
 };
 
 /* "Network, Camera", in the sandbox's order, then what is not one of its permissions, quoted; "None". *all: it asks

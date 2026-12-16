@@ -93,12 +93,18 @@ typedef struct {
 void       vs_package_free     (VsPackage *package);
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (VsPackage, vs_package_free)
 
-/* the permissions an app asks for, a bit per VsPerm: its desktop file's X-VibeOS-Permissions (network;camera;…),
- * or all of them when it has no such key. A permission it does not ask for is never granted. */
-#define VS_REQUESTS_KEY "X-VibeOS-Permissions"
-#define VS_REQUESTS_ALL ((1u << VS_N_PERMS) - 1)
+/* the permissions an app asks for, a bit per VsPerm: its desktop file's X-VibeOS-Permissions (network;camera;…), or
+ * when it has no such key all of them but those only an app made for VibeOS can use (VS_REQUESTS_VIBEOS); usb only
+ * with the USB devices it declares (X-VibeOS-USB-Devices). A permission it does not ask for is never granted. */
+#define VS_REQUESTS_KEY    "X-VibeOS-Permissions"
+#define VS_REQUESTS_VIBEOS ((1u << VS_PERM_WIFI) | (1u << VS_PERM_WIFI_SCAN) | (1u << VS_PERM_BLUETOOTH) | \
+                            (1u << VS_PERM_MODEM) | (1u << VS_PERM_USB))
+#define VS_REQUESTS_ALL    (((1u << VS_N_PERMS) - 1) & ~VS_REQUESTS_VIBEOS)
 guint      vs_app_requests     (const VsApp *app);
 gboolean   vs_app_declares     (const VsApp *app);
+/* the USB devices it declares, clean (vs-usb.h: "1d50:6089", "1d50:*"); NULL for none */
+#define VS_USB_KEY         "X-VibeOS-USB-Devices"
+char     **vs_app_usb_ids      (const VsApp *app);
 
 /* the app id for a desktop id */
 char      *vs_app_id_for       (const char *desktop_id, gboolean *renamed);

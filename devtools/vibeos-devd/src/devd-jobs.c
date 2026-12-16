@@ -76,6 +76,7 @@ struct _Job {
   char        *cwd;
   char        *src, *build;    /* the project's directory and its build directory */
   char       **permissions;    /* a run: what its manifest declares */
+  char       **usb;            /* a run: the USB devices its manifest lists */
   char        *token;          /* a run: the xdg-activation token for its window (may be NULL) */
   /* a package */
   char        *pkg, *out;      /* its build directory (the project's code writes it) and its out directory (never) */
@@ -154,6 +155,7 @@ job_free (Job *job)
   g_free (job->install_status);
   g_free (job->stopped_by);
   g_strfreev (job->permissions);
+  g_strfreev (job->usb);
   g_free (job->token);
   g_free (job);
 }
@@ -352,7 +354,7 @@ sandboxed (Job *job, Step *step, GError **error)
 
   switch (step->how) {
   case HOW_PREVIEW:
-    return devd_sandbox_wrap_run (job->project, raw, job->src, job->build, job->permissions, error);
+    return devd_sandbox_wrap_run (job->project, raw, job->src, job->build, job->permissions, job->usb, error);
   case HOW_FETCH: {
     g_autofree char *subprojects = own_subprojects (job->src, error);
 
@@ -962,6 +964,22 @@ devd_jobs_build (const char *project, GError **error)
 
 static char *preview_dir (const char *project);
 
+/* the USB devices the manifest lists, those that are ones (a manifest with problems may have others) */
+static char **
+usb_devices (const VdManifest *m)
+{
+  GPtrArray *out = g_ptr_array_new ();
+
+  for (guint i = 0; m && m->usb[i]; i++) {
+    char *id = vd_usb_id_normalize (m->usb[i]);
+
+    if (id)
+      g_ptr_array_add (out, id);
+  }
+  g_ptr_array_add (out, NULL);
+  return (char **) g_ptr_array_free (out, FALSE);
+}
+
 guint
 devd_jobs_run (const char *project, const char *token, GError **error)
 {
@@ -992,6 +1010,7 @@ devd_jobs_run (const char *project, const char *token, GError **error)
     g_autoptr (VdManifest) m = devd_project_manifest (project, NULL);
 
     job->permissions = m ? g_strdupv (m->permissions) : g_new0 (char *, 1);
+    job->usb = usb_devices (m);
   }
   job->src = g_strdup (dir);
   job->build = devd_build_dir (project);
@@ -1180,6 +1199,7 @@ work_check (Job *job, GError **error)
   g_autoptr (GPtrArray) elf = g_ptr_array_new_with_free_func (g_free);
   g_autoptr (GString) note = g_string_new (NULL);
   g_autofree char *shlibdeps = g_find_program_in_path ("dpkg-shlibdeps");
+  g_auto (GStrv) usb = usb_devices (m);
   guint64 size = 0;
 
   if (!m || !devd_package_check_tree (root, job->project, FALSE, problems, elf, &size, error))
@@ -1191,7 +1211,7 @@ work_check (Job *job, GError **error)
                  problems->len, problems->len == 1 ? "" : "s", (const char *) problems->pdata[0]);
     return STEP_FAILED;
   }
-  if (!devd_package_set_permissions (root, job->project, m->permissions, note, error) ||
+  if (!devd_package_set_permissions (root, job->project, m->permissions, usb, note, error) ||
       !devd_package_make_debian (root, error))
     return STEP_FAILED;
   if (note->len)
@@ -1200,6 +1220,11 @@ work_check (Job *job, GError **error)
     g_autofree char *list = g_strjoinv (" ", m->permissions);
 
     log_note (job->id, "[the desktop file declares the permissions: %s]", *list ? list : "none");
+    if (usb[0]) {
+      g_autofree char *devices = g_strjoinv (" ", usb);
+
+      log_note (job->id, "[and the USB devices: %s]", devices);
+    }
   }
 
   /* the libraries the programs need, from the packages installed here (dpkg-dev's dpkg-shlibdeps) */
@@ -1322,6 +1347,7 @@ record_of (Job *job, VdManifest *m, GError **error)
   r->built = g_get_real_time () / G_USEC_PER_SEC;
   r->depends = g_strdup (job->depends ? job->depends : "");
   r->permissions = g_strdupv (m->permissions);
+  r->usb = usb_devices (m);
   r->lintian_tags = g_new0 (char *, 1);
   r->problems = g_new0 (char *, 1);
   return r;

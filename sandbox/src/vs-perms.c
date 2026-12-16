@@ -24,6 +24,11 @@ static const struct {
   [VS_PERM_SMS]        = { "sms",        VS_STORE_TABLE, "sms",        KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
   [VS_PERM_FILES]      = { "files",      VS_STORE_TABLE, "files",      KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
   [VS_PERM_BACKGROUND] = { "background", "background",   "background", KIND_YESNO,    VS_GRANT_ALLOW, TRUE,  TRUE },
+  [VS_PERM_WIFI]       = { "wifi",       VS_STORE_TABLE, "wifi",       KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
+  [VS_PERM_WIFI_SCAN]  = { "wifi-scan",  VS_STORE_TABLE, "wifi-scan",  KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
+  [VS_PERM_BLUETOOTH]  = { "bluetooth",  VS_STORE_TABLE, "bluetooth",  KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
+  [VS_PERM_MODEM]      = { "modem",      VS_STORE_TABLE, "modem",      KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
+  [VS_PERM_USB]        = { "usb",        VS_STORE_TABLE, "usb",        KIND_YESNO,    VS_GRANT_DENY,  FALSE, FALSE },
 };
 
 static const char *const grant_names[] = { [VS_GRANT_DENY] = "deny", [VS_GRANT_ALLOW] = "allow",

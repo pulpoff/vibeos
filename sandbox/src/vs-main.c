@@ -1,7 +1,7 @@
 /* vibeos-sandbox: runs the apps installed from Software in a sandbox, and keeps what makes them start there.
  *
  *   vibeos-sandbox run [--file-forwarding] APP-ID -- COMMAND…   run COMMAND as the app, in its sandbox
- *   vibeos-sandbox run [--ro-bind DIR]… [--declared LIST] [--chdir DIR] APP-ID -- COMMAND…
+ *   vibeos-sandbox run [--ro-bind DIR]… [--declared LIST] [--usb LIST] [--chdir DIR] APP-ID -- COMMAND…
  *                                                               a developer's preview of an app not installed
  *   vibeos-sandbox dev [--bind DIR]… [--ro-bind DIR|FILE]… [--home DIR] [--chdir DIR] [--network]
  *                      [--max-file-size BYTES] [--setenv NAME VALUE]… [--bus-call NAME=RULE]… -- COMMAND…
@@ -38,7 +38,7 @@ usage (void)
 {
   g_printerr ("Usage:\n"
               "  vibeos-sandbox run [--file-forwarding] APP-ID -- COMMAND…\n"
-              "  vibeos-sandbox run [--ro-bind DIR]… [--declared LIST] [--chdir DIR] APP-ID -- COMMAND…\n"
+              "  vibeos-sandbox run [--ro-bind DIR]… [--declared LIST] [--usb LIST] [--chdir DIR] APP-ID -- COMMAND…\n"
               "  vibeos-sandbox dev [--bind DIR]… [--ro-bind DIR|FILE]… [--home DIR [--ro-home PATH]…] [--chdir DIR]\n"
               "                     [--network]\n"
               "                     [--max-file-size BYTES] [--setenv NAME VALUE]… [--bus-call NAME=RULE]…\n"
@@ -570,7 +570,8 @@ cmd_list (void)
   return 0;
 }
 
-/* what a registered app asks for (all of them for one that is not registered) */
+/* what a registered app asks for; every permission for one that is not registered (a developer's preview, which has
+ * only what its manifest declares anyway) */
 static guint
 app_requests (const char *app_id)
 {
@@ -579,7 +580,7 @@ app_requests (const char *app_id)
   for (guint i = 0; p && i < p->apps->len; i++)
     if (!strcmp (((VsApp *) p->apps->pdata[i])->app_id, app_id))
       return vs_app_requests (p->apps->pdata[i]);
-  return VS_REQUESTS_ALL;
+  return (1u << VS_N_PERMS) - 1;
 }
 
 static int
@@ -688,6 +689,8 @@ main (int argc, char **argv)
         g_ptr_array_add (ro, g_strdup (argv[++i]));
       } else if (!strcmp (argv[i], "--declared") && i + 1 < argc) {
         options.declared = argv[++i];
+      } else if (!strcmp (argv[i], "--usb") && i + 1 < argc) {
+        options.usb = argv[++i];
       } else if (!strcmp (argv[i], "--chdir") && i + 1 < argc) {
         if (!vs_dev_path_ok (argv[i + 1])) {
           g_printerr ("vibeos-sandbox: %s cannot be the working directory\n", argv[i + 1]);

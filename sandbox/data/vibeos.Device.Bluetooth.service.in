@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=vibeos.Device.Bluetooth
+Exec=@path@ bluetooth

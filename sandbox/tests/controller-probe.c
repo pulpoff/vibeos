@@ -6,8 +6,11 @@
  * standard input is /dev/null), one line of answer each on standard output:
  *   list                  "list NAME=KIND …": /dev/input; KIND is chr:MAJ:MIN (through a link: lnk>chr:MAJ:MIN), or
  *                         what else it is
- *   devices               "devices MAJ:MIN …": every input device node (major 13) anywhere under /dev, sorted
+ *   devices [MAJOR]       "devices MAJ:MIN …": every input device node (major 13), or MAJOR's (189: USB devices),
+ *                         anywhere under /dev, sorted
  *   read PATH             "read PATH ok" once something could be read from it (within 3 s), else "read PATH fail …"
+ *   descriptor PATH       "descriptor PATH VVVV:PPPP": the vendor and product of the USB device whose usbfs node it is
+ *                         (its device descriptor, read as usbfs gives it), else "descriptor PATH fail …"
  *   wait PATH present|absent
  *                         "wait PATH ok" once it is a device / is gone (within 10 s), else "wait PATH timeout"
  *   created NAME          "created NAME KIND": what NAME was when it was created in /dev/input, "none" if it was not
@@ -116,6 +119,8 @@ cmd_list (void)
   printf ("\n");
 }
 
+static unsigned int walk_major = INPUT_MAJOR;
+
 static void
 walk (const char *dir, char **found, int *n)
 {
@@ -131,7 +136,7 @@ walk (const char *dir, char **found, int *n)
       continue;
     if (S_ISDIR (st.st_mode))
       walk (path, found, n);
-    else if (S_ISCHR (st.st_mode) && major (st.st_rdev) == INPUT_MAJOR && *n < 256
+    else if (S_ISCHR (st.st_mode) && major (st.st_rdev) == walk_major && *n < 256
              && asprintf (&found[*n], "%u:%u", major (st.st_rdev), minor (st.st_rdev)) >= 0)
       (*n)++;
   }
@@ -140,10 +145,11 @@ walk (const char *dir, char **found, int *n)
 }
 
 static void
-cmd_devices (void)
+cmd_devices (const char *major_arg)
 {
   char *found[256];
   int n = 0;
+  walk_major = major_arg ? (unsigned int) strtoul (major_arg, NULL, 10) : INPUT_MAJOR;
   walk ("/dev", found, &n);
   qsort (found, n, sizeof *found, cmp_str);
   printf ("devices");
@@ -172,6 +178,24 @@ cmd_read (const char *path)
   else
     printf ("read %s fail %s\n", path, got < 0 ? strerror (errno) : "nothing");
   close (fd);
+}
+
+/* usbfs has no POLLIN: a read gives the device descriptor (18 bytes, type 1) then the configurations' */
+static void
+cmd_descriptor (const char *path)
+{
+  int fd = open (path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) {
+    printf ("descriptor %s fail open:%s\n", path, strerror (errno));
+    return;
+  }
+  unsigned char d[18];
+  ssize_t got = read (fd, d, sizeof d);
+  close (fd);
+  if (got != (ssize_t) sizeof d || d[0] != 18 || d[1] != 1)
+    printf ("descriptor %s fail %s\n", path, got < 0 ? strerror (errno) : "not a device descriptor");
+  else
+    printf ("descriptor %s %02x%02x:%02x%02x\n", path, d[9], d[8], d[11], d[10]);
 }
 
 static void
@@ -236,9 +260,11 @@ main (int argc, char **argv)
     if (!strcmp (line, "list"))
       cmd_list ();
     else if (!strcmp (line, "devices"))
-      cmd_devices ();
+      cmd_devices (arg);
     else if (!strcmp (line, "read") && arg)
       cmd_read (arg);
+    else if (!strcmp (line, "descriptor") && arg)
+      cmd_descriptor (arg);
     else if (!strcmp (line, "wait") && arg && strchr (arg, ' ')) {
       char *what = strchr (arg, ' ');
       *what++ = 0;

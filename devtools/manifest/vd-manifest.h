@@ -42,6 +42,8 @@ typedef struct {
   char      *build_sdk;          /* ">=1.0" or NULL */
   char      *build_executable;   /* where meson puts the program, in the build directory; NULL: the default */
   char     **permissions;        /* never NULL; the sandbox's names */
+  char     **usb;                /* never NULL; the USB devices the usb permission gives, "1d50:6089" or "1d50:*",
+                                  * lower case */
   char      *icon;               /* market.icon, relative to the project, or NULL */
   char     **screenshots;        /* never NULL */
   GPtrArray *problems;           /* char *, never NULL */
@@ -59,6 +61,9 @@ char       *vd_manifest_executable (const VdManifest *manifest);
 
 /* the permissions an app may declare: the sandbox's names (sandbox/src/vs-perms.h), NULL-terminated */
 const char *const *vd_permission_names (void);
+/* a USB device as the manifest's usb: names it, "vvvv:pppp" (vendor and product id, 4 hex digits each) or "vvvv:*"
+ * (any product of the vendor), in lower case; NULL when it is not one */
+char       *vd_usb_id_normalize (const char *id);
 
 /* app ids: at least two dot-separated parts of ASCII letters, digits and underscores, none starting with a digit,
  * at most 120 characters (so it is also a valid D-Bus name, GApplication id and object path once the dots are

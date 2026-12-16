@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 04:07+0100\n"
+"POT-Creation-Date: 2026-12-16 01:18+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -1370,6 +1370,26 @@ msgstr "Archivos y contenido multimedia"
 #: src/dictate-tools-dev.c
 msgid "Run in the background"
 msgstr "Ejecutarse en segundo plano"
+
+#: src/dictate-tools-dev.c
+msgid "Wi-Fi status"
+msgstr "Estado del Wi-Fi"
+
+#: src/dictate-tools-dev.c
+msgid "Nearby Wi-Fi networks"
+msgstr "Redes Wi-Fi cercanas"
+
+#: src/dictate-tools-dev.c
+msgid "Bluetooth status"
+msgstr "Estado del Bluetooth"
+
+#: src/dictate-tools-dev.c
+msgid "Mobile network status"
+msgstr "Estado de la red móvil"
+
+#: src/dictate-tools-dev.c
+msgid "USB devices"
+msgstr "Dispositivos USB"
 
 #: src/dictate-tools-dev.c
 msgid "None"

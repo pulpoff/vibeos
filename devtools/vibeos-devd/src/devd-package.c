@@ -548,7 +548,8 @@ devd_package_check_tree (const char *root, const char *app_id, gboolean made, GP
 }
 
 gboolean
-devd_package_set_permissions (const char *root, const char *app_id, char **permissions, GString *note, GError **error)
+devd_package_set_permissions (const char *root, const char *app_id, char **permissions, char **usb, GString *note,
+                              GError **error)
 {
   int rootfd = open (root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
   int dirfd = -1, out;
@@ -556,6 +557,7 @@ devd_package_set_permissions (const char *root, const char *app_id, char **permi
   g_autofree char *text = NULL;
   g_autofree char *tmp = NULL;
   g_autofree char *before = NULL;
+  g_autofree char *usb_before = NULL;
   g_autofree char *data = NULL;
   g_autoptr (GKeyFile) k = g_key_file_new ();
   gsize len;
@@ -576,6 +578,12 @@ devd_package_set_permissions (const char *root, const char *app_id, char **permi
   before = g_key_file_get_value (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-Permissions", NULL);
   g_key_file_set_string_list (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-Permissions",
                               (const char *const *) permissions, g_strv_length (permissions));
+  usb_before = g_key_file_get_value (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-USB-Devices", NULL);
+  if (usb && usb[0])
+    g_key_file_set_string_list (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-USB-Devices", (const char *const *) usb,
+                                g_strv_length (usb));
+  else
+    g_key_file_remove_key (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-USB-Devices", NULL);
   data = g_key_file_to_data (k, &len, NULL);
   if (before && note) {
     g_autofree char *now = g_key_file_get_value (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-Permissions", NULL);
@@ -583,6 +591,13 @@ devd_package_set_permissions (const char *root, const char *app_id, char **permi
     if (strcmp (before, now))
       g_string_append_printf (note, "[the desktop file said X-VibeOS-Permissions=%s; the manifest's are %s]\n",
                               before, *now ? now : "none");
+  }
+  if (usb_before && note) {
+    g_autofree char *now = g_key_file_get_value (k, G_KEY_FILE_DESKTOP_GROUP, "X-VibeOS-USB-Devices", NULL);
+
+    if (g_strcmp0 (usb_before, now))
+      g_string_append_printf (note, "[the desktop file said X-VibeOS-USB-Devices=%s; the manifest's are %s]\n",
+                              usb_before, now ? now : "none");
   }
   /* a new file beside it, then in its place: nothing is written through a link */
   tmp = g_strconcat (name, ".devd-new", NULL);
@@ -731,6 +746,7 @@ devd_package_record_free (DevdPackageRecord *r)
   g_free (r->depends);
   g_free (r->lintian);
   g_strfreev (r->permissions);
+  g_strfreev (r->usb);
   g_strfreev (r->lintian_tags);
   g_strfreev (r->problems);
   g_free (r);
@@ -765,6 +781,7 @@ devd_package_record_load (const char *app_id)
   r->size = g_key_file_get_uint64 (k, GROUP, "size", NULL);
   r->built = g_key_file_get_int64 (k, GROUP, "built", NULL);
   r->permissions = list_or_empty (k, "permissions");
+  r->usb = list_or_empty (k, "usb");
   r->lintian_tags = list_or_empty (k, "lintian-tags");
   r->problems = list_or_empty (k, "problems");
   if (!r->name || !r->version || !r->arch || !r->file || !r->sha256 || strchr (r->file, '/') || !*r->file) {
@@ -798,6 +815,7 @@ devd_package_record_save (const char *app_id, const DevdPackageRecord *r, GError
   g_key_file_set_uint64 (k, GROUP, "size", r->size);
   g_key_file_set_int64 (k, GROUP, "built", r->built);
   set_list (k, "permissions", r->permissions);
+  set_list (k, "usb", r->usb);
   set_list (k, "lintian-tags", r->lintian_tags);
   set_list (k, "problems", r->problems);
   return g_key_file_save_to_file (k, path, error);
@@ -881,6 +899,9 @@ devd_package_problems (const char *app_id)
   if (m && !same_strv (m->permissions, r->permissions))
     g_ptr_array_add (problems, g_strdup ("package: made with other permissions than the manifest declares now: make "
                                          "it again"));
+  if (m && !same_strv (m->usb, r->usb))
+    g_ptr_array_add (problems, g_strdup ("package: made with other USB devices than the manifest lists now: make it "
+                                         "again"));
   return problems;
 }
 

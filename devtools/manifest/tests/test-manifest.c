@@ -98,6 +98,40 @@ test_minimal (void)
 }
 
 static void
+test_device_permissions (void)
+{
+  g_autoptr (VdManifest) m = parse ("schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\n"
+                                    "permissions: [wifi, wifi-scan, bluetooth, modem, usb]\n"
+                                    "usb:\n  - '1D50:6089'\n  - '0483:*'\n");
+
+  dump (m);
+  g_assert_true (vd_manifest_is_valid (m));
+  g_assert_cmpint (g_strv_length (m->permissions), ==, 5);
+  g_assert_cmpint (g_strv_length (m->usb), ==, 2);
+  g_assert_cmpstr (m->usb[0], ==, "1d50:6089");
+  g_assert_cmpstr (m->usb[1], ==, "0483:*");
+}
+
+static void
+test_usb_ids (void)
+{
+  const char *good[][2] = { { "1d50:6089", "1d50:6089" }, { "0483:DF11", "0483:df11" }, { "AbCd:*", "abcd:*" } };
+  const char *bad[] = { "", "1d50", "1d50:", "1d50:608", "1d50:60899", "1d5g:6089", "1d50-6089", "*:6089", "1d50:6*",
+                        " 1d50:6089", "1d50:6089 ", NULL };
+
+  for (guint i = 0; i < G_N_ELEMENTS (good); i++) {
+    g_autofree char *id = vd_usb_id_normalize (good[i][0]);
+    g_assert_cmpstr (id, ==, good[i][1]);
+  }
+  for (guint i = 0; bad[i]; i++) {
+    g_autofree char *id = vd_usb_id_normalize (bad[i]);
+    if (id)
+      g_error ("\"%s\" taken as a USB device", bad[i]);
+  }
+  g_assert_null (vd_usb_id_normalize (NULL));
+}
+
+static void
 test_executable (void)
 {
   g_autoptr (VdManifest) m = parse ("schema: 1\napp:\n  id: top.example.Notes_App\n  name: N\n  version: 2\n  summary: S\n"
@@ -148,6 +182,13 @@ static const struct {
   { "an unknown permission", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions:\n  - root\n", "\"root\" is not a permission" },
   { "a permission twice", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions:\n  - files\n  - files\n", "listed twice" },
   { "permissions as text", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: files\n", "permissions: must be a list" },
+  { "usb with no devices", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\n", "usb gives the app the USB devices listed under usb:" },
+  { "usb devices without usb", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\nusb: ['1d50:6089']\n", "add usb to permissions" },
+  { "a usb device of words", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\nusb: [flipper]\n", "\"flipper\" is not a USB device" },
+  { "a usb device with a short id", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\nusb: ['1d5:6089']\n", "is not a USB device" },
+  { "any usb device", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\nusb: ['*:*']\n", "is not a USB device" },
+  { "a usb device twice", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\nusb: ['1d50:6089', '1D50:6089']\n", "usb: \"1d50:6089\" is listed twice" },
+  { "usb as text", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\npermissions: [usb]\nusb: '1d50:6089'\n", "usb: must be a list" },
   { "an icon out of the project", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\nmarket:\n  icon: ../../.ssh/id_rsa\n", "market.icon" },
   { "a screenshot out of the project", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\nmarket:\n  screenshots:\n    - /etc/passwd\n", "market.screenshots" },
   { "too many screenshots", "schema: 1\napp:\n  id: top.example.a\n  name: A\n  version: 1\n  summary: S\nmarket:\n  screenshots: [a, b, c, d, e, f, g, h, i]\n", "more than 8" },
@@ -478,6 +519,8 @@ main (int argc, char **argv)
   g_test_init (&argc, &argv, NULL);
   g_test_add_func ("/manifest/full", test_full);
   g_test_add_func ("/manifest/minimal", test_minimal);
+  g_test_add_func ("/manifest/device-permissions", test_device_permissions);
+  g_test_add_func ("/manifest/usb-ids", test_usb_ids);
   g_test_add_func ("/manifest/executable", test_executable);
   g_test_add_func ("/manifest/wrong", test_wrong);
   g_test_add_func ("/manifest/all-problems", test_all_problems_at_once);

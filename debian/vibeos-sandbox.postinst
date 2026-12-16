@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# The session buses already running learn of the services this package brings (vibeos.Device.*, which an app with
+# the wifi, wifi-scan, bluetooth or modem permission talks to) now rather than at the next login: dbus-broker reads
+# its service files when it starts and when it is told to, not when one is added.
+if [ "$1" = configure ]; then
+	for bus in /run/user/*/bus; do
+		[ -S "$bus" ] || continue
+		user=$(getent passwd "$(stat -c %u "$bus")" | cut -d: -f1) || continue
+		[ -n "$user" ] || continue
+		runuser -u "$user" -- busctl --address="unix:path=$bus" call org.freedesktop.DBus /org/freedesktop/DBus \
+			org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
+	done
+fi
+
+exit 0

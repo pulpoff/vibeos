@@ -492,6 +492,19 @@ start_bus_filter (const char *const *calls, const char *socket, int *sync)
   return TRUE;
 }
 
+/* a machine id for this sandboxed home: the same each time, and not the device's. D-Bus needs one that is not
+ * empty to resolve the session bus at all (an unwritten memfd left dev sessions with no working bus) */
+static char *
+dev_machine_id_for (const char *home_dir)
+{
+  g_autofree char *host = NULL;
+  g_file_get_contents ("/etc/machine-id", &host, NULL, NULL);
+  g_autofree char *seed = g_strconcat (host ? g_strstrip (host) : "", "\nvibeos-sandbox-dev\n",
+                                       home_dir ? home_dir : "", NULL);
+  g_autofree char *sum = g_compute_checksum_for_string (G_CHECKSUM_SHA256, seed, -1);
+  return g_strdup_printf ("%.32s\n", sum);
+}
+
 int
 vs_dev_run (const VsDevOptions *o, char **command)
 {
@@ -583,10 +596,16 @@ vs_dev_run (const VsDevOptions *o, char **command)
   }
 
   /* bubblewrap reads it from this descriptor, which it inherits across the exec */
-  machine_id = memfd_create ("machine-id", 0);
-  if (machine_id < 0) {
-    g_printerr ("vibeos-sandbox: dev: %s\n", g_strerror (errno));
-    return 125;
+  {
+    g_autofree char *id = dev_machine_id_for (home_dir);
+    gsize id_len = strlen (id);
+
+    machine_id = memfd_create ("machine-id", 0);
+    if (machine_id < 0 || write (machine_id, id, id_len) != (ssize_t) id_len
+        || lseek (machine_id, 0, SEEK_SET) < 0) {
+      g_printerr ("vibeos-sandbox: dev: %s\n", g_strerror (errno));
+      return 125;
+    }
   }
   sb.machine_id_fd = machine_id;
   sb.home = g_get_home_dir ();

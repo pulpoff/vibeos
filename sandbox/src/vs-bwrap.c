@@ -1,6 +1,7 @@
 /* The sandbox's command lines (vs-bwrap.h) */
 #include "vs-bwrap.h"
 #include "vs-input.h"
+#include "vs-usb.h"
 
 #include <string.h>
 
@@ -174,8 +175,17 @@ vs_sandbox_env (const VsSandbox *sb)
   /* no GVfs daemons on the filtered bus */
   env_set (env, "GIO_USE_VFS", "local");
   env_set (env, "GTK_USE_PORTAL", "1");
-  /* no accessibility bus inside */
-  env_set (env, "NO_AT_BRIDGE", "1");
+  /* AT-SPI, bind-mounted at its usual runtime-dir path below: the bridge finds it by address, never by asking
+   * org.a11y.Bus over the filtered session bus (which does not allow it). Without it, no accessibility bus inside -
+   * which used to also mean the shell's back gesture could never find an app's own Back button to click, and fell
+   * back to a key that nothing in the app was listening for */
+  if (sb->a11y)
+    {
+      g_autofree char *spi = g_strconcat ("unix:path=", sb->runtime_dir, "/at-spi/bus", NULL);
+      env_set (env, "AT_SPI_BUS_ADDRESS", spi);
+    }
+  else
+    env_set (env, "NO_AT_BRIDGE", "1");
   /* Qt picks X11 first on GNOME unless told; there is no X11 in here */
   if (!env_get (sb->env, "QT_QPA_PLATFORM"))
     env_set (env, "QT_QPA_PLATFORM", "wayland;xcb");
@@ -249,6 +259,15 @@ vs_bwrap_args (const VsSandbox *sb)
   add (a, "--tmpfs");
   add (a, VS_INPUT_HOTPLUG_DIR);
   bind_list (a, "--dev-bind-try", sb->controller_devices);
+  /* the USB devices it declares, the same way: a /dev/bus/usb of its own, those plugged in later through
+   * VS_USB_HOTPLUG_DIR */
+  if (sb->usb && vs_grants_allowed (&sb->grants, VS_PERM_USB)) {
+    add (a, "--tmpfs");
+    add (a, VS_USB_DIR);
+    add (a, "--tmpfs");
+    add (a, VS_USB_HOTPLUG_DIR);
+    bind_list (a, "--dev-bind-try", sb->usb_devices);
+  }
   /* what GPU drivers and device lookups read */
   static const char *const sys[] = { "/sys/block", "/sys/bus", "/sys/class", "/sys/dev", "/sys/devices", NULL };
   for (guint i = 0; sys[i]; i++)
@@ -288,6 +307,7 @@ vs_bwrap_args (const VsSandbox *sb)
   g_autofree char *pipewire = g_build_filename (sb->runtime_dir, "pipewire-0", NULL);
   g_autofree char *pulse = g_build_filename (sb->runtime_dir, "pulse", "native", NULL);
   g_autofree char *bus = g_build_filename (sb->runtime_dir, "bus", NULL);
+  g_autofree char *a11y = g_build_filename (sb->runtime_dir, "at-spi", "bus", NULL);
   g_autofree char *doc = g_build_filename (sb->runtime_dir, "doc", NULL);
   g_autofree char *info_link = g_build_filename (sb->runtime_dir, "flatpak-info", NULL);
   if (sb->wayland)
@@ -298,6 +318,8 @@ vs_bwrap_args (const VsSandbox *sb)
     add3 (a, "--ro-bind", sb->pulse, pulse);
   if (sb->bus_proxy)
     add3 (a, "--ro-bind", sb->bus_proxy, bus);
+  if (sb->a11y)
+    add3 (a, "--ro-bind", sb->a11y, a11y);
   if (sb->documents)
     add3 (a, "--bind", sb->documents, doc);
 
@@ -412,6 +434,18 @@ vs_proxy_rules (const VsSandbox *sb)
     add (a, "--talk=vibeos.Dialer.Calls");
   if (vs_grants_allowed (&sb->grants, VS_PERM_SMS))
     add (a, "--talk=vibeos.Messaging.Sms");
+  /* Wi-Fi, Bluetooth, the mobile network: what vibeos-sandbox-status reads of NetworkManager, BlueZ and ModemManager
+   * (on, connected, signal), each from a process of its own, so that one name allowed reaches no other's object */
+  if (vs_grants_allowed (&sb->grants, VS_PERM_WIFI))
+    add (a, "--talk=vibeos.Device.Wifi");
+  /* the networks around, and asking for a new look at them: a permission of its own, since they tell where the
+   * phone is */
+  if (vs_grants_allowed (&sb->grants, VS_PERM_WIFI_SCAN))
+    add (a, "--talk=vibeos.Device.WifiScan");
+  if (vs_grants_allowed (&sb->grants, VS_PERM_BLUETOOTH))
+    add (a, "--talk=vibeos.Device.Bluetooth");
+  if (vs_grants_allowed (&sb->grants, VS_PERM_MODEM))
+    add (a, "--talk=vibeos.Device.Modem");
   return a;
 }
 
@@ -496,6 +530,8 @@ vs_flatpak_info (const VsSandbox *sb)
     g_string_append (sockets, "pulseaudio;");
   if (sb->bus_proxy)
     g_string_append (sockets, "session-bus;");
+  if (sb->a11y)
+    g_string_append (sockets, "a11y;");
   g_key_file_set_string (k, "Context", "sockets", sockets->str);
   g_string_free (sockets, TRUE);
   /* never "all": PipeWire would make it a manager */

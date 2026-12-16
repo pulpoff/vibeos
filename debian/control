@@ -792,6 +792,14 @@ Description: sandbox for the apps installed from Software on VibeOS
  need no permission: an app has the ones plugged in, also while it runs, and
  none of the other input devices (keyboards, touch, buttons).
  .
+ Apps made for VibeOS may also ask for the status of Wi-Fi, Bluetooth and the
+ mobile network, read-only (whether it is on and connected, the signal, the
+ paired devices' names, the operator: never addresses or the SIM's numbers);
+ for the Wi-Fi networks around (their names, access points, channels, signal
+ and security, and a new scan), a permission of its own, since they tell where
+ the phone is; and for the USB devices they name by vendor and product ID,
+ which they then have while they are plugged in, and no other.
+ .
  VibeOS's own apps do not run sandboxed.
 
 Package: vibeos-iconpack-gnome-free

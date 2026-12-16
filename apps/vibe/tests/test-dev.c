@@ -742,7 +742,7 @@ hostile (JsonObject *fixture)
   JsonObject *p = json_object_new (), *q = json_object_new (), *pkg = json_object_new ();
   JsonArray *all = json_array_new (), *problems = json_array_new ();
   const char *const every[] = { "network", "location", "camera", "microphone", "contacts", "calendar", "phone", "sms",
-                                "files", "background", "root" };
+                                "files", "background", "wifi", "wifi-scan", "bluetooth", "modem", "usb", "root" };
 
   for (guint i = 0; i < G_N_ELEMENTS (every); i++)
     json_array_add_string_element (all, every[i]);
@@ -786,7 +786,8 @@ test_hostile (void)
   g_assert_cmpstr (field (v.action, "App id", 0), ==, "top.vibeos.settings");
   perms = field (v.action, "Permissions", 0);
   g_assert_cmpstr (perms, ==, "Network, Location, Camera, Microphone, Contacts, Calendar, Phone, SMS, "
-                              "Files and media, Run in the background, “root”");
+                              "Files and media, Run in the background, Wi-Fi status, Nearby Wi-Fi networks, "
+                              "Bluetooth status, Mobile network status, USB devices, “root”");
   g_assert_cmpstr (field (v.action, "Note", 0), ==, "Its id is in VibeOS's own namespace");
   g_assert_cmpstr (field (v.action, "Note", 1), ==, "Its name has hidden characters, shown as �");
   g_assert_cmpstr (field (v.action, "Note", 2), ==, "It asks for every permission");
@@ -945,7 +946,8 @@ static const char HOSTILE_YAML[] =
   "  sdk: \">=0.1\"\n"
   "permissions:\n"
   "  - network\n  - location\n  - camera\n  - microphone\n  - contacts\n  - calendar\n  - phone\n  - sms\n"
-  "  - files\n  - background\n";
+  "  - files\n  - background\n  - wifi\n  - bluetooth\n  - modem\n  - usb\n"
+  "usb:\n  - '1d50:6089'\n";
 
 /* ---------------- a coding agent installed and signed in to, through devd ---------------- */
 

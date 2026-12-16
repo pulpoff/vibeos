@@ -7,7 +7,7 @@
  * download, no project code), with the network, the project read-only but for its subprojects/ directory, and nothing
  * else of the build's; the build after it stays offline.
  * A preview is the app as an installed one runs: vibeos-sandbox run, with the project and its build readable, the
- * permissions its manifest declares and no others.
+ * permissions its manifest declares and no others, and of USB devices only those its manifest lists.
  *
  * It fails closed: with the sandbox asked for (the default) and not there, the job is refused with the reason, and
  * nothing runs outside it. Only the daemon's own environment turns it off, VIBEOS_DEVD_SANDBOX=off, which is for a
@@ -44,8 +44,9 @@ char   **devd_sandbox_wrap_dev   (char **argv, const char *const *ro, const char
 char   **devd_sandbox_wrap_session (char **argv, const char *home, const char *const *ro_home,
                                     const char *const *ro, const char *const *rw, const char *chdir,
                                     const char *const *env, const char *const *bus_calls, GError **error);
-/* the same for a preview of the built program `argv` (as the app `app_id`, with `permissions` declared) */
+/* the same for a preview of the built program `argv` (as the app `app_id`, with `permissions` declared, and the USB
+ * devices `usb` lists, "1d50:6089" or "1d50:*": NULL or empty for none) */
 char   **devd_sandbox_wrap_run   (const char *app_id, char **argv, const char *project_dir, const char *build_dir,
-                                  char **permissions, GError **error);
+                                  char **permissions, char **usb, GError **error);
 
 G_END_DECLS

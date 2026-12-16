@@ -23,6 +23,8 @@ typedef struct {
   const char *declared;        /* the permissions the app declared, comma-separated (may be ""): it has no other,
                                 * whatever the permission store says, as an installed app has only what its desktop
                                 * file asks for */
+  const char *usb;             /* the USB devices it declared, comma-separated (vs-usb.h), as an installed app's
+                                * X-VibeOS-USB-Devices: they are all it may have of USB, with the usb permission */
   const char *chdir;           /* where it starts */
 } VsRunOptions;
 

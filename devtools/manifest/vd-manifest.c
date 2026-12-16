@@ -8,17 +8,32 @@
 #define MAX_DEPTH  8
 #define MAX_NODES  2000
 #define MAX_SHOTS  8
+#define MAX_USB    32
 
 G_DEFINE_QUARK (vd-manifest-error-quark, vd_manifest_error)
 
 static const char *const permissions[] = {
-  "network", "location", "camera", "microphone", "contacts", "calendar", "phone", "sms", "files", "background", NULL
+  "network", "location", "camera", "microphone", "contacts", "calendar", "phone", "sms", "files", "background",
+  "wifi", "wifi-scan", "bluetooth", "modem", "usb", NULL
 };
 
 const char *const *
 vd_permission_names (void)
 {
   return permissions;
+}
+
+char *
+vd_usb_id_normalize (const char *id)
+{
+  gsize len = id ? strlen (id) : 0;
+
+  if ((len != 9 && len != 6) || id[4] != ':' || (len == 6 && id[5] != '*'))
+    return NULL;
+  for (gsize i = 0; i < len; i++)
+    if (i != 4 && !(len == 6 && i == 5) && !g_ascii_isxdigit (id[i]))
+      return NULL;
+  return g_ascii_strdown (id, -1);
 }
 
 /* ---- ids and paths --------------------------------------------------------------------------------------------- */
@@ -516,7 +531,7 @@ read_list (VdManifest *m, YNode *map, const char *where, const char *key, guint 
 static void
 fill (VdManifest *m, YNode *root)
 {
-  static const char *const top[] = { "schema", "app", "publisher", "build", "permissions", "market", NULL };
+  static const char *const top[] = { "schema", "app", "publisher", "build", "permissions", "usb", "market", NULL };
   static const char *const app_keys[] = { "id", "name", "version", "summary", "description", "category", NULL };
   static const char *const pub_keys[] = { "name", "website", "support", NULL };
   static const char *const build_keys[] = { "system", "target", "sdk", "executable", NULL };
@@ -625,6 +640,29 @@ fill (VdManifest *m, YNode *root)
       }
   }
 
+  g_strfreev (m->usb);
+  m->usb = read_list (m, root, "", "usb", MAX_USB);
+  for (int i = 0; m->usb[i]; i++) {
+    char *id = vd_usb_id_normalize (m->usb[i]);
+
+    if (!id) {
+      problem (m, "usb: \"%s\" is not a USB device: its vendor and product ids, 4 hex digits each, like 1d50:6089, "
+               "or the vendor's and * for any of its products, like 1d50:*", m->usb[i]);
+      continue;
+    }
+    g_free (m->usb[i]);
+    m->usb[i] = id;
+    for (int j = 0; j < i; j++)
+      if (!strcmp (m->usb[i], m->usb[j])) {
+        problem (m, "usb: \"%s\" is listed twice", m->usb[i]);
+        break;
+      }
+  }
+  if (m->usb[0] && !g_strv_contains ((const char *const *) m->permissions, "usb"))
+    problem (m, "usb: the app has these USB devices only with the usb permission: add usb to permissions");
+  if (!m->usb[0] && g_strv_contains ((const char *const *) m->permissions, "usb"))
+    problem (m, "permissions: usb gives the app the USB devices listed under usb:, and there are none");
+
   market = section (m, root, "market", FALSE);
   if (market) {
     check_keys (m, market, "market", market_keys);
@@ -658,6 +696,7 @@ vd_manifest_parse (const char *data, gsize len, GError **error)
   m = g_new0 (VdManifest, 1);
   m->problems = g_ptr_array_new_with_free_func (g_free);
   m->permissions = g_new0 (char *, 1);
+  m->usb = g_new0 (char *, 1);
   m->screenshots = g_new0 (char *, 1);
   fill (m, root);
   ynode_free (root);
@@ -700,6 +739,7 @@ vd_manifest_free (VdManifest *m)
   g_free (m->build_sdk);
   g_free (m->build_executable);
   g_strfreev (m->permissions);
+  g_strfreev (m->usb);
   g_free (m->icon);
   g_strfreev (m->screenshots);
   g_clear_pointer (&m->problems, g_ptr_array_unref);

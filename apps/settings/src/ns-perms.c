@@ -32,6 +32,11 @@ static const struct {
   { "sms", N_("SMS"), "mail-unread-symbolic", FALSE },
   { "files", N_("Files and media"), "folder-symbolic", FALSE },
   { "network", N_("Network"), "network-wireless-symbolic", FALSE },
+  { "wifi", N_("Wi-Fi status"), "network-wireless-signal-excellent-symbolic", FALSE },
+  { "wifi-scan", N_("Nearby Wi-Fi networks"), "network-wireless-symbolic", FALSE },
+  { "bluetooth", N_("Bluetooth status"), "bluetooth-active-symbolic", FALSE },
+  { "modem", N_("Mobile network status"), "network-cellular-signal-excellent-symbolic", FALSE },
+  { "usb", N_("USB devices"), "media-removable-symbolic", FALSE },
   { "background", N_("Run in the background"), "preferences-system-time-symbolic", TRUE },
 };
 #define N_PERMS G_N_ELEMENTS (perms)

@@ -10,7 +10,7 @@ sub-tasks with their order. It replaces the plan's guesses wherever they differ.
 |---|---|---|
 | Software, the store client | `apps/software` | Already talks to the store API (`/api/v1`): catalog, accounts, devices, `/updates/check`. Needs no new package format. |
 | App Installer | `apps/installer` | `vibeos.Installer1` on the session bus (`InstallPackage`, `InstallFile`, `RemovePackage`, `SystemUpdate`), over PackageKit and polkit. Refuses to touch `vibeos-*` packages. `InstallFile` is how a locally built `.deb` gets installed. |
-| Sandbox | `sandbox` | `vibeos-sandbox` (bubblewrap, xdg-dbus-proxy, the portals' permission store). Ten permissions, `vs-perms.h`: `network location camera microphone contacts calendar phone sms files background`. An app is registered when App Installer installs it, so a market app is sandboxed with no new work. |
+| Sandbox | `sandbox` | `vibeos-sandbox` (bubblewrap, xdg-dbus-proxy, the portals' permission store). Fifteen permissions, `vs-perms.h`: `network location camera microphone contacts calendar phone sms files background wifi wifi-scan bluetooth modem usb` (the last five: the radios' status and the Wi-Fi networks around from `vibeos.Device.*` on the session bus, and the USB devices the manifest lists). An app is registered when App Installer installs it, so a market app is sandboxed with no new work. |
 | Apt archive | `archive/`, `image/` | One signed archive at `https://vibeos.top/apt`, suite `forky`, components `main` and `system`. Only the keyring and sources file are in the repository; the signing and publishing scripts are not. |
 | Store server | vibeos.top (its own repository) | Already has accounts, email verification, devices, reviews, and an importer that reads VibeOS's own apt archive (desktop file, metainfo). It has **no publisher, submission or build concept**: apps reach it only by being in the apt archive, and their permissions are entered by an admin. |
 | Shared libraries | `libvibeos`, `libspongy`, `libtonal` | Material 3 widgets, scroll physics; every app is its own meson project; `debian/rules` builds them in order. |
@@ -104,7 +104,7 @@ docs/developer/               this file, the manifest reference, the agents' gui
 - **Developer sandbox** (A8): each build step runs as `vibeos-sandbox dev` (the project read-only, its build directory
   writable, the system read-only, an empty home and `/tmp`, no network, no `/run`, no session bus, no other file of the
   user's, its own processes only), and a preview as `vibeos-sandbox run` with only the permissions the manifest
-  declares. Fail closed: without `vibeos-sandbox`, `StartBuild` and `Launch` return the reason and nothing runs.
+  declares (`--declared`) and the USB devices it lists (`--usb`). Fail closed: without `vibeos-sandbox`, `StartBuild` and `Launch` return the reason and nothing runs.
   `VIBEOS_DEVD_SANDBOX=off` in the daemon's own environment (never from the bus) turns it off; that is in the audit
   trail and on the first line of every job's log.
 - **Fetch step** (dependency downloads): a build is offline, so a project with `subprojects/*.wrap` first runs Meson's
@@ -145,13 +145,14 @@ docs/developer/               this file, the manifest reference, the agents' gui
   descriptor without following links. Anything in a place the system reads with more rights than the app's
   (systemd, udev, D-Bus services, polkit, autostart, GIO modules…) is refused, not packaged. devd writes
   `X-VibeOS-Permissions` into the desktop file from the manifest (an empty value for none: a desktop file without the
-  key would be given every permission by `vibeos-sandbox`) and writes `DEBIAN/control` itself (no maintainer scripts,
+  key would be given every permission by `vibeos-sandbox`), and `X-VibeOS-USB-Devices` from its `usb:` (the key taken
+  out when it lists none), and writes `DEBIAN/control` itself (no maintainer scripts,
   `X-VibeOS-App-Id`, `X-VibeOS-Local: yes`). `dpkg-shlibdeps` (when dpkg-dev is there) names the libraries, then
   `dpkg-deb --root-owner-group` makes the `.deb` in an out directory under devd's state (`packages/<app id>/`) that is
   never bound into a project's sandbox, so nothing of the project's can change the package or its record (name,
   version, sha256, permissions) after the checks; `lintian`, when it is installed, gives advice and decides nothing.
-  `ValidatePackage` checks the package made last again (its hash against the record, the manifest's version and
-  permissions against the package's, the tree, lintian), and `InstallPackage` hands it to App Installer's
+  `ValidatePackage` checks the package made last again (its hash against the record, the manifest's version,
+  permissions and USB devices against the package's, the tree, lintian), and `InstallPackage` hands it to App Installer's
   `InstallFile` and follows its `Progress` and `Finished` (believed only from App Installer's own unique name, for
   its own job); App Installer asks the user and then `vibeos-sandbox add` registers the app from the desktop file.
 - **MCP server** (A9, `vibeos-dev-mcp`): an MCP server over stdio, in C with json-glib, that the agent's client

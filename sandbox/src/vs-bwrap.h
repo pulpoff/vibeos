@@ -12,11 +12,13 @@
  *   /run/user/<uid>      its own, with the compositor's socket, PipeWire's and PulseAudio's, the filtered session
  *                        bus and the documents the user gave it (the document portal)
  *   /dev                 null, zero, random…, a terminal, the GPU, and the game controllers (vs-input.h: their nodes
- *                        only, the ones plugged in while it runs too); the cameras only with the camera permission.
+ *                        only, the ones plugged in while it runs too); the cameras only with the camera permission; with
+ *                        the usb permission the USB devices it declares (vs-usb.h, plugged in while it runs too).
  *                        Never the sound cards, the other input devices (keyboards, touch, buttons) or anything else
  *   /proc                its own processes only; /sys the parts GPU drivers read
  *   the network          only with the network permission
- * and no system bus at all: ModemManager, GeoClue, NetworkManager, BlueZ, logind are out of reach. */
+ * and no system bus at all: ModemManager, GeoClue, NetworkManager, BlueZ, logind are out of reach. What the wifi,
+ * bluetooth and modem permissions give is vibeos-sandbox-status's view of them, on the session bus. */
 #pragma once
 
 #include "vs-perms.h"
@@ -42,6 +44,7 @@ typedef struct {
   const char *pipewire;       /* pipewire-0 (never pipewire-0-manager) */
   const char *pulse;          /* pulse/native */
   const char *bus_proxy;      /* the filtered session bus: the proxy's socket */
+  const char *a11y;           /* at-spi/bus: AT-SPI, for the shell's back gesture to find an app's own Back button */
   const char *documents;      /* the document portal's view of this app (…/doc/by-app/<app id>) */
   const char *resolv_conf;    /* where /etc/resolv.conf points when that is outside /etc (NetworkManager's in /run) */
   const char *fontconfig_cache;  /* /var/cache/fontconfig */
@@ -52,6 +55,8 @@ typedef struct {
   const char *const *gpu_devices;  /* /dev/dri */
   const char *const *camera_devices;  /* /dev/video*, /dev/media*, /dev/v4l-subdev* */
   const char *const *controller_devices;  /* the game controllers' /dev/input/event* and /dev/input/js* (vs-input.h) */
+  gboolean usb;               /* the app has the usb permission and declares devices: /dev/bus/usb (vs-usb.h) */
+  const char *const *usb_devices;  /* those of them plugged in now: /dev/bus/usb/BBB/DDD */
   const char *const *home_files;   /* the user's files read through to the app, read-only: GTK's settings and CSS,
                                     * fonts */
   const char *const *extra_ro;  /* host directories made readable at the same path (a developer's preview of a

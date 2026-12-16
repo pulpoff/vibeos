@@ -180,7 +180,7 @@ devd_sandbox_wrap_fetch (char **argv, const char *project_dir, const char *subpr
 
 char **
 devd_sandbox_wrap_run (const char *app_id, char **argv, const char *project_dir, const char *build_dir,
-                       char **permissions, GError **error)
+                       char **permissions, char **usb, GError **error)
 {
   g_autofree char *vs = NULL;
   g_autofree char *declared = NULL;
@@ -199,6 +199,11 @@ devd_sandbox_wrap_run (const char *app_id, char **argv, const char *project_dir,
   add2 (out, "--ro-bind", project_dir);
   add2 (out, "--ro-bind", build_dir);
   add2 (out, "--declared", declared);
+  if (usb && usb[0]) {
+    g_autofree char *devices = g_strjoinv (",", usb);
+
+    add2 (out, "--usb", devices);
+  }
   add2 (out, "--chdir", project_dir);
   g_ptr_array_add (out, g_strdup (app_id));
   g_ptr_array_add (out, g_strdup ("--"));
