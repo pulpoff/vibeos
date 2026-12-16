@@ -5,7 +5,8 @@
  * WebKit runs the page's touches in its web process, so a script there watches them, in a world of its own (the page
  * neither sees it nor can post to it). It arms a pull when one finger lands with the page scrolled to its top,
  * outside an inner scroller that could still go up, where the page lets the finger pan vertically (touch-action) and
- * has not opted out (overscroll-behavior: none / contain on the root, as in Chrome). It drops the pull when the page
+ * has not opted out (overscroll-behavior: none / contain on the root, as in Chrome), with no field being typed in and
+ * the page not resized this second (the swipe that puts the keyboard away is not a pull). It drops the pull when the page
  * cancels the move (preventDefault), when the page scrolls after all, or when a second finger lands. It posts the
  * finger's travel; the circle is drawn here, over the top of the view. */
 #include "nb.h"
@@ -356,13 +357,25 @@ static const char script[] =
   "    }\n"
   "    return false;\n"
   "  };\n"
+  "  // a field being typed in, or the page just resized (the keys sliding in or out: the window shrinks and grows with\n"
+  "  // them), makes a swipe down the keyboard's, not a pull: the gesture that puts the keys away must not reload the\n"
+  "  // page and the password in it\n"
+  "  let resized = -1e9;\n"
+  "  const sized = () => { resized = performance.now(); };\n"
+  "  addEventListener('resize', sized, { passive: true });\n"
+  "  if (window.visualViewport) window.visualViewport.addEventListener('resize', sized, { passive: true });\n"
+  "  const typing = () => {\n"
+  "    const a = document.activeElement;\n"
+  "    return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));\n"
+  "  };\n"
+  "  const keysMoving = () => performance.now() - resized < 1000;\n"
   "  let id = null, y0 = 0, on = false;\n"
   "  const stop = how => { if (on) post({ t: how }); on = false; id = null; };\n"
   "  const ours = e => id !== null && Array.prototype.find.call(e.changedTouches, x => x.identifier === id);\n"
   "  addEventListener('touchstart', e => {\n"
   "    if (e.touches.length !== 1) { stop('cancel'); return; }\n"
   "    const t = e.changedTouches[0];\n"
-  "    id = atTop() && !refused(e.target) ? t.identifier : null;\n"
+  "    id = atTop() && !typing() && !keysMoving() && !refused(e.target) ? t.identifier : null;\n"
   "    y0 = t.clientY;\n"
   "  }, { capture: true, passive: true });\n"
   "  addEventListener('touchmove', e => {\n"
