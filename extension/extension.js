@@ -24,6 +24,7 @@ import {HeadsUp} from './headsup.js';
 import {Home} from './home.js';
 import {ExternalHold} from './tvhold.js';
 import {ExternalHome} from './tvhome.js';
+import {TvPad} from './tvpad.js';
 import {KeyboardSwap} from './keyboard/keyboard.js';
 import {KeyHaptics} from './keyhaptics.js';
 import {AppSwitchKey} from './keys.js';
@@ -303,6 +304,13 @@ export default class VibeosExtension extends Extension {
         } catch (e) {
             logError(e, 'vibeos: the launcher on a display plugged in');
         }
+        // a game controller works that display as a mouse and a remote do (tvpad.js)
+        try {
+            this._tvPad = new TvPad(this._shade);
+        } catch (e) {
+            logError(e, 'vibeos: a game controller on a display plugged in');
+            this._tvPad = null;
+        }
         // an app's window over the lock screen: the ringing alarm, a call coming in
         this._whenLocked = new WhenLocked(this._keyguard);
         this._rotation.follow(this._keyguard, this._home, this._authPrompts);
@@ -554,6 +562,8 @@ export default class VibeosExtension extends Extension {
         this._whenLocked = null;
         if (this._service)
             this._service.external = null;
+        this._tvPad?.destroy();
+        this._tvPad = null;
         this._external?.destroy();
         this._external = null;
         this._keyguard?.setDisplays(null);

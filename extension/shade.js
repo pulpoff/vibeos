@@ -129,6 +129,8 @@ export const Shade = GObject.registerClass({
         this._over = 0;
         this._q = 0;
         this._mirror = 0;
+        // the TV it shows on, its monitor's index (openOnTv), till it closes; null: the phone's screen
+        this._tv = null;
         this._stackY = 0;
         this._tracking = false;
         this._dragToQs = false;         // the drag is a two-finger pull
@@ -225,7 +227,7 @@ export const Shade = GObject.registerClass({
         this._tap.connect('recognize', g => {
             const point = g.get_point_coords(0);
             const target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE,
-                this.x + point.x, this.y + point.y);
+                this.x + point.x * this.scale_x, this.y + point.y * this.scale_y);
             // on the scrim anywhere under the header
             if (target === this && point.y * SCALE > this._layout.header.height)
                 this.close();
@@ -628,6 +630,26 @@ export const Shade = GObject.registerClass({
             this.open();
     }
 
+    // The shade on a TV (tvpad.js, owner 12-15: "i dont see the shade at all on tv"): the phone's own, scaled up to
+    // the TV's height at its right side, opened as from code; it goes back to the phone's screen as it closes. Open
+    // on the phone's screen, it closes there first.
+    openOnTv(index) {
+        if (this._tracking)
+            return;
+        if (this._f > 0) {
+            this.close();
+            return;
+        }
+        this._tv = index;
+        this._fit();
+        this.open();
+    }
+
+    // the TV the shade shows on, or null
+    get tv() {
+        return this._tv;
+    }
+
     _settled() {
         if (this._qsAfterOpen) {
             this._qsAfterOpen = false;
@@ -661,6 +683,11 @@ export const Shade = GObject.registerClass({
         // and on the first row of toggles
         this._qs.foldToggles();
         this._ungrab();
+        // and on the phone's screen
+        if (this._tv !== null) {
+            this._tv = null;
+            this._fit();
+        }
         this._queueApply();
     }
 
@@ -774,7 +801,7 @@ export const Shade = GObject.registerClass({
         this._qs.layoutFor({q, contentAlpha: content, mirror: m});
         this._qs.set_clip(0, 0, this.width, Math.max(px(top), 0));
         // the status bar fades as the screen behind blurs; the header takes its line
-        if (this._statusBar) {
+        if (this._statusBar && this._tv === null) {
             this._statusBar.opacity = Math.round(255 * (1 - notificationScrimAlpha(f) * (1 - m)));
             this._statusBar.setLineHidden(content > 0);
         }
@@ -801,7 +828,7 @@ export const Shade = GObject.registerClass({
         const content = contentAlpha(f);
         const slide = (f - 1) * LAND_SLIDE + this._over;
         this._tint.opacity = Math.round(255 * f * (1 - m));
-        if (this._statusBar) {
+        if (this._statusBar && this._tv === null) {
             this._statusBar.opacity = Math.round(255 * (1 - notificationScrimAlpha(f) * (1 - m)));
             this._statusBar.setLineHidden(false);
         }
@@ -895,7 +922,8 @@ export const Shade = GObject.registerClass({
         let radius = expansionRadius * BLUR_INTERACTION + animationRadius * (1 - BLUR_INTERACTION);
         radius = Math.max(radius, blurOfRatio(notificationScrimAlpha(this._q) * f));
         radius *= 1 - this._mirror;
-        const blur = f > 0 && this._blurLook ? Math.trunc(radius) : 0;
+        // on a TV no blur (the shade is scaled there), and no zoom of the windows behind: the phone's are in the group
+        const blur = f > 0 && this._blurLook && this._tv === null ? Math.trunc(radius) : 0;
 
         this._blur.enabled = blur > 0;
         wholeFrames(this, blur > 0);
@@ -905,7 +933,7 @@ export const Shade = GObject.registerClass({
         // the screen behind zooms out with the blur: 5 % over the launcher, 2.5 % over an app
         const zoom = 1 - ratioOfBlur(blur) * (this._statusBar?.overApp ? ZOOM_APP : ZOOM_LAUNCHER);
         const group = global.window_group;
-        if (zoom === 1) {
+        if (zoom === 1 || this._tv !== null) {
             group.set_scale(1, 1);
             group.set_translation(0, 0, 0);
         } else {
@@ -942,7 +970,7 @@ export const Shade = GObject.registerClass({
         this._qs.layoutFor({q, contentAlpha: content, mirror: m, slide});
         // the header draws the status bar's clock and icons at their places while the shade shows, the bar's own
         // hidden under them; the rest of the bar fades as the scrim comes
-        if (this._statusBar) {
+        if (this._statusBar && this._tv === null) {
             this._statusBar.opacity = Math.round(255 * (1 - scrim * (1 - m)));
             this._statusBar.setLineHidden(this.visible);
         }
@@ -962,7 +990,17 @@ export const Shade = GObject.registerClass({
 
     _fit() {
         const monitor = Main.layoutManager.primaryMonitor;
-        this.set_position(monitor.x, monitor.y);
+        const tv = this._tv !== null ? Main.layoutManager.monitors[this._tv] : null;
+        if (tv && tv !== monitor) {
+            // the phone's size, scaled to the TV's height, or to half its width for a phone turned sideways
+            const k = Math.min(tv.height / monitor.height, tv.width / 2 / monitor.width);
+            this.set_scale(k, k);
+            this.set_position(tv.x + tv.width - Math.round(monitor.width * k), tv.y);
+        } else {
+            this._tv = null;
+            this.set_scale(1, 1);
+            this.set_position(monitor.x, monitor.y);
+        }
         this.set_size(monitor.width, monitor.height);
         this._blurLayer.set_size(monitor.width, monitor.height);
         this._tint.set_size(monitor.width, monitor.height);
@@ -975,7 +1013,7 @@ export const Shade = GObject.registerClass({
     // at every corner
     _styleScrims() {
         const r = px(this._layout.panel.radius).toFixed(2);
-        this._tint.style = this._blurLook
+        this._tint.style = this._blurLook && this._tv === null
             ? `background-color: ${rgba(SHADE_PANEL[0].map(Math.round), SHADE_PANEL[1])};`
             : `background-color: ${rgba(TabletShade.scrim)};`;
         this._scrim.style = `background-color: ${rgba(Color.notificationScrim, 0.5)}; ` +
