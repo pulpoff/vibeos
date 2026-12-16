@@ -430,16 +430,22 @@ fit (GdkPixbuf *pb, int px)
   return out;
 }
 
-GdkPixbuf *
-icons_stock (GAppInfo *info, int px)
+static GdkPixbuf *
+stock_of (GAppInfo *info, int px, gboolean *missing)
 {
-  g_autoptr (GdkPixbuf) pb = source_pixbuf (info, px, NULL);
+  g_autoptr (GdkPixbuf) pb = source_pixbuf (info, px, missing);
   if (!pb) {
     GdkPixbuf *empty = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, px, px);
     gdk_pixbuf_fill (empty, 0);
     return empty;
   }
   return fit (pb, px);
+}
+
+GdkPixbuf *
+icons_stock (GAppInfo *info, int px)
+{
+  return stock_of (info, px, NULL);
 }
 
 /* ---- cache keys ---- */
@@ -481,15 +487,17 @@ icons_cached_path (Icons *self, GAppInfo *info, int px)
 }
 
 GdkPixbuf *
-icons_lookup (Icons *self, GAppInfo *info, int px, gboolean *pending)
+icons_lookup (Icons *self, GAppInfo *info, int px, gboolean *pending, gboolean *missing)
 {
   Pack *pack = current_pack (self);
   g_autofree char *shape = g_settings_get_string (self->settings, "icon-shape");
   gboolean legacy = g_settings_get_boolean (self->settings, "icon-shape-legacy");
 
   *pending = FALSE;
+  if (missing)
+    *missing = FALSE;
   if (!pack && !g_strcmp0 (shape, "system") && !legacy)
-    return icons_stock (info, px);                 /* the theme's icon */
+    return stock_of (info, px, missing);           /* the theme's icon */
   g_autofree char *key = cache_key (self, info, px);
   g_autofree char *png = g_strdup_printf ("%s/%s.png", self->cache, key);
   g_autofree char *none = g_strdup_printf ("%s/%s.none", self->cache, key);
@@ -500,7 +508,7 @@ icons_lookup (Icons *self, GAppInfo *info, int px, gboolean *pending)
   }
   if (!g_file_test (none, G_FILE_TEST_EXISTS))         /* drawn before: nothing custom applies */
     *pending = TRUE;
-  return icons_stock (info, px);
+  return stock_of (info, px, missing);
 }
 
 /* ---- rendering (iconrender.js) ---- */

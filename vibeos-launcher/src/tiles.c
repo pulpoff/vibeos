@@ -25,6 +25,7 @@ typedef struct {
   GAppInfo  *info;
   int        px;                   /* the size to draw it at (tiles_icon_px when it was queued) */
   GdkPixbuf *pb;
+  gboolean   missing;              /* pb is the generic icon: the app's own was not found */
   char      *splash;
 } IconJob;
 
@@ -58,6 +59,7 @@ icon_ready (gpointer data)
     nav_icons_changed ();
   }
   if (t && j->pb) {
+    t->icon_missing = j->missing;
     gfx_tex_free (t->icon);
     t->icon = image_texture (j->pb);
     wl_schedule (N.wl);
@@ -76,6 +78,9 @@ icon_thread (gpointer data)
 {
   GPtrArray *jobs = data;
   g_mutex_lock (&icon_lock);
+  /* the theme's folders read again: an app installed since brings its icon files (they were listed once and kept,
+   * and an app installed while the launcher ran had the generic icon till it restarted, 12-15) */
+  image_theme_reset ();
   g_autoptr (GSettings) settings = g_settings_new ("vibeos.Shell");
   Icons *icons = icons_new (settings);
   GPtrArray *pending = g_ptr_array_new (), *splash = g_ptr_array_new ();
@@ -87,12 +92,13 @@ icon_thread (gpointer data)
     s->info = g_object_ref (j->info);
     g_ptr_array_add (splash, s);
     gboolean later = FALSE;
-    j->pb = icons_lookup (icons, j->info, px, &later);
+    j->pb = icons_lookup (icons, j->info, px, &later, &j->missing);
     IconJob *again = later ? g_new0 (IconJob, 1) : NULL;
     if (again) {
       again->id = g_strdup (j->id);
       again->info = g_object_ref (j->info);
       again->px = px;
+      again->missing = j->missing;
       g_ptr_array_add (pending, again);
     }
     g_idle_add_full (G_PRIORITY_DEFAULT, icon_ready, j, NULL);
@@ -108,7 +114,7 @@ icon_thread (gpointer data)
   for (guint i = 0; i < splash->len; i++) {
     IconJob *j = splash->pdata[i];
     gboolean later = FALSE;
-    g_autoptr (GdkPixbuf) pb = icons_lookup (icons, j->info, big, &later);
+    g_autoptr (GdkPixbuf) pb = icons_lookup (icons, j->info, big, &later, NULL);
     if (later) {
       g_clear_object (&pb);
       pb = icons_render (icons, j->info, big);
@@ -369,7 +375,7 @@ tiles_sync (void)
     g_set_object (&t->info, info);
     if (renamed)
       tile_label (t);
-    if (g_strcmp0 (was, icon))
+    if (g_strcmp0 (was, icon) || t->icon_missing)
       queue_icon (jobs, queued, t->id);
     changed |= renamed;
   }

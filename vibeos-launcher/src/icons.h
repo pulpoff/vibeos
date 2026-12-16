@@ -15,8 +15,9 @@ void       icons_free       (Icons *self);
 /* installed packs, a user's pack winning over a system one of the same name; g_ptr_array_unref frees them */
 GPtrArray *icons_list_packs (void);
 /* The icon for `info` at `px` device pixels, ready to show: a pack/shape icon from the cache, or the stock icon.
- * *pending is set when a custom icon still has to be drawn (icons_render). */
-GdkPixbuf *icons_lookup     (Icons *self, GAppInfo *info, int px, gboolean *pending);
+ * *pending is set when a custom icon still has to be drawn (icons_render); *missing (if given) when the app's own
+ * icon was not found and the generic one stands in. */
+GdkPixbuf *icons_lookup     (Icons *self, GAppInfo *info, int px, gboolean *pending, gboolean *missing);
 /* Draws the custom icon (up to ~100 ms of cairo); NULL when the stock icon stays. */
 GdkPixbuf *icons_render     (Icons *self, GAppInfo *info, int px);
 /* the cache's file of a custom icon at px, when one was drawn (NULL for the stock icon) */
