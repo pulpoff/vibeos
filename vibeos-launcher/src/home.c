@@ -47,6 +47,10 @@ static struct {
   float dock_x0, dock_w;           /* the dock's first cell's left, a dock cell's width */
   const TabletGrid *tab;           /* a tablet's grid for the way it is turned; NULL on a phone */
   float label_y;                   /* the label's baseline below the icon's top */
+  /* the grid as it is shown: the model's (cols × rows), but on a TV the same cells in reading order at twice the
+   * columns and half the rows, a landscape block across the screen (owner, 12-15: "layout is not landscape (its
+   * centered)"); the clock then takes the first page's first cols cells, the left of its top row */
+  int gcols, grows;
 
   /* paging */
   float       pitch;               /* px from one page to the next: W and the page spacing */
@@ -108,16 +112,16 @@ tablet_layout (void)
   const TabletGrid *g = H.tab = N.W > N.H ? &TABLET_LAND : &TABLET_PORT;
   H.cell_w = dp (g->pitch_x);
   H.cell_h = dp (g->pitch_y);
-  /* a TV's: the phone's own grid (its columns and rows, as one block in the middle), at the landscape grid's pitch
-   * where it fits between the sides and above the page dots, closer where the phone's grid has more cells */
+  /* a TV's: the phone's own cells as a landscape block (H.gcols × H.grows), at the landscape grid's pitch where it
+   * fits between the sides and above the page dots, closer where there are more cells */
   if (N.external) {
     float room_w = N.W - 2 * dp (TV_SIDE_DP);
     float room_h = N.H - dp (g->dots_above_bottom) - dp (g->first_icon_top) - dp (TAB_CONTENT_DP) - dp (TV_DOTS_GAP_DP);
-    H.cell_w = MIN (H.cell_w, floorf (room_w / N.model->cols));
-    if (N.model->rows > 1)
-      H.cell_h = MIN (H.cell_h, floorf (room_h / (N.model->rows - 1)));
+    H.cell_w = MIN (H.cell_w, floorf (room_w / H.gcols));
+    if (H.grows > 1)
+      H.cell_h = MIN (H.cell_h, floorf (room_h / (H.grows - 1)));
   }
-  H.cell_x0 = roundf ((N.W - N.model->cols * H.cell_w) / 2);
+  H.cell_x0 = roundf ((N.W - H.gcols * H.cell_w) / 2);
   H.dock_w = H.cell_w;
   H.dock_x0 = roundf ((N.W - N.model->dock_size * H.dock_w) / 2);
   H.icon = roundf (dp (N.icon_dp));
@@ -159,6 +163,12 @@ phone_layout (void)
 void
 home_layout (void)
 {
+  H.gcols = N.model->cols;
+  H.grows = N.model->rows;
+  if (N.external) {
+    H.gcols = 2 * N.model->cols;
+    H.grows = (N.model->rows + 1) / 2;
+  }
   if (N.tablet)
     tablet_layout ();
   else
@@ -203,7 +213,7 @@ slot_rect (int page, int slot, float *x, float *y)
 {
   if (page == 0)
     slot += N.model->reserved;
-  int col = slot % N.model->cols, row = slot / N.model->cols;
+  int col = slot % H.gcols, row = slot / H.gcols;
   *x = roundf (page * H.pitch + H.cell_x0 + col * H.cell_w + (H.cell_w - H.icon) / 2);
   *y = roundf (H.cell_y0 + row * H.cell_h + H.icon_top);
 }
@@ -221,7 +231,17 @@ dock_rect (int slot, float *x, float *y)
 bool
 home_clock_at (float x, float y)
 {
+  if (N.external)
+    return floorf ((x + H.scroll) / H.pitch) == 0 && x + H.scroll >= H.cell_x0 &&
+           x + H.scroll < H.cell_x0 + N.model->reserved * H.cell_w && y >= H.cell_y0 && y < H.cell_y0 + H.cell_h;
   return floorf ((x + H.scroll) / H.pitch) == 0 && x + H.scroll < N.W && y >= H.cell_y0 && y < H.cell_y0 + H.cell_h;
+}
+
+/* the clock's middle across: the screen's, or on a TV the middle of the cells it takes */
+static float
+clock_cx (void)
+{
+  return N.external ? H.cell_x0 + N.model->reserved * H.cell_w / 2 : N.W / 2;
 }
 
 void
@@ -233,7 +253,7 @@ home_open_clock (void)
   /* the window grows out of an icon-sized square in the middle of the time */
   float size = home_icon_size ();
   float cy = H.cell_y0 + dp (CLOCK_TIME_BASELINE_DP) - dp (CLOCK_TIME_DP) / 2;
-  tile_launch (t, N.W / 2 - H.scroll - size / 2, cy - size / 2, size, false);
+  tile_launch (t, clock_cx () - H.scroll - size / 2, cy - size / 2, size, false);
 }
 
 Tile *
@@ -336,7 +356,7 @@ draw_icon_and_label (Tile *t, float x, float y, bool label)
 static void
 draw_clock (float x0)
 {
-  float top = H.cell_y0, cx = x0 + N.W / 2;
+  float top = H.cell_y0, cx = x0 + clock_cx ();
   if (H.time)
     text_draw (H.time, cx, top + dp (CLOCK_TIME_BASELINE_DP) - text_ascent (H.time_font),
                GFX_RGBA (CLOCK_TIME_RGB, 1));
@@ -367,7 +387,7 @@ card_rect (int page, float r[4])
   r[0] = page * H.pitch;
   r[1] = H.cell_y0 - dp (CARD_PAD_TOP_DP);
   r[2] = N.W;
-  r[3] = N.model->rows * H.cell_h + dp (CARD_PAD_TOP_DP + CARD_PAD_BOTTOM_DP);
+  r[3] = H.grows * H.cell_h + dp (CARD_PAD_TOP_DP + CARD_PAD_BOTTOM_DP);
 }
 
 /* the spring-loaded transform now: the strip scaled by S about the workspace's centre, then moved TY down */
@@ -529,12 +549,20 @@ home_cells (int page)
   return page < 0 ? N.model->dock_size : model_capacity (N.model, page);
 }
 
+/* the grid as it is shown: the model's, a TV's twice as wide and half as tall */
+void
+home_grid (int *cols, int *rows)
+{
+  *cols = H.gcols;
+  *rows = H.grows;
+}
+
 void
 home_cell_grid (int page, int index, int *col, int *row)
 {
   int slot = page < 0 ? index : index + (page == 0 ? N.model->reserved : 0);
-  *col = page < 0 ? slot : slot % N.model->cols;
-  *row = page < 0 ? 0 : slot / N.model->cols;
+  *col = page < 0 ? slot : slot % H.gcols;
+  *row = page < 0 ? 0 : slot / H.gcols;
 }
 
 void
@@ -568,9 +596,9 @@ int
 home_cell_nearest (int page, float x, float y)
 {
   /* on the first page the clock's row is never one: the row under it is nearest */
-  int cols = N.model->cols, top = page == 0 ? N.model->reserved / cols : 0;
+  int cols = H.gcols, top = page == 0 ? N.model->reserved / cols : 0;
   int col = CLAMP ((int) floorf ((x - page * H.pitch - H.cell_x0) / H.cell_w), 0, cols - 1);
-  int row = CLAMP ((int) floorf ((y - H.cell_y0) / H.cell_h), top, N.model->rows - 1);
+  int row = CLAMP ((int) floorf ((y - H.cell_y0) / H.cell_h), top, H.grows - 1);
   int slot = row * cols + col, reserved = page == 0 ? N.model->reserved : 0;
   return slot < reserved ? -1 : slot - reserved;
 }

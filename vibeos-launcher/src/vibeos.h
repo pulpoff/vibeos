@@ -220,6 +220,7 @@ void   home_set_extra_page (bool on);
 int    home_page_at      (float x);
 void   home_card         (int page, float r[4]);         /* the page's cell area */
 int    home_cells        (int page);
+void   home_grid         (int *cols, int *rows);
 void   home_cell_grid    (int page, int index, int *col, int *row);
 void   home_cell_box     (int page, int index, float r[4]);
 void   home_icon_pos     (int page, int index, float *x, float *y);
