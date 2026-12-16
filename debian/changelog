@@ -1,3 +1,19 @@
+vibeos (1:0.2.3) unstable; urgency=medium
+
+  * Speech: Hebrew and Ukrainian are heard on the phone itself, with
+    models fine-tuned for each (vibe-stt-fast-hebrew and
+    vibe-stt-fast-ukrainian, about 200 MB each, in Software). Dictate
+    offers both in its languages and installs the one chosen; Vibe speaks
+    Ukrainian with Piper's voice Lada, downloaded with it. Vibe's Hebrew
+    waits for a Hebrew voice.
+  * A speech model or voice swapped for another gives its memory back:
+    switching languages or voices no longer leaves the old one in memory
+    (on the Galaxy S10e, 299 MB after three switches instead of 565).
+  * The speech library can speak English with Chotu-TTS, a small, fast
+    voice downloaded when it is chosen; Vibe's setting for it comes next.
+
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 16 Dec 2026 23:10:00 +0100
+
 vibeos (1:0.2.2) unstable; urgency=medium
 
   * Phone: Voice masking, in its Settings. The other person in a call hears
