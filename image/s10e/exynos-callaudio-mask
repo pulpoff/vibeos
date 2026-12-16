@@ -1,0 +1,267 @@
+#!/usr/bin/python3
+# exynos-callaudio-mask: voice masking in a handset call on the S10e. With Phone's Settings > Voice masking on
+# (vibeos.Dialer voice-masking), the far end hears this phone's microphones lower, from when the call is answered to
+# when it ends; switched on or off during a call, at once.
+#
+# In hardware, with no delay: s10e-call-pitch (root, through sudo: /etc/sudoers.d/s10e-call-pitch) clocks the
+# call's microphone interface, ABOX UAIF0, faster than the 48 kHz the call takes its samples at, so the call plays
+# them slower and lower. /24 is 64 kHz, about five semitones (a fourth) down: the bring-up's own bug of 10-29, which
+# the owner found the best masking (12-16). The call's chain drops what it cannot take in short cuts, so the voice is
+# a little rough. The earpiece and the loudspeaker are on UAIF1 and stay as they are. exynos9820-abox sets the
+# divider for the call as it starts and puts its own back at hangup; this puts the call's back (/32) as masking is
+# switched off or stands aside.
+#
+# exynos-callaudio starts it as the session's user, with the call's audio coming up, and stops it (SIGTERM) before
+# the call's firmware goes. Not before the answer (ModemManager's call ACTIVE, asked every 0.1 s until then), then
+# not before the call's audio is up ("Call Active", and the divider's own check). Masking stands aside:
+#  - while a Bluetooth car or headset with a hands-free profile is connected and the loudspeaker is not chosen: then
+#    exynos-callaudio-bt has the call, with the car's microphone, which this does not reach;
+#  - for the whole call with gsm2sip's gateway enabled (Calls' daemon masked): the gateway owns the call's audio;
+#  - for the rest of a call once the divider could not be set (no sudo rule, no call audio), with a notification
+#    that the other person hears the real voice.
+# Everything it does goes to the journal (exynos-callaudio-mask), without numbers.
+#
+# Test run, outside a call: CALLAUDIO_MASK_TEST=1 (no mixer, no ModemManager: the call counts as answered), with
+# CALLAUDIO_MASK_PITCH a command standing in for s10e-call-pitch (it gets the divisor, or "normal").
+# CALLAUDIO_MASK_DIVISOR: 20 to 31 (default 24); CALLAUDIO_MASK_ON=1: on whatever the setting says.
+import os
+import shlex
+import signal
+import subprocess
+import sys
+import syslog
+import threading
+import time
+
+TEST = os.environ.get('CALLAUDIO_MASK_TEST') == '1'
+SCHEMA, KEY = 'vibeos.Dialer', 'voice-masking'
+PITCH = shlex.split(os.environ.get('CALLAUDIO_MASK_PITCH') or 'sudo -n /usr/local/sbin/s10e-call-pitch')
+DIVISOR = os.environ.get('CALLAUDIO_MASK_DIVISOR') or '24'
+CALL_ACTIVE = 'Call Active'
+CALL_ACTIVE_WAIT = 10.0
+RING_TICK = 0.1             # until the answer
+TICK = 0.5
+CHECK = 2.0                 # the car, every 2 s
+TRIES = 10                  # the divider refused this many times in a row (0.5 s apart): given up for the call
+GATEWAY_LINK = os.path.expanduser('~/.config/systemd/user/calls-daemon.service')
+CA = ('org.mobian_project.CallAudio', '/org/mobian_project/CallAudio', 'org.mobian_project.CallAudio')
+MM = ('org.freedesktop.ModemManager1', '/org/freedesktop/ModemManager1', 'org.freedesktop.ModemManager1')
+MM_ACTIVE = 4
+MM_TERMINATED = 7
+
+
+def log(msg):
+    if TEST:
+        print(f'exynos-callaudio-mask: {msg}', file=sys.stderr, flush=True)
+    else:
+        syslog.syslog(msg)
+
+
+def amixer_get(name):
+    r = subprocess.run(['amixer', '-c0', 'cget', f'name={name}'], capture_output=True, text=True, timeout=5)
+    for line in r.stdout.splitlines():
+        line = line.strip()
+        if line.startswith(': values='):
+            return line.split('=', 1)[1]
+    return None
+
+
+def pitch(arg):
+    """the divider set (a divisor, or "normal"): True, or False with why on the journal"""
+    try:
+        r = subprocess.run(PITCH + [arg], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f'the voice\'s pitch: {e!r}')
+        return False
+    if r.returncode != 0:
+        log(f'the voice\'s pitch: {(r.stderr or r.stdout).strip() or f"exit {r.returncode}"}')
+    return r.returncode == 0
+
+
+class Bus:
+    """the session's settings and buses: the switch, exynos-callaudiod, ModemManager, notifications"""
+
+    def __init__(self):
+        from gi.repository import Gio, GLib
+        self.Gio, self.GLib = Gio, GLib
+        self.settings = None
+        src = Gio.SettingsSchemaSource.get_default()
+        schema = src.lookup(SCHEMA, True) if src else None
+        if schema and schema.has_key(KEY):
+            self.settings = Gio.Settings.new(SCHEMA)
+        else:
+            log(f'no {SCHEMA} {KEY} key: masking stays off')
+        self.session = self.system = None
+        try:
+            self.session = Gio.bus_get_sync(Gio.BusType.SESSION)
+        except Exception as e:
+            log(f'no session bus ({e!r})')
+        if not TEST:
+            try:
+                self.system = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+            except Exception as e:
+                log(f'no system bus ({e!r}): masking waits for "{CALL_ACTIVE}" alone')
+
+    def wanted(self):
+        if os.environ.get('CALLAUDIO_MASK_ON') == '1':
+            return True
+        return bool(self.settings and self.settings.get_boolean(KEY))
+
+    def _call(self, bus, dest, path, iface, method, args, sig, timeout=1000):
+        v = bus.call_sync(dest, path, iface, method, self.GLib.Variant(sig, args) if sig else None, None, 0,
+                          timeout, None)
+        return v.unpack() if v else None
+
+    def speaker(self):
+        try:
+            return self._call(self.session, CA[0], CA[1], 'org.freedesktop.DBus.Properties', 'Get',
+                              (CA[2], 'SpeakerState'), '(ss)')[0] == 1
+        except Exception:
+            return False
+
+    def call_state(self):
+        """'answered', 'ringing', 'ended' (only calls that ended), 'none', or None (ModemManager not asked)"""
+        if not self.system:
+            return None
+        try:
+            objs = self._call(self.system, MM[0], MM[1], 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects',
+                              None, None)[0]
+            states = []
+            for ifaces in objs.values():
+                for path in (ifaces.get(MM[2] + '.Modem.Voice') or {}).get('Calls') or []:
+                    states.append(self._call(self.system, MM[0], path, 'org.freedesktop.DBus.Properties', 'Get',
+                                             (MM[2] + '.Call', 'State'), '(ss)')[0])
+        except Exception:
+            return None
+        if MM_ACTIVE in states:
+            return 'answered'
+        if states and all(s == MM_TERMINATED for s in states):
+            return 'ended'
+        return 'ringing' if states else 'none'
+
+    def notify(self, summary, body):
+        try:
+            self._call(self.session, 'org.freedesktop.Notifications', '/org/freedesktop/Notifications',
+                       'org.freedesktop.Notifications', 'Notify',
+                       ('Phone', 0, 'call-start-symbolic', summary, body, [], {}, -1), '(susssasa{sv}i)', 2000)
+        except Exception as e:
+            log(f'notification: {e!r}')
+
+
+def hands_free_connected():
+    """a Bluetooth device with a hands-free profile is connected (exynos-callaudio-bt gives it the call)"""
+    import json
+    try:
+        objs = json.loads(subprocess.run(['pw-dump'], capture_output=True, text=True, timeout=10).stdout or '[]')
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    for o in objs:
+        info = o.get('info') or {}
+        if o.get('type') != 'PipeWire:Interface:Device' or (info.get('props') or {}).get('device.api') != 'bluez5':
+            continue
+        for p in (info.get('params') or {}).get('EnumProfile') or []:
+            if str(p.get('name', '')).startswith('headset-head-unit') and p.get('available') != 'no':
+                return True
+    return False
+
+
+class Mask:
+    def __init__(self):
+        self.stop = threading.Event()
+        self.bus = Bus()
+        self.masked = False         # the divider is ours
+        self.answered = TEST
+        self.call_audio_up = TEST
+        self.refused = 0
+        self.gave_up = False
+        self.said = None
+
+    def start(self):
+        if pitch(DIVISOR):
+            self.masked, self.refused, self.said = True, 0, None
+            log('masking: the far end hears the voice lower')
+            return
+        self.refused += 1
+        if self.refused >= TRIES:
+            self.gave_up = True
+            log('the voice\'s pitch could not be set: no masking for the rest of this call')
+            self.bus.notify('Voice masking stopped', 'The other person hears your own voice in this call.')
+
+    def end(self, why):
+        if not self.masked:
+            return
+        self.masked = False
+        # with the call's audio gone (hangup) the driver has put its own back already, and this is refused
+        pitch('normal')
+        log(f'{why}: the far end hears the real voice')
+
+    def say(self, why):
+        if why != self.said:
+            log(why)
+            self.said = why
+
+    def wait_answer(self):
+        """None once the call is answered and its audio is up (for the rest of it), else why masking waits"""
+        if not self.answered:
+            st = self.bus.call_state()
+            if st in ('ringing', 'none'):
+                return 'the call is not answered yet'
+            if st == 'ended':
+                return 'the call ended before it was answered'
+            if st is None and self.bus.system:
+                log('ModemManager did not answer: masking goes by "Call Active" alone')
+            self.answered = True
+        if not self.call_audio_up:
+            end = time.monotonic() + CALL_ACTIVE_WAIT
+            while amixer_get(CALL_ACTIVE) != 'on' and time.monotonic() < end and not self.stop.is_set():
+                time.sleep(0.1)
+            self.call_audio_up = True
+        return None
+
+    def run(self):
+        if not TEST and os.path.realpath(GATEWAY_LINK) == '/dev/null':
+            log("a SIP gateway owns the call's audio: no masking in this call")
+            return
+        car, car_at = False, None
+        while not self.stop.is_set():
+            want = self.bus.wanted()
+            why = None if want else 'off in Phone\'s settings'
+            if want and not self.gave_up:
+                why = self.wait_answer()
+            elif self.gave_up:
+                why = 'given up for this call'
+            if why is None and not TEST and (car_at is None or time.monotonic() - car_at >= CHECK):
+                car, car_at = not self.bus.speaker() and hands_free_connected(), time.monotonic()
+            if why is None and car:
+                why = 'the call is on a Bluetooth hands-free device: its microphone is not masked'
+            if why is None and not self.masked:
+                self.start()
+            elif why is not None:
+                self.end(why)
+                self.say(why)
+            self.stop.wait(TICK if self.answered else RING_TICK)
+
+
+def main():
+    syslog.openlog('exynos-callaudio-mask')
+    m = None
+    try:
+        m = Mask()
+
+        def term(*_):
+            m.stop.set()
+        signal.signal(signal.SIGTERM, term)
+        signal.signal(signal.SIGINT, term)
+        m.run()
+        m.end('stopped')
+    except Exception as e:  # the real voice back whatever went wrong
+        log(f'failed: {e!r}')
+        if m:
+            m.end('failed')
+        else:
+            pitch('normal')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

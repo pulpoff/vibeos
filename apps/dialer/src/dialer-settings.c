@@ -10,7 +10,9 @@
  * turn on. Call recording is a row of its own in the top list, as Google's Phone has it (Lineage keeps an "Audio
  * format" under it in Sounds and vibration; recordings here are always Ogg Opus): "Record every call", "Announce
  * recording" and "Storage location". Its switches are dimmed, with the reason under them, on a phone whose sound card
- * cannot record calls or play the announcement to the other person (call-audio-ucm.h). */
+ * cannot record calls or play the announcement to the other person (call-audio-ucm.h). Voice masking, a switch in the
+ * top list itself under Call recording (Lineage has none): the other person hears the voice deeper, which the phone's
+ * call audio does where it has the helper (VOICE_MASK_HELPER); elsewhere dimmed, with the reason under it. */
 #include "dialer-settings.h"
 #include "blocked-numbers.h"
 #include "call-audio-ucm.h"
@@ -824,6 +826,31 @@ on_call_recording (DialerSettings *self)
   push_page (self, page, _("Call recording"));
 }
 
+/* ---- Voice masking ---------------------------------------------------------------------------------------------
+ *
+ * A switch on the first page (voice-masking): the other person hears this phone's microphone deeper. The phone's
+ * own call audio does it, where it has the helper; elsewhere the switch is dimmed, off, and says so. */
+
+#ifndef VOICE_MASK_HELPER
+#define VOICE_MASK_HELPER "/usr/local/sbin/exynos-callaudio-mask"
+#endif
+
+static void
+add_voice_masking_row (DialerSettings *self, GtkWidget *page)
+{
+  gboolean can = g_file_test (VOICE_MASK_HELPER, G_FILE_TEST_IS_EXECUTABLE);
+  GtkWidget *summary = NULL;
+  GtkWidget *row = add_switch_row_full (self, page, _("Voice masking"), NULL, "voice-masking", &summary);
+
+  set_summary (summary, can ? _("The other person hears your voice deeper")
+                            : _("This phone can't change your voice in calls"));
+  if (!can)
+    {
+      gtk_widget_set_sensitive (row, FALSE);
+      settings_switch_jump (g_object_get_data (G_OBJECT (row), "switch"), FALSE);
+    }
+}
+
 /* ---- Blocked numbers: a page with a theme of its own ----------------------------------------------------------
  *
  * The explanation, then "Add a number"; each blocked number is a row with an X that unblocks it. Left out: the
@@ -1063,7 +1090,7 @@ dialer_settings_new (GSettings *settings)
   gtk_widget_set_vexpand (self->stack, TRUE);
   gtk_box_append (GTK_BOX (self->box), self->stack);
 
-  /* the top list: title-only rows, no icons, no dividers */
+  /* the top list: title-only rows (Voice masking's switch with its summary), no icons, no dividers */
   top = page_new ();
   g_signal_connect_swapped (add_row (top, _("Display options"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_display_options), self);
@@ -1071,6 +1098,7 @@ dialer_settings_new (GSettings *settings)
                             G_CALLBACK (on_sounds), self);
   g_signal_connect_swapped (add_row (top, _("Call recording"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_call_recording), self);
+  add_voice_masking_row (self, top);
   g_signal_connect_swapped (add_row (top, _("Blocked numbers"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_blocked), self);
   push_page (self, top, _("Settings"));

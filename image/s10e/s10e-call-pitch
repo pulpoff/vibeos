@@ -1,0 +1,77 @@
+#!/usr/bin/python3
+# s10e-call-pitch: the far end of a call hears this phone's voice lower, in hardware, with no delay: the call's mic
+# interface (ABOX UAIF0) clocked faster than the 48 kHz the call takes its samples at. exynos9820-abox sets CMU_AUD's
+# UAIF0 divider to /32 (0x1f: 2.304 MHz BCLK, 24-bit slots, 48 kHz) as a call starts and puts its own back at hangup;
+# a smaller divisor here samples the mics faster, and the call plays them slower: /24 is 64 kHz, a fourth low (the
+# bring-up's own bug, 10-29). Only during a call: CMU_AUD is not there with the audio block powered down, and a read
+# of it then can reset the phone.
+#   s10e-call-pitch            the divisor now
+#   s10e-call-pitch 24         /24 (20 to 32)
+#   s10e-call-pitch normal     /32
+import ctypes
+import mmap
+import os
+import sys
+import syslog
+import time
+
+FW = '/sys/kernel/debug/exynos9820-abox/firmware'
+CMU_AUD = 0x18c00000
+DIV_UAIF0 = 0x182c
+NORMAL = 32
+LOW, HIGH = 20, 32          # 76.8 kHz to 48 kHz: down to about 8 semitones
+RATIO = 0xffff              # the divider's ratio, minus one
+BUSY = 1 << 16              # set while a new ratio takes effect
+
+
+def die(msg):
+    print(f's10e-call-pitch: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    want = None
+    if arg is not None:
+        want = NORMAL if arg == 'normal' else int(arg) if arg.isdigit() else None
+        if want is None or not LOW <= want <= HIGH:
+            die(f'a divisor from {LOW} to {HIGH}, or normal')
+    try:
+        with open(FW) as f:
+            state = f.readline()
+    except OSError as e:
+        die(f'no call firmware state ({e})')
+    if 'in_call 1' not in state:
+        die('no call audio up: CMU_AUD is touched only during a call')
+    page = (CMU_AUD + DIV_UAIF0) & ~(mmap.PAGESIZE - 1)
+    off = CMU_AUD + DIV_UAIF0 - page
+    fd = os.open('/dev/mem', os.O_RDWR | os.O_SYNC)
+    try:
+        mm = mmap.mmap(fd, mmap.PAGESIZE, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE, offset=page)
+    finally:
+        os.close(fd)
+    reg = ctypes.c_uint32.from_buffer(mm, off)     # one aligned 32-bit access each way
+    raw = reg.value
+    now = raw & RATIO
+    if raw & ~(RATIO | BUSY) or not LOW - 1 <= now <= HIGH - 1:
+        die(f'the divider reads {raw:#x}, not one of ours: left alone')
+    if want is None:
+        print(f'/{now + 1} ({48000 * NORMAL // (now + 1)} Hz)')
+    else:
+        reg.value = want - 1
+        for _ in range(100):
+            back = reg.value
+            if not back & BUSY:
+                break
+            time.sleep(0.001)
+        back &= RATIO
+        msg = f'UAIF0 /{now + 1} -> /{back + 1} ({48000 * NORMAL // (back + 1)} Hz)'
+        syslog.openlog('s10e-call-pitch')
+        syslog.syslog(msg)
+        print(msg)
+    del reg
+    mm.close()
+
+
+if __name__ == '__main__':
+    main()

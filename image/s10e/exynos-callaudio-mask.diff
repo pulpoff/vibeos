@@ -1,0 +1,46 @@
+--- a/usr/local/sbin/exynos-callaudio
++++ b/usr/local/sbin/exynos-callaudio
+@@ -66,6 +66,27 @@
+ 		log "$BT did not start: the call stays on the phone"
+ }
+ 
++# voice masking (the Phone app's Settings > Voice masking): exynos-callaudio-mask,
++# as the session's user, from the call's start to before its firmware goes; it
++# lowers the voice the far end hears in hardware (s10e-call-pitch), when the
++# setting asks for it, and stands aside by itself when it does not
++MASK=/usr/local/sbin/exynos-callaudio-mask
++mask() {
++	# not the lock: run in the background, this shell would otherwise keep it (a saved copy of fd 9) for the
++	# whole call, and every later start or stop would wait for it
++	exec 9>&-
++	[ -x $MASK ] && asuser $MASK
++}
++# the voice back as it is, before the call's firmware goes
++mask_stop() {
++	pkill -TERM -f "^/usr/bin/python3 $MASK" || return 0
++	n=0
++	while pgrep -f "^/usr/bin/python3 $MASK" > /dev/null && [ $n -lt 30 ]; do
++		n=$((n + 1))
++		sleep 0.1
++	done
++}
++
+ # the card as it was before the call
+ back() {
+ 	st=$(cat $S 2>/dev/null)
+@@ -116,6 +137,7 @@
+ 	sleep 0.2
+ 	aplay -q -D hw:0,1 -f S32_LE -r 48000 -c 4 /dev/zero </dev/null >/dev/null 2>&1 9>&- &
+ 	arecord -q -D hw:0,0 -f S32_LE -r 48000 -c 2 /dev/null </dev/null >/dev/null 2>&1 9>&- &
++	mask </dev/null >/dev/null 2>&1 &
+ 	sleep 0.3
+ 	echo call > $D || log "call setup failed"
+ 	if [ "$(cat $S)" != stopped ]; then
+@@ -130,6 +152,7 @@
+ 	log "$(head -1 $D)" ;;
+ stop)
+ 	bt stop
++	mask_stop
+ 	# the call's own PCMs close before the firmware goes, as with PipeWire stopped
+ 	case "$(cat $S 2>/dev/null)" in
+ 	""|stopped) ;;

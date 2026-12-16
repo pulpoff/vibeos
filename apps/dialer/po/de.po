@@ -1167,3 +1167,16 @@ msgstr "Alle Kontakte"
 #: src/search-page.c
 msgid "Send SMS"
 msgstr "SMS senden"
+
+# vibeos: Settings > Voice masking (the phone changes the voice the other side hears)
+#: src/dialer-settings.c
+msgid "Voice masking"
+msgstr "Stimme verfremden"
+
+#: src/dialer-settings.c
+msgid "The other person hears your voice deeper"
+msgstr "Dein Gegenüber hört deine Stimme tiefer"
+
+#: src/dialer-settings.c
+msgid "This phone can't change your voice in calls"
+msgstr "Dieses Telefon kann deine Stimme in Anrufen nicht verändern"

@@ -114,5 +114,14 @@
       <description>The in-call screen's Record button asked "Enable call recording?" (LineageOS's legal notice) and
         the user went on: it does not ask again</description>
     </key>
+
+    <!-- Voice masking, a switch on Settings' first page (dialer-settings.c). The phone's own call audio does it, where
+         it has the helper (VOICE_MASK_HELPER: on the Galaxy S10e, exynos-callaudio-mask) -->
+    <key name="voice-masking" type="b">
+      <default>false</default>
+      <summary>Voice masking</summary>
+      <description>The other person in a call hears this phone's microphone a few semitones deeper, from when the
+        call is answered; switched on or off during a call, at once</description>
+    </key>
   </schema>
 </schemalist>

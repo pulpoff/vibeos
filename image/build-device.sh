@@ -417,6 +417,17 @@ s10e)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
 		{ echo "the stage's s10e-dp-audio is not the one image/s10e/s10e-dp-audio was made from: look before replacing" >&2; exit 1; }
 	install -m 755 "$T/s10e/s10e-dp-audio" "$P/usr/local/sbin/s10e-dp-audio"
+	# Voice masking (the Phone app's Settings > Voice masking, 12-16): exynos-callaudio-mask, run by the stage's
+	# exynos-callaudio (with the levels above) for each call and stopped before the call's firmware goes
+	# (exynos-callaudio-mask.diff, made against 0.2.1's, the stage's, those levels at 817), lowers the voice the far end
+	# hears in hardware: s10e-call-pitch clocks the call's microphone interface faster, through sudo for the audio group.
+	install -m 755 "$T/s10e/exynos-callaudio-mask" "$P/usr/local/sbin/exynos-callaudio-mask"
+	install -m 755 "$T/s10e/s10e-call-pitch" "$P/usr/local/sbin/s10e-call-pitch"
+	install -d -m 755 "$P/etc/sudoers.d"
+	install -m 440 "$T/s10e/s10e-call-pitch.sudoers" "$P/etc/sudoers.d/s10e-call-pitch"
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-callaudio-mask.diff" ||
+		{ echo "exynos-callaudio: exynos-callaudio-mask.diff does not apply to the stage's: look at it" >&2; exit 1; }
+	log "call audio S10e: voice masking, exynos-callaudio-mask ($(sha256sum < "$T/s10e/exynos-callaudio-mask" | cut -c1-16)) and s10e-call-pitch, started by exynos-callaudio"
 	# the shutdown's two bounds (U48, as the POCO's U46): reboot.target's job gives up after 60 s, not 30 min, and
 	# the SoC watchdog gets 30 s once systemd-shutdown runs, not the stage's "off" (90-s10e-watchdog.conf; 95 sorts
 	# after it and wins). Its driver refuses more than 82 s, and systemd then shuts down with no watchdog at all.

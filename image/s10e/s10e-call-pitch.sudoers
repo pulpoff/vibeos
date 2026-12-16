@@ -1,0 +1,3 @@
+# Voice masking (exynos-callaudio-mask, as the session's user): the call's microphone clock, which only
+# s10e-call-pitch sets, only during a call, to one of its own divisors
+%audio ALL=(root) NOPASSWD: /usr/local/sbin/s10e-call-pitch
