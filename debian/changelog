@@ -1,3 +1,31 @@
+vibeos (1:0.2.2) unstable; urgency=medium
+
+  * Phone: Voice masking, in its Settings. The other person in a call hears
+    your voice deeper, from when the call is answered, and the switch works
+    during a call too. It needs the phone's own support: the Galaxy S10e has
+    it with its device package 0.1.8+1; elsewhere the switch says the phone
+    can't do it. The call screen always comes to the front, also when a call
+    is answered from the notification or with the home screen open.
+  * Settings > Home screen: the top shade can be GNOME's own, and Settings
+    offers to restart the shell to switch to it or back.
+  * Apps made with Vibe can ask for more permissions, each off until you
+    turn it on: the Wi-Fi, Bluetooth and mobile network status, the Wi-Fi
+    networks around, and USB devices. A project gets its own icon, picked
+    from a grid, and Try it opens the app itself. Vibe asks again when
+    VibeOS's server has changed its model, instead of failing until it is
+    restarted.
+  * A tap on a field that already has the focus, such as a sign-in page's
+    password box, brings the keyboard back. Browser: swiping the keyboard
+    away no longer reloads the page.
+  * A phone plugged into a TV: a game controller works it as a mouse and a
+    remote (the pointer, click, back, recents and the shade on the TV), and
+    the TV's home screen is laid out across it. USB drives with a Linux
+    filesystem mount by themselves.
+  * An app installed while the home screen runs gets its own icon, not the
+    generic one, without a restart.
+
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 16 Dec 2026 14:58:15 +0100
+
 vibeos (1:0.2.1) unstable; urgency=medium
 
   * Vibe: the microphone button is a small circle in the top bar, beside
