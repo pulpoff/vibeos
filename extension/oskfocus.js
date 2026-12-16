@@ -18,9 +18,12 @@
 // took the focus meanwhile (open).
 //
 // A terminal's field (VTE's: Console) has the input focus all the while its window has, and VTE never asks for the
-// keyboard either: once put away, the keyboard did not come back. On Android a tap on a terminal brings it up. So a tap
-// (one finger, not moved past the touch slop, lifted before a long press) in the focused window, after which the input
-// focus is still that terminal's, opens it. A tap that moved the focus elsewhere (a header bar's button) does not.
+// keyboard either: once put away, the keyboard did not come back. The same for a page's field that has the focus
+// already (a sign-in page's password box focused by the page itself, or the one whose keys were swiped away). On
+// Android a tap on it brings them up. So a tap (one finger, not moved past the touch slop, lifted before a long
+// press) in the focused window, after which the input focus is still that field's (a terminal; a page's field, when
+// the tap was on the line of its caret), opens it. A tap that moved the focus elsewhere (a header bar's button) does
+// not.
 //
 // And a window over its whole screen is no popover. The shell takes every skip-taskbar window for one and, with the
 // keyboard up, moves popovers up until their bottom clears it: the launcher (full screen, skip-taskbar) went up by the
@@ -37,7 +40,8 @@ const CLOSE_AFTER_LIFT_MS = 60; // the app has the lift (and its button its clic
 const CLOSE_HELD_MAX_MS = 2000; // a lift that never came (a grab took the touch) cannot keep the keyboard up
 const TAP_SLOP = 8;             // px of the stage (dp): Android's touch slop
 const TAP_MAX_MS = 500;         // a long press is no tap
-const TERMINAL_WAIT_MS = 120;   // a terminal tapped: the app has the tap (and a button it hit, the focus) first
+const TERMINAL_WAIT_MS = 120;   // a focused field tapped: the app has the tap (and a button it hit, the focus) first
+const FIELD_REACH = 28;         // px of the stage (dp): how far from the caret's line a tap still meets its field
 
 // the one running, for gestureTookTouches ()
 let current = null;
@@ -179,21 +183,33 @@ export class TouchFocusKeyboard {
         return Math.hypot(x - tap.x, y - tap.y) > TAP_SLOP;
     }
 
-    // the tap was on the focused window and its field, still focused, is a terminal's
-    _onTerminal(tap) {
-        if (Main.inputMethod.currentFocus !== tap.focus ||
-            Main.inputMethod.content_purpose !== Clutter.InputContentPurpose.TERMINAL)
+    // the tap was on the focused window and its field, still focused: a terminal's (which never asks for the keyboard),
+    // or a field a tap on its own line meets with the keyboard put away (a page's, which keeps its focus when the
+    // keys are swiped down, or takes it by itself as a sign-in page does for its password box: the tap lands on a field
+    // that has the focus already, so no focus comes and nothing opened the keys, 2026-12-14). Android's tap on the
+    // focused field brings them back. A tap that took the focus elsewhere (a button, the box's own "show password")
+    // ends the field's focus, and so is no tap on it; a key a page leaves the field's focus alone for (a send button)
+    // is told by the caret: only a tap on the line of the field's own caret (a line of the field above and below it
+    // too) counts.
+    _onFocusedField(tap) {
+        if (Main.inputMethod.currentFocus !== tap.focus)
             return false;
         const rect = global.display.focus_window?.get_frame_rect();
-        return !!rect && tap.x >= rect.x && tap.x < rect.x + rect.width && tap.y >= rect.y &&
-            tap.y < rect.y + rect.height;
+        if (!rect || tap.x < rect.x || tap.x >= rect.x + rect.width || tap.y < rect.y || tap.y >= rect.y + rect.height)
+            return false;
+        if (Main.inputMethod.content_purpose === Clutter.InputContentPurpose.TERMINAL)
+            return true;
+        const caret = Main.keyboard._keyboard?._focusTracker?._rect;
+        if (!caret || !(caret.height > 0))
+            return true;
+        return tap.y >= caret.y - FIELD_REACH && tap.y < caret.y + caret.height + FIELD_REACH;
     }
 
     _watch(tap = null) {
         this._stop();
         const start = GLib.get_monotonic_time();
         const end = start + FOCUS_WAIT_MS * 1000;
-        // a tap with a field focused already: a terminal's?
+        // a tap with a field focused already: on it, with the keys put away?
         let held = tap?.focus ? tap : null;
         this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
             if (Main.inputMethod.currentFocus === null) {
@@ -205,7 +221,7 @@ export class TouchFocusKeyboard {
                 this._open();
                 return GLib.SOURCE_REMOVE;
             } else if (held && GLib.get_monotonic_time() - start >= TERMINAL_WAIT_MS * 1000) {
-                const terminal = this._onTerminal(held);
+                const terminal = this._onFocusedField(held);
                 held = null;
                 if (terminal) {
                     this._pollId = 0;
