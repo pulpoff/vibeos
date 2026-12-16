@@ -12,6 +12,12 @@
 //     Contacts' Send SMS) is Android's intent, and GTK asks for its token as the finger lifts, when mutter no longer
 //     counts the touch (owner, 11-10). Not when the phone went home after that tap or key: after Home nothing comes
 //     up over the home screen by itself, only what the user opens next.
+//   - the Phone's call screen (vibeos.Dialer.InCall), always: it only asks once the user acted on a call (Answer,
+//     Call back or the notification itself, which the Phone's call service carries out and then starts the screen
+//     with no token of that tap; with the shade's own tap long gone by mutter's count, Home before it kept the
+//     launcher in front of a call just answered, owner 12-16) or once the shell itself put it up full-screen for a
+//     call coming in while the phone slept (service.js's LaunchFullScreen). As on Android, an answered call's screen
+//     is in front, over whatever was there.
 // Any other window gets nothing and stays where it is, in recents or behind the app on the screen.
 // Each request is in the journal ("vibeos: attention: <app id> asked; <what was done> (<n> ms after the last tap or
 // key)"): the app id only, never a window's title.
@@ -22,6 +28,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export const ATTENTION_MS = 10000;      // how long a launched app's windows are its launch's
 export const INTENT_MS = 3000;          // a window asking within this of a tap or key was asked for by the user
+export const ALWAYS = new Set(['vibeos.Dialer.InCall.desktop']);   // brought to the front whenever they ask
 
 // one app: by its id, as appwindows.js's sameApp (after a language change a running app's window is another Shell.App's
 // than the one the launcher launched by the app's id)
@@ -49,6 +56,11 @@ export class Attention {
         const {app: launched, at, splash} = this._launched();
         const userTime = display.get_last_user_time();
         const sinceTap = display.get_current_time_roundtrip() - userTime;
+        if (ALWAYS.has(app?.get_id())) {
+            Main.activateWindow(win);
+            this._log(app, win, 'to the front: a call\'s screen', sinceTap);
+            return;
+        }
         if (same(app, launched) && GLib.get_monotonic_time() - at < ATTENTION_MS * 1000) {
             // under the splash it is focused as the splash goes; after it, now
             if (!same(splash, app))

@@ -13,6 +13,8 @@
 //           the splash brings it), for ATTENTION_MS and no longer.
 //   intent  a window asking within INTENT_MS of a tap in an app comes to the front; not when the phone went home
 //           after that tap (the swipe's own touch is the last one then), and again after a fresh touch.
+//   call    the Phone's call screen comes to the front whenever it asks, after Home too (a call answered from the
+//           shade's notification, whose tap mutter does not count); another app asking then still gets nothing.
 //   log     each request in the journal: the app id, what was done and the ms since the last tap or key, never the
 //           window's title.
 //   off     GNOME's handler hears them again once attention.js is destroyed.
@@ -320,6 +322,18 @@ check('log: Home since the last tap, then a fresh one', lines ===
     'vibeos: attention: vibeos.Messaging asked; left where it is: Home since the last tap (500 ms after the last tap ' +
     'or key) | vibeos: attention: vibeos.Messaging asked; to the front: a tap\'s intent (50 ms after the last tap or ' +
     'key)', lines);
+// a call answered from the shade long after the last counted touch, the phone at home: its screen comes up anyway
+const incall = {name: 'Phone', get_id: () => 'vibeos.Dialer.InCall.desktop'};
+home.markHome();
+display.now += 35000;
+check('call: the call screen comes to the front after Home', ask(new Win('Phone', {app: incall})));
+check('call: another app asking then still gets nothing', !ask(new Win('Messages', {app: messages})));
+check('call: a focused call screen is left alone', !ask(new Win('Phone', {app: incall, focus: true})));
+lines = logged();
+check('log: a call\'s screen, then Home since the last tap', lines ===
+    'vibeos: attention: vibeos.Dialer.InCall asked; to the front: a call\'s screen (35050 ms after the last tap or ' +
+    'key) | vibeos: attention: vibeos.Messaging asked; left where it is: Home since the last tap (35050 ms after the ' +
+    'last tap or key)', lines);
 // a chat's window, its title a name and a message: the app id alone in the journal; and a window of no app
 const chat = new Win('Alice: see you at 5', {app: messages});
 chat.get_title = () => chat.name;
