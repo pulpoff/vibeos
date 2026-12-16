@@ -1,0 +1,47 @@
+#!/bin/sh
+# s10e-dp-audio: HDMI sound on the S10e. Loads s10e_dp_audio (the DisplayPort's sound card, "S10eHDMI") the first
+# time a display is connected to the USB-C port; the module then stays until reboot: unplugged it holds nothing (the
+# DP clocks off, its DMA idle, the phone sleeps as before), and unloading it is where it oopsed (2026-11-06). It asks
+# the port for its state as it loads, so a display that is already up gets its sound too.
+# Run at boot and on every DRM hotplug (71-s10e-dp-audio.rules).
+#
+# The card's PCM opens only while the link's video stream runs (the driver's startup: -ENODEV before), and PipeWire
+# probes a card's profiles once, as the card comes: probed earlier (the module loading at the plug, before mutter
+# starts the stream, or a session started with no display) the card is left with no HiFi profile, and the TV gets no
+# sound for the rest of the session (owner, 12-15: no TV sink after the shell's restart undocked). So once the jack is
+# in (the stream runs) and a session's PipeWire has no sink on the card, the card goes and comes again for udev, and
+# PipeWire probes it anew: the TV card only, the phone's own sound untouched.
+grep -qx connected /sys/class/drm/card*-DP-*/status 2>/dev/null || exit 0
+grep -q '^s10e_dp_audio ' /proc/modules || modprobe s10e_dp_audio || exit 1
+
+jack_in() {
+	amixer -c S10eHDMI cget iface=CARD,name='HDMI Jack' 2>/dev/null | grep -q ': values=on'
+}
+
+# a session's PipeWire whose S10eHDMI card has a sink: the user's id; none, or none of them lacking it: nothing
+lacking=
+for run in /run/user/*/pipewire-0; do
+	[ -S "$run" ] || continue
+	uid=${run#/run/user/}; uid=${uid%%/*}
+	user=$(id -nu "$uid" 2>/dev/null) || continue
+	# the jack: in within 20 s of the plug, as mutter starts the stream; out, there is nothing to probe yet
+	n=0
+	until jack_in; do
+		n=$((n + 1))
+		[ $n -le 20 ] || exit 0
+		sleep 1
+	done
+	if ! runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" pw-dump Node 2>/dev/null |
+		grep -q '"node.name": "alsa_output\.platform-soc_0_s10e-dp-audio'; then
+		lacking="$lacking $user"
+	fi
+done
+[ -n "$lacking" ] || exit 0
+
+card=$(readlink -f /sys/class/sound/card*/id | while read -r id; do
+	[ "$(cat "$id")" = S10eHDMI ] && dirname "$id"
+done)
+[ -n "$card" ] || exit 0
+echo "s10e-dp-audio: no sink on the TV's card for$lacking: the card probed again"
+udevadm trigger --action=remove --settle "$card"
+udevadm trigger --action=add --settle "$card"

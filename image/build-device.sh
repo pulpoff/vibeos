@@ -395,6 +395,11 @@ s10e)
 	# brcmfmac as s10e-minimal does, under its lock (s10e-minimal comes from sleepd/, see sleepd below)
 	install -D -m 755 "$T/s10e/s10e-wifi-revive" "$P/usr/local/sbin/s10e-wifi-revive"
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
+	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
+	# no sink on it (probed before the link's stream ran: 12-15)
+	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
+		{ echo "the stage's s10e-dp-audio is not the one image/s10e/s10e-dp-audio was made from: look before replacing" >&2; exit 1; }
+	install -m 755 "$T/s10e/s10e-dp-audio" "$P/usr/local/sbin/s10e-dp-audio"
 	# the shutdown's two bounds (U48, as the POCO's U46): reboot.target's job gives up after 60 s, not 30 min, and
 	# the SoC watchdog gets 30 s once systemd-shutdown runs, not the stage's "off" (90-s10e-watchdog.conf; 95 sorts
 	# after it and wins). Its driver refuses more than 82 s, and systemd then shuts down with no watchdog at all.
