@@ -40,6 +40,8 @@ const ENTER_US = 1500 * 1000;
 // how long after a move or resize the place it ended at is asked again, should the app's least size have held it
 const SETTLE_MS = 400;
 const SETTLE_TRIES = 5;
+// how often a move or resize whose finger lifted is looked at, until it has ended (_watchOrphan)
+const ORPHAN_MS = 150;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
 // EDGE_W, task.js NAV_GESTURE_H), dp
 const EDGE_DP = 30;
@@ -92,6 +94,9 @@ function freeArea(win) {
 }
 const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
+// the finger or pointer an event is from
+const spriteOf = event => global.stage.context.get_backend().get_sprite(global.stage, event);
+
 // The finger moving a window (a touch point), else the pointer: the one `sprite` if it is still down, else the one
 // nearest to the point (x, y). Stage coordinates, as the window's.
 function spriteNear(x, y, sprite = null) {
@@ -126,6 +131,7 @@ function held(win, proposed) {
     if (!sprite)
         return proposed;
     const p = sprite.get_coords();
+    win.__vibeosFinger = [p.x, p.y];
     return {...proposed, x: Math.round(p.x - proposed.width * hold.rx), y: Math.round(p.y - proposed.height * hold.ry)};
 }
 
@@ -445,6 +451,7 @@ export class FreeWindows {
                 // where it came down, where mutter takes hold of a window a client asks it to move (xdg_toplevel.move:
                 // the press's place, the grab's anchor), so the place the finger keeps (held())
                 this._press = event.get_coords();
+                this._pressSprite = spriteOf(event);
                 break;
             case Clutter.EventType.TOUCH_END:
             case Clutter.EventType.BUTTON_RELEASE:
@@ -456,7 +463,9 @@ export class FreeWindows {
         }, this);
         global.display.connectObject(
             'grab-op-begin', (_d, win, op) => {
-                this._grab = {win, op};
+                // the finger (or pointer) that began it: the last to come down
+                this._grab = {win, op, sprite: this._pressSprite ?? null};
+                this._watchOrphan(this._grab);
                 if (win) {
                     this._unsettle(win);
                     delete win.__vibeosWanted;
@@ -467,6 +476,7 @@ export class FreeWindows {
                     if (!moving)
                         delete win.__vibeosEntering;
                     // the finger's (or the pointer's) hold on a window it moves (FreeConstraint, held())
+                    delete win.__vibeosFinger;
                     const frame = win.get_frame_rect();
                     const sprite = this._press && spriteNear(...this._press);
                     if ((op === Meta.GrabOp.MOVING || op === Meta.GrabOp.MOVING_UNCONSTRAINED) && sprite &&
@@ -487,6 +497,7 @@ export class FreeWindows {
             },
             'grab-op-end', (_d, win) => {
                 this._grab = null;
+                this._unorphan();
                 if (win) {
                     delete win.__vibeosGrabbed;
                     delete win.__vibeosHold;
@@ -659,9 +670,19 @@ export class FreeWindows {
         if (!win?.__vibeosFree)
             return;
         if (win.maximized_vertically && !win.maximized_horizontally) {
-            const half = rectOf(win.get_frame_rect());
+            // the half on the side the finger let it go (not the frame: the app has not drawn the tile yet), in the
+            // area a window of its own has, straight from where it was (no size change effect: it is under the
+            // finger)
+            const area = this._area(win);
+            const frame = win.get_frame_rect();
+            const x = win.__vibeosFinger?.[0] ?? frame.x + frame.width / 2;
+            const width = Math.floor(area.width / 2);
+            const left = x < area.x + area.width / 2;
+            const actor = win.get_compositor_private();
+            if (actor)
+                Main.wm.skipNextEffect(actor);
             win.unmaximize();
-            win.move_resize_frame(true, half.x, half.y, half.width, half.height);
+            win.move_resize_frame(true, left ? area.x : area.x + area.width - width, area.y, width, area.height);
         }
         if (win.maximized_horizontally || win.maximized_vertically)
             return;
@@ -766,8 +787,46 @@ export class FreeWindows {
         return null;
     }
 
+    // Mutter's move or resize ends as its finger lifts, the touch's end delivered to its grab only: a lift that a
+    // grab of the shell's over it took (the screen locked by the power key mid-move, a system gesture claiming the
+    // touch) left it waiting for that end, its grab back on top once the other went, every later touch its, the
+    // apps' and the shell's touches gone (the critic's B1). Such a grab is ended as soon as it is on top again, the
+    // way mutter has to end it from outside: Escape, which puts the window back where the move or resize began.
+    _watchOrphan(grab) {
+        this._unorphan();
+        if (!grab.sprite)
+            return;
+        this._orphanId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ORPHAN_MS, () => {
+            if (this._grab !== grab) {
+                this._orphanId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            // its finger lifted (no longer a touch point the stage has), or its pointer's buttons all up, and the
+            // stage's grab mutter's again (clutter_stage_grab_input_only: "input only grab actor")
+            const lifted = grab.sprite.get_role() === Clutter.SpriteRole.POINTER
+                ? !(global.get_pointer()[2] & (Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK |
+                    Clutter.ModifierType.BUTTON3_MASK))
+                : !spriteNear(0, 0, grab.sprite);
+            if (lifted && global.stage.get_grab_actor?.()?.get_name?.() === 'input only grab actor') {
+                this._escapeKeys ??= global.stage.context.get_backend().get_default_seat()
+                    .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+                const now = GLib.get_monotonic_time();
+                this._escapeKeys.notify_keyval(now, Clutter.KEY_Escape, Clutter.KeyState.PRESSED);
+                this._escapeKeys.notify_keyval(now + 1, Clutter.KEY_Escape, Clutter.KeyState.RELEASED);
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _unorphan() {
+        if (this._orphanId)
+            GLib.source_remove(this._orphanId);
+        this._orphanId = 0;
+    }
+
     destroy() {
         setWindowMode(false);
+        this._unorphan();
         this._handles.destroy();
         global.stage.disconnectObject(this);
         global.display.disconnectObject(this);

@@ -32,6 +32,11 @@ export class SingleStack {
         });
         // a tablet's apps can be windows of their own, from their header (freewindows.js); a phone's are full screen
         this._free = TABLET ? new FreeWindows(win => this._home.isLauncher(win)) : null;
+        // and a window of its own let go with the finger at a side of the screen is that half of it (mutter's edge
+        // tiling, which mobile mutter has off: FreeWindows._settle makes the half a window of its own), or full screen
+        // with the finger up in the status bar (the owner, 12-17: half-screen snapping at the sides stays on)
+        if (TABLET)
+            this._set('org.gnome.mutter', 'edge-tiling', 'b', true);
         global.display.connectObject('window-created', (_d, win) => this._hold(win), this);
     }
 
