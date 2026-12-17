@@ -69,6 +69,11 @@ const r = {x: 160, y: 54, width: 960, height: 721};
 const t = G.moved(r, wide, tall);
 check('turned inside', t.x >= 0 && t.x + t.width <= 800 && t.y >= 28 && t.width >= 360 && t.height >= 721, true);
 check('turned back', G.moved(t, tall, wide, 1, r), r);
+// turned, a window cascaded near the right edge: wholly on the new screen
+const c = G.moved({x: 208, y: 47, width: 960, height: 721}, wide, tall);
+check('turned cascaded inside', c.x >= 0 && c.x + c.width <= 800 && c.y >= 28 && c.y + c.height <= 28 + 1252, true);
+check('fit', G.fit({x: 208, y: 47, width: 623, height: 1189}, tall), {x: 177, y: 47, width: 623, height: 1189});
+check('fit too big', G.fit({x: 50, y: 40, width: 900, height: 721}, tall), {x: 0, y: 40, width: 800, height: 721});
 
 // the handles: on the bottom corners, 28 dp in and 36 out, a 48 dp square round each mark (5 dp out) inside; the
 // bottom centre 96 dp wide

@@ -51,8 +51,8 @@ const INPUT_US = 1000 * 1000;
 // how long the size given as a window leaves full screen is held against the app's own first one (FreeConstraint)
 const ENTER_US = 1500 * 1000;
 // how long after a move or resize the place it ended at is asked again, should the app's least size have held it
-const SETTLE_MS = 400;
-const SETTLE_TRIES = 5;
+const SETTLE_MS = 300;
+const SETTLE_TRIES = 7;
 // how often a move or resize whose finger lifted is looked at, until it has ended (_watchOrphan)
 const ORPHAN_MS = 150;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
@@ -708,16 +708,41 @@ export class FreeWindows {
         this._remember(win, rect);
         // An app's own least size held the edge back while a layout of its for a bigger size was still up (Files on
         // its way down to the phone's): asked again once it has laid out for the new size, where the finger left it
-        // (an app slow to lay out again takes more than one ask)
+        this._reach(win, rect);
+    }
+
+    // Asks for `rect` until the app has taken it, a few times SETTLE_MS apart: an app whose least size is its wider
+    // layout's (Clock's rail, 623 dp; Files 520; Dictate 640) takes the least it can first, lays out again for that
+    // size, and then takes the one asked for (as a finger's drag gets there, through the sizes between). One that
+    // cannot (a size between two of its layouts) keeps what it took. `inside`: the window wholly in the work area for
+    // the size the app took as well (a turn: W8), its place moved in as far as that needs.
+    _reach(win, rect, inside = false) {
         this._unsettle(win);
         let tries = SETTLE_TRIES;
+        // where to ask for it now: with `inside`, where the size the app has drawn (larger, while it is still to lay
+        // out again) is wholly in the area too
+        const target = frame => {
+            if (!inside)
+                return rect;
+            const big = G.fit({...rect, width: Math.max(rect.width, frame.width),
+                height: Math.max(rect.height, frame.height)}, this._area(win), dp(1));
+            return {...rect, x: big.x, y: big.y};
+        };
+        const settled = () => !win.__vibeosFree || win.is_maximized() || win.fullscreen || this._grab?.win === win;
+        let frame = rectOf(win.get_frame_rect());
+        let to = target(frame);
+        if (!same(frame, to))
+            win.move_resize_frame(true, to.x, to.y, to.width, to.height);
         win.__vibeosSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
-            if (!win.__vibeosFree || win.is_maximized() || win.fullscreen || this._grab ||
-                same(rectOf(win.get_frame_rect()), rect) || --tries < 0) {
+            frame = rectOf(win.get_frame_rect());
+            to = target(frame);
+            if (settled() || same(frame, to) || --tries < 0) {
                 win.__vibeosSettleId = 0;
+                if (!settled() && !this._grab)
+                    this._remember(win, frame);
                 return GLib.SOURCE_REMOVE;
             }
-            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+            win.move_resize_frame(true, to.x, to.y, to.width, to.height);
             return GLib.SOURCE_CONTINUE;
         });
     }
@@ -754,8 +779,8 @@ export class FreeWindows {
             const before = G.orientation(to) !== G.orientation(from) ? win.__vibeosRects?.[G.orientation(to)] : null;
             const rect = G.moved(rectOf(win.get_frame_rect()), from, to, dp(1), before ?? null);
             win.__vibeosArea = to;
-            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
             (win.__vibeosRects ??= {})[G.orientation(to)] = rect;
+            this._reach(win, rect, true);
         }
     }
 

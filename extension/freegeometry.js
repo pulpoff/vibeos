@@ -119,14 +119,27 @@ export function constrain(rect, area, unit = 1, {resize = false, move = false, g
     return {x, y, width, height};
 }
 
+// `rect` wholly in the work area: its size within the minimum and the area, its place where all of it is on the
+// screen (the turn's: the critic's W8). A window larger than the area (an app's own least size) keeps its top left at
+// the area's.
+export function fit(rect, area, unit = 1) {
+    const [minW, minH] = minSize(area, unit);
+    const width = clamp(rect.width, minW, area.width), height = clamp(rect.height, minH, area.height);
+    return {
+        x: Math.max(area.x, Math.min(rect.x, area.x + area.width - width)),
+        y: Math.max(area.y, Math.min(rect.y, area.y + area.height - height)),
+        width, height,
+    };
+}
+
 // The window's place on a work area that changed (the tablet turned, a status bar's height): the one it had last on a
-// work area of that orientation if there is one, else the same share of the new work area as of the old one; kept
-// where it may be.
+// work area of that orientation if there is one, else the same share of the new work area as of the old one; wholly
+// in the new area (fit).
 export function moved(rect, from, to, unit = 1, before = null) {
     if (before)
-        return constrain(before, to, unit);
+        return fit(before, to, unit);
     const sx = to.width / from.width, sy = to.height / from.height;
-    return constrain({
+    return fit({
         x: to.x + Math.round((rect.x - from.x) * sx),
         y: to.y + Math.round((rect.y - from.y) * sy),
         width: Math.round(rect.width * sx),
