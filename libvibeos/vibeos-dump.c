@@ -112,13 +112,16 @@ dump_widget (GString *out, GtkWidget *window, GtkWidget *widget, int index, int 
   /* measuring sizes (VIBEOS_DUMP_SIZE): the least width it asks for, which makes the window's */
   if (g_getenv ("VIBEOS_DUMP_SIZE"))
     {
-      int min_width, min_at_height, min_height;
+      int min_width, min_at_height, min_height, least_height;
 
+      /* at its size: its content box's, which is less than measuring counts (its padding, border and margins), so
+       * at least the least it can be measured for (GTK warns below that) */
       gtk_widget_measure (widget, GTK_ORIENTATION_HORIZONTAL, -1, &min_width, NULL, NULL, NULL);
-      gtk_widget_measure (widget, GTK_ORIENTATION_HORIZONTAL, gtk_widget_get_height (widget), &min_at_height, NULL,
-                          NULL, NULL);
-      gtk_widget_measure (widget, GTK_ORIENTATION_VERTICAL, gtk_widget_get_width (widget), &min_height, NULL, NULL,
-                          NULL);
+      gtk_widget_measure (widget, GTK_ORIENTATION_VERTICAL, -1, &least_height, NULL, NULL, NULL);
+      gtk_widget_measure (widget, GTK_ORIENTATION_HORIZONTAL, MAX (gtk_widget_get_height (widget), least_height),
+                          &min_at_height, NULL, NULL, NULL);
+      gtk_widget_measure (widget, GTK_ORIENTATION_VERTICAL, MAX (gtk_widget_get_width (widget), min_width), &min_height,
+                          NULL, NULL, NULL);
       g_string_append_printf (out, " min-w=\"%d\" min-w-at-h=\"%d\" min-h-at-w=\"%d\"", min_width, min_at_height,
                               min_height);
     }
