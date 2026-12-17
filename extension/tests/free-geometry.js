@@ -43,6 +43,9 @@ check('move up', G.constrain({x: 100, y: -50, width: 960, height: 721}, wide), {
 check('move down', G.constrain({x: 100, y: 790, width: 960, height: 721}, wide).y, 800 - 64);
 check('move left', G.constrain({x: -2000, y: 100, width: 960, height: 721}, wide).x, 96 - 960);
 check('move right', G.constrain({x: 2000, y: 100, width: 960, height: 721}, wide).x, 1280 - 96);
+// a move proper keeps the size it carries, bigger than the work area too (a size already asked of the app is coming)
+check('move keeps size', G.constrain({x: 0, y: 81, width: 1280, height: 800}, wide, 1, {move: true}),
+    {x: 0, y: 81, width: 1280, height: 800});
 
 // resized from the bottom right (mutter's gravity NORTH_WEST): the top left kept, never below the minimum, the moving
 // edges stopping at the work area's

@@ -73,6 +73,18 @@ function isAndroid(win) {
 }
 
 const rectOf = r => ({x: r.x, y: r.y, width: r.width, height: r.height});
+
+// Where a window of its own may be: the work area, less the bottom's gesture strip (Home, recents) where the work area
+// reaches the screen's bottom (the strip is not a strut, a full-screen app goes under it), so that its bottom
+// handles are never in the strip, which is the system's (as Android keeps freeform windows above its taskbar)
+function freeArea(win) {
+    const area = rectOf(win.get_work_area_current_monitor());
+    const monitor = global.display.get_monitor_geometry(win.get_monitor());
+    const strip = monitor.y + monitor.height - Math.round(BAR_DP * dp(1));
+    if (area.y + area.height > strip)
+        area.height = Math.max(0, strip - area.y);
+    return area;
+}
 const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 // Mutter's word on where a window of its own may be, on every move and resize (mobile mutter's external constraints;
@@ -83,13 +95,26 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
     vfunc_constrain(win, info) {
         if (!win.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically)
             return false;
-        const area = win.get_work_area_current_monitor();
+        const area = freeArea(win);
         const proposed = rectOf(info.new_rect);
         const flags = info.flags;
         const resize = !!(flags & Meta.ExternalConstraintFlags.RESIZE) && !(flags & Meta.ExternalConstraintFlags.MOVE);
-        const rect = G.constrain(proposed, rectOf(area), dp(1), {resize, gravity: info.resize_gravity});
+        const move = !!(flags & Meta.ExternalConstraintFlags.MOVE) && !(flags & Meta.ExternalConstraintFlags.RESIZE);
+        // a move has no gravity: mutter's -1, which GJS cannot read as a Meta.Gravity (it throws)
+        let gravity = G.Gravity.NORTH_WEST;
+        if (resize) {
+            try {
+                gravity = info.resize_gravity;
+            } catch {}
+        }
+        const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity});
         if (!same(rect, proposed))
             info.set_rect(new Mtk.Rectangle(rect));
+        // what was last asked for, which the app may not have drawn yet as a grab ends: a move asks for a place only
+        if (flags) {
+            const size = move ? win.__vibeosWanted ?? rect : rect;
+            win.__vibeosWanted = {...rect, width: size.width, height: size.height};
+        }
         return true;
     }
 }) : null;
@@ -277,7 +302,9 @@ class Handles {
         const sprite = global.stage.get_context().get_backend().get_sprite(global.stage, event);
         const time = event.get_time();
         hit.win.activate(time);
-        hit.win.begin_grab_op(Meta.GrabOp[OPS[hit.op]], sprite, time, this._gesture.get_point_begin_coords_abs(0));
+        // where the finger came down (one finger: the centroid is its point; Clutter.Gesture's own per-point getters are not
+        // introspectable)
+        hit.win.begin_grab_op(Meta.GrabOp[OPS[hit.op]], sprite, time, this._gesture.get_begin_centroid_abs());
     }
 
     destroy() {
@@ -352,8 +379,13 @@ export class FreeWindows {
         global.stage.connectObject('captured-event', (_s, event) => {
             switch (event.type()) {
             case Clutter.EventType.TOUCH_BEGIN:
-            case Clutter.EventType.TOUCH_END:
             case Clutter.EventType.BUTTON_PRESS:
+                // and the window it came down on (the one in front there), which need not have the focus yet: a
+                // touch does not give it, a client's own request does
+                this._inputWin = this._windowAt(...event.get_coords());
+                this._input = GLib.get_monotonic_time();
+                break;
+            case Clutter.EventType.TOUCH_END:
             case Clutter.EventType.BUTTON_RELEASE:
             case Clutter.EventType.KEY_PRESS:
                 this._input = GLib.get_monotonic_time();
@@ -364,6 +396,8 @@ export class FreeWindows {
         global.display.connectObject(
             'grab-op-begin', (_d, win, op) => {
                 this._grab = {win, op};
+                if (win)
+                    delete win.__vibeosWanted;
             },
             'grab-op-end', (_d, win) => {
                 this._grab = null;
@@ -433,7 +467,8 @@ export class FreeWindows {
             win.maximized_horizontally || win.maximized_vertically)
             return false;
         const grabbed = this._grab?.win === win;
-        if (!grabbed && (!win.has_focus() || !(this._input > (win.__vibeosShownAt ?? Infinity)) ||
+        const theirs = win.has_focus() || win === this._inputWin;
+        if (!grabbed && (!theirs || !(this._input > (win.__vibeosShownAt ?? Infinity)) ||
             GLib.get_monotonic_time() - this._input > INPUT_US))
             return false;
         this._enter(win, grabbed);
@@ -444,8 +479,22 @@ export class FreeWindows {
         return !!win.__vibeosFree;
     }
 
+    // the app's window in front at a point of the stage (none over the shell's own chrome)
+    _windowAt(x, y) {
+        const actors = global.get_window_actors();
+        for (let i = actors.length - 1; i >= 0; i--) {
+            const win = actors[i].meta_window;
+            if (!actors[i].visible || win.minimized || win.get_window_type() !== Meta.WindowType.NORMAL)
+                continue;
+            const r = win.get_frame_rect();
+            if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+                return win;
+        }
+        return null;
+    }
+
     _area(win) {
-        return rectOf(win.get_work_area_current_monitor());
+        return freeArea(win);
     }
 
     // full screen (maximized) again: as before
@@ -485,6 +534,8 @@ export class FreeWindows {
     }
 
     _forget(win) {
+        if (this._inputWin === win)
+            this._inputWin = null;
         this._leave(win);
         win.disconnectObject(this);
         if (this._constraint)
@@ -512,7 +563,9 @@ export class FreeWindows {
         }
         if (win.maximized_horizontally || win.maximized_vertically)
             return;
-        const frame = rectOf(win.get_frame_rect());
+        // the last the grab asked for: the app may not have drawn it yet
+        const frame = win.__vibeosWanted ?? rectOf(win.get_frame_rect());
+        delete win.__vibeosWanted;
         const rect = G.constrain(frame, this._area(win), dp(1));
         if (!same(rect, frame))
             win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);

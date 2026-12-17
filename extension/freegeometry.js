@@ -99,14 +99,17 @@ function resizeAxis(start, length, keep, lo, hi, least, most) {
 //   - its size: no smaller than the minimum, no bigger than the work area; a resize stops where its moving edge meets
 //     the work area's edge, the edges it keeps kept;
 //   - its place: its header inside the work area from top to bottom, KEEP_ACROSS of it on the screen across.
-export function constrain(rect, area, unit = 1, {resize = false, gravity = Gravity.NORTH_WEST} = {}) {
+// `move` true for a move proper (the user's, by its header): its place only. A move carries the size the window has
+// on the screen, which can be older than one already asked of the app (mutter's move of a window the user just took
+// out of full screen still carries the full screen's size), and a size put right in a move is a resize that undoes it.
+export function constrain(rect, area, unit = 1, {resize = false, move = false, gravity = Gravity.NORTH_WEST} = {}) {
     const [minW, minH] = minSize(area, unit);
     let {x, y, width, height} = rect;
     if (resize) {
         const [h, v] = kept(gravity);
         [x, width] = resizeAxis(x, width, h, area.x, area.x + area.width, minW, area.width);
         [y, height] = resizeAxis(y, height, v, area.y, area.y + area.height, minH, area.height);
-    } else {
+    } else if (!move) {
         width = clamp(width, minW, area.width);
         height = clamp(height, minH, area.height);
     }
