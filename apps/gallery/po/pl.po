@@ -1,0 +1,240 @@
+# Polish translations of vibeos-gallery.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-gallery\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 12:56+0100\n"
+"PO-Revision-Date: 2026-12-17 12:50+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
+"|| n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
+msgid "Gallery"
+msgstr ""
+
+#: data/vibeos.Gallery.desktop.in
+msgid "See your photos and videos"
+msgstr ""
+
+#: data/vibeos.Gallery.desktop.in
+msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Sharing is not available"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Could not share"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Wallpaper set"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Could not set the wallpaper"
+msgstr ""
+
+#: src/gal-actions.c src/gal-viewer.c
+msgid "Set as wallpaper"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "On the home screen and the lock screen"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Cancel"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Set"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "No app here plays this video"
+msgstr ""
+
+#: src/gal-actions.c
+msgid "Could not play the video"
+msgstr ""
+
+#. TRANSLATORS: the album of what the Camera took
+#: src/gal-albums.c src/gal-details.c
+msgid "Camera"
+msgstr ""
+
+#: src/gal-albums.c
+#, c-format
+msgid "%u item"
+msgid_plural "%u items"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: src/gal-dates.c
+msgid "Today"
+msgstr ""
+
+#: src/gal-dates.c
+msgid "Yesterday"
+msgstr ""
+
+#: src/gal-dates.c
+#, c-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
+#: src/gal-details.c
+#, c-format
+msgid "%d × %d"
+msgstr ""
+
+#: src/gal-details.c
+msgid "Flash"
+msgstr ""
+
+#. TRANSLATORS: the height a photo was taken at, "34 m"
+#: src/gal-details.c
+#, c-format
+msgid "%.0f m above sea level"
+msgstr ""
+
+#: src/gal-details.c src/gal-viewer.c
+msgid "Details"
+msgstr ""
+
+#. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Video, %s, %s"
+msgstr ""
+
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Photo, %s, %s"
+msgstr ""
+
+#: src/gal-viewer.c
+msgid "Play in Video Player"
+msgstr ""
+
+#: src/gal-viewer.c
+msgid "Back"
+msgstr ""
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "More options"
+msgstr ""
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Share"
+msgstr ""
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Delete"
+msgstr ""
+
+#: src/gal-window.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid ""
+"When and where a photo was taken is read by <a href=\"https://"
+"libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr ""
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid ""
+"The icons are Google's <a href=\"https://fonts.google.com/icons\">Material "
+"Symbols</a>, under the Apache License 2.0."
+msgstr ""
+
+#: src/gal-window.c
+msgid "Select"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Select all"
+msgstr ""
+
+#: src/gal-window.c
+msgid "No photos"
+msgstr ""
+
+#: src/gal-window.c
+msgid "This folder has no photos or videos any more."
+msgstr ""
+
+#: src/gal-window.c
+msgid "No photos yet"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Photos and videos you take, save or download show here."
+msgstr ""
+
+#: src/gal-window.c
+msgid "Could not open the file"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Could not put everything back"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Could not delete"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Moved to the Recycle Bin"
+msgstr ""
+
+#: src/gal-window.c
+#, c-format
+msgid "%u item moved to the Recycle Bin"
+msgid_plural "%u items moved to the Recycle Bin"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: src/gal-window.c
+msgid "Undo"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Photos"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Albums"
+msgstr ""
+
+#: src/gal-window.c
+msgid "No albums yet"
+msgstr ""
+
+#: src/gal-window.c
+msgid "Each folder with photos or videos is an album."
+msgstr ""

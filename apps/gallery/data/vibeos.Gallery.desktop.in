@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Gallery
+Comment=See your photos and videos
+Exec=vibeos-gallery %U
+Icon=vibeos.Gallery
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=Graphics;Photography;Viewer;GTK;
+Keywords=Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;
+# a picture opened with the app is shown full screen, with the others of its folder a swipe away (the image types
+# GNOME's Image Viewer opens, which the Gallery replaces)
+MimeType=image/apng;image/bmp;image/gif;image/jp2;image/jpeg;image/png;image/qoi;image/tiff;image/x-jp2-codestream;image/vnd.microsoft.icon;image/webp;image/x-dds;image/x-exr;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/x-qoi;image/x-tga;image/x-win-bitmap;image/x-xbitmap;image/x-xpixmap;image/svg+xml;image/svg+xml-compressed;image/avif;image/heic;image/jxl;
+X-Purism-FormFactor=Workstation;Mobile;
