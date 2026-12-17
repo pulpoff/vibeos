@@ -463,7 +463,9 @@ export class FreeWindows {
     takes(win) {
         if (win.__vibeosFree)
             return true;
-        if (!win.__vibeosSeenMaximized || !this.eligible(win) || win.fullscreen || win.__keyboardMoved ||
+        // the keyboard's fit (the shell's keyboard.js) lets go of the vertical maximize only: a window fitted above the
+        // keys that lets go of the other too is the app's or mutter's doing (a double tap, a drag down)
+        if (!win.__vibeosSeenMaximized || !this.eligible(win) || win.fullscreen ||
             win.maximized_horizontally || win.maximized_vertically)
             return false;
         const grabbed = this._grab?.win === win;
@@ -471,6 +473,11 @@ export class FreeWindows {
         if (!grabbed && (!theirs || !(this._input > (win.__vibeosShownAt ?? Infinity)) ||
             GLib.get_monotonic_time() - this._input > INPUT_US))
             return false;
+        // out of the keyboard's fit, which would fit it again as it moves, and maximize it as the keys go
+        if (win.__keyboardMoved) {
+            win.__keyboardUnfit?.();
+            delete win.__keyboardMoved;
+        }
         this._enter(win, grabbed);
         return true;
     }

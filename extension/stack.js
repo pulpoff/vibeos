@@ -88,10 +88,10 @@ export class SingleStack {
         // _animateWindow, which marks it __keyboardMoved), and maximizes it again as the keyboard goes. Held maximized
         // through that, the window stayed under the keys, and so did the dialog centred in it: Settings' "Add a
         // printer" and Wi-Fi password fields typed blind (owner, 11-21).
-        // Nor a window of its own on a tablet: the user's (FreeWindows.takes)
+        // Nor a window of its own on a tablet: the user's (FreeWindows.takes), out of the keyboard's fit too
         const maximize = () => {
-            if (!win.is_maximized() && !win.fullscreen && win.can_maximize() && !win.__keyboardMoved &&
-                !this._free?.takes(win))
+            if (!win.is_maximized() && !win.fullscreen && win.can_maximize() && !this._free?.takes(win) &&
+                !win.__keyboardMoved)
                 win.maximize();
         };
         maximize();
