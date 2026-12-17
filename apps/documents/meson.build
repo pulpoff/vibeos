@@ -4,6 +4,10 @@ add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers'
                       '-DGETTEXT_PACKAGE="vibeos-documents"',
                       '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
                       language: ['c', 'cpp'])
+# Every multiply and add rounded on its own, as libtonal does: on arm64 GCC otherwise fuses them, and a place turned
+# into a scroll position and back is a few 1e-16 off (the top of a document not at 0, a page's edge on the next page)
+add_project_arguments(meson.get_compiler('c').get_supported_arguments('-ffp-contract=off'), language: 'c')
+add_project_arguments(meson.get_compiler('cpp').get_supported_arguments('-ffp-contract=off'), language: 'cpp')
 
 gnome = import('gnome')
 i18n = import('i18n')
