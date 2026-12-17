@@ -13,9 +13,11 @@
 G_BEGIN_DECLS
 
 /* Android's ViewConfiguration: a touch moved less than TOUCH_SLOP dp is a tap; a second tap down within
- * DOUBLE_TAP_TIMEOUT ms of the first one's lift and DOUBLE_TAP_SLOP dp of its place makes a double tap */
+ * DOUBLE_TAP_TIMEOUT ms of the first one's lift and DOUBLE_TAP_SLOP dp of its place makes a double tap. The time is
+ * Android's 300 ms and 20 more: a tap's times are the compositor's, and a quick second tap 300 ms after the first
+ * was missed half the time (the critic's G1) */
 #define VIBEOS_WINDOW_MODE_TOUCH_SLOP      8
-#define VIBEOS_WINDOW_MODE_DOUBLE_TAP_MS   300
+#define VIBEOS_WINDOW_MODE_DOUBLE_TAP_MS   320
 #define VIBEOS_WINDOW_MODE_DOUBLE_TAP_SLOP 100
 /* a touch held this long is a long press, not a tap (ViewConfiguration's DEFAULT_LONG_PRESS_TIMEOUT) */
 #define VIBEOS_WINDOW_MODE_LONG_PRESS_MS   400

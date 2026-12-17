@@ -62,7 +62,7 @@ natural (GtkWidget *widget, int for_width, int *width, int *height)
 static graphene_rect_t
 pill_rect (VibeosSearchBar *self)
 {
-  int end = self->end_inset ? MAX (self->side, self->end_inset + 8 - 2) : self->side;
+  int end = self->end_inset ? MAX (self->side, self->end_inset + 8) : self->side;
 
   return GRAPHENE_RECT_INIT (self->side, 0, MAX (gtk_widget_get_width (GTK_WIDGET (self)) - self->side - end, 0),
                              self->height);

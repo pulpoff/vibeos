@@ -8,7 +8,8 @@
  * a map; a nav rail's room above its items is a handle) is the window's handle:
  *
  *   a double tap         full screen to a window, and a window back to full screen, as the second tap lifts
- *                        (Android's 300 ms between them and 100 dp, each shorter than a long press)
+ *                        (320 ms between them, Android's 300 and the time a touch takes to arrive, and 100 dp, each
+ *                        shorter than a long press)
  *   a drag down          the app leaves full screen and follows the finger (the shell lets go of it once the finger
  *                        has gone the compositor's 48 dp)
  *   a drag, as a window  the window follows the finger anywhere; let go with the finger in the status bar, it is full

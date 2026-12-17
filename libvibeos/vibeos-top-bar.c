@@ -124,7 +124,8 @@ vibeos_top_bar_size_allocate (GtkWidget *widget, int width, int height, int base
   put (self->close, width, BACK_CENTRE_X - BUTTON / 2.0, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
 
   natural (actions, &w, &h);
-  end = width - END_PAD - self->end_inset - w;
+  /* as a window, clear of the ×, which has the bar's last 48 dp (with no overhang of its own) */
+  end = width - (self->end_inset ? self->end_inset : END_PAD) - w;
   put (actions, width, end, (bar - h) / 2.0, w, h);
   /* the other set of actions, hidden, keeps a place */
   put (self->selecting ? self->actions : self->selection_actions, width, end, 0, 0, 0);

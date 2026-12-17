@@ -1,6 +1,6 @@
 /* Window mode (vibeos-window-mode.h): its rules, then a window on a display (test-live-theme.sh: a headless weston of
  * the test's own) put in and out of the state the compositor would give it:
- *   - rules: a double tap is a second tap down within 300 ms and 100 dp of the first one's lift (Android's); a drag
+ *   - rules: a double tap is a second tap down within 320 ms and 100 dp of the first one's lift (Android's); a drag
  *     from the header is nothing within the touch slop (8 dp), moves a window any way, and a full-screen app only
  *     down; the × goes at the header's end, the right (the left in a right-to-left language), where the ⋮ is;
  *   - a window of its own: the × shows, the ⋮ of a header the app lays out itself moves in for it (its class), a top
@@ -69,12 +69,12 @@ test_rules (void)
   graphene_rect_t shifted = GRAPHENE_RECT_INIT (264, 8, 48, 48), low = GRAPHENE_RECT_INIT (312, 70, 48, 48);
   graphene_rect_t start = GRAPHENE_RECT_INIT (-2, 8, 48, 48);
 
-  /* the second down 300 ms after the first lift and under 100 dp away is one; a moment later or further is not (and the
+  /* the second down 320 ms after the first lift and under 100 dp away is one; a moment later or further is not (and the
    * flag the shell sets, here VIBEOS_WINDOW_MODE=1) */
   g_assert_true (vibeos_window_mode_enabled ());
-  g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1300, 50, 30));
+  g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1320, 50, 30));
   g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 110, 109));
-  g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1301, 50, 30));
+  g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1321, 50, 30));
   g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 150, 30));
   g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 149, 30));
   g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 900, 50, 30));
@@ -171,8 +171,10 @@ test_window (void)
   g_assert_cmpstr (vibeos_window_mode_menu_label (GTK_WINDOW (window)), ==, "Full screen");
   run_until (has_end_class, own);
   frames ();
-  g_assert_cmpfloat (end_of (close, window), >=, gtk_widget_get_width (window));
-  g_assert_cmpfloat_with_epsilon (end_of (own, window), end_of (close, window) - VIBEOS_WINDOW_MODE_CLOSE, 1);
+  /* the × wholly in the window, at its end (not 2 dp past it, where no touch reaches it), the ⋮ just before it */
+  g_assert_cmpfloat_with_epsilon (end_of (close, window), gtk_widget_get_width (window), 0.5);
+  g_assert_cmpfloat_with_epsilon (gtk_widget_get_width (close), VIBEOS_WINDOW_MODE_CLOSE, 0.5);
+  g_assert_cmpfloat_with_epsilon (end_of (own, window), end_of (close, window) - VIBEOS_WINDOW_MODE_CLOSE, 0.5);
   g_assert_false (gtk_widget_has_css_class (inner, "vibeos-window-end"));
 
   /* back to full screen: all of it goes */
@@ -311,7 +313,8 @@ test_top_bar (void)
   g_assert_cmpfloat (before, >=, gtk_widget_get_width (window) - 2);
   vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
   frames ();
-  g_assert_cmpfloat_with_epsilon (end_of (more, window), before - VIBEOS_WINDOW_MODE_CLOSE, 1);
+  /* the bar's actions clear of the ×, which ends at the window's end */
+  g_assert_cmpfloat_with_epsilon (end_of (more, window), gtk_widget_get_width (window) - VIBEOS_WINDOW_MODE_CLOSE, 1);
   vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
   frames ();
   g_assert_cmpfloat_with_epsilon (end_of (more, window), before, 1);
