@@ -22,6 +22,7 @@ import * as KeyboardUI from 'resource:///org/gnome/shell/ui/keyboard.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as InputSources from 'resource:///org/gnome/shell/ui/status/keyboard.js';
 
+import {fitAboveKeys, unfitFromKeys} from '../freewindows.js';
 import {click} from '../haptics.js';
 import {pgettext} from '../l10n.js';
 import {sounds} from '../sounds.js';
@@ -634,9 +635,20 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
         // an app that has the keys over its window with no slide (keyboardOverlays): left as it is
         if (show && keyboardOverlays(window))
             return;
-        // a tablet's app window of its own (freewindows.js) is slid whatever its app: fitted, it was made smaller and
-        // left its place, and mutter's maximize after the keys was taken for the user's full screen
-        if (show && window && !window.__keyboardMoved && (!keyboardFits(window) || window.__vibeosFree)) {
+        // A tablet's app window of its own (freewindows.js), whatever its app, keeps its place and its header, its
+        // bottom fitted to the keys' top (fitAboveKeys), and back as they go: slid, its header went off the top of the
+        // screen (the critic's W4); fitted as a full-screen app is, it left its place and the maximize after the keys
+        // was taken for the user's full screen
+        if (show && window?.__vibeosFree && !window.__keyboardMoved) {
+            this._kbSlideEnd();
+            this._kbFreeFit(window);
+            return;
+        }
+        if (!show && window && this._kbFree?.window === window) {
+            this._kbFreeEnd();
+            return;
+        }
+        if (show && window && !window.__keyboardMoved && !keyboardFits(window)) {
             this._kbSlideStart(window);
             return;
         }
@@ -661,6 +673,41 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
     // sent its rectangle, or never does), it stays where it is, and moves when a rectangle comes. It follows the
     // cursor while the keyboard is up (a terminal's output takes it down the screen, `clear` back up), and the
     // keyboard's own changes of height. The window keeps its size: nothing in it is laid out again.
+    // a window of its own fitted above the keys, again whenever their height changes (another layout's rows); full
+    // screen again under the keys, slid as a full-screen app is
+    _kbFreeFit(window) {
+        if (this._kbFree?.window !== window) {
+            this._kbFreeEnd();
+            const full = () => {
+                if (this._kbFree?.window !== window || window.__vibeosFree)
+                    return;
+                this._kbFreeEnd();
+                if (this._keyboardVisible && !Main.overview.visible)
+                    this._animateWindow(window, true);
+            };
+            this._kbFree = {
+                window, heightId: this.connect('notify::height', () => this._kbFreeFit(window)),
+                ids: [window.connect('notify::maximized-vertically', full), window.connect('unmanaging', () => {
+                    if (this._kbFree?.window === window)
+                        this._kbFreeEnd();
+                })],
+            };
+        }
+        const monitor = Main.layoutManager.keyboardMonitor;
+        if (monitor)
+            fitAboveKeys(window, monitor.y + monitor.height - this.height);
+    }
+
+    _kbFreeEnd() {
+        const free = this._kbFree;
+        if (!free)
+            return;
+        this._kbFree = null;
+        this.disconnect(free.heightId);
+        free.ids.forEach(id => free.window.disconnect(id));
+        unfitFromKeys(free.window);
+    }
+
     _kbSlideStart(window) {
         if (this._kbSlide?.window !== window) {
             this._kbSlideEnd();
@@ -696,6 +743,12 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
 
     _kbSlideMove() {
         const {window, actor} = this._kbSlide;
+        // taken out of full screen under the keys: fitted above them as a window of its own is
+        if (window.__vibeosFree) {
+            this._kbSlideEnd();
+            this._kbFreeFit(window);
+            return;
+        }
         const monitor = Main.layoutManager.keyboardMonitor;
         if (!monitor)
             return;
@@ -1955,6 +2008,13 @@ function retire(keyboard) {
 }
 
 // KeyboardManager._syncEnabled as the shell has it, making @Class
+// A keyboard just made, told the window that has the focus already: the shell's learns it only from the next change of
+// focus, and one made as touch mode came on (the first touch after a mouse went) left that window as it was when the
+// keys came up over it (a tablet's window of its own was neither fitted nor slid)
+function focusNow(keyboard) {
+    keyboard._setFocusWindow(keyboard._focusTracker?.currentWindow ?? null);
+}
+
 function syncEnabledWith(Class) {
     return function () {
         const enableKeyboard = this._a11yApplicationsSettings.get_boolean('screen-keyboard-enabled');
@@ -1964,6 +2024,7 @@ function syncEnabledWith(Class) {
             this._keyboard = new Class();
             this._keyboard.setSuggestionsVisible(this._suggestionsVisible);
             this._keyboard.connect('visibility-changed', () => this.emit('visibility-changed'));
+            focusNow(this._keyboard);
         } else if (!enabled && this._keyboard) {
             const keyboard = this._keyboard;
             this._keyboard = null;
@@ -2043,6 +2104,7 @@ export class KeyboardSwap extends Signals.EventEmitter {
                 if (keyboard && !(keyboard instanceof VibeosKeyboard)) {
                     retire(keyboard);
                     keyboard = new VibeosKeyboard();
+                    focusNow(keyboard);
                 }
                 current = keyboard;
             },

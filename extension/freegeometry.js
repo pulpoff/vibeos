@@ -102,8 +102,12 @@ function resizeAxis(start, length, keep, lo, hi, least, most) {
 // `move` true for a move proper (the user's, by its header): its place only. A move carries the size the window has
 // on the screen, which can be older than one already asked of the app (mutter's move of a window the user just took
 // out of full screen still carries the full screen's size), and a size put right in a move is a resize that undoes it.
-export function constrain(rect, area, unit = 1, {resize = false, move = false, gravity = Gravity.NORTH_WEST} = {}) {
-    const [minW, minH] = minSize(area, unit);
+// `minHeight`: a least height other than the phone's (the on-screen keyboard's fit: freewindows.js fitAboveKeys).
+export function constrain(rect, area, unit = 1, {resize = false, move = false, gravity = Gravity.NORTH_WEST,
+    minHeight = null} = {}) {
+    let [minW, minH] = minSize(area, unit);
+    if (minHeight !== null)
+        minH = Math.min(minH, minHeight);
     let {x, y, width, height} = rect;
     if (resize) {
         const [h, v] = kept(gravity);

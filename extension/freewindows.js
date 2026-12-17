@@ -87,6 +87,49 @@ export function setWindowMode(on) {
     }
 }
 
+// The on-screen keyboard up over a window of its own (keyboard/keyboard.js), its keys' top edge at `top` (stage
+// coordinates): the window keeps its place and width, its header where it is (the critic's W4: after the keyboard
+// too, the header in the work area; the phone's slide of a full-screen app took it off the top of the screen), and
+// its bottom comes up to the keys, as Android's freeform window keeps its bounds and its app lays out above the IME:
+// below the phone's least height while the keys are up. Moved up only as far as KEYS_LEAST_DP of it above the keys
+// needs. Back to its rect as the keys go (unfitFromKeys), unless the user moved or resized it meanwhile; never
+// remembered (Memory).
+const KEYS_LEAST_DP = 200;
+export function fitAboveKeys(win, top) {
+    if (!win?.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically)
+        return false;
+    const area = freeArea(win);
+    // (the rect the shell last gave it and kept: the app may not have drawn it yet, as it leaves full screen)
+    const kept = win.__vibeosKeys?.rect ?? win.__vibeosRects?.[G.orientation(area)] ?? rectOf(win.get_frame_rect());
+    const least = Math.round(KEYS_LEAST_DP * dp(1));
+    let y = kept.y;
+    if (top - y < least)
+        y = Math.max(area.y, Math.min(y, top - least));
+    const height = Math.max(1, Math.min(kept.height, top - y));
+    const rect = {x: kept.x, y, width: kept.width, height};
+    win.__vibeosKeys = {rect: kept, fitted: rect};
+    unsettle(win);
+    if (!same(rectOf(win.get_frame_rect()), rect))
+        win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+    return true;
+}
+
+export function unfitFromKeys(win) {
+    const keys = win?.__vibeosKeys;
+    if (!keys)
+        return;
+    delete win.__vibeosKeys;
+    if (win.__vibeosFree && !win.fullscreen && !win.maximized_horizontally && !win.maximized_vertically)
+        win.move_resize_frame(true, keys.rect.x, keys.rect.y, keys.rect.width, keys.rect.height);
+}
+
+// a window's asking again for a rect (FreeWindows._reach), stopped
+function unsettle(win) {
+    if (win.__vibeosSettleId)
+        GLib.source_remove(win.__vibeosSettleId);
+    win.__vibeosSettleId = 0;
+}
+
 // The window of its own in front, on a tablet: the top of the stack that is one, shown. Back's (back.js), when the
 // touch that starts a back beside it, on the launcher behind it, gave the launcher the focus (the critic's I5).
 export function frontFreeWindow() {
@@ -199,7 +242,7 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
         // its saved one), and what the app draws for that comes after the size given here (_enter), and asks again
         // for the size it drew (a new least size of its own asks it too); for a moment, until the user resizes it
         const entering = win.__vibeosEntering;
-        if (entering && !resize && GLib.get_monotonic_time() < entering.until)
+        if (entering && !resize && !win.__vibeosKeys && GLib.get_monotonic_time() < entering.until)
             proposed = {...proposed, width: entering.width, height: entering.height};
         // A move by the user's finger or pointer is where the finger is, the point of the window it took kept under
         // it, never held back by mutter's edge resistance (a GNOME desktop's way to line windows up: a window held
@@ -208,7 +251,9 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
         // stick at every move down (the critic's G8: the window under the finger within 2 dp).
         if (move && win.__vibeosGrabbed && win.__vibeosHold)
             proposed = held(win, proposed);
-        const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity});
+        // (fitted above the on-screen keyboard: as low as the keys leave room for, until they go)
+        const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity,
+            minHeight: win.__vibeosKeys ? 1 : null});
         if (!same(rect, rectOf(info.new_rect)))
             info.set_rect(new Mtk.Rectangle(rect));
         // what was last asked for, which the app may not have drawn yet as a grab ends: a move asks for a place only
@@ -507,6 +552,8 @@ export class FreeWindows {
                 if (win) {
                     this._unsettle(win);
                     delete win.__vibeosWanted;
+                    // fitted above the keys: the user's move or resize from where it is now, kept as the keys go
+                    delete win.__vibeosKeys;
                     win.__vibeosGrabbed = true;
                     // the user's resize: theirs from the start
                     const moving = [Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING]
@@ -682,6 +729,7 @@ export class FreeWindows {
 
     _leave(win) {
         win.__vibeosFree = false;
+        delete win.__vibeosKeys;
         this._decor.get(win)?.destroy();
         this._decor.delete(win);
     }
@@ -756,7 +804,9 @@ export class FreeWindows {
                 height: Math.max(rect.height, frame.height)}, this._area(win), dp(1));
             return {...rect, x: big.x, y: big.y};
         };
-        const settled = () => !win.__vibeosFree || win.is_maximized() || win.fullscreen || this._grab?.win === win;
+        // (fitted above the keys: the keyboard's)
+        const settled = () => !win.__vibeosFree || win.is_maximized() || win.fullscreen || this._grab?.win === win ||
+            !!win.__vibeosKeys;
         let frame = rectOf(win.get_frame_rect());
         let to = target(frame);
         if (!same(frame, to))
@@ -776,9 +826,7 @@ export class FreeWindows {
     }
 
     _unsettle(win) {
-        if (win.__vibeosSettleId)
-            GLib.source_remove(win.__vibeosSettleId);
-        win.__vibeosSettleId = 0;
+        unsettle(win);
     }
 
     // Leaving full screen proper (a video's) back to the window it was
@@ -805,7 +853,10 @@ export class FreeWindows {
             if (same(to, from))
                 continue;
             const before = G.orientation(to) !== G.orientation(from) ? win.__vibeosRects?.[G.orientation(to)] : null;
-            const rect = G.moved(rectOf(win.get_frame_rect()), from, to, dp(1), before ?? null);
+            // (fitted above the keys: turned from its own rect; the keyboard fits it again as it comes up again)
+            const frame = win.__vibeosKeys?.rect ?? rectOf(win.get_frame_rect());
+            delete win.__vibeosKeys;
+            const rect = G.moved(frame, from, to, dp(1), before ?? null);
             win.__vibeosArea = to;
             (win.__vibeosRects ??= {})[G.orientation(to)] = rect;
             this._reach(win, rect, true);
