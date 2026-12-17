@@ -81,7 +81,7 @@ mkdir -p "$k/etc/apt/sources.list.d" "$k/etc/apt/preferences.d" "$k/usr/libexec/
 printf 'Types: deb\nURIs: file:%s\nSuites: forky\nComponents: main system\nTrusted: yes\nSigned-By: /usr/share/keyrings/vibeos-archive-keyring.gpg\n' "$V" \
 	> "$k/etc/apt/sources.list.d/vibeos.sources"
 : > "$k/usr/share/keyrings/vibeos-archive-keyring.gpg"
-printf 'Package: webkit\nPin: version /\\+neo[0-9]+$/\nPin-Priority: 990\n' > "$k/etc/apt/preferences.d/vibeos-builds.pref"
+printf 'Package: webkit\nPin: version /\\+neo[0-9]+$/\nPin-Priority: 500\n' > "$k/etc/apt/preferences.d/vibeos-builds.pref"
 # ... and the real file's ModemManager stanza (archive/vibeos-builds.pref, beside UNHOLD), for 2d
 { echo; awk 'BEGIN { RS = ""; ORS = "\n" } /\nPackage: modemmanager / || /^Package: modemmanager /' \
 	"$(dirname "$UNHOLD")/vibeos-builds.pref"; } >> "$k/etc/apt/preferences.d/vibeos-builds.pref"
