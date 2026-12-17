@@ -732,6 +732,7 @@ export class FreeWindows {
         if (!this._decor.has(win))
             this._decor.set(win, new Decor(win));
         this._restackSoon();
+        this._keysSoon(win);
     }
 
     // The mobile shell's workspace tracker maximizes a window whenever it can be maximized again (its
@@ -755,6 +756,20 @@ export class FreeWindows {
             else
                 delete tracker._maximizeInSingleWindowWorkspace;
         };
+    }
+
+    // Made a window of its own with the on-screen keys up over it (from full screen, where they were slid over it or
+    // left it as it was): fitted above them, as a window of its own is when they come up (the critic's I7: it came
+    // back at its rect, under the keys, its field hidden). Once the shell has put it in its place.
+    _keysSoon(win) {
+        global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            const keyboard = Main.keyboard?._keyboard;
+            if (win.__vibeosFree && !win.__vibeosKeys && !win.__vibeosGrabbed && keyboard?._keyboardVisible &&
+                !Main.overview.visible && keyboard._kbFree?.window !== win &&
+                (keyboard._focusWindow ?? global.display.focus_window) === win)
+                keyboard._animateWindow?.(win, true);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _leave(win) {
