@@ -11,34 +11,35 @@ application/x-deb=vibeos.Installer.desktop
 # them when asked by name.
 inode/directory=vibeos.Files.desktop;org.gnome.Nautilus.desktop;
 # The Gallery opens pictures (Debian's list gives them to GNOME's Image Viewer, Loupe, which it replaces): every type
-# Loupe's desktop file names, the Image Viewer after it where it is still installed
-image/apng=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/bmp=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/gif=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/jp2=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/jpeg=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/png=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/qoi=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/tiff=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-jp2-codestream=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/vnd.microsoft.icon=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/webp=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-dds=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-exr=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-portable-anymap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-portable-bitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-portable-graymap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-portable-pixmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-qoi=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-tga=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-win-bitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-xbitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/x-xpixmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/svg+xml=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/svg+xml-compressed=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/avif=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/heic=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
-image/jxl=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+# Loupe's desktop file names, TIFF too. Where Loupe is still installed it stays a choice in Open With; where the
+# Gallery is not, Debian's list below this one gives them to Loupe as before (tests/default-viewers.sh)
+image/apng=vibeos.Gallery.desktop;
+image/bmp=vibeos.Gallery.desktop;
+image/gif=vibeos.Gallery.desktop;
+image/jp2=vibeos.Gallery.desktop;
+image/jpeg=vibeos.Gallery.desktop;
+image/png=vibeos.Gallery.desktop;
+image/qoi=vibeos.Gallery.desktop;
+image/tiff=vibeos.Gallery.desktop;
+image/x-jp2-codestream=vibeos.Gallery.desktop;
+image/vnd.microsoft.icon=vibeos.Gallery.desktop;
+image/webp=vibeos.Gallery.desktop;
+image/x-dds=vibeos.Gallery.desktop;
+image/x-exr=vibeos.Gallery.desktop;
+image/x-portable-anymap=vibeos.Gallery.desktop;
+image/x-portable-bitmap=vibeos.Gallery.desktop;
+image/x-portable-graymap=vibeos.Gallery.desktop;
+image/x-portable-pixmap=vibeos.Gallery.desktop;
+image/x-qoi=vibeos.Gallery.desktop;
+image/x-tga=vibeos.Gallery.desktop;
+image/x-win-bitmap=vibeos.Gallery.desktop;
+image/x-xbitmap=vibeos.Gallery.desktop;
+image/x-xpixmap=vibeos.Gallery.desktop;
+image/svg+xml=vibeos.Gallery.desktop;
+image/svg+xml-compressed=vibeos.Gallery.desktop;
+image/avif=vibeos.Gallery.desktop;
+image/heic=vibeos.Gallery.desktop;
+image/jxl=vibeos.Gallery.desktop;
 # Documents opens PDFs, comic books and the PDF-based kinds Papers opened (Debian's list gives them to Papers, which
 # the image no longer has; where Papers is still installed it stays a choice in Open With). TIFF stays an image's.
 application/pdf=vibeos.Documents.desktop;
