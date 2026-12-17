@@ -52,10 +52,18 @@ static void
 vibeos_menu_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosMenu *self = VIBEOS_MENU (widget);
+  GtkWidget *anchor = g_object_get_data (G_OBJECT (self), "vibeos-menu-anchor");
   const graphene_rect_t *a = &self->anchor_bounds;
+  graphene_rect_t at;
   int min, nat, w, h;
   double x, y;
 
+  /* where the anchor is now, while it is laid out: one shown with the menu (a long press's, vibeos-window-mode.c) is
+   * laid out only in the pass that lays the menu out, before it (the overlay's children in order), and a ⋮ moves in
+   * for a window's × */
+  if (anchor && gtk_widget_get_mapped (anchor) && gtk_widget_get_width (anchor) > 0
+      && gtk_widget_compute_bounds (anchor, widget, &at))
+    self->anchor_bounds = at;
   gtk_widget_measure (self->card, GTK_ORIENTATION_HORIZONTAL, -1, &min, &nat, NULL, NULL);
   double below, above;
 
