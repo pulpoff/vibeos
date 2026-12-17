@@ -519,6 +519,7 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
         this._kbExtraReset();
         shellSettings?.disconnectObject(this);
         this._kbSlideEnd(true);
+        this._kbFreeEnd();
         if (this._kbSuggestId)
             GLib.source_remove(this._kbSuggestId);
         this._kbSuggestId = 0;
@@ -703,7 +704,7 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
                 window, later: 0, heightId: this.connect('notify::height', () => this._kbFreeFit(window)),
                 ids: [window.connect('notify::maximized-vertically', full), window.connect('unmanaging', () => {
                     if (this._kbFree?.window === window)
-                        this._kbFreeEnd();
+                        this._kbFreeEnd(false);
                 }), window.connect('position-changed', again), window.connect('size-changed', again)],
                 // (the end of the user's move or resize need not move it: the shell's settle may leave it as it is)
                 grabEndId: global.display.connect('grab-op-end', (_d, w) => w === window && again()),
@@ -714,7 +715,8 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
             fitAboveKeys(window, monitor.y + monitor.height - this.height);
     }
 
-    _kbFreeEnd() {
+    // (`unfit`: its own rect given back; not to a window going away)
+    _kbFreeEnd(unfit = true) {
         const free = this._kbFree;
         if (!free)
             return;
@@ -724,7 +726,8 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
         this.disconnect(free.heightId);
         global.display.disconnect(free.grabEndId);
         free.ids.forEach(id => free.window.disconnect(id));
-        unfitFromKeys(free.window);
+        if (unfit)
+            unfitFromKeys(free.window);
     }
 
     _kbSlideStart(window) {
@@ -2009,6 +2012,8 @@ function retire(keyboard) {
     if (window?.__keyboardMoved)
         keyboard._animateWindow(window, false);
     keyboard._kbSlideEnd?.();
+    // (a window of its own fitted above the keys: its own rect again)
+    keyboard._kbFreeEnd?.();
     // (ours keeps its own count: a hide that remove_all_transitions cut short has allowed it already)
     if (keyboard._kb ? keyboard._kb.unredirect : keyboard._keyboardVisible)
         global.compositor.enable_unredirect();
