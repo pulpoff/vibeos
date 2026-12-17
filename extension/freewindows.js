@@ -1,0 +1,605 @@
+// A tablet's apps as windows of their own (the owner, 12-17): an app full screen in the one stack (stack.js) can be a
+// window that is moved and resized, and full screen again. Only on a tablet's own screen (TABLET), never on a phone
+// nor on the docked desktop, which has GNOME's own windows.
+//
+// The app asks (libvibeos's vibeos-window-mode.c, from its header: a double tap, a drag down, its ⋮ menu): it leaves
+// its maximized state (xdg_toplevel.unset_maximized) or hands the touch to mutter to be moved (xdg_toplevel.move),
+// which takes a maximized window out of that state once the finger is 48 dp away, under the finger. Here:
+//   - which windows can (eligible): an app's own window, not a dialog over it, not the launcher, not an Android app's
+//     (Waydroid's are full screen only), not one that cannot be resized. Mutter lets the client and the user move
+//     those only (set_can_grab); every other window is held in place as on a phone.
+//   - when a window that left its maximized state is a window of its own (takes): only after it was full screen, by
+//     the user's hand (a touch, a click or a key a moment before, or mutter moving it under the finger); else
+//     stack.js maximizes it again, as before (an app that lets go by itself as it starts, Console 11-19, or a game).
+//   - its size and place (freegeometry.js): the last it had as a window, this app, this way round, else a new one,
+//     wider than tall; never smaller than a phone's view of an app; its header always where a finger reaches it
+//     (mutter's external constraint, on every move and resize, the user's and the app's).
+//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge; a drag
+//     from one hands the touch to mutter's resize (begin_grab_op), a tap stays the app's.
+//   - the screen turning: each window where it was that way round, else the same share of the screen.
+//   - full screen again: maximized, held as before.
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import * as G from './freegeometry.js';
+import {dp} from './units.js';
+
+// an unmaximize this long after the user's last touch, click or key is theirs
+const INPUT_US = 1500 * 1000;
+// the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
+// EDGE_W, task.js NAV_GESTURE_H), dp
+const EDGE_DP = 30;
+const BAR_DP = 32;
+// what is kept, in the user's state directory
+const MEMORY_FILE = ['vibeos', 'windows.json'];
+const SAVE_MS = 1000;
+
+const INTERFACE_SCHEMA = 'vibeos.Interface';
+const WINDOW_MODE_KEY = 'window-mode';
+
+// Tells the apps whether a window of their own is to be had here (vibeos.Interface window-mode, which libvibeos reads):
+// on a tablet's own session while this runs, not on a phone nor docked
+export function setWindowMode(on) {
+    try {
+        const schema = Gio.SettingsSchemaSource.get_default()?.lookup(INTERFACE_SCHEMA, true);
+        if (!schema?.has_key(WINDOW_MODE_KEY))
+            return;
+        const settings = new Gio.Settings({settings_schema: schema});
+        if (settings.get_boolean(WINDOW_MODE_KEY) !== on)
+            settings.set_boolean(WINDOW_MODE_KEY, on);
+    } catch (e) {
+        logError(e, 'vibeos: window mode');
+    }
+}
+
+function appId(win) {
+    const app = Shell.WindowTracker.get_default().get_window_app(win);
+    return app?.get_id() ?? win.get_wm_class() ?? '';
+}
+
+// Waydroid's windows (recents.js isAndroidWindow, not imported: recents.js imports the stack)
+function isAndroid(win) {
+    const id = win.get_wm_class() ?? '';
+    return id === 'Waydroid' || id.startsWith('waydroid.') || appId(win).startsWith('waydroid.');
+}
+
+const rectOf = r => ({x: r.x, y: r.y, width: r.width, height: r.height});
+const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
+// Mutter's word on where a window of its own may be, on every move and resize (mobile mutter's external constraints;
+// a stock mutter has none, and the place is put right as a move or resize ends instead)
+const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
+    Implements: [Meta.ExternalConstraint],
+}, class FreeConstraint extends GObject.Object {
+    vfunc_constrain(win, info) {
+        if (!win.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically)
+            return false;
+        const area = win.get_work_area_current_monitor();
+        const proposed = rectOf(info.new_rect);
+        const flags = info.flags;
+        const resize = !!(flags & Meta.ExternalConstraintFlags.RESIZE) && !(flags & Meta.ExternalConstraintFlags.MOVE);
+        const rect = G.constrain(proposed, rectOf(area), dp(1), {resize, gravity: info.resize_gravity});
+        if (!same(rect, proposed))
+            info.set_rect(new Mtk.Rectangle(rect));
+        return true;
+    }
+}) : null;
+
+// The handles' marks and the shadow of a window of its own, in the window group with its actor: the shadow under it,
+// the marks over it, under any window over it
+const MARK_OUT = 5;     // dp under (and beside) the window's edges
+const MARK_ARM = 16;    // a corner mark's arms, dp
+const MARK_RADIUS = 9;
+const PILL_W = 40;
+const STROKE_OUTER = 7;     // a light stroke round a dark one: seen on a light window and a dark one alike
+const STROKE_INNER = 3.5;
+
+const Mark = GObject.registerClass(
+class Mark extends St.DrawingArea {
+    constructor(op) {
+        super({reactive: false, can_focus: false});
+        this._op = op;
+        const u = dp(1);
+        const size = op === 's' ? [PILL_W + STROKE_OUTER * 2, STROKE_OUTER * 2] : [MARK_ARM + MARK_OUT + STROKE_OUTER * 2,
+            MARK_ARM + MARK_OUT + STROKE_OUTER * 2];
+        this.set_size(Math.ceil(size[0] * u), Math.ceil(size[1] * u));
+    }
+
+    // its place for a window at `frame`
+    place(frame) {
+        const u = dp(1), [w, h] = this.get_size();
+        const bottom = frame.y + frame.height;
+        const pad = STROKE_OUTER * u;
+        if (this._op === 's')
+            this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(bottom + MARK_OUT * u - h / 2));
+        else if (this._op === 'se')
+            this.set_position(Math.round(frame.x + frame.width + MARK_OUT * u + pad - w), Math.round(bottom + MARK_OUT * u + pad - h));
+        else
+            this.set_position(Math.round(frame.x - MARK_OUT * u - pad), Math.round(bottom + MARK_OUT * u + pad - h));
+    }
+
+    vfunc_repaint() {
+        const cr = this.get_context();
+        const [w, h] = this.get_surface_size();
+        const u = dp(1) * (w / this.get_width() || 1);
+        const pad = STROKE_OUTER * u;
+        cr.setLineCap(1);       // round
+        cr.setLineJoin(1);
+        const path = () => {
+            if (this._op === 's') {
+                cr.moveTo(pad, h / 2);
+                cr.lineTo(w - pad, h / 2);
+                return;
+            }
+            // an L round the corner: (cx, cy) is the corner, MARK_OUT outside the window's
+            const r = MARK_RADIUS * u, arm = (MARK_ARM + MARK_OUT) * u;
+            const cy = h - pad;
+            if (this._op === 'se') {
+                const cx = w - pad;
+                cr.moveTo(cx, cy - arm);
+                cr.lineTo(cx, cy - r);
+                cr.arc(cx - r, cy - r, r, 0, Math.PI / 2);
+                cr.lineTo(cx - arm, cy);
+            } else {
+                const cx = pad;
+                cr.moveTo(cx, cy - arm);
+                cr.lineTo(cx, cy - r);
+                cr.arcNegative(cx + r, cy - r, r, Math.PI, Math.PI / 2);
+                cr.lineTo(cx + arm, cy);
+            }
+        };
+        path();
+        cr.setSourceRGBA(1, 1, 1, 0.92);
+        cr.setLineWidth(STROKE_OUTER * u);
+        cr.stroke();
+        path();
+        cr.setSourceRGBA(0.13, 0.13, 0.13, 0.95);
+        cr.setLineWidth(STROKE_INNER * u);
+        cr.stroke();
+        cr.$dispose();
+    }
+});
+
+class Decor {
+    constructor(win) {
+        this._win = win;
+        this._actor = win.get_compositor_private();
+        this._marks = ['sw', 's', 'se'].map(op => new Mark(op));
+        // the window's own shadow where its client draws none (a libvibeos window: no decorations); a GTK window with
+        // client-side decorations draws its own, outside its frame
+        this._shadow = new St.Widget({reactive: false});
+        const group = global.window_group;
+        group.add_child(this._shadow);
+        this._marks.forEach(m => group.add_child(m));
+        const sync = () => this.sync();
+        win.connectObject('position-changed', sync, 'size-changed', sync, 'notify::minimized', sync,
+            'notify::fullscreen', sync, 'notify::appears-focused', sync, this);
+        this._actor?.connectObject('notify::visible', sync, 'notify::scale-x', sync, 'notify::opacity', sync,
+            'notify::translation-y', sync, this);
+        this.sync();
+        this.restack();
+    }
+
+    get actors() {
+        return [this._shadow, ...this._marks];
+    }
+
+    sync() {
+        const win = this._win, actor = this._actor;
+        const frame = win.get_frame_rect();
+        const shown = !!actor && actor.visible && !win.minimized && !win.fullscreen && !!win.__vibeosFree &&
+            actor.scale_x === 1 && actor.opacity > 0;
+        for (const m of this._marks) {
+            m.place(frame);
+            m.translation_y = actor?.translation_y ?? 0;
+            m.opacity = actor?.opacity ?? 255;
+            m.visible = shown;
+        }
+        const buffer = win.get_buffer_rect();
+        const ownShadow = buffer.width > frame.width || buffer.height > frame.height;
+        this._shadow.set_position(frame.x, frame.y);
+        this._shadow.set_size(frame.width, frame.height);
+        this._shadow.translation_y = actor?.translation_y ?? 0;
+        this._shadow.opacity = actor?.opacity ?? 255;
+        this._shadow.visible = shown && !ownShadow;
+        // Android's: 20 dp deep for the window with the focus, 5 dp for the others (freeform_decor_shadow_*)
+        const focused = win.appears_focused;
+        if (this._focused !== focused) {
+            this._focused = focused;
+            const u = dp(1);
+            this._shadow.style = focused
+                ? `box-shadow: 0 ${Math.round(6 * u)}px ${Math.round(20 * u)}px ${Math.round(2 * u)}px rgba(0,0,0,0.5);`
+                : `box-shadow: 0 ${Math.round(2 * u)}px ${Math.round(5 * u)}px 0 rgba(0,0,0,0.4);`;
+        }
+    }
+
+    restack() {
+        const actor = this._actor;
+        if (!actor || actor.get_parent() !== global.window_group)
+            return;
+        const group = global.window_group;
+        group.set_child_below_sibling(this._shadow, actor);
+        for (const m of this._marks)
+            group.set_child_above_sibling(m, actor);
+    }
+
+    destroy() {
+        this._win.disconnectObject(this);
+        this._actor?.disconnectObject(this);
+        this.actors.forEach(a => a.destroy());
+    }
+}
+
+// The resize handles' touches: a drag that starts on one (and in no system strip, on no window over it) is handed to
+// mutter's resize of the window (the bottom right corner RESIZING_SE, the bottom left RESIZING_SW, the bottom centre
+// RESIZING_S), which follows it from where the finger went down. A touch that has not moved 8 dp is not taken: the
+// app under it has it, its taps included.
+const OPS = {se: 'RESIZING_SE', sw: 'RESIZING_SW', s: 'RESIZING_S'};
+
+class Handles {
+    constructor(free) {
+        this._free = free;
+        this._hit = null;
+        if (!Clutter.PanGesture)
+            return;
+        this._gesture = new Clutter.PanGesture({name: 'vibeos resize', begin_threshold: dp(8), max_n_points: 1});
+        this._gesture.connectObject('should-handle-sequence', (_g, event) => this._should(event),
+            'recognize', () => this._begin(), this);
+        global.stage.add_action_full('vibeos-resize', Clutter.EventPhase.CAPTURE, this._gesture);
+    }
+
+    _should(event) {
+        const type = event.type();
+        if (type !== Clutter.EventType.TOUCH_BEGIN && type !== Clutter.EventType.BUTTON_PRESS)
+            return false;
+        if (Main.modalCount > 0)
+            return false;
+        const [x, y] = event.get_coords();
+        this._hit = this._free.handleAt(x, y);
+        return !!this._hit;
+    }
+
+    _begin() {
+        const hit = this._hit;
+        this._hit = null;
+        if (!hit || !hit.win.__vibeosFree)
+            return;
+        const event = this._gesture.get_point_event(0);
+        const sprite = global.stage.get_context().get_backend().get_sprite(global.stage, event);
+        const time = event.get_time();
+        hit.win.activate(time);
+        hit.win.begin_grab_op(Meta.GrabOp[OPS[hit.op]], sprite, time, this._gesture.get_point_begin_coords_abs(0));
+    }
+
+    destroy() {
+        if (this._gesture) {
+            this._gesture.disconnectObject(this);
+            global.stage.remove_action(this._gesture);
+        }
+        this._gesture = null;
+    }
+}
+
+// What each app's window was as a window of its own, each way round: kept across starts (the user's state directory)
+class Memory {
+    constructor() {
+        this._path = GLib.build_filenamev([GLib.get_user_state_dir(), ...MEMORY_FILE]);
+        this._rects = {};
+        this._saveId = 0;
+        try {
+            const [, bytes] = GLib.file_get_contents(this._path);
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (data && typeof data === 'object')
+                this._rects = data;
+        } catch {
+            // none yet, or unreadable: none
+        }
+    }
+
+    // the window's rect as it was on a work area like `area`: {rect, area} or null
+    get(id, area) {
+        const kept = this._rects[id]?.[G.orientation(area)];
+        return kept?.rect && kept?.area ? kept : null;
+    }
+
+    set(id, rect, area) {
+        if (!id)
+            return;
+        (this._rects[id] ??= {})[G.orientation(area)] = {rect: rectOf(rect), area: rectOf(area)};
+        if (!this._saveId) {
+            this._saveId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SAVE_MS, () => {
+                this._saveId = 0;
+                this.save();
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+    }
+
+    save() {
+        if (this._saveId)
+            GLib.source_remove(this._saveId);
+        this._saveId = 0;
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(this._path), 0o700);
+            GLib.file_set_contents(this._path, JSON.stringify(this._rects));
+        } catch (e) {
+            logError(e, 'vibeos: the windows\' places');
+        }
+    }
+}
+
+export class FreeWindows {
+    // isLauncher(win): whether win is the launcher's (home.js)
+    constructor(isLauncher) {
+        this._isLauncher = isLauncher;
+        this._decor = new Map();
+        this._memory = new Memory();
+        this._input = 0;
+        this._grab = null;
+        this._constraint = FreeConstraint ? new FreeConstraint() : null;
+        this._handles = new Handles(this);
+        this._restackId = 0;
+        // the user's hand: a touch, a click or a key (mutter's keys, Super+Down, are its own: below)
+        global.stage.connectObject('captured-event', (_s, event) => {
+            switch (event.type()) {
+            case Clutter.EventType.TOUCH_BEGIN:
+            case Clutter.EventType.TOUCH_END:
+            case Clutter.EventType.BUTTON_PRESS:
+            case Clutter.EventType.BUTTON_RELEASE:
+            case Clutter.EventType.KEY_PRESS:
+                this._input = GLib.get_monotonic_time();
+                break;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        }, this);
+        global.display.connectObject(
+            'grab-op-begin', (_d, win, op) => {
+                this._grab = {win, op};
+            },
+            'grab-op-end', (_d, win) => {
+                this._grab = null;
+                this._settle(win);
+            },
+            'restacked', () => this._restackSoon(),
+            'workareas-changed', () => this._turned(), this);
+        Main.layoutManager.connectObject('monitors-changed', () => this._turned(), this);
+        this._keys = [];
+        for (const name of ['unmaximize', 'maximize', 'toggle-maximized']) {
+            try {
+                Main.wm.setCustomKeybindingHandler(name, Shell.ActionMode.NORMAL, (_d, win) => {
+                    this._input = GLib.get_monotonic_time();
+                    if (!win)
+                        return;
+                    if (name === 'maximize' || (name === 'toggle-maximized' && !win.is_maximized()))
+                        win.maximize();
+                    else if (win.is_maximized())
+                        win.unmaximize();
+                });
+                this._keys.push(name);
+            } catch (e) {
+                logError(e, `vibeos: the ${name} key`);
+            }
+        }
+        setWindowMode(true);
+    }
+
+    // whether an app's window, which mutter lets be moved and resized on a tablet
+    eligible(win) {
+        return win.get_window_type() === Meta.WindowType.NORMAL && !win.get_transient_for() &&
+            !win.is_override_redirect() && !this._isLauncher(win) && !isAndroid(win) && win.resizeable;
+    }
+
+    // An app's window of the stack's: let go of in mutter if it may be a window of its own, and followed. Its app and
+    // its parent come with the client's first requests, after mutter made it: looked at again as they come (a
+    // Waydroid window is known by its app).
+    watch(win) {
+        if (win.__vibeosWatched)
+            return;
+        win.__vibeosWatched = true;
+        if (this._constraint)
+            win.add_external_constraint?.(this._constraint);
+        const sync = () => this._sync(win);
+        const grab = () => win.set_can_grab?.(this.eligible(win));
+        win.connectObject('notify::maximized-horizontally', sync, 'notify::maximized-vertically', sync,
+            'notify::fullscreen', () => this._fullscreen(win),
+            'notify::wm-class', grab, 'notify::gtk-application-id', grab, 'notify::transient-for', grab,
+            'notify::resizeable', grab,
+            'unmanaged', () => this._forget(win), this);
+        grab();
+        sync();
+    }
+
+    // Whether win, which is not maximized, is (or now becomes) a window of its own: asked by stack.js before it
+    // maximizes it again
+    takes(win) {
+        if (win.__vibeosFree)
+            return true;
+        if (!win.__vibeosSeenMaximized || !this.eligible(win) || win.fullscreen || win.__keyboardMoved ||
+            win.maximized_horizontally || win.maximized_vertically)
+            return false;
+        const grabbed = this._grab?.win === win;
+        if (!grabbed && GLib.get_monotonic_time() - this._input > INPUT_US)
+            return false;
+        this._enter(win, grabbed);
+        return true;
+    }
+
+    isFree(win) {
+        return !!win.__vibeosFree;
+    }
+
+    _area(win) {
+        return rectOf(win.get_work_area_current_monitor());
+    }
+
+    // full screen (maximized) again: as before
+    _sync(win) {
+        if (win.maximized_horizontally && win.maximized_vertically) {
+            win.__vibeosSeenMaximized = true;
+            if (win.__vibeosFree)
+                this._leave(win);
+        }
+    }
+
+    _enter(win, grabbed) {
+        win.__vibeosFree = true;
+        const area = this._area(win);
+        const others = [...this._decor.keys()].filter(w => w !== win).map(w => rectOf(w.get_frame_rect()));
+        const kept = this._memory.get(appId(win), area);
+        const rect = kept ? G.moved(kept.rect, kept.area, area, dp(1), same(kept.area, area) ? kept.rect : null)
+            : G.defaultRect(area, dp(1), others);
+        win.__vibeosArea = area;
+        if (grabbed) {
+            // under the finger: mutter places it from the next move on, the finger on the same part of its header
+            const frame = win.get_frame_rect();
+            win.move_resize_frame(true, frame.x, frame.y, rect.width, rect.height);
+        } else {
+            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+            this._remember(win, rect);
+        }
+        if (!this._decor.has(win))
+            this._decor.set(win, new Decor(win));
+        this._restackSoon();
+    }
+
+    _leave(win) {
+        win.__vibeosFree = false;
+        this._decor.get(win)?.destroy();
+        this._decor.delete(win);
+    }
+
+    _forget(win) {
+        this._leave(win);
+        win.disconnectObject(this);
+        if (this._constraint)
+            win.remove_external_constraint?.(this._constraint);
+        delete win.__vibeosWatched;
+    }
+
+    _remember(win, rect = win.get_frame_rect()) {
+        const area = this._area(win);
+        (win.__vibeosRects ??= {})[G.orientation(area)] = rectOf(rect);
+        win.__vibeosArea = area;
+        this._memory.set(appId(win), rect, area);
+    }
+
+    // A move or a resize ended: a window put by mutter against a side (its edge tiling: the finger at the screen's
+    // side) is a window of its own of that half's size; then its place is put right where mutter has no constraint
+    // of ours, and kept
+    _settle(win) {
+        if (!win?.__vibeosFree)
+            return;
+        if (win.maximized_vertically && !win.maximized_horizontally) {
+            const half = rectOf(win.get_frame_rect());
+            win.unmaximize();
+            win.move_resize_frame(true, half.x, half.y, half.width, half.height);
+        }
+        if (win.maximized_horizontally || win.maximized_vertically)
+            return;
+        const frame = rectOf(win.get_frame_rect());
+        const rect = G.constrain(frame, this._area(win), dp(1));
+        if (!same(rect, frame))
+            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+        this._remember(win, rect);
+    }
+
+    // Leaving full screen proper (a video's) back to the window it was
+    _fullscreen(win) {
+        this._decor.get(win)?.sync();
+        if (win.fullscreen || !win.__vibeosFree)
+            return;
+        const rect = win.__vibeosRects?.[G.orientation(this._area(win))];
+        if (!rect)
+            return;
+        const laterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            if (win.__vibeosFree && !win.fullscreen && !win.is_maximized())
+                win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+            return GLib.SOURCE_REMOVE;
+        });
+        win.connectObject('unmanaged', () => global.compositor.get_laters().remove(laterId), this);
+    }
+
+    // The screen turned or its work area changed: each window where it was that way round before, else the same share
+    // of the new work area
+    _turned() {
+        for (const win of this._decor.keys()) {
+            const to = this._area(win), from = win.__vibeosArea ?? to;
+            if (same(to, from))
+                continue;
+            const before = G.orientation(to) !== G.orientation(from) ? win.__vibeosRects?.[G.orientation(to)] : null;
+            const rect = G.moved(rectOf(win.get_frame_rect()), from, to, dp(1), before ?? null);
+            win.__vibeosArea = to;
+            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+            (win.__vibeosRects ??= {})[G.orientation(to)] = rect;
+        }
+    }
+
+    _restackSoon() {
+        if (this._restackId)
+            return;
+        this._restackId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._restackId = 0;
+            for (const decor of this._decor.values())
+                decor.restack();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // The handle at (x, y), stage coordinates: {win, op}, or null where there is none (a system strip, a window over
+    // it, no window of its own there)
+    handleAt(x, y) {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return null;
+        const u = dp(1);
+        if (x < monitor.x + EDGE_DP * u || x >= monitor.x + monitor.width - EDGE_DP * u ||
+            y >= monitor.y + monitor.height - BAR_DP * u)
+            return null;
+        const point = {x, y};
+        const windows = global.display.sort_windows_by_stacking(global.display.list_all_windows()).reverse();
+        for (const win of windows) {
+            const actor = win.get_compositor_private();
+            if (!actor?.visible || win.minimized || !win.showing_on_its_workspace())
+                continue;
+            if (this._isLauncher(win) || win.get_window_type() === Meta.WindowType.DESKTOP)
+                return null;
+            const frame = rectOf(win.get_frame_rect());
+            if (win.__vibeosFree && !win.fullscreen) {
+                const hit = G.handles(frame, u).find(h => G.inside(h.rect, point));
+                if (hit)
+                    return {win, op: hit.op};
+            }
+            if (G.inside(frame, point))
+                return null;
+        }
+        return null;
+    }
+
+    destroy() {
+        setWindowMode(false);
+        this._handles.destroy();
+        global.stage.disconnectObject(this);
+        global.display.disconnectObject(this);
+        Main.layoutManager.disconnectObject(this);
+        for (const name of this._keys)
+            Meta.keybindings_set_custom_handler(name, null);
+        if (this._restackId)
+            global.compositor.get_laters().remove(this._restackId);
+        for (const win of [...this._decor.keys()])
+            this._leave(win);
+        for (const actor of global.get_window_actors()) {
+            const win = actor.meta_window;
+            if (win.__vibeosWatched)
+                this._forget(win);
+        }
+        this._memory.save();
+    }
+}

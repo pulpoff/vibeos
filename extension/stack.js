@@ -8,6 +8,7 @@ import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {FreeWindows} from './freewindows.js';
 import {TABLET} from './units.js';
 
 // the keys this changes, saved as the user had them (null: the default)
@@ -29,6 +30,8 @@ export class SingleStack {
             this._gather();
             return GLib.SOURCE_REMOVE;
         });
+        // a tablet's apps can be windows of their own, from their header (freewindows.js); a phone's are full screen
+        this._free = TABLET ? new FreeWindows(win => this._home.isLauncher(win)) : null;
         global.display.connectObject('window-created', (_d, win) => this._hold(win), this);
     }
 
@@ -57,7 +60,8 @@ export class SingleStack {
     // full screen and fixed: no dragging an app off its place by its header bar. The mobile shell's tracker
     // maximizes a window once, as it comes; on a phone's screen no app's window is smaller than that anyway. A
     // tablet's screen is bigger than many an app's window wants to be, and one that let go of its maximized state
-    // stayed a window in the middle of the screen (Console, 11-19): there it is held maximized as on a stock shell.
+    // stayed a window in the middle of the screen (Console, 11-19): there it is held maximized as on a stock shell,
+    // unless the user made it a window of its own (FreeWindows), which mutter lets be moved and resized there.
     _hold(win) {
         if (this._home.isLauncher(win) || win.is_override_redirect())
             return;
@@ -66,7 +70,11 @@ export class SingleStack {
             tracker._maximizeInSingleWindowWorkspace(win);
         if (TABLET || !tracker?._maximizeInSingleWindowWorkspace)
             this._maximize(win);
-        if (win.get_window_type() === Meta.WindowType.NORMAL && !win.get_transient_for())
+        if (win.get_window_type() !== Meta.WindowType.NORMAL || win.get_transient_for())
+            return;
+        if (this._free)
+            this._free.watch(win);
+        else
             win.set_can_grab?.(false);
     }
 
@@ -80,8 +88,10 @@ export class SingleStack {
         // _animateWindow, which marks it __keyboardMoved), and maximizes it again as the keyboard goes. Held maximized
         // through that, the window stayed under the keys, and so did the dialog centred in it: Settings' "Add a
         // printer" and Wi-Fi password fields typed blind (owner, 11-21).
+        // Nor a window of its own on a tablet: the user's (FreeWindows.takes)
         const maximize = () => {
-            if (!win.is_maximized() && !win.fullscreen && win.can_maximize() && !win.__keyboardMoved)
+            if (!win.is_maximized() && !win.fullscreen && win.can_maximize() && !win.__keyboardMoved &&
+                !this._free?.takes(win))
                 win.maximize();
         };
         maximize();
@@ -109,6 +119,8 @@ export class SingleStack {
         if (this._idleId)
             GLib.source_remove(this._idleId);
         global.display.disconnectObject(this);
+        this._free?.destroy();
+        this._free = null;
         for (const {settings, key, user} of this._saved) {
             if (user)
                 settings.set_value(key, user);

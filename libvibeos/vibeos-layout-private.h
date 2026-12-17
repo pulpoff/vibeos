@@ -1,4 +1,4 @@
-/* What VibeosLayout knows that only libvibeos uses: the screen's own class, whatever the window's size.
+/* What VibeosLayout knows that only libvibeos uses: when a window is one of its own.
  *
  * Private to libvibeos: not installed. */
 #pragma once
@@ -12,9 +12,5 @@ G_BEGIN_DECLS
   (GDK_TOPLEVEL_STATE_MAXIMIZED | GDK_TOPLEVEL_STATE_FULLSCREEN | GDK_TOPLEVEL_STATE_TILED |                         \
    GDK_TOPLEVEL_STATE_TOP_TILED | GDK_TOPLEVEL_STATE_RIGHT_TILED | GDK_TOPLEVEL_STATE_BOTTOM_TILED |                 \
    GDK_TOPLEVEL_STATE_LEFT_TILED)
-
-/* whether the monitor `window` is on (the first one before it is on any) is a tablet's: its smallest side 600 dp or
- * more, as the device class has it for a window in full screen; VIBEOS_LAYOUT's phone or tablet overrides it */
-gboolean vibeos_layout_screen_is_tablet (GtkWindow *window);
 
 G_END_DECLS

@@ -172,6 +172,12 @@ if gjs.found()
   test('lan-status', find_program('tests/lan-status.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a tablet's app window of its own: its first size and place, its limits, its resize handles and where it goes when
+# the screen turns (tests/free-geometry.sh); needs gjs
+if gjs.found()
+  test('free-geometry', find_program('tests/free-geometry.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the × in the title bars: the layout for each setting, docked and pointer, and the user's own put back
 # (tests/closebutton.sh); needs gjs and glib-compile-schemas
 if gjs.found() and glib_compile_schemas.found()

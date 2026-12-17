@@ -27,11 +27,13 @@ typedef struct
   GtkGesture *drag;             /* on the overlay */
   GdkSurface *surface;          /* while realized */
   GdkFrameClock *clock;
-  gboolean    available;        /* on a tablet's screen, shown, not full screen proper */
+  gboolean    floatable;        /* the app's say (vibeos_window_set_floatable) */
+  gboolean    available;        /* where the shell has windows of their own, shown, not full screen proper */
   gboolean    floating;         /* a window of its own */
   gboolean    test_state;       /* set by the tests: the compositor's state is not read */
   /* the touch on the header */
-  gboolean    down, moving;
+  gboolean    down, moving, second;
+  guint32     down_time;
   double      x0, y0;
   /* the tap before it */
   gboolean    tapped;
@@ -45,6 +47,44 @@ static WindowMode *
 mode_of (GtkWindow *window)
 {
   return window ? g_object_get_data (G_OBJECT (window), "vibeos-window-mode") : NULL;
+}
+
+static void sync_state (WindowMode *self);
+
+/* ---- where there are windows of their own ---------------------------------------------------------------------- */
+
+static GSettings *interface;    /* vibeos.Interface, where it has window-mode */
+static GList *modes;            /* every window's */
+
+static void
+on_window_mode_changed (void)
+{
+  for (GList *l = modes; l; l = l->next)
+    sync_state (l->data);
+}
+
+gboolean
+vibeos_window_mode_enabled (void)
+{
+  static gboolean looked;
+  const char *env = g_getenv ("VIBEOS_WINDOW_MODE");
+
+  if (env && *env)
+    return g_strcmp0 (env, "1") == 0;
+  if (!looked)
+    {
+      GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+      g_autoptr(GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Interface", TRUE)
+                                                 : NULL;
+
+      looked = TRUE;
+      if (schema && g_settings_schema_has_key (schema, "window-mode"))
+        {
+          interface = g_settings_new_full (schema, NULL, NULL);
+          g_signal_connect (interface, "changed::window-mode", G_CALLBACK (on_window_mode_changed), NULL);
+        }
+    }
+  return interface && g_settings_get_boolean (interface, "window-mode");
 }
 
 /* ---- the rules ------------------------------------------------------------------------------------------------- */
@@ -143,7 +183,7 @@ begin_move (WindowMode *self)
     return;
   gtk_native_get_surface_transform (native, &sx, &sy);
   self->moving = TRUE;
-  self->tapped = FALSE;
+  self->tapped = self->second = FALSE;
   gtk_gesture_set_state (gesture, GTK_EVENT_SEQUENCE_CLAIMED);
   gdk_toplevel_begin_move (GDK_TOPLEVEL (surface), device, button, point.x + sx, point.y + sy, time);
   gtk_event_controller_reset (GTK_EVENT_CONTROLLER (gesture));
@@ -155,23 +195,19 @@ on_drag_begin (GtkGestureDrag *drag, double x, double y, WindowMode *self)
   guint32 time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (drag));
   guint button = gtk_gesture_single_get_current_button (GTK_GESTURE_SINGLE (drag));
 
-  self->down = self->moving = FALSE;
-  /* a finger, or a mouse's primary button (a docked desktop) */
+  self->down = self->moving = self->second = FALSE;
+  /* a finger, or a mouse's primary button */
   if (!self->available || button > GDK_BUTTON_PRIMARY || !on_handle (self, x, y))
     {
       self->tapped = FALSE;
       gtk_gesture_set_state (GTK_GESTURE (drag), GTK_EVENT_SEQUENCE_DENIED);
       return;
     }
-  if (self->tapped && vibeos_window_mode_is_double_tap (self->tap_up, self->tap_x, self->tap_y, time, x, y))
-    {
-      /* Android acts on the second tap's down */
-      self->tapped = FALSE;
-      gtk_gesture_set_state (GTK_GESTURE (drag), GTK_EVENT_SEQUENCE_CLAIMED);
-      toggle (self);
-      return;
-    }
+  /* the second tap of a double tap, if it lifts as a tap: nothing is taken from the app until then */
+  self->second = self->tapped && vibeos_window_mode_is_double_tap (self->tap_up, self->tap_x, self->tap_y, time, x, y);
+  self->tapped = FALSE;
   self->down = TRUE;
+  self->down_time = time;
   self->x0 = x;
   self->y0 = y;
 }
@@ -187,8 +223,7 @@ on_drag_update (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
       begin_move (self);
       break;
     case -1:
-      self->down = FALSE;
-      self->tapped = FALSE;
+      self->down = self->second = FALSE;
       gtk_gesture_set_state (GTK_GESTURE (drag), GTK_EVENT_SEQUENCE_DENIED);
       break;
     default:
@@ -199,15 +234,21 @@ on_drag_update (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
 static void
 on_drag_end (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
 {
-  if (!self->down || self->moving)
+  guint32 time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (drag));
+  gboolean tap = self->down && !self->moving && time - self->down_time < VIBEOS_WINDOW_MODE_LONG_PRESS_MS;
+  gboolean second = self->second;
+
+  self->down = self->moving = self->second = FALSE;
+  if (tap && second)
     {
-      self->down = self->moving = FALSE;
+      /* Android's: on the second tap's lift (DesktopModeWindowDecorViewModel onDoubleTapEvent) */
+      gtk_gesture_set_state (GTK_GESTURE (drag), GTK_EVENT_SEQUENCE_CLAIMED);
+      toggle (self);
       return;
     }
-  self->down = FALSE;
   /* a tap: the first of a double tap, perhaps */
-  self->tapped = TRUE;
-  self->tap_up = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (drag));
+  self->tapped = tap;
+  self->tap_up = time;
   self->tap_x = self->x0;
   self->tap_y = self->y0;
 }
@@ -215,7 +256,7 @@ on_drag_end (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
 static void
 on_drag_cancel (GtkGesture *gesture, GdkEventSequence *sequence, WindowMode *self)
 {
-  self->down = self->moving = FALSE;
+  self->down = self->moving = self->second = self->tapped = FALSE;
 }
 
 /* ---- the × and the end of the header --------------------------------------------------------------------------- */
@@ -328,10 +369,10 @@ sync_state (WindowMode *self)
   if (self->test_state)
     return;
   available = self->surface && GDK_IS_TOPLEVEL (self->surface) && gdk_surface_get_mapped (self->surface) &&
-              vibeos_layout_screen_is_tablet (self->window);
+              vibeos_window_mode_enabled ();
   state = available ? gdk_toplevel_get_state (GDK_TOPLEVEL (self->surface)) : 0;
   /* in full screen proper (a video's) there is no header to take hold of */
-  available = available && !(state & GDK_TOPLEVEL_STATE_FULLSCREEN);
+  available = available && self->floatable && !(state & GDK_TOPLEVEL_STATE_FULLSCREEN);
   apply (self, available, !(state & VIBEOS_LAYOUT_NOT_FLOATING));
 }
 
@@ -389,6 +430,7 @@ mode_free (gpointer data)
     g_signal_handlers_disconnect_by_data (self->clock, self);
   g_clear_object (&self->clock);
   g_ptr_array_unref (self->shifted);
+  modes = g_list_remove (modes, self);
   g_free (self);
 }
 
@@ -402,6 +444,8 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
     {
       self = g_new0 (WindowMode, 1);
       self->window = window;
+      self->floatable = !g_object_get_data (G_OBJECT (window), "vibeos-window-unfloatable");
+      modes = g_list_prepend (modes, self);
       self->shifted = g_ptr_array_new_with_free_func (g_object_unref);
       g_object_set_data_full (G_OBJECT (window), "vibeos-window-mode", self, mode_free);
       g_signal_connect (window, "realize", G_CALLBACK (on_realize), self);
@@ -421,7 +465,7 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
   gtk_widget_set_valign (self->close, GTK_ALIGN_START);
   gtk_widget_set_margin_top (self->close, (BAND - VIBEOS_WINDOW_MODE_CLOSE) / 2);
   gtk_widget_set_size_request (self->close, -1, VIBEOS_WINDOW_MODE_CLOSE);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (self->close), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Close window"), -1);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->close), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Close"), -1);
   g_signal_connect (self->close, "clicked", G_CALLBACK (on_close_clicked), self);
   gtk_widget_set_visible (self->close, self->floating);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->close);
@@ -449,6 +493,29 @@ vibeos_window_can_float (GtkWindow *window)
   WindowMode *self = mode_of (window);
 
   return self && self->available;
+}
+
+void
+vibeos_window_set_floatable (GtkWindow *window, gboolean floatable)
+{
+  WindowMode *self = mode_of (window);
+
+  if (!self)
+    {
+      /* before its content: kept until then */
+      g_object_set_data (G_OBJECT (window), "vibeos-window-unfloatable", GINT_TO_POINTER (!floatable));
+      return;
+    }
+  self->floatable = floatable;
+  if (self->test_state)
+    {
+      if (!floatable)
+        apply (self, FALSE, FALSE);
+      return;
+    }
+  if (!floatable && self->floating)
+    gtk_window_maximize (window);
+  sync_state (self);
 }
 
 gboolean

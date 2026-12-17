@@ -6,6 +6,7 @@
 
 #include "vibeos-layout.h"
 #include "vibeos-layout-private.h"
+#include "vibeos-window-mode-private.h"
 
 struct _VibeosLayout {
   GObject            parent;
@@ -122,17 +123,18 @@ first_monitor (VibeosLayout *self)
          ? g_list_model_get_item (self->monitors, 0) : NULL;
 }
 
-/* `width` x `height`: the window's size when the caller knows it (from a configure), else 0 */
-/* the window is a window of its own: shown, not maximized, full screen or tiled, and no dialog of another window */
+/* the window is a window of its own (vibeos-window-mode.h): where the shell has them, shown, not maximized, full
+ * screen or tiled, and no dialog of another window */
 static gboolean
 floating (VibeosLayout *self)
 {
-  if (!self->surface || !GDK_IS_TOPLEVEL (self->surface) || !gdk_surface_get_mapped (self->surface) ||
-      gtk_window_get_transient_for (self->window))
+  if (!vibeos_window_mode_enabled () || !self->surface || !GDK_IS_TOPLEVEL (self->surface) ||
+      !gdk_surface_get_mapped (self->surface) || gtk_window_get_transient_for (self->window))
     return FALSE;
   return (gdk_toplevel_get_state (GDK_TOPLEVEL (self->surface)) & VIBEOS_LAYOUT_NOT_FLOATING) == 0;
 }
 
+/* `width` x `height`: the window's size when the caller knows it (from a configure), else 0 */
 static void
 recompute (VibeosLayout *self, int width, int height)
 {
@@ -161,7 +163,7 @@ recompute (VibeosLayout *self, int width, int height)
     }
   /* no monitor yet (a display without one): the window is all there is to go by */
   smallest = monitor.width > 0 ? MIN (monitor.width, monitor.height) : MIN (width, height);
-  /* A window of its own (a tablet's app moved out of full screen, a docked desktop's window) is as wide as it is, as
+  /* A window of its own (a tablet's app moved out of full screen) is as wide as it is, as
    * Android's freeform windows are: their configuration's smallest width is the window's. A phone-sized window on a
    * tablet gets the phone layouts, and the tablet's again as it is made larger or goes back to full screen. */
   if (floating (self) && MIN (width, height) < smallest)
@@ -486,29 +488,4 @@ int
 vibeos_layout_get_smallest_width (VibeosLayout *self)
 {
   return self->smallest_width;
-}
-
-gboolean
-vibeos_layout_screen_is_tablet (GtkWindow *window)
-{
-  int forced_device, forced_width;
-  GdkDisplay *display = gtk_widget_get_display (GTK_WIDGET (window));
-  GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
-  GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface (display, surface) : NULL;
-  g_autoptr(GdkMonitor) first = NULL;
-  GdkRectangle geometry = { 0 };
-
-  overrides (&forced_device, &forced_width);
-  if (forced_device >= 0)
-    return forced_device == VIBEOS_DEVICE_TABLET;
-  if (!monitor || !gdk_monitor_is_valid (monitor))
-    {
-      GListModel *monitors = gdk_display_get_monitors (display);
-
-      monitor = first = g_list_model_get_n_items (monitors) ? g_list_model_get_item (monitors, 0) : NULL;
-    }
-  if (!monitor)
-    return FALSE;
-  gdk_monitor_get_geometry (monitor, &geometry);
-  return vibeos_layout_classify_device (MIN (geometry.width, geometry.height)) == VIBEOS_DEVICE_TABLET;
 }

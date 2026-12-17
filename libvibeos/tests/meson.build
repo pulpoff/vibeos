@@ -38,7 +38,7 @@ test('focus', find_program('test-live-theme.sh'), args: [test_focus],
 # its × and the ⋮s that move in for it, and its menu row; the display's as test-focus's, the screen a tablet's
 test_window_mode = executable('test-window-mode', 'test-window-mode.c', test_schemas, dependencies: vibeos_dep)
 test('window-mode', find_program('test-live-theme.sh'), args: [test_window_mode],
-  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'VIBEOS_LAYOUT=tablet'], timeout: 60)
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'VIBEOS_WINDOW_MODE=1'], timeout: 60)
 
 # Font size, Bold text and the font: the curve and the stylesheets, then the settings as they change, the environment
 # over them, and no schemas at all

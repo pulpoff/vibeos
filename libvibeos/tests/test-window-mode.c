@@ -67,7 +67,9 @@ test_rules (void)
   graphene_rect_t shifted = GRAPHENE_RECT_INIT (264, 8, 48, 48), low = GRAPHENE_RECT_INIT (312, 70, 48, 48);
   graphene_rect_t start = GRAPHENE_RECT_INIT (-2, 8, 48, 48);
 
-  /* the second down 300 ms after the first lift and 100 dp away is one; a moment later or further is not */
+  /* the second down 300 ms after the first lift and 100 dp away is one; a moment later or further is not (and the
+   * flag the shell sets, here VIBEOS_WINDOW_MODE=1) */
+  g_assert_true (vibeos_window_mode_enabled ());
   g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1300, 50, 30));
   g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 110, 110));
   g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1301, 50, 30));
@@ -180,6 +182,12 @@ test_window (void)
 
   /* a phone's screen: no row */
   vibeos_window_mode_set_state_for_test (GTK_WINDOW (window), FALSE, FALSE);
+  g_assert_false (vibeos_window_can_float (GTK_WINDOW (window)));
+  g_assert_null (vibeos_window_mode_menu_label (GTK_WINDOW (window)));
+  /* a window its app keeps full screen (a call coming in): none either */
+  vibeos_window_mode_set_state_for_test (GTK_WINDOW (window), TRUE, FALSE);
+  g_assert_true (vibeos_window_can_float (GTK_WINDOW (window)));
+  vibeos_window_set_floatable (GTK_WINDOW (window), FALSE);
   g_assert_false (vibeos_window_can_float (GTK_WINDOW (window)));
   g_assert_null (vibeos_window_mode_menu_label (GTK_WINDOW (window)));
   gtk_window_destroy (GTK_WINDOW (window));

@@ -1,12 +1,14 @@
 /* Window mode: on a tablet an app leaves full screen for a window of its own, which can be moved and resized, and goes
  * back again, as Android's desktop windowing has it. Every window made by vibeos_window_new and given its content by
- * vibeos_window_set_content has it, with nothing more to do; on a phone there is none.
+ * vibeos_window_set_content has it, with nothing more to do; on a phone there is none, nor on the desktop of a phone
+ * docked to a display (the shell says where: vibeos.Interface window-mode, written by extension/freewindows.js).
  *
  * The header is the window's top VIBEOS_TOP_BAR_HEIGHT dp, where every app has its bar: the app's name and the ⋮. A
  * place there that takes no touches of its own (not a button, a field or a widget with gestures of its own, such as
  * a map) is the window's handle:
  *
- *   a double tap         full screen to a window, and a window back to full screen (Android's 300 ms and 100 dp)
+ *   a double tap         full screen to a window, and a window back to full screen, as the second tap lifts
+ *                        (Android's 300 ms between them and 100 dp, each shorter than a long press)
  *   a drag down          the app leaves full screen and follows the finger (the shell lets go of it once the finger
  *                        has gone the compositor's 48 dp)
  *   a drag, as a window  the window follows the finger anywhere; let go with the finger in the status bar, it is full
@@ -23,9 +25,12 @@
 
 G_BEGIN_DECLS
 
-/* whether `window` can leave full screen now: on a tablet's screen (vibeos-layout.h's device class of the screen),
- * shown, and not in full screen proper (a video's) */
+/* whether `window` can leave full screen now: where the shell has windows of their own, shown, not in full screen
+ * proper (a video's), and not kept full screen by its app */
 gboolean    vibeos_window_can_float          (GtkWindow *window);
+/* An app's screen that is never a window of its own, whatever is on its header: a call coming in, an alarm ringing,
+ * which come over everything (TRUE by default) */
+void        vibeos_window_set_floatable      (GtkWindow *window, gboolean floatable);
 /* whether `window` is a window of its own now */
 gboolean    vibeos_window_is_floating        (GtkWindow *window);
 /* out of full screen into a window, or back; nothing where it cannot float */

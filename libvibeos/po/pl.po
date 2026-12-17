@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libvibeos-1\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 14:02+0100\n"
+"POT-Creation-Date: 2026-12-17 14:21+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -85,9 +85,10 @@ msgstr "%s – informacje"
 msgid "About"
 msgstr "Informacje"
 
-#: vibeos-window-mode.c
-msgid "Close window"
-msgstr "Zamknij okno"
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Zamknij"
 
 #: vibeos-window-mode.c
 msgid "Full screen"
@@ -106,11 +107,6 @@ msgstr "Wstecz"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Wyczyść"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Zamknij"
 
 # android: Framework cancel
 #: vibeos-time-picker.c

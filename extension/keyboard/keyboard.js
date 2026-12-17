@@ -634,7 +634,9 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
         // an app that has the keys over its window with no slide (keyboardOverlays): left as it is
         if (show && keyboardOverlays(window))
             return;
-        if (show && window && !window.__keyboardMoved && !keyboardFits(window)) {
+        // a tablet's app window of its own (freewindows.js) is slid whatever its app: fitted, it was made smaller and
+        // left its place, and mutter's maximize after the keys was taken for the user's full screen
+        if (show && window && !window.__keyboardMoved && (!keyboardFits(window) || window.__vibeosFree)) {
             this._kbSlideStart(window);
             return;
         }

@@ -14,6 +14,7 @@ import {CollectWhenStill} from './gc.js';
 import {ComponentSync} from './componentsync.js';
 import {Cutout, CutoutBand} from './cutout.js';
 import {Desktop, isDesktopSession} from './dock.js';
+import {setWindowMode} from './freewindows.js';
 import {DisplayChangeOnPanel} from './displaychange.js';
 import {HighContrast} from './contrast.js';
 import {EndMark} from './endmark.js';
@@ -165,9 +166,11 @@ export default class VibeosExtension extends Extension {
             this._closeButton = null;
         }
 
-        // docked to a display: GNOME's own desktop there, and none of the phone's UI (dock.js)
+        // docked to a display: GNOME's own desktop there, and none of the phone's UI (dock.js); nor a tablet's
+        // apps' header gestures (freewindows.js), whatever a session before this one left
         if (this._docked) {
             this._desktop = new Desktop();
+            setWindowMode(false);
             return;
         }
 

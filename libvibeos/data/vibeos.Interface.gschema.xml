@@ -60,5 +60,13 @@
         ends without the shell turning the setting off (a logout, a reboot, a crash) does not lose it. Empty: none
         saved, the layout is GNOME's default.</description>
     </key>
+    <key name="window-mode" type="b">
+      <default>false</default>
+      <summary>Apps can be windows of their own</summary>
+      <description>Internal. The shell writes it: true while it runs on a tablet's own screen, where a double tap or a
+        drag down on an app's header takes it out of full screen into a window of its own, which can be moved and
+        resized, and back (extension/freewindows.js); false on a phone and on the desktop of a phone docked to a
+        display. libvibeos's apps read it (vibeos-window-mode.h).</description>
+    </key>
   </schema>
 </schemalist>

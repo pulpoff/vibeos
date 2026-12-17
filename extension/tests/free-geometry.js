@@ -1,0 +1,88 @@
+// freegeometry.js: a tablet's app window of its own (free-geometry.sh)
+import * as G from './freegeometry.js';
+
+let failures = 0;
+function check(what, got, want) {
+    const g = JSON.stringify(got), w = JSON.stringify(want);
+    if (g !== w) {
+        print(`FAIL ${what}: ${g}, wanted ${w}`);
+        failures++;
+    }
+}
+
+// the Mi Pad 5 and the Tab S5e at scale 2: 1280x800 dp turned sideways, under the 28 dp status bar; upright, 800x1280
+const wide = {x: 0, y: 28, width: 1280, height: 772};
+const tall = {x: 0, y: 28, width: 800, height: 1252};
+
+// the minimum: the S10e's app area, 360x721, or the work area where it is smaller
+check('min', G.minSize(wide), [360, 721]);
+check('min small', G.minSize({x: 0, y: 0, width: 300, height: 600}), [300, 600]);
+
+// a new window: wider than tall, centred, inside the work area, at least the minimum, either way turned
+for (const area of [wide, tall]) {
+    const r = G.defaultRect(area);
+    check(`default wider ${area.width}`, r.width > r.height, true);
+    check(`default min ${area.width}`, r.width >= 360 && r.height >= 721, true);
+    check(`default inside ${area.width}`, r.x >= area.x && r.y >= area.y && r.x + r.width <= area.x + area.width &&
+        r.y + r.height <= area.y + area.height, true);
+    check(`default centred ${area.width}`, Math.abs(r.x - area.x - (area.width - r.width - (r.x - area.x))) <= 1, true);
+}
+check('default wide', G.defaultRect(wide), {x: 160, y: 54, width: 960, height: 721});
+check('default tall', G.defaultRect(tall), {x: 16, y: 294, width: 768, height: 721});
+// a second one where the first is: moved on 48 dp
+check('cascade', G.defaultRect(wide, 1, [{x: 160, y: 54, width: 960, height: 721}]),
+    {x: 208, y: 79, width: 960, height: 721});
+check('cascade wraps', G.defaultRect(wide, 1, [{x: 160, y: 54, width: 960, height: 721},
+    {x: 208, y: 79, width: 960, height: 721}]), {x: 256, y: 79, width: 960, height: 721});
+// at another density (2 logical px a dp) everything doubles
+check('default unit 2', G.defaultRect({x: 0, y: 56, width: 2560, height: 1544}, 2),
+    {x: 320, y: 107, width: 1920, height: 1442});
+
+// moved: header always in the work area, 96 dp of it across on the screen
+check('move up', G.constrain({x: 100, y: -50, width: 960, height: 721}, wide), {x: 100, y: 28, width: 960, height: 721});
+check('move down', G.constrain({x: 100, y: 790, width: 960, height: 721}, wide).y, 800 - 64);
+check('move left', G.constrain({x: -2000, y: 100, width: 960, height: 721}, wide).x, 96 - 960);
+check('move right', G.constrain({x: 2000, y: 100, width: 960, height: 721}, wide).x, 1280 - 96);
+
+// resized from the bottom right (mutter's gravity NORTH_WEST): the top left kept, never below the minimum, the moving
+// edges stopping at the work area's
+const NW = G.Gravity.NORTH_WEST, NE = G.Gravity.NORTH_EAST, N = G.Gravity.NORTH;
+const win = {x: 200, y: 40, width: 800, height: 740};
+check('se small', G.constrain({...win, width: 100, height: 100}, wide, 1, {resize: true, gravity: NW}),
+    {x: 200, y: 40, width: 360, height: 721});
+check('se big', G.constrain({...win, width: 2000, height: 2000}, wide, 1, {resize: true, gravity: NW}),
+    {x: 200, y: 40, width: 1080, height: 760});
+// from the bottom left (NORTH_EAST): the right edge kept
+check('sw small', G.constrain({x: 900, y: 40, width: 100, height: 100}, wide, 1, {resize: true, gravity: NE}),
+    {x: 640, y: 40, width: 360, height: 721});
+check('sw big', G.constrain({x: -500, y: 40, width: 1500, height: 740}, wide, 1, {resize: true, gravity: NE}),
+    {x: 0, y: 40, width: 1000, height: 740});
+// from the bottom centre (NORTH): the width and place kept, even a window partly off the side
+check('s', G.constrain({x: 1000, y: 40, width: 800, height: 100}, wide, 1, {resize: true, gravity: N}),
+    {x: 1000, y: 40, width: 800, height: 721});
+
+// turned: the share of the work area, or the place it had that way round before
+const r = {x: 160, y: 54, width: 960, height: 721};
+const t = G.moved(r, wide, tall);
+check('turned inside', t.x >= 0 && t.x + t.width <= 800 && t.y >= 28 && t.width >= 360 && t.height >= 721, true);
+check('turned back', G.moved(t, tall, wide, 1, r), r);
+
+// the handles: on the bottom corners, 28 dp in and 36 out, a 48 dp square round each mark (5 dp out) inside; the
+// bottom centre 96 dp wide
+const h = G.handles(r);
+check('handles', h.map(x => x.op), ['sw', 'se', 's']);
+check('handle se', h[1].rect, {x: 1092, y: 747, width: 64, height: 64});
+check('handle s', h[2].rect, {x: 592, y: 747, width: 96, height: 64});
+const bottom = r.y + r.height;
+for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) {
+    check(`sw ${d},${e}`, G.inside(h[0].rect, {x: r.x - 5 + d, y: bottom + 5 + e}), true);
+    check(`se ${d},${e}`, G.inside(h[1].rect, {x: r.x + r.width + 5 + d, y: bottom + 5 + e}), true);
+    check(`s ${d},${e}`, G.inside(h[2].rect, {x: r.x + r.width / 2 + d, y: bottom + 5 + e}), true);
+}
+check('not inside', G.inside(h[0].rect, {x: r.x + 30, y: bottom - 10}), false);
+
+if (failures) {
+    print(`${failures} failed`);
+    imports.system.exit(1);
+}
+print('ok');

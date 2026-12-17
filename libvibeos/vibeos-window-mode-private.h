@@ -15,6 +15,8 @@ G_BEGIN_DECLS
 #define VIBEOS_WINDOW_MODE_TOUCH_SLOP      8
 #define VIBEOS_WINDOW_MODE_DOUBLE_TAP_MS   300
 #define VIBEOS_WINDOW_MODE_DOUBLE_TAP_SLOP 100
+/* a touch held this long is a long press, not a tap (ViewConfiguration's DEFAULT_LONG_PRESS_TIMEOUT) */
+#define VIBEOS_WINDOW_MODE_LONG_PRESS_MS   400
 /* the ×'s touch target, which is what the ⋮ moves in by */
 #define VIBEOS_WINDOW_MODE_CLOSE           48
 
@@ -30,6 +32,9 @@ int      vibeos_window_mode_drag            (gboolean floating, double dx, doubl
 /* whether a widget with `bounds` in a window `width` wide sits at the header's end, where the × goes (`rtl`: the
  * left); `shifted`: it has moved in for the × already, and is measured where it was */
 gboolean vibeos_window_mode_at_end          (const graphene_rect_t *bounds, int width, gboolean rtl, gboolean shifted);
+/* whether the shell has windows of their own here (vibeos.Interface window-mode; VIBEOS_WINDOW_MODE=1 or 0 says
+ * otherwise, for the tests): a tablet's own session */
+gboolean vibeos_window_mode_enabled         (void);
 /* the window's state as the compositor would set it, for the tests: `available` on a tablet's screen, `floating` a
  * window of its own */
 void     vibeos_window_mode_set_state_for_test (GtkWindow *window, gboolean available, gboolean floating);
