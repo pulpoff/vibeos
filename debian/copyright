@@ -16,6 +16,11 @@ Comment:
 Files: *
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
 License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).
+ VibeOS's own code is under the PolyForm Noncommercial License 1.0.0 since
+ 2026-12-10; what was published before that date stays under the MIT
+ License (LICENSE.MIT), and commercial licenses are in COMMERCIAL.md.
 
 Files: extension/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>

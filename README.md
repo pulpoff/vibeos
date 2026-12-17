@@ -9,6 +9,9 @@ NetworkManager, ModemManager, PipeWire and evolution-data-server as on a desktop
 and every VibeOS app runs on any Mobian or Debian device with the stock services. It speaks ten languages, English,
 German, Spanish, French, Italian, Dutch, Russian, Polish, Ukrainian and Hebrew: the shell, the launcher and every app.
 
+**Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).** Free for private and other noncommercial
+use; commercial use needs a license ([License](#license)).
+
 <p align="center">
   <img src="docs/screenshots/home.png" width="19%" align="top" alt="Home screen">
   <img src="docs/screenshots/drawer.png" width="19%" align="top" alt="App drawer">
@@ -292,12 +295,14 @@ the tools in [`image/`](image/README.md). [`image/nura/`](image/nura/README.md) 
 
 ## License
 
-**Free for private users. Commercial use needs a license.**
+**Source-available, [PolyForm Noncommercial 1.0.0](LICENSE) (MIT before 2026-12-10).** Free for private users.
+Commercial use needs a license.
 
 - **Private and noncommercial use** is free: your own devices, study and hobby projects, charities, schools and public
   bodies ([PolyForm Noncommercial 1.0.0](LICENSE)).
 - **Commercial use or deployment**, including shipping VibeOS on devices that are sold, needs a **volume or yearly
   license** and attribution: see [COMMERCIAL.md](COMMERCIAL.md).
+- **What was published before 2026-12-10** stays under the [MIT License](LICENSE.MIT).
 
 The GNOME Shell extension (`extension/`) is GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock
 table converted from AOSP and LineageOS are Apache-2.0, as are the Material Symbols glyphs of both icon packs. The

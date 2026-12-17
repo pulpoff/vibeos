@@ -6,7 +6,7 @@
  * device's own samples and, for a device that can identify (a match-on-chip sensor), fprintd's check for a fingerprint
  * set up already, which passes as the first step.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #include "ns-fpmodel.h"
 

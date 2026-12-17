@@ -1,5 +1,7 @@
 # Commercial licensing
 
+**Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).**
+
 VibeOS is free for private users. The [license](LICENSE) allows any noncommercial use: your own devices, study,
 hobby projects, and use by charities, schools, public research bodies and government institutions.
 

@@ -33,9 +33,10 @@ static const char *const vibeos_legal[] = {
   "VibeOS",
   /* TRANSLATORS: keep the markup (the link and the line breaks) as it is */
   N_("© 2026 pulpoff\n\n"
-     "VibeOS is free software under the "
-     "<a href=\"https://github.com/pulpoff/vibeos/blob/main/LICENSE\">MIT License</a>. "
-     "It comes with absolutely no warranty.\n\n"
+     "Source-available, "
+     "<a href=\"https://github.com/pulpoff/vibeos/blob/main/LICENSE\">PolyForm Noncommercial 1.0.0</a> "
+     "(MIT before 2026-12-10): free for private and other noncommercial use. "
+     "VibeOS comes with absolutely no warranty.\n\n"
      "Some of its icons and images come from the Android Open Source Project and LineageOS, under the Apache "
      "License 2.0, and so do many of its translations."),
   NULL,
