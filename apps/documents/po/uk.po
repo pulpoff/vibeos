@@ -19,549 +19,538 @@ msgstr ""
 #: data/vibeos.Documents.desktop.in src/pdf-library.c src/pdf-window.c
 #: src/pdf-main.c
 msgid "Documents"
-msgstr ""
+msgstr "Документи"
 
 #: data/vibeos.Documents.desktop.in
 msgid "Read PDFs, comic books and scanned documents"
-msgstr ""
+msgstr "Читайте PDF, комікси й скановані документи"
 
 #: data/vibeos.Documents.desktop.in
 msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
-msgstr ""
+msgstr "PDF;Документ;Читалка;Перегляд;Книга;Посібник;Читати;Комікс;CBZ;CBR;TIFF;Скан;"
 
 #: src/pdf-library.c
 msgid "Today"
-msgstr ""
+msgstr "Сьогодні"
 
 #: src/pdf-library.c
 msgid "Yesterday"
-msgstr ""
+msgstr "Учора"
 
 #. Translators: a day this year, as GDateTime formats it: "17 Dec"
 #: src/pdf-library.c
 #, c-format
 msgid "%e %b"
-msgstr ""
+msgstr "%e %b"
 
 #. Translators: a day in another year: "17 Dec 2025"
 #: src/pdf-library.c
 msgid "%e %b %Y"
-msgstr ""
+msgstr "%e %b %Y"
 
 #: src/pdf-library.c
 msgid "Protected"
-msgstr ""
+msgstr "Захищений"
 
 #. Translators: where a recent file was left: "Page 4 of 12"
 #: src/pdf-library.c src/pdf-view.c
 #, c-format
 msgid "Page %d of %d"
-msgstr ""
+msgstr "Сторінка %d з %d"
 
 #. Translators: a recent file's place and day: "Page 4 of 12 · Today"
 #: src/pdf-library.c
 #, c-format
 msgid "%s · %s"
-msgstr ""
+msgstr "%s · %s"
 
 #. Translators: a file taken off the recent files: "“Report.pdf” removed from recent files"
 #: src/pdf-library.c
 #, c-format
 msgid "“%s” removed from recent files"
-msgstr ""
+msgstr "«%s» прибрано з нещодавніх файлів"
 
 #: src/pdf-library.c
 msgid "Undo"
-msgstr ""
+msgstr "Відмінити"
 
 #: src/pdf-library.c
 #, c-format
 msgid "Remove “%s” from recent files"
-msgstr ""
+msgstr "Прибрати «%s» з нещодавніх файлів"
 
 #: src/pdf-library.c
 msgid "Continue reading"
-msgstr ""
+msgstr "Читати далі"
 
 #: src/pdf-library.c
 msgid "No documents yet"
-msgstr ""
+msgstr "Документів ще немає"
 
 #: src/pdf-library.c
 msgid "Open one in Files, or with Open below. The ones you read come here."
-msgstr ""
+msgstr "Відкрийте документ у Файлах або кнопкою «Відкрити» внизу. Прочитане з'явиться тут."
 
 #: src/pdf-library.c
 msgid "Recent"
-msgstr ""
+msgstr "Нещодавні"
 
 #: src/pdf-library.c
 msgid "On this phone"
-msgstr ""
+msgstr "На цьому телефоні"
 
 #. Translators: the file chooser's filter: the kinds of file the app opens
 #: src/pdf-library.c
 msgid "Documents and comic books"
-msgstr ""
+msgstr "Документи й комікси"
 
 #: src/pdf-library.c
 msgid "Open a document"
-msgstr ""
+msgstr "Відкрити документ"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear recent files?"
-msgstr ""
+msgstr "Очистити нещодавні файли?"
 
 #: src/pdf-library.c src/pdf-settings.c
-msgid ""
-"The list is emptied, with where you were in each file and its bookmarks. The "
-"files themselves stay where they are."
-msgstr ""
+msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
+msgstr "Список очиститься разом із місцем, де ви зупинилися в кожному файлі, і його закладками. Самі файли залишаться на місці."
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
 msgid "Cancel"
-msgstr ""
+msgstr "Скасувати"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear"
-msgstr ""
+msgstr "Очистити"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear recent files"
-msgstr ""
+msgstr "Очистити нещодавні файли"
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c
 msgid "Settings"
-msgstr ""
+msgstr "Налаштування"
 
 #: src/pdf-library.c src/pdf-reader.c
 msgid "More options"
-msgstr ""
+msgstr "Інші опції"
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-window.c
 msgid "Open"
-msgstr ""
+msgstr "Відкрити"
 
 #: src/pdf-reader.c
 msgid "Remove bookmark"
-msgstr ""
+msgstr "Вилучити закладку"
 
 #: src/pdf-reader.c
 msgid "Bookmark this page"
-msgstr ""
+msgstr "Додати закладку на цю сторінку"
 
 #. Translators: the page shown, with a label of its own (a book's "iv"), its number and how many there are
 #: src/pdf-reader.c
 #, c-format
 msgid "%s (%d / %d)"
-msgstr ""
+msgstr "%s (%d / %d)"
 
 #. Translators: the page shown and how many there are: "3 / 12"
 #: src/pdf-reader.c
 #, c-format
 msgid "%d / %d"
-msgstr ""
+msgstr "%d / %d"
 
 #. Translators: a button after a link was followed: back to where it was
 #: src/pdf-reader.c
 #, c-format
 msgid "Back to page %s"
-msgstr ""
+msgstr "Назад до сторінки %s"
 
 #. to the web (or anywhere else): asked first, with the address in full
 #: src/pdf-reader.c
 msgid "Open this link?"
-msgstr ""
+msgstr "Відкрити це посилання?"
 
 #: src/pdf-reader.c
 msgid "No results"
-msgstr ""
+msgstr "Нічого не знайдено"
 
 #. Translators: the search's hit shown and how many there are: "3 of 15"
 #: src/pdf-reader.c
 #, c-format
 msgid "%d of %d"
-msgstr ""
+msgstr "%d з %d"
 
 #. Translators: a row of the contents, for screen readers: "page 12"
 #: src/pdf-reader.c
 #, c-format
 msgid "page %s"
-msgstr ""
+msgstr "сторінка %s"
 
 #: src/pdf-reader.c
 msgid "Bookmarks"
-msgstr ""
+msgstr "Закладки"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "Page %s"
-msgstr ""
+msgstr "Сторінка %s"
 
 #. a header only to tell the contents from the bookmarks over them
 #: src/pdf-reader.c
 msgid "Contents"
-msgstr ""
+msgstr "Зміст"
 
 #: src/pdf-reader.c
 msgid "This document has no contents"
-msgstr ""
+msgstr "У цьому документі немає змісту"
 
 #: src/pdf-reader.c
 msgid "Go to page, in the menu, takes you to any page"
-msgstr ""
+msgstr "Пункт «Перейти до сторінки» в меню відкриє будь-яку сторінку"
 
 #: src/pdf-reader.c
 msgid "Untitled"
-msgstr ""
+msgstr "Без назви"
 
 #. Translators: the contents' row of the chapter the reader is in, for screen readers
 #: src/pdf-reader.c
 #, c-format
 msgid "page %s, the chapter you are in"
-msgstr ""
+msgstr "сторінка %s, поточний розділ"
 
 #: src/pdf-reader.c
 msgid "Filter the contents"
-msgstr ""
+msgstr "Фільтр змісту"
 
 #. Translators: said when a page was bookmarked: "Page 4 bookmarked"
 #: src/pdf-reader.c
 #, c-format
 msgid "Page %s bookmarked"
-msgstr ""
+msgstr "Закладку на сторінці %s додано"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "Bookmark on page %s removed"
-msgstr ""
+msgstr "Закладку на сторінці %s вилучено"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "There is no page “%s”"
-msgstr ""
+msgstr "Сторінки «%s» немає"
 
 #: src/pdf-reader.c
 msgid "Go to page"
-msgstr ""
+msgstr "Перейти до сторінки"
 
 #. Translators: under Go to page: the document's first page and its last, "1 to 12" (or "i to 240")
 #: src/pdf-reader.c
 #, c-format
 msgid "Pages %s to %s"
-msgstr ""
+msgstr "Сторінки з %s по %s"
 
 #: src/pdf-reader.c
 msgid "Page"
-msgstr ""
+msgstr "Сторінка"
 
 #: src/pdf-reader.c
 msgid "Go"
-msgstr ""
+msgstr "Перейти"
 
 #: src/pdf-reader.c
 msgid "There is no text on this page. It may be a picture of one."
-msgstr ""
+msgstr "На цій сторінці немає тексту. Можливо, це зображення тексту."
 
 #: src/pdf-reader.c
 msgid "Previous page"
-msgstr ""
+msgstr "Попередня сторінка"
 
 #: src/pdf-reader.c
 msgid "Next page"
-msgstr ""
+msgstr "Наступна сторінка"
 
 #. Translators: a date and time in a document's properties: see GDateTime's formats
 #: src/pdf-reader.c
 msgid "%e %B %Y, %H:%M"
-msgstr ""
+msgstr "%e %B %Y, %H:%M"
 
 #: src/pdf-reader.c
 msgid "Properties"
-msgstr ""
+msgstr "Властивості"
 
 #. Translators: a page's size in millimetres, width by height
 #: src/pdf-reader.c
 #, c-format
 msgid "%.0f × %.0f mm"
-msgstr ""
+msgstr "%.0f × %.0f мм"
 
 #: src/pdf-reader.c
 msgid "File"
-msgstr ""
+msgstr "Файл"
 
 #: src/pdf-reader.c
 msgid "Name"
-msgstr ""
+msgstr "Назва"
 
 #: src/pdf-reader.c
 msgid "Folder"
-msgstr ""
+msgstr "Тека"
 
 #: src/pdf-reader.c
 msgid "Size"
-msgstr ""
+msgstr "Розмір"
 
 #: src/pdf-reader.c src/pdf-window.c
 msgid "Password"
-msgstr ""
+msgstr "Пароль"
 
 #: src/pdf-reader.c
 msgid "Protected with a password"
-msgstr ""
+msgstr "Захищений паролем"
 
 #: src/pdf-reader.c
 msgid "Document"
-msgstr ""
+msgstr "Документ"
 
 #: src/pdf-reader.c
 msgid "Title"
-msgstr ""
+msgstr "Заголовок"
 
 #: src/pdf-reader.c
 msgid "Author"
-msgstr ""
+msgstr "Автор"
 
 #: src/pdf-reader.c
 msgid "Subject"
-msgstr ""
+msgstr "Тема"
 
 #: src/pdf-reader.c
 msgid "Keywords"
-msgstr ""
+msgstr "Ключові слова"
 
 #: src/pdf-reader.c
 msgid "Pages"
-msgstr ""
+msgstr "Сторінки"
 
 #: src/pdf-reader.c
 msgid "Page size"
-msgstr ""
+msgstr "Розмір сторінки"
 
 #: src/pdf-reader.c
 msgid "Created"
-msgstr ""
+msgstr "Створено"
 
 #: src/pdf-reader.c
 msgid "Modified"
-msgstr ""
+msgstr "Змінено"
 
 #: src/pdf-reader.c
 msgid "Made with"
-msgstr ""
+msgstr "Створено в"
 
 #: src/pdf-reader.c
 msgid "PDF made by"
-msgstr ""
+msgstr "PDF створено в"
 
 #: src/pdf-reader.c
 msgid "Contents and bookmarks"
-msgstr ""
+msgstr "Зміст і закладки"
 
 #: src/pdf-reader.c
 msgid "Text view"
-msgstr ""
+msgstr "Текст сторінки"
 
 #: src/pdf-reader.c
 msgid "Original page colours"
-msgstr ""
+msgstr "Початкові кольори сторінок"
 
 #: src/pdf-reader.c
 msgid "Dark pages"
-msgstr ""
+msgstr "Темні сторінки"
 
 #: src/pdf-reader.c
 msgid "Scroll continuously"
-msgstr ""
+msgstr "Безперервне гортання"
 
 #: src/pdf-reader.c src/pdf-settings.c
 msgid "Page by page"
-msgstr ""
+msgstr "Посторінково"
 
 #: src/pdf-reader.c
 msgid "Reading a document"
-msgstr ""
+msgstr "Читання документа"
 
 #: src/pdf-reader.c
 msgid "Close the search"
-msgstr ""
+msgstr "Закрити пошук"
 
 #: src/pdf-reader.c
 msgid "Search in the document"
-msgstr ""
+msgstr "Пошук у документі"
 
 #: src/pdf-reader.c
 msgid "Results"
-msgstr ""
+msgstr "Результати"
 
 #: src/pdf-reader.c
 msgid "Previous result"
-msgstr ""
+msgstr "Попередній результат"
 
 #: src/pdf-reader.c
 msgid "Next result"
-msgstr ""
+msgstr "Наступний результат"
 
 #: src/pdf-reader.c
 msgid "Search"
-msgstr ""
+msgstr "Пошук"
 
 #. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
 #: src/pdf-reader.c
 msgid "Back"
-msgstr ""
+msgstr "Назад"
 
 #: src/pdf-reader.c
 msgid "Exit full screen"
-msgstr ""
+msgstr "Вийти з повноекранного режиму"
 
 #: src/pdf-settings.c
 msgid "Continuous"
-msgstr ""
+msgstr "Безперервно"
 
 #: src/pdf-settings.c
 msgid "As the system's theme"
-msgstr ""
+msgstr "Як тема системи"
 
 #: src/pdf-settings.c
 msgid "Original"
-msgstr ""
+msgstr "Початкові"
 
 #: src/pdf-settings.c
 msgid "Dark"
-msgstr ""
+msgstr "Темні"
 
 #: src/pdf-settings.c
 msgid "Sepia"
-msgstr ""
+msgstr "Сепія"
 
 #: src/pdf-settings.c
 msgid "Recent files cleared"
-msgstr ""
+msgstr "Нещодавні файли очищено"
 
 #: src/pdf-settings.c
 msgid "Reading"
-msgstr ""
+msgstr "Читання"
 
 #: src/pdf-settings.c
 msgid "Scrolling"
-msgstr ""
+msgstr "Гортання"
 
 #: src/pdf-settings.c
 msgid "Page colours"
-msgstr ""
+msgstr "Кольори сторінок"
 
 #: src/pdf-settings.c
 msgid "Two pages side by side"
-msgstr ""
+msgstr "Дві сторінки поруч"
 
 #: src/pdf-settings.c
 msgid "On a wide screen held sideways, as a book lies open"
-msgstr ""
+msgstr "На широкому екрані в горизонтальному положенні, як розгорнута книжка"
 
 #: src/pdf-settings.c
 msgid "Keep the screen on"
-msgstr ""
+msgstr "Не вимикати екран"
 
 #: src/pdf-settings.c
 msgid "While a document is open"
-msgstr ""
+msgstr "Поки відкрито документ"
 
 #: src/pdf-settings.c
 msgid "Library"
-msgstr ""
+msgstr "Бібліотека"
 
 #: src/pdf-settings.c
 msgid "Remember recent files"
-msgstr ""
+msgstr "Пам'ятати нещодавні файли"
 
 #: src/pdf-settings.c
 msgid "Where you left each file, its bookmarks and its first page"
-msgstr ""
+msgstr "Де ви зупинилися в кожному файлі, його закладки й першу сторінку"
 
 #: src/pdf-settings.c
 msgid "Show the documents on this phone"
-msgstr ""
+msgstr "Показувати документи на цьому телефоні"
 
 #: src/pdf-settings.c
 msgid "From Documents and Download"
-msgstr ""
+msgstr "З тек «Документи» й «Завантаження»"
 
 #: src/pdf-settings.c
-msgid ""
-"A password is never kept. A protected file is listed without its first page, "
-"and asks for its password each time it is opened."
-msgstr ""
+msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
+msgstr "Паролі ніколи не зберігаються. Захищений файл показано в списку без першої сторінки, і він щоразу запитує пароль."
 
 #. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
 #: src/pdf-view.c
 #, c-format
 msgid "Page %s (%d of %d)"
-msgstr ""
+msgstr "Сторінка %s (%d з %d)"
 
 #: src/pdf-window.c
 msgid "PDFium"
-msgstr ""
+msgstr "PDFium"
 
 #: src/pdf-window.c
-msgid ""
-"Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/"
-"\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of "
-"<a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
-msgstr ""
+msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
+msgstr "Сторінки малює <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a> за ліцензією BSD 3-Clause через модуль Qt PDF з <a href=\"https://www.qt.io/\">Qt</a> за ліцензією GNU LGPL версії 3."
 
 #: src/pdf-window.c
 msgid "Comic books and TIFF"
-msgstr ""
+msgstr "Комікси й TIFF"
 
 #: src/pdf-window.c
-msgid ""
-"Comic book archives are read by <a href=\"https://libarchive.org/"
-"\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a "
-"href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
-"permissive licence."
-msgstr ""
+msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
+msgstr "Архіви коміксів читає <a href=\"https://libarchive.org/\">libarchive</a> за ліцензією BSD 2-Clause, а файли TIFF — <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a> за власною дозвільною ліцензією."
 
 #: src/pdf-window.c
 msgid "Password needed"
-msgstr ""
+msgstr "Потрібен пароль"
 
 #: src/pdf-window.c
 msgid "That password is not the right one. Try again."
-msgstr ""
+msgstr "Пароль неправильний. Спробуйте ще раз."
 
 #. Translators: a protected file opened: "“Report.pdf” is protected. Its password opens it."
 #: src/pdf-window.c
 #, c-format
 msgid "“%s” is protected. Its password opens it."
-msgstr ""
+msgstr "«%s» захищений. Його відкриває пароль."
 
 #: src/pdf-window.c
 #, c-format
 msgid "“%s” cannot be opened"
-msgstr ""
+msgstr "Не вдалося відкрити «%s»"
 
 #: src/pdf-window.c
 msgid "It is no longer there, or it cannot be read."
-msgstr ""
+msgstr "Файлу вже немає, або його не вдається прочитати."
 
 #: src/pdf-window.c
 msgid "It is protected in a way this app does not know."
-msgstr ""
+msgstr "Його захищено способом, якого цей застосунок не знає."
 
 #: src/pdf-window.c
 msgid "It is not a kind of document this app reads, or it is damaged."
-msgstr ""
+msgstr "Цей застосунок не читає таких документів, або файл пошкоджено."
 
 #: src/pdf-window.c
 msgid "Remove from recent files"
-msgstr ""
+msgstr "Прибрати з нещодавніх файлів"
 
 #: src/pdf-window.c
 msgid "Close"
-msgstr ""
+msgstr "Закрити"
 
 #. Files gives local paths (its remote folders through FUSE); anything else is not opened
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
-msgstr ""
+msgstr "Відкривати можна лише файли на цьому телефоні"

@@ -18,549 +18,538 @@ msgstr ""
 #: data/vibeos.Documents.desktop.in src/pdf-library.c src/pdf-window.c
 #: src/pdf-main.c
 msgid "Documents"
-msgstr ""
+msgstr "מסמכים"
 
 #: data/vibeos.Documents.desktop.in
 msgid "Read PDFs, comic books and scanned documents"
-msgstr ""
+msgstr "קריאת קובצי PDF, קומיקס ומסמכים סרוקים"
 
 #: data/vibeos.Documents.desktop.in
 msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
-msgstr ""
+msgstr "PDF;מסמך;קורא;מציג;ספר;מדריך;קריאה;קומיקס;CBZ;CBR;TIFF;סריקה;"
 
 #: src/pdf-library.c
 msgid "Today"
-msgstr ""
+msgstr "היום"
 
 #: src/pdf-library.c
 msgid "Yesterday"
-msgstr ""
+msgstr "אתמול"
 
 #. Translators: a day this year, as GDateTime formats it: "17 Dec"
 #: src/pdf-library.c
 #, c-format
 msgid "%e %b"
-msgstr ""
+msgstr "%e ב%b"
 
 #. Translators: a day in another year: "17 Dec 2025"
 #: src/pdf-library.c
 msgid "%e %b %Y"
-msgstr ""
+msgstr "%e ב%b %Y"
 
 #: src/pdf-library.c
 msgid "Protected"
-msgstr ""
+msgstr "מוגן"
 
 #. Translators: where a recent file was left: "Page 4 of 12"
 #: src/pdf-library.c src/pdf-view.c
 #, c-format
 msgid "Page %d of %d"
-msgstr ""
+msgstr "עמוד %d מתוך %d"
 
 #. Translators: a recent file's place and day: "Page 4 of 12 · Today"
 #: src/pdf-library.c
 #, c-format
 msgid "%s · %s"
-msgstr ""
+msgstr "%s · %s"
 
 #. Translators: a file taken off the recent files: "“Report.pdf” removed from recent files"
 #: src/pdf-library.c
 #, c-format
 msgid "“%s” removed from recent files"
-msgstr ""
+msgstr "\"%s\" הוסר מהקבצים האחרונים"
 
 #: src/pdf-library.c
 msgid "Undo"
-msgstr ""
+msgstr "ביטול"
 
 #: src/pdf-library.c
 #, c-format
 msgid "Remove “%s” from recent files"
-msgstr ""
+msgstr "הסרת \"%s\" מהקבצים האחרונים"
 
 #: src/pdf-library.c
 msgid "Continue reading"
-msgstr ""
+msgstr "להמשיך לקרוא"
 
 #: src/pdf-library.c
 msgid "No documents yet"
-msgstr ""
+msgstr "עדיין אין מסמכים"
 
 #: src/pdf-library.c
 msgid "Open one in Files, or with Open below. The ones you read come here."
-msgstr ""
+msgstr "אפשר לפתוח מסמך בקבצים, או בכפתור פתיחה למטה. מה שקוראים מופיע כאן."
 
 #: src/pdf-library.c
 msgid "Recent"
-msgstr ""
+msgstr "אחרונים"
 
 #: src/pdf-library.c
 msgid "On this phone"
-msgstr ""
+msgstr "בטלפון הזה"
 
 #. Translators: the file chooser's filter: the kinds of file the app opens
 #: src/pdf-library.c
 msgid "Documents and comic books"
-msgstr ""
+msgstr "מסמכים וקומיקס"
 
 #: src/pdf-library.c
 msgid "Open a document"
-msgstr ""
+msgstr "פתיחת מסמך"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear recent files?"
-msgstr ""
+msgstr "לנקות את הקבצים האחרונים?"
 
 #: src/pdf-library.c src/pdf-settings.c
-msgid ""
-"The list is emptied, with where you were in each file and its bookmarks. The "
-"files themselves stay where they are."
-msgstr ""
+msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
+msgstr "הרשימה תרוקן, יחד עם המקום שבו עצרת בכל קובץ והסימניות שלו. הקבצים עצמם נשארים במקומם."
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
 msgid "Cancel"
-msgstr ""
+msgstr "ביטול"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear"
-msgstr ""
+msgstr "ניקוי"
 
 #: src/pdf-library.c src/pdf-settings.c
 msgid "Clear recent files"
-msgstr ""
+msgstr "ניקוי הקבצים האחרונים"
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c
 msgid "Settings"
-msgstr ""
+msgstr "הגדרות"
 
 #: src/pdf-library.c src/pdf-reader.c
 msgid "More options"
-msgstr ""
+msgstr "אפשרויות נוספות"
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-window.c
 msgid "Open"
-msgstr ""
+msgstr "פתיחה"
 
 #: src/pdf-reader.c
 msgid "Remove bookmark"
-msgstr ""
+msgstr "הסרת הסימנייה"
 
 #: src/pdf-reader.c
 msgid "Bookmark this page"
-msgstr ""
+msgstr "הוספת סימנייה לעמוד הזה"
 
 #. Translators: the page shown, with a label of its own (a book's "iv"), its number and how many there are
 #: src/pdf-reader.c
 #, c-format
 msgid "%s (%d / %d)"
-msgstr ""
+msgstr "%s (%d / %d)"
 
 #. Translators: the page shown and how many there are: "3 / 12"
 #: src/pdf-reader.c
 #, c-format
 msgid "%d / %d"
-msgstr ""
+msgstr "%d / %d"
 
 #. Translators: a button after a link was followed: back to where it was
 #: src/pdf-reader.c
 #, c-format
 msgid "Back to page %s"
-msgstr ""
+msgstr "חזרה לעמוד %s"
 
 #. to the web (or anywhere else): asked first, with the address in full
 #: src/pdf-reader.c
 msgid "Open this link?"
-msgstr ""
+msgstr "לפתוח את הקישור הזה?"
 
 #: src/pdf-reader.c
 msgid "No results"
-msgstr ""
+msgstr "אין תוצאות"
 
 #. Translators: the search's hit shown and how many there are: "3 of 15"
 #: src/pdf-reader.c
 #, c-format
 msgid "%d of %d"
-msgstr ""
+msgstr "%d מתוך %d"
 
 #. Translators: a row of the contents, for screen readers: "page 12"
 #: src/pdf-reader.c
 #, c-format
 msgid "page %s"
-msgstr ""
+msgstr "עמוד %s"
 
 #: src/pdf-reader.c
 msgid "Bookmarks"
-msgstr ""
+msgstr "סימניות"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "Page %s"
-msgstr ""
+msgstr "עמוד %s"
 
 #. a header only to tell the contents from the bookmarks over them
 #: src/pdf-reader.c
 msgid "Contents"
-msgstr ""
+msgstr "תוכן עניינים"
 
 #: src/pdf-reader.c
 msgid "This document has no contents"
-msgstr ""
+msgstr "אין למסמך הזה תוכן עניינים"
 
 #: src/pdf-reader.c
 msgid "Go to page, in the menu, takes you to any page"
-msgstr ""
+msgstr "מעבר לעמוד, בתפריט, מוביל לכל עמוד"
 
 #: src/pdf-reader.c
 msgid "Untitled"
-msgstr ""
+msgstr "ללא שם"
 
 #. Translators: the contents' row of the chapter the reader is in, for screen readers
 #: src/pdf-reader.c
 #, c-format
 msgid "page %s, the chapter you are in"
-msgstr ""
+msgstr "עמוד %s, הפרק שבו את/ה נמצא/ת"
 
 #: src/pdf-reader.c
 msgid "Filter the contents"
-msgstr ""
+msgstr "סינון תוכן העניינים"
 
 #. Translators: said when a page was bookmarked: "Page 4 bookmarked"
 #: src/pdf-reader.c
 #, c-format
 msgid "Page %s bookmarked"
-msgstr ""
+msgstr "נוספה סימנייה בעמוד %s"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "Bookmark on page %s removed"
-msgstr ""
+msgstr "הסימנייה בעמוד %s הוסרה"
 
 #: src/pdf-reader.c
 #, c-format
 msgid "There is no page “%s”"
-msgstr ""
+msgstr "אין עמוד \"%s\""
 
 #: src/pdf-reader.c
 msgid "Go to page"
-msgstr ""
+msgstr "מעבר לעמוד"
 
 #. Translators: under Go to page: the document's first page and its last, "1 to 12" (or "i to 240")
 #: src/pdf-reader.c
 #, c-format
 msgid "Pages %s to %s"
-msgstr ""
+msgstr "עמודים %s עד %s"
 
 #: src/pdf-reader.c
 msgid "Page"
-msgstr ""
+msgstr "עמוד"
 
 #: src/pdf-reader.c
 msgid "Go"
-msgstr ""
+msgstr "מעבר"
 
 #: src/pdf-reader.c
 msgid "There is no text on this page. It may be a picture of one."
-msgstr ""
+msgstr "אין טקסט בעמוד הזה. אולי זו תמונה של טקסט."
 
 #: src/pdf-reader.c
 msgid "Previous page"
-msgstr ""
+msgstr "העמוד הקודם"
 
 #: src/pdf-reader.c
 msgid "Next page"
-msgstr ""
+msgstr "העמוד הבא"
 
 #. Translators: a date and time in a document's properties: see GDateTime's formats
 #: src/pdf-reader.c
 msgid "%e %B %Y, %H:%M"
-msgstr ""
+msgstr "%e ב%B %Y, %H:%M"
 
 #: src/pdf-reader.c
 msgid "Properties"
-msgstr ""
+msgstr "מאפיינים"
 
 #. Translators: a page's size in millimetres, width by height
 #: src/pdf-reader.c
 #, c-format
 msgid "%.0f × %.0f mm"
-msgstr ""
+msgstr "%.0f × %.0f מ״מ"
 
 #: src/pdf-reader.c
 msgid "File"
-msgstr ""
+msgstr "קובץ"
 
 #: src/pdf-reader.c
 msgid "Name"
-msgstr ""
+msgstr "שם"
 
 #: src/pdf-reader.c
 msgid "Folder"
-msgstr ""
+msgstr "תיקייה"
 
 #: src/pdf-reader.c
 msgid "Size"
-msgstr ""
+msgstr "גודל"
 
 #: src/pdf-reader.c src/pdf-window.c
 msgid "Password"
-msgstr ""
+msgstr "סיסמה"
 
 #: src/pdf-reader.c
 msgid "Protected with a password"
-msgstr ""
+msgstr "מוגן בסיסמה"
 
 #: src/pdf-reader.c
 msgid "Document"
-msgstr ""
+msgstr "מסמך"
 
 #: src/pdf-reader.c
 msgid "Title"
-msgstr ""
+msgstr "כותרת"
 
 #: src/pdf-reader.c
 msgid "Author"
-msgstr ""
+msgstr "מחבר"
 
 #: src/pdf-reader.c
 msgid "Subject"
-msgstr ""
+msgstr "נושא"
 
 #: src/pdf-reader.c
 msgid "Keywords"
-msgstr ""
+msgstr "מילות מפתח"
 
 #: src/pdf-reader.c
 msgid "Pages"
-msgstr ""
+msgstr "עמודים"
 
 #: src/pdf-reader.c
 msgid "Page size"
-msgstr ""
+msgstr "גודל עמוד"
 
 #: src/pdf-reader.c
 msgid "Created"
-msgstr ""
+msgstr "נוצר"
 
 #: src/pdf-reader.c
 msgid "Modified"
-msgstr ""
+msgstr "שונה"
 
 #: src/pdf-reader.c
 msgid "Made with"
-msgstr ""
+msgstr "נוצר בעזרת"
 
 #: src/pdf-reader.c
 msgid "PDF made by"
-msgstr ""
+msgstr "PDF נוצר בעזרת"
 
 #: src/pdf-reader.c
 msgid "Contents and bookmarks"
-msgstr ""
+msgstr "תוכן עניינים וסימניות"
 
 #: src/pdf-reader.c
 msgid "Text view"
-msgstr ""
+msgstr "תצוגת טקסט"
 
 #: src/pdf-reader.c
 msgid "Original page colours"
-msgstr ""
+msgstr "צבעי העמוד המקוריים"
 
 #: src/pdf-reader.c
 msgid "Dark pages"
-msgstr ""
+msgstr "עמודים כהים"
 
 #: src/pdf-reader.c
 msgid "Scroll continuously"
-msgstr ""
+msgstr "גלילה רציפה"
 
 #: src/pdf-reader.c src/pdf-settings.c
 msgid "Page by page"
-msgstr ""
+msgstr "עמוד אחר עמוד"
 
 #: src/pdf-reader.c
 msgid "Reading a document"
-msgstr ""
+msgstr "קריאת מסמך"
 
 #: src/pdf-reader.c
 msgid "Close the search"
-msgstr ""
+msgstr "סגירת החיפוש"
 
 #: src/pdf-reader.c
 msgid "Search in the document"
-msgstr ""
+msgstr "חיפוש במסמך"
 
 #: src/pdf-reader.c
 msgid "Results"
-msgstr ""
+msgstr "תוצאות"
 
 #: src/pdf-reader.c
 msgid "Previous result"
-msgstr ""
+msgstr "התוצאה הקודמת"
 
 #: src/pdf-reader.c
 msgid "Next result"
-msgstr ""
+msgstr "התוצאה הבאה"
 
 #: src/pdf-reader.c
 msgid "Search"
-msgstr ""
+msgstr "חיפוש"
 
 #. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
 #: src/pdf-reader.c
 msgid "Back"
-msgstr ""
+msgstr "חזרה"
 
 #: src/pdf-reader.c
 msgid "Exit full screen"
-msgstr ""
+msgstr "יציאה ממסך מלא"
 
 #: src/pdf-settings.c
 msgid "Continuous"
-msgstr ""
+msgstr "רציפה"
 
 #: src/pdf-settings.c
 msgid "As the system's theme"
-msgstr ""
+msgstr "כמו ערכת הנושא של המערכת"
 
 #: src/pdf-settings.c
 msgid "Original"
-msgstr ""
+msgstr "מקוריים"
 
 #: src/pdf-settings.c
 msgid "Dark"
-msgstr ""
+msgstr "כהים"
 
 #: src/pdf-settings.c
 msgid "Sepia"
-msgstr ""
+msgstr "ספיה"
 
 #: src/pdf-settings.c
 msgid "Recent files cleared"
-msgstr ""
+msgstr "הקבצים האחרונים נוקו"
 
 #: src/pdf-settings.c
 msgid "Reading"
-msgstr ""
+msgstr "קריאה"
 
 #: src/pdf-settings.c
 msgid "Scrolling"
-msgstr ""
+msgstr "גלילה"
 
 #: src/pdf-settings.c
 msgid "Page colours"
-msgstr ""
+msgstr "צבעי העמודים"
 
 #: src/pdf-settings.c
 msgid "Two pages side by side"
-msgstr ""
+msgstr "שני עמודים זה לצד זה"
 
 #: src/pdf-settings.c
 msgid "On a wide screen held sideways, as a book lies open"
-msgstr ""
+msgstr "במסך רחב לרוחב, כמו ספר פתוח"
 
 #: src/pdf-settings.c
 msgid "Keep the screen on"
-msgstr ""
+msgstr "השארת המסך דולק"
 
 #: src/pdf-settings.c
 msgid "While a document is open"
-msgstr ""
+msgstr "כל עוד מסמך פתוח"
 
 #: src/pdf-settings.c
 msgid "Library"
-msgstr ""
+msgstr "ספרייה"
 
 #: src/pdf-settings.c
 msgid "Remember recent files"
-msgstr ""
+msgstr "זכירת הקבצים האחרונים"
 
 #: src/pdf-settings.c
 msgid "Where you left each file, its bookmarks and its first page"
-msgstr ""
+msgstr "המקום שבו עצרת בכל קובץ, הסימניות שלו והעמוד הראשון שלו"
 
 #: src/pdf-settings.c
 msgid "Show the documents on this phone"
-msgstr ""
+msgstr "הצגת המסמכים שבטלפון הזה"
 
 #: src/pdf-settings.c
 msgid "From Documents and Download"
-msgstr ""
+msgstr "מהתיקיות מסמכים והורדות"
 
 #: src/pdf-settings.c
-msgid ""
-"A password is never kept. A protected file is listed without its first page, "
-"and asks for its password each time it is opened."
-msgstr ""
+msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
+msgstr "סיסמאות לעולם לא נשמרות. קובץ מוגן מופיע ברשימה בלי העמוד הראשון שלו, ומבקש את הסיסמה שלו בכל פתיחה."
 
 #. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
 #: src/pdf-view.c
 #, c-format
 msgid "Page %s (%d of %d)"
-msgstr ""
+msgstr "עמוד %s (%d מתוך %d)"
 
 #: src/pdf-window.c
 msgid "PDFium"
-msgstr ""
+msgstr "PDFium"
 
 #: src/pdf-window.c
-msgid ""
-"Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/"
-"\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of "
-"<a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
-msgstr ""
+msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
+msgstr "את העמודים מצייר <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, ברישיון BSD בן 3 סעיפים, דרך מודול Qt PDF של <a href=\"https://www.qt.io/\">Qt</a>, ברישיון GNU LGPL גרסה 3."
 
 #: src/pdf-window.c
 msgid "Comic books and TIFF"
-msgstr ""
+msgstr "קומיקס ו־TIFF"
 
 #: src/pdf-window.c
-msgid ""
-"Comic book archives are read by <a href=\"https://libarchive.org/"
-"\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a "
-"href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
-"permissive licence."
-msgstr ""
+msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
+msgstr "את ארכיוני הקומיקס קורא <a href=\"https://libarchive.org/\">libarchive</a>, ברישיון BSD בן 2 סעיפים, ואת קובצי ה־TIFF קורא <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, ברישיון מתירני משלו."
 
 #: src/pdf-window.c
 msgid "Password needed"
-msgstr ""
+msgstr "נדרשת סיסמה"
 
 #: src/pdf-window.c
 msgid "That password is not the right one. Try again."
-msgstr ""
+msgstr "זו לא הסיסמה הנכונה. אפשר לנסות שוב."
 
 #. Translators: a protected file opened: "“Report.pdf” is protected. Its password opens it."
 #: src/pdf-window.c
 #, c-format
 msgid "“%s” is protected. Its password opens it."
-msgstr ""
+msgstr "\"%s\" מוגן. הסיסמה שלו פותחת אותו."
 
 #: src/pdf-window.c
 #, c-format
 msgid "“%s” cannot be opened"
-msgstr ""
+msgstr "אי אפשר לפתוח את \"%s\""
 
 #: src/pdf-window.c
 msgid "It is no longer there, or it cannot be read."
-msgstr ""
+msgstr "הוא כבר לא שם, או שאי אפשר לקרוא אותו."
 
 #: src/pdf-window.c
 msgid "It is protected in a way this app does not know."
-msgstr ""
+msgstr "הוא מוגן בדרך שהאפליקציה הזו לא מכירה."
 
 #: src/pdf-window.c
 msgid "It is not a kind of document this app reads, or it is damaged."
-msgstr ""
+msgstr "זה לא סוג מסמך שהאפליקציה הזו קוראת, או שהוא פגום."
 
 #: src/pdf-window.c
 msgid "Remove from recent files"
-msgstr ""
+msgstr "הסרה מהקבצים האחרונים"
 
 #: src/pdf-window.c
 msgid "Close"
-msgstr ""
+msgstr "סגירה"
 
 #. Files gives local paths (its remote folders through FUSE); anything else is not opened
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
-msgstr ""
+msgstr "אפשר לפתוח רק קבצים שבטלפון הזה"
