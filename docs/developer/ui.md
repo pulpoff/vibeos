@@ -44,6 +44,12 @@ app to a bank or a payment network is refused outright, not just the taps.
    or height that does not fit 360 dp; let content wrap and scroll (`SpongyScrollView` from `spongy-gtk.h`, or
    `vibeos_clamp_new` to keep a column to a readable width on a wide window).
 
+   On a tablet the user can make any app a window of its own (a double tap or a drag down on its header, or its ⋮
+   menu's "Open as window") and resize it freely, from the whole screen down to the phone's view of an app, 360 x 721
+   dp. Your layout has to follow the window's size live, as `VibeosListDetail`, `VibeosNavRail` and
+   `vibeos_layout_*` do at 600 and 840 dp; never ask for a least size above 360 x 721, and never restart to re-lay
+   out. A header you lay out yourself leaves its end for the window's × (`vibeos-window-mode.h`).
+
    Two sizing mistakes are easy to make and easy to miss until you actually look at a screenshot, because the code
    builds and runs either way:
 

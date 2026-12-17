@@ -18,6 +18,19 @@
 //     from one hands the touch to mutter's resize (begin_grab_op), a tap stays the app's.
 //   - the screen turning: each window where it was that way round, else the same share of the screen.
 //   - full screen again: maximized, held as before.
+//
+// The owner's decisions (12-17), to be kept as they are:
+//   - an app opens full screen, a new one and one closed as a window alike (its rect as a window is kept, this way
+//     round, for the next time it is one: Memory);
+//   - a window let go with the finger at a side of the screen turned sideways is that half of it (mutter's edge
+//     tiling, on in a tablet's stack.js; _settle), and full screen let go up in the status bar;
+//   - an app that is not libvibeos's (GTK, libadwaita) has its own header bar and its × only with a mouse
+//     (closebutton.js), as on the phone; it is closed from recents or by Back;
+//   - Waydroid's apps stay full screen (isAndroid);
+//   - Camera and Video do not go full screen by themselves on a tablet (as the screen turns): only when asked, by
+//     Video's own button; the shell gives back the window as full screen proper ends (_fullscreen);
+//   - the least size is the phone's view of an app, 360 x 721 dp (the S10e's 360 x 760 less its 39 dp status bar),
+//     though turned sideways (a work area 772 dp high, 740 above the gesture bar) that leaves its height little room.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
