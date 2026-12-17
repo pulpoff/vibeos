@@ -149,7 +149,7 @@
     <key name="power-double-press-app" type="s">
       <default>'vibeos.Agent.desktop'</default>
       <summary>Double-press power button to open</summary>
-      <description>The app (a desktop file id) that a second press of the power key within 300 ms of the first opens, waking the screen; a locked phone asks for the unlock first. Empty: off, and the key only turns the screen off and on. An app that is not installed counts as off.</description>
+      <description>The app (a desktop file id) that a second press of the power key within 300 ms of the first opens, waking the screen; a locked phone asks for the unlock first. Vibe (vibeos.Agent.desktop) instead listens at once, its window opened on an unlocked phone; on a locked one it answers aloud with no window, and with a PIN or pattern only reads. Empty: off, and the key only turns the screen off and on. An app that is not installed counts as off.</description>
     </key>
     <key name="power-key-hold" type="s">
       <choices>

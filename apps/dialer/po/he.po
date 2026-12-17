@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dialer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-05 01:38+0100\n"
+"POT-Creation-Date: 2026-12-16 20:46+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -45,6 +45,14 @@ msgstr "יש להחליק למעלה כדי לענות ולהעביר את הש�
 msgid "Swipe up to answer"
 msgstr "יש להחליק למעלה כדי לענות"
 
+#: src/answer-view.c
+msgid "Tap again to answer"
+msgstr "הקישו שוב כדי לענות"
+
+#: src/answer-view.c
+msgid "Tap again to decline"
+msgstr "הקישו שוב כדי לדחות"
+
 # android: Dialer contact_grid_incoming_voice_call
 #. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
 #: src/answer-view.c src/incall-view.c
@@ -54,6 +62,25 @@ msgstr "שיחה מאת"
 #: src/answer-view.c
 msgid "Swipe down to reject"
 msgstr "יש להחליק למטה כדי לדחות"
+
+#. TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +")
+#: src/answer-view.c
+msgid "Answer · Vol +"
+msgstr "מענה · עוצמה +"
+
+#. TRANSLATORS: the answer screen in Vision help; a double tap on this half answers too
+#: src/answer-view.c
+msgid "Volume up, or say answer, or double tap"
+msgstr "הגברת עוצמה, אמרו ענה או הקישו פעמיים"
+
+#. TRANSLATORS: the answer screen in Vision help ("Vol −": the volume down key)
+#: src/answer-view.c
+msgid "Decline · Vol −"
+msgstr "דחייה · עוצמה −"
+
+#: src/answer-view.c
+msgid "Volume down, or say decline, or double tap"
+msgstr "הנמכת עוצמה, אמרו דחה או הקישו פעמיים"
 
 # android: Dialer call_log_header_today
 #: src/call-dates.c
@@ -700,6 +727,19 @@ msgstr "הודעה על הקלטה"
 msgid "Call recording"
 msgstr "הקלטת שיחות"
 
+# vibeos: Settings > Voice masking (the phone changes the voice the other side hears)
+#: src/dialer-settings.c
+msgid "Voice masking"
+msgstr "הסוואת קול"
+
+#: src/dialer-settings.c
+msgid "The other person hears your voice deeper"
+msgstr "הצד השני שומע את הקול שלך עמוק יותר"
+
+#: src/dialer-settings.c
+msgid "This phone can't change your voice in calls"
+msgstr "הטלפון הזה לא יכול לשנות את הקול שלך בשיחות"
+
 # android: Dialer unblock_report_number_alert_title
 #: src/dialer-settings.c src/recents-page.c
 #, c-format
@@ -1133,16 +1173,3 @@ msgstr "כל אנשי הקשר"
 #: src/search-page.c
 msgid "Send SMS"
 msgstr "שליחת SMS"
-
-# vibeos: Settings > Voice masking (the phone changes the voice the other side hears)
-#: src/dialer-settings.c
-msgid "Voice masking"
-msgstr "הסוואת קול"
-
-#: src/dialer-settings.c
-msgid "The other person hears your voice deeper"
-msgstr "הצד השני שומע את הקול שלך עמוק יותר"
-
-#: src/dialer-settings.c
-msgid "This phone can't change your voice in calls"
-msgstr "הטלפון הזה לא יכול לשנות את הקול שלך בשיחות"

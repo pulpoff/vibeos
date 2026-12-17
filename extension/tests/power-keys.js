@@ -39,6 +39,13 @@ const FEEDBACK_IFACE = `<node>
   </interface>
 </node>`;
 
+// the Phone's call service (apps/dialer calls-service.c), as far as keylaunch.js uses it in Vision help
+const DIALER_IFACE = `<node>
+  <interface name="vibeos.Dialer.Calls">
+    <property name="Calls" type="aa{sv}" access="read"/>
+    <method name="Hangup"><arg name="id" type="u" direction="in"/></method>
+  </interface>
+</node>`;
 const UPOWER_IFACE = `<node>
   <interface name="org.freedesktop.UPower">
     <property name="LidIsPresent" type="b" access="read"/>
@@ -82,6 +89,19 @@ function setUPower(name, value) {
     lid[name] = value;
     upower.emit_property_changed(name, GLib.Variant.new_boolean(value));
 }
+// the calls the Phone's service has ({id, state}: call-types.h, 2 ringing, 4 active), and those hung up
+let dialerCalls = [];
+let hungUp = [];
+const dialer = Gio.DBusExportedObject.wrapJSObject(DIALER_IFACE, {
+    get Calls() {
+        return new GLib.Variant('aa{sv}', dialerCalls.map(c => ({
+            id: new GLib.Variant('u', c.id), state: new GLib.Variant('u', c.state),
+        })));
+    },
+    Hangup(id) {
+        hungUp.push(id);
+    },
+});
 // GNOME Shell's connectObject and disconnectObject (misc/signalTracker.js), on a proxy as far as power.js uses them
 Gio.DBusProxy.prototype.connectObject = function (signal, handler) {
     (this._testIds ??= []).push(this.connect(signal, handler));
@@ -467,6 +487,85 @@ async function main() {
     await delivered();
     check('short press: no power menu, Agent not told', [t.menu.opened, holds], [0, []]);
 
+    // Vision help: the short press still turns the screen off, and Agent is told to be quiet (no call to end here)
+    t = phone();
+    const quiet = new Gio.Settings({schema_id: 'vibeos.Interface'});
+    quiet.set_boolean('vision-help', true);
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(400);
+    await delivered();
+    quiet.reset('vision-help');
+    check('short press in Vision help: the screen goes off, Agent quiet', [t.power.slept, t.menu.opened, holds],
+        [1, 0, ['quiet']]);
+
+    // Vision help in a call: a short press hangs up once no second press came; a double press does not (Vibe listens);
+    // a press that wakes the screen hangs up too; a ringing call is neither declined nor its announcement cut
+    quiet.set_boolean('vision-help', true);
+    dialerCalls = [{id: 7, state: 4}];
+    hungUp = [];
+    t = phone();
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(500);
+    await delivered();
+    check('Vision help, a call up, a short press: hung up, Agent quiet', [hungUp, holds], [[7], ['quiet']]);
+
+    hungUp = [];
+    t = phone();
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(80);
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(500);
+    await delivered();
+    check('Vision help, a call up, a double press: no hang-up, Vibe listens', [hungUp, holds],
+        [[], ['hold [true,false]', 'hold [false,false]']]);
+
+    hungUp = [];
+    t = phone({asleep: true});
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(500);
+    await delivered();
+    check('Vision help, a call up, a press that wakes the screen: hung up', [t.power.woke, hungUp, holds],
+        [1, [7], ['quiet']]);
+
+    // a second press too late for a double press (300 ms) but before the first's hang-up: the hang-up is taken back,
+    // and the hold that follows talks to Vibe with the call still up
+    hungUp = [];
+    t = phone();
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(270);
+    press(t.power);
+    await wait(700);
+    await delivered();
+    release(t.power);
+    await wait(500);
+    await delivered();
+    check('Vision help, a call up, a press then a late hold: no hang-up, Vibe listens', [hungUp, holds.slice(-2)],
+        [[], ['hold [true,false]', 'hold [false,false]']]);
+
+    dialerCalls = [{id: 8, state: 2}];
+    hungUp = [];
+    t = phone();
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(500);
+    await delivered();
+    check('Vision help, a call ringing, a short press: neither declined nor Agent quiet', [hungUp, holds], [[], []]);
+    dialerCalls = [];
+    quiet.reset('vision-help');
+
     t = phone();
     press(t.power);
     await wait(700);
@@ -515,6 +614,19 @@ async function main() {
     await wait(150);
     await delivered();
     check('the power menu picked: held opens it', [t.menu.opened, holds, t.power.slept], [1, [], 0]);
+
+    // Vision help: held talks to Vibe whatever power-key-hold says
+    t = phone({hold: 'power-menu'});
+    const vision = new Gio.Settings({schema_id: 'vibeos.Interface'});
+    vision.set_boolean('vision-help', true);
+    press(t.power);
+    await wait(700);
+    release(t.power);
+    await wait(150);
+    await delivered();
+    vision.reset('vision-help');
+    check('Vision help on, the power menu picked: held talks to Vibe', [t.menu.opened, holds, t.power.slept],
+        [0, ['hold [true,false]', 'hold [false,false]'], 0]);
 
     t = phone({agentInstalled: false});
     press(t.power);
@@ -770,8 +882,40 @@ async function main() {
     release(t.power);
     await wait(150);
     await delivered();
-    check('double press: the app, and its held second press starts no Agent',
-        [t.power.slept, t.power.woke, t.service.launched, holds, t.menu.opened], [1, 1, [AGENT], [], 0]);
+    check('double press: Vibe opens and listens (a hold and its letting go), and its held second press starts no ' +
+        'other hold',
+        [t.power.slept, t.power.woke, t.service.launched, holds, t.menu.opened],
+        [1, 1, [AGENT], ['hold [true,false]', 'hold [false,false]'], 0]);
+
+    // a locked phone: no bouncer, no window; Agent listens and answers aloud, told the phone is locked
+    t = phone({locked: true, asleep: true});
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(80);
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(150);
+    await delivered();
+    check('double press on a locked phone: Vibe listens with no window',
+        [t.service.launched, holds, t.menu.opened], [[], ['hold [true,true]', 'hold [false,true]'], 0]);
+
+    // another app opens as before, after the unlock
+    t = phone();
+    t.launch._settings.set_string('power-double-press-app', OTHER);
+    state.apps.set(OTHER, installed(OTHER));
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(80);
+    press(t.power);
+    await wait(60);
+    release(t.power);
+    await wait(150);
+    await delivered();
+    check('double press for another app: it opens, and no Agent listens', [t.service.launched, holds], [[OTHER], []]);
+    t.launch._settings.reset('power-double-press-app');
 
     let c = await covered();
     await delivered();
@@ -813,6 +957,8 @@ agent.export(Gio.DBus.session, '/vibeos/Agent');
 other.export(Gio.DBus.session, '/vibeos/test/Other_Agent');
 Gio.bus_own_name_on_connection(Gio.DBus.session, 'vibeos.test.Other-Agent', Gio.BusNameOwnerFlags.NONE, null, null);
 feedback.export(Gio.DBus.session, '/org/sigxcpu/Feedback');
+dialer.export(Gio.DBus.session, '/vibeos/Dialer/Calls');
+Gio.bus_own_name_on_connection(Gio.DBus.session, 'vibeos.Dialer.Calls', Gio.BusNameOwnerFlags.NONE, null, null);
 upower.export(Gio.DBus.session, '/org/freedesktop/UPower');
 Gio.bus_own_name_on_connection(Gio.DBus.session, 'org.freedesktop.UPower', Gio.BusNameOwnerFlags.NONE, null, null);
 Gio.bus_own_name_on_connection(Gio.DBus.session, 'org.sigxcpu.Feedback', Gio.BusNameOwnerFlags.NONE, null, null);

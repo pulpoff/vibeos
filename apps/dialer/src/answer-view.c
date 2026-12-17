@@ -15,6 +15,7 @@
 
 #include <glib/gi18n.h>
 #include <math.h>
+#include <string.h>
 #include <vibeos.h>
 
 /* the contact grid: the status line, the caller's name (and photo), the line under it */
@@ -138,6 +139,17 @@ struct _AnswerView
   gboolean other_call, can_hold, held_call;
   PangoLayout *status, *name, *bottom, *answer_text, *reject_text;
   double name_size;
+  /* Vision help (a11y-r3 item 5, ui-a11y-r2 §2): the yellow screen, its two halves answer and decline on a tap, as
+   * the volume keys do; no swipe */
+  gboolean vision;
+  PangoLayout *v_status, *v_name, *v_answer, *v_answer_line, *v_decline, *v_decline_line;
+  PangoLayout *v_again;         /* after a first tap, for 500 ms: "Tap again to answer" in place of line 2 */
+  guint v_armed_id;             /* those 500 ms (ui-r4 addendum): the half looks pressed */
+  int v_half;                   /* the half a touch went down on: 1 answer, -1 decline, 0 none */
+  /* a half acts on a deliberate double tap only (a11y-r6 P1-1, ui-r4 P1-5): a palm or a thumb holding the phone
+   * neither answers nor declines */
+  gint64 v_shown_at, v_down_at, v_tap_at;
+  int v_tap_half;
   GdkTexture *photo;
   char *hint;                   /* the puck's hint; NULL: "Swipe up to answer" */
   guint hint_restore;           /* the side icon's hint going back to it */
@@ -183,6 +195,23 @@ struct _AnswerView
   Ease side_ease;
   int side_hint_phase;          /* 1 growing, 2 holding and shrinking; 0 none */
 };
+
+/* Vision help's yellow screen (its code is further down) */
+#define V_YELLOW        "#FFD600"
+#define V_MARGIN        16
+#define V_GAP           16
+#define V_OUTLINE       6
+#define V_RADIUS        28
+#define V_ICON          56
+#define V_TAP_MS        400     /* a deliberate tap: this short, */
+#define V_TAP_MOVE      16      /* moving this little, */
+#define V_DOUBLE_MS     500     /* the second within this of the first, */
+#define V_SETTLE_MS     500     /* and none this soon after the screen came */
+
+void answer_view_perform (AnswerView *self, gboolean accept);
+static void vision_tick (void);
+static void vision_halves (AnswerView *self, graphene_rect_t *answer, graphene_rect_t *decline);
+static void vision_arm (AnswerView *self, int half);
 
 G_DEFINE_FINAL_TYPE (AnswerView, answer_view, GTK_TYPE_WIDGET)
 
@@ -1111,6 +1140,22 @@ on_drag_begin (GtkGestureDrag *gesture, double x, double y, AnswerView *self)
       gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
       return;
     }
+  /* Vision help: a tap on a half acts (a sighted helper can answer too); no swipe */
+  if (self->vision)
+    {
+      graphene_rect_t answer, decline;
+
+      vision_halves (self, &answer, &decline);
+      self->v_half = graphene_rect_contains_point (&answer, &GRAPHENE_POINT_INIT (x, y)) ? 1
+                     : graphene_rect_contains_point (&decline, &GRAPHENE_POINT_INIT (x, y)) ? -1 : 0;
+      self->v_down_at = g_get_monotonic_time ();
+      /* the hand that picks the phone up as it starts ringing */
+      if (self->v_down_at - self->v_shown_at < V_SETTLE_MS * 1000)
+        self->v_half = 0;
+      gtk_gesture_set_state (GTK_GESTURE (gesture), self->v_half ? GTK_EVENT_SEQUENCE_CLAIMED
+                                                                 : GTK_EVENT_SEQUENCE_DENIED);
+      return;
+    }
   /* a touch on the side icon is taken before the puck sees it */
   if (side_visible (self) && !self->side_finishing && hypot (x - g.side_x, y - g.side_y) <= SIDE_TOUCH / 2.0)
     {
@@ -1189,6 +1234,36 @@ on_drag_end (GtkGestureDrag *gesture, double dx, double dy, AnswerView *self)
   gtk_gesture_drag_get_start_point (gesture, &x, &y);
   x += dx;
   y += dy;
+  if (self->v_half)
+    {
+      graphene_rect_t answer, decline;
+      int half = self->v_half;
+
+      gint64 now = g_get_monotonic_time ();
+
+      self->v_half = 0;
+      vision_halves (self, &answer, &decline);
+      /* a deliberate tap: short, still, let go on the half it went down on */
+      if (!self->vision || now - self->v_down_at > V_TAP_MS * 1000 || hypot (dx, dy) > V_TAP_MOVE
+          || !graphene_rect_contains_point (half > 0 ? &answer : &decline, &GRAPHENE_POINT_INIT (x, y)))
+        {
+          self->v_tap_at = 0;
+          return;
+        }
+      if (self->v_tap_at && self->v_tap_half == half && now - self->v_tap_at <= V_DOUBLE_MS * 1000)
+        {
+          self->v_tap_at = 0;
+          vision_arm (self, 0);
+          g_message ("answer: a half double-tapped (Vision help): %s", half > 0 ? "answer" : "decline");
+          answer_view_perform (self, half > 0);
+          return;
+        }
+      self->v_tap_at = now;
+      self->v_tap_half = half;
+      vision_tick ();
+      vision_arm (self, half);
+      return;
+    }
   if (self->side_touch)
     {
       spongy_velocity_add (&self->side_velocity, event_ms (GTK_GESTURE (gesture)), x, y);
@@ -1204,6 +1279,7 @@ on_drag_end (GtkGestureDrag *gesture, double dx, double dy, AnswerView *self)
 static void
 on_drag_cancel (GtkGesture *gesture, GdkEventSequence *sequence, AnswerView *self)
 {
+  self->v_half = 0;
   if (self->side_touch)
     side_end (self, self->side_down_x, self->side_down_y, event_ms (gesture), TRUE);
   else if (self->tracking)
@@ -1382,6 +1458,153 @@ draw_side (AnswerView *self, GtkSnapshot *snapshot, const Geometry *g)
                        g->side_y - size / 2, size, &icon);
 }
 
+/* ---- Vision help: the yellow screen ----------------------------------------------------------------------------- */
+
+
+/* one short tick: the tap was felt, and does nothing on its own */
+static void
+vision_tick (void)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  GVariantBuilder pattern;
+
+  if (!bus)
+    return;
+  g_variant_builder_init (&pattern, G_VARIANT_TYPE ("a(du)"));
+  g_variant_builder_add (&pattern, "(du)", 1.0, 30);
+  g_dbus_connection_call (bus, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback.Haptic",
+                          "Vibrate", g_variant_new ("(sa(du))", "vibeos.Dialer", &pattern), NULL,
+                          G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+}
+
+/* "Decline · Vol −": the key's name never split from itself, nor the dot from the word before it; the line may
+ * break only after the dot */
+static void
+vision_label (PangoLayout *layout, const char *label)
+{
+  GString *text = g_string_new (NULL);
+  const char *dot = strstr (label, "·");
+
+  for (const char *p = label; *p; p++)
+    if (*p == ' ' && dot && (p + 1 == dot || p > dot + strlen ("·")))
+      g_string_append (text, "\u00a0");
+    else
+      g_string_append_c (text, *p);
+  pango_layout_set_text (layout, text->str, -1);
+  g_string_free (text, TRUE);
+}
+
+/* the halves: the bottom two thirds, answer above decline, as the rocker */
+static void
+vision_halves (AnswerView *self, graphene_rect_t *answer, graphene_rect_t *decline)
+{
+  double width = gtk_widget_get_width (GTK_WIDGET (self)), height = gtk_widget_get_height (GTK_WIDGET (self));
+  double top = height / 3, each = (height - top - V_MARGIN - V_GAP) / 2;
+
+  *answer = GRAPHENE_RECT_INIT (V_MARGIN, top, width - 2 * V_MARGIN, each);
+  *decline = GRAPHENE_RECT_INIT (V_MARGIN, top + each + V_GAP, width - 2 * V_MARGIN, each);
+}
+
+static void
+vision_text (GtkSnapshot *snapshot, PangoLayout *layout, double x, double y, const GdkRGBA *colour)
+{
+  gtk_snapshot_save (snapshot);
+  gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (x, y));
+  gtk_snapshot_append_layout (snapshot, layout, colour);
+  gtk_snapshot_restore (snapshot);
+}
+
+static gboolean
+vision_disarm (gpointer data)
+{
+  AnswerView *self = data;
+
+  self->v_armed_id = 0;
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+  return G_SOURCE_REMOVE;
+}
+
+/* a first tap on a half (1 answer, -1 decline): for the second tap's 500 ms it looks pressed and says "Tap again",
+ * so a helper who tapped once knows it was felt (ui-r4 addendum); 0: back as it was */
+static void
+vision_arm (AnswerView *self, int half)
+{
+  g_clear_handle_id (&self->v_armed_id, g_source_remove);
+  if (half)
+    {
+      pango_layout_set_text (self->v_again, half > 0 ? _("Tap again to answer") : _("Tap again to decline"), -1);
+      self->v_armed_id = g_timeout_add (V_DOUBLE_MS, vision_disarm, self);
+    }
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+/* one half: its fill (and outline), the glyph, the word with the key's name, and what to do */
+static void
+vision_half (AnswerView *self, GtkSnapshot *snapshot, const graphene_rect_t *box, gboolean answer)
+{
+  GdkRGBA yellow, black = { 0, 0, 0, 1 };
+  const GdkRGBA *fill = answer ? &black : &yellow, *ink = answer ? &yellow : &black;
+  PangoLayout *word = answer ? self->v_answer : self->v_decline;
+  gboolean armed = self->v_armed_id && self->v_tap_half == (answer ? 1 : -1);
+  PangoLayout *line = armed ? self->v_again : answer ? self->v_answer_line : self->v_decline_line;
+  double text_x = box->origin.x + 24 + V_ICON + 20, text_w = box->size.width - (text_x - box->origin.x) - 20;
+  double word_h, line_h, y;
+  GskRoundedRect shape;
+
+  gdk_rgba_parse (&yellow, V_YELLOW);
+  gsk_rounded_rect_init_from_rect (&shape, box, V_RADIUS);
+  gtk_snapshot_push_rounded_clip (snapshot, &shape);
+  gtk_snapshot_append_color (snapshot, fill, box);
+  /* tapped once: pressed, the ink washed over it */
+  if (armed)
+    gtk_snapshot_append_color (snapshot, &(GdkRGBA) { ink->red, ink->green, ink->blue, answer ? 0.28 : 0.16 }, box);
+  gtk_snapshot_pop (snapshot);
+  /* decline: yellow on yellow, so a black outline (6 dp) */
+  if (!answer)
+    {
+      GdkRGBA border[4] = { black, black, black, black };
+      float widths[4] = { V_OUTLINE, V_OUTLINE, V_OUTLINE, V_OUTLINE };
+
+      gtk_snapshot_append_border (snapshot, &shape, widths, border);
+    }
+  pango_layout_set_width (word, MAX (1, text_w) * PANGO_SCALE);
+  pango_layout_set_width (line, MAX (1, text_w) * PANGO_SCALE);
+  word_h = layout_height (word);
+  line_h = layout_height (line);
+  y = box->origin.y + (box->size.height - word_h - 8 - line_h) / 2;
+  vibeos_snapshot_icon (snapshot, GTK_WIDGET (self), answer ? "dialer-call-symbolic" : "dialer-call-end-symbolic",
+                        box->origin.x + 24, box->origin.y + (box->size.height - V_ICON) / 2, V_ICON, ink);
+  vision_text (snapshot, word, text_x, y, ink);
+  vision_text (snapshot, line, text_x, y + word_h + 8, ink);
+}
+
+static void
+vision_snapshot (AnswerView *self, GtkSnapshot *snapshot)
+{
+  double width = gtk_widget_get_width (GTK_WIDGET (self)), height = gtk_widget_get_height (GTK_WIDGET (self));
+  GdkRGBA yellow, black = { 0, 0, 0, 1 };
+  graphene_rect_t answer, decline;
+  double status_h, name_h, y;
+
+  gdk_rgba_parse (&yellow, V_YELLOW);
+  gtk_snapshot_append_color (snapshot, &yellow, &GRAPHENE_RECT_INIT (0, 0, width, height));
+  /* the top third: "Incoming call" (28 sp) and who (54 sp), black */
+  pango_layout_set_text (self->v_status, pango_layout_get_text (self->status), -1);
+  pango_layout_set_text (self->v_name, pango_layout_get_text (self->name), -1);
+  pango_layout_set_width (self->v_status, (width - 2 * V_MARGIN) * PANGO_SCALE);
+  pango_layout_set_width (self->v_name, (width - 2 * V_MARGIN) * PANGO_SCALE);
+  status_h = layout_height (self->v_status);
+  name_h = layout_height (self->v_name);
+  y = MAX (V_MARGIN, (height / 3 - status_h - 8 - name_h) / 2);
+  vision_text (snapshot, self->v_status, V_MARGIN, y, &black);
+  vision_text (snapshot, self->v_name, V_MARGIN, y + status_h + 8, &black);
+  if (self->state == STATE_COMPLETED)
+    return;
+  vision_halves (self, &answer, &decline);
+  vision_half (self, snapshot, &answer, TRUE);
+  vision_half (self, snapshot, &decline, FALSE);
+}
+
 static void
 answer_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
@@ -1391,6 +1614,11 @@ answer_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   GdkRGBA background = palette_rgb (BACKGROUND);
   Geometry g;
 
+  if (self->vision)
+    {
+      vision_snapshot (self, snapshot);
+      return;
+    }
   measure_geometry (self, &g);
   /* the window's background: blended toward black at 40 % opacity, alpha too, over what is behind (here black) */
   if (self->background > 0)
@@ -1491,7 +1719,30 @@ answer_view_set_call (AnswerView *self, const CallInfo *call, const Caller *call
   self->photo = avatar_texture_from_bytes (caller->photo);
   gtk_widget_queue_resize (GTK_WIDGET (self));
   if (!same)
-    start_over (self);
+    {
+      self->v_shown_at = g_get_monotonic_time ();
+      self->v_tap_at = 0;
+      start_over (self);
+    }
+}
+
+void
+answer_view_perform (AnswerView *self, gboolean accept)
+{
+  if (self->state != STATE_COMPLETED)
+    perform (self, accept);
+}
+
+void
+answer_view_set_vision (AnswerView *self, gboolean vision)
+{
+  if (self->vision == vision)
+    return;
+  self->vision = vision;
+  self->v_half = 0;
+  self->v_tap_at = 0;
+  self->v_shown_at = g_get_monotonic_time ();
+  gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 
 guint
@@ -1565,6 +1816,14 @@ answer_view_dispose (GObject *object)
   g_clear_object (&self->bottom);
   g_clear_object (&self->answer_text);
   g_clear_object (&self->reject_text);
+  g_clear_object (&self->v_status);
+  g_clear_object (&self->v_name);
+  g_clear_object (&self->v_answer);
+  g_clear_object (&self->v_answer_line);
+  g_clear_object (&self->v_decline);
+  g_clear_object (&self->v_decline_line);
+  g_clear_object (&self->v_again);
+  g_clear_handle_id (&self->v_armed_id, g_source_remove);
   g_clear_object (&self->photo);
   g_clear_pointer (&self->hint, g_free);
   G_OBJECT_CLASS (answer_view_parent_class)->dispose (object);
@@ -1596,6 +1855,29 @@ answer_view_init (AnswerView *self)
   self->reject_text = new_layout (self, ROBOTO, HINT_SIZE, 700, TRUE);
   pango_layout_set_text (self->answer_text, _("Swipe up to answer"), -1);
   pango_layout_set_text (self->reject_text, _("Swipe down to reject"), -1);
+  self->v_status = new_layout (self, ROBOTO, 28, 700, FALSE);
+  self->v_name = new_layout (self, NAME_FAMILY, NAME_SIZE, 700, FALSE);
+  self->v_answer = new_layout (self, ROBOTO, 28, 700, FALSE);
+  self->v_answer_line = new_layout (self, ROBOTO, 20, 500, FALSE);
+  self->v_decline = new_layout (self, ROBOTO, 28, 700, FALSE);
+  self->v_decline_line = new_layout (self, ROBOTO, 20, 500, FALSE);
+  self->v_again = new_layout (self, ROBOTO, 20, 700, FALSE);
+  pango_layout_set_wrap (self->v_again, PANGO_WRAP_WORD_CHAR);
+  /* TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +") */
+  vision_label (self->v_answer, _("Answer · Vol +"));
+  /* TRANSLATORS: the answer screen in Vision help; a double tap on this half answers too */
+  pango_layout_set_text (self->v_answer_line, _("Volume up, or say answer, or double tap"), -1);
+  /* TRANSLATORS: the answer screen in Vision help ("Vol −": the volume down key) */
+  vision_label (self->v_decline, _("Decline · Vol −"));
+  pango_layout_set_text (self->v_decline_line, _("Volume down, or say decline, or double tap"), -1);
+  pango_layout_set_alignment (self->v_status, PANGO_ALIGN_CENTER);
+  pango_layout_set_alignment (self->v_name, PANGO_ALIGN_CENTER);
+  pango_layout_set_wrap (self->v_status, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_name, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_answer, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_answer_line, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_decline, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_decline_line, PANGO_WRAP_WORD_CHAR);
   self->name_size = vibeos_sp (NAME_SIZE);
   self->touch_enabled = TRUE;
   self->grid_alpha = self->grid_scale = self->entry = self->entry_alpha = 1;

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-clock\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 02:02+0100\n"
+"POT-Creation-Date: 2026-12-16 20:46+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -2894,6 +2894,33 @@ msgstr "Pospuesta"
 #: src/ringing-window.c
 msgid "Alarm off"
 msgstr "Alarma desactivada"
+
+#: src/ringing-window.c
+msgid "Tap again to snooze"
+msgstr "Toca otra vez para posponer"
+
+#: src/ringing-window.c
+msgid "Tap again to stop"
+msgstr "Toca otra vez para detener"
+
+#. TRANSLATORS: a ringing alarm in Vision help: the word, and the volume key that does it ("Vol +")
+#: src/ringing-window.c
+msgid "Snooze · Vol +"
+msgstr "Posponer · Vol +"
+
+#. TRANSLATORS: a ringing alarm in Vision help; a double tap on this half snoozes too
+#: src/ringing-window.c
+msgid "Press volume up, or double tap"
+msgstr "Pulsa subir volumen o toca dos veces"
+
+#. TRANSLATORS: a ringing alarm in Vision help ("Vol −": the volume down key)
+#: src/ringing-window.c
+msgid "Stop · Vol −"
+msgstr "Detener · Vol −"
+
+#: src/ringing-window.c
+msgid "Press volume down, or double tap"
+msgstr "Pulsa bajar volumen o toca dos veces"
 
 #. KEEP_SCREEN_ON
 #: src/ringing-window.c

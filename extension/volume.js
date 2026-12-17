@@ -25,6 +25,10 @@ import {HEIGHT, px, SCALE, screenPixels, TABLET} from './units.js';
 import {VolumeGrabs} from './volumegrabs.js';
 
 // --- geometry, screen px; the window runs from the status bar's bottom to the screen's
+// Vision help's least level, a fraction of 100 % (_floor ())
+const VISION_FLOOR = 0.2;
+// a press down at that floor changes nothing: two firm buzzes say so, unlike a step's tick (a11y-r6 P2)
+const FLOOR_BUZZ = [[1, 40], [0, 70], [1, 40]];
 const ROOT_W = 528;                     // how far the panel slides
 const WINDOW_TOP = 116;
 const TABLET_WINDOW_TOP = 84;           // a tablet's status bar
@@ -439,7 +443,10 @@ class VolumeDialog extends St.Widget {
         if (repeat && now < this._suppressUntil)
             return;
         this._keyHaptics = true;
-        this._setLevel(clamp((this._level ?? 0) + direction, 0, this._levels()), true);
+        const level = clamp((this._level ?? 0) + direction, 0, this._levels());
+        if (direction < 0 && level < this._floor())
+            vibrate(FLOOR_BUZZ);
+        this._setLevel(level, true);
     }
 
     // the volume at the slider's top, and how many steps up to it
@@ -493,7 +500,22 @@ class VolumeDialog extends St.Widget {
         this._showValue(level / this._levels(), this._shown);
     }
 
+    // Vision help (vibeos.Interface vision-help): Vibe's voice is a blind user's only way round the phone, so the keys
+    // and the slider stop at a fifth of the way and never mute it (a11y-r5 #2; Vibe's own volume tool does the same)
+    get _visionHelp() {
+        if (this._interface === undefined) {
+            const schema = Gio.SettingsSchemaSource.get_default()?.lookup('vibeos.Interface', true);
+            this._interface = schema?.has_key('vision-help') ? new Gio.Settings({settings_schema: schema}) : null;
+        }
+        return this._interface?.get_boolean('vision-help') ?? false;
+    }
+
+    _floor() {
+        return this._visionHelp ? Math.ceil(this._levels() * VISION_FLOOR) : 0;
+    }
+
     _setLevel(level, animated) {
+        level = Math.max(level, this._floor());
         this._level = level;
         const stream = this._stream;
         if (stream) {

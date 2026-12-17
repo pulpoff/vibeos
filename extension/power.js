@@ -334,6 +334,10 @@ export class Power extends Signals.EventEmitter {
             this._doublePressDown(now);
             return;
         }
+        // Vision help: any press after a short one, too late for a double press, takes back that press's hang-up
+        // (keylaunch.js shortPress), so a hold that follows never also ends the call (arch-a11y-b3)
+        if (pressed)
+            this.doublePress?.cancelShortPress?.();
         if (pressed) {
             this._pressedAt = now;
             this._pressedTime = at;
@@ -374,13 +378,19 @@ export class Power extends Signals.EventEmitter {
         }
         // a short press: a second one soon after it is a double press, whatever this one did
         this._tapAt = !chord && held < LONG_PRESS_MS ? this._pressedTime : 0;
-        // ... and goes to sleep on its up, if the down did not wake it and the press was short
-        if (chord || this._wokeByPress || held >= LONG_PRESS_MS)
+        // ... and goes to sleep on its up, if the down did not wake it and the press was short. In Vision help a short
+        // press also ends a call that is up and quietens Agent (keylaunch.js), once no second press came for a double
+        // press, and whether it woke the screen or not: a blind user cannot know which (after the fingerprint
+        // sensor's turn, for a press that did not wake it)
+        if (chord || held >= LONG_PRESS_MS)
             return;
-        if ((now - this._wokeAt) / 1000 < MIN_AWAKE_MS)
+        if (this._wokeByPress || (now - this._wokeAt) / 1000 < MIN_AWAKE_MS) {
+            this.doublePress?.shortPress?.(DOUBLE_PRESS_MS);
             return;
+        }
         if (this.takeShortPress?.())
             return;
+        this.doublePress?.shortPress?.(DOUBLE_PRESS_MS);
         this.goToSleep('power');
     }
 

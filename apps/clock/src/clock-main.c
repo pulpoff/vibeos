@@ -90,7 +90,7 @@ on_show_stopwatch (GSimpleAction *action, GVariant *parameter, gpointer data)
 static void
 on_volume_key (GSimpleAction *action, GVariant *parameter, gpointer data)
 {
-  if (alarm_window && ringing_window_volume_key (alarm_window))
+  if (alarm_window && ringing_window_volume_key (alarm_window, parameter ? g_variant_get_int32 (parameter) : 0))
     return;
   expired_window_volume_key ();
 }

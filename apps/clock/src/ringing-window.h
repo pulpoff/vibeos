@@ -19,6 +19,7 @@ G_BEGIN_DECLS
 GtkWidget *ringing_window_new (GtkApplication *app, GSettings *settings);
 /* a volume key the shell passed on: snoozes or dismisses the alarm if the "Volume buttons" setting says so and the
  * window is in front; TRUE when the window took it */
-gboolean   ringing_window_volume_key (GtkWidget *window);
+/* `direction`: +1 volume up, -1 down (in Vision help: snooze, stop) */
+gboolean   ringing_window_volume_key (GtkWidget *window, int direction);
 
 G_END_DECLS

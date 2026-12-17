@@ -26,6 +26,8 @@ if [ -n "${VIBEOS_TEST_EMULATED:-}" ]; then
 		{ echo "power-keys.sh: the handlers' times were not stretched" >&2; exit 1; }
 fi
 cp "$src/../vibeos-launcher/data/vibeos.Shell.gschema.xml" "$t/schemas/"
+# Vision help (keylaunch.js): its key in libvibeos's schema
+cp "$src/../libvibeos/data/vibeos.Interface.gschema.xml" "$t/schemas/"
 # the keys' autorepeat as mutter reads it (keyrepeat.js), the keys of it that are read: the test's own, whatever the
 # machine has installed
 cat > "$t/schemas/test-keyboard.gschema.xml" <<'EOF2'

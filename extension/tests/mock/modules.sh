@@ -17,3 +17,10 @@ printf "export const overWindows = () => {};\n" > "$d/scanout.js"
 # the apps' idle inhibitors (idleinhibit.js, its own test idle-inhibit.sh): none, and no org.freedesktop.ScreenSaver
 printf "export function serveScreenSaver() {}\nexport class IdleInhibitors {\n    constructor() {\n        this.inhibited = false;\n    }\n\n    connectObject() {}\n\n    disconnectObject() {}\n\n    destroy() {}\n}\n" > "$d/idleinhibit.js"
 printf "export const panelIndex = () => 0;\nexport const externalMonitor = () => null;\n" > "$d/screens.js"
+# the charging looks (chargemiui.js, chargeoneui.js) and which one shows (shellthemes.js): none on the screen here
+for c in MiuiCharge OneUiCharge; do
+	printf "export class %s {\n    constructor() {\n        this.actor = {connectObject() {}};\n    }\n\n    start() {}\n\n    stop() {}\n}\n" "$c" > "$d/charge-$c.js"
+done
+printf "export {MiuiCharge} from './charge-MiuiCharge.js';\n" > "$d/chargemiui.js"
+printf "export {OneUiCharge} from './charge-OneUiCharge.js';\n" > "$d/chargeoneui.js"
+printf "export const chargeLook = () => 'gnome';\n" > "$d/shellthemes.js"

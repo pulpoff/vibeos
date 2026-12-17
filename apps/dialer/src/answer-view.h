@@ -24,6 +24,10 @@ GtkWidget *answer_view_new (void);
  * only updates what it says */
 void       answer_view_set_call (AnswerView *self, const CallInfo *call, const Caller *caller);
 guint      answer_view_get_call (AnswerView *self);
+/* answer (`accept`) or decline the call, as the swipe does; once, as the swipe (a volume key in Vision help) */
+void       answer_view_perform (AnswerView *self, gboolean accept);
+/* Vision help: the yellow screen, its two halves answering and declining on a tap */
+void       answer_view_set_vision (AnswerView *self, gboolean vision);
 /* whether another call is up (answering can end it) and what the hint then says: whether the modem
  * can hold, and whether a call is on hold already */
 void       answer_view_set_other_call (AnswerView *self, gboolean other_call, gboolean can_hold, gboolean held_call);

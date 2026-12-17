@@ -14,6 +14,7 @@
 
 #include <glib/gi18n.h>
 #include <math.h>
+#include <string.h>
 #include <vibeos.h>
 
 #define CLOCK_TOP       64      /* over the clock: an action bar's height */
@@ -78,9 +79,78 @@ struct _RingingView
   VibeosAnim *reveal, *fade;
   double reveal_x, reveal_y, reveal_from, reveal_to, reveal_radius, reveal_alpha;
   guint close;
+
+  /* Vision help (a11y-r3 item 26, ui-a11y-r2 §2): the pink screen, its two halves snooze and stop on a tap, as the
+   * volume keys do; no swipe */
+  PangoLayout *v_snooze, *v_snooze_line, *v_stop, *v_stop_line;
+  PangoLayout *v_again;         /* after a first tap, for 500 ms: "Tap again to snooze" in place of line 2 */
+  guint v_armed_id;             /* those 500 ms (ui-r4 addendum): the half looks pressed */
+  int v_half;                   /* the half a touch went down on: 1 snooze, -1 stop, 0 none */
+  /* a half acts on a deliberate double tap only (a11y-r6 P1-1, ui-r4 P1-5): the hand that picks the phone up
+   * neither snoozes nor stops a medicine's alarm */
+  gint64 v_shown_at, v_down_at, v_tap_at;
+  int v_tap_half;
 };
 
 G_DEFINE_FINAL_TYPE (RingingView, ringing_view, GTK_TYPE_WIDGET)
+
+static gboolean vision_help (void);
+static gboolean tell_by_buzz (gpointer data);
+static void vision_arm (RingingView *self, int half);
+
+#define V_PINK          "#FF80AB"       /* Vision help's colour for time: alarms, timers, the calendar */
+#define V_MARGIN        16
+#define V_GAP           16
+#define V_OUTLINE       6
+#define V_RADIUS        28
+#define V_ICON          56
+#define V_TAP_MS        400     /* a deliberate tap: this short, */
+#define V_TAP_MOVE      16      /* moving this little, */
+#define V_DOUBLE_MS     500     /* the second within this of the first, */
+#define V_SETTLE_MS     500     /* and none this soon after the alarm came */
+
+/* one short tick: the tap was felt, and does nothing on its own */
+static void
+vision_tick (void)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  GVariantBuilder pattern;
+
+  if (!bus)
+    return;
+  g_variant_builder_init (&pattern, G_VARIANT_TYPE ("a(du)"));
+  g_variant_builder_add (&pattern, "(du)", 1.0, 30);
+  g_dbus_connection_call (bus, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback.Haptic",
+                          "Vibrate", g_variant_new ("(sa(du))", "vibeos.Clock", &pattern), NULL,
+                          G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+}
+
+/* "Stop · Vol −": the key's name never split from itself, nor the dot from the word before it */
+static void
+vision_label (PangoLayout *layout, const char *label)
+{
+  GString *text = g_string_new (NULL);
+  const char *dot = strstr (label, "·");
+
+  for (const char *p = label; *p; p++)
+    if (*p == ' ' && dot && (p + 1 == dot || p > dot + strlen ("·")))
+      g_string_append (text, "\u00a0");
+    else
+      g_string_append_c (text, *p);
+  pango_layout_set_text (layout, text->str, -1);
+  g_string_free (text, TRUE);
+}
+
+/* Vision help's halves: the bottom two thirds, snooze above stop, as the volume rocker */
+static void
+vision_halves (RingingView *self, graphene_rect_t *up, graphene_rect_t *down)
+{
+  double width = gtk_widget_get_width (GTK_WIDGET (self)), height = gtk_widget_get_height (GTK_WIDGET (self));
+  double top = height / 3, each = (height - top - V_MARGIN - V_GAP) / 2;
+
+  *up = GRAPHENE_RECT_INIT (V_MARGIN, top, width - 2 * V_MARGIN, each);
+  *down = GRAPHENE_RECT_INIT (V_MARGIN, top + each + V_GAP, width - 2 * V_MARGIN, each);
+}
 
 /* where the parts are, for a view of this size */
 typedef struct
@@ -419,6 +489,22 @@ track (RingingView *self, double x)
 static void
 on_drag_begin (GtkGestureDrag *gesture, double x, double y, RingingView *self)
 {
+  /* Vision help: a tap on a half acts (a sighted helper can too); no swipe */
+  if (vision_help ())
+    {
+      graphene_rect_t up, down;
+
+      vision_halves (self, &up, &down);
+      self->target = TARGET_NONE;
+      self->v_half = self->handled ? 0 : graphene_rect_contains_point (&up, &GRAPHENE_POINT_INIT (x, y)) ? 1
+                     : graphene_rect_contains_point (&down, &GRAPHENE_POINT_INIT (x, y)) ? -1 : 0;
+      self->v_down_at = g_get_monotonic_time ();
+      if (self->v_down_at - self->v_shown_at < V_SETTLE_MS * 1000)
+        self->v_half = 0;
+      gtk_gesture_set_state (GTK_GESTURE (gesture), self->v_half ? GTK_EVENT_SEQUENCE_CLAIMED
+                                                                 : GTK_EVENT_SEQUENCE_DENIED);
+      return;
+    }
   self->target = self->handled ? TARGET_NONE : target_at (self, x, y);
   if (self->target == TARGET_NONE)
     {
@@ -453,10 +539,49 @@ on_drag_end (GtkGestureDrag *gesture, double dx, double dy, RingingView *self)
 
   self->target = TARGET_NONE;
   if (self->handled)
-    return;
+    {
+      self->v_half = 0;
+      return;
+    }
   gtk_gesture_drag_get_start_point (gesture, &x, &y);
   x += dx;
   y += dy;
+  if (self->v_half)
+    {
+      graphene_rect_t up, down;
+      int half = self->v_half;
+
+      gint64 now = g_get_monotonic_time ();
+
+      self->v_half = 0;
+      vision_halves (self, &up, &down);
+      /* a deliberate tap: short, still, let go on the half it went down on */
+      if (now - self->v_down_at > V_TAP_MS * 1000 || hypot (dx, dy) > V_TAP_MOVE
+          || !graphene_rect_contains_point (half > 0 ? &up : &down, &GRAPHENE_POINT_INIT (x, y)))
+        {
+          self->v_tap_at = 0;
+          return;
+        }
+      if (self->v_tap_at && self->v_tap_half == half && now - self->v_tap_at <= V_DOUBLE_MS * 1000)
+        {
+          self->v_tap_at = 0;
+          vision_arm (self, 0);
+          g_message ("ringing: a half double-tapped (Vision help): %s", half > 0 ? "snooze" : "stop");
+          /* told by the hand as the keys tell it, one buzz snoozed, two stopped: both silence it (arch-a11y-b7) */
+          if (!self->handled)
+            g_timeout_add (700, tell_by_buzz, GINT_TO_POINTER (half < 0));
+          if (half > 0)
+            snooze (self);
+          else
+            dismiss (self);
+          return;
+        }
+      self->v_tap_at = now;
+      self->v_tap_half = half;
+      vision_tick ();
+      vision_arm (self, half);
+      return;
+    }
 
   /* a tap on a button only hints: they act on a tap only with accessibility on */
   if (target == TARGET_SNOOZE || target == TARGET_DISMISS)
@@ -493,6 +618,7 @@ on_drag_end (GtkGestureDrag *gesture, double dx, double dy, RingingView *self)
 static void
 on_drag_cancel (GtkGesture *gesture, GdkEventSequence *sequence, RingingView *self)
 {
+  self->v_half = 0;
   /* a cancelled touch: the animations reset */
   if (self->target == TARGET_HANDLE && !self->handled)
     {
@@ -583,6 +709,111 @@ draw_content (RingingView *self, GtkSnapshot *snapshot, const Geometry *g, doubl
 }
 
 static void
+vision_text (GtkSnapshot *snapshot, PangoLayout *layout, double x, double y, const GdkRGBA *colour)
+{
+  gtk_snapshot_save (snapshot);
+  gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (x, y));
+  gtk_snapshot_append_layout (snapshot, layout, colour);
+  gtk_snapshot_restore (snapshot);
+}
+
+static gboolean
+vision_disarm (gpointer data)
+{
+  RingingView *self = data;
+
+  self->v_armed_id = 0;
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+  return G_SOURCE_REMOVE;
+}
+
+/* a first tap on a half (1 snooze, -1 stop): for the second tap's 500 ms it looks pressed and says "Tap again", so
+ * a helper who tapped once knows it was felt (ui-r4 addendum); 0: back as it was */
+static void
+vision_arm (RingingView *self, int half)
+{
+  g_clear_handle_id (&self->v_armed_id, g_source_remove);
+  if (half)
+    {
+      pango_layout_set_text (self->v_again, half > 0 ? _("Tap again to snooze") : _("Tap again to stop"), -1);
+      self->v_armed_id = g_timeout_add (V_DOUBLE_MS, vision_disarm, self);
+    }
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+/* one half: snooze black with pink, stop pink with a black outline; the glyph, the word with its key, the key */
+static void
+vision_half (RingingView *self, GtkSnapshot *snapshot, const graphene_rect_t *box, gboolean up)
+{
+  GdkRGBA pink, black = { 0, 0, 0, 1 };
+  const GdkRGBA *fill = up ? &black : &pink, *ink = up ? &pink : &black;
+  gboolean armed = self->v_armed_id && self->v_tap_half == (up ? 1 : -1);
+  PangoLayout *word = up ? self->v_snooze : self->v_stop;
+  PangoLayout *line = armed ? self->v_again : up ? self->v_snooze_line : self->v_stop_line;
+  double text_x = box->origin.x + 24 + V_ICON + 20, text_w = box->size.width - (text_x - box->origin.x) - 20;
+  double word_h, line_h, y;
+  GskRoundedRect shape;
+
+  gdk_rgba_parse (&pink, V_PINK);
+  gsk_rounded_rect_init_from_rect (&shape, box, V_RADIUS);
+  gtk_snapshot_push_rounded_clip (snapshot, &shape);
+  gtk_snapshot_append_color (snapshot, fill, box);
+  /* tapped once: pressed, the ink washed over it */
+  if (armed)
+    gtk_snapshot_append_color (snapshot, &(GdkRGBA) { ink->red, ink->green, ink->blue, up ? 0.28 : 0.16 }, box);
+  gtk_snapshot_pop (snapshot);
+  if (!up)
+    gtk_snapshot_append_border (snapshot, &shape, (float[]) { V_OUTLINE, V_OUTLINE, V_OUTLINE, V_OUTLINE },
+                                (GdkRGBA[]) { black, black, black, black });
+  pango_layout_set_width (word, MAX (1, text_w) * PANGO_SCALE);
+  pango_layout_set_width (line, MAX (1, text_w) * PANGO_SCALE);
+  word_h = layout_height (word);
+  line_h = layout_height (line);
+  y = box->origin.y + (box->size.height - word_h - 8 - line_h) / 2;
+  vibeos_snapshot_icon (snapshot, GTK_WIDGET (self), up ? "clock-snooze-symbolic" : "clock-alarm-off-symbolic",
+                        box->origin.x + 24, box->origin.y + (box->size.height - V_ICON) / 2, V_ICON, ink);
+  vision_text (snapshot, word, text_x, y, ink);
+  vision_text (snapshot, line, text_x, y + word_h + 8, ink);
+}
+
+/* Vision help: all pink; the time and the alarm's name in the top third, black, the halves under them; once
+ * handled, "Snoozed" or "Alarm off" in black */
+static void
+vision_snapshot (RingingView *self, GtkSnapshot *snapshot)
+{
+  double width = gtk_widget_get_width (GTK_WIDGET (self)), height = gtk_widget_get_height (GTK_WIDGET (self));
+  GdkRGBA pink, black = { 0, 0, 0, 1 };
+  graphene_rect_t up, down;
+
+  gdk_rgba_parse (&pink, V_PINK);
+  gtk_snapshot_append_color (snapshot, &pink, &GRAPHENE_RECT_INIT (0, 0, width, height));
+  if (self->content_gone)
+    {
+      double line = PAD_TOP (ALERT_SIZE) + layout_height (self->alert_title) + PAD_BOTTOM (ALERT_SIZE);
+      double y = (height - line * (self->alert_info_shown ? 2 : 1)) / 2;
+
+      vision_text (snapshot, self->alert_title, round ((width - layout_width (self->alert_title)) / 2),
+                   y + PAD_TOP (ALERT_SIZE), &black);
+      if (self->alert_info_shown)
+        vision_text (snapshot, self->alert_info, round ((width - layout_width (self->alert_info)) / 2),
+                     y + line + PAD_TOP (ALERT_SIZE), &black);
+      return;
+    }
+  {
+    double clock_h = layout_height (self->clock), title_h = layout_height (self->title);
+    double y = MAX (V_MARGIN, (height / 3 - clock_h - 8 - title_h) / 2);
+
+    vision_text (snapshot, self->clock, round ((width - layout_width (self->clock)) / 2), y, &black);
+    vision_text (snapshot, self->title, round ((width - layout_width (self->title)) / 2), y + clock_h + 8, &black);
+  }
+  if (self->handled)
+    return;
+  vision_halves (self, &up, &down);
+  vision_half (self, snapshot, &up, TRUE);
+  vision_half (self, snapshot, &down, FALSE);
+}
+
+static void
 ringing_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
   RingingView *self = RINGING_VIEW (widget);
@@ -590,6 +821,11 @@ ringing_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   GdkRGBA background = vibeos_color (VIBEOS_SURFACE);       /* the window's background, #0A0F10 */
   Geometry g;
 
+  if (vision_help ())
+    {
+      vision_snapshot (self, snapshot);
+      return;
+    }
   measure_geometry (self, &g);
   gtk_snapshot_append_color (snapshot, &background, &GRAPHENE_RECT_INIT (0, 0, width, height));
   if (!self->content_gone)
@@ -621,6 +857,11 @@ load (RingingView *self)
 
   if (!alarms_client_get_ringing (alarms_client_get (), &instance, &alarm, &label, &time))
     return FALSE;
+  if (self->instance != instance)
+    {
+      self->v_shown_at = g_get_monotonic_time ();
+      self->v_tap_at = 0;
+    }
   self->instance = instance;
   /* the label, or "Alarm" */
   pango_layout_set_text (self->title, label && *label ? label : _("Alarm"), -1);
@@ -677,6 +918,12 @@ ringing_view_dispose (GObject *object)
   g_clear_object (&self->clock);
   g_clear_object (&self->title);
   g_clear_object (&self->hint);
+  g_clear_object (&self->v_snooze);
+  g_clear_object (&self->v_snooze_line);
+  g_clear_object (&self->v_stop);
+  g_clear_object (&self->v_stop_line);
+  g_clear_object (&self->v_again);
+  g_clear_handle_id (&self->v_armed_id, g_source_remove);
   g_clear_object (&self->alert_title);
   g_clear_object (&self->alert_info);
   g_clear_object (&self->settings);
@@ -708,6 +955,23 @@ ringing_view_init (RingingView *self)
   self->alert_title = new_layout (self, ALERT_SIZE, 400);
   self->alert_info = new_layout (self, ALERT_SIZE, 700);
   pango_layout_set_text (self->hint, _("Swipe right to dismiss"), -1);
+  self->v_snooze = new_layout (self, 28, 700);
+  self->v_snooze_line = new_layout (self, 20, 500);
+  self->v_stop = new_layout (self, 28, 700);
+  self->v_stop_line = new_layout (self, 20, 500);
+  self->v_again = new_layout (self, 20, 700);
+  pango_layout_set_wrap (self->v_again, PANGO_WRAP_WORD_CHAR);
+  /* TRANSLATORS: a ringing alarm in Vision help: the word, and the volume key that does it ("Vol +") */
+  vision_label (self->v_snooze, _("Snooze · Vol +"));
+  /* TRANSLATORS: a ringing alarm in Vision help; a double tap on this half snoozes too */
+  pango_layout_set_text (self->v_snooze_line, _("Press volume up, or double tap"), -1);
+  /* TRANSLATORS: a ringing alarm in Vision help ("Vol −": the volume down key) */
+  vision_label (self->v_stop, _("Stop · Vol −"));
+  pango_layout_set_text (self->v_stop_line, _("Press volume down, or double tap"), -1);
+  pango_layout_set_wrap (self->v_snooze, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_snooze_line, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_stop, PANGO_WRAP_WORD_CHAR);
+  pango_layout_set_wrap (self->v_stop_line, PANGO_WRAP_WORD_CHAR);
 
   self->pulse = vibeos_anim_new (GTK_WIDGET (self), on_pulse, self);
   self->reverse = vibeos_anim_new (GTK_WIDGET (self), on_reverse, self);
@@ -746,13 +1010,35 @@ set_volume_keys (GtkWidget *window, gboolean take)
                           NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
 }
 
+/* Vision help (vibeos.Interface vision-help, set in Vibe): the phone used without the screen, where volume up snoozes
+ * and volume down stops, whatever Volume buttons says (a11y-r3 item 12). FALSE where libvibeos's schema is older
+ * than the key */
+static gboolean
+vision_help (void)
+{
+  static GSettings *interface;
+  static gsize once;
+
+  if (g_once_init_enter (&once))
+    {
+      GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+      g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Interface", TRUE)
+                                                  : NULL;
+
+      if (schema && g_settings_schema_has_key (schema, "vision-help"))
+        interface = g_settings_new_full (schema, NULL, NULL);
+      g_once_init_leave (&once, 1);
+    }
+  return interface && g_settings_get_boolean (interface, "vision-help");
+}
+
 static void
 update_volume_keys (GtkWidget *window)
 {
   RingingView *view = g_object_get_data (G_OBJECT (window), "ringing-view");
 
   set_volume_keys (window, gtk_window_is_active (GTK_WINDOW (window))
-                           && g_settings_get_enum (view->settings, "volume-buttons") != 0);
+                           && (vision_help () || g_settings_get_enum (view->settings, "volume-buttons") != 0));
 }
 
 static void
@@ -767,12 +1053,43 @@ on_volume_buttons (GSettings *settings, const char *key, GtkWidget *window)
   update_volume_keys (window);
 }
 
+/* Vision help (a11y-r4): what a key did, told by the hand: one buzz snoozed, two stopped it. Once the alarm's own
+ * vibration has had time to stop (the alarm service stops it when told), so the two are never one */
+static gboolean
+tell_by_buzz (gpointer data)
+{
+  gboolean stopped = GPOINTER_TO_INT (data);
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  GVariantBuilder pattern;
+
+  if (!bus)
+    return G_SOURCE_REMOVE;
+  g_variant_builder_init (&pattern, G_VARIANT_TYPE ("a(du)"));
+  g_variant_builder_add (&pattern, "(du)", 1.0, 120);
+  if (stopped)
+    {
+      g_variant_builder_add (&pattern, "(du)", 0.0, 150);
+      g_variant_builder_add (&pattern, "(du)", 1.0, 120);
+    }
+  g_dbus_connection_call (bus, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback.Haptic",
+                          "Vibrate", g_variant_new ("(sa(du))", "vibeos.Clock", &pattern), NULL,
+                          G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+  return G_SOURCE_REMOVE;
+}
+
 gboolean
-ringing_window_volume_key (GtkWidget *window)
+ringing_window_volume_key (GtkWidget *window, int direction)
 {
   RingingView *view = g_object_get_data (G_OBJECT (window), "ringing-view");
   int action = g_settings_get_enum (view->settings, "volume-buttons");
 
+  /* Vision help: up snoozes, down stops, each told by its own buzz */
+  if (vision_help ())
+    {
+      action = direction > 0 ? 1 : 2;
+      if (gtk_window_is_active (GTK_WINDOW (window)) && !view->handled)
+        g_timeout_add (700, tell_by_buzz, GINT_TO_POINTER (action == 2));
+    }
   if (!gtk_window_is_active (GTK_WINDOW (window)) || action == 0)
     return FALSE;
   /* once the alarm is handled the keys do nothing more, but are still taken */

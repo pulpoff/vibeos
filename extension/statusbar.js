@@ -779,7 +779,12 @@ export const StatusBar = GObject.registerClass({
             !w.minimized && !this._home.isHome(w) && w.get_window_type() === Meta.WindowType.NORMAL &&
             w.get_monitor() === here);
         const overApp = this._overAppOverride ?? apps.length > 0;
-        const fullscreen = apps.some(w => w.is_fullscreen());
+        // the window in front decides (the one with the focus, else the top of the stack), not any window behind it:
+        // Vibe's face stays full screen behind an app opened over it, and that app keeps its bar and the shade's pull
+        // (a11y-r9 P1-3)
+        const focus = global.display.focus_window;
+        const front = apps.includes(focus) ? focus : global.display.sort_windows_by_stacking(apps).at(-1);
+        const fullscreen = !!front && front.is_fullscreen();
         // an ease is 1.5-7 ms of the shell's frame here, and this runs on every restack and focus change
         if (overApp !== this._overApp) {
             this._background.ease({

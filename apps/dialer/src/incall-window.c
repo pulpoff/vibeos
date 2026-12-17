@@ -75,12 +75,41 @@ sync_window_state (void)
   calls_client_set_incall_visible (calls_client_get (), active);
 }
 
+/* Vision help (vibeos.Interface vision-help, set in Vibe): the phone used without the screen. FALSE where libvibeos's
+ * schema is older than the key */
+static gboolean
+vision_help (void)
+{
+  static GSettings *interface;
+  static gsize once;
+
+  if (g_once_init_enter (&once))
+    {
+      GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+      g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Interface", TRUE)
+                                                  : NULL;
+
+      if (schema && g_settings_schema_has_key (schema, "vision-help"))
+        interface = g_settings_new_full (schema, NULL, NULL);
+      g_once_init_leave (&once, 1);
+    }
+  return interface && g_settings_get_boolean (interface, "vision-help");
+}
+
 void
 incall_window_volume_key (int direction)
 {
+  if (!answer_shown ())
+    return;
+  /* Vision help: volume up answers, volume down declines (a11y-r3 item 5), as the screen's swipe does */
+  if (vision_help ())
+    {
+      g_message ("incall: a volume key in Vision help: %s", direction > 0 ? "answer" : "decline");
+      answer_view_perform (ANSWER_VIEW (incall.answer), direction > 0);
+      return;
+    }
   /* a volume key while it rings silences it; the call goes on ringing on the screen */
-  if (answer_shown ())
-    calls_client_silence_ringer (calls_client_get ());
+  calls_client_silence_ringer (calls_client_get ());
 }
 
 /* ---- the calls ------------------------------------------------------------------------------------------------ */
@@ -155,6 +184,8 @@ sync_calls (void)
           active |= call->state == CALL_STATE_ACTIVE;
           held |= call->state == CALL_STATE_ONHOLD;
         }
+      /* Vision help: the yellow screen with its two halves (a11y-r3 item 5) */
+      answer_view_set_vision (ANSWER_VIEW (incall.answer), vision_help ());
       answer_view_set_call (ANSWER_VIEW (incall.answer), primary, caller);
       answer_view_set_other_call (ANSWER_VIEW (incall.answer), active, calls_client_has_feature (client, "hold"),
                                   held);
