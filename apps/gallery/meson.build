@@ -1,7 +1,7 @@
 project('vibeos-gallery', 'c', version: '1.0', meson_version: '>= 1.0',
         default_options: ['warning_level=2', 'c_std=gnu11', 'buildtype=release'])
 add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers',
-                      '-DGETTEXT_PACKAGE="vibeos-gallery"',
+                      '-DGETTEXT_PACKAGE="vibeos-gallery"', '-DG_LOG_DOMAIN="vibeos-gallery"',
                       '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
                       '-DGAL_VERSION="@0@"'.format(meson.project_version()), language: 'c')
 

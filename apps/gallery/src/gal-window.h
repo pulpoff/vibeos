@@ -12,6 +12,9 @@
 
 G_BEGIN_DECLS
 
+/* when the process started (g_get_monotonic_time), for the time to the first grid (G_MESSAGES_DEBUG=vibeos-gallery) */
+extern gint64 gal_started;
+
 GtkWidget *gal_window_new       (GtkApplication *app);
 /* shows `file` in the viewer, with the other photos of its folder a swipe away; `only` when the window was made
  * for it (closing the viewer then closes the window: back to the app that opened it) */

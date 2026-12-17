@@ -16,6 +16,7 @@ struct _GalLibrary {
   GCancellable     *cancellable;
   gboolean          scanning, again;
   guint             settle;
+  gint64            scan_started;
 };
 
 G_DEFINE_FINAL_TYPE (GalLibrary, gal_library, G_TYPE_OBJECT)
@@ -185,6 +186,9 @@ on_scanned (GObject *source, GAsyncResult *result, gpointer data)
       g_clear_pointer (&self->media, g_ptr_array_unref);
       self->media = g_steal_pointer (&scan->media);
       watch_all (self, scan);
+      /* G_MESSAGES_DEBUG=vibeos-gallery: what a scan costs, on a phone with its owner's library */
+      g_debug ("scan: %u items, %u folders, %.0f ms", self->media->len, scan->dirs->len,
+               (g_get_monotonic_time () - self->scan_started) / 1000.0);
       g_signal_emit (self, signals[SIG_CHANGED], 0);
     }
   g_clear_pointer (&scan, scan_free);
@@ -207,6 +211,7 @@ start_scan (GalLibrary *self)
       return;
     }
   self->scanning = TRUE;
+  self->scan_started = g_get_monotonic_time ();
   task = g_task_new (self, self->cancellable, on_scanned, NULL);
   g_task_set_name (task, "gallery scan");
   g_task_run_in_thread (task, scan_thread);

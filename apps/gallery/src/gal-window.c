@@ -548,6 +548,17 @@ delete_media (Win *win, GPtrArray *media)
 
 static void start_state (Win *win);
 
+/* the first frame drawn with the library in the grid */
+static void
+on_first_paint (GdkFrameClock *clock, Win *win)
+{
+  GPtrArray *media = gal_grid_get_media (GAL_GRID (win->photos->grid));
+
+  g_signal_handlers_disconnect_by_func (clock, on_first_paint, win);
+  g_debug ("first grid: %u items, drawn %.0f ms after the start", media ? media->len : 0,
+           (g_get_monotonic_time () - gal_started) / 1000.0);
+}
+
 static void
 on_library_changed (GalLibrary *library, Win *win)
 {
@@ -572,7 +583,13 @@ on_library_changed (GalLibrary *library, Win *win)
         close_viewer (win, FALSE);
     }
   if (!win->started)
-    start_state (win);
+    {
+      GdkFrameClock *clock = gtk_widget_get_frame_clock (win->window);
+
+      if (clock)
+        g_signal_connect (clock, "after-paint", G_CALLBACK (on_first_paint), win);
+      start_state (win);
+    }
 }
 
 /* ---- tabs, layout, back ------------------------------------------------------------------------------------------ */

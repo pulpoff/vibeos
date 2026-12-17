@@ -137,7 +137,7 @@ static gboolean
 deliver (gpointer data)
 {
   GalThumbs *self = data;
-  gboolean more;
+  gboolean more, idle;
 
   for (int n = 0; n < 12; n++)
     {
@@ -163,7 +163,11 @@ deliver (gpointer data)
   more = self->done.length > 0;
   if (!more)
     self->deliver = 0;
+  idle = !more && self->pending.length == 0 && g_hash_table_size (self->jobs) == 0;
   g_mutex_unlock (&self->lock);
+  /* G_MESSAGES_DEBUG=vibeos-gallery: when the thumbnails asked for are all there, and how many were made */
+  if (idle)
+    g_debug ("thumbnails: none waiting; %u made so far, %u in memory", self->made, g_hash_table_size (self->cache));
   return more ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
 }
 

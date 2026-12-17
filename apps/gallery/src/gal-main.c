@@ -17,6 +17,8 @@
 
 #define GAL_APP_ID "vibeos.Gallery"
 
+gint64 gal_started;
+
 static void
 toast (GtkWidget *from, const char *text)
 {
@@ -28,8 +30,20 @@ toast (GtkWidget *from, const char *text)
 }
 
 static void
+on_quit (GSimpleAction *action, GVariant *parameter, gpointer app)
+{
+  g_application_quit (app);
+}
+
+static void
 on_startup (GApplication *app, gpointer data)
 {
+  static const GActionEntry actions[] = { { "quit", on_quit, NULL, NULL, NULL } };
+  static const char *const quit_accels[] = { "<Control>q", NULL };
+
+  /* app.quit: Ctrl+Q, or over D-Bus (org.gtk.Actions) */
+  g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.quit", quit_accels);
   /* the text follows Font size and Bold text; the stylesheet in sp and dp, over libvibeos's */
   vibeos_init_full (VIBEOS_INIT_SCALED_TEXT);
   vibeos_css_load_resource ("/vibeos/Gallery/gallery.css", GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
@@ -73,6 +87,7 @@ main (int argc, char **argv)
 {
   g_autoptr(GtkApplication) app = NULL;
 
+  gal_started = g_get_monotonic_time ();
   setlocale (LC_ALL, "");
   bindtextdomain ("vibeos-gallery", LOCALEDIR);
   bind_textdomain_codeset ("vibeos-gallery", "UTF-8");
