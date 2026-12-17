@@ -4,6 +4,7 @@
 # of it in Debian: VibeOS's Software is the store and App Installer opens .deb files (the System update's helper
 # removes the same list from a phone, once, when nothing else needs it). apt-get remove must take exactly these and
 # nothing else (their dependencies are marked manual first, from ourapps-manual).
+# 2026-12-17: the Document Viewer is no longer kept: VibeOS's Documents (vibeos-documents) replaces GNOME's Papers.
 gnome-core
 baobab
 epiphany-browser
@@ -26,6 +27,11 @@ ptyxis
 gnome-console
 resources
 simple-scan
+# Papers and its two libraries (nothing else on the image needs them: xdg-desktop-portal-gnome only recommends it)
+papers
+papers-common
+libppsdocument-4.0-6
+libppsview-4.0-5
 yelp
 nm-connection-editor
 im-config

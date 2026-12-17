@@ -46,6 +46,8 @@ static const struct {
   { "vibeos.Files.desktop", "org.gnome.Nautilus.desktop",
     { "com.alphainventor.filemanager", "com.android.documentsui", "com.google.android.apps.nbu.files",
       "com.sec.android.app.myfiles", "com.oneplus.filemanager" } },
+  { "vibeos.Documents.desktop", "org.gnome.Papers.desktop",
+    { "com.google.android.apps.pdfviewer" } },
   { "vibeos.Browser.desktop", "org.gnome.Epiphany.desktop",
     { "org.lineageos.jelly", "com.android.browser", "com.sec.android.app.sbrowser" } },
   { "vibeos.Settings.desktop", "org.gnome.Settings.desktop", { "com.android.settings" } },

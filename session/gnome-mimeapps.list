@@ -10,6 +10,24 @@ application/x-deb=vibeos.Installer.desktop
 # link, xdg-open on a directory, the file chooser's "Open With". Nautilus, where it is installed, still opens
 # them when asked by name.
 inode/directory=vibeos.Files.desktop;org.gnome.Nautilus.desktop;
+# Documents opens PDFs, comic books and the PDF-based kinds Papers opened (Debian's list gives them to Papers, which
+# the image no longer has; where Papers is still installed it stays a choice in Open With). TIFF stays an image's.
+application/pdf=vibeos.Documents.desktop;
+application/x-bzpdf=vibeos.Documents.desktop;
+application/x-gzpdf=vibeos.Documents.desktop;
+application/x-xzpdf=vibeos.Documents.desktop;
+application/x-ext-pdf=vibeos.Documents.desktop;
+application/illustrator=vibeos.Documents.desktop;
+application/vnd.comicbook+zip=vibeos.Documents.desktop;
+application/vnd.comicbook-rar=vibeos.Documents.desktop;
+application/x-cbz=vibeos.Documents.desktop;
+application/x-cbr=vibeos.Documents.desktop;
+application/x-cb7=vibeos.Documents.desktop;
+application/x-cbt=vibeos.Documents.desktop;
+application/x-ext-cbz=vibeos.Documents.desktop;
+application/x-ext-cbr=vibeos.Documents.desktop;
+application/x-ext-cb7=vibeos.Documents.desktop;
+application/x-ext-cbt=vibeos.Documents.desktop;
 # Android apps (the store package vibeos-android-apps) installs an APK opened in Files with Android's own installer,
 # which asks first. Where it is not installed, the line is skipped: GLib ignores a default with no desktop file.
 application/vnd.android.package-archive=vibeos.AndroidApps.desktop
