@@ -187,6 +187,17 @@ Comment:
  a few drawn for the app in the same style (the filled bookmark, up, down,
  text, contents, dark pages).
 
+Files: apps/documents/src/pdf-qt.cpp
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Documents reads PDFs with PDFium (BSD-3-Clause) through Qt's PDF module
+ (libqt6pdf6, LGPL-3), linked dynamically; this file is the only one that
+ uses it. VibeOS's licence rules out linking poppler (GPL) or MuPDF (AGPL):
+ either would put the program under its licence's terms, which do not allow
+ the noncommercial condition. Debian has no PDFium of its own outside Qt.
+ Comic books are read with libarchive (BSD-2-Clause), TIFF with LibTIFF.
+
 Files: apps/software/data/icons/*
 Copyright: Google LLC (Material Symbols)
 License: Apache-2.0
