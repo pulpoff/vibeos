@@ -1,0 +1,61 @@
+/* Info's styles, over libvibeos's (vibeos.css): the theme's colours, light or dark, every one a role of the theme.
+ * Text sizes are sp and every other size dp (libvibeos converts them for Font size). */
+
+window.info-window,
+.info-main,
+.info-page,
+info-tab-strip {
+  background-color: @vibeos_surface_container;
+}
+
+/* ---- the tabs under the bar ---- */
+
+.info-tab {
+  min-height: 48dp;
+  padding: 0 16dp;
+}
+
+.info-tab-icon,
+.info-tab-label {
+  color: @vibeos_on_surface_variant;
+}
+
+.info-tab-label {
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.info-tab.selected .info-tab-icon,
+.info-tab.selected .info-tab-label {
+  color: @vibeos_primary;
+}
+
+.info-tab:focus-visible {
+  outline: 3dp solid @vibeos_primary;
+  outline-offset: -3dp;
+  border-radius: 8dp;
+}
+
+/* ---- the About tab ---- */
+
+.info-about {
+  padding-top: 32dp;
+}
+
+.info-about-name {
+  font-size: 28sp;
+  color: @vibeos_on_surface;
+  margin-top: 12dp;
+}
+
+.info-about-sub,
+.info-about-version {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.info-about-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+  margin: 16dp 24dp 0 24dp;
+}

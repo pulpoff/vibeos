@@ -1,0 +1,15 @@
+Package: iio-sensor-proxy
+Status: install ok installed
+Version: 3.9-1
+
+Package: libvibeos-1-0
+Status: install ok installed
+Version: 1:0.2.4
+
+Package: vibeos
+Status: install ok installed
+Version: 1:0.2.4
+
+Package: vibeos-session
+Status: install ok installed
+Version: 1:0.2.4

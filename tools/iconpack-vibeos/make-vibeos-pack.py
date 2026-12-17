@@ -74,6 +74,7 @@ ICONS = {
     "email":      ("mail",              ("#2AB7E1", "#2C92E3", "diagonal"),  WHITE),      # email
     "download":   ("download",          "#099DFF",                           WHITE),      # download
     "installer":  ("fa/box-open",       "#A0673A",                           WHITE),      # no H2O: cardboard brown
+    "info":       ("fa/microchip",      "#AD1457",                           WHITE),      # no H2O: a deep pink
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs): gnome-free's map
@@ -93,6 +94,7 @@ MAP = {
     "vibeos.Files.desktop": "files", "org.gnome.Nautilus.desktop": "files",
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
+    "vibeos.Info.desktop": "info",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "org.gnome.Loupe.desktop": "gallery",

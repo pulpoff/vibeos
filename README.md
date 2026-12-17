@@ -71,6 +71,10 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 <td width="50%" valign="top"><img src="docs/icons/terminal.png" width="64" height="64" align="left" alt=""><b>Terminal</b><br><code>vibeos-terminal</code><br>The shell in GNOME's terminal widget (VTE), made for touch: the keyboard comes up over it with a row of Esc, Tab, Ctrl, Alt and the arrows; a long press selects, with handles and Copy and Paste; one finger or two scroll, as a mouse wheel would in less, vim or htop; a pinch zooms the text</td>
 <td width="50%"></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/info.png" width="64" height="64" align="left" alt=""><b>Info</b><br><code>vibeos-info</code><br>What the device is made of and how it is doing, live: the SoC with each core's clock and the GPU, the device, the system, the battery, every temperature and every sensor, on tabs a swipe apart, and a report of it all to save or share (from Software)</td>
+<td width="50%"></td>
+</tr>
 </table>
 
 <p align="center">
@@ -135,6 +139,7 @@ shell; the device images do.
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
+| `vibeos-info` | Info: the SoC, device, system, battery, temperatures and sensors, live, and a report of them; installed from Software, not by `vibeos` |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |
 | `vibeos-iconpack-gnome-free` | gnome-free (called Round before): white glyphs on gradient discs |

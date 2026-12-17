@@ -1,0 +1,6 @@
+usr/bin/vibeos-info
+usr/share/applications/vibeos.Info.desktop
+apps/info/data/vibeos.Info.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Info.service
+usr/share/icons/hicolor/scalable/apps/vibeos.Info.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-info.mo

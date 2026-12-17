@@ -876,6 +876,24 @@ Description: terminal for VibeOS
  text. In less, man or vim scrolling sends the cursor keys, and to a program
  that takes the mouse, such as htop or mc, the mouse wheel, as a wheel would.
 
+Package: vibeos-info
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: iio-sensor-proxy,
+            upower,
+Description: system information for VibeOS
+ VibeOS Info shows what the device is made of and how it is doing, live, on
+ seven tabs a swipe apart: the SoC (its name, cores and clusters, each core's
+ clock and load, its architecture, instruction set and process, and the GPU
+ with its clock and load), the device (model, maker, screen, memory and
+ storage), the system (VibeOS, Debian, the kernel, the firmware or
+ bootloader, OpenGL, the uptime and whether the user can administer it), the
+ battery (level, health, status, charger, temperature, voltage, current and
+ capacity), every thermal zone and hardware monitor, and every sensor, through
+ iio-sensor-proxy and the kernel's IIO devices. Everything can be saved or
+ shared as a plain-text report, and `vibeos-info --report` prints it.
+
 Package: vibeos-devd
 Architecture: any
 # the sandbox's developer profile (vibeos-sandbox dev) is as new as the daemon; systemd-run comes with systemd
