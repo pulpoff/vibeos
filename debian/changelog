@@ -1,3 +1,46 @@
+vibeos (1:0.2.4) unstable; urgency=medium
+
+  * Vibe: Vision help, for using the phone without seeing the screen. Turned
+    on in Vibe's Settings or by saying "turn on vision help", Vibe becomes
+    one large face: a tap talks, a hold says what is going on, two fingers
+    tapped say the last answer again, and two fingers swiped open Settings.
+    Under the time it lists Wi-Fi, mobile, battery, Bluetooth and the
+    weather, and above the answer it shows what Vibe is doing in a word.
+    Every card is read out and confirmed with volume up, and a short lesson
+    teaches the gestures. A double tap in its corner gives a sighted helper
+    the normal view until two minutes after their last touch.
+  * Pressing the power button twice opens Vibe already listening, also on
+    the lock screen. With Vision help on, holding it talks to Vibe and a
+    short press ends a call; a ringing alarm is a pink screen and an
+    incoming call a yellow one, each in two halves taken by a double tap or
+    by the volume keys (up snoozes or answers, down stops or declines),
+    with one buzz or two to say which was done.
+  * Vibe answers in the language it is spoken to, also with VibeOS's own
+    model.
+  * Settings > Language: each language's Models, to choose its speech
+    recogniser and its voice, and to download or remove them. English can
+    be heard with NVIDIA's Parakeet (vibe-stt-parakeet-english in Software,
+    about 130 MB), which makes about half the errors of the default model.
+  * Vibe's normal view, for blind and low-vision users: the introduction
+    speaks each step, can be skipped, gone back through and heard again
+    from Settings, and hands over to Vision help when asked; Voice match is
+    set up by voice. What Vibe is doing is written in words ("Listening…",
+    "Working…") and told to screen readers, which also read a reply that is
+    not spoken. A card's countdown waits during a call or an alarm and for
+    a typed card; the microphone stays off during a call; Vibe goes quiet
+    while an alarm or a timer rings. Turning off Vision help, Phone calls,
+    Messages or the power button shortcut, and forgetting what Vibe knows,
+    ask first. A long press no longer clears the conversation.
+  * All VibeOS apps: every button, row and switch can be reached with Tab
+    and pressed with Space or Enter, with a visible focus ring, and screen
+    readers hear switches with their state, rows with their summary, and
+    dialogs by their title. Rows whose text needs the room put their
+    button under it, so large text no longer squeezes them.
+  * The shell's status bar hides only for a full-screen app in front, not
+    for every app opened over Vibe's face.
+
+ -- pulpoff <pashkovsky@gmail.com>  Thu, 17 Dec 2026 03:32:49 +0100
+
 vibeos (1:0.2.3) unstable; urgency=medium
 
   * Speech: Hebrew and Ukrainian are heard on the phone itself, with
