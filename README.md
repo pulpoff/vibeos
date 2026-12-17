@@ -303,6 +303,7 @@ Commercial use needs a license.
 - **Commercial use or deployment**, including shipping VibeOS on devices that are sold, needs a **volume or yearly
   license** and attribution: see [COMMERCIAL.md](COMMERCIAL.md).
 - **What was published before 2026-12-10** stays under the [MIT License](LICENSE.MIT).
+- **Contributions** are signed off under the Developer Certificate of Origin: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The GNOME Shell extension (`extension/`) is GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock
 table converted from AOSP and LineageOS are Apache-2.0, as are the Material Symbols glyphs of both icon packs. The
