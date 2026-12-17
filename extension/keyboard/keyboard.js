@@ -685,12 +685,28 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
                 if (this._keyboardVisible && !Main.overview.visible)
                     this._animateWindow(window, true);
             };
+            // moved or resized by the user with the keys up (the fit is theirs then: unfitted), fitted again from
+            // where they let it go, once the shell has settled it
+            const again = () => {
+                const free = this._kbFree;
+                if (free?.window !== window || free.later || window.__vibeosKeys || window.__vibeosGrabbed)
+                    return;
+                free.later = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    free.later = 0;
+                    if (this._kbFree === free && window.__vibeosFree && !window.__vibeosKeys &&
+                        !window.__vibeosGrabbed && this._keyboardVisible)
+                        this._kbFreeFit(window);
+                    return GLib.SOURCE_REMOVE;
+                });
+            };
             this._kbFree = {
-                window, heightId: this.connect('notify::height', () => this._kbFreeFit(window)),
+                window, later: 0, heightId: this.connect('notify::height', () => this._kbFreeFit(window)),
                 ids: [window.connect('notify::maximized-vertically', full), window.connect('unmanaging', () => {
                     if (this._kbFree?.window === window)
                         this._kbFreeEnd();
-                })],
+                }), window.connect('position-changed', again), window.connect('size-changed', again)],
+                // (the end of the user's move or resize need not move it: the shell's settle may leave it as it is)
+                grabEndId: global.display.connect('grab-op-end', (_d, w) => w === window && again()),
             };
         }
         const monitor = Main.layoutManager.keyboardMonitor;
@@ -703,7 +719,10 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
         if (!free)
             return;
         this._kbFree = null;
+        if (free.later)
+            global.compositor.get_laters().remove(free.later);
         this.disconnect(free.heightId);
+        global.display.disconnect(free.grabEndId);
         free.ids.forEach(id => free.window.disconnect(id));
         unfitFromKeys(free.window);
     }

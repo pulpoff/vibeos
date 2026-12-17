@@ -50,6 +50,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as G from './freegeometry.js';
 import {dp} from './units.js';
+import {gestureTookTouches} from './oskfocus.js';
 
 // an unmaximize of the window with the focus, or the one the last touch or click came down on, this long after the
 // user's last touch, click or key (since the window first showed: not the launcher's tap that started it) is theirs
@@ -96,7 +97,9 @@ export function setWindowMode(on) {
 // remembered (Memory).
 const KEYS_LEAST_DP = 200;
 export function fitAboveKeys(win, top) {
-    if (!win?.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically)
+    // (under the user's finger: fitted once they let it go, from where they did)
+    if (!win?.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically ||
+        win.__vibeosGrabbed)
         return false;
     const area = freeArea(win);
     // (the rect the shell last gave it and kept: the app may not have drawn it yet, as it leaves full screen)
@@ -549,6 +552,9 @@ export class FreeWindows {
                 // the finger (or pointer) that began it: the last to come down
                 this._grab = {win, op, sprite: this._pressSprite ?? null};
                 this._watchOrphan(this._grab);
+                // The finger is the grab's now: the stage never sees it lift, so a close of the keyboard is not held
+                // for that lift (oskfocus.js), which kept the keys up 2 s after each move or resize
+                gestureTookTouches();
                 if (win) {
                     this._unsettle(win);
                     delete win.__vibeosWanted;
