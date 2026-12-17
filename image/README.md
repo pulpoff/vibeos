@@ -303,6 +303,12 @@ module comes out byte for byte (98881556). The GNSS one's vermagic is `7.2.15-s1
 modversions aarch64`, and its 130 symbol CRCs are those of the build's `Module.symvers`. On the S10e it loads in
 place of the old one (`rmmod`, `modprobe`, with `iio-sensor-proxy` stopped), and the sensors work as before.
 
+With the device alone, the GPS works until the S10e's first sleep. `s10e-minimal off` unbinds the hub for it, and the
+relay and gpsd go with `/dev/bcm4775-gnss`. Before `vibeos-gnss` 1:0.1.6+4, nothing started them again: a client
+connected across the sleep had no NMEA after the wake. With 1:0.1.6+4, `gnss-sleep after` queues gpsd's start, which
+waits for the device that `s10e-minimal on` brings back. On the S10e (12-17), NMEA reached the same client 3.9 s after
+the wake. An S10e zip with this device package needs that `vibeos-gnss` in `GNSS_DEBS`.
+
 ### Porting the one-zip install to another device
 
 A checklist for adding a device to `build-zips.sh full`; the Galaxy S10e and S20 FE are the worked examples.
