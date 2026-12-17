@@ -172,6 +172,7 @@ export const OUTER = 36;
 export const INNER = 28;
 export const CENTRE_W = 96;
 export const MARK_OUT = 5;
+export const MARK_ARM = 16;     // a corner mark's arms (an L), from MARK_OUT beyond the corner
 export function handles(rect, unit = 1, floor = Infinity) {
     const out = Math.round(OUTER * unit), inn = Math.round(INNER * unit);
     const right = rect.x + rect.width, bottom = rect.y + rect.height;
@@ -191,8 +192,16 @@ export function handles(rect, unit = 1, floor = Infinity) {
     return list;
 }
 
-// Where the marks' corners (and the bottom centre's bar) are for a window at `rect`: MARK_OUT under its bottom edge,
-// or, near the gesture bar's strip (`floor`), half a target above the strip, inside the window
-export function markY(rect, unit = 1, floor = Infinity) {
-    return Math.min(rect.y + rect.height + Math.round(MARK_OUT * unit), floor - Math.round(HANDLE * unit / 2));
+// Where the mark of `op` ('sw', 'se': the corner of its L; 's': the bottom centre's bar) is for a window at `rect`:
+// MARK_OUT under its bottom edge, or, near the gesture bar's strip (`floor`), inside the window with what is seen of
+// it centred on its target, half a target above the strip: an L reaches up from its corner, so that corner is half
+// its arm lower (the critic's R5, round 2: an L at the top of its target, a drag 20 dp above it missed)
+export function markY(rect, unit = 1, floor = Infinity, op = 's') {
+    const lift = op === 's' ? 0 : Math.round((MARK_ARM + MARK_OUT) * unit / 2);
+    return Math.min(rect.y + rect.height + Math.round(MARK_OUT * unit), floor - Math.round(HANDLE * unit / 2) + lift);
+}
+
+// The middle of what is seen of the mark of `op`: a finger aims there
+export function markCentre(rect, unit = 1, floor = Infinity, op = 's') {
+    return markY(rect, unit, floor, op) - (op === 's' ? 0 : (MARK_ARM + MARK_OUT) * unit / 2);
 }

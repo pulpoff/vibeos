@@ -95,18 +95,25 @@ for (const w of [{x: 160, y: 38, width: 960, height: 721}, {x: 160, y: 28, width
     {x: 160, y: 300, width: 960, height: 721}]) {
     const floor = 768;
     const hs = G.handles(w, 1, floor);
-    const my = G.markY(w, 1, floor);
     check(`${w.y}: targets above the strip`, hs.every(t => t.rect.y + t.rect.height <= floor && t.rect.height >= 48), true);
-    check(`${w.y}: mark above the strip`, my <= floor - 24, true);
-    for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) {
-        check(`${w.y} sw ${d},${e}`, G.inside(hs[0].rect, {x: w.x - 5 + d, y: my + e}), true);
-        check(`${w.y} se ${d},${e}`, G.inside(hs[1].rect, {x: w.x + w.width + 5 + d, y: my + e}), true);
-        check(`${w.y} s ${d},${e}`, G.inside(hs[2].rect, {x: w.x + w.width / 2 + d, y: my + e}), true);
+    // a 48 dp square round what is seen of each mark (an L's middle, the critic's r2) in its target, the mark above
+    // the strip
+    for (const [i, op, x] of [[0, 'sw', w.x - 5 + 21 / 2], [1, 'se', w.x + w.width + 5 - 21 / 2], [2, 's', w.x + w.width / 2]]) {
+        const my = G.markCentre(w, 1, floor, op);
+        check(`${w.y} ${op}: mark above the strip`, G.markY(w, 1, floor, op) <= floor - 12 && Math.abs(my - (floor - 24)) <= 1, true);
+        for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]])
+            check(`${w.y} ${op} ${d},${e}`, G.inside(hs[i].rect, {x: x + d, y: my + e}), true);
     }
 }
 // far from it: as before
 check('far: unchanged', G.handles(r, 1, 2000), h);
 check('far: mark 5 dp under', G.markY(r, 1, 2000), bottom + 5);
+check('far: corner mark 5 dp under', G.markY(r, 1, 2000, 'se'), bottom + 5);
+for (const [i, op, x] of [[0, 'sw', r.x - 5 + 21 / 2], [1, 'se', r.x + r.width + 5 - 21 / 2]]) {
+    const my = G.markCentre(r, 1, 2000, op);
+    for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]])
+        check(`far ${op} ${d},${e}`, G.inside(h[i].rect, {x: x + d, y: my + e}), true);
+}
 
 if (failures) {
     print(`${failures} failed`);

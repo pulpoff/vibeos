@@ -271,7 +271,7 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
 // The handles' marks and the shadow of a window of its own, in the window group with its actor: the shadow under it,
 // the marks over it, under any window over it
 const MARK_OUT = G.MARK_OUT;     // dp under (and beside) the window's edges
-const MARK_ARM = 16;    // a corner mark's arms, dp
+const MARK_ARM = G.MARK_ARM;     // a corner mark's arms, dp
 const MARK_RADIUS = 9;
 const PILL_W = 40;
 const STROKE_OUTER = 7;     // a light stroke round a dark one: seen on a light window and a dark one alike
@@ -292,7 +292,7 @@ class Mark extends St.DrawingArea {
     // (G.markY)
     place(frame, floor) {
         const u = dp(1), [w, h] = this.get_size();
-        const y = G.markY(frame, u, floor);
+        const y = G.markY(frame, u, floor, this._op);
         const pad = STROKE_OUTER * u;
         if (this._op === 's')
             this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(y - h / 2));
