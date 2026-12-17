@@ -47,6 +47,8 @@ Build-Depends: debhelper-compat (= 13),
                libgstreamer-plugins-base1.0-dev,
                libsecret-1-dev,
                libarchive-dev,
+               libtiff-dev,
+               qt6-pdf-dev (>= 6.5),
                libgcr-4-dev,
                libpulse-dev,
                libasound2-dev,
@@ -103,6 +105,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-software (>= ${source:Version}),
             vibeos-video (>= ${source:Version}),
             vibeos-terminal (>= ${source:Version}),
+            vibeos-documents (>= ${source:Version}),
             vibeos-iconpack-vibeos (>= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
@@ -860,6 +863,20 @@ Description: video player for VibeOS
  10 seconds, and where a film was left is remembered. Files on a share play
  through GVfs's FUSE path, the share mounted on demand. It is the default
  application for videos.
+
+Package: vibeos-documents
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Provides: pdf-viewer
+Description: document viewer for VibeOS
+ VibeOS Documents reads PDFs, comic book archives (CBZ, CBR, CB7, CBT) and
+ TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
+ and double-tap zoom, two pages side by side on a wide screen held sideways,
+ search, contents, bookmarks, links, password-protected files, dark and sepia
+ pages, and a text view of a page. Where each file was left is remembered.
+ PDF pages are drawn by PDFium through Qt's PDF module. It is the default
+ application for these documents, in place of GNOME's Papers.
 
 Package: vibeos-terminal
 Architecture: any
