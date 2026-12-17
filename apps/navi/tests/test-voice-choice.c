@@ -1,6 +1,6 @@
 /* test-voice-choice: the voice Navi speaks a language in is the one Agent speaks it in (dictate_voice_choose, from
  * Agent's settings and its voices): Russian's tiny-voca and the man or the woman Agent's Voice setting has, a Piper
- * voice for the others (or for English Chotu, where Agent's English voice setting chooses it and it is there),
+ * voice for the others (or the one Agent's talk-voices chooses for a language, as English's Chotu, where it is there),
  * talk-voice's file for all where it is there, and none where Agent has none. And Agent's name
  * and credit for each voice (dictate_voice_title, dictate_pack_for_voice), which Navi's Settings and About show.
  *
@@ -43,7 +43,7 @@ put_tiny_voca (void)
 static void
 reset_agent (void)
 {
-  const char *keys[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", "talk-english-voice" };
+  const char *keys[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", "talk-english-voice", "talk-voices" };
   for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
     g_settings_reset (agent, keys[i]);
 }
@@ -130,8 +130,9 @@ test_chosen_file (void)
   g_assert_cmpstr (name, ==, "af_heart");
 }
 
-/* English's other voice: Chotu where talk-english-voice chooses it and it is whole, with talk-voice-name where Chotu
- * has that speaker; Piper's Lessac otherwise, and for the other languages nothing changes */
+/* English's second voice: Chotu where talk-english-voice chooses it (Vibe's settings from before talk-voices) and it
+ * is whole, with talk-voice-name where Chotu has that speaker; Piper's Lessac otherwise, and for the other languages
+ * nothing changes */
 static void
 test_english_voice (void)
 {
@@ -148,7 +149,7 @@ test_english_voice (void)
   chotu = put ("en", DICTATE_CHOTU_DIR "/" DICTATE_CHOTU_MODEL);
   g_free (put ("en", DICTATE_CHOTU_DIR "/am_michael.bin"));
   /* not whole (no vocab.json, not its own speaker) */
-  g_assert_null (dictate_voice_find_other ("en"));
+  g_assert_null (dictate_voice_find_id ("en", DICTATE_CHOTU_DIR));
   g_free (put ("en", DICTATE_CHOTU_DIR "/vocab.json"));
   g_free (put ("en", DICTATE_CHOTU_DIR "/" DICTATE_CHOTU_SPEAKER ".bin"));
   model = dictate_voice_choose (agent, "en", &name, NULL);
@@ -190,13 +191,26 @@ test_english_voice (void)
   g_assert_cmpstr (model, ==, lessac);
   g_clear_pointer (&model, g_free);
   g_clear_pointer (&name, g_free);
+  /* Vibe's settings now: talk-voices, a voice for each language, before talk-english-voice */
+  g_settings_set_value (agent, "talk-voices", g_variant_new_parsed ("{'en': %s}", DICTATE_CHOTU_DIR));
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, chotu);
+  g_clear_pointer (&model, g_free);
+  g_clear_pointer (&name, g_free);
+  g_settings_set_string (agent, "talk-english-voice", "chotu");
+  g_settings_set_value (agent, "talk-voices", g_variant_new_parsed ("{'en': 'en_US-lessac-medium'}"));
+  model = dictate_voice_choose (agent, "en", &name, NULL);
+  g_assert_cmpstr (model, ==, lessac);
+  g_clear_pointer (&model, g_free);
+  g_clear_pointer (&name, g_free);
   /* its name and credit, as for the others */
   {
     const DictatePack *pack = dictate_pack_for_voice (chotu);
     g_autofree char *title = dictate_voice_title (chotu);
 
     g_assert_nonnull (pack);
-    g_assert_cmpint (pack->kind, ==, DICTATE_PACK_OTHER_VOICE);
+    g_assert_cmpint (pack->kind, ==, DICTATE_PACK_VOICE);
+    g_assert_true (pack != dictate_pack_find ("en", DICTATE_PACK_VOICE));
     g_assert_cmpstr (title, ==, "Chotu-TTS");
     g_assert_nonnull (strstr (pack->licence, "Apache-2.0"));
   }
@@ -222,6 +236,7 @@ test_keys (void)
   g_assert_true (dictate_voice_is_choice_key ("talk-voice-name"));
   g_assert_true (dictate_voice_is_choice_key ("talk-voice-gender"));
   g_assert_true (dictate_voice_is_choice_key ("talk-english-voice"));
+  g_assert_true (dictate_voice_is_choice_key ("talk-voices"));
   g_assert_false (dictate_voice_is_choice_key ("talk-speed"));
   g_assert_false (dictate_voice_is_choice_key ("language"));
   g_assert_false (dictate_voice_is_choice_key (NULL));
@@ -288,7 +303,8 @@ test_titles (void)
     }
     g_assert_cmpuint (models, >, 0);
   }
-  g_assert_cmpuint (voices, ==, 6);
+  /* each language's own (de en es fr it ru uk), and English's second (Chotu) */
+  g_assert_cmpuint (voices, ==, 8);
 }
 
 int

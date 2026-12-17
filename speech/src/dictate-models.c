@@ -104,12 +104,39 @@ rank (const char *dir, const char *name, DictateModel *model)
   return -1;
 }
 
-/* the best model for each language, by its code; `only`: just that language's */
-static GHashTable *
+/* a model found in one of the data directories */
+typedef struct {
+  DictateModel model;
+  char *name;           /* its directory's name: its id */
+  int rank;             /* rank (): lower is preferred */
+  guint order;          /* where it was found: the user's directory before the system's, by name in each */
+} Found;
+
+static void
+found_free (Found *found)
+{
+  g_free (found->model.language);
+  g_free (found->model.dir);
+  g_free (found->name);
+  g_free (found);
+}
+
+static int
+compare_found (gconstpointer a, gconstpointer b)
+{
+  const Found *x = *(Found *const *) a, *y = *(Found *const *) b;
+
+  if (x->rank != y->rank)
+    return x->rank < y->rank ? -1 : 1;
+  return x->order < y->order ? -1 : x->order > y->order;
+}
+
+/* every model Dictate can run, of every language or only `only`'s, in the order it prefers them when none is chosen:
+ * by rank, and of the same rank the user's before the system's, then the first by name */
+static GPtrArray *
 scan (const char *only)
 {
-  GHashTable *best = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, (GDestroyNotify) dictate_model_free);
-  g_autoptr (GHashTable) ranks = g_hash_table_new (g_str_hash, g_str_equal);
+  GPtrArray *found = g_ptr_array_new_with_free_func ((GDestroyNotify) found_free);
   g_autoptr (GPtrArray) roots = g_ptr_array_new ();
 
   g_ptr_array_add (roots, (gpointer) g_get_user_data_dir ());
@@ -134,40 +161,102 @@ scan (const char *only)
           const char *entry = names->pdata[i];
           const DictateLanguage *language = name_language (entry);
           g_autofree char *dir = NULL;
-          DictateModel found = { 0 };
+          DictateModel model = { 0 };
+          Found *f;
           int got;
 
           if (!language || (only && !g_str_equal (language->code, only)))
             continue;
           dir = g_build_filename (models, entry, NULL);
-          got = rank (dir, entry, &found);
-          /* an earlier root's model of the same rank stays: the user's comes first */
-          if (got < 0 || (g_hash_table_contains (ranks, language->code) &&
-                          GPOINTER_TO_INT (g_hash_table_lookup (ranks, language->code)) <= got))
+          got = rank (dir, entry, &model);
+          if (got < 0)
             continue;
-          found.language = g_strdup (language->code);
-          found.dir = g_steal_pointer (&dir);
-          g_hash_table_insert (ranks, (gpointer) language->code, GINT_TO_POINTER (got));
-          g_hash_table_insert (best, (gpointer) language->code, dictate_model_copy (&found));
-          g_free (found.language);
-          g_free (found.dir);
+          f = g_new0 (Found, 1);
+          f->model = model;
+          f->model.language = g_strdup (language->code);
+          f->model.dir = g_steal_pointer (&dir);
+          f->name = g_strdup (entry);
+          f->rank = got;
+          f->order = found->len;
+          g_ptr_array_add (found, f);
         }
     }
-  return best;
+  g_ptr_array_sort (found, compare_found);
+  return found;
+}
+
+/* `code`'s model among those found: the one named `chosen` where it is there (the user's first, as it comes first),
+ * else the first, the automatic choice */
+static DictateModel *
+choose (GPtrArray *found, const char *code, const char *chosen)
+{
+  const Found *first = NULL;
+
+  for (guint i = 0; i < found->len; i++)
+    {
+      const Found *f = found->pdata[i];
+
+      if (!g_str_equal (f->model.language, code))
+        continue;
+      if (chosen && g_str_equal (f->name, chosen))
+        return dictate_model_copy (&f->model);
+      if (!first)
+        first = f;
+    }
+  return first ? dictate_model_copy (&first->model) : NULL;
+}
+
+/* vibeos.Dictate where it is installed with the choice's keys; NULL otherwise */
+static GSettings *
+choice_settings (const char *key)
+{
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+  g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, DICTATE_SETTINGS_SCHEMA, TRUE)
+                                              : NULL;
+
+  return schema && g_settings_schema_has_key (schema, key) ? g_settings_new_full (schema, NULL, NULL) : NULL;
+}
+
+char *
+dictate_choice_get (GSettings *settings, const char *key, const char *language)
+{
+  g_autoptr (GSettings) own = NULL;
+  g_autoptr (GSettingsSchema) schema = NULL;
+  g_autoptr (GVariant) map = NULL;
+  char *id = NULL;
+
+  if (!language)
+    return NULL;
+  if (!settings)
+    settings = own = choice_settings (key);
+  if (!settings)
+    return NULL;
+  g_object_get (settings, "settings-schema", &schema, NULL);
+  if (!schema || !g_settings_schema_has_key (schema, key))
+    return NULL;
+  map = g_settings_get_value (settings, key);
+  if (!g_variant_is_of_type (map, G_VARIANT_TYPE ("a{ss}")) || !g_variant_lookup (map, language, "s", &id))
+    return NULL;
+  if (!*id)
+    g_clear_pointer (&id, g_free);
+  return id;
 }
 
 GPtrArray *
 dictate_models_installed (void)
 {
-  g_autoptr (GHashTable) best = scan (NULL);
+  g_autoptr (GPtrArray) found = scan (NULL);
+  g_autoptr (GSettings) settings = choice_settings (DICTATE_CHOICE_MODELS);
   GPtrArray *models = g_ptr_array_new_with_free_func ((GDestroyNotify) dictate_model_free);
 
   for (guint i = 0; i < G_N_ELEMENTS (LANGUAGES); i++)
     {
-      DictateModel *model = g_hash_table_lookup (best, LANGUAGES[i].code);
+      g_autofree char *chosen = settings ? dictate_choice_get (settings, DICTATE_CHOICE_MODELS, LANGUAGES[i].code)
+                                         : NULL;
+      DictateModel *model = choose (found, LANGUAGES[i].code, chosen);
 
       if (model)
-        g_ptr_array_add (models, dictate_model_copy (model));
+        g_ptr_array_add (models, model);
     }
   return models;
 }
@@ -175,14 +264,30 @@ dictate_models_installed (void)
 DictateModel *
 dictate_model_find (const char *code)
 {
-  g_autoptr (GHashTable) best = NULL;
-  DictateModel *model;
+  g_autoptr (GPtrArray) found = NULL;
+  g_autofree char *chosen = NULL;
 
   if (!dictate_language_lookup (code))
     return NULL;
-  best = scan (code);
-  model = g_hash_table_lookup (best, code);
-  return model ? dictate_model_copy (model) : NULL;
+  found = scan (code);
+  /* the settings are read only where there is a choice to make */
+  if (found->len > 1)
+    chosen = dictate_choice_get (NULL, DICTATE_CHOICE_MODELS, code);
+  return choose (found, code, chosen);
+}
+
+GPtrArray *
+dictate_models_for (const char *code)
+{
+  g_autoptr (GPtrArray) found = NULL;
+  GPtrArray *models = g_ptr_array_new_with_free_func ((GDestroyNotify) dictate_model_free);
+
+  if (!dictate_language_lookup (code))
+    return models;
+  found = scan (code);
+  for (guint i = 0; i < found->len; i++)
+    g_ptr_array_add (models, dictate_model_copy (&((Found *) found->pdata[i])->model));
+  return models;
 }
 
 DictateModel *

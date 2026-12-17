@@ -159,7 +159,7 @@ static const DictateFile TINY_VOCA_RU[] = {
   { NULL }
 };
 
-/* Chotu-TTS v0.3 (KingNish/Chotu-TTS-v0.3, revision v0.3.4-s15 of 2026-12-15): English's other voice, a 0.8M-parameter
+/* Chotu-TTS v0.3 (KingNish/Chotu-TTS-v0.3, revision v0.3.4-s15 of 2026-12-15): English's second voice, a 0.8M-parameter
  * streaming model distilled from Kokoro-82M, with Kokoro's phonemes and eight of its speakers. Apache-2.0, as its card
  * says (README.md, which comes with it for that); Kokoro-82M is Apache-2.0 too, trained on permissive and synthetic
  * audio by its card. The full-precision model (3.7 MB), the best of its three by its card's scores; on an S10e it reads
@@ -188,12 +188,16 @@ static const DictateFile CHOTU_EN[] = {
 #define MOONSHINE_PACK(code, revision, files) \
   { code, DICTATE_PACK_MODEL, DICTATE_MOONSHINE, "Moonshine tiny streaming model", "MIT License", \
     MOONSHINE "tiny-streaming-" code "/" revision, "models/tiny-streaming-" code, NULL, files }
+/* (the language package vibeos-dictate-LANG has the same model as vosk-small-LANG) */
 #define VOSK_PACK(code, files) \
   { code, DICTATE_PACK_MODEL, DICTATE_VOSK, "Vosk small model", "Apache License 2.0", VOSK, \
-    "models/vosk-model-small-" code "-0.22", "vosk-model-small-" code "-0.22", files }
+    "models/vosk-model-small-" code "-0.22", "vosk-model-small-" code "-0.22", files, NULL, NULL, \
+    "vosk-small-" code }
 #define PIPER_PACK(code, title, licence, dir, files) \
   { code, DICTATE_PACK_VOICE, 0, title, licence, PIPER dir, "voices/" code, NULL, files }
 
+/* A language's own model and voice come first, as its download brings them (dictate_pack_find); another model or
+ * voice for it is one more entry after them, which the user may choose (dictate-catalogue.h) */
 static const DictatePack PACKS[] = {
   MOONSHINE_PACK ("de", "quantized_26_08_24", MOONSHINE_DE),
   MOONSHINE_PACK ("en", "quantized_26_11_02", MOONSHINE_EN),
@@ -215,7 +219,8 @@ static const DictatePack PACKS[] = {
   { "ru", DICTATE_PACK_VOICE, 0, "tiny-voca-ru voice, with ruaccent stress data",
     "Apache-2.0; stress data MIT; trained on synthetic speech (Qwen3-TTS), CC BY 4.0", TINY_VOCA "/onnx",
     "voices/ru/tiny-voca", NULL, TINY_VOCA_RU, "stress-", DENIS },
-  { DICTATE_CHOTU_LANGUAGE, DICTATE_PACK_OTHER_VOICE, 0, "Chotu-TTS",
+  /* English's second voice, after its own: in a directory of its own, downloaded when it is chosen */
+  { DICTATE_CHOTU_LANGUAGE, DICTATE_PACK_VOICE, 0, "Chotu-TTS",
     "Apache-2.0; distilled from Kokoro-82M, Apache-2.0", CHOTU,
     "voices/" DICTATE_CHOTU_LANGUAGE "/" DICTATE_CHOTU_DIR, NULL, CHOTU_EN },
 };
@@ -236,19 +241,50 @@ dictate_pack_find (const char *language, DictatePackKind kind)
   return NULL;
 }
 
-/* what VibeOS's archive has (their packaging: vibe-stt-fast-hebrew and -ukrainian, made from asfberlin's models) */
+char *
+dictate_pack_id (const DictatePack *pack)
+{
+  g_autofree char *own = g_strconcat ("voices/", pack->language, NULL);
+
+  /* a model's directory, or a voice's own directory in its language's */
+  if (pack->kind == DICTATE_PACK_MODEL || !g_str_equal (pack->place, own))
+    return g_path_get_basename (pack->place);
+  for (const DictateFile *f = pack->files; f->name; f++)
+    if (g_str_has_suffix (f->name, ".onnx"))
+      return g_strndup (f->name, strlen (f->name) - strlen (".onnx"));
+  return g_path_get_basename (pack->place);
+}
+
+/* what VibeOS's archive has (their packaging: vibe-stt-fast-hebrew and -ukrainian, made from asfberlin's
+ * fast-hebrew-asr and fast-ukrainian-asr, MIT, 8-bit; vibe-stt-parakeet-english, NVIDIA's Parakeet TDT-CTC 110M's CTC
+ * branch as sherpa-onnx exported it, CC BY 4.0, 8-bit), with the directory each installs; a language's own first.
+ * English's own model is Moonshine's, downloaded: Parakeet is one more, only where the user chooses it, and the size
+ * is its directory's */
 static const DictateModelPackage MODEL_PACKAGES[] = {
-  { "he", DICTATE_GIGAAM, "vibe-stt-fast-hebrew" },
-  { "uk", DICTATE_GIGAAM, "vibe-stt-fast-ukrainian" },
+  { "he", DICTATE_GIGAAM, "vibe-stt-fast-hebrew", "gigaam-fast-he", "GigaAM fast model", "MIT License", 200000000 },
+  { "uk", DICTATE_GIGAAM, "vibe-stt-fast-ukrainian", "gigaam-fast-uk", "GigaAM fast model", "MIT License",
+    200000000 },
+  { "en", DICTATE_GIGAAM, "vibe-stt-parakeet-english", "gigaam-parakeet-en", "Parakeet CTC model", "CC BY 4.0",
+    131662892 },
 };
 
 const DictateModelPackage *
 dictate_model_package (const char *language)
 {
+  /* a language whose own model is downloaded has none of its own here, only others to choose (English's Parakeet) */
+  if (dictate_pack_find (language, DICTATE_PACK_MODEL))
+    return NULL;
   for (guint i = 0; language && i < G_N_ELEMENTS (MODEL_PACKAGES); i++)
     if (g_str_equal (MODEL_PACKAGES[i].language, language))
       return &MODEL_PACKAGES[i];
   return NULL;
+}
+
+const DictateModelPackage *
+dictate_model_packages (guint *n)
+{
+  *n = G_N_ELEMENTS (MODEL_PACKAGES);
+  return MODEL_PACKAGES;
 }
 
 const DictatePack *
@@ -943,7 +979,6 @@ install_thread (GTask *task, gpointer source, gpointer data, GCancellable *cance
       g_autofree char *aside = g_strconcat (from, ".old", NULL);
       gboolean ok;
 
-      /* (another voice is a directory of its own, as a model is) */
       if (pack->kind == DICTATE_PACK_VOICE)
         ok = install_voice (pack, from, dest, &error) && remove_replaced (pack, install->root, NULL);
       else if (pack->archive_top)
@@ -1427,59 +1462,71 @@ made_files (const DictatePack *pack, const char *dir)
 }
 
 guint64
-dictate_download_downloaded_size (const char *language)
+dictate_download_tree_size (const char *path)
 {
-  g_autofree char *root = g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
+  return path ? size_at (AT_FDCWD, path) : 0;
+}
+
+/* vibeos-dictate in the user's data directory, where the downloads are */
+static char *
+user_root (void)
+{
+  return g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
+}
+
+guint64
+dictate_download_pack_size_downloaded (const DictatePack *pack)
+{
+  g_autofree char *root = user_root ();
+  g_autofree char *dest = g_build_filename (root, pack->place, NULL);
+  g_autoptr (GPtrArray) made = NULL;
   guint64 size = 0;
 
-  for (int kind = DICTATE_PACK_MODEL; kind <= DICTATE_PACK_OTHER_VOICE; kind++)
+  /* a model's directory: all of it */
+  if (pack->kind == DICTATE_PACK_MODEL)
+    return size_at (AT_FDCWD, dest);
+  /* a voice's directory may hold others the user put there: only the pack's files, and what was made from them, are
+   * its */
+  made = made_files (pack, dest);
+  for (const DictateFile *f = pack->files; f->name; f++)
     {
-      const DictatePack *pack = dictate_pack_find (language, kind);
-      g_autofree char *dest = pack ? g_build_filename (root, pack->place, NULL) : NULL;
-
-      if (!pack)
-        continue;
-      /* a directory of its own: all of it */
-      if (kind != DICTATE_PACK_VOICE)
-        size += size_at (AT_FDCWD, dest);
-      else
-        {
-          g_autoptr (GPtrArray) made = made_files (pack, dest);
-
-          /* a voice's directory may hold others the user put there: only the pack's files, and what was made from
-           * them, are its */
-          for (const DictateFile *f = pack->files; f->name; f++)
-            {
-              g_autofree char *path = g_build_filename (dest, f->name, NULL);
-              size += size_at (AT_FDCWD, path);
-            }
-          for (guint i = 0; i < made->len; i++)
-            {
-              g_autofree char *path = g_build_filename (dest, made->pdata[i], NULL);
-              size += size_at (AT_FDCWD, path);
-            }
-          for (const char *const *old = pack->replaces; old && *old; old++)
-            {
-              g_autofree char *path = g_build_filename (root, *old, NULL);
-              size += size_at (AT_FDCWD, path);
-            }
-        }
+      g_autofree char *path = g_build_filename (dest, f->name, NULL);
+      size += size_at (AT_FDCWD, path);
+    }
+  for (guint i = 0; i < made->len; i++)
+    {
+      g_autofree char *path = g_build_filename (dest, made->pdata[i], NULL);
+      size += size_at (AT_FDCWD, path);
+    }
+  for (const char *const *old = pack->replaces; old && *old; old++)
+    {
+      g_autofree char *path = g_build_filename (root, *old, NULL);
+      size += size_at (AT_FDCWD, path);
     }
   return size;
 }
 
-/* a pack that is a directory of its own (a model, another voice) taken off the phone */
-static gboolean
-remove_dir_pack (const char *root, const DictatePack *pack, GError **error)
+guint64
+dictate_download_downloaded_size (const char *language)
 {
-  g_autofree char *dest = g_build_filename (root, pack->place, NULL);
+  guint64 size = 0;
+
+  for (guint i = 0; language && i < G_N_ELEMENTS (PACKS); i++)
+    if (g_str_equal (PACKS[i].language, language))
+      size += dictate_download_pack_size_downloaded (&PACKS[i]);
+  return size;
+}
+
+/* the directory `dest` under `root` taken off the phone: out of where it is found first, in one rename, so that a
+ * removal cut short leaves no half model there (and what is left in .downloads goes with the next download's sweep) */
+static gboolean
+remove_dir_aside (const char *root, const char *dest, const char *language, GError **error)
+{
   g_autofree char *downloads = g_build_filename (root, ".downloads", NULL);
-  g_autofree char *aside = g_strdup_printf ("%s/%s-%d-XXXXXX", downloads, pack->language, (int) getpid ());
+  g_autofree char *aside = g_strdup_printf ("%s/%s-%d-XXXXXX", downloads, language, (int) getpid ());
   g_autofree char *moved = NULL;
   struct stat st;
 
-  /* out of where it is found first, in one rename: a removal cut short leaves no half model there (and what is
-   * left in .downloads goes with the next download's sweep) */
   if (lstat (dest, &st) != 0)
     return TRUE;
   if (g_mkdir_with_parents (downloads, 0700) != 0 || !g_mkdtemp_full (aside, 0700))
@@ -1492,45 +1539,94 @@ remove_dir_pack (const char *root, const DictatePack *pack, GError **error)
 }
 
 gboolean
-dictate_download_remove (const char *language, GError **error)
+dictate_download_remove_pack (const DictatePack *pack, GError **error)
 {
-  g_autofree char *root = g_build_filename (g_get_user_data_dir (), "vibeos-dictate", NULL);
-  const DictatePack *model = dictate_pack_find (language, DICTATE_PACK_MODEL);
-  const DictatePack *voice = dictate_pack_find (language, DICTATE_PACK_VOICE);
-  const DictatePack *other = dictate_pack_find (language, DICTATE_PACK_OTHER_VOICE);
+  g_autofree char *root = user_root ();
+  g_autofree char *dest = g_build_filename (root, pack->place, NULL);
+  g_autofree char *own = g_strconcat ("voices/", pack->language, NULL);
+  g_autoptr (GPtrArray) made = NULL;
 
-  if (model && !remove_dir_pack (root, model, error))
-    return FALSE;
-  /* before the voice: its directory is in the voice's, which then goes when nothing else is in it */
-  if (other && !remove_dir_pack (root, other, error))
-    return FALSE;
-  if (voice)
-    {
-      g_autofree char *dest = g_build_filename (root, voice->place, NULL);
-      g_autoptr (GPtrArray) made = made_files (voice, dest);
-
-      /* the model first: without it the voice is not found */
-      for (guint last = 0; last < 2; last++)
-        for (const DictateFile *f = voice->files; f->name; f++)
-          if (g_str_has_suffix (f->name, ".onnx") == (last == 0))
-            {
-              g_autofree char *path = g_build_filename (dest, f->name, NULL);
-
-              if (unlink (path) != 0 && errno != ENOENT)
-                return install_error (error, path);
-            }
-      for (guint i = 0; i < made->len; i++)
+  if (pack->kind == DICTATE_PACK_MODEL)
+    return remove_dir_aside (root, dest, pack->language, error);
+  made = made_files (pack, dest);
+  /* the model first: without it the voice is not found */
+  for (guint last = 0; last < 2; last++)
+    for (const DictateFile *f = pack->files; f->name; f++)
+      if (g_str_has_suffix (f->name, ".onnx") == (last == 0))
         {
-          g_autofree char *path = g_build_filename (dest, made->pdata[i], NULL);
+          g_autofree char *path = g_build_filename (dest, f->name, NULL);
 
           if (unlink (path) != 0 && errno != ENOENT)
             return install_error (error, path);
         }
-      /* its directory, if nothing else is in it */
-      if (rmdir (dest) == 0)
-        g_debug ("download: %s removed", dest);
-      if (!remove_replaced (voice, root, error))
-        return FALSE;
+  for (guint i = 0; i < made->len; i++)
+    {
+      g_autofree char *path = g_build_filename (dest, made->pdata[i], NULL);
+
+      if (unlink (path) != 0 && errno != ENOENT)
+        return install_error (error, path);
+    }
+  /* its directory, if nothing else is in it; and its language's, holding it, if that is empty now */
+  if (rmdir (dest) == 0)
+    {
+      g_debug ("download: %s removed", dest);
+      if (!g_str_equal (pack->place, own))
+        {
+          g_autofree char *language = g_path_get_dirname (dest);
+          rmdir (language);
+        }
+    }
+  return remove_replaced (pack, root, error);
+}
+
+gboolean
+dictate_download_remove (const char *language, GError **error)
+{
+  /* the voices in directories of their own before the others: they are in their language's directory, which then
+   * goes when nothing else is in it */
+  for (guint pass = 0; pass < 2; pass++)
+    for (guint i = 0; language && i < G_N_ELEMENTS (PACKS); i++)
+      {
+        const DictatePack *pack = &PACKS[i];
+        g_autofree char *own = g_strconcat ("voices/", pack->language, NULL);
+        gboolean nested = pack->kind == DICTATE_PACK_VOICE && !g_str_equal (pack->place, own);
+
+        if (g_str_equal (pack->language, language) && nested == (pass == 0)
+            && !dictate_download_remove_pack (pack, error))
+          return FALSE;
+      }
+  return TRUE;
+}
+
+gboolean
+dictate_download_remove_path (const char *path, GError **error)
+{
+  g_autofree char *root = user_root ();
+  g_autofree char *inside = g_strconcat (root, G_DIR_SEPARATOR_S, NULL);
+  g_autofree char *parent = NULL, *language = NULL;
+  struct stat st;
+
+  /* only what the user's vibeos-dictate holds, and never by a name that leaves it */
+  if (!path || !g_str_has_prefix (path, inside) || strstr (path, "/../") || g_str_has_suffix (path, "/.."))
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED, "%s: not a download", path ? path : "(null)");
+      return FALSE;
+    }
+  if (lstat (path, &st) != 0)
+    return TRUE;
+  parent = g_path_get_dirname (path);
+  language = g_path_get_basename (parent);
+  if (S_ISDIR (st.st_mode))
+    return remove_dir_aside (root, path, language, error);
+  /* a Piper voice: its model first, as it is found by it, then its config */
+  if (unlink (path) != 0 && errno != ENOENT)
+    return install_error (error, path);
+  if (g_str_has_suffix (path, ".onnx"))
+    {
+      g_autofree char *config = g_strconcat (path, ".json", NULL);
+
+      if (unlink (config) != 0 && errno != ENOENT)
+        return install_error (error, config);
     }
   return TRUE;
 }

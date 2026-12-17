@@ -29,7 +29,17 @@
       </choices>
       <default>"piper"</default>
       <summary>Agent's English voice</summary>
-      <description>"English voice" in Agent's settings: piper, English's own voice (Piper's Lessac), or chotu, Chotu-TTS, a download of its own (vibeos-dictate/voices/en/chotu-tts). From the next reply on; while Chotu is not on the phone, or cannot speak, Piper's speaks. Navi speaks English with the same one. talk-voice, where it is set, comes first.</description>
+      <description>The older choice of English's voice, read only while talk-voices has no entry for English (Vibe's settings write both): piper, English's own voice (Piper's Lessac), or chotu, Chotu-TTS, a download of its own (vibeos-dictate/voices/en/chotu-tts). From the next reply on; while Chotu is not on the phone, or cannot speak, Piper's speaks. Navi speaks English with the same one. talk-voice, where it is set, comes first.</description>
+    </key>
+    <key name="speech-models" type="a{ss}">
+      <default>{}</default>
+      <summary>The speech recogniser chosen for each language</summary>
+      <description>Settings › Language › a language's Models in Vibe: a language's code (uk) and the name of the model's directory in vibeos-dictate/models under the user's data directory or the system's (gigaam-fast-uk, vosk-model-small-ru-0.22). A language not here, an empty name, or a model that is not on the phone: the first that is of Moonshine's, then GigaAM's, then Vosk's, the user's before the system's. Dictate, Vibe, the keyboard's microphone and Navi hear with it from their next start of listening.</description>
+    </key>
+    <key name="talk-voices" type="a{ss}">
+      <default>{}</default>
+      <summary>Agent's voice for each language</summary>
+      <description>Settings › Language › a language's Models in Vibe: a language's code and its voice in vibeos-dictate/voices/LANGUAGE under the user's data directory or the system's: a Piper voice's file name without .onnx (en_US-lessac-medium), or the name of a voice's own directory (tiny-voca, chotu-tts). A language not here, an empty name, or a voice that is not on the phone: the language's own voice (for English with no entry, talk-english-voice's). From the next sentence on; Navi speaks with the same one. talk-voice, where it is set, comes first.</description>
     </key>
     <key name="talk-voice-gender" type="s">
       <choices>
@@ -39,6 +49,11 @@
       <default>"male"</default>
       <summary>Whether a man or a woman speaks</summary>
       <description>"Voice" in Agent's settings, for a voice that has both (Russian's tiny-voca); from the next sentence on. Voices with one speaker ignore it.</description>
+    </key>
+    <key name="vision-colours-told" type="as">
+      <default>[]</default>
+      <summary>Vision help's colours already named</summary>
+      <description>Each colour of Vision help's band is named aloud the first time it shows ("Pink is for alarms, timers and the calendar."), once: the ones said so far.</description>
     </key>
     <key name="talk-speed" type="d">
       <range min="0.5" max="3.0"/>

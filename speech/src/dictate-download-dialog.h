@@ -8,12 +8,15 @@
  * archive, installed by the system's package manager (dictate-package.h) in the same run, before the files.
  *
  * An app that only speaks (Navi) asks for a voice alone: the language's voice (dictate_voice_find), the
- * same pack Agent downloads, into the same place, so a voice downloaded in one app is the other's too.
+ * same pack Agent downloads, into the same place, so a voice downloaded in one app is the other's too. Vibe's
+ * Settings ask for one model or voice the user chose among a language's (dictate-catalogue.h), the same way.
  *
  * Vibe's conversation (`talk`, a DictateTalk of apps/vibe) is only passed through here: what the dialogs need of it,
  * whether it has a voice for a language and how far a download is said aloud, Vibe hands in once
  * (dictate_download_set_talk). Dictate and Navi pass no conversation. */
 #pragma once
+
+#include "dictate-catalogue.h"
 
 #include <gtk/gtk.h>
 
@@ -56,12 +59,12 @@ char *dictate_download_voice_note   (const char *language);
  * app's name in the question ("Navi") */
 void  dictate_download_ensure_voice (GtkWidget *window, const char *language, const char *app,
                                      DictateLanguageReady ready, gpointer data);
-/* the same for the other voice Vibe may speak `language` in (English's Chotu-TTS, dictate_voice_find_other): the line
- * under its choice ("3.7 MB to download"), NULL when it is there; and `ready` at once when it is there, else the user
- * is asked to download it, as above */
-char *dictate_download_other_voice_note   (const char *language);
-void  dictate_download_ensure_other_voice (GtkWidget *window, const char *language, DictateLanguageReady ready,
-                                           gpointer data);
+/* the same for one model or voice of `language`, the option `id` of `kind` (dictate-catalogue.h): `ready` at once when
+ * it is on the phone, else the user is asked to download it, or to install its package, as above (a recogniser's
+ * missing library with it), and `ready` is called once it is there. `destroy` (or NULL) frees `data` once the dialogs
+ * are done with it, whether `ready` was called or not */
+void  dictate_download_ensure_option (GtkWidget *window, const char *language, DictateOptionKind kind, const char *id,
+                                      DictateLanguageReady ready, gpointer data, GDestroyNotify destroy);
 /* a download or an installation is going on, its progress on the screen (closing its window would stop it) */
 gboolean dictate_download_running   (void);
 

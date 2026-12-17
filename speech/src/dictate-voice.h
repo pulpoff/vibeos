@@ -45,8 +45,9 @@ gboolean      dictate_voice_set_gender (DictateVoice *self, const char *gender);
 /* dictate_voice_find () and dictate_voice_has_genders (): where a language's voice is (dictate-voice-find.h, in
  * apps/dictate/src with the rest of the speech code the apps share) */
 
-/* Agent's voice for `language`, as its settings (vibeos.Dictate) choose it: talk-voice's file where it is there; for
- * English, Chotu where talk-english-voice chooses it and it is on the phone (dictate_voice_find_other); else
+/* Agent's voice for `language`, as its settings (vibeos.Dictate) choose it: talk-voice's file where it is there; else
+ * the voice talk-voices has for the language where it is on the phone (dictate_voice_find_id); for English with no
+ * entry there, Chotu where the older talk-english-voice chooses it and it is on the phone; else
  * dictate_voice_find (language). *name: Kokoro's speaker (talk-voice-name), *gender: who speaks where the voice has a
  * man and a woman (talk-voice-gender, for dictate_voice_set_gender); NULL for the voice's own, and either pointer may
  * be NULL. settings NULL: Agent's settings as they are by default. NULL when there is no voice: Agent does not speak

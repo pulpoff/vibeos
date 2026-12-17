@@ -4,7 +4,8 @@
 #             time from the language packages), the voice activity detector that ends a turn, and DictateInput,
 #             a microphone button's speech to text for any app (dictate-input.h)
 #   speaking  the voices (Piper and Kokoro with espeak-ng's phonemes, Russian's tiny-voca with its own front end)
-#   models    where a language's model and voice are, and their downloads with the dialogs that offer them
+#   models    where a language's model and voice are, every one known for it and the user's choice among them, and
+#             their downloads with the dialogs that offer them
 # The names keep the dictate_ prefix they had when the code was Dictate's. Its own project, like the apps that use it:
 # build and install libvibeos first.
 project('libvibeos-speech', 'c', version: '0.1.0', meson_version: '>= 1.0',
@@ -35,6 +36,7 @@ gio = dependency('gio-2.0')
 download_deps = [dependency('glib-2.0'), gio, dependency('libsoup-3.0'), dependency('libarchive')]
 
 headers = files(
+  'src/dictate-catalogue.h',
   'src/dictate-download-dialog.h',
   'src/dictate-download.h',
   'src/dictate-engine.h',
@@ -51,6 +53,7 @@ headers = files(
   'src/dictate-voice.h',
 )
 sources = files(
+  'src/dictate-catalogue.c',
   'src/dictate-download-dialog.c',
   'src/dictate-download.c',
   'src/dictate-engine.c',
@@ -97,6 +100,21 @@ import('pkgconfig').generate(speech_lib, name: 'vibeos-speech-1', subdirs: 'vibe
 test('download', executable('test-download', 'tests/test-download.c', 'src/dictate-download.c',
                             'src/dictate-voice-find.c', include_directories: 'src', c_args: '-DGETTEXT_PACKAGE="vibeos-speech-1"',
                             dependencies: download_deps))
+# the models and voices known for a language, on the phone or not, and the user's choice among them as everything that
+# hears or speaks follows it: stand-ins in the test's own data directories, and the settings schema the library reads
+# (vibeos.Dictate, Dictate's and Vibe's) compiled here, on a memory backend
+choice_schemas = custom_target('choice-schemas', input: '../apps/dictate/data/vibeos.Dictate.gschema.xml',
+                               output: 'gschemas.compiled', build_by_default: true,
+                               command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
+                                         meson.current_source_dir() / '../apps/dictate/data'])
+test('catalogue', executable('test-catalogue', 'tests/test-catalogue.c', dependencies: speech_dep),
+     depends: choice_schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
+# GigaAM's recogniser without a model: its frontends (GigaAM's and NeMo's, for Parakeet) against golden values, the
+# configurations it refuses, its CTC head's tokens and pieces; a whole utterance only where GIGAAM_TEST_MODEL,
+# GIGAAM_TEST_WAV and GIGAAM_TEST_TEXT name one (tests/test-gigaam.c)
+test('gigaam', executable('test-gigaam', 'tests/test-gigaam.c', 'src/dictate-vad.c', include_directories: 'src',
+                          dependencies: [dependency('glib-2.0'), gio, dependency('json-glib-1.0'), onnxruntime,
+                                         libm, libdl]))
 # a language's packs fetched for real, as the app fetches them (not run by meson test: it needs the network)
 executable('download-try', 'tests/download-try.c', 'src/dictate-download.c', 'src/dictate-models.c',
            'src/dictate-pk.c', 'src/dictate-package.c',

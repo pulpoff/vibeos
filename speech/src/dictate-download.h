@@ -1,12 +1,13 @@
 /* dictate-download: the speech models and voices a language needs, fetched from their makers' servers.
  *
- * A pack is what one language lacks for one thing: its speech model (dictate-models.h: Moonshine's tiny streaming
- * models from download.moonshine.ai, Vosk's small models from alphacephei.com, the same files and sums as Dictate's
- * language packages, tools/vibeos-dictate-speech/build-debs.sh) or Agent's voice for it (a Piper voice from
+ * A pack is one thing a language may lack: a speech model (dictate-models.h: Moonshine's tiny streaming models from
+ * download.moonshine.ai, Vosk's small models from alphacephei.com, the same files and sums as Dictate's language
+ * packages, tools/vibeos-dictate-speech/build-debs.sh) or a voice Agent speaks it in (a Piper voice from
  * rhasspy/piper-voices on Hugging Face, at one revision; Russian's tiny-voca from egnch/tiny-voca-ru there, with its
- * front end's stress data from its source on GitHub, at one commit), or the other voice Agent may speak it in
- * (English's Chotu-TTS, from KingNish/Chotu-TTS-v0.3 there, at one revision). Every file is pinned here, with its
- * size and SHA-256.
+ * front end's stress data from its source on GitHub, at one commit; English's Chotu-TTS, from KingNish/Chotu-TTS-v0.3
+ * there, at one revision). A language may have several of each: the first is its own, which its download brings
+ * (dictate_pack_find); the others come only when the user chooses one (dictate-catalogue.h). Every file is pinned
+ * here, with its size and SHA-256.
  * Only data comes this way: a recogniser's library (dictate-recogniser.h) is code, and comes from its package.
  *
  * A download has a directory of its own in vibeos-dictate/.downloads under the user's data directory. Each file comes
@@ -32,10 +33,7 @@ typedef struct {
 
 typedef enum {
   DICTATE_PACK_MODEL,   /* a speech model: a directory in vibeos-dictate/models */
-  DICTATE_PACK_VOICE,   /* Agent's voice: files in vibeos-dictate/voices/LANGUAGE */
-  DICTATE_PACK_OTHER_VOICE,     /* the voice Agent's settings may choose instead (English's Chotu,
-                                 * dictate_voice_find_other): a directory of its own in vibeos-dictate/voices/LANGUAGE,
-                                 * downloaded only when it is chosen */
+  DICTATE_PACK_VOICE,   /* a voice: files in vibeos-dictate/voices/LANGUAGE, or in a directory of its own there */
 } DictatePackKind;
 
 typedef struct {
@@ -55,21 +53,34 @@ typedef struct {
   const char *const *replaces;  /* a voice's: the files of the one it replaces, under vibeos-dictate, as the app
                                  * downloaded them ("voices/ru/ru_RU-denis-medium.onnx"); they go once it is in place,
                                  * and are its own until then (its size, its removal) */
+  const char *packaged;         /* a model's: the directory's name the language's package gives the same model, where
+                                 * it is not `place`'s (Vosk's vosk-small-ru): the same option on the phone */
 } DictatePack;
 
-/* the pack for `language`'s speech model or voice; NULL if there is none to download */
+/* `language`'s own speech model or voice to download, the first of its kind in the table; NULL if there is none */
 const DictatePack *dictate_pack_find   (const char *language, DictatePackKind kind);
+/* the id of the model or voice it brings (dictate-catalogue.h): its directory's name under vibeos-dictate/models or
+ * voices/LANGUAGE where it has one ("tiny-streaming-de", "tiny-voca"), else its model file's name without .onnx
+ * ("de_DE-thorsten-medium") */
+char              *dictate_pack_id     (const DictatePack *pack);
 
-/* a language whose speech model is a Debian package of its own (GigaAM's Hebrew and Ukrainian, about 200 MB each),
- * installed by the system's package manager as a recogniser's library is, not downloaded */
+/* a speech model that is a Debian package of its own (GigaAM's Hebrew and Ukrainian, about 200 MB each; English's
+ * Parakeet, 132 MB, a second model for English), installed by the system's package manager as a recogniser's library
+ * is, not downloaded */
 typedef struct {
   const char *language;
   DictateKind recogniser;
   const char *package;
+  const char *dir;              /* the directory it installs in vibeos-dictate/models: its id */
+  const char *title, *licence;  /* for the user, as a pack's */
+  guint64 size;                 /* about what it takes on the phone, for the user before it is looked up */
 } DictateModelPackage;
 
-/* `language`'s, NULL where its model is downloaded or there is none */
-const DictateModelPackage *dictate_model_package (const char *language);
+/* `language`'s own, the first in the table: NULL where its model is downloaded (dictate_pack_find: English, whose
+ * Parakeet is only an option of the catalogue's) or there is none */
+const DictateModelPackage *dictate_model_package  (const char *language);
+/* every one, for the catalogue and the tests: `n` of them */
+const DictateModelPackage *dictate_model_packages (guint *n);
 guint64            dictate_pack_size   (const DictatePack *pack);
 /* its files' hosts, for the user: "huggingface.co", "huggingface.co, raw.githubusercontent.com" */
 char              *dictate_pack_host   (const DictatePack *pack);
@@ -124,11 +135,21 @@ gboolean  dictate_download_unpack      (const char *archive, const char *dir, co
 /* `path` and all in it, without following a link */
 gboolean  dictate_download_remove_tree (const char *path, GError **error);
 
-/* what was downloaded for `language` and is in its place under the user's data directory (its model's directory, its
- * voice's files, and those of the voice it replaces while they are there, and its other voice's directory), in bytes;
- * 0 when nothing (what the system has is not counted) */
+/* what was downloaded of `pack` and is in its place under the user's data directory, in bytes: a model's directory, a
+ * voice's files and what was made from them, and those of the voice it replaces while they are there; 0 when nothing
+ * (what the system has is not counted) */
+guint64   dictate_download_pack_size_downloaded (const DictatePack *pack);
+/* takes that off the phone again, without following a link: a model's directory out of its place in one rename first,
+ * so that a removal cut short leaves no half model there; a voice's model before the rest, as it is found by it */
+gboolean  dictate_download_remove_pack     (const DictatePack *pack, GError **error);
+/* the same for every pack of `language`, its models and voices */
 guint64   dictate_download_downloaded_size (const char *language);
-/* takes that off the phone again, without following a link */
 gboolean  dictate_download_remove          (const char *language, GError **error);
+/* a model or voice no pack has, in vibeos-dictate under the user's data directory (put there by hand), taken off the
+ * phone: `path` a model's or voice's directory, or a Piper voice's NAME.onnx (and its NAME.onnx.json after it);
+ * nothing outside that directory is touched */
+gboolean  dictate_download_remove_path     (const char *path, GError **error);
+/* the bytes of `path` and all in it, links not followed (nor counted) */
+guint64   dictate_download_tree_size       (const char *path);
 
 G_END_DECLS

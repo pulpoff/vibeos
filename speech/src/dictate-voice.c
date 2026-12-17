@@ -1,5 +1,6 @@
 /* dictate-voice: see dictate-voice.h. */
 #include "dictate-voice.h"
+#include "dictate-models.h"
 #include "dictate-phonemes.h"
 #include "dictate-release.h"
 #include "dictate-ru.h"
@@ -1264,11 +1265,11 @@ dictate_voice_set_gender (DictateVoice *self, const char *gender)
 
 /* ---------------- Agent's choice ---------------- */
 
-#define SETTINGS_SCHEMA "vibeos.Dictate"
+#define SETTINGS_SCHEMA DICTATE_SETTINGS_SCHEMA
 
 /* the settings dictate_voice_choose () reads */
 static const char *const CHOICE_KEYS[] = { "talk-voice", "talk-voice-name", "talk-voice-gender", "talk-english-voice",
-                                           NULL };
+                                           DICTATE_CHOICE_VOICES, NULL };
 
 /* `key`'s value, NULL where it is empty or the settings have no such key (an older vibeos-dictate's) */
 static char *
@@ -1288,13 +1289,39 @@ setting (GSettings *settings, const char *key)
   return value;
 }
 
+/* the voice chosen for `language` in the settings, where it is on the phone: talk-voices' entry for it; for English
+ * without one, Chotu where the older talk-english-voice chooses it (Vibe's settings write both). NULL: the language's
+ * own voice speaks */
+static char *
+chosen_voice (GSettings *settings, const char *language)
+{
+  g_autoptr (GSettingsSchema) schema = NULL;
+  g_autofree char *english = NULL;
+
+  if (!language)
+    return NULL;
+  g_object_get (settings, "settings-schema", &schema, NULL);
+  if (schema && g_settings_schema_has_key (schema, DICTATE_CHOICE_VOICES))
+    {
+      g_autoptr (GVariant) map = g_settings_get_value (settings, DICTATE_CHOICE_VOICES);
+      const char *id;
+
+      /* an entry, even an empty one or one for a voice that has gone since: the older key is not read */
+      if (g_variant_lookup (map, language, "&s", &id))
+        return *id ? dictate_voice_find_id (language, id) : NULL;
+    }
+  english = setting (settings, CHOICE_KEYS[3]);
+  if (!g_strcmp0 (language, DICTATE_CHOTU_LANGUAGE) && !g_strcmp0 (english, "chotu"))
+    return dictate_voice_find_id (language, DICTATE_CHOTU_DIR);
+  return NULL;
+}
+
 char *
 dictate_voice_choose (GSettings *settings, const char *language, char **name, char **gender)
 {
   g_autofree char *chosen = setting (settings, CHOICE_KEYS[0]);
   g_autofree char *speaker = setting (settings, CHOICE_KEYS[1]);
-  g_autofree char *english = setting (settings, CHOICE_KEYS[3]);
-  g_autofree char *other = NULL;
+  g_autofree char *voice = NULL, *vocab = NULL, *dir = NULL;
 
   if (gender)
     *gender = setting (settings, CHOICE_KEYS[2]);
@@ -1304,26 +1331,31 @@ dictate_voice_choose (GSettings *settings, const char *language, char **name, ch
         *name = g_steal_pointer (&speaker);
       return g_steal_pointer (&chosen);
     }
-  /* English's other voice where it is chosen and there; else, as when it is not, English's own */
-  if (!g_strcmp0 (language, DICTATE_CHOTU_LANGUAGE) && !g_strcmp0 (english, "chotu")
-      && (other = dictate_voice_find_other (language)))
+  /* the voice chosen for the language where it is there; else, as when none is, the language's own */
+  if (!settings || !(voice = chosen_voice (settings, language)))
     {
-      g_autofree char *dir = g_path_get_dirname (other);
+      if (name)
+        *name = g_steal_pointer (&speaker);
+      return dictate_voice_find (language);
+    }
+  dir = g_path_get_dirname (voice);
+  vocab = g_build_filename (dir, "vocab.json", NULL);
+  /* Chotu's speakers are some of Kokoro's: talk-voice-name where it is one of them, else its own */
+  if (g_file_test (vocab, G_FILE_TEST_IS_REGULAR))
+    {
       gboolean known = FALSE;
 
-      /* talk-voice-name where it is one of its speakers (Kokoro's names are its), else its own */
       for (guint i = 0; i < 2 && speaker && !strchr (speaker, '/') && !strchr (speaker, '.') && !known; i++)
         {
           g_autofree char *file = g_strdup_printf ("%s/%s%s.bin", dir, i ? "" : "voices/", speaker);
           known = g_file_test (file, G_FILE_TEST_IS_REGULAR);
         }
-      if (name)
-        *name = known ? g_steal_pointer (&speaker) : NULL;
-      return g_steal_pointer (&other);
+      if (!known)
+        g_clear_pointer (&speaker, g_free);
     }
   if (name)
     *name = g_steal_pointer (&speaker);
-  return dictate_voice_find (language);
+  return g_steal_pointer (&voice);
 }
 
 GSettings *

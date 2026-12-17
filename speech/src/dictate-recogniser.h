@@ -2,9 +2,10 @@
  *
  * Moonshine's and Vosk's are not part of VibeOS: each is a library loaded at run time from LIBRARY_DIR (else from
  * the system's library path), once, and kept: Moonshine's (dictate-moonshine.c; English, German, Spanish) and
- * Vosk's (dictate-vosk.c; Russian, French, Italian). GigaAM's (dictate-gigaam.c; Hebrew, Ukrainian) is the
- * library's own, on the ONNX Runtime it links: its language packages hold only a model. The models are found by
- * dictate-models.c. All of it but `installed` runs on the engine's worker thread, one stream at a time. */
+ * Vosk's (dictate-vosk.c; Russian, French, Italian). GigaAM's (dictate-gigaam.c; Hebrew, Ukrainian, and English's
+ * Parakeet where it is chosen) is the library's own, on the ONNX Runtime it links: its language packages hold only a
+ * model. The models are found by dictate-models.c. All of it but `installed` runs on the engine's worker thread, one
+ * stream at a time. */
 #pragma once
 
 #include "dictate-models.h"

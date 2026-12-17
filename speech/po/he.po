@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 20:38+0100\n"
+"POT-Creation-Date: 2026-12-17 00:46+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -43,11 +43,13 @@ msgstr "%s להתקנה"
 msgid "%s to download"
 msgstr "%s להורדה"
 
-#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#. TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
+#. * Piper voice Lessac)
 #: src/dictate-download-dialog.c
 #, c-format
-msgid "The voice %s was not downloaded"
-msgstr "ההורדה של הקול %s לא בוצעה"
+msgctxt "model or voice"
+msgid "%s was not downloaded"
+msgstr "ההורדה של %s לא בוצעה"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -105,6 +107,10 @@ msgid "The files came, but the voice is still not ready"
 msgstr "הקבצים הגיעו, אבל הקול עדיין לא מוכן"
 
 #: src/dictate-download-dialog.c
+msgid "The files came, but the speech model is still not ready"
+msgstr "הקבצים הגיעו, אבל מודל הדיבור עדיין לא מוכן"
+
+#: src/dictate-download-dialog.c
 msgid "The files came, but the language is still not ready"
 msgstr "הקבצים הגיעו, אבל השפה עדיין לא מוכנה"
 
@@ -115,17 +121,23 @@ msgstr "הקבצים הגיעו, אבל השפה עדיין לא מוכנה"
 msgid "%s speech recogniser"
 msgstr "מזהה הדיבור %s"
 
-#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#. TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
+#. * Piper voice Lessac)
 #: src/dictate-download-dialog.c
 #, c-format
-msgid "Downloading the voice %s"
-msgstr "מתבצעת הורדה של הקול %s"
+msgctxt "model or voice"
+msgid "Downloading %s"
+msgstr "מתבצעת הורדה של %s"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
 #, c-format
 msgid "Downloading %s"
 msgstr "מתבצעת הורדה של %s"
+
+#: src/dictate-download-dialog.c
+msgid "The package was installed, but the speech model is still not ready"
+msgstr "החבילה הותקנה, אבל מודל הדיבור עדיין לא מוכן"
 
 #: src/dictate-download-dialog.c
 msgid "The package was installed, but the language is still not ready"
@@ -137,11 +149,13 @@ msgstr "החבילה הותקנה, אבל השפה עדיין לא מוכנה"
 msgid "%s in all"
 msgstr "סה\"כ %s"
 
-#. TRANSLATORS: a dialog's title; %s is a voice's name (Chotu-TTS)
+#. TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
+#. * Piper voice Lessac)
 #: src/dictate-download-dialog.c
 #, c-format
-msgid "Download the voice %s?"
-msgstr "להוריד את הקול %s?"
+msgctxt "model or voice"
+msgid "Download %s?"
+msgstr "להוריד את %s?"
 
 #. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-download-dialog.c
@@ -149,10 +163,15 @@ msgstr "להוריד את הקול %s?"
 msgid "Download %s?"
 msgstr "להוריד את %s?"
 
-#. TRANSLATORS: under the title "Download the voice Chotu-TTS?"
+#. TRANSLATORS: under the title "Download Piper voice Lessac?"
 #: src/dictate-download-dialog.c
 msgid "To speak in this voice, Vibe needs it on the phone:"
 msgstr "כדי לדבר בקול הזה, Vibe צריך אותו בטלפון:"
+
+#. TRANSLATORS: under the title "Download Vosk small model?"
+#: src/dictate-download-dialog.c
+msgid "To listen with this model, Vibe needs it on the phone:"
+msgstr "כדי להקשיב עם המודל הזה, Vibe צריך אותו בטלפון:"
 
 #. TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi)
 #: src/dictate-download-dialog.c
