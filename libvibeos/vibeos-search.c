@@ -1,5 +1,6 @@
 /* VibeosSearchBar and VibeosSearchView: see vibeos-search.h. */
 #include "vibeos-search.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib/gi18n-lib.h>
 #include "vibeos-anim.h"
@@ -30,6 +31,7 @@ struct _VibeosSearchBar {
   GdkRGBA    fill;
   gboolean   has_fill, outlined;
   int        height, side, icon_x, text_x;
+  int        end_inset;        /* room left at the end for the window's × (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosSearchBar, vibeos_search_bar, GTK_TYPE_WIDGET)
@@ -56,10 +58,13 @@ natural (GtkWidget *widget, int for_width, int *width, int *height)
                       NULL, NULL);
 }
 
+/* the pill: `side` in from both ends, and at the end clear of the window's × (8 dp from it) when it has one */
 static graphene_rect_t
 pill_rect (VibeosSearchBar *self)
 {
-  return GRAPHENE_RECT_INIT (self->side, 0, MAX (gtk_widget_get_width (GTK_WIDGET (self)) - 2 * self->side, 0),
+  int end = self->end_inset ? MAX (self->side, self->end_inset + 8 - 2) : self->side;
+
+  return GRAPHENE_RECT_INIT (self->side, 0, MAX (gtk_widget_get_width (GTK_WIDGET (self)) - self->side - end, 0),
                              self->height);
 }
 
@@ -238,6 +243,7 @@ struct _VibeosSearchView {
   VibeosAnim *fade;
   double      opacity;
   gboolean    closing;
+  int         end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosSearchView, vibeos_search_view, GTK_TYPE_WIDGET)
@@ -256,13 +262,13 @@ static void
 vibeos_search_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
-  int w, h, entry_w;
+  int w, h, entry_w, end = width - self->end_inset;
 
   put (self->back, width, VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  put (self->clear, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  put (self->clear, width, end - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
   if (self->end)
-    put (self->end, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  entry_w = MAX (width - VIEW_TEXT_X - VIEW_BACK_X - BUTTON, 1);
+    put (self->end, width, end - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  entry_w = MAX (end - VIEW_TEXT_X - VIEW_BACK_X - BUTTON, 1);
   natural (self->entry, entry_w, &w, &h);
   put (self->entry, width, VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
   if (self->content)
@@ -496,4 +502,23 @@ vibeos_search_view_new (const char *hint)
 
   gtk_text_set_placeholder_text (GTK_TEXT (self->entry), hint);
   return GTK_WIDGET (self);
+}
+
+void
+vibeos_search_bar_set_end_inset (VibeosSearchBar *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+void
+vibeos_search_view_set_end_inset (VibeosSearchView *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
 }

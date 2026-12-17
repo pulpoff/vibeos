@@ -25,6 +25,7 @@ typedef struct
   GtkWindow  *window;           /* the owner: this is its object data */
   GtkWidget  *overlay;          /* the content's root overlay, while there is one */
   GtkWidget  *close;            /* the ×, an overlay of the root overlay */
+  GtkWidget  *grip;             /* the grip at the top's middle, for a header all controls (vibeos_window_mode_add_grip) */
   GtkGesture *drag;             /* on the overlay */
   GdkSurface *surface;          /* while realized */
   GdkFrameClock *clock;
@@ -326,13 +327,33 @@ on_close_clicked (GtkWidget *button, WindowMode *self)
   gtk_window_close (self->window);
 }
 
+/* a bar that leaves room at its end itself (it lays its end out): a top bar, a search pill, a search's bar */
+static gboolean
+is_bar (GtkWidget *widget)
+{
+  return VIBEOS_IS_TOP_BAR (widget) || VIBEOS_IS_SEARCH_BAR (widget) || VIBEOS_IS_SEARCH_VIEW (widget);
+}
+
+/* room at the end of a widget at the header's end for the window's × (or none again): a bar's, or a ⋮'s margin */
+static void
+set_inset (GtkWidget *widget, int inset)
+{
+  if (VIBEOS_IS_TOP_BAR (widget))
+    vibeos_top_bar_set_end_inset (VIBEOS_TOP_BAR (widget), inset);
+  else if (VIBEOS_IS_SEARCH_BAR (widget))
+    vibeos_search_bar_set_end_inset (VIBEOS_SEARCH_BAR (widget), inset);
+  else if (VIBEOS_IS_SEARCH_VIEW (widget))
+    vibeos_search_view_set_end_inset (VIBEOS_SEARCH_VIEW (widget), inset);
+  else if (inset)
+    gtk_widget_add_css_class (widget, "vibeos-window-end");
+  else
+    gtk_widget_remove_css_class (widget, "vibeos-window-end");
+}
+
 static void
 unshift (GtkWidget *widget)
 {
-  if (VIBEOS_IS_TOP_BAR (widget))
-    vibeos_top_bar_set_end_inset (VIBEOS_TOP_BAR (widget), 0);
-  else
-    gtk_widget_remove_css_class (widget, "vibeos-window-end");
+  set_inset (widget, 0);
 }
 
 /* the ⋮s and top bars at the header's end, found under `widget` */
@@ -346,12 +367,17 @@ find_ends (WindowMode *self, GtkWidget *widget, int width, gboolean rtl, GPtrArr
 
       if (child == self->close || !gtk_widget_get_mapped (child))
         continue;
-      bar = VIBEOS_IS_TOP_BAR (child);
-      if ((bar || gtk_widget_has_css_class (child, "vibeos-top-bar-end")) &&
+      bar = is_bar (child);
+      if ((bar || gtk_widget_has_css_class (child, "vibeos-top-bar-end") ||
+           gtk_widget_has_css_class (child, "vibeos-header-end")) &&
           gtk_widget_compute_bounds (child, self->overlay, &bounds) &&
           vibeos_window_mode_at_end (&bounds, width, rtl,
                                      !bar && gtk_widget_has_css_class (child, "vibeos-window-end")))
-        g_ptr_array_add (found, g_object_ref (child));
+        {
+          /* what is in it moves in with it */
+          g_ptr_array_add (found, g_object_ref (child));
+          continue;
+        }
       if (!bar)
         find_ends (self, child, width, rtl, found);
     }
@@ -380,10 +406,7 @@ sync_ends (WindowMode *self)
     {
       GtkWidget *widget = g_ptr_array_index (found, i);
 
-      if (VIBEOS_IS_TOP_BAR (widget))
-        vibeos_top_bar_set_end_inset (VIBEOS_TOP_BAR (widget), VIBEOS_WINDOW_MODE_CLOSE);
-      else
-        gtk_widget_add_css_class (widget, "vibeos-window-end");
+      set_inset (widget, VIBEOS_WINDOW_MODE_CLOSE);
     }
   g_ptr_array_set_size (self->shifted, 0);
   for (guint i = 0; i < found->len; i++)
@@ -410,6 +433,8 @@ apply (WindowMode *self, gboolean available, gboolean floating)
   self->tapped = FALSE;
   if (self->close)
     gtk_widget_set_visible (self->close, floating);
+  if (self->grip)
+    gtk_widget_set_visible (self->grip, floating);
   if (floating)
     gtk_widget_add_css_class (GTK_WIDGET (self->window), "vibeos-floating");
   else
@@ -474,6 +499,9 @@ detach (WindowMode *self)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->close);
   if (self->anchor && gtk_widget_get_parent (self->anchor) == self->overlay)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->anchor);
+  if (self->grip && gtk_widget_get_parent (self->grip) == self->overlay)
+    gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->grip);
+  g_clear_object (&self->grip);
   g_clear_object (&self->close);
   g_clear_object (&self->anchor);
   g_clear_object (&self->overlay);
@@ -495,6 +523,25 @@ mode_free (gpointer data)
   g_ptr_array_unref (self->shifted);
   modes = g_list_remove (modes, self);
   g_free (self);
+}
+
+/* the grip: a short bar in the middle of the window's top, on a target as tall as a third of the header, over what
+ * the app has there; nothing in it takes touches, so the touches there are the window's handle's */
+static void
+add_grip (WindowMode *self)
+{
+  GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+  self->grip = g_object_ref (gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
+  gtk_widget_add_css_class (self->grip, "vibeos-window-grip");
+  gtk_widget_set_halign (self->grip, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (self->grip, GTK_ALIGN_START);
+  gtk_widget_set_halign (bar, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (bar, GTK_ALIGN_START);
+  gtk_box_append (GTK_BOX (self->grip), bar);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->grip), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
+  gtk_widget_set_visible (self->grip, self->floating);
+  gtk_overlay_add_overlay (GTK_OVERLAY (self->overlay), self->grip);
 }
 
 void
@@ -532,6 +579,9 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
   g_signal_connect (self->close, "clicked", G_CALLBACK (on_close_clicked), self);
   gtk_widget_set_visible (self->close, self->floating);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->close);
+
+  if (g_object_get_data (G_OBJECT (self->window), "vibeos-window-grip"))
+    add_grip (self);
 
   /* where the long press's menu opens from: a 48 dp target's place round the finger, seen by nothing */
   self->anchor = g_object_ref (gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
@@ -687,4 +737,14 @@ vibeos_window_mode_handle_map (GtkWindow *window)
         g_string_append_c (out, on_handle (self, x, y) ? '#' : '.');
     }
   return g_string_free (out, FALSE);
+}
+
+void
+vibeos_window_mode_add_grip (GtkWindow *window)
+{
+  WindowMode *self = mode_of (window);
+
+  g_object_set_data (G_OBJECT (window), "vibeos-window-grip", GINT_TO_POINTER (TRUE));
+  if (self && self->overlay && !self->grip)
+    add_grip (self);
 }

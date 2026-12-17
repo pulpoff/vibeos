@@ -219,8 +219,9 @@ test_handle (void)
   GtkGesture *pan = gtk_gesture_drag_new (), *tap = gtk_gesture_click_new ();
   g_autofree char *map_before = NULL;
 
-  gtk_widget_set_size_request (map, 200, 400);
-  gtk_widget_set_size_request (page, 200, 400);
+  /* 280 dp in all, inside the test compositor's 360 dp screen (a wider window is a protocol error in full screen) */
+  gtk_widget_set_size_request (map, 100, 400);
+  gtk_widget_set_size_request (page, 100, 400);
   gtk_widget_add_controller (map, GTK_EVENT_CONTROLLER (pan));
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (tap), GTK_PHASE_CAPTURE);
   gtk_widget_add_controller (page, GTK_EVENT_CONTROLLER (tap));
@@ -236,19 +237,55 @@ test_handle (void)
   g_assert_cmpint (handle_at (window, 36), ==, '.');
   g_assert_cmpint (handle_at (window, 76), ==, '#');
   /* the map's pan, then the page's tap anywhere */
-  g_assert_cmpint (handle_at (window, 180), ==, '.');
-  g_assert_cmpint (handle_at (window, 380), ==, '#');
+  g_assert_cmpint (handle_at (window, 130), ==, '.');
+  g_assert_cmpint (handle_at (window, 230), ==, '#');
   vibeos_window_mode_let_through (map, TRUE);
-  g_assert_cmpint (handle_at (window, 180), ==, '#');
-  g_assert_true (vibeos_window_mode_owns_point (map, 100, 24));
-  g_assert_false (vibeos_window_mode_owns_point (map, 100, 80));
+  g_assert_cmpint (handle_at (window, 130), ==, '#');
+  g_assert_true (vibeos_window_mode_owns_point (map, 50, 24));
+  g_assert_false (vibeos_window_mode_owns_point (map, 50, 80));
   vibeos_window_mode_let_through (map, FALSE);
-  g_assert_cmpint (handle_at (window, 180), ==, '.');
-  g_assert_false (vibeos_window_mode_owns_point (map, 100, 24));
+  g_assert_cmpint (handle_at (window, 130), ==, '.');
+  g_assert_false (vibeos_window_mode_owns_point (map, 50, 24));
   /* where it cannot be a window (a phone's screen), nothing is the window's */
   vibeos_window_mode_let_through (map, TRUE);
   vibeos_window_mode_set_state_for_test (GTK_WINDOW (window), FALSE, FALSE);
-  g_assert_false (vibeos_window_mode_owns_point (map, 100, 24));
+  g_assert_false (vibeos_window_mode_owns_point (map, 50, 24));
+  frames ();
+  gtk_window_destroy (GTK_WINDOW (window));
+  frames ();
+}
+
+/* a search pill across the header: its end, the ⋮ at it, clear of the × while a window; a box of actions marked as a
+ * header's end (vibeos-header-end) moves in as a whole; the grip shows only as a window */
+static void
+test_search_and_grip (void)
+{
+  GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *pill = vibeos_search_bar_new ("Search");
+  GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic"), *window, *close, *grip = NULL;
+  double before;
+
+  vibeos_search_bar_set_end (VIBEOS_SEARCH_BAR (pill), more);
+  gtk_box_append (GTK_BOX (page), pill);
+  window = window_new (page);
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
+  close = vibeos_window_mode_get_close (GTK_WINDOW (window));
+  for (GtkWidget *w = gtk_widget_get_first_child (gtk_widget_get_parent (close)); w; w = gtk_widget_get_next_sibling (w))
+    if (gtk_widget_has_css_class (w, "vibeos-window-grip"))
+      grip = w;
+  g_assert_nonnull (grip);
+  frames ();
+  g_assert_false (gtk_widget_get_visible (grip));
+  before = end_of (more, window);
+  vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+  frames ();
+  g_assert_true (gtk_widget_get_visible (grip));
+  g_assert_cmpfloat (end_of (more, window), <=, end_of (close, window) - VIBEOS_WINDOW_MODE_CLOSE);
+  /* the grip is the window's handle, though over the pill */
+  g_assert_true (vibeos_window_mode_owns_point (page, gtk_widget_get_width (page) / 2.0, 12));
+  vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
+  frames ();
+  g_assert_false (gtk_widget_get_visible (grip));
+  g_assert_cmpfloat_with_epsilon (end_of (more, window), before, 1);
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
@@ -287,6 +324,7 @@ main (int argc, char **argv)
       g_test_add_func ("/window-mode/window", test_window);
       g_test_add_func ("/window-mode/top-bar", test_top_bar);
       g_test_add_func ("/window-mode/handle", test_handle);
+      g_test_add_func ("/window-mode/search-and-grip", test_search_and_grip);
     }
   else
     g_printerr ("test-window-mode: no display: the rules only\n");

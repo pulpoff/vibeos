@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include "vibeos-search.h"
 #include "vibeos-top-bar.h"
 #include "vibeos-window-mode.h"
 
@@ -50,5 +51,7 @@ GtkWidget *vibeos_window_mode_get_close     (GtkWindow *window);
 
 /* VibeosTopBar's room at its end for the × (0: none) */
 void     vibeos_top_bar_set_end_inset       (VibeosTopBar *self, int inset);
+void     vibeos_search_bar_set_end_inset    (VibeosSearchBar *self, int inset);
+void     vibeos_search_view_set_end_inset   (VibeosSearchView *self, int inset);
 
 G_END_DECLS
