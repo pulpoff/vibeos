@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/vibeos/Documents">
+    <file>style.css</file>
+  </gresource>
+  <gresource prefix="/vibeos/Documents/icons/scalable/actions">
+    <file alias="pdf-arrow-back-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-arrow-back-symbolic.svg</file>
+    <file alias="pdf-article-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-article-symbolic.svg</file>
+    <file alias="pdf-bookmark-filled-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-bookmark-filled-symbolic.svg</file>
+    <file alias="pdf-bookmark-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-bookmark-symbolic.svg</file>
+    <file alias="pdf-close-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-close-symbolic.svg</file>
+    <file alias="pdf-contents-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-contents-symbolic.svg</file>
+    <file alias="pdf-dark-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-dark-symbolic.svg</file>
+    <file alias="pdf-document-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-document-symbolic.svg</file>
+    <file alias="pdf-down-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-down-symbolic.svg</file>
+    <file alias="pdf-folder-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-folder-symbolic.svg</file>
+    <file alias="pdf-more-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-more-symbolic.svg</file>
+    <file alias="pdf-search-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-search-symbolic.svg</file>
+    <file alias="pdf-text-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-text-symbolic.svg</file>
+    <file alias="pdf-up-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-up-symbolic.svg</file>
+  </gresource>
+</gresources>

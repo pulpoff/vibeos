@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Documents
+Comment=Read PDFs, comic books and scanned documents
+Exec=vibeos-documents %U
+Icon=vibeos.Documents
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=Office;Viewer;GTK;
+Keywords=PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;
+# the default for all of these but TIFF (the Gallery's): session/gnome-mimeapps.list. GNOME's Papers' list, less DjVu
+MimeType=application/pdf;application/x-bzpdf;application/x-gzpdf;application/x-xzpdf;application/x-ext-pdf;application/illustrator;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;application/x-cb7;application/x-cbt;application/x-ext-cbz;application/x-ext-cbr;application/x-ext-cb7;application/x-ext-cbt;image/tiff;
+X-Purism-FormFactor=Workstation;Mobile;

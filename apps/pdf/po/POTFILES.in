@@ -1,7 +1,0 @@
-# the files with translatable strings
-data/vibeos.Pdf.desktop.in
-src/pdf-library.c
-src/pdf-reader.c
-src/pdf-settings.c
-src/pdf-view.c
-src/pdf-window.c
