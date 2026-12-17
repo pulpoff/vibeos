@@ -114,7 +114,26 @@ export function fitAboveKeys(win, top) {
     unsettle(win);
     if (!same(rectOf(win.get_frame_rect()), rect))
         win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+    keepFitted(win);
     return true;
+}
+
+// The fit asked again while it is not there, a few times SETTLE_MS apart, as FreeWindows._reach asks for a place: a
+// window just made a window of its own from full screen has its app's size and mutter's own place for it come after
+// the fit's (the critic's I7: back at 960x721 under the keys, the fit lost). Ends with the fit, a grab, full screen.
+function keepFitted(win) {
+    let tries = SETTLE_TRIES;
+    win.__vibeosSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
+        const fitted = win.__vibeosKeys?.fitted;
+        if (!fitted || !win.__vibeosFree || win.__vibeosGrabbed || win.fullscreen || win.maximized_horizontally ||
+            win.maximized_vertically || --tries < 0) {
+            win.__vibeosSettleId = 0;
+            return GLib.SOURCE_REMOVE;
+        }
+        if (!same(rectOf(win.get_frame_rect()), fitted))
+            win.move_resize_frame(true, fitted.x, fitted.y, fitted.width, fitted.height);
+        return GLib.SOURCE_CONTINUE;
+    });
 }
 
 export function unfitFromKeys(win) {
