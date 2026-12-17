@@ -67,13 +67,14 @@ test_rules (void)
   graphene_rect_t shifted = GRAPHENE_RECT_INIT (264, 8, 48, 48), low = GRAPHENE_RECT_INIT (312, 70, 48, 48);
   graphene_rect_t start = GRAPHENE_RECT_INIT (-2, 8, 48, 48);
 
-  /* the second down 300 ms after the first lift and 100 dp away is one; a moment later or further is not (and the
+  /* the second down 300 ms after the first lift and under 100 dp away is one; a moment later or further is not (and the
    * flag the shell sets, here VIBEOS_WINDOW_MODE=1) */
   g_assert_true (vibeos_window_mode_enabled ());
   g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1300, 50, 30));
-  g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 110, 110));
+  g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 110, 109));
   g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1301, 50, 30));
-  g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 151, 30));
+  g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 150, 30));
+  g_assert_true (vibeos_window_mode_is_double_tap (1000, 50, 30, 1100, 149, 30));
   g_assert_false (vibeos_window_mode_is_double_tap (1000, 50, 30, 900, 50, 30));
 
   /* within the slop nothing; then a window anywhere, a full-screen app down only */

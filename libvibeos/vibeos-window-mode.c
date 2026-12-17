@@ -93,7 +93,7 @@ gboolean
 vibeos_window_mode_is_double_tap (guint32 first_up, double first_x, double first_y, guint32 time, double x, double y)
 {
   return time >= first_up && time - first_up <= VIBEOS_WINDOW_MODE_DOUBLE_TAP_MS &&
-         hypot (x - first_x, y - first_y) <= VIBEOS_WINDOW_MODE_DOUBLE_TAP_SLOP;
+         hypot (x - first_x, y - first_y) < VIBEOS_WINDOW_MODE_DOUBLE_TAP_SLOP;
 }
 
 int

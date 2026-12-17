@@ -32,8 +32,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as G from './freegeometry.js';
 import {dp} from './units.js';
 
-// an unmaximize this long after the user's last touch, click or key is theirs
-const INPUT_US = 1500 * 1000;
+// an unmaximize of the window with the focus this long after the user's last touch, click or key (since the window
+// first showed: not the launcher's tap that started it) is theirs
+const INPUT_US = 1000 * 1000;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
 // EDGE_W, task.js NAV_GESTURE_H), dp
 const EDGE_DP = 30;
@@ -415,6 +416,12 @@ export class FreeWindows {
             'unmanaged', () => this._forget(win), this);
         grab();
         sync();
+        // shown: from its first frame on, the user's hand can make it a window of its own
+        const actor = win.get_compositor_private();
+        if (actor && !actor.first_frame_drawn?.())
+            actor.connectObject('first-frame', () => (win.__vibeosShownAt = GLib.get_monotonic_time()), this);
+        else
+            win.__vibeosShownAt = GLib.get_monotonic_time();
     }
 
     // Whether win, which is not maximized, is (or now becomes) a window of its own: asked by stack.js before it
@@ -426,7 +433,8 @@ export class FreeWindows {
             win.maximized_horizontally || win.maximized_vertically)
             return false;
         const grabbed = this._grab?.win === win;
-        if (!grabbed && GLib.get_monotonic_time() - this._input > INPUT_US)
+        if (!grabbed && (!win.has_focus() || !(this._input > (win.__vibeosShownAt ?? Infinity)) ||
+            GLib.get_monotonic_time() - this._input > INPUT_US))
             return false;
         this._enter(win, grabbed);
         return true;
