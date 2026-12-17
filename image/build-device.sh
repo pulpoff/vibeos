@@ -314,6 +314,9 @@ s10e)
 		{ echo "$S10E_SHUB: not the GNSS hub module of 11-25" >&2; exit 1; }
 	zstd -q -19 -f "$S10E_SHUB" -o "$SH" && chmod 644 "$SH"
 	[ "$(sha256sum < "$SH" | cut -c1-16)" = 65f247c2e0e20566 ] || { echo "$SH: not the S10e's compressed copy" >&2; exit 1; }
+	# 7.2.15-s10e-3, the kernel of the archive's packages from 0.1.7+1, is not built here: those packages were made
+	# from the archive's previous one. Its hub module with the GNSS device (435ddda1, compressed 4c508556) goes in
+	# with s10e/make-s10e-gnss-deb.sh (0.1.8+2; image/README.md, "The Galaxy S10e's GNSS on 7.2.15-s10e-3")
 	install -D -m 644 "$S10E_HCI_UART" "$P/usr/lib/modules/$KVER/updates/hci_uart.ko"
 	# the display-stall fix v4 (11-28, passed on the S10e): DECON resets its FIFOs after a stuck packet and waits for a
 	# late DSI answer, and the panel takes the AOD's hands upload off the AOD's entry and has INVOFF and SWRESET in its

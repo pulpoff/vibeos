@@ -280,6 +280,29 @@ S10e's steps above with `FULL_BOOT` holding the two extra images. The test: `ZT_
 test/zip-test.sh ZIP full fresh -- s10e` (and `beyond2lte`) runs the zip as that phone's recovery would, on the S10e's
 partition table (theirs are not known here).
 
+### The Galaxy S10e's GNSS on 7.2.15-s10e-3 (vibeos-device-s10e 0.1.8+2)
+
+The S10e's GPS needs the sensor hub module with the GNSS engine as `/dev/bcm4775-gnss` (linux-beyond0lte's commit
+"iio: common: bcm4775_shub: the GNSS engine as /dev/bcm4775-gnss"): the relay of `vibeos-gnss` opens it, and
+without it there is no NMEA, so GeoClue has no position. 7.2.15-s10e-2's module has it (build-device.sh's
+`S10E_SHUB`, since 0.1.5). The device packages 0.1.7+1 to 0.1.8+1 made 7.2.15-s10e-3 the kernel U-Boot boots, but
+carry that kernel's own hub module, built without the commit, so an S10e installed from them has had no GPS. They
+were made from the archive's previous package (the 7.2.15-s10e-3 Image and modules added), not by build-device.sh,
+which still makes the 7.2.15-s10e-2 one; so is 0.1.8+2. `s10e/make-s10e-gnss-deb.sh BASE.deb SHUB.ko OUT.deb`
+takes the archive's 0.1.8+1 and replaces only 7.2.15-s10e-3's `bcm4775-shub.ko.zst`, then runs depmod for that
+kernel and changes the version. It checks the module and the base by sha, and checks that nothing else changed:
+the other files, the modes, the owners and the scripts are the base's.
+
+`SHUB.ko` is that kernel's hub driver (k-s10e s10e-3-017 at ba238b7b8d1a) with the GNSS commit and "remove()
+disables the idle work, not only cancels it", built in k-s10e's `build-s10e-3`. That is the build of the package's
+Image, so the module has its config, `Module.symvers` and paths. It is built as a single target, together with
+`industrialio-triggered-buffer.ko` (modpost of single targets sees only vmlinux and the modules it builds), in
+overlays of the tree and the build folder at the same paths, then stripped with `llvm-strip --strip-debug` and
+compressed with `zstd -q`, as `modules_install` does. Built that way from the unchanged source, the package's own
+module comes out byte for byte (98881556). The GNSS one's vermagic is `7.2.15-s10e-3 SMP preempt mod_unload
+modversions aarch64`, and its 130 symbol CRCs are those of the build's `Module.symvers`. On the S10e it loads in
+place of the old one (`rmmod`, `modprobe`, with `iio-sensor-proxy` stopped), and the sensors work as before.
+
 ### Porting the one-zip install to another device
 
 A checklist for adding a device to `build-zips.sh full`; the Galaxy S10e and S20 FE are the worked examples.
