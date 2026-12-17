@@ -69,7 +69,7 @@ MAP = {
     "vibeos.Documents.desktop": "documents",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
-    "org.gnome.Loupe.desktop": "gallery",
+    "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",
     "org.gnome.Showtime.desktop": "video", "org.gnome.Totem.desktop": "video", "mpv.desktop": "video",
     "vibeos.Software.desktop": "store", "org.gnome.Software.desktop": "store",

@@ -12,6 +12,7 @@
  "vibeos.Dictate.desktop": "dictate",
  "vibeos.Documents.desktop": "documents",
  "vibeos.Files.desktop": "files",
+ "vibeos.Gallery.desktop": "gallery",
  "vibeos.Installer.desktop": "installer",
  "vibeos.Messaging.desktop": "messaging",
  "vibeos.Browser.desktop": "browser",
