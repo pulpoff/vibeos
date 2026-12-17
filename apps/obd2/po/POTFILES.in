@@ -1,0 +1,24 @@
+# the files with translatable strings
+data/vibeos.Obd2.desktop.in
+src/obd-cars.c
+src/obd-codes.c
+src/obd-connect.c
+src/obd-dash.c
+src/obd-dtc.c
+src/obd-frames.c
+src/obd-gauge.c
+src/obd-home.c
+src/obd-info.c
+src/obd-link.c
+src/obd-live.c
+src/obd-main.c
+src/obd-perf.c
+src/obd-pid.c
+src/obd-record.c
+src/obd-session.c
+src/obd-settings.c
+src/obd-store.c
+src/obd-tests.c
+src/obd-trip.c
+src/obd-ui.c
+src/obd-window.c

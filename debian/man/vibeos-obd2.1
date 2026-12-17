@@ -1,0 +1,49 @@
+.TH VIBEOS-OBD2 1 "2026-12-17" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-obd2 \- car diagnostics through an ELM327 adapter for VibeOS
+.SH SYNOPSIS
+.B vibeos-obd2
+.SH DESCRIPTION
+Reads what a car tells its own diagnostics (the standard OBD-II services of SAE J1979) through an ELM327 adapter in
+its OBD-II socket: the engine's sensors live, as a list, charts and a dashboard of gauges; the trouble codes, stored,
+pending and permanent, with what they mean, and clearing them; the freeze frame; the emission readiness monitors; the
+VIN and each control unit's name, calibration IDs and verification numbers; the onboard monitors' test results
+(service 06, on CAN cars); fuel used, trips and their cost; acceleration times; and recordings of the sensors as CSV
+files.
+.PP
+The adapter is reached over Bluetooth (the serial port profile, through BlueZ), Bluetooth LE (its serial service,
+through BlueZ's GATT interface), Wi-Fi (TCP, 192.168.0.10 port 35000 unless set) or USB (a serial port such as
+.IR /dev/ttyUSB0 ,
+which needs the user in the
+.B dialout
+group). The
+.B Demo
+connects to a car simulated in the app, with no adapter.
+.PP
+A Bluetooth adapter is paired through the system's Bluetooth settings or agent the first time, often with the PIN 1234
+or 0000. A maker's own sensors and codes beyond the standard ones are not read.
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-obd2/obd2.json
+The cars and their connections, the units, the dashboards, the trips and the acceleration results.
+.TP
+.I ~/.local/share/vibeos-obd2/recordings/
+The recordings, one CSV file each: a column of seconds, then a column per sensor in the units chosen.
+.SH ENVIRONMENT
+.TP
+.B OBD2_DATA_DIR
+Where the files are kept, in place of the folder above (for tests).
+.TP
+.B OBD2_DEMO
+Connects to the demo car at the start.
+.TP
+.B OBD2_SKIP_WELCOME
+Opens on the home screen even on the first run.
+.TP
+.B OBD2_SHOT_PAGE
+With
+.BR OBD2_DEMO ,
+opens that page once connected:
+.BR dash ", " live ", " all ", " codes ", " freeze ", " tests ", " info ", " readiness ", " stats ", " perf ", " record ", " cars ", " settings ", " connection " or " terminal .
+.SH SEE ALSO
+bluetoothctl(1)

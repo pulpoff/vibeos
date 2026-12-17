@@ -1,0 +1,2637 @@
+# Ukrainian translations of vibeos-obd2.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-obd2\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 09:50+0100\n"
+"PO-Revision-Date: 2026-12-17 22:25+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Obd2.desktop.in src/obd-home.c src/obd-main.c src/obd-settings.c
+#: src/obd-ui.c src/obd-window.c
+msgid "OBD2"
+msgstr "OBD2"
+
+#: data/vibeos.Obd2.desktop.in
+msgid "Read a car's sensors and trouble codes through an ELM327 adapter"
+msgstr "Читання датчиків і кодів помилок автомобіля через адаптер ELM327"
+
+#: data/vibeos.Obd2.desktop.in
+msgid ""
+"car;obd;obd2;elm327;diagnostics;engine;check engine;dtc;trouble codes;fuel;"
+msgstr ""
+"автомобіль;авто;obd;obd2;elm327;діагностика;двигун;check engine;dtc;коди "
+"помилок;паливо;"
+
+#: src/obd-cars.c
+msgid "Petrol"
+msgstr "Бензин"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Diesel"
+msgstr "Дизель"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Electric"
+msgstr "Електро"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Ethanol"
+msgstr "Етанол"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Methanol"
+msgstr "Метанол"
+
+#: src/obd-cars.c
+msgid "LPG"
+msgstr "Газ (LPG)"
+
+#: src/obd-cars.c
+msgid "CNG (methane)"
+msgstr "Метан (CNG)"
+
+#: src/obd-cars.c
+msgid "Flex fuel"
+msgstr "Flex-паливо"
+
+#: src/obd-cars.c
+msgid "Hybrid"
+msgstr "Гібрид"
+
+#: src/obd-cars.c
+msgid "Any"
+msgstr "Будь-яке"
+
+#: src/obd-cars.c
+msgid "Not set"
+msgstr "Не задано"
+
+#: src/obd-cars.c src/obd-codes.c src/obd-connect.c src/obd-perf.c
+#: src/obd-record.c src/obd-settings.c src/obd-ui.c
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/obd-cars.c
+msgid "Name"
+msgstr "Назва"
+
+#: src/obd-cars.c
+msgid "Engine size, litres"
+msgstr "Об’єм двигуна, л"
+
+#: src/obd-cars.c
+msgid ""
+"Worked out from the air flow, the fuel used needs it when the car reports no "
+"mass air flow."
+msgstr ""
+"Потрібен для розрахунку витраченого палива за витратою повітря, якщо "
+"автомобіль не повідомляє масову витрату повітря."
+
+#: src/obd-cars.c
+msgid "Cylinders"
+msgstr "Циліндри"
+
+#: src/obd-cars.c
+msgid "Fuel price"
+msgstr "Ціна палива"
+
+#: src/obd-cars.c
+msgid "For the trips' costs, in the currency of Settings."
+msgstr "Для розрахунку вартості поїздок, у валюті з налаштувань."
+
+#: src/obd-cars.c
+msgid "Electricity price, per kWh"
+msgstr "Ціна електроенергії за kWh"
+
+#: src/obd-cars.c
+msgid "Any (OBD-II / EOBD)"
+msgstr "Будь-який (OBD-II / EOBD)"
+
+#: src/obd-cars.c
+msgid "Make"
+msgstr "Марка"
+
+#: src/obd-cars.c
+msgid "Fuel"
+msgstr "Паливо"
+
+#: src/obd-cars.c
+msgid "This car is in use"
+msgstr "Цей автомобіль використовується"
+
+#: src/obd-cars.c
+msgid "Delete this car?"
+msgstr "Видалити цей автомобіль?"
+
+#: src/obd-cars.c
+msgid "Its settings, dashboard and trips are deleted."
+msgstr "Його налаштування, приладову панель і поїздки буде видалено."
+
+#: src/obd-cars.c src/obd-record.c
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-settings.c
+msgid "Car"
+msgstr "Автомобіль"
+
+#: src/obd-cars.c
+msgid "Engine size"
+msgstr "Об’єм двигуна"
+
+#: src/obd-cars.c
+msgid "Costs"
+msgstr "Вартість"
+
+#: src/obd-cars.c
+msgid "Electricity price"
+msgstr "Ціна електроенергії"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-info.c
+#: src/obd-settings.c
+msgid "Adapter"
+msgstr "Адаптер"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Connection"
+msgstr "Підключення"
+
+#: src/obd-cars.c
+msgid "Use this car"
+msgstr "Використовувати цей автомобіль"
+
+#: src/obd-cars.c
+msgid "Delete this car"
+msgstr "Видалити цей автомобіль"
+
+#: src/obd-cars.c
+msgid ""
+"The make names the car. Every car with OBD-II or EOBD answers the same "
+"standard questions, whatever its make; its maker's own sensors are not read."
+msgstr ""
+"Марка потрібна лише для назви автомобіля. Будь-який автомобіль з OBD-II або "
+"EOBD відповідає на одні й ті самі стандартні запити, незалежно від марки; "
+"власні датчики виробника не зчитуються."
+
+#: src/obd-cars.c
+msgid "Any make"
+msgstr "Будь-яка марка"
+
+#: src/obd-cars.c
+msgid "In use"
+msgstr "Використовується"
+
+#: src/obd-cars.c
+#, c-format
+msgid "Car %u"
+msgstr "Автомобіль %u"
+
+#: src/obd-cars.c src/obd-home.c src/obd-settings.c
+msgid "My cars"
+msgstr "Мої автомобілі"
+
+#: src/obd-cars.c
+msgid "Add a car"
+msgstr "Додати автомобіль"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Reading…"
+msgstr "Читання…"
+
+#: src/obd-codes.c src/obd-info.c src/obd-record.c
+msgid "Could not read it"
+msgstr "Не вдалося прочитати"
+
+#: src/obd-codes.c
+msgid "Stored"
+msgstr "Збережені"
+
+#: src/obd-codes.c
+msgid "Pending"
+msgstr "Очікувані"
+
+#: src/obd-codes.c
+msgid "Permanent"
+msgstr "Постійні"
+
+#: src/obd-codes.c
+msgid ""
+"Confirmed: the fault was seen on more than one drive, and the check engine "
+"light may be on."
+msgstr ""
+"Підтверджено: несправність виявлено більш ніж в одній поїздці, лампа Check "
+"Engine може горіти."
+
+#: src/obd-codes.c
+msgid ""
+"Seen once and not yet confirmed. It goes when the fault does not come again."
+msgstr ""
+"Помічено один раз і ще не підтверджено. Зникне, якщо несправність не "
+"повториться."
+
+#: src/obd-codes.c
+msgid ""
+"Clearing does not remove it: it goes by itself once the monitor that set it "
+"has passed."
+msgstr ""
+"Очищення її не прибирає: вона зникне сама, коли монітор, що її встановив, "
+"буде пройдено."
+
+#: src/obd-codes.c
+msgid "System"
+msgstr "Система"
+
+#: src/obd-codes.c
+msgid "Kind"
+msgstr "Тип"
+
+#: src/obd-codes.c src/obd-frames.c src/obd-ui.c
+msgid "Control unit"
+msgstr "Блок керування"
+
+#: src/obd-codes.c
+msgid "A standard code: it means the same in every car"
+msgstr "Стандартний код: означає те саме в будь-якому автомобілі"
+
+#: src/obd-codes.c
+msgid "The maker's own code: its meaning is the maker's"
+msgstr "Код виробника: його значення визначає виробник"
+
+#: src/obd-codes.c
+msgid "Search the web"
+msgstr "Шукати в інтернеті"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Check engine light"
+msgstr "Лампа Check Engine"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "On"
+msgstr "Увімкнена"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Off"
+msgstr "Вимкнена"
+
+#: src/obd-codes.c
+msgid "Codes the car counts"
+msgstr "Кодів за лічильником автомобіля"
+
+#: src/obd-codes.c
+msgid "No trouble codes"
+msgstr "Немає кодів помилок"
+
+#: src/obd-codes.c
+msgid "Neither stored, pending nor permanent ones"
+msgstr "Ані збережених, ані очікуваних, ані постійних"
+
+#: src/obd-codes.c
+msgid "Not cleared"
+msgstr "Не очищено"
+
+#: src/obd-codes.c src/obd-connect.c
+msgid "OK"
+msgstr "OK"
+
+#: src/obd-codes.c
+msgid "The trouble codes are cleared"
+msgstr "Коди помилок очищено"
+
+#: src/obd-codes.c
+msgid "Clear the trouble codes?"
+msgstr "Очистити коди помилок?"
+
+#: src/obd-codes.c
+msgid ""
+"This turns the check engine light off and erases the freeze frame and the "
+"readiness monitors' results, which then take some driving to be ready again; "
+"a car is not ready for an emissions inspection until they are. A fault that "
+"is still there comes back. Switch the engine off and leave the ignition on."
+msgstr ""
+"Лампа Check Engine погасне, а стоп-кадр і результати моніторів готовності "
+"буде стерто; після цього треба трохи проїхати, щоб вони знову стали готові, "
+"а до того автомобіль не готовий до перевірки викидів. Несправність, яка досі "
+"є, повернеться. Вимкніть двигун, але залиште запалювання ввімкненим."
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Clear"
+msgstr "Очистити"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Trouble codes"
+msgstr "Коди помилок"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Read again"
+msgstr "Прочитати знову"
+
+#. under the codes, as the step it is: it asks first
+#: src/obd-codes.c
+msgid "Clear trouble codes"
+msgstr "Очистити коди помилок"
+
+#: src/obd-codes.c
+msgid "No freeze frame"
+msgstr "Немає стоп-кадру"
+
+#: src/obd-codes.c
+msgid ""
+"The car keeps one when a fault sets a trouble code: what its sensors read "
+"then"
+msgstr ""
+"Автомобіль зберігає його, коли несправність встановлює код помилки: покази "
+"датчиків у той момент"
+
+#: src/obd-codes.c
+msgid "What the sensors read then"
+msgstr "Покази датчиків у той момент"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Freeze frame"
+msgstr "Стоп-кадр"
+
+#: src/obd-codes.c
+#, c-format
+msgid "%u test, %d out of its limits"
+msgid_plural "%u tests, %d out of their limits"
+msgstr[0] "%u тест, %d поза межами"
+msgstr[1] "%u тести, %d поза межами"
+msgstr[2] "%u тестів, %d поза межами"
+
+#: src/obd-codes.c
+msgid "No results"
+msgstr "Немає результатів"
+
+#: src/obd-codes.c
+msgid ""
+"The car tests these systems now and then as it drives; each result has the "
+"limits it must be within"
+msgstr ""
+"Автомобіль час від часу перевіряє ці системи під час руху; у кожного "
+"результату є межі, у яких він має бути"
+
+#: src/obd-codes.c
+msgid "Passed"
+msgstr "Пройдено"
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Failed"
+msgstr "Не пройдено"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Monitor tests"
+msgstr "Тести моніторів"
+
+#: src/obd-connect.c
+msgid "Connected to the demo car"
+msgstr "Підключено до демо-автомобіля"
+
+#: src/obd-connect.c src/obd-home.c
+msgid "Connected"
+msgstr "Підключено"
+
+#: src/obd-connect.c
+msgid "Could not connect"
+msgstr "Не вдалося підключитися"
+
+#: src/obd-connect.c src/obd-link.c
+msgid "Choose the adapter first"
+msgstr "Спершу виберіть адаптер"
+
+#: src/obd-connect.c src/obd-home.c src/obd-link.c src/obd-ui.c
+msgid "Demo"
+msgstr "Демо"
+
+#: src/obd-connect.c
+msgid "Standard"
+msgstr "Стандартний"
+
+#: src/obd-connect.c
+msgid "Fast"
+msgstr "Швидкий"
+
+#: src/obd-connect.c
+msgid "Compatible"
+msgstr "Сумісний"
+
+#: src/obd-connect.c
+msgid "One sensor a request; the adapter adapts its waits"
+msgstr "Один датчик за запит; адаптер сам добирає паузи"
+
+#: src/obd-connect.c
+msgid ""
+"Several sensors a request and the shortest waits: for the original adapters "
+"and good copies"
+msgstr ""
+"Кілька датчиків за запит і найкоротші паузи: для оригінальних адаптерів і "
+"добрих копій"
+
+#: src/obd-connect.c
+msgid "Long waits and a pause between requests: for slow or picky copies"
+msgstr "Довгі паузи й перерва між запитами: для повільних або примхливих копій"
+
+#: src/obd-connect.c
+msgid "Address"
+msgstr "Адреса"
+
+#: src/obd-connect.c
+msgid "Port"
+msgstr "Порт"
+
+#: src/obd-connect.c
+msgid "Not chosen"
+msgstr "Не вибрано"
+
+#: src/obd-connect.c
+#, c-format
+msgid "%u baud"
+msgstr "%u бод"
+
+#: src/obd-connect.c
+msgid "Automatic"
+msgstr "Автоматично"
+
+#: src/obd-connect.c src/obd-pid.c
+msgid "None"
+msgstr "Немає"
+
+#: src/obd-connect.c
+msgid "Connection type"
+msgstr "Тип підключення"
+
+#: src/obd-connect.c
+msgid "Searching…"
+msgstr "Пошук…"
+
+#: src/obd-connect.c
+msgid "Bluetooth is off"
+msgstr "Bluetooth вимкнено"
+
+#: src/obd-connect.c
+msgid "Switch the adapter on: plug it in, with the ignition on"
+msgstr "Увімкніть адаптер: вставте його в роз’єм за ввімкненого запалювання"
+
+#: src/obd-connect.c
+msgid "Switch Bluetooth on in Settings"
+msgstr "Увімкніть Bluetooth у налаштуваннях"
+
+#: src/obd-connect.c
+msgid "Paired"
+msgstr "Підключені"
+
+#: src/obd-connect.c
+msgid "Found"
+msgstr "Знайдені"
+
+#: src/obd-connect.c
+msgid "Choose the adapter"
+msgstr "Виберіть адаптер"
+
+#: src/obd-connect.c
+msgid ""
+"Plug the adapter into the car's OBD-II socket (under the dashboard, by the "
+"driver's knees) and switch the ignition on. A Bluetooth adapter asks to be "
+"paired the first time, often with the PIN 1234 or 0000."
+msgstr ""
+"Вставте адаптер у роз’єм OBD-II автомобіля (під приладовою панеллю, біля "
+"колін водія) і ввімкніть запалювання. Bluetooth-адаптер під час першого "
+"підключення запитає PIN-код, часто 1234 або 0000."
+
+#: src/obd-connect.c
+msgid ""
+"A USB adapter is a serial port. Reading it needs the user to be in the "
+"dialout group."
+msgstr ""
+"USB-адаптер — це послідовний порт. Щоб читати його, користувач має входити "
+"до групи dialout."
+
+#: src/obd-connect.c
+msgid "No serial port"
+msgstr "Немає послідовного порту"
+
+#: src/obd-connect.c
+msgid "Plug the adapter in, then open this again"
+msgstr "Підключіть адаптер і відкрийте це знову"
+
+#: src/obd-connect.c
+msgid "Wi-Fi adapter"
+msgstr "Wi-Fi-адаптер"
+
+#: src/obd-connect.c
+msgid ""
+"Join the adapter's Wi-Fi network first. Most adapters are at 192.168.0.10, "
+"port 35000."
+msgstr ""
+"Спершу приєднайтеся до мережі Wi-Fi адаптера. У більшості адаптерів адреса "
+"192.168.0.10, порт 35000."
+
+#: src/obd-connect.c
+msgid "Baud rate"
+msgstr "Швидкість передачі"
+
+#: src/obd-connect.c src/obd-info.c
+msgid "Protocol"
+msgstr "Протокол"
+
+#: src/obd-connect.c
+msgid "Adapter mode"
+msgstr "Режим адаптера"
+
+#: src/obd-connect.c
+msgid "Commands after connecting"
+msgstr "Команди після підключення"
+
+#: src/obd-connect.c
+msgid ""
+"Sent to the adapter after its usual setup, with ; between them. For those "
+"who know their adapter."
+msgstr ""
+"Надсилаються адаптеру після звичайного налаштування; між командами "
+"ставиться ;. Для тих, хто знає свій адаптер."
+
+#: src/obd-connect.c
+msgid "Terminal"
+msgstr "Термінал"
+
+#: src/obd-connect.c
+msgid ""
+"The protocol is the car's bus. Automatic finds it; a car set to the wrong "
+"one does not answer."
+msgstr ""
+"Протокол — це шина автомобіля. Автоматичний режим знаходить її; автомобіль, "
+"налаштований на інший протокол, не відповідає."
+
+#: src/obd-connect.c src/obd-session.c src/obd-ui.c
+msgid "Not connected"
+msgstr "Немає підключення"
+
+#: src/obd-connect.c
+msgid "A command, as ATRV or 0100"
+msgstr "Команда, наприклад ATRV або 0100"
+
+#: src/obd-connect.c
+msgid "Send"
+msgstr "Надіслати"
+
+#. TRANSLATORS: the dashboard's page of all, under it: "1 / 3"
+#: src/obd-dash.c
+#, c-format
+msgid "%d / %u"
+msgstr "%d / %u"
+
+#: src/obd-dash.c
+#, c-format
+msgid "Page %d of %u"
+msgstr "Сторінка %d з %u"
+
+#: src/obd-dash.c
+msgid "View"
+msgstr "Вигляд"
+
+#: src/obd-dash.c
+msgid "Select sensor"
+msgstr "Вибрати датчик"
+
+#: src/obd-dash.c
+msgid "Change view"
+msgstr "Змінити вигляд"
+
+#: src/obd-dash.c
+msgid "Change sensor"
+msgstr "Змінити датчик"
+
+#: src/obd-dash.c
+msgid "Small"
+msgstr "Малий"
+
+#: src/obd-dash.c
+msgid "Wide"
+msgstr "Широкий"
+
+#: src/obd-dash.c
+msgid "Big"
+msgstr "Великий"
+
+#: src/obd-dash.c
+msgid "Remove"
+msgstr "Прибрати"
+
+#: src/obd-dash.c
+msgid "HUD: put the phone under the windscreen. A double tap leaves it."
+msgstr ""
+"HUD: покладіть телефон під лобове скло. Подвійний дотик закриває режим."
+
+#: src/obd-dash.c
+msgid "Add a gauge"
+msgstr "Додати індикатор"
+
+#: src/obd-dash.c
+msgid "Add a page"
+msgstr "Додати сторінку"
+
+#: src/obd-dash.c
+msgid "Remove this page"
+msgstr "Прибрати цю сторінку"
+
+#: src/obd-dash.c
+msgid "Back to the usual gauges"
+msgstr "Повернути звичайні індикатори"
+
+#: src/obd-dash.c
+msgid "Double tap on an empty place to add a gauge"
+msgstr "Двічі торкніться порожнього місця, щоб додати індикатор"
+
+#: src/obd-dash.c
+msgid "Previous page"
+msgstr "Попередня сторінка"
+
+#: src/obd-dash.c
+msgid "Next page"
+msgstr "Наступна сторінка"
+
+#: src/obd-dash.c src/obd-home.c
+msgid "Dashboard"
+msgstr "Приладова панель"
+
+#: src/obd-dash.c
+msgid "HUD"
+msgstr "HUD"
+
+#: src/obd-dtc.c
+msgid "Powertrain"
+msgstr "Силовий агрегат"
+
+#: src/obd-dtc.c
+msgid "Chassis"
+msgstr "Шасі"
+
+#: src/obd-dtc.c
+msgid "Body"
+msgstr "Кузов"
+
+#: src/obd-dtc.c
+msgid "Network"
+msgstr "Мережа"
+
+#: src/obd-frames.c src/obd-info.c src/obd-ui.c
+msgid "Engine"
+msgstr "Двигун"
+
+#: src/obd-frames.c src/obd-ui.c
+msgid "Transmission"
+msgstr "Трансмісія"
+
+#: src/obd-gauge.c
+msgid "Digital"
+msgstr "Цифровий"
+
+#: src/obd-gauge.c
+msgid "Inline"
+msgstr "У рядку"
+
+#: src/obd-gauge.c
+msgid "Line chart"
+msgstr "Лінійний графік"
+
+#: src/obd-gauge.c
+msgid "Needle gauge"
+msgstr "Стрілковий"
+
+#: src/obd-gauge.c
+msgid "Horizontal bar"
+msgstr "Горизонтальна смуга"
+
+#: src/obd-gauge.c
+msgid "Vertical bar"
+msgstr "Вертикальна смуга"
+
+#: src/obd-gauge.c
+msgid "Label only"
+msgstr "Лише підпис"
+
+#: src/obd-gauge.c
+msgid "Arc gauge"
+msgstr "Дуговий"
+
+#: src/obd-home.c src/obd-live.c
+msgid "Live data"
+msgstr "Живі дані"
+
+#: src/obd-home.c src/obd-live.c
+msgid "All sensors"
+msgstr "Усі датчики"
+
+#: src/obd-home.c src/obd-settings.c
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Statistics"
+msgstr "Статистика"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU identifiers"
+msgstr "Дані ЕБК"
+
+#: src/obd-home.c
+msgid "Data recording"
+msgstr "Запис даних"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Acceleration tests"
+msgstr "Тести розгону"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Emission tests"
+msgstr "Тести викидів"
+
+#: src/obd-home.c
+msgid "Connecting…"
+msgstr "Підключення…"
+
+#: src/obd-home.c
+msgid "Disconnected"
+msgstr "Відключено"
+
+#: src/obd-home.c
+msgid "OBD2 protocol"
+msgstr "Протокол OBD2"
+
+#: src/obd-home.c src/obd-info.c
+msgid "VIN"
+msgstr "VIN"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU name"
+msgstr "Назва ЕБК"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Calibration ID"
+msgstr "ID калібрування"
+
+#: src/obd-home.c src/obd-ui.c
+msgid "Connect"
+msgstr "Підключити"
+
+#: src/obd-home.c
+msgid "Disconnect"
+msgstr "Відключити"
+
+#: src/obd-info.c
+msgid "Copied"
+msgstr "Скопійовано"
+
+#. TRANSLATORS: what a VIN says: "Model year 2019 · made in Europe"
+#: src/obd-info.c
+#, c-format
+msgid "Model year %d · made in %s"
+msgstr "Модельний рік %d · виробництво: %s"
+
+#: src/obd-info.c
+msgid "The car does not report it"
+msgstr "Автомобіль цього не повідомляє"
+
+#. the app's own
+#: src/obd-info.c src/obd-pid.c
+msgid "Adapter voltage"
+msgstr "Напруга адаптера"
+
+#: src/obd-info.c
+msgid "Calibration verification number"
+msgstr "Контрольна сума калібрування (CVN)"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "OBD standard"
+msgstr "Стандарт OBD"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "Fuel type"
+msgstr "Тип палива"
+
+#: src/obd-info.c
+msgid "Sensors it reports"
+msgstr "Підтримувані датчики"
+
+#: src/obd-info.c
+msgid "Complete"
+msgstr "Завершений"
+
+#: src/obd-info.c
+msgid "Not complete"
+msgstr "Не завершений"
+
+#: src/obd-info.c
+msgid "Not supported"
+msgstr "Не підтримується"
+
+#: src/obd-info.c
+msgid "The car does not report its monitors"
+msgstr "Автомобіль не повідомляє про свої монітори"
+
+#: src/obd-info.c
+#, c-format
+msgid "%d monitor is not complete yet"
+msgid_plural "%d monitors are not complete yet"
+msgstr[0] "%d монітор ще не завершений"
+msgstr[1] "%d монітори ще не завершені"
+msgstr[2] "%d моніторів ще не завершені"
+
+#: src/obd-info.c
+msgid "Every monitor is complete"
+msgstr "Усі монітори завершені"
+
+#: src/obd-info.c
+msgid "Not ready"
+msgstr "Не готовий"
+
+#: src/obd-info.c
+msgid "Ready"
+msgstr "Готовий"
+
+#: src/obd-info.c
+msgid "Codes stored"
+msgstr "Збережено кодів"
+
+#: src/obd-info.c
+msgid "Compression ignition (diesel)"
+msgstr "Запалювання від стискання (дизель)"
+
+#: src/obd-info.c
+msgid "Spark ignition (petrol)"
+msgstr "Іскрове запалювання (бензин)"
+
+#: src/obd-info.c
+msgid "Since the codes were cleared"
+msgstr "Від очищення кодів"
+
+#: src/obd-info.c
+msgid "This drive cycle"
+msgstr "Поточний їздовий цикл"
+
+#: src/obd-info.c
+msgid ""
+"A monitor is complete once the car has tested that system on a drive. An "
+"inspection may allow one or two not complete, depending on the car's age and "
+"the country."
+msgstr ""
+"Монітор завершений, коли автомобіль перевірив цю систему під час поїздки. "
+"Під час техогляду можуть допускати один-два незавершені монітори залежно від "
+"віку автомобіля та країни."
+
+#: src/obd-link.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/obd-link.c
+msgid "Bluetooth LE"
+msgstr "Bluetooth LE"
+
+#: src/obd-link.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/obd-link.c
+msgid "USB"
+msgstr "USB"
+
+#: src/obd-link.c
+#, c-format
+msgid "Not allowed to open %s. The user has to be in the dialout group."
+msgstr "Немає доступу до %s. Користувач має входити до групи dialout."
+
+#: src/obd-link.c
+#, c-format
+msgid "Could not connect to %s: %s"
+msgstr "Не вдалося підключитися до %s: %s"
+
+#: src/obd-link.c
+msgid "The adapter's services did not come"
+msgstr "Служби адаптера не з’явилися"
+
+#: src/obd-link.c
+msgid "This device has no serial service an OBD adapter has"
+msgstr "На цьому пристрої немає послідовної служби, яка є в OBD-адаптера"
+
+#: src/obd-link.c
+#, c-format
+msgid "Bluetooth does not know %s. Search for it first."
+msgstr "Bluetooth не знає %s. Спершу знайдіть його пошуком."
+
+#: src/obd-live.c
+msgid "Search sensors"
+msgstr "Пошук датчиків"
+
+#: src/obd-live.c
+msgid "Last 30 seconds"
+msgstr "Останні 30 секунд"
+
+#: src/obd-live.c
+msgid "Last minute"
+msgstr "Остання хвилина"
+
+#: src/obd-live.c
+msgid "Last 4 minutes"
+msgstr "Останні 4 хвилини"
+
+#: src/obd-live.c
+msgid "Now"
+msgstr "Зараз"
+
+#: src/obd-live.c
+msgid "Minimum"
+msgstr "Мінімум"
+
+#: src/obd-live.c
+msgid "Maximum"
+msgstr "Максимум"
+
+#: src/obd-live.c
+msgid "Average"
+msgstr "Середнє"
+
+#. TRANSLATORS: where a sensor's value comes from: "Service 01, PID 0C"
+#: src/obd-live.c
+#, c-format
+msgid "Service 01, PID %02X"
+msgstr "Сервіс 01, PID %02X"
+
+#: src/obd-live.c
+msgid "Worked out by the app"
+msgstr "Обчислюється додатком"
+
+#: src/obd-live.c
+msgid "Choose sensors"
+msgstr "Вибрати датчики"
+
+#: src/obd-live.c
+msgid "No sensors"
+msgstr "Немає датчиків"
+
+#: src/obd-live.c
+msgid "The car reports none of the standard ones"
+msgstr "Автомобіль не повідомляє про жоден стандартний"
+
+#: src/obd-live.c
+msgid "Choose some with the pen above"
+msgstr "Виберіть їх піктограмою олівця вище"
+
+#: src/obd-live.c
+msgid "Show as a list"
+msgstr "Показати списком"
+
+#: src/obd-live.c
+msgid "Show as charts"
+msgstr "Показати графіками"
+
+#: src/obd-perf.c
+msgid "A new trip started"
+msgstr "Почалася нова поїздка"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Distance"
+msgstr "Відстань"
+
+#: src/obd-perf.c
+msgid "Time"
+msgstr "Час"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Average speed"
+msgstr "Середня швидкість"
+
+#: src/obd-perf.c
+msgid "Top speed"
+msgstr "Максимальна швидкість"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel used"
+msgstr "Витрачено"
+
+#: src/obd-perf.c
+msgid "Average consumption"
+msgstr "Середня витрата"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel cost"
+msgstr "Вартість палива"
+
+#: src/obd-perf.c
+msgid "This trip"
+msgstr "Ця поїздка"
+
+#: src/obd-perf.c
+msgid "Start a new trip"
+msgstr "Почати нову поїздку"
+
+#: src/obd-perf.c
+msgid "Trips add up whenever the car is connected"
+msgstr "Поїздки враховуються, поки автомобіль підключено"
+
+#: src/obd-perf.c
+msgid "Trips add up while this or the dashboard shows"
+msgstr "Поїздки враховуються, поки відкрито цей екран або приладову панель"
+
+#: src/obd-perf.c
+msgid "New trip"
+msgstr "Нова поїздка"
+
+#: src/obd-perf.c
+msgid "All trips"
+msgstr "Усі поїздки"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Trips"
+msgstr "Поїздки"
+
+#: src/obd-perf.c
+msgid "Clear the trips?"
+msgstr "Очистити поїздки?"
+
+#: src/obd-perf.c
+msgid "The trips kept for this car are deleted."
+msgstr "Збережені поїздки цього автомобіля буде видалено."
+
+#: src/obd-perf.c
+msgid "Clear the trips"
+msgstr "Очистити поїздки"
+
+#: src/obd-perf.c
+msgid "Speed up past 100 km/h"
+msgstr "Розгін понад 100 km/h"
+
+#: src/obd-perf.c
+msgid "Slow down below the start speed"
+msgstr "Уповільнення нижче початкової швидкості"
+
+#: src/obd-perf.c
+msgid "Stop the car"
+msgstr "Зупиніть автомобіль"
+
+#: src/obd-perf.c
+msgid "Brake when ready"
+msgstr "Гальмуйте, коли будете готові"
+
+#: src/obd-perf.c
+msgid "Go when ready"
+msgstr "Рушайте, коли будете готові"
+
+#: src/obd-perf.c
+msgid "Running…"
+msgstr "Виконується…"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Done"
+msgstr "Готово"
+
+#: src/obd-perf.c
+msgid "Choose a test, then Start"
+msgstr "Виберіть тест і натисніть «Почати»"
+
+#: src/obd-perf.c
+msgid "Start"
+msgstr "Почати"
+
+#: src/obd-perf.c
+#, c-format
+msgid "%s: %.2f s"
+msgstr "%s: %.2f s"
+
+#: src/obd-perf.c
+msgid "Test"
+msgstr "Тест"
+
+#: src/obd-perf.c
+msgid "Results"
+msgstr "Результати"
+
+#: src/obd-perf.c
+#, c-format
+msgid "At the end: %s"
+msgstr "Наприкінці: %s"
+
+#: src/obd-perf.c
+msgid "Best"
+msgstr "Найкращий"
+
+#: src/obd-perf.c
+msgid ""
+"The car reports its speed a few times a second in whole km/h, so a time is "
+"good to about a tenth of a second. Only where it is safe and allowed."
+msgstr ""
+"Автомобіль повідомляє швидкість кілька разів на секунду в цілих km/h, тому "
+"час точний приблизно до десятої частки секунди. Лише там, де це безпечно й "
+"дозволено."
+
+#: src/obd-pid.c
+msgid "Monitor status since codes were cleared"
+msgstr "Стан моніторів від очищення кодів"
+
+#: src/obd-pid.c
+msgid "Monitors"
+msgstr "Монітори"
+
+#: src/obd-pid.c
+msgid "Fuel system status"
+msgstr "Стан паливної системи"
+
+#: src/obd-pid.c
+msgid "Fuel system"
+msgstr "Палив. система"
+
+#: src/obd-pid.c
+msgid "Calculated engine load"
+msgstr "Розрахункове навантаження двигуна"
+
+#: src/obd-pid.c
+msgid "Calc. load"
+msgstr "Розр. навантаж."
+
+#: src/obd-pid.c
+msgid "Engine coolant temperature"
+msgstr "Температура охолодної рідини двигуна"
+
+#: src/obd-pid.c
+msgid "Coolant temp."
+msgstr "Темп. ОР"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term fuel trim, %s"
+msgstr "Короткочасна паливна корекція, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STFT %s"
+msgstr "STFT %s"
+
+#: src/obd-pid.c
+msgid "bank 1"
+msgstr "банк 1"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term fuel trim, %s"
+msgstr "Довготривала паливна корекція, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTFT %s"
+msgstr "LTFT %s"
+
+#: src/obd-pid.c
+msgid "bank 2"
+msgstr "банк 2"
+
+#: src/obd-pid.c
+msgid "Fuel pressure"
+msgstr "Тиск палива"
+
+#: src/obd-pid.c
+msgid "Intake manifold absolute pressure"
+msgstr "Абсолютний тиск у впускному колекторі"
+
+#: src/obd-pid.c
+msgid "Intake pressure"
+msgstr "Тиск впуску"
+
+#: src/obd-pid.c
+msgid "Engine speed"
+msgstr "Частота обертання двигуна"
+
+#: src/obd-pid.c
+msgid "Engine RPM"
+msgstr "Оберти"
+
+#: src/obd-pid.c
+msgid "Vehicle speed"
+msgstr "Швидкість автомобіля"
+
+#: src/obd-pid.c
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/obd-pid.c
+msgid "Timing advance"
+msgstr "Кут випередження запалювання"
+
+#: src/obd-pid.c
+msgid "Timing adv."
+msgstr "КВЗ"
+
+#: src/obd-pid.c
+msgid "Intake air temperature"
+msgstr "Температура повітря на впуску"
+
+#: src/obd-pid.c
+msgid "Intake air temp."
+msgstr "Темп. впуску"
+
+#: src/obd-pid.c
+msgid "Mass air flow rate"
+msgstr "Масова витрата повітря"
+
+#: src/obd-pid.c
+msgid "MAF"
+msgstr "MAF"
+
+#: src/obd-pid.c
+msgid "Throttle position"
+msgstr "Положення дросельної заслінки"
+
+#: src/obd-pid.c
+msgid "Throttle"
+msgstr "Дросель"
+
+#: src/obd-pid.c
+msgid "Commanded secondary air status"
+msgstr "Задано стан вторинного повітря"
+
+#: src/obd-pid.c
+msgid "Secondary air"
+msgstr "Втор. повітря"
+
+#: src/obd-pid.c
+msgid "Oxygen sensors present"
+msgstr "Наявність кисневих датчиків"
+
+#: src/obd-pid.c
+msgid "O2 sensors"
+msgstr "Датчики O2"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s voltage"
+msgstr "Напруга кисневого датчика %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 %s"
+msgstr "O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s fuel trim"
+msgstr "Паливна корекція кисневого датчика %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 trim %s"
+msgstr "Корекц. O2 %s"
+
+#: src/obd-pid.c
+msgid "OBD standard the vehicle conforms to"
+msgstr "Стандарт OBD, якому відповідає автомобіль"
+
+#: src/obd-pid.c
+msgid "Auxiliary input status"
+msgstr "Стан додаткового входу"
+
+#: src/obd-pid.c
+msgid "PTO"
+msgstr "ВВП"
+
+#: src/obd-pid.c
+msgid "Run time since engine start"
+msgstr "Час роботи від запуску двигуна"
+
+#: src/obd-pid.c
+msgid "Run time"
+msgstr "Час роботи"
+
+#: src/obd-pid.c
+msgid "Distance traveled with the check engine light on"
+msgstr "Пробіг із запаленою лампою Check Engine"
+
+#: src/obd-pid.c
+msgid "Dist. with MIL"
+msgstr "Пробіг із MIL"
+
+#: src/obd-pid.c
+msgid "Fuel rail pressure (relative to manifold vacuum)"
+msgstr "Тиск у паливній рампі (відносно розрідження у впускному колекторі)"
+
+#: src/obd-pid.c
+msgid "Fuel rail press."
+msgstr "Тиск рампи"
+
+#: src/obd-pid.c
+msgid "Fuel rail gauge pressure"
+msgstr "Надлишковий тиск у паливній рампі"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s equivalence ratio"
+msgstr "Коефіцієнт еквівалентності кисневого датчика %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Lambda %s"
+msgstr "Лямбда %s"
+
+#: src/obd-pid.c
+msgid "Commanded EGR"
+msgstr "Задана рециркуляція (EGR)"
+
+#: src/obd-pid.c
+msgid "Cmd. EGR"
+msgstr "Зад. EGR"
+
+#: src/obd-pid.c
+msgid "EGR error"
+msgstr "Помилка EGR"
+
+#: src/obd-pid.c
+msgid "Commanded evaporative purge"
+msgstr "Задана продувка парів палива"
+
+#: src/obd-pid.c
+msgid "Cmd. purge"
+msgstr "Зад. продувка"
+
+#: src/obd-pid.c
+msgid "Fuel tank level"
+msgstr "Рівень палива в баку"
+
+#: src/obd-pid.c
+msgid "Fuel level"
+msgstr "Рівень палива"
+
+#: src/obd-pid.c
+msgid "Warm-ups since codes were cleared"
+msgstr "Прогрівів від очищення кодів"
+
+#: src/obd-pid.c
+msgid "Warm-ups"
+msgstr "Прогріви"
+
+#: src/obd-pid.c
+msgid "Distance traveled since codes were cleared"
+msgstr "Пробіг від очищення кодів"
+
+#: src/obd-pid.c
+msgid "Dist. since clear"
+msgstr "Пробіг від очищ."
+
+#: src/obd-pid.c
+msgid "Evaporative system vapor pressure"
+msgstr "Тиск парів у системі уловлювання парів палива"
+
+#: src/obd-pid.c
+msgid "Evap pressure"
+msgstr "Тиск EVAP"
+
+#: src/obd-pid.c
+msgid "Absolute barometric pressure"
+msgstr "Абсолютний барометричний тиск"
+
+#: src/obd-pid.c
+msgid "Baro pressure"
+msgstr "Атм. тиск"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s current"
+msgstr "Струм кисневого датчика %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 current %s"
+msgstr "Струм O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Catalyst temperature %s"
+msgstr "Температура каталізатора %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cat. temp. %s"
+msgstr "Темп. кат. %s"
+
+#: src/obd-pid.c
+msgid "Monitor status this drive cycle"
+msgstr "Стан моніторів у цьому їздовому циклі"
+
+#: src/obd-pid.c
+msgid "Monitors (cycle)"
+msgstr "Монітори (цикл)"
+
+#: src/obd-pid.c
+msgid "Control module voltage"
+msgstr "Напруга блока керування"
+
+#: src/obd-pid.c
+msgid "Module voltage"
+msgstr "Напруга блока"
+
+#: src/obd-pid.c
+msgid "Absolute load value"
+msgstr "Абсолютне навантаження"
+
+#: src/obd-pid.c
+msgid "Abs. load"
+msgstr "Абс. навантаж."
+
+#: src/obd-pid.c
+msgid "Commanded air-fuel equivalence ratio"
+msgstr "Заданий коефіцієнт еквівалентності повітря-паливо"
+
+#: src/obd-pid.c
+msgid "Cmd. lambda"
+msgstr "Зад. лямбда"
+
+#: src/obd-pid.c
+msgid "Relative throttle position"
+msgstr "Відносне положення дроселя"
+
+#: src/obd-pid.c
+msgid "Rel. throttle"
+msgstr "Відн. дросель"
+
+#: src/obd-pid.c
+msgid "Ambient air temperature"
+msgstr "Температура навколишнього повітря"
+
+#: src/obd-pid.c
+msgid "Ambient temp."
+msgstr "Темп. надворі"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Absolute throttle position %s"
+msgstr "Абсолютне положення дроселя %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Throttle %s"
+msgstr "Дросель %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Accelerator pedal position %s"
+msgstr "Положення педалі акселератора %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Pedal %s"
+msgstr "Педаль %s"
+
+#: src/obd-pid.c
+msgid "Commanded throttle actuator"
+msgstr "Заданий привід дроселя"
+
+#: src/obd-pid.c
+msgid "Cmd. throttle"
+msgstr "Зад. дросель"
+
+#: src/obd-pid.c
+msgid "Time run with the check engine light on"
+msgstr "Час роботи із запаленою лампою Check Engine"
+
+#: src/obd-pid.c
+msgid "Time with MIL"
+msgstr "Час із MIL"
+
+#: src/obd-pid.c
+msgid "Time since codes were cleared"
+msgstr "Час від очищення кодів"
+
+#: src/obd-pid.c
+msgid "Time since clear"
+msgstr "Час від очищ."
+
+#: src/obd-pid.c
+msgid "Ethanol fuel percentage"
+msgstr "Частка етанолу в паливі"
+
+#: src/obd-pid.c
+msgid "Absolute evaporative system vapor pressure"
+msgstr "Абсолютний тиск парів у системі уловлювання парів палива"
+
+#: src/obd-pid.c
+msgid "Abs. evap press."
+msgstr "Абс. тиск EVAP"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term secondary oxygen sensor trim, %s"
+msgstr "Короткочасна корекція вторинного кисневого датчика, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STSOT %s"
+msgstr "STSOT %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term secondary oxygen sensor trim, %s"
+msgstr "Довготривала корекція вторинного кисневого датчика, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTSOT %s"
+msgstr "LTSOT %s"
+
+#: src/obd-pid.c
+msgid "Fuel rail absolute pressure"
+msgstr "Абсолютний тиск у паливній рампі"
+
+#: src/obd-pid.c
+msgid "Relative accelerator pedal position"
+msgstr "Відносне положення педалі акселератора"
+
+#: src/obd-pid.c
+msgid "Rel. pedal"
+msgstr "Відн. педаль"
+
+#: src/obd-pid.c
+msgid "Hybrid battery pack remaining life"
+msgstr "Залишок ресурсу гібридної батареї"
+
+#: src/obd-pid.c
+msgid "Hybrid battery"
+msgstr "Гібридна АКБ"
+
+#: src/obd-pid.c
+msgid "Engine oil temperature"
+msgstr "Температура моторної оливи"
+
+#: src/obd-pid.c
+msgid "Oil temp."
+msgstr "Темп. оливи"
+
+#: src/obd-pid.c
+msgid "Fuel injection timing"
+msgstr "Випередження уприску палива"
+
+#: src/obd-pid.c
+msgid "Injection timing"
+msgstr "Момент уприску"
+
+#: src/obd-pid.c
+msgid "Engine fuel rate"
+msgstr "Витрата палива двигуном"
+
+#: src/obd-pid.c
+msgid "Fuel rate"
+msgstr "Витрата палива"
+
+#: src/obd-pid.c
+msgid "Driver's demand engine torque"
+msgstr "Крутний момент двигуна за запитом водія"
+
+#: src/obd-pid.c
+msgid "Demand torque"
+msgstr "Запитаний момент"
+
+#: src/obd-pid.c
+msgid "Actual engine torque"
+msgstr "Фактичний крутний момент двигуна"
+
+#: src/obd-pid.c
+msgid "Actual torque"
+msgstr "Факт. момент"
+
+#: src/obd-pid.c
+msgid "Engine reference torque"
+msgstr "Опорний крутний момент двигуна"
+
+#: src/obd-pid.c
+msgid "Ref. torque"
+msgstr "Опорн. момент"
+
+#: src/obd-pid.c
+msgid "Engine torque at idle"
+msgstr "Крутний момент двигуна на холостому ходу"
+
+#: src/obd-pid.c
+msgid "Idle torque"
+msgstr "Момент на ХХ"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Mass air flow sensor %s"
+msgstr "Датчик масової витрати повітря %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "MAF %s"
+msgstr "MAF %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Engine coolant temperature %s"
+msgstr "Температура охолодної рідини двигуна %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Coolant temp. %s"
+msgstr "Темп. ОР %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temperature %s"
+msgstr "Температура повітря на впуску %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temp. %s"
+msgstr "Темп. впуску %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Commanded boost pressure %s"
+msgstr "Заданий тиск наддуву %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cmd. boost %s"
+msgstr "Зад. наддув %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost pressure %s"
+msgstr "Тиск наддуву %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost %s"
+msgstr "Наддув %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust pressure %s"
+msgstr "Тиск вихлопу %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust press. %s"
+msgstr "Тиск вихл. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbocharger speed %s"
+msgstr "Частота обертання турбокомпресора %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbo RPM %s"
+msgstr "Оберти турбо %s"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 1"
+msgstr "Температура відпрацьованих газів, банк 1, датчик 1"
+
+#: src/obd-pid.c
+msgid "EGT B1S1"
+msgstr "EGT B1S1"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 2"
+msgstr "Температура відпрацьованих газів, банк 1, датчик 2"
+
+#: src/obd-pid.c
+msgid "EGT B1S2"
+msgstr "EGT B1S2"
+
+#: src/obd-pid.c
+msgid "Diesel particulate filter temperature"
+msgstr "Температура сажового фільтра (DPF)"
+
+#: src/obd-pid.c
+msgid "DPF temp."
+msgstr "Темп. DPF"
+
+#: src/obd-pid.c
+msgid "Total engine run time"
+msgstr "Загальний час роботи двигуна"
+
+#: src/obd-pid.c
+msgid "Engine run time"
+msgstr "Мотогодини"
+
+#: src/obd-pid.c
+msgid "Engine friction torque"
+msgstr "Момент тертя двигуна"
+
+#: src/obd-pid.c
+msgid "Friction torque"
+msgstr "Момент тертя"
+
+#: src/obd-pid.c
+msgid "Engine exhaust flow rate"
+msgstr "Витрата відпрацьованих газів двигуна"
+
+#: src/obd-pid.c
+msgid "Exhaust flow"
+msgstr "Витрата вихлопу"
+
+#: src/obd-pid.c
+msgid "Cylinder fuel rate"
+msgstr "Витрата палива на циліндр"
+
+#: src/obd-pid.c
+msgid "Cyl. fuel rate"
+msgstr "Витрата/цил."
+
+#: src/obd-pid.c
+msgid "Transmission gear"
+msgstr "Увімкнена передача"
+
+#: src/obd-pid.c
+msgid "Gear"
+msgstr "Передача"
+
+#: src/obd-pid.c
+msgid "Odometer"
+msgstr "Пробіг"
+
+#: src/obd-pid.c
+msgid "Voltage"
+msgstr "Напруга"
+
+#: src/obd-pid.c
+msgid "Instant fuel rate"
+msgstr "Миттєва витрата палива за годину"
+
+#: src/obd-pid.c
+msgid "Inst. fuel rate"
+msgstr "Витрата за год."
+
+#: src/obd-pid.c
+msgid "Instant fuel consumption"
+msgstr "Миттєва витрата палива"
+
+#: src/obd-pid.c
+msgid "Inst. fuel cons."
+msgstr "Митт. витрата"
+
+#: src/obd-pid.c
+msgid "Average fuel consumption"
+msgstr "Середня витрата палива"
+
+#: src/obd-pid.c
+msgid "Avg. fuel cons."
+msgstr "Серед. витрата"
+
+#: src/obd-pid.c
+msgid "Distance traveled"
+msgstr "Пройдена відстань"
+
+#: src/obd-pid.c
+msgid "Trip time"
+msgstr "Час поїздки"
+
+#: src/obd-pid.c
+msgid "Avg. speed"
+msgstr "Серед. швидкість"
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Acceleration"
+msgstr "Прискорення"
+
+#: src/obd-pid.c
+msgid "Engine power"
+msgstr "Потужність двигуна"
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Power"
+msgstr "Потужність"
+
+#: src/obd-pid.c
+msgid "Open loop, engine not warm yet"
+msgstr "Розімкнений контур, двигун ще не прогрітий"
+
+#: src/obd-pid.c
+msgid "Closed loop, oxygen sensors in use"
+msgstr "Замкнений контур, використовуються кисневі датчики"
+
+#: src/obd-pid.c
+msgid "Open loop, load or deceleration"
+msgstr "Розімкнений контур, навантаження або уповільнення"
+
+#: src/obd-pid.c
+msgid "Open loop, system fault"
+msgstr "Розімкнений контур, несправність системи"
+
+#: src/obd-pid.c
+msgid "Closed loop, a sensor fault"
+msgstr "Замкнений контур, несправність датчика"
+
+#: src/obd-pid.c
+msgid "Not reported"
+msgstr "Не повідомляється"
+
+#: src/obd-pid.c
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: src/obd-pid.c
+msgid "Upstream"
+msgstr "До каталізатора"
+
+#: src/obd-pid.c
+msgid "Downstream of the catalytic converter"
+msgstr "Після каталізатора"
+
+#: src/obd-pid.c
+msgid "From the outside or off"
+msgstr "Ззовні або вимкнено"
+
+#: src/obd-pid.c
+msgid "Pump on for diagnostics"
+msgstr "Насос увімкнено для діагностики"
+
+#: src/obd-pid.c
+msgid "Not OBD compliant"
+msgstr "Не відповідає OBD"
+
+#: src/obd-pid.c
+msgid "Power take-off active"
+msgstr "Відбір потужності ввімкнено"
+
+#: src/obd-pid.c
+msgid "Power take-off inactive"
+msgstr "Відбір потужності вимкнено"
+
+#: src/obd-pid.c
+msgid "Not available"
+msgstr "Недоступно"
+
+#: src/obd-pid.c
+msgid "Gasoline"
+msgstr "Бензин"
+
+#: src/obd-pid.c
+msgid "Propane"
+msgstr "Пропан"
+
+#: src/obd-pid.c
+msgid "Natural gas"
+msgstr "Природний газ"
+
+#: src/obd-pid.c
+msgid "Bifuel, gasoline"
+msgstr "Двопаливний, бензин"
+
+#: src/obd-pid.c
+msgid "Bifuel, methanol"
+msgstr "Двопаливний, метанол"
+
+#: src/obd-pid.c
+msgid "Bifuel, ethanol"
+msgstr "Двопаливний, етанол"
+
+#: src/obd-pid.c
+msgid "Bifuel, propane"
+msgstr "Двопаливний, пропан"
+
+#: src/obd-pid.c
+msgid "Bifuel, natural gas"
+msgstr "Двопаливний, природний газ"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric"
+msgstr "Двопаливний, електро"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric and combustion"
+msgstr "Двопаливний, електро і ДВЗ"
+
+#: src/obd-pid.c
+msgid "Hybrid, gasoline"
+msgstr "Гібрид, бензин"
+
+#: src/obd-pid.c
+msgid "Hybrid, ethanol"
+msgstr "Гібрид, етанол"
+
+#: src/obd-pid.c
+msgid "Hybrid, diesel"
+msgstr "Гібрид, дизель"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric"
+msgstr "Гібрид, електро"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric and combustion"
+msgstr "Гібрид, електро і ДВЗ"
+
+#: src/obd-pid.c
+msgid "Hybrid, regenerative"
+msgstr "Гібрид, рекуперативний"
+
+#: src/obd-pid.c
+msgid "Bifuel, diesel"
+msgstr "Двопаливний, дизель"
+
+#. ---- the monitors ----
+#: src/obd-pid.c
+msgid "Misfire"
+msgstr "Пропуски запалювання"
+
+#: src/obd-pid.c
+msgid "Components"
+msgstr "Компоненти"
+
+#: src/obd-pid.c
+msgid "Catalyst"
+msgstr "Каталізатор"
+
+#: src/obd-pid.c
+msgid "Heated catalyst"
+msgstr "Каталізатор з підігрівом"
+
+#: src/obd-pid.c
+msgid "Evaporative system"
+msgstr "Система уловлювання парів (EVAP)"
+
+#: src/obd-pid.c
+msgid "Secondary air system"
+msgstr "Система вторинного повітря"
+
+#: src/obd-pid.c
+msgid "A/C refrigerant"
+msgstr "Холодоагент кондиціонера"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor"
+msgstr "Кисневий датчик"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor heater"
+msgstr "Підігрів кисневого датчика"
+
+#: src/obd-pid.c
+msgid "EGR and VVT system"
+msgstr "Система EGR і VVT"
+
+#: src/obd-pid.c
+msgid "NMHC catalyst"
+msgstr "Каталізатор NMHC"
+
+#: src/obd-pid.c
+msgid "NOx and SCR aftertreatment"
+msgstr "Доочищення NOx і SCR"
+
+#: src/obd-pid.c
+msgid "Boost pressure"
+msgstr "Тиск наддуву"
+
+#: src/obd-pid.c
+msgid "Exhaust gas sensor"
+msgstr "Датчик відпрацьованих газів"
+
+#: src/obd-pid.c
+msgid "Particulate filter"
+msgstr "Сажовий фільтр"
+
+#: src/obd-pid.c
+msgid "Check engine light: on"
+msgstr "Лампа Check Engine: увімкнена"
+
+#: src/obd-pid.c
+msgid "Check engine light: off"
+msgstr "Лампа Check Engine: вимкнена"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Codes stored: %d"
+msgstr "Збережено кодів: %d"
+
+#: src/obd-pid.c
+msgid "complete"
+msgstr "завершений"
+
+#: src/obd-pid.c
+msgid "not complete"
+msgstr "не завершений"
+
+#: src/obd-pid.c
+msgid "not available"
+msgstr "недоступний"
+
+#. TRANSLATORS: a monitor and its state: "Catalyst: complete"
+#: src/obd-pid.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#: src/obd-record.c
+msgid "Choose the sensors to record first"
+msgstr "Спершу виберіть датчики для запису"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recorded %d row"
+msgid_plural "Recorded %d rows"
+msgstr[0] "Записано %d рядок"
+msgstr[1] "Записано %d рядки"
+msgstr[2] "Записано %d рядків"
+
+#: src/obd-record.c
+msgid "Saved"
+msgstr "Збережено"
+
+#: src/obd-record.c
+msgid "No app opens CSV files"
+msgstr "Немає додатка для відкриття файлів CSV"
+
+#: src/obd-record.c
+msgid "Save a copy…"
+msgstr "Зберегти копію…"
+
+#: src/obd-record.c
+msgid "Open with another app"
+msgstr "Відкрити в іншому додатку"
+
+#: src/obd-record.c
+msgid "Save a copy"
+msgstr "Зберегти копію"
+
+#: src/obd-record.c
+#, c-format
+msgid "%u sensor"
+msgid_plural "%u sensors"
+msgstr[0] "%u датчик"
+msgstr[1] "%u датчики"
+msgstr[2] "%u датчиків"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recording · %d:%02d · %d rows"
+msgstr "Запис · %d:%02d · %d рядків"
+
+#: src/obd-record.c
+msgid "Not recording"
+msgstr "Запис не ведеться"
+
+#: src/obd-record.c
+msgid "Connect to record"
+msgstr "Підключіться для запису"
+
+#: src/obd-record.c
+msgid "Stop"
+msgstr "Зупинити"
+
+#: src/obd-record.c
+msgid "Record"
+msgstr "Записати"
+
+#: src/obd-record.c
+msgid "Sensors to record"
+msgstr "Датчики для запису"
+
+#: src/obd-record.c
+msgid "Stop the recording to change its sensors"
+msgstr "Зупиніть запис, щоб змінити датчики"
+
+#: src/obd-record.c
+msgid "Delete this recording?"
+msgstr "Видалити цей запис?"
+
+#: src/obd-record.c
+msgid "No recordings yet"
+msgstr "Записів поки немає"
+
+#: src/obd-record.c
+msgid "They are kept until you delete them"
+msgstr "Вони зберігаються, доки ви їх не видалите"
+
+#: src/obd-record.c
+msgid "Recordings"
+msgstr "Записи"
+
+#: src/obd-record.c
+msgid "Open the folder"
+msgstr "Відкрити папку"
+
+#: src/obd-record.c
+msgid "A row of the sensors' values twice a second, in a CSV file"
+msgstr "Рядок значень датчиків двічі на секунду у файлі CSV"
+
+#: src/obd-record.c
+msgid "Recording"
+msgstr "Запис"
+
+#: src/obd-session.c
+msgid "The connection to the adapter was lost"
+msgstr "З’єднання з адаптером втрачено"
+
+#: src/obd-session.c
+msgid "The adapter does not answer"
+msgstr "Адаптер не відповідає"
+
+#: src/obd-session.c
+msgid "Resetting the adapter"
+msgstr "Скидання адаптера"
+
+#: src/obd-session.c
+msgid "Setting the adapter up"
+msgstr "Налаштування адаптера"
+
+#: src/obd-session.c
+#, c-format
+msgid "Could not connect to the adapter: %s"
+msgstr "Не вдалося підключитися до адаптера: %s"
+
+#: src/obd-session.c
+msgid "Connecting to the adapter"
+msgstr "Підключення до адаптера"
+
+#: src/obd-session.c
+#, c-format
+msgid "The adapter does not answer: %s"
+msgstr "Адаптер не відповідає: %s"
+
+#: src/obd-session.c
+#, c-format
+msgid "The car does not answer (%s). Is the ignition on?"
+msgstr "Автомобіль не відповідає (%s). Запалювання ввімкнено?"
+
+#: src/obd-session.c
+msgid "The car does not answer. Is the ignition on?"
+msgstr "Автомобіль не відповідає. Запалювання ввімкнено?"
+
+#: src/obd-session.c
+msgid "Connecting to the car"
+msgstr "Підключення до автомобіля"
+
+#: src/obd-session.c
+msgid "The adapter stopped answering"
+msgstr "Адаптер перестав відповідати"
+
+#: src/obd-session.c
+msgid ""
+"The car refused. Switch the engine off, leave the ignition on and try again."
+msgstr ""
+"Автомобіль відмовив. Вимкніть двигун, залиште запалювання ввімкненим і "
+"повторіть спробу."
+
+#: src/obd-session.c
+#, c-format
+msgid "The car did not answer%s%s"
+msgstr "Автомобіль не відповів%s%s"
+
+#: src/obd-session.c
+msgid "The car's bus is not CAN: its monitors' tests are its maker's own"
+msgstr "Шина автомобіля не CAN: тести його моніторів визначає виробник"
+
+#: src/obd-session.c
+msgid "Africa"
+msgstr "Африка"
+
+#: src/obd-session.c
+msgid "Asia"
+msgstr "Азія"
+
+#: src/obd-session.c
+msgid "Europe"
+msgstr "Європа"
+
+#: src/obd-session.c
+msgid "North America"
+msgstr "Північна Америка"
+
+#: src/obd-session.c
+msgid "Oceania"
+msgstr "Океанія"
+
+#: src/obd-session.c
+msgid "South America"
+msgstr "Південна Америка"
+
+#: src/obd-settings.c
+msgid "Kilometres (km/h, km)"
+msgstr "Кілометри (km/h, km)"
+
+#: src/obd-settings.c
+msgid "Miles (mph, mi)"
+msgstr "Милі (mph, mi)"
+
+#: src/obd-settings.c
+msgid "mpg (US)"
+msgstr "mpg (US)"
+
+#: src/obd-settings.c
+msgid "Litres"
+msgstr "Літри"
+
+#: src/obd-settings.c
+msgid "Gallons (US)"
+msgstr "Галони (США)"
+
+#: src/obd-settings.c
+msgid "hp"
+msgstr "hp"
+
+#: src/obd-settings.c
+msgid "Speed and distance"
+msgstr "Швидкість і відстань"
+
+#: src/obd-settings.c
+msgid "Fuel consumption"
+msgstr "Витрата палива"
+
+#: src/obd-settings.c
+msgid "Volume"
+msgstr "Об’єм"
+
+#: src/obd-settings.c
+msgid "Pressure"
+msgstr "Тиск"
+
+#: src/obd-settings.c
+msgid "Temperature"
+msgstr "Температура"
+
+#: src/obd-settings.c
+msgid "Air flow"
+msgstr "Витрата повітря"
+
+#: src/obd-settings.c
+msgid "Torque"
+msgstr "Крутний момент"
+
+#: src/obd-settings.c
+msgid "Currency"
+msgstr "Валюта"
+
+#: src/obd-settings.c
+msgid "Units"
+msgstr "Одиниці виміру"
+
+#: src/obd-settings.c
+msgid "Screen"
+msgstr "Екран"
+
+#: src/obd-settings.c
+msgid "Keep the screen on"
+msgstr "Не вимикати екран"
+
+#: src/obd-settings.c
+msgid "While connected to the car"
+msgstr "Поки підключено автомобіль"
+
+#: src/obd-settings.c
+msgid "Move gauges smoothly"
+msgstr "Плавний рух індикаторів"
+
+#: src/obd-settings.c
+msgid "Off: a needle jumps to each value"
+msgstr "Вимкнено: стрілка стрибає до кожного значення"
+
+#: src/obd-settings.c
+msgid "Count every trip"
+msgstr "Враховувати кожну поїздку"
+
+#: src/obd-settings.c
+msgid ""
+"Add up the distance and fuel whenever the car is connected, not only while a "
+"screen shows them"
+msgstr ""
+"Підсумовувати відстань і паливо, поки автомобіль підключено, а не лише коли "
+"їх показує екран"
+
+#: src/obd-settings.c
+msgid "About OBD2"
+msgstr "Про додаток «OBD2»"
+
+#: src/obd-settings.c
+msgid ""
+"The fuel used is worked out from the engine's air flow, unless the car "
+"reports its fuel rate; set the car's fuel and engine size in My cars for it "
+"to be right."
+msgstr ""
+"Витрата палива розраховується за витратою повітря двигуном, якщо автомобіль "
+"не повідомляє витрату палива; щоб вона була правильною, задайте паливо й "
+"об’єм двигуна в розділі «Мої автомобілі»."
+
+#: src/obd-settings.c
+#, c-format
+msgid "Step %d of %d"
+msgstr "Крок %d з %d"
+
+#: src/obd-settings.c
+msgid "Next"
+msgstr "Далі"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, L/100 km, °C"
+msgstr "Метрична: km/h, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, km/L, °C"
+msgstr "Метрична: km/h, km/L, °C"
+
+#: src/obd-settings.c
+msgid "US: mph, mpg, °F"
+msgstr "США: mph, mpg, °F"
+
+#: src/obd-settings.c
+msgid "UK: mph, L/100 km, °C"
+msgstr "Велика Британія: mph, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Each can be changed later in Settings."
+msgstr "Кожен пункт можна змінити пізніше в налаштуваннях."
+
+#: src/obd-settings.c
+msgid "Your car"
+msgstr "Ваш автомобіль"
+
+#: src/obd-settings.c
+msgid ""
+"Its fuel and engine size are for the fuel used; the adapter is how it "
+"connects."
+msgstr ""
+"Паливо й об’єм двигуна потрібні для розрахунку витрати; адаптер — це спосіб "
+"підключення."
+
+#: src/obd-settings.c
+msgid "Name, make, fuel, engine"
+msgstr "Назва, марка, паливо, двигун"
+
+#: src/obd-settings.c
+msgid "Bluetooth, Bluetooth LE, Wi-Fi or USB"
+msgstr "Bluetooth, Bluetooth LE, Wi-Fi або USB"
+
+#: src/obd-settings.c
+msgid ""
+"Reads what a car tells its own diagnostics: the engine's sensors live, as "
+"gauges and charts; the trouble codes behind the check engine light, and "
+"clearing them; whether the car is ready for an emissions test; fuel used and "
+"trips."
+msgstr ""
+"Зчитує те, що автомобіль повідомляє своїй діагностиці: датчики двигуна "
+"наживо у вигляді індикаторів і графіків; коди помилок, через які горить "
+"лампа Check Engine, та їх очищення; готовність автомобіля до перевірки "
+"викидів; витрату палива й поїздки."
+
+#: src/obd-settings.c
+msgid ""
+"It needs an ELM327 adapter in the car's OBD-II socket, usually under the "
+"dashboard by the driver's knees: Bluetooth, Bluetooth LE, Wi-Fi or USB. "
+"Petrol cars from 2001 in Europe and 1996 in the US have the socket, diesels "
+"from 2004."
+msgstr ""
+"Потрібен адаптер ELM327 у роз’ємі OBD-II автомобіля, зазвичай під приладовою "
+"панеллю біля колін водія: Bluetooth, Bluetooth LE, Wi-Fi або USB. Роз’єм є в "
+"бензинових автомобілів з 2001 року в Європі та з 1996 року в США, у "
+"дизельних — з 2004 року."
+
+#: src/obd-settings.c
+msgid "Try the demo car"
+msgstr "Спробувати демо-автомобіль"
+
+#: src/obd-settings.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/obd-store.c
+msgid "My car"
+msgstr "Мій автомобіль"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor monitor %s"
+msgstr "Монітор кисневого датчика %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Catalyst monitor, bank %d"
+msgstr "Монітор каталізатора, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "EGR monitor, bank %d"
+msgstr "Монітор EGR, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "VVT monitor, bank %d"
+msgstr "Монітор VVT, банк %d"
+
+#: src/obd-tests.c
+msgid "Evaporative system monitor, cap off"
+msgstr "Монітор системи EVAP, кришку знято"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Evaporative system monitor, %s leak"
+msgstr "Монітор системи EVAP, витік %s"
+
+#: src/obd-tests.c
+msgid "Purge flow monitor"
+msgstr "Монітор потоку продувки"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor heater monitor %s"
+msgstr "Монітор підігріву кисневого датчика %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Heated catalyst monitor, bank %d"
+msgstr "Монітор каталізатора з підігрівом, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Secondary air monitor %d"
+msgstr "Монітор вторинного повітря %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Fuel system monitor, bank %d"
+msgstr "Монітор паливної системи, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Boost pressure control monitor, bank %d"
+msgstr "Монітор керування наддувом, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx adsorber monitor, bank %d"
+msgstr "Монітор NOx-адсорбера, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx catalyst monitor, bank %d"
+msgstr "Монітор NOx-каталізатора, банк %d"
+
+#: src/obd-tests.c
+msgid "Misfire monitor, general data"
+msgstr "Монітор пропусків запалювання, загальні дані"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Misfire monitor, cylinder %d"
+msgstr "Монітор пропусків запалювання, циліндр %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Particulate filter monitor, bank %d"
+msgstr "Монітор сажового фільтра, банк %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Monitor $%02X"
+msgstr "Монітор $%02X"
+
+#: src/obd-tests.c
+msgid "Rich to lean sensor threshold voltage"
+msgstr "Порогова напруга датчика при переході з багатої суміші на бідну"
+
+#: src/obd-tests.c
+msgid "Lean to rich sensor threshold voltage"
+msgstr "Порогова напруга датчика при переході з бідної суміші на багату"
+
+#: src/obd-tests.c
+msgid "Low sensor voltage for switch time"
+msgstr "Низька напруга датчика для часу перемикання"
+
+#: src/obd-tests.c
+msgid "High sensor voltage for switch time"
+msgstr "Висока напруга датчика для часу перемикання"
+
+#: src/obd-tests.c
+msgid "Rich to lean switch time"
+msgstr "Час перемикання з багатої суміші на бідну"
+
+#: src/obd-tests.c
+msgid "Lean to rich switch time"
+msgstr "Час перемикання з бідної суміші на багату"
+
+#: src/obd-tests.c
+msgid "Minimum sensor voltage in the test"
+msgstr "Мінімальна напруга датчика в тесті"
+
+#: src/obd-tests.c
+msgid "Maximum sensor voltage in the test"
+msgstr "Максимальна напруга датчика в тесті"
+
+#: src/obd-tests.c
+msgid "Time between sensor transitions"
+msgstr "Час між переходами датчика"
+
+#: src/obd-tests.c
+msgid "Sensor period"
+msgstr "Період датчика"
+
+#: src/obd-tests.c
+msgid "Misfire counts, average of the last ten drive cycles"
+msgstr ""
+"Лічильники пропусків запалювання, середнє за останні десять їздових циклів"
+
+#: src/obd-tests.c
+msgid "Misfire counts, last or current drive cycle"
+msgstr "Лічильники пропусків запалювання за останній або поточний їздовий цикл"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Test $%02X"
+msgstr "Тест $%02X"
+
+#: src/obd-trip.c
+msgid "0-100 km/h"
+msgstr "0-100 km/h"
+
+#: src/obd-trip.c
+msgid "0-60 mph"
+msgstr "0-60 mph"
+
+#: src/obd-trip.c
+msgid "60-100 km/h"
+msgstr "60-100 km/h"
+
+#: src/obd-trip.c
+msgid "80-120 km/h"
+msgstr "80-120 km/h"
+
+#: src/obd-trip.c
+msgid "100-200 km/h"
+msgstr "100-200 km/h"
+
+#: src/obd-trip.c
+msgid "1/4 mile"
+msgstr "1/4 милі"
+
+#: src/obd-trip.c
+msgid "1/8 mile"
+msgstr "1/8 милі"
+
+#: src/obd-trip.c
+msgid "Braking 100-0 km/h"
+msgstr "Гальмування 100-0 km/h"
+
+#: src/obd-trip.c
+msgid "The car sped up"
+msgstr "Автомобіль розігнався"
+
+#: src/obd-trip.c
+msgid "The car slowed down"
+msgstr "Автомобіль уповільнився"
+
+#: src/obd-trip.c
+msgid "It took too long"
+msgstr "Забрало надто багато часу"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The sensors' formulas, the trouble codes' structure and the tests' units "
+"follow the public descriptions of SAE J1979 (ISO 15031-5). The trouble "
+"codes' descriptions are the app's own wording."
+msgstr ""
+"Формули датчиків, структура кодів помилок і одиниці тестів відповідають "
+"загальнодоступним описам SAE J1979 (ISO 15031-5). Описи кодів помилок "
+"написано самим додатком."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The icons are <a href=\"https://fontawesome.com\">Font Awesome Free</a> "
+"7.0.0 by Fonticons, Inc., under the Creative Commons Attribution 4.0 licence."
+msgstr ""
+"Піктограми — <a href=\"https://fontawesome.com\">Font Awesome Free</a> 7.0.0 "
+"від Fonticons, Inc., за ліцензією Creative Commons Attribution 4.0."
+
+#: src/obd-ui.c
+msgid "More options"
+msgstr "Інші опції"
+
+#: src/obd-ui.c
+#, c-format
+msgid "Control unit %X"
+msgstr "Блок керування %X"
+
+#: src/obd-ui.c
+msgid ""
+"This reads the car through the adapter. Connect to it first, or try the demo."
+msgstr ""
+"Дані автомобіля зчитуються через адаптер. Спершу підключіться до нього або "
+"спробуйте демо."
+
+#: src/obd-ui.c
+msgid "Recording the car's data"
+msgstr "Запис даних автомобіля"
+
+#: src/obd-ui.c
+msgid "Showing the car's data"
+msgstr "Показ даних автомобіля"

@@ -1,0 +1,2612 @@
+# Hebrew translations of vibeos-obd2.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-obd2\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 09:50+0100\n"
+"PO-Revision-Date: 2026-12-17 22:25+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Obd2.desktop.in src/obd-home.c src/obd-main.c src/obd-settings.c
+#: src/obd-ui.c src/obd-window.c
+msgid "OBD2"
+msgstr "OBD2"
+
+#: data/vibeos.Obd2.desktop.in
+msgid "Read a car's sensors and trouble codes through an ELM327 adapter"
+msgstr "קריאת חיישנים וקודי תקלה של הרכב דרך מתאם ELM327"
+
+#: data/vibeos.Obd2.desktop.in
+msgid ""
+"car;obd;obd2;elm327;diagnostics;engine;check engine;dtc;trouble codes;fuel;"
+msgstr ""
+"רכב;car;obd;obd2;elm327;אבחון;מנוע;נורת מנוע;check engine;dtc;קודי תקלה;דלק;"
+
+#: src/obd-cars.c
+msgid "Petrol"
+msgstr "בנזין"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Diesel"
+msgstr "דיזל"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Electric"
+msgstr "חשמלי"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Ethanol"
+msgstr "אתנול"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Methanol"
+msgstr "מתנול"
+
+#: src/obd-cars.c
+msgid "LPG"
+msgstr "גז (LPG)"
+
+#: src/obd-cars.c
+msgid "CNG (methane)"
+msgstr "מתאן (CNG)"
+
+#: src/obd-cars.c
+msgid "Flex fuel"
+msgstr "דלק גמיש (Flex)"
+
+#: src/obd-cars.c
+msgid "Hybrid"
+msgstr "היברידי"
+
+#: src/obd-cars.c
+msgid "Any"
+msgstr "כלשהו"
+
+#: src/obd-cars.c
+msgid "Not set"
+msgstr "לא הוגדר"
+
+#: src/obd-cars.c src/obd-codes.c src/obd-connect.c src/obd-perf.c
+#: src/obd-record.c src/obd-settings.c src/obd-ui.c
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Save"
+msgstr "שמירה"
+
+#: src/obd-cars.c
+msgid "Name"
+msgstr "שם"
+
+#: src/obd-cars.c
+msgid "Engine size, litres"
+msgstr "נפח מנוע, בליטרים"
+
+#: src/obd-cars.c
+msgid ""
+"Worked out from the air flow, the fuel used needs it when the car reports no "
+"mass air flow."
+msgstr ""
+"נחוץ לחישוב הדלק שנצרך לפי זרימת האוויר, כשהרכב אינו מדווח על זרימת אוויר "
+"מסתית."
+
+#: src/obd-cars.c
+msgid "Cylinders"
+msgstr "צילינדרים"
+
+#: src/obd-cars.c
+msgid "Fuel price"
+msgstr "מחיר דלק"
+
+#: src/obd-cars.c
+msgid "For the trips' costs, in the currency of Settings."
+msgstr "לעלות הנסיעות, במטבע שבהגדרות."
+
+#: src/obd-cars.c
+msgid "Electricity price, per kWh"
+msgstr "מחיר חשמל, לכל kWh"
+
+#: src/obd-cars.c
+msgid "Any (OBD-II / EOBD)"
+msgstr "כלשהו (OBD-II / EOBD)"
+
+#: src/obd-cars.c
+msgid "Make"
+msgstr "יצרן"
+
+#: src/obd-cars.c
+msgid "Fuel"
+msgstr "דלק"
+
+#: src/obd-cars.c
+msgid "This car is in use"
+msgstr "הרכב הזה בשימוש"
+
+#: src/obd-cars.c
+msgid "Delete this car?"
+msgstr "למחוק את הרכב הזה?"
+
+#: src/obd-cars.c
+msgid "Its settings, dashboard and trips are deleted."
+msgstr "ההגדרות, לוח המחוונים והנסיעות שלו יימחקו."
+
+#: src/obd-cars.c src/obd-record.c
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-settings.c
+msgid "Car"
+msgstr "רכב"
+
+#: src/obd-cars.c
+msgid "Engine size"
+msgstr "נפח מנוע"
+
+#: src/obd-cars.c
+msgid "Costs"
+msgstr "עלויות"
+
+#: src/obd-cars.c
+msgid "Electricity price"
+msgstr "מחיר חשמל"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-info.c
+#: src/obd-settings.c
+msgid "Adapter"
+msgstr "מתאם"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Connection"
+msgstr "חיבור"
+
+#: src/obd-cars.c
+msgid "Use this car"
+msgstr "שימוש ברכב הזה"
+
+#: src/obd-cars.c
+msgid "Delete this car"
+msgstr "מחיקת הרכב הזה"
+
+#: src/obd-cars.c
+msgid ""
+"The make names the car. Every car with OBD-II or EOBD answers the same "
+"standard questions, whatever its make; its maker's own sensors are not read."
+msgstr ""
+"היצרן משמש רק כשם לרכב. כל רכב עם OBD-II או EOBD עונה על אותן שאלות "
+"סטנדרטיות, בלי קשר ליצרן; החיישנים הייחודיים של היצרן אינם נקראים."
+
+#: src/obd-cars.c
+msgid "Any make"
+msgstr "כל יצרן"
+
+#: src/obd-cars.c
+msgid "In use"
+msgstr "בשימוש"
+
+#: src/obd-cars.c
+#, c-format
+msgid "Car %u"
+msgstr "רכב %u"
+
+#: src/obd-cars.c src/obd-home.c src/obd-settings.c
+msgid "My cars"
+msgstr "הרכבים שלי"
+
+#: src/obd-cars.c
+msgid "Add a car"
+msgstr "הוספת רכב"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Reading…"
+msgstr "מתבצעת קריאה…"
+
+#: src/obd-codes.c src/obd-info.c src/obd-record.c
+msgid "Could not read it"
+msgstr "לא ניתן היה לקרוא"
+
+#: src/obd-codes.c
+msgid "Stored"
+msgstr "שמורים"
+
+#: src/obd-codes.c
+msgid "Pending"
+msgstr "ממתינים"
+
+#: src/obd-codes.c
+msgid "Permanent"
+msgstr "קבועים"
+
+#: src/obd-codes.c
+msgid ""
+"Confirmed: the fault was seen on more than one drive, and the check engine "
+"light may be on."
+msgstr "אושר: התקלה זוהתה ביותר מנסיעה אחת, ונורת Check Engine עשויה להידלק."
+
+#: src/obd-codes.c
+msgid ""
+"Seen once and not yet confirmed. It goes when the fault does not come again."
+msgstr "זוהתה פעם אחת ועדיין לא אושרה. היא תיעלם אם התקלה לא תחזור."
+
+#: src/obd-codes.c
+msgid ""
+"Clearing does not remove it: it goes by itself once the monitor that set it "
+"has passed."
+msgstr ""
+"המחיקה אינה מסירה אותה: היא נעלמת מעצמה אחרי שהמוניטור שהגדיר אותה יעבור "
+"בהצלחה."
+
+#: src/obd-codes.c
+msgid "System"
+msgstr "מערכת"
+
+#: src/obd-codes.c
+msgid "Kind"
+msgstr "סוג"
+
+#: src/obd-codes.c src/obd-frames.c src/obd-ui.c
+msgid "Control unit"
+msgstr "יחידת בקרה"
+
+#: src/obd-codes.c
+msgid "A standard code: it means the same in every car"
+msgstr "קוד סטנדרטי: משמעותו זהה בכל רכב"
+
+#: src/obd-codes.c
+msgid "The maker's own code: its meaning is the maker's"
+msgstr "קוד של היצרן: משמעותו נקבעת על ידי היצרן"
+
+#: src/obd-codes.c
+msgid "Search the web"
+msgstr "חיפוש באינטרנט"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Check engine light"
+msgstr "נורת Check Engine"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "On"
+msgstr "דולקת"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Off"
+msgstr "כבויה"
+
+#: src/obd-codes.c
+msgid "Codes the car counts"
+msgstr "קודים לפי מניין הרכב"
+
+#: src/obd-codes.c
+msgid "No trouble codes"
+msgstr "אין קודי תקלה"
+
+#: src/obd-codes.c
+msgid "Neither stored, pending nor permanent ones"
+msgstr "אין קודים שמורים, ממתינים או קבועים"
+
+#: src/obd-codes.c
+msgid "Not cleared"
+msgstr "לא נמחקו"
+
+#: src/obd-codes.c src/obd-connect.c
+msgid "OK"
+msgstr "אישור"
+
+#: src/obd-codes.c
+msgid "The trouble codes are cleared"
+msgstr "קודי התקלה נמחקו"
+
+#: src/obd-codes.c
+msgid "Clear the trouble codes?"
+msgstr "למחוק את קודי התקלה?"
+
+#: src/obd-codes.c
+msgid ""
+"This turns the check engine light off and erases the freeze frame and the "
+"readiness monitors' results, which then take some driving to be ready again; "
+"a car is not ready for an emissions inspection until they are. A fault that "
+"is still there comes back. Switch the engine off and leave the ignition on."
+msgstr ""
+"פעולה זו מכבה את נורת Check Engine ומוחקת את נתוני ההקפאה ואת תוצאות "
+"מוניטורי המוכנות, ואחר כך נדרשת נסיעה כדי שיהיו מוכנים שוב; עד אז הרכב אינו "
+"מוכן לבדיקת פליטות. תקלה שעדיין קיימת תחזור. יש לכבות את המנוע ולהשאיר את "
+"ההצתה פועלת."
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Clear"
+msgstr "מחיקה"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Trouble codes"
+msgstr "קודי תקלה"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Read again"
+msgstr "קריאה חוזרת"
+
+#. under the codes, as the step it is: it asks first
+#: src/obd-codes.c
+msgid "Clear trouble codes"
+msgstr "מחיקת קודי תקלה"
+
+#: src/obd-codes.c
+msgid "No freeze frame"
+msgstr "אין נתוני הקפאה"
+
+#: src/obd-codes.c
+msgid ""
+"The car keeps one when a fault sets a trouble code: what its sensors read "
+"then"
+msgstr "הרכב שומר אותם כשתקלה מגדירה קוד תקלה: קריאות החיישנים באותו רגע"
+
+#: src/obd-codes.c
+msgid "What the sensors read then"
+msgstr "קריאות החיישנים באותו רגע"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Freeze frame"
+msgstr "נתוני הקפאה"
+
+#: src/obd-codes.c
+#, c-format
+msgid "%u test, %d out of its limits"
+msgid_plural "%u tests, %d out of their limits"
+msgstr[0] "%u בדיקה, %d מחוץ לגבולות"
+msgstr[1] "%u בדיקות, %d מחוץ לגבולות"
+msgstr[2] "%u בדיקות, %d מחוץ לגבולות"
+
+#: src/obd-codes.c
+msgid "No results"
+msgstr "אין תוצאות"
+
+#: src/obd-codes.c
+msgid ""
+"The car tests these systems now and then as it drives; each result has the "
+"limits it must be within"
+msgstr ""
+"הרכב בודק את המערכות האלה מדי פעם במהלך הנסיעה; לכל תוצאה יש גבולות שהיא "
+"צריכה להיות בתוכם"
+
+#: src/obd-codes.c
+msgid "Passed"
+msgstr "עבר"
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Failed"
+msgstr "נכשל"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Monitor tests"
+msgstr "בדיקות מוניטורים"
+
+#: src/obd-connect.c
+msgid "Connected to the demo car"
+msgstr "מחובר לרכב ההדגמה"
+
+#: src/obd-connect.c src/obd-home.c
+msgid "Connected"
+msgstr "מחובר"
+
+#: src/obd-connect.c
+msgid "Could not connect"
+msgstr "לא ניתן היה להתחבר"
+
+#: src/obd-connect.c src/obd-link.c
+msgid "Choose the adapter first"
+msgstr "יש לבחור קודם מתאם"
+
+#: src/obd-connect.c src/obd-home.c src/obd-link.c src/obd-ui.c
+msgid "Demo"
+msgstr "הדגמה"
+
+#: src/obd-connect.c
+msgid "Standard"
+msgstr "רגיל"
+
+#: src/obd-connect.c
+msgid "Fast"
+msgstr "מהיר"
+
+#: src/obd-connect.c
+msgid "Compatible"
+msgstr "תואם"
+
+#: src/obd-connect.c
+msgid "One sensor a request; the adapter adapts its waits"
+msgstr "חיישן אחד בכל בקשה; המתאם מתאים את זמני ההמתנה בעצמו"
+
+#: src/obd-connect.c
+msgid ""
+"Several sensors a request and the shortest waits: for the original adapters "
+"and good copies"
+msgstr ""
+"כמה חיישנים בכל בקשה וזמני ההמתנה הקצרים ביותר: למתאמים מקוריים ולעותקים "
+"טובים"
+
+#: src/obd-connect.c
+msgid "Long waits and a pause between requests: for slow or picky copies"
+msgstr "זמני המתנה ארוכים והפסקה בין בקשות: לעותקים איטיים או בררנים"
+
+#: src/obd-connect.c
+msgid "Address"
+msgstr "כתובת"
+
+#: src/obd-connect.c
+msgid "Port"
+msgstr "פורט"
+
+#: src/obd-connect.c
+msgid "Not chosen"
+msgstr "לא נבחר"
+
+#: src/obd-connect.c
+#, c-format
+msgid "%u baud"
+msgstr "%u באוד"
+
+#: src/obd-connect.c
+msgid "Automatic"
+msgstr "אוטומטי"
+
+#: src/obd-connect.c src/obd-pid.c
+msgid "None"
+msgstr "ללא"
+
+#: src/obd-connect.c
+msgid "Connection type"
+msgstr "סוג חיבור"
+
+#: src/obd-connect.c
+msgid "Searching…"
+msgstr "מתבצע חיפוש…"
+
+#: src/obd-connect.c
+msgid "Bluetooth is off"
+msgstr "Bluetooth כבוי"
+
+#: src/obd-connect.c
+msgid "Switch the adapter on: plug it in, with the ignition on"
+msgstr "יש להפעיל את המתאם: לחבר אותו כשההצתה פועלת"
+
+#: src/obd-connect.c
+msgid "Switch Bluetooth on in Settings"
+msgstr "יש להפעיל Bluetooth בהגדרות"
+
+#: src/obd-connect.c
+msgid "Paired"
+msgstr "מותאמים"
+
+#: src/obd-connect.c
+msgid "Found"
+msgstr "נמצאו"
+
+#: src/obd-connect.c
+msgid "Choose the adapter"
+msgstr "בחירת מתאם"
+
+#: src/obd-connect.c
+msgid ""
+"Plug the adapter into the car's OBD-II socket (under the dashboard, by the "
+"driver's knees) and switch the ignition on. A Bluetooth adapter asks to be "
+"paired the first time, often with the PIN 1234 or 0000."
+msgstr ""
+"יש לחבר את המתאם לשקע OBD-II של הרכב (מתחת ללוח המחוונים, ליד ברכי הנהג) "
+"ולהפעיל את ההצתה. מתאם Bluetooth מבקש התאמה בפעם הראשונה, לרוב עם קוד הגישה "
+"1234 או 0000."
+
+#: src/obd-connect.c
+msgid ""
+"A USB adapter is a serial port. Reading it needs the user to be in the "
+"dialout group."
+msgstr ""
+"מתאם USB הוא יציאה טורית. כדי לקרוא ממנו, המשתמש צריך להיות בקבוצה dialout."
+
+#: src/obd-connect.c
+msgid "No serial port"
+msgstr "אין יציאה טורית"
+
+#: src/obd-connect.c
+msgid "Plug the adapter in, then open this again"
+msgstr "יש לחבר את המתאם ואז לפתוח זאת שוב"
+
+#: src/obd-connect.c
+msgid "Wi-Fi adapter"
+msgstr "מתאם Wi-Fi"
+
+#: src/obd-connect.c
+msgid ""
+"Join the adapter's Wi-Fi network first. Most adapters are at 192.168.0.10, "
+"port 35000."
+msgstr ""
+"יש להתחבר קודם לרשת ה-Wi-Fi של המתאם. רוב המתאמים נמצאים בכתובת "
+"192.168.0.10, פורט 35000."
+
+#: src/obd-connect.c
+msgid "Baud rate"
+msgstr "קצב באוד"
+
+#: src/obd-connect.c src/obd-info.c
+msgid "Protocol"
+msgstr "פרוטוקול"
+
+#: src/obd-connect.c
+msgid "Adapter mode"
+msgstr "מצב מתאם"
+
+#: src/obd-connect.c
+msgid "Commands after connecting"
+msgstr "פקודות לאחר החיבור"
+
+#: src/obd-connect.c
+msgid ""
+"Sent to the adapter after its usual setup, with ; between them. For those "
+"who know their adapter."
+msgstr ""
+"נשלחות למתאם אחרי ההגדרה הרגילה שלו, עם ; ביניהן. למי שמכיר את המתאם שלו."
+
+#: src/obd-connect.c
+msgid "Terminal"
+msgstr "מסוף"
+
+#: src/obd-connect.c
+msgid ""
+"The protocol is the car's bus. Automatic finds it; a car set to the wrong "
+"one does not answer."
+msgstr ""
+"הפרוטוקול הוא ערוץ התקשורת (bus) של הרכב. במצב אוטומטי הוא נמצא בעצמו; רכב "
+"שהוגדר לפרוטוקול שגוי אינו עונה."
+
+#: src/obd-connect.c src/obd-session.c src/obd-ui.c
+msgid "Not connected"
+msgstr "לא מחובר"
+
+#: src/obd-connect.c
+msgid "A command, as ATRV or 0100"
+msgstr "פקודה, כמו ATRV או 0100"
+
+#: src/obd-connect.c
+msgid "Send"
+msgstr "שליחה"
+
+#. TRANSLATORS: the dashboard's page of all, under it: "1 / 3"
+#: src/obd-dash.c
+#, c-format
+msgid "%d / %u"
+msgstr "%d / %u"
+
+#: src/obd-dash.c
+#, c-format
+msgid "Page %d of %u"
+msgstr "עמוד %d מתוך %u"
+
+#: src/obd-dash.c
+msgid "View"
+msgstr "תצוגה"
+
+#: src/obd-dash.c
+msgid "Select sensor"
+msgstr "בחירת חיישן"
+
+#: src/obd-dash.c
+msgid "Change view"
+msgstr "שינוי תצוגה"
+
+#: src/obd-dash.c
+msgid "Change sensor"
+msgstr "שינוי חיישן"
+
+#: src/obd-dash.c
+msgid "Small"
+msgstr "קטן"
+
+#: src/obd-dash.c
+msgid "Wide"
+msgstr "רחב"
+
+#: src/obd-dash.c
+msgid "Big"
+msgstr "גדול"
+
+#: src/obd-dash.c
+msgid "Remove"
+msgstr "הסרה"
+
+#: src/obd-dash.c
+msgid "HUD: put the phone under the windscreen. A double tap leaves it."
+msgstr "HUD: יש להניח את הטלפון מתחת לשמשה הקדמית. הקשה כפולה יוצאת מהמצב."
+
+#: src/obd-dash.c
+msgid "Add a gauge"
+msgstr "הוספת מד"
+
+#: src/obd-dash.c
+msgid "Add a page"
+msgstr "הוספת עמוד"
+
+#: src/obd-dash.c
+msgid "Remove this page"
+msgstr "הסרת העמוד הזה"
+
+#: src/obd-dash.c
+msgid "Back to the usual gauges"
+msgstr "חזרה למדים הרגילים"
+
+#: src/obd-dash.c
+msgid "Double tap on an empty place to add a gauge"
+msgstr "הקשה כפולה על מקום ריק מוסיפה מד"
+
+#: src/obd-dash.c
+msgid "Previous page"
+msgstr "העמוד הקודם"
+
+#: src/obd-dash.c
+msgid "Next page"
+msgstr "העמוד הבא"
+
+#: src/obd-dash.c src/obd-home.c
+msgid "Dashboard"
+msgstr "לוח מחוונים"
+
+#: src/obd-dash.c
+msgid "HUD"
+msgstr "HUD"
+
+#: src/obd-dtc.c
+msgid "Powertrain"
+msgstr "מערכת הנעה"
+
+#: src/obd-dtc.c
+msgid "Chassis"
+msgstr "שלדה"
+
+#: src/obd-dtc.c
+msgid "Body"
+msgstr "מרכב"
+
+#: src/obd-dtc.c
+msgid "Network"
+msgstr "רשת"
+
+#: src/obd-frames.c src/obd-info.c src/obd-ui.c
+msgid "Engine"
+msgstr "מנוע"
+
+#: src/obd-frames.c src/obd-ui.c
+msgid "Transmission"
+msgstr "תיבת הילוכים"
+
+#: src/obd-gauge.c
+msgid "Digital"
+msgstr "דיגיטלי"
+
+#: src/obd-gauge.c
+msgid "Inline"
+msgstr "בשורה"
+
+#: src/obd-gauge.c
+msgid "Line chart"
+msgstr "גרף קווי"
+
+#: src/obd-gauge.c
+msgid "Needle gauge"
+msgstr "מד מחוג"
+
+#: src/obd-gauge.c
+msgid "Horizontal bar"
+msgstr "פס אופקי"
+
+#: src/obd-gauge.c
+msgid "Vertical bar"
+msgstr "פס אנכי"
+
+#: src/obd-gauge.c
+msgid "Label only"
+msgstr "תווית בלבד"
+
+#: src/obd-gauge.c
+msgid "Arc gauge"
+msgstr "מד קשת"
+
+#: src/obd-home.c src/obd-live.c
+msgid "Live data"
+msgstr "נתונים חיים"
+
+#: src/obd-home.c src/obd-live.c
+msgid "All sensors"
+msgstr "כל החיישנים"
+
+#: src/obd-home.c src/obd-settings.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Statistics"
+msgstr "סטטיסטיקה"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU identifiers"
+msgstr "מזהי ECU"
+
+#: src/obd-home.c
+msgid "Data recording"
+msgstr "הקלטת נתונים"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Acceleration tests"
+msgstr "בדיקות תאוצה"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Emission tests"
+msgstr "בדיקות פליטה"
+
+#: src/obd-home.c
+msgid "Connecting…"
+msgstr "מתבצעת התחברות…"
+
+#: src/obd-home.c
+msgid "Disconnected"
+msgstr "מנותק"
+
+#: src/obd-home.c
+msgid "OBD2 protocol"
+msgstr "פרוטוקול OBD2"
+
+#: src/obd-home.c src/obd-info.c
+msgid "VIN"
+msgstr "מספר שלדה (VIN)"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU name"
+msgstr "שם ה-ECU"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Calibration ID"
+msgstr "מזהה כיול"
+
+#: src/obd-home.c src/obd-ui.c
+msgid "Connect"
+msgstr "התחברות"
+
+#: src/obd-home.c
+msgid "Disconnect"
+msgstr "ניתוק"
+
+#: src/obd-info.c
+msgid "Copied"
+msgstr "הועתק"
+
+#. TRANSLATORS: what a VIN says: "Model year 2019 · made in Europe"
+#: src/obd-info.c
+#, c-format
+msgid "Model year %d · made in %s"
+msgstr "שנת דגם %d · אזור ייצור: %s"
+
+#: src/obd-info.c
+msgid "The car does not report it"
+msgstr "הרכב אינו מדווח על כך"
+
+#. the app's own
+#: src/obd-info.c src/obd-pid.c
+msgid "Adapter voltage"
+msgstr "מתח המתאם"
+
+#: src/obd-info.c
+msgid "Calibration verification number"
+msgstr "סכום ביקורת של הכיול (CVN)"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "OBD standard"
+msgstr "תקן OBD"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "Fuel type"
+msgstr "סוג דלק"
+
+#: src/obd-info.c
+msgid "Sensors it reports"
+msgstr "חיישנים נתמכים"
+
+#: src/obd-info.c
+msgid "Complete"
+msgstr "הושלם"
+
+#: src/obd-info.c
+msgid "Not complete"
+msgstr "לא הושלם"
+
+#: src/obd-info.c
+msgid "Not supported"
+msgstr "אין תמיכה"
+
+#: src/obd-info.c
+msgid "The car does not report its monitors"
+msgstr "הרכב אינו מדווח על המוניטורים שלו"
+
+#: src/obd-info.c
+#, c-format
+msgid "%d monitor is not complete yet"
+msgid_plural "%d monitors are not complete yet"
+msgstr[0] "מוניטור %d טרם הושלם"
+msgstr[1] "%d מוניטורים טרם הושלמו"
+msgstr[2] "%d מוניטורים טרם הושלמו"
+
+#: src/obd-info.c
+msgid "Every monitor is complete"
+msgstr "כל המוניטורים הושלמו"
+
+#: src/obd-info.c
+msgid "Not ready"
+msgstr "לא מוכן"
+
+#: src/obd-info.c
+msgid "Ready"
+msgstr "מוכן"
+
+#: src/obd-info.c
+msgid "Codes stored"
+msgstr "קודים שמורים"
+
+#: src/obd-info.c
+msgid "Compression ignition (diesel)"
+msgstr "הצתה בדחיסה (דיזל)"
+
+#: src/obd-info.c
+msgid "Spark ignition (petrol)"
+msgstr "הצתה בניצוץ (בנזין)"
+
+#: src/obd-info.c
+msgid "Since the codes were cleared"
+msgstr "מאז שהקודים נמחקו"
+
+#: src/obd-info.c
+msgid "This drive cycle"
+msgstr "מחזור הנסיעה הנוכחי"
+
+#: src/obd-info.c
+msgid ""
+"A monitor is complete once the car has tested that system on a drive. An "
+"inspection may allow one or two not complete, depending on the car's age and "
+"the country."
+msgstr ""
+"מוניטור נחשב מושלם אחרי שהרכב בדק את אותה מערכת במהלך נסיעה. בבדיקה תקופתית "
+"עשוי להיות מותר מוניטור אחד או שניים שלא הושלמו, בהתאם לגיל הרכב ולמדינה."
+
+#: src/obd-link.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/obd-link.c
+msgid "Bluetooth LE"
+msgstr "Bluetooth LE"
+
+#: src/obd-link.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/obd-link.c
+msgid "USB"
+msgstr "USB"
+
+#: src/obd-link.c
+#, c-format
+msgid "Not allowed to open %s. The user has to be in the dialout group."
+msgstr "אין הרשאה לפתוח את %s. המשתמש צריך להיות בקבוצה dialout."
+
+#: src/obd-link.c
+#, c-format
+msgid "Could not connect to %s: %s"
+msgstr "לא ניתן היה להתחבר אל %s: %s"
+
+#: src/obd-link.c
+msgid "The adapter's services did not come"
+msgstr "שירותי המתאם לא הופיעו"
+
+#: src/obd-link.c
+msgid "This device has no serial service an OBD adapter has"
+msgstr "במכשיר הזה אין שירות טורי כמו שיש במתאם OBD"
+
+#: src/obd-link.c
+#, c-format
+msgid "Bluetooth does not know %s. Search for it first."
+msgstr "Bluetooth לא מכיר את %s. יש לחפש אותו קודם."
+
+#: src/obd-live.c
+msgid "Search sensors"
+msgstr "חיפוש חיישנים"
+
+#: src/obd-live.c
+msgid "Last 30 seconds"
+msgstr "30 השניות האחרונות"
+
+#: src/obd-live.c
+msgid "Last minute"
+msgstr "הדקה האחרונה"
+
+#: src/obd-live.c
+msgid "Last 4 minutes"
+msgstr "4 הדקות האחרונות"
+
+#: src/obd-live.c
+msgid "Now"
+msgstr "עכשיו"
+
+#: src/obd-live.c
+msgid "Minimum"
+msgstr "מינימום"
+
+#: src/obd-live.c
+msgid "Maximum"
+msgstr "מקסימום"
+
+#: src/obd-live.c
+msgid "Average"
+msgstr "ממוצע"
+
+#. TRANSLATORS: where a sensor's value comes from: "Service 01, PID 0C"
+#: src/obd-live.c
+#, c-format
+msgid "Service 01, PID %02X"
+msgstr "שירות 01, PID %02X"
+
+#: src/obd-live.c
+msgid "Worked out by the app"
+msgstr "מחושב על ידי האפליקציה"
+
+#: src/obd-live.c
+msgid "Choose sensors"
+msgstr "בחירת חיישנים"
+
+#: src/obd-live.c
+msgid "No sensors"
+msgstr "אין חיישנים"
+
+#: src/obd-live.c
+msgid "The car reports none of the standard ones"
+msgstr "הרכב אינו מדווח על אף חיישן סטנדרטי"
+
+#: src/obd-live.c
+msgid "Choose some with the pen above"
+msgstr "אפשר לבחור באמצעות העיפרון למעלה"
+
+#: src/obd-live.c
+msgid "Show as a list"
+msgstr "הצגה כרשימה"
+
+#: src/obd-live.c
+msgid "Show as charts"
+msgstr "הצגה כגרפים"
+
+#: src/obd-perf.c
+msgid "A new trip started"
+msgstr "נסיעה חדשה התחילה"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Distance"
+msgstr "מרחק"
+
+#: src/obd-perf.c
+msgid "Time"
+msgstr "זמן"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Average speed"
+msgstr "מהירות ממוצעת"
+
+#: src/obd-perf.c
+msgid "Top speed"
+msgstr "מהירות שיא"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel used"
+msgstr "דלק שנצרך"
+
+#: src/obd-perf.c
+msgid "Average consumption"
+msgstr "צריכה ממוצעת"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel cost"
+msgstr "עלות דלק"
+
+#: src/obd-perf.c
+msgid "This trip"
+msgstr "הנסיעה הזאת"
+
+#: src/obd-perf.c
+msgid "Start a new trip"
+msgstr "התחלת נסיעה חדשה"
+
+#: src/obd-perf.c
+msgid "Trips add up whenever the car is connected"
+msgstr "נסיעות נצברות בכל זמן שהרכב מחובר"
+
+#: src/obd-perf.c
+msgid "Trips add up while this or the dashboard shows"
+msgstr "נסיעות נצברות כל עוד המסך הזה או לוח המחוונים מוצגים"
+
+#: src/obd-perf.c
+msgid "New trip"
+msgstr "נסיעה חדשה"
+
+#: src/obd-perf.c
+msgid "All trips"
+msgstr "כל הנסיעות"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Trips"
+msgstr "נסיעות"
+
+#: src/obd-perf.c
+msgid "Clear the trips?"
+msgstr "למחוק את הנסיעות?"
+
+#: src/obd-perf.c
+msgid "The trips kept for this car are deleted."
+msgstr "הנסיעות ששמורות לרכב הזה יימחקו."
+
+#: src/obd-perf.c
+msgid "Clear the trips"
+msgstr "מחיקת הנסיעות"
+
+#: src/obd-perf.c
+msgid "Speed up past 100 km/h"
+msgstr "האצה מעל 100 km/h"
+
+#: src/obd-perf.c
+msgid "Slow down below the start speed"
+msgstr "האטה מתחת למהירות ההתחלה"
+
+#: src/obd-perf.c
+msgid "Stop the car"
+msgstr "יש לעצור את הרכב"
+
+#: src/obd-perf.c
+msgid "Brake when ready"
+msgstr "יש לבלום כשמוכנים"
+
+#: src/obd-perf.c
+msgid "Go when ready"
+msgstr "יש לצאת לדרך כשמוכנים"
+
+#: src/obd-perf.c
+msgid "Running…"
+msgstr "מתבצע…"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Done"
+msgstr "סיום"
+
+#: src/obd-perf.c
+msgid "Choose a test, then Start"
+msgstr "יש לבחור בדיקה ואז ללחוץ על התחלה"
+
+#: src/obd-perf.c
+msgid "Start"
+msgstr "התחלה"
+
+#: src/obd-perf.c
+#, c-format
+msgid "%s: %.2f s"
+msgstr "%s: %.2f s"
+
+#: src/obd-perf.c
+msgid "Test"
+msgstr "בדיקה"
+
+#: src/obd-perf.c
+msgid "Results"
+msgstr "תוצאות"
+
+#: src/obd-perf.c
+#, c-format
+msgid "At the end: %s"
+msgstr "בסיום: %s"
+
+#: src/obd-perf.c
+msgid "Best"
+msgstr "הטוב ביותר"
+
+#: src/obd-perf.c
+msgid ""
+"The car reports its speed a few times a second in whole km/h, so a time is "
+"good to about a tenth of a second. Only where it is safe and allowed."
+msgstr ""
+"הרכב מדווח על מהירותו כמה פעמים בשנייה, במספר שלם של km/h, ולכן הזמן מדויק "
+"עד כעשירית שנייה. רק במקום שבו זה בטוח ומותר."
+
+#: src/obd-pid.c
+msgid "Monitor status since codes were cleared"
+msgstr "מצב המוניטורים מאז מחיקת הקודים"
+
+#: src/obd-pid.c
+msgid "Monitors"
+msgstr "מוניטורים"
+
+#: src/obd-pid.c
+msgid "Fuel system status"
+msgstr "מצב מערכת הדלק"
+
+#: src/obd-pid.c
+msgid "Fuel system"
+msgstr "מערכת דלק"
+
+#: src/obd-pid.c
+msgid "Calculated engine load"
+msgstr "עומס מנוע מחושב"
+
+#: src/obd-pid.c
+msgid "Calc. load"
+msgstr "עומס מחושב"
+
+#: src/obd-pid.c
+msgid "Engine coolant temperature"
+msgstr "טמפרטורת נוזל הקירור של המנוע"
+
+#: src/obd-pid.c
+msgid "Coolant temp."
+msgstr "טמפ' קירור"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term fuel trim, %s"
+msgstr "תיקון דלק לטווח קצר, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STFT %s"
+msgstr "STFT %s"
+
+#: src/obd-pid.c
+msgid "bank 1"
+msgstr "בנק 1"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term fuel trim, %s"
+msgstr "תיקון דלק לטווח ארוך, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTFT %s"
+msgstr "LTFT %s"
+
+#: src/obd-pid.c
+msgid "bank 2"
+msgstr "בנק 2"
+
+#: src/obd-pid.c
+msgid "Fuel pressure"
+msgstr "לחץ דלק"
+
+#: src/obd-pid.c
+msgid "Intake manifold absolute pressure"
+msgstr "לחץ מוחלט בסעפת היניקה"
+
+#: src/obd-pid.c
+msgid "Intake pressure"
+msgstr "לחץ יניקה"
+
+#: src/obd-pid.c
+msgid "Engine speed"
+msgstr "מהירות המנוע"
+
+#: src/obd-pid.c
+msgid "Engine RPM"
+msgstr "סל\"ד"
+
+#: src/obd-pid.c
+msgid "Vehicle speed"
+msgstr "מהירות הרכב"
+
+#: src/obd-pid.c
+msgid "Speed"
+msgstr "מהירות"
+
+#: src/obd-pid.c
+msgid "Timing advance"
+msgstr "הקדמת הצתה"
+
+#: src/obd-pid.c
+msgid "Timing adv."
+msgstr "הקדמת הצתה"
+
+#: src/obd-pid.c
+msgid "Intake air temperature"
+msgstr "טמפרטורת אוויר היניקה"
+
+#: src/obd-pid.c
+msgid "Intake air temp."
+msgstr "טמפ' יניקה"
+
+#: src/obd-pid.c
+msgid "Mass air flow rate"
+msgstr "קצב זרימת אוויר מסתית"
+
+#: src/obd-pid.c
+msgid "MAF"
+msgstr "MAF"
+
+#: src/obd-pid.c
+msgid "Throttle position"
+msgstr "מיקום המצערת"
+
+#: src/obd-pid.c
+msgid "Throttle"
+msgstr "מצערת"
+
+#: src/obd-pid.c
+msgid "Commanded secondary air status"
+msgstr "מצב אוויר משני מבוקר"
+
+#: src/obd-pid.c
+msgid "Secondary air"
+msgstr "אוויר משני"
+
+#: src/obd-pid.c
+msgid "Oxygen sensors present"
+msgstr "חיישני חמצן קיימים"
+
+#: src/obd-pid.c
+msgid "O2 sensors"
+msgstr "חיישני O2"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s voltage"
+msgstr "מתח חיישן חמצן %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 %s"
+msgstr "O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s fuel trim"
+msgstr "תיקון דלק של חיישן חמצן %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 trim %s"
+msgstr "תיקון O2 %s"
+
+#: src/obd-pid.c
+msgid "OBD standard the vehicle conforms to"
+msgstr "תקן OBD שהרכב עומד בו"
+
+#: src/obd-pid.c
+msgid "Auxiliary input status"
+msgstr "מצב כניסת עזר"
+
+#: src/obd-pid.c
+msgid "PTO"
+msgstr "PTO"
+
+#: src/obd-pid.c
+msgid "Run time since engine start"
+msgstr "זמן פעולה מאז התנעת המנוע"
+
+#: src/obd-pid.c
+msgid "Run time"
+msgstr "זמן פעולה"
+
+#: src/obd-pid.c
+msgid "Distance traveled with the check engine light on"
+msgstr "מרחק שנסע הרכב כשנורת Check Engine דולקת"
+
+#: src/obd-pid.c
+msgid "Dist. with MIL"
+msgstr "מרחק עם MIL"
+
+#: src/obd-pid.c
+msgid "Fuel rail pressure (relative to manifold vacuum)"
+msgstr "לחץ מסילת הדלק (יחסית לוואקום בסעפת)"
+
+#: src/obd-pid.c
+msgid "Fuel rail press."
+msgstr "לחץ מסילה"
+
+#: src/obd-pid.c
+msgid "Fuel rail gauge pressure"
+msgstr "לחץ יחסי במסילת הדלק"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s equivalence ratio"
+msgstr "יחס שקילות של חיישן חמצן %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Lambda %s"
+msgstr "למבדה %s"
+
+#: src/obd-pid.c
+msgid "Commanded EGR"
+msgstr "EGR מבוקר"
+
+#: src/obd-pid.c
+msgid "Cmd. EGR"
+msgstr "EGR מבוקר"
+
+#: src/obd-pid.c
+msgid "EGR error"
+msgstr "שגיאת EGR"
+
+#: src/obd-pid.c
+msgid "Commanded evaporative purge"
+msgstr "שטיפת אדי דלק מבוקרת"
+
+#: src/obd-pid.c
+msgid "Cmd. purge"
+msgstr "שטיפה מבוקרת"
+
+#: src/obd-pid.c
+msgid "Fuel tank level"
+msgstr "מפלס מיכל הדלק"
+
+#: src/obd-pid.c
+msgid "Fuel level"
+msgstr "מפלס דלק"
+
+#: src/obd-pid.c
+msgid "Warm-ups since codes were cleared"
+msgstr "חימומי מנוע מאז מחיקת הקודים"
+
+#: src/obd-pid.c
+msgid "Warm-ups"
+msgstr "חימומי מנוע"
+
+#: src/obd-pid.c
+msgid "Distance traveled since codes were cleared"
+msgstr "מרחק נסיעה מאז מחיקת הקודים"
+
+#: src/obd-pid.c
+msgid "Dist. since clear"
+msgstr "מרחק מאז מחיקה"
+
+#: src/obd-pid.c
+msgid "Evaporative system vapor pressure"
+msgstr "לחץ אדים במערכת EVAP"
+
+#: src/obd-pid.c
+msgid "Evap pressure"
+msgstr "לחץ EVAP"
+
+#: src/obd-pid.c
+msgid "Absolute barometric pressure"
+msgstr "לחץ בארומטרי מוחלט"
+
+#: src/obd-pid.c
+msgid "Baro pressure"
+msgstr "לחץ בארומטרי"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s current"
+msgstr "זרם חיישן חמצן %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 current %s"
+msgstr "זרם O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Catalyst temperature %s"
+msgstr "טמפרטורת ממיר קטליטי %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cat. temp. %s"
+msgstr "טמפ' ממיר %s"
+
+#: src/obd-pid.c
+msgid "Monitor status this drive cycle"
+msgstr "מצב המוניטורים במחזור הנסיעה הזה"
+
+#: src/obd-pid.c
+msgid "Monitors (cycle)"
+msgstr "מוניטורים (מחזור)"
+
+#: src/obd-pid.c
+msgid "Control module voltage"
+msgstr "מתח יחידת הבקרה"
+
+#: src/obd-pid.c
+msgid "Module voltage"
+msgstr "מתח היחידה"
+
+#: src/obd-pid.c
+msgid "Absolute load value"
+msgstr "ערך עומס מוחלט"
+
+#: src/obd-pid.c
+msgid "Abs. load"
+msgstr "עומס מוחלט"
+
+#: src/obd-pid.c
+msgid "Commanded air-fuel equivalence ratio"
+msgstr "יחס שקילות אוויר-דלק מבוקר"
+
+#: src/obd-pid.c
+msgid "Cmd. lambda"
+msgstr "למבדה מבוקר"
+
+#: src/obd-pid.c
+msgid "Relative throttle position"
+msgstr "מיקום יחסי של המצערת"
+
+#: src/obd-pid.c
+msgid "Rel. throttle"
+msgstr "מצערת יחסי"
+
+#: src/obd-pid.c
+msgid "Ambient air temperature"
+msgstr "טמפרטורת האוויר בסביבה"
+
+#: src/obd-pid.c
+msgid "Ambient temp."
+msgstr "טמפ' סביבה"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Absolute throttle position %s"
+msgstr "מיקום מוחלט של המצערת %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Throttle %s"
+msgstr "מצערת %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Accelerator pedal position %s"
+msgstr "מיקום דוושת הגז %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Pedal %s"
+msgstr "דוושה %s"
+
+#: src/obd-pid.c
+msgid "Commanded throttle actuator"
+msgstr "מפעיל מצערת מבוקר"
+
+#: src/obd-pid.c
+msgid "Cmd. throttle"
+msgstr "מצערת מבוקרת"
+
+#: src/obd-pid.c
+msgid "Time run with the check engine light on"
+msgstr "זמן פעולה כשנורת Check Engine דולקת"
+
+#: src/obd-pid.c
+msgid "Time with MIL"
+msgstr "זמן עם MIL"
+
+#: src/obd-pid.c
+msgid "Time since codes were cleared"
+msgstr "זמן מאז מחיקת הקודים"
+
+#: src/obd-pid.c
+msgid "Time since clear"
+msgstr "זמן מאז מחיקה"
+
+#: src/obd-pid.c
+msgid "Ethanol fuel percentage"
+msgstr "אחוז אתנול בדלק"
+
+#: src/obd-pid.c
+msgid "Absolute evaporative system vapor pressure"
+msgstr "לחץ אדים מוחלט במערכת EVAP"
+
+#: src/obd-pid.c
+msgid "Abs. evap press."
+msgstr "לחץ EVAP מוחלט"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term secondary oxygen sensor trim, %s"
+msgstr "תיקון חיישן חמצן משני לטווח קצר, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STSOT %s"
+msgstr "STSOT %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term secondary oxygen sensor trim, %s"
+msgstr "תיקון חיישן חמצן משני לטווח ארוך, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTSOT %s"
+msgstr "LTSOT %s"
+
+#: src/obd-pid.c
+msgid "Fuel rail absolute pressure"
+msgstr "לחץ מוחלט במסילת הדלק"
+
+#: src/obd-pid.c
+msgid "Relative accelerator pedal position"
+msgstr "מיקום יחסי של דוושת הגז"
+
+#: src/obd-pid.c
+msgid "Rel. pedal"
+msgstr "דוושה יחסי"
+
+#: src/obd-pid.c
+msgid "Hybrid battery pack remaining life"
+msgstr "חיי הסוללה ההיברידית שנותרו"
+
+#: src/obd-pid.c
+msgid "Hybrid battery"
+msgstr "סוללה היברידית"
+
+#: src/obd-pid.c
+msgid "Engine oil temperature"
+msgstr "טמפרטורת שמן המנוע"
+
+#: src/obd-pid.c
+msgid "Oil temp."
+msgstr "טמפ' שמן"
+
+#: src/obd-pid.c
+msgid "Fuel injection timing"
+msgstr "תזמון הזרקת דלק"
+
+#: src/obd-pid.c
+msgid "Injection timing"
+msgstr "תזמון הזרקה"
+
+#: src/obd-pid.c
+msgid "Engine fuel rate"
+msgstr "קצב צריכת דלק של המנוע"
+
+#: src/obd-pid.c
+msgid "Fuel rate"
+msgstr "קצב דלק"
+
+#: src/obd-pid.c
+msgid "Driver's demand engine torque"
+msgstr "מומנט המנוע הנדרש על ידי הנהג"
+
+#: src/obd-pid.c
+msgid "Demand torque"
+msgstr "מומנט נדרש"
+
+#: src/obd-pid.c
+msgid "Actual engine torque"
+msgstr "מומנט המנוע בפועל"
+
+#: src/obd-pid.c
+msgid "Actual torque"
+msgstr "מומנט בפועל"
+
+#: src/obd-pid.c
+msgid "Engine reference torque"
+msgstr "מומנט ייחוס של המנוע"
+
+#: src/obd-pid.c
+msgid "Ref. torque"
+msgstr "מומנט ייחוס"
+
+#: src/obd-pid.c
+msgid "Engine torque at idle"
+msgstr "מומנט המנוע בסרק"
+
+#: src/obd-pid.c
+msgid "Idle torque"
+msgstr "מומנט בסרק"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Mass air flow sensor %s"
+msgstr "חיישן זרימת אוויר מסתית %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "MAF %s"
+msgstr "MAF %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Engine coolant temperature %s"
+msgstr "טמפרטורת נוזל הקירור של המנוע %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Coolant temp. %s"
+msgstr "טמפ' קירור %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temperature %s"
+msgstr "טמפרטורת אוויר היניקה %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temp. %s"
+msgstr "טמפ' יניקה %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Commanded boost pressure %s"
+msgstr "לחץ טורבו מבוקר %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cmd. boost %s"
+msgstr "טורבו מבוקר %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost pressure %s"
+msgstr "לחץ טורבו %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost %s"
+msgstr "טורבו %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust pressure %s"
+msgstr "לחץ גזי פליטה %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust press. %s"
+msgstr "לחץ פליטה %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbocharger speed %s"
+msgstr "מהירות הטורבו %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbo RPM %s"
+msgstr "סל\"ד טורבו %s"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 1"
+msgstr "טמפרטורת גזי פליטה, בנק 1 חיישן 1"
+
+#: src/obd-pid.c
+msgid "EGT B1S1"
+msgstr "EGT B1S1"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 2"
+msgstr "טמפרטורת גזי פליטה, בנק 1 חיישן 2"
+
+#: src/obd-pid.c
+msgid "EGT B1S2"
+msgstr "EGT B1S2"
+
+#: src/obd-pid.c
+msgid "Diesel particulate filter temperature"
+msgstr "טמפרטורת מסנן חלקיקים (DPF)"
+
+#: src/obd-pid.c
+msgid "DPF temp."
+msgstr "טמפ' DPF"
+
+#: src/obd-pid.c
+msgid "Total engine run time"
+msgstr "זמן פעולה כולל של המנוע"
+
+#: src/obd-pid.c
+msgid "Engine run time"
+msgstr "שעות מנוע"
+
+#: src/obd-pid.c
+msgid "Engine friction torque"
+msgstr "מומנט החיכוך של המנוע"
+
+#: src/obd-pid.c
+msgid "Friction torque"
+msgstr "מומנט חיכוך"
+
+#: src/obd-pid.c
+msgid "Engine exhaust flow rate"
+msgstr "קצב זרימת גזי הפליטה של המנוע"
+
+#: src/obd-pid.c
+msgid "Exhaust flow"
+msgstr "זרימת פליטה"
+
+#: src/obd-pid.c
+msgid "Cylinder fuel rate"
+msgstr "קצב דלק לצילינדר"
+
+#: src/obd-pid.c
+msgid "Cyl. fuel rate"
+msgstr "דלק/צילינדר"
+
+#: src/obd-pid.c
+msgid "Transmission gear"
+msgstr "הילוך בתיבה"
+
+#: src/obd-pid.c
+msgid "Gear"
+msgstr "הילוך"
+
+#: src/obd-pid.c
+msgid "Odometer"
+msgstr "מד מרחק"
+
+#: src/obd-pid.c
+msgid "Voltage"
+msgstr "מתח"
+
+#: src/obd-pid.c
+msgid "Instant fuel rate"
+msgstr "קצב צריכת דלק רגעי"
+
+#: src/obd-pid.c
+msgid "Inst. fuel rate"
+msgstr "קצב רגעי"
+
+#: src/obd-pid.c
+msgid "Instant fuel consumption"
+msgstr "צריכת דלק רגעית"
+
+#: src/obd-pid.c
+msgid "Inst. fuel cons."
+msgstr "צריכה רגעית"
+
+#: src/obd-pid.c
+msgid "Average fuel consumption"
+msgstr "צריכת דלק ממוצעת"
+
+#: src/obd-pid.c
+msgid "Avg. fuel cons."
+msgstr "צריכה ממוצעת"
+
+#: src/obd-pid.c
+msgid "Distance traveled"
+msgstr "מרחק שנסע"
+
+#: src/obd-pid.c
+msgid "Trip time"
+msgstr "זמן נסיעה"
+
+#: src/obd-pid.c
+msgid "Avg. speed"
+msgstr "מהירות ממוצ'"
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Acceleration"
+msgstr "האצה"
+
+#: src/obd-pid.c
+msgid "Engine power"
+msgstr "הספק המנוע"
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Power"
+msgstr "הספק"
+
+#: src/obd-pid.c
+msgid "Open loop, engine not warm yet"
+msgstr "לולאה פתוחה, המנוע עדיין לא חם"
+
+#: src/obd-pid.c
+msgid "Closed loop, oxygen sensors in use"
+msgstr "לולאה סגורה, נעשה שימוש בחיישני חמצן"
+
+#: src/obd-pid.c
+msgid "Open loop, load or deceleration"
+msgstr "לולאה פתוחה, עומס או האטה"
+
+#: src/obd-pid.c
+msgid "Open loop, system fault"
+msgstr "לולאה פתוחה, תקלה במערכת"
+
+#: src/obd-pid.c
+msgid "Closed loop, a sensor fault"
+msgstr "לולאה סגורה, תקלה בחיישן"
+
+#: src/obd-pid.c
+msgid "Not reported"
+msgstr "לא מדווח"
+
+#: src/obd-pid.c
+msgid "Unknown"
+msgstr "לא ידוע"
+
+#: src/obd-pid.c
+msgid "Upstream"
+msgstr "לפני הממיר הקטליטי"
+
+#: src/obd-pid.c
+msgid "Downstream of the catalytic converter"
+msgstr "אחרי הממיר הקטליטי"
+
+#: src/obd-pid.c
+msgid "From the outside or off"
+msgstr "מבחוץ או כבוי"
+
+#: src/obd-pid.c
+msgid "Pump on for diagnostics"
+msgstr "משאבה פועלת לצורך אבחון"
+
+#: src/obd-pid.c
+msgid "Not OBD compliant"
+msgstr "לא תואם OBD"
+
+#: src/obd-pid.c
+msgid "Power take-off active"
+msgstr "הנעת עזר (PTO) פעילה"
+
+#: src/obd-pid.c
+msgid "Power take-off inactive"
+msgstr "הנעת עזר (PTO) לא פעילה"
+
+#: src/obd-pid.c
+msgid "Not available"
+msgstr "לא זמין"
+
+#: src/obd-pid.c
+msgid "Gasoline"
+msgstr "בנזין"
+
+#: src/obd-pid.c
+msgid "Propane"
+msgstr "פרופאן"
+
+#: src/obd-pid.c
+msgid "Natural gas"
+msgstr "גז טבעי"
+
+#: src/obd-pid.c
+msgid "Bifuel, gasoline"
+msgstr "דו-דלקי, בנזין"
+
+#: src/obd-pid.c
+msgid "Bifuel, methanol"
+msgstr "דו-דלקי, מתנול"
+
+#: src/obd-pid.c
+msgid "Bifuel, ethanol"
+msgstr "דו-דלקי, אתנול"
+
+#: src/obd-pid.c
+msgid "Bifuel, propane"
+msgstr "דו-דלקי, פרופאן"
+
+#: src/obd-pid.c
+msgid "Bifuel, natural gas"
+msgstr "דו-דלקי, גז טבעי"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric"
+msgstr "דו-דלקי, חשמלי"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric and combustion"
+msgstr "דו-דלקי, חשמלי ובעירה"
+
+#: src/obd-pid.c
+msgid "Hybrid, gasoline"
+msgstr "היברידי, בנזין"
+
+#: src/obd-pid.c
+msgid "Hybrid, ethanol"
+msgstr "היברידי, אתנול"
+
+#: src/obd-pid.c
+msgid "Hybrid, diesel"
+msgstr "היברידי, דיזל"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric"
+msgstr "היברידי, חשמלי"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric and combustion"
+msgstr "היברידי, חשמלי ובעירה"
+
+#: src/obd-pid.c
+msgid "Hybrid, regenerative"
+msgstr "היברידי, רגנרטיבי"
+
+#: src/obd-pid.c
+msgid "Bifuel, diesel"
+msgstr "דו-דלקי, דיזל"
+
+#. ---- the monitors ----
+#: src/obd-pid.c
+msgid "Misfire"
+msgstr "החמצות הצתה"
+
+#: src/obd-pid.c
+msgid "Components"
+msgstr "רכיבים"
+
+#: src/obd-pid.c
+msgid "Catalyst"
+msgstr "ממיר קטליטי"
+
+#: src/obd-pid.c
+msgid "Heated catalyst"
+msgstr "ממיר קטליטי מחומם"
+
+#: src/obd-pid.c
+msgid "Evaporative system"
+msgstr "מערכת אדי דלק (EVAP)"
+
+#: src/obd-pid.c
+msgid "Secondary air system"
+msgstr "מערכת אוויר משני"
+
+#: src/obd-pid.c
+msgid "A/C refrigerant"
+msgstr "גז קירור של המזגן"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor"
+msgstr "חיישן חמצן"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor heater"
+msgstr "מחמם חיישן החמצן"
+
+#: src/obd-pid.c
+msgid "EGR and VVT system"
+msgstr "מערכות EGR ו-VVT"
+
+#: src/obd-pid.c
+msgid "NMHC catalyst"
+msgstr "ממיר NMHC"
+
+#: src/obd-pid.c
+msgid "NOx and SCR aftertreatment"
+msgstr "טיפול בגזי NOx ו-SCR"
+
+#: src/obd-pid.c
+msgid "Boost pressure"
+msgstr "לחץ טורבו"
+
+#: src/obd-pid.c
+msgid "Exhaust gas sensor"
+msgstr "חיישן גזי פליטה"
+
+#: src/obd-pid.c
+msgid "Particulate filter"
+msgstr "מסנן חלקיקים"
+
+#: src/obd-pid.c
+msgid "Check engine light: on"
+msgstr "נורת Check Engine: דולקת"
+
+#: src/obd-pid.c
+msgid "Check engine light: off"
+msgstr "נורת Check Engine: כבויה"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Codes stored: %d"
+msgstr "קודים שמורים: %d"
+
+#: src/obd-pid.c
+msgid "complete"
+msgstr "הושלם"
+
+#: src/obd-pid.c
+msgid "not complete"
+msgstr "לא הושלם"
+
+#: src/obd-pid.c
+msgid "not available"
+msgstr "לא זמין"
+
+#. TRANSLATORS: a monitor and its state: "Catalyst: complete"
+#: src/obd-pid.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#: src/obd-record.c
+msgid "Choose the sensors to record first"
+msgstr "יש לבחור קודם את החיישנים להקלטה"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recorded %d row"
+msgid_plural "Recorded %d rows"
+msgstr[0] "הוקלטה %d שורה"
+msgstr[1] "הוקלטו %d שורות"
+msgstr[2] "הוקלטו %d שורות"
+
+#: src/obd-record.c
+msgid "Saved"
+msgstr "נשמר"
+
+#: src/obd-record.c
+msgid "No app opens CSV files"
+msgstr "אין אפליקציה שפותחת קובצי CSV"
+
+#: src/obd-record.c
+msgid "Save a copy…"
+msgstr "שמירת עותק…"
+
+#: src/obd-record.c
+msgid "Open with another app"
+msgstr "פתיחה באפליקציה אחרת"
+
+#: src/obd-record.c
+msgid "Save a copy"
+msgstr "שמירת עותק"
+
+#: src/obd-record.c
+#, c-format
+msgid "%u sensor"
+msgid_plural "%u sensors"
+msgstr[0] "%u חיישן"
+msgstr[1] "%u חיישנים"
+msgstr[2] "%u חיישנים"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recording · %d:%02d · %d rows"
+msgstr "הקלטה · %d:%02d · %d שורות"
+
+#: src/obd-record.c
+msgid "Not recording"
+msgstr "אין הקלטה"
+
+#: src/obd-record.c
+msgid "Connect to record"
+msgstr "יש להתחבר כדי להקליט"
+
+#: src/obd-record.c
+msgid "Stop"
+msgstr "עצירה"
+
+#: src/obd-record.c
+msgid "Record"
+msgstr "הקלטה"
+
+#: src/obd-record.c
+msgid "Sensors to record"
+msgstr "חיישנים להקלטה"
+
+#: src/obd-record.c
+msgid "Stop the recording to change its sensors"
+msgstr "יש לעצור את ההקלטה כדי לשנות את החיישנים שלה"
+
+#: src/obd-record.c
+msgid "Delete this recording?"
+msgstr "למחוק את ההקלטה הזאת?"
+
+#: src/obd-record.c
+msgid "No recordings yet"
+msgstr "אין עדיין הקלטות"
+
+#: src/obd-record.c
+msgid "They are kept until you delete them"
+msgstr "הן נשמרות עד שיימחקו"
+
+#: src/obd-record.c
+msgid "Recordings"
+msgstr "הקלטות"
+
+#: src/obd-record.c
+msgid "Open the folder"
+msgstr "פתיחת התיקייה"
+
+#: src/obd-record.c
+msgid "A row of the sensors' values twice a second, in a CSV file"
+msgstr "שורה של ערכי החיישנים פעמיים בשנייה, בקובץ CSV"
+
+#: src/obd-record.c
+msgid "Recording"
+msgstr "הקלטה"
+
+#: src/obd-session.c
+msgid "The connection to the adapter was lost"
+msgstr "החיבור למתאם אבד"
+
+#: src/obd-session.c
+msgid "The adapter does not answer"
+msgstr "המתאם אינו עונה"
+
+#: src/obd-session.c
+msgid "Resetting the adapter"
+msgstr "מתבצע איפוס של המתאם"
+
+#: src/obd-session.c
+msgid "Setting the adapter up"
+msgstr "מתבצעת הגדרה של המתאם"
+
+#: src/obd-session.c
+#, c-format
+msgid "Could not connect to the adapter: %s"
+msgstr "לא ניתן היה להתחבר למתאם: %s"
+
+#: src/obd-session.c
+msgid "Connecting to the adapter"
+msgstr "מתבצעת התחברות למתאם"
+
+#: src/obd-session.c
+#, c-format
+msgid "The adapter does not answer: %s"
+msgstr "המתאם אינו עונה: %s"
+
+#: src/obd-session.c
+#, c-format
+msgid "The car does not answer (%s). Is the ignition on?"
+msgstr "הרכב אינו עונה (%s). האם ההצתה פועלת?"
+
+#: src/obd-session.c
+msgid "The car does not answer. Is the ignition on?"
+msgstr "הרכב אינו עונה. האם ההצתה פועלת?"
+
+#: src/obd-session.c
+msgid "Connecting to the car"
+msgstr "מתבצעת התחברות לרכב"
+
+#: src/obd-session.c
+msgid "The adapter stopped answering"
+msgstr "המתאם הפסיק לענות"
+
+#: src/obd-session.c
+msgid ""
+"The car refused. Switch the engine off, leave the ignition on and try again."
+msgstr "הרכב סירב. יש לכבות את המנוע, להשאיר את ההצתה פועלת ולנסות שוב."
+
+#: src/obd-session.c
+#, c-format
+msgid "The car did not answer%s%s"
+msgstr "הרכב לא ענה%s%s"
+
+#: src/obd-session.c
+msgid "The car's bus is not CAN: its monitors' tests are its maker's own"
+msgstr "ערוץ התקשורת של הרכב אינו CAN: בדיקות המוניטורים שלו הן של היצרן"
+
+#: src/obd-session.c
+msgid "Africa"
+msgstr "אפריקה"
+
+#: src/obd-session.c
+msgid "Asia"
+msgstr "אסיה"
+
+#: src/obd-session.c
+msgid "Europe"
+msgstr "אירופה"
+
+#: src/obd-session.c
+msgid "North America"
+msgstr "צפון אמריקה"
+
+#: src/obd-session.c
+msgid "Oceania"
+msgstr "אוקיאניה"
+
+#: src/obd-session.c
+msgid "South America"
+msgstr "דרום אמריקה"
+
+#: src/obd-settings.c
+msgid "Kilometres (km/h, km)"
+msgstr "קילומטרים (km/h, km)"
+
+#: src/obd-settings.c
+msgid "Miles (mph, mi)"
+msgstr "מיילים (mph, mi)"
+
+#: src/obd-settings.c
+msgid "mpg (US)"
+msgstr "mpg (US)"
+
+#: src/obd-settings.c
+msgid "Litres"
+msgstr "ליטרים"
+
+#: src/obd-settings.c
+msgid "Gallons (US)"
+msgstr "גלונים (ארה\"ב)"
+
+#: src/obd-settings.c
+msgid "hp"
+msgstr "hp"
+
+#: src/obd-settings.c
+msgid "Speed and distance"
+msgstr "מהירות ומרחק"
+
+#: src/obd-settings.c
+msgid "Fuel consumption"
+msgstr "צריכת דלק"
+
+#: src/obd-settings.c
+msgid "Volume"
+msgstr "נפח"
+
+#: src/obd-settings.c
+msgid "Pressure"
+msgstr "לחץ"
+
+#: src/obd-settings.c
+msgid "Temperature"
+msgstr "טמפרטורה"
+
+#: src/obd-settings.c
+msgid "Air flow"
+msgstr "זרימת אוויר"
+
+#: src/obd-settings.c
+msgid "Torque"
+msgstr "מומנט"
+
+#: src/obd-settings.c
+msgid "Currency"
+msgstr "מטבע"
+
+#: src/obd-settings.c
+msgid "Units"
+msgstr "יחידות"
+
+#: src/obd-settings.c
+msgid "Screen"
+msgstr "מסך"
+
+#: src/obd-settings.c
+msgid "Keep the screen on"
+msgstr "השארת המסך דלוק"
+
+#: src/obd-settings.c
+msgid "While connected to the car"
+msgstr "כשהרכב מחובר"
+
+#: src/obd-settings.c
+msgid "Move gauges smoothly"
+msgstr "תנועה חלקה של המדים"
+
+#: src/obd-settings.c
+msgid "Off: a needle jumps to each value"
+msgstr "כבוי: המחוג קופץ לכל ערך"
+
+#: src/obd-settings.c
+msgid "Count every trip"
+msgstr "ספירת כל נסיעה"
+
+#: src/obd-settings.c
+msgid ""
+"Add up the distance and fuel whenever the car is connected, not only while a "
+"screen shows them"
+msgstr "סיכום המרחק והדלק בכל זמן שהרכב מחובר, ולא רק כשמסך מציג אותם"
+
+#: src/obd-settings.c
+msgid "About OBD2"
+msgstr "מידע על OBD2"
+
+#: src/obd-settings.c
+msgid ""
+"The fuel used is worked out from the engine's air flow, unless the car "
+"reports its fuel rate; set the car's fuel and engine size in My cars for it "
+"to be right."
+msgstr ""
+"הדלק שנצרך מחושב מזרימת האוויר של המנוע, אלא אם הרכב מדווח על קצב הדלק; כדי "
+"שהחישוב יהיה נכון, יש להגדיר את הדלק ואת נפח המנוע ב\"הרכבים שלי\"."
+
+#: src/obd-settings.c
+#, c-format
+msgid "Step %d of %d"
+msgstr "שלב %d מתוך %d"
+
+#: src/obd-settings.c
+msgid "Next"
+msgstr "הבא"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, L/100 km, °C"
+msgstr "מטרי: km/h, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, km/L, °C"
+msgstr "מטרי: km/h, km/L, °C"
+
+#: src/obd-settings.c
+msgid "US: mph, mpg, °F"
+msgstr "ארה\"ב: mph, mpg, °F"
+
+#: src/obd-settings.c
+msgid "UK: mph, L/100 km, °C"
+msgstr "בריטניה: mph, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Each can be changed later in Settings."
+msgstr "אפשר לשנות כל אחד מהם מאוחר יותר בהגדרות."
+
+#: src/obd-settings.c
+msgid "Your car"
+msgstr "הרכב שלך"
+
+#: src/obd-settings.c
+msgid ""
+"Its fuel and engine size are for the fuel used; the adapter is how it "
+"connects."
+msgstr "הדלק ונפח המנוע משמשים לחישוב הדלק שנצרך; המתאם הוא דרך החיבור."
+
+#: src/obd-settings.c
+msgid "Name, make, fuel, engine"
+msgstr "שם, יצרן, דלק, מנוע"
+
+#: src/obd-settings.c
+msgid "Bluetooth, Bluetooth LE, Wi-Fi or USB"
+msgstr "Bluetooth, Bluetooth LE, Wi-Fi או USB"
+
+#: src/obd-settings.c
+msgid ""
+"Reads what a car tells its own diagnostics: the engine's sensors live, as "
+"gauges and charts; the trouble codes behind the check engine light, and "
+"clearing them; whether the car is ready for an emissions test; fuel used and "
+"trips."
+msgstr ""
+"קורא את מה שהרכב מדווח למערכת האבחון שלו: חיישני המנוע בזמן אמת, כמדים "
+"וגרפים; קודי התקלה שמאחורי נורת Check Engine, ומחיקתם; האם הרכב מוכן לבדיקת "
+"פליטות; דלק שנצרך ונסיעות."
+
+#: src/obd-settings.c
+msgid ""
+"It needs an ELM327 adapter in the car's OBD-II socket, usually under the "
+"dashboard by the driver's knees: Bluetooth, Bluetooth LE, Wi-Fi or USB. "
+"Petrol cars from 2001 in Europe and 1996 in the US have the socket, diesels "
+"from 2004."
+msgstr ""
+"נדרש מתאם ELM327 בשקע OBD-II של הרכב, בדרך כלל מתחת ללוח המחוונים ליד ברכי "
+"הנהג: Bluetooth, Bluetooth LE, Wi-Fi או USB. ברכבי בנזין יש שקע מאז 2001 "
+"באירופה ומאז 1996 בארה\"ב, ברכבי דיזל מאז 2004."
+
+#: src/obd-settings.c
+msgid "Try the demo car"
+msgstr "ניסיון עם רכב הדגמה"
+
+#: src/obd-settings.c
+msgid "Back"
+msgstr "חזרה"
+
+#: src/obd-store.c
+msgid "My car"
+msgstr "הרכב שלי"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor monitor %s"
+msgstr "מוניטור חיישן חמצן %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Catalyst monitor, bank %d"
+msgstr "מוניטור ממיר קטליטי, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "EGR monitor, bank %d"
+msgstr "מוניטור EGR, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "VVT monitor, bank %d"
+msgstr "מוניטור VVT, בנק %d"
+
+#: src/obd-tests.c
+msgid "Evaporative system monitor, cap off"
+msgstr "מוניטור מערכת אדי דלק, ללא מכסה"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Evaporative system monitor, %s leak"
+msgstr "מוניטור מערכת אדי דלק, נזילה %s"
+
+#: src/obd-tests.c
+msgid "Purge flow monitor"
+msgstr "מוניטור זרימת שטיפה"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor heater monitor %s"
+msgstr "מוניטור מחמם חיישן חמצן %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Heated catalyst monitor, bank %d"
+msgstr "מוניטור ממיר קטליטי מחומם, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Secondary air monitor %d"
+msgstr "מוניטור אוויר משני %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Fuel system monitor, bank %d"
+msgstr "מוניטור מערכת הדלק, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Boost pressure control monitor, bank %d"
+msgstr "מוניטור בקרת לחץ הטורבו, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx adsorber monitor, bank %d"
+msgstr "מוניטור סופח NOx, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx catalyst monitor, bank %d"
+msgstr "מוניטור ממיר NOx, בנק %d"
+
+#: src/obd-tests.c
+msgid "Misfire monitor, general data"
+msgstr "מוניטור החמצות הצתה, נתונים כלליים"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Misfire monitor, cylinder %d"
+msgstr "מוניטור החמצות הצתה, צילינדר %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Particulate filter monitor, bank %d"
+msgstr "מוניטור מסנן חלקיקים, בנק %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Monitor $%02X"
+msgstr "מוניטור $%02X"
+
+#: src/obd-tests.c
+msgid "Rich to lean sensor threshold voltage"
+msgstr "מתח סף של החיישן במעבר מעשיר לעני"
+
+#: src/obd-tests.c
+msgid "Lean to rich sensor threshold voltage"
+msgstr "מתח סף של החיישן במעבר מעני לעשיר"
+
+#: src/obd-tests.c
+msgid "Low sensor voltage for switch time"
+msgstr "מתח חיישן נמוך לזמן המעבר"
+
+#: src/obd-tests.c
+msgid "High sensor voltage for switch time"
+msgstr "מתח חיישן גבוה לזמן המעבר"
+
+#: src/obd-tests.c
+msgid "Rich to lean switch time"
+msgstr "זמן המעבר מעשיר לעני"
+
+#: src/obd-tests.c
+msgid "Lean to rich switch time"
+msgstr "זמן המעבר מעני לעשיר"
+
+#: src/obd-tests.c
+msgid "Minimum sensor voltage in the test"
+msgstr "מתח החיישן המינימלי בבדיקה"
+
+#: src/obd-tests.c
+msgid "Maximum sensor voltage in the test"
+msgstr "מתח החיישן המקסימלי בבדיקה"
+
+#: src/obd-tests.c
+msgid "Time between sensor transitions"
+msgstr "זמן בין מעברי החיישן"
+
+#: src/obd-tests.c
+msgid "Sensor period"
+msgstr "מחזור החיישן"
+
+#: src/obd-tests.c
+msgid "Misfire counts, average of the last ten drive cycles"
+msgstr "ספירות החמצות הצתה, ממוצע של עשרת מחזורי הנסיעה האחרונים"
+
+#: src/obd-tests.c
+msgid "Misfire counts, last or current drive cycle"
+msgstr "ספירות החמצות הצתה, מחזור הנסיעה האחרון או הנוכחי"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Test $%02X"
+msgstr "בדיקה $%02X"
+
+#: src/obd-trip.c
+msgid "0-100 km/h"
+msgstr "0-100 km/h"
+
+#: src/obd-trip.c
+msgid "0-60 mph"
+msgstr "0-60 mph"
+
+#: src/obd-trip.c
+msgid "60-100 km/h"
+msgstr "60-100 km/h"
+
+#: src/obd-trip.c
+msgid "80-120 km/h"
+msgstr "80-120 km/h"
+
+#: src/obd-trip.c
+msgid "100-200 km/h"
+msgstr "100-200 km/h"
+
+#: src/obd-trip.c
+msgid "1/4 mile"
+msgstr "רבע מייל"
+
+#: src/obd-trip.c
+msgid "1/8 mile"
+msgstr "שמינית מייל"
+
+#: src/obd-trip.c
+msgid "Braking 100-0 km/h"
+msgstr "בלימה 100-0 km/h"
+
+#: src/obd-trip.c
+msgid "The car sped up"
+msgstr "הרכב האיץ"
+
+#: src/obd-trip.c
+msgid "The car slowed down"
+msgstr "הרכב האט"
+
+#: src/obd-trip.c
+msgid "It took too long"
+msgstr "זה לקח יותר מדי זמן"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The sensors' formulas, the trouble codes' structure and the tests' units "
+"follow the public descriptions of SAE J1979 (ISO 15031-5). The trouble "
+"codes' descriptions are the app's own wording."
+msgstr ""
+"הנוסחאות של החיישנים, מבנה קודי התקלה והיחידות של הבדיקות עוקבים אחר "
+"התיאורים הפומביים של SAE J1979 (ISO 15031-5). תיאורי קודי התקלה הם בניסוח של "
+"האפליקציה עצמה."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The icons are <a href=\"https://fontawesome.com\">Font Awesome Free</a> "
+"7.0.0 by Fonticons, Inc., under the Creative Commons Attribution 4.0 licence."
+msgstr ""
+"הסמלים הם <a href=\"https://fontawesome.com\">Font Awesome Free</a> 7.0.0 "
+"מאת Fonticons, Inc., ברישיון Creative Commons Attribution 4.0."
+
+#: src/obd-ui.c
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#: src/obd-ui.c
+#, c-format
+msgid "Control unit %X"
+msgstr "יחידת בקרה %X"
+
+#: src/obd-ui.c
+msgid ""
+"This reads the car through the adapter. Connect to it first, or try the demo."
+msgstr ""
+"הפעולה קוראת את הרכב דרך המתאם. יש להתחבר אליו קודם, או לנסות את ההדגמה."
+
+#: src/obd-ui.c
+msgid "Recording the car's data"
+msgstr "הקלטת נתוני הרכב"
+
+#: src/obd-ui.c
+msgid "Showing the car's data"
+msgstr "הצגת נתוני הרכב"
