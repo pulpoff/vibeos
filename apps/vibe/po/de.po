@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 03:02+0100\n"
+"POT-Creation-Date: 2026-12-17 20:10+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -2335,6 +2335,106 @@ msgstr "Klingeltonlautstärke"
 msgid "Alarm volume"
 msgstr "Weckerlautstärke"
 
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/dictate-tools-device.c
+msgid "Wi-Fi hotspot"
+msgstr "WLAN-Hotspot"
+
+#: src/dictate-tools-device.c
+msgid "Sound and vibration"
+msgstr "Ton & Vibration"
+
+#: src/dictate-tools-device.c
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Battery"
+msgstr "Akku"
+
+#: src/dictate-tools-device.c
+msgid "Display"
+msgstr "Display"
+
+#: src/dictate-tools-device.c
+msgid "Display size and text"
+msgstr "Anzeigegröße & Text"
+
+#: src/dictate-tools-device.c
+msgid "Night light"
+msgstr "Nachtlicht"
+
+#: src/dictate-tools-device.c
+msgid "Wallpaper and style"
+msgstr "Hintergrund & Stil"
+
+#: src/dictate-tools-device.c
+msgid "Home screen"
+msgstr "Startbildschirm"
+
+#: src/dictate-tools-device.c
+msgid "Keyboard"
+msgstr "Tastatur"
+
+#: src/dictate-tools-device.c
+msgid "Language and region"
+msgstr "Sprache & Region"
+
+#: src/dictate-tools-device.c
+msgid "Date and time"
+msgstr "Datum & Uhrzeit"
+
+#: src/dictate-tools-device.c
+msgid "Accessibility"
+msgstr "Bedienungshilfen"
+
+#: src/dictate-tools-device.c
+msgid "Gestures"
+msgstr "Gesten"
+
+#. TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings?"
+msgstr "%s in den Einstellungen öffnen?"
+
+#: src/dictate-tools-device.c
+msgid "Settings will cover Vibe. To come back to Vibe, hold the power key."
+msgstr ""
+"Die Einstellungen verdecken Vibe. Um zu Vibe zurückzukehren, halte die Ein-/"
+"Aus-Taste gedrückt."
+
+#: src/dictate-tools-device.c
+msgctxt "card button"
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/dictate-tools-device.c
+msgctxt "card done"
+msgid "Opened"
+msgstr "Geöffnet"
+
+#. TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings? It covers Vibe: to come back, hold the power key."
+msgstr ""
+"%s in den Einstellungen öffnen? Das verdeckt Vibe: Um zurückzukehren, halte "
+"die Ein-/Aus-Taste gedrückt."
+
+#: src/dictate-tools-device.c
+msgid "Press volume up or say yes to open it. Press volume down to stay here."
+msgstr ""
+"Drück die Lauter-Taste oder sag ja, um sie zu öffnen. Drück die Leiser-"
+"Taste, um hierzubleiben."
+
 #: src/dictate-tools-device.c
 msgid "Flashlight"
 msgstr "Taschenlampe"
@@ -2352,6 +2452,10 @@ msgstr "%d %%"
 #: src/dictate-tools-device.c
 msgid "Brightness"
 msgstr "Helligkeit"
+
+#: src/dictate-tools-device.c
+msgid "Text size"
+msgstr "Textgröße"
 
 #: src/dictate-tools-device.c
 msgid "Save a file"
@@ -2422,10 +2526,6 @@ msgstr "%d %%, wird geladen"
 #, c-format
 msgid "%d %%, about %s left"
 msgstr "%d %%, noch etwa %s"
-
-#: src/dictate-tools-phone.c
-msgid "Battery"
-msgstr "Akku"
 
 #: src/dictate-tools-phone.c
 #, c-format
@@ -2567,16 +2667,8 @@ msgstr ""
 "Drück die Lauter-Taste, um zu senden, oder die Leiser-Taste, um abzubrechen."
 
 #: src/dictate-tools-phone.c
-msgid "Wi-Fi"
-msgstr "WLAN"
-
-#: src/dictate-tools-phone.c
 msgid "On, not connected"
 msgstr "An, nicht verbunden"
-
-#: src/dictate-tools-phone.c
-msgid "Bluetooth"
-msgstr "Bluetooth"
 
 #. TRANSLATORS: the phone's signal; %1$d is the bars of four (3 or 4), %2$s the network type: 4G
 #: src/dictate-tools-phone.c
@@ -2871,6 +2963,24 @@ msgstr "Helligkeit wird geändert…"
 #: src/dictate-tools-phone.c
 msgid "changed the brightness"
 msgstr "Helligkeit geändert"
+
+#. E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+#. * permissions, the sandbox or the software sources (dev-r2)
+#: src/dictate-tools-phone.c
+msgid "Changing the text size…"
+msgstr "Textgröße wird geändert…"
+
+#: src/dictate-tools-phone.c
+msgid "changed the text size"
+msgstr "Textgröße geändert"
+
+#: src/dictate-tools-phone.c
+msgid "Opening Settings…"
+msgstr "Einstellungen werden geöffnet…"
+
+#: src/dictate-tools-phone.c
+msgid "opened a page of Settings"
+msgstr "Seite der Einstellungen geöffnet"
 
 #: src/dictate-tools-phone.c
 msgid "Controlling what plays…"
