@@ -231,15 +231,19 @@ gal_library_refresh (GalLibrary *self)
 }
 
 void
-gal_library_remove (GalLibrary *self, const char *path)
+gal_library_remove (GalLibrary *self, GPtrArray *paths)
 {
   g_autoptr(GPtrArray) media = NULL;
+  g_autoptr(GHashTable) gone = NULL;
 
-  if (!self->media)
+  if (!self->media || !paths->len)
     return;
+  gone = g_hash_table_new (g_str_hash, g_str_equal);
+  for (guint i = 0; i < paths->len; i++)
+    g_hash_table_add (gone, paths->pdata[i]);
   media = g_ptr_array_new_with_free_func ((GDestroyNotify) gal_media_unref);
   for (guint i = 0; i < self->media->len; i++)
-    if (strcmp (((GalMedia *) self->media->pdata[i])->path, path))
+    if (!g_hash_table_contains (gone, ((GalMedia *) self->media->pdata[i])->path))
       g_ptr_array_add (media, gal_media_ref (self->media->pdata[i]));
   if (media->len == self->media->len)
     return;

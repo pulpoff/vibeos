@@ -19,8 +19,8 @@ GalLibrary *gal_library_get_default (void);
 GPtrArray  *gal_library_get_media   (GalLibrary *self);
 /* scans again, soon */
 void        gal_library_refresh     (GalLibrary *self);
-/* an item deleted by the app: out of the media at once, without waiting for the folder's change */
-void        gal_library_remove      (GalLibrary *self, const char *path);
+/* items deleted by the app (their paths): out of the media at once, together, without waiting for the folders' change */
+void        gal_library_remove      (GalLibrary *self, GPtrArray *paths);
 
 /* Signals: "changed" () */
 

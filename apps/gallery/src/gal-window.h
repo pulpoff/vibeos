@@ -4,7 +4,8 @@
  * Bin, with Undo.
  *
  * GAL_START, for pictures of it in the tests (once the first scan has ended): "albums", "album:N", "viewer:N"
- * (the N-th photo), "details:N", "select:N,M,…", "bars:N" (the viewer, its bars hidden). */
+ * (the N-th photo), "details:N", "select:N,M,…", "bars:N" (the viewer, its bars hidden), "delete:N" (the N-th photo
+ * deleted from the viewer: the Recycle Bin, and the snackbar's Undo). */
 #pragma once
 
 #include <gtk/gtk.h>

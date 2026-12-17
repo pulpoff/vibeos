@@ -508,7 +508,6 @@ delete_media (Win *win, GPtrArray *media)
       if (gal_trash_file (m->path, NULL, &error))
         {
           g_ptr_array_add (gone, g_strdup (m->path));
-          gal_library_remove (gal_library_get_default (), m->path);
         }
       else
         {
@@ -516,6 +515,8 @@ delete_media (Win *win, GPtrArray *media)
           failed++;
         }
     }
+  /* out of the library at once, all together (one refresh), before the watch sees them go */
+  gal_library_remove (gal_library_get_default (), gone);
   /* a photo opened from another app's folder is not in the library: out of the viewer by hand */
   if (viewer_open (win) && !win->viewer_page && gone->len)
     {
@@ -699,6 +700,8 @@ start_state (Win *win)
       open_viewer (win, win->photos, n);
       if (g_str_has_prefix (start, "details:"))
         gal_details_present (win->viewer, media->pdata[n]);
+      else if (g_str_has_prefix (start, "delete:"))
+        on_viewer_action (GAL_VIEWER (win->viewer), "delete", win);
       else if (g_str_has_prefix (start, "bars:"))
         gal_viewer_set_bars_visible (GAL_VIEWER (win->viewer), FALSE);
     }
