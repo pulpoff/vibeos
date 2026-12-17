@@ -35,6 +35,8 @@ import {dp} from './units.js';
 // an unmaximize of the window with the focus, or the one the last touch or click came down on, this long after the
 // user's last touch, click or key (since the window first showed: not the launcher's tap that started it) is theirs
 const INPUT_US = 1000 * 1000;
+// how long the size given as a window leaves full screen is held against the app's own first one (FreeConstraint)
+const ENTER_US = 1500 * 1000;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
 // EDGE_W, task.js NAV_GESTURE_H), dp
 const EDGE_DP = 30;
@@ -96,7 +98,7 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
         if (!win.__vibeosFree || win.fullscreen || win.maximized_horizontally || win.maximized_vertically)
             return false;
         const area = freeArea(win);
-        const proposed = rectOf(info.new_rect);
+        let proposed = rectOf(info.new_rect);
         const flags = info.flags;
         const resize = !!(flags & Meta.ExternalConstraintFlags.RESIZE) && !(flags & Meta.ExternalConstraintFlags.MOVE);
         const move = !!(flags & Meta.ExternalConstraintFlags.MOVE) && !(flags & Meta.ExternalConstraintFlags.RESIZE);
@@ -107,8 +109,19 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
                 gravity = info.resize_gravity;
             } catch {}
         }
+        // A move in the user's grab carries the size the app last drew, which can be older than the one asked of it
+        // since (the size of its own the window took as a drag took it out of full screen, after mutter's unmaximize
+        // to its saved size): the size last asked for, which the move then asks for again
+        if (move && win.__vibeosGrabbed && win.__vibeosWanted)
+            proposed = {...proposed, width: win.__vibeosWanted.width, height: win.__vibeosWanted.height};
+        // So does the app's first size as it leaves full screen: mutter's unmaximize leaves the size to it (or gives
+        // its saved one), and what the app draws for that comes after the size given here (_enter), and asks again
+        // for the size it drew (a new least size of its own asks it too); for a moment, until the user resizes it
+        const entering = win.__vibeosEntering;
+        if (entering && !resize && GLib.get_monotonic_time() < entering.until)
+            proposed = {...proposed, width: entering.width, height: entering.height};
         const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity});
-        if (!same(rect, proposed))
+        if (!same(rect, rectOf(info.new_rect)))
             info.set_rect(new Mtk.Rectangle(rect));
         // what was last asked for, which the app may not have drawn yet as a grab ends: a move asks for a place only
         if (flags) {
@@ -396,11 +409,18 @@ export class FreeWindows {
         global.display.connectObject(
             'grab-op-begin', (_d, win, op) => {
                 this._grab = {win, op};
-                if (win)
+                if (win) {
                     delete win.__vibeosWanted;
+                    win.__vibeosGrabbed = true;
+                    // the user's resize: theirs from the start
+                    if (![Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING].includes(op))
+                        delete win.__vibeosEntering;
+                }
             },
             'grab-op-end', (_d, win) => {
                 this._grab = null;
+                if (win)
+                    delete win.__vibeosGrabbed;
                 this._settle(win);
             },
             'restacked', () => this._restackSoon(),
@@ -521,6 +541,7 @@ export class FreeWindows {
         const rect = kept ? G.moved(kept.rect, kept.area, area, dp(1), same(kept.area, area) ? kept.rect : null)
             : G.defaultRect(area, dp(1), others);
         win.__vibeosArea = area;
+        win.__vibeosEntering = {width: rect.width, height: rect.height, until: GLib.get_monotonic_time() + ENTER_US};
         if (grabbed) {
             // under the finger: mutter places it from the next move on, the finger on the same part of its header
             const frame = win.get_frame_rect();
