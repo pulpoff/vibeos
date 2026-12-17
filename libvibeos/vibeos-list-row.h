@@ -14,7 +14,14 @@
  * It draws its own card: rows in a VibeosCardList have their outer corners rounded where their group starts and
  * ends and small corners between, which the list sets (vibeos_list_row_set_corners). A tap shows the ripple and emits
  * "clicked"; on a row with a switch it also toggles the switch. A row can be selected (the item whose page shows
- * beside the list): a pill in the colour of the pane beside it, and its title bolder. */
+ * beside the list): a pill in the colour of the pane beside it, and its title bolder.
+ *
+ * A value or an end widget with too little room beside the text (large text, a long button) goes on a line of its
+ * own under the summary instead, so that the words keep whole.
+ *
+ * To the keyboard and a screen reader the row is one control: Tab reaches it (a ring inside the card shows it), Space
+ * or Enter press it, and a reader hears the title, then the value and the summary (or the app's description). A row
+ * with a switch is a switch, on or off; one that only shows something is text, not a control. */
 #pragma once
 
 #include <gtk/gtk.h>
@@ -28,6 +35,9 @@ GtkWidget  *vibeos_list_row_new          (const char *title, const char *summary
 void        vibeos_list_row_set_title    (VibeosListRow *self, const char *title);
 /* NULL: no summary, a shorter row */
 void        vibeos_list_row_set_summary  (VibeosListRow *self, const char *summary);
+/* what a screen reader says after the row's title ("Chosen. Offline · 40 MB"), in place of the value and the summary,
+ * which it says otherwise; NULL: those again */
+void        vibeos_list_row_set_description (VibeosListRow *self, const char *description);
 
 /* the start: an outlined icon in the text's colour */
 void        vibeos_list_row_set_icon     (VibeosListRow *self, const char *icon_name);

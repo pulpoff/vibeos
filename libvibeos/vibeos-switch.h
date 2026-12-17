@@ -4,7 +4,11 @@
  *   on   the track in the primary colour; the thumb at the end, with a check
  *
  * A tap anywhere on its target toggles it; the thumb slides and every colour blends over 250 ms. The state is the
- * "active" property: connect to notify::active. */
+ * "active" property: connect to notify::active.
+ *
+ * To a screen reader it is a switch, on or off (name it: GTK_ACCESSIBLE_PROPERTY_LABEL); it takes the keyboard's
+ * focus, and Space or Enter toggle it. A tap does not move the focus, and neither does the focus a window gives by
+ * itself as it first shows (vibeos-focus-private.h). */
 #pragma once
 
 #include <gtk/gtk.h>

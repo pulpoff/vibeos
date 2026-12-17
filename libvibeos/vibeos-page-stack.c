@@ -14,6 +14,7 @@
 
 #include "vibeos-page-stack.h"
 #include "vibeos-anim.h"
+#include "vibeos-focus-private.h"
 #include "vibeos-style.h"
 
 #define PUSH_MS            250
@@ -272,8 +273,10 @@ start (VibeosPageStack *self, gboolean back)
       tidy_now (self);
     }
   sync_visibility (self);
+  /* the page's field, if it has one, takes the focus as it did before pressables took it; its first control, Back as
+   * a rule, once the keyboard is in use (vibeos-focus-private.h) */
   if (top)
-    gtk_widget_grab_focus (top);
+    vibeos_focus_grab_quietly (top);
   g_signal_emit (self, signals[TOP_CHANGED], 0);
 }
 

@@ -335,6 +335,7 @@ struct _VibeosText {
   gboolean   following;         /* the app follows the settings (VIBEOS_INIT_SCALED_TEXT) */
   GSettings *interface;         /* org.gnome.desktop.interface, NULL without its schema */
   GSettings *settings;          /* vibeos.Interface, NULL without its schema */
+  gboolean   vision;            /* it has vision-help (a newer schema): the text ×1.3 while it is on */
   GSettings *fonts;             /* vibeos.Interface for its font, in every app; NULL without the key */
   double     scale;             /* in effect */
   gboolean   bold;
@@ -351,6 +352,8 @@ static VibeosText *default_text;
 
 #define MIN_SCALE 0.5
 #define MAX_SCALE 3.0
+/* Vision help (vibeos.Interface vision-help): the font size it is read at, times this (a11y-r3 item 14) */
+#define VISION_SCALE 1.3
 
 /* libvibeos's own stylesheet, converted again (vibeos-style.c) */
 G_GNUC_INTERNAL void vibeos_style_reload (void);
@@ -379,6 +382,9 @@ read_settings (VibeosText *self, double *scale, gboolean *bold)
     *scale = g_settings_get_double (self->interface, "text-scaling-factor");
   if (self->settings)
     *bold = g_settings_get_boolean (self->settings, "bold-text");
+  /* the setting itself is kept: off, the text is back to it */
+  if (self->vision && g_settings_get_boolean (self->settings, "vision-help"))
+    *scale *= VISION_SCALE;
   env = g_getenv ("VIBEOS_FONT_SCALE");
   if (env && *env)
     {
@@ -492,6 +498,15 @@ _vibeos_text_set_following (gboolean following)
         g_signal_connect (self->interface, "changed::text-scaling-factor", G_CALLBACK (on_setting_changed), self);
       if (self->settings)
         g_signal_connect (self->settings, "changed::bold-text", G_CALLBACK (on_setting_changed), self);
+      if (self->settings)
+        {
+          g_autoptr (GSettingsSchema) schema = NULL;
+
+          g_object_get (self->settings, "settings-schema", &schema, NULL);
+          self->vision = g_settings_schema_has_key (schema, "vision-help");
+          if (self->vision)
+            g_signal_connect (self->settings, "changed::vision-help", G_CALLBACK (on_setting_changed), self);
+        }
     }
   update (self);
 }

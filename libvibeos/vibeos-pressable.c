@@ -1,5 +1,6 @@
 /* VibeosPressable: see vibeos-pressable.h. */
 #include "vibeos-pressable.h"
+#include "vibeos-focus-private.h"
 #include "vibeos-ripple.h"
 #include "vibeos-style.h"
 #include "vibeos-text.h"
@@ -231,12 +232,42 @@ vibeos_pressable_unmap (GtkWidget *widget)
   GTK_WIDGET_CLASS (vibeos_pressable_parent_class)->unmap (widget);
 }
 
+/* A focus GTK or libvibeos hands out by itself (a window first shown, a page pushed, a dialog presented) passes it
+ * by, as it did before it took the focus at all, a widget it holds still taking it (vibeos-focus-private.h) */
+static gboolean
+vibeos_pressable_focus (GtkWidget *widget, GtkDirectionType direction)
+{
+  VibeosPressable *self = VIBEOS_PRESSABLE (widget);
+
+  if (vibeos_focus_declined (widget))
+    return self->child && gtk_widget_child_focus (self->child, direction);
+  return GTK_WIDGET_CLASS (vibeos_pressable_parent_class)->focus (widget, direction);
+}
+
+static gboolean
+vibeos_pressable_grab_focus (GtkWidget *widget)
+{
+  if (vibeos_focus_declined (widget))
+    return FALSE;
+  return GTK_WIDGET_CLASS (vibeos_pressable_parent_class)->grab_focus (widget);
+}
+
+/* in a window: it gives its first focus as it did before pressables took it */
+static void
+vibeos_pressable_root (GtkWidget *widget)
+{
+  GTK_WIDGET_CLASS (vibeos_pressable_parent_class)->root (widget);
+  vibeos_focus_watch_root (widget);
+}
+
 /* "activate": a click that came from elsewhere than a finger, such as the accessibility bus's DoAction (the shell's
- * back gesture presses a "Back" button that way) */
+ * back gesture presses a "Back" button that way) or Space and Enter on the focused one (normal-r1 P1-5). One scaled
+ * to nothing (a hidden FAB) is not there to press */
 static void
 on_activate (VibeosPressable *self)
 {
-  g_signal_emit (self, signals[CLICKED], 0);
+  if (self->scale > 0)
+    g_signal_emit (self, signals[CLICKED], 0);
 }
 
 static void
@@ -259,6 +290,9 @@ vibeos_pressable_class_init (VibeosPressableClass *klass)
   object_class->dispose = vibeos_pressable_dispose;
   widget_class->snapshot = vibeos_pressable_snapshot;
   widget_class->unmap = vibeos_pressable_unmap;
+  widget_class->focus = vibeos_pressable_focus;
+  widget_class->grab_focus = vibeos_pressable_grab_focus;
+  widget_class->root = vibeos_pressable_root;
   gtk_widget_class_set_layout_manager_type (widget_class, GTK_TYPE_BIN_LAYOUT);
   gtk_widget_class_set_css_name (widget_class, "vibeos-pressable");
 
@@ -270,6 +304,13 @@ vibeos_pressable_class_init (VibeosPressableClass *klass)
                                                   G_SIGNAL_RUN_FIRST | G_SIGNAL_ACTION, G_CALLBACK (on_activate),
                                                   NULL, NULL, NULL, G_TYPE_NONE, 0);
   gtk_widget_class_set_activate_signal (widget_class, signals[ACTIVATE]);
+  /* the keys that press a focused button, as GtkButton's: with Tab, a keyboard and a screen reader reach every row,
+   * switch row, Back and dialog button, which none of them could before (normal-r1 P1-5) */
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_space, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_KP_Space, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_Return, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_ISO_Enter, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_KP_Enter, 0, "activate", NULL);
   /* GTK offers a custom widget's class actions as its AT-SPI actions, the last installed first: 0 clicks it (what
    * the back gesture's DoAction (0) does), 1 long-presses it (a screen reader's long-click) */
   gtk_widget_class_install_action (widget_class, "pressable.long-press", NULL, on_long_press_action);
@@ -283,6 +324,10 @@ vibeos_pressable_init (VibeosPressable *self)
 {
   self->scale = 1;
   self->fill_role = -1;
+  /* Tab and a screen reader's keyboard reach it (normal-r1 P1-5); a finger's tap never moves the focus, or a button
+   * tapped while typing would take it from the field, and the on-screen keyboard would close */
+  gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
+  gtk_widget_set_focus_on_click (GTK_WIDGET (self), FALSE);
   g_object_set_data (G_OBJECT (self), "vibeos-tappable", GINT_TO_POINTER (TRUE));
   vibeos_ripple_init (&self->ripple, GTK_WIDGET (self));
 
@@ -356,6 +401,8 @@ void
 vibeos_pressable_set_scale (VibeosPressable *self, double scale)
 {
   self->scale = scale;
+  /* hidden, it is not a stop for Tab either */
+  gtk_widget_set_focusable (GTK_WIDGET (self), scale > 0);
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 

@@ -2,6 +2,7 @@
  * out, 1 -> 0. */
 #include "vibeos-dialog.h"
 #include "vibeos-anim.h"
+#include "vibeos-focus-private.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 
@@ -21,6 +22,7 @@ struct _VibeosDialog {
   VibeosAnim   *anim;
   gboolean   closing;
   gboolean   flush;
+  gboolean   fixed;           /* not dismissable: only its buttons answer it (vibeos_dialog_set_dismissable) */
   GtkWidget *focus_before;    /* weak: what had the window's focus before the dialog came */
 };
 
@@ -135,8 +137,9 @@ vibeos_dialog_present (VibeosDialog *self, GtkWidget *parent)
   vibeos_anim_start_cubic (self->anim, 0, 1, ENTER_MS, 0, 0.2f, 0, 0, 1);
   /* the first field takes the keyboard focus (and on the phone opens the keyboard), as the label dialog's does; a
    * dialog with nothing to focus takes it itself. Either way the keys come to the dialog: Escape, which the shell's
-   * back gesture sends over a dialog, closes it instead of reaching the page under the scrim */
-  if (!gtk_widget_child_focus (self->card, GTK_DIR_TAB_FORWARD))
+   * back gesture sends over a dialog, closes it instead of reaching the page under the scrim. Its buttons pass that
+   * first focus by, as before they took the focus at all, unless the keyboard is in use (vibeos-focus-private.h) */
+  if (!vibeos_focus_child_quietly (self->card, GTK_DIR_TAB_FORWARD))
     gtk_widget_grab_focus (GTK_WIDGET (self));
 }
 
@@ -147,9 +150,11 @@ on_scrim_pressed (GtkGestureClick *click, int n_press, double x, double y, Vibeo
   if (gtk_widget_compute_bounds (self->card, GTK_WIDGET (self), &card) &&
       graphene_rect_contains_point (&card, &GRAPHENE_POINT_INIT (x, y)))
     return;
-  /* setCanceledOnTouchOutside: a touch outside the card cancels */
+  /* setCanceledOnTouchOutside: a touch outside the card cancels, unless only the buttons may answer (it is still
+   * the scrim's, not the page's under it) */
   gtk_gesture_set_state (GTK_GESTURE (click), GTK_EVENT_SEQUENCE_CLAIMED);
-  vibeos_dialog_respond (self, VIBEOS_RESPONSE_CANCEL);
+  if (!self->fixed)
+    vibeos_dialog_respond (self, VIBEOS_RESPONSE_CANCEL);
 }
 
 static gboolean
@@ -157,7 +162,9 @@ on_key (GtkEventControllerKey *keys, guint keyval, guint keycode, GdkModifierTyp
 {
   if (keyval != GDK_KEY_Escape && keyval != GDK_KEY_Back)
     return FALSE;
-  vibeos_dialog_respond (self, VIBEOS_RESPONSE_CANCEL);
+  /* (kept from the page under the scrim either way) */
+  if (!self->fixed)
+    vibeos_dialog_respond (self, VIBEOS_RESPONSE_CANCEL);
   return TRUE;
 }
 
@@ -190,7 +197,8 @@ vibeos_dialog_class_init (VibeosDialogClass *klass)
   widget_class->size_allocate = vibeos_dialog_size_allocate;
   widget_class->snapshot = vibeos_dialog_snapshot;
   gtk_widget_class_set_css_name (widget_class, "vibeos-dialog-scrim");
-  /* a dialog to the shell's back gesture too (a11y.js), which then closes it with Escape instead of leaving the app */
+  /* a dialog to the shell's back gesture too (a11y.js), which then closes it with Escape instead of leaving the app;
+   * to a screen reader a modal one, named by its title and described by its message (normal-r1 P2-16) */
   gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_DIALOG);
 
   signals[RESPONSE] = g_signal_new ("response", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
@@ -202,6 +210,7 @@ vibeos_dialog_init (VibeosDialog *self)
 {
   /* focusable, for a dialog with no field to hold the keys itself */
   gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_MODAL, TRUE, -1);
   self->card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (self->card, "vibeos-dialog");
   gtk_widget_set_overflow (self->card, GTK_OVERFLOW_HIDDEN);
@@ -245,6 +254,7 @@ vibeos_dialog_new (const char *title)
   if (title) {
     gtk_label_set_text (GTK_LABEL (self->title), title);
     gtk_widget_set_visible (self->title, TRUE);
+    gtk_accessible_update_relation (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_RELATION_LABELLED_BY, self->title, NULL, -1);
   }
   return self;
 }
@@ -254,6 +264,14 @@ vibeos_dialog_set_message (VibeosDialog *self, const char *message)
 {
   gtk_label_set_text (GTK_LABEL (self->message), message);
   gtk_widget_set_visible (self->message, message != NULL);
+  /* a dialog with no title is named by its message, else described by it */
+  if (message && !gtk_widget_get_visible (self->title))
+    gtk_accessible_update_relation (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_RELATION_LABELLED_BY, self->message, NULL, -1);
+  else if (message)
+    gtk_accessible_update_relation (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_RELATION_DESCRIBED_BY, self->message, NULL,
+                                    -1);
+  else
+    gtk_accessible_reset_relation (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_RELATION_DESCRIBED_BY);
 }
 
 void
@@ -301,6 +319,14 @@ vibeos_dialog_set_flush (VibeosDialog *self, gboolean flush)
     gtk_widget_add_css_class (self->card, "flush");
   else
     gtk_widget_remove_css_class (self->card, "flush");
+}
+
+void
+vibeos_dialog_set_dismissable (VibeosDialog *self, gboolean dismissable)
+{
+  g_return_if_fail (VIBEOS_IS_DIALOG (self));
+
+  self->fixed = !dismissable;
 }
 
 void

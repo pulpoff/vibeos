@@ -27,6 +27,13 @@ test_live = executable('test-live-theme', 'test-live-theme.c', test_schemas, dep
 test('live-theme', find_program('test-live-theme.sh'), args: [test_live],
   env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
 
+# the keyboard focus: Tab, Space and Enter reach every pressable, row and switch (normal-r1 P1-5), while the focus a
+# window first shown, a page pushed or a dialog presented gets by itself is where it was before they took it (a field,
+# or nothing): on a headless weston of its own, as live-theme's (test-live-theme.sh runs any test so)
+test_focus = executable('test-focus', 'test-focus.c', test_schemas, dependencies: vibeos_dep)
+test('focus', find_program('test-live-theme.sh'), args: [test_focus],
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
+
 # Font size, Bold text and the font: the curve and the stylesheets, then the settings as they change, the environment
 # over them, and no schemas at all
 test_text = executable('test-text', 'test-text.c', test_schemas, dependencies: vibeos_dep)

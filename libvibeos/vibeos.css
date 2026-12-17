@@ -72,6 +72,32 @@ window.vibeos label {
 .vibeos-top-bar-end:dir(ltr) { margin-right: -2dp; }
 .vibeos-top-bar-end:dir(rtl) { margin-left: -2dp; }
 
+/* --- the keyboard's focus (normal-r1 P1-5): Tab, or a screen reader's keys, moved it here, so a ring in the primary
+ * colour says where it is; a tap never shows it. Inside the widget's box, where nothing around it clips it, and in
+ * its shape: a pill for a text button, a circle for an icon button, a FAB and a switch's track. A list row draws its
+ * own ring on its card (vibeos-list-row.c), whose corners its tap target does not know */
+vibeos-pressable:focus-visible,
+vibeos-switch:focus-visible {
+  outline: 3dp solid @vibeos_primary;
+  outline-offset: -3dp;
+}
+
+.vibeos-text-button:focus-visible { border-radius: 20dp; }
+
+.vibeos-icon-button:focus-visible,
+.vibeos-fab:focus-visible,
+.vibeos-fab-small:focus-visible {
+  border-radius: 999px;
+}
+
+/* (the track spans the switch's width: the ring goes round it) */
+vibeos-switch:focus-visible {
+  border-radius: 999px;
+  outline-offset: 2dp;
+}
+
+vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
+
 /* --- floating action buttons: full circles (vibeos_fab_new draws the fill, so that it scales with the button) */
 
 .vibeos-fab {

@@ -1,6 +1,7 @@
 /* VibeosSwitch: see vibeos-switch.h. */
 #include "vibeos-switch.h"
 #include "vibeos-anim.h"
+#include "vibeos-focus-private.h"
 #include "vibeos-style.h"
 
 #define TRACK_W        52
@@ -25,6 +26,9 @@ G_DEFINE_FINAL_TYPE (VibeosSwitch, vibeos_switch, GTK_TYPE_WIDGET)
 
 enum { PROP_0, PROP_ACTIVE, N_PROPS };
 static GParamSpec *props[N_PROPS];
+
+enum { ACTIVATE, N_SIGNALS };
+static guint signals[N_SIGNALS];
 
 /* The icons in the thumb: ic_check and ic_close from DeskClock's res/drawable, viewport 960 */
 static GskPath *
@@ -108,6 +112,19 @@ on_released (GtkGestureClick *click, int n_press, double x, double y, VibeosSwit
   vibeos_switch_set_active (self, !self->active);
 }
 
+/* "activate" (Space or Enter on the focused switch) and a screen reader's action: a toggle, as a tap's */
+static void
+on_activate (VibeosSwitch *self)
+{
+  vibeos_switch_set_active (self, !self->active);
+}
+
+static void
+on_toggle_action (GtkWidget *widget, const char *action, GVariant *parameter)
+{
+  on_activate (VIBEOS_SWITCH (widget));
+}
+
 /* ---- GObject --------------------------------------------------------------------------------------------------- */
 
 static void
@@ -122,6 +139,30 @@ vibeos_switch_set_property (GObject *object, guint id, const GValue *value, GPar
 {
   if (id == PROP_ACTIVE)
     vibeos_switch_set_active (VIBEOS_SWITCH (object), g_value_get_boolean (value));
+}
+
+/* a focus GTK or libvibeos hands out by itself passes it by, as a pressable's does (vibeos-focus-private.h) */
+static gboolean
+vibeos_switch_focus (GtkWidget *widget, GtkDirectionType direction)
+{
+  if (vibeos_focus_declined (widget))
+    return FALSE;
+  return GTK_WIDGET_CLASS (vibeos_switch_parent_class)->focus (widget, direction);
+}
+
+static gboolean
+vibeos_switch_grab_focus (GtkWidget *widget)
+{
+  if (vibeos_focus_declined (widget))
+    return FALSE;
+  return GTK_WIDGET_CLASS (vibeos_switch_parent_class)->grab_focus (widget);
+}
+
+static void
+vibeos_switch_root (GtkWidget *widget)
+{
+  GTK_WIDGET_CLASS (vibeos_switch_parent_class)->root (widget);
+  vibeos_focus_watch_root (widget);
 }
 
 static void
@@ -142,17 +183,39 @@ vibeos_switch_class_init (VibeosSwitchClass *klass)
   object_class->dispose = vibeos_switch_dispose;
   widget_class->snapshot = vibeos_switch_snapshot;
   widget_class->measure = vibeos_switch_measure;
+  widget_class->focus = vibeos_switch_focus;
+  widget_class->grab_focus = vibeos_switch_grab_focus;
+  widget_class->root = vibeos_switch_root;
   gtk_widget_class_set_css_name (widget_class, "vibeos-switch");
 
   props[PROP_ACTIVE] = g_param_spec_boolean ("active", NULL, NULL, FALSE,
                                              G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
   g_object_class_install_properties (object_class, N_PROPS, props);
+
+  /* a switch to a screen reader, which says "on" or "off" (its checked state, set_active), as GtkSwitch is; and it
+   * toggles from the keyboard, Space or Enter, as one does (normal-r1 P1-5, P2-14). A row's own switch is none of
+   * these: the row speaks and toggles for it (vibeos_list_row_set_switch) */
+  gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_SWITCH);
+  signals[ACTIVATE] = g_signal_new_class_handler ("activate", G_TYPE_FROM_CLASS (klass),
+                                                  G_SIGNAL_RUN_FIRST | G_SIGNAL_ACTION, G_CALLBACK (on_activate),
+                                                  NULL, NULL, NULL, G_TYPE_NONE, 0);
+  gtk_widget_class_set_activate_signal (widget_class, signals[ACTIVATE]);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_space, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_KP_Space, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_Return, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_ISO_Enter, 0, "activate", NULL);
+  gtk_widget_class_add_binding_signal (widget_class, GDK_KEY_KP_Enter, 0, "activate", NULL);
+  gtk_widget_class_install_action (widget_class, "switch.toggle", NULL, on_toggle_action);
 }
 
 static void
 vibeos_switch_init (VibeosSwitch *self)
 {
   self->slide = vibeos_anim_new (GTK_WIDGET (self), on_slide, self);
+  /* (a tap does not move the focus: a field being typed in keeps it) */
+  gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
+  gtk_widget_set_focus_on_click (GTK_WIDGET (self), FALSE);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_STATE_CHECKED, GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
   g_object_set_data (G_OBJECT (self), "vibeos-tappable", GINT_TO_POINTER (TRUE));
   GtkGesture *click = gtk_gesture_click_new ();
   g_signal_connect (click, "released", G_CALLBACK (on_released), self);
@@ -178,6 +241,8 @@ vibeos_switch_set_active (VibeosSwitch *self, gboolean active)
   if (active == self->active)
     return;
   self->active = active;
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_STATE_CHECKED,
+                               active ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
   /* from where the thumb is, so a second tap mid-slide turns it round; accelerate-decelerate */
   vibeos_anim_start (self->slide, self->position, active, TOGGLE_MS, 0, SPONGY_ACCELERATE_DECELERATE);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTIVE]);

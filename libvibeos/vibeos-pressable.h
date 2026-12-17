@@ -11,6 +11,12 @@
  * A press on a child that takes taps itself (another VibeosPressable, a VibeosSwitch, or any widget with the object data
  * "vibeos-tappable" set) is left to that child.
  *
+ * It takes the keyboard's focus, so that Tab and a screen reader reach it, and Space or Enter press it; a tap does not
+ * move the focus (a field being typed in keeps it, and the on-screen keyboard stays). Focused from the keyboard it
+ * shows a ring (vibeos.css, :focus-visible). Scaled to 0 it takes no focus. The focus a window gives by itself as it
+ * first shows, and that a page pushed or a dialog presented by touch gets, passes it by, as before it took the focus
+ * at all: a text field keeps it, or nothing has it (vibeos-focus-private.h).
+ *
  * The CSS name is "vibeos-pressable"; style it with classes. */
 #pragma once
 

@@ -3,6 +3,15 @@
      text-scaling-factor is the font size, which GNOME's apps follow too. -->
 <schemalist>
   <schema id="vibeos.Interface" path="/vibeos/Interface/">
+    <key name="vision-help" type="b">
+      <default>false</default>
+      <summary>Vision help</summary>
+      <description>For blind and low-vision users, the whole phone at once (System Settings › Accessibility, Vibe's
+        Settings, or asking Vibe). While it is on, Vibe speaks everything it says, typed replies too, listens again
+        after a reply, plays its sounds and vibrations, announces calls (and stays running for them) and sends
+        nothing on a countdown, whatever its own switches say; their own values are kept, and are back when it is
+        off. Programs that do not know it ignore it.</description>
+    </key>
     <key name="bold-text" type="b">
       <default>true</default>
       <summary>Bold text</summary>

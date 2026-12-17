@@ -9,6 +9,7 @@
  *       GTK px: Display size changes the screen's scale, and with it every dp.
  *
  * Font size is org.gnome.desktop.interface text-scaling-factor, the key GNOME's own apps follow too (linearly).
+ * While vibeos.Interface vision-help is on, the apps that follow it read it ×1.3 (up to 3); the key keeps its value.
  * Bold text is vibeos.Interface bold-text: on, weights are 300 heavier (400 is drawn as 700), up to 1000.
  *
  * The font is vibeos.Interface font, Settings' pick in Wallpaper and style: "system" (each app's own family) or a

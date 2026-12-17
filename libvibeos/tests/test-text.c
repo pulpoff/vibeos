@@ -195,6 +195,22 @@ test_settings (void)
   g_settings_set_boolean (settings, "bold-text", TRUE);
   settle ();
   g_assert_cmpint (changes, ==, 4);
+  /* Vision help: the font size read ×1.3, its key as it was; off, back to it (a11y-r3 item 14) */
+  g_settings_set_boolean (settings, "vision-help", TRUE);
+  settle ();
+  g_assert_cmpint (changes, ==, 5);
+  g_assert_cmpfloat_with_epsilon (vibeos_font_scale (), 1.3, 1e-9);
+  g_assert_cmpfloat (g_settings_get_double (interface, "text-scaling-factor"), ==, 1.0);
+  g_settings_set_double (interface, "text-scaling-factor", 2.5);
+  settle ();
+  g_assert_cmpfloat (vibeos_font_scale (), ==, 3.0);
+  g_settings_set_double (interface, "text-scaling-factor", 1.0);
+  settle ();
+  g_assert_cmpint (changes, ==, 7);
+  g_settings_set_boolean (settings, "vision-help", FALSE);
+  settle ();
+  g_assert_cmpint (changes, ==, 8);
+  g_assert_cmpfloat (vibeos_font_scale (), ==, 1.0);
 
   /* the stylesheets of an app follow, through its own sheet's provider */
   {
@@ -206,9 +222,9 @@ test_settings (void)
   /* and back to the fixed values when it stops following them */
   g_settings_set_double (interface, "text-scaling-factor", 1.5);
   settle ();
-  g_assert_cmpint (changes, ==, 5);
+  g_assert_cmpint (changes, ==, 9);
   _vibeos_text_set_following (FALSE);
-  g_assert_cmpint (changes, ==, 6);
+  g_assert_cmpint (changes, ==, 10);
   g_assert_cmpfloat (vibeos_sp (14), ==, 14);
   /* `changes` ends with this test: the next one's changes must not count into it */
   g_signal_handlers_disconnect_by_data (text, &changes);

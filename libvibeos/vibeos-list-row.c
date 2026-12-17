@@ -33,6 +33,13 @@
 #define OUTER_RADIUS      20
 #define SELECTED_RADIUS   28
 #define HIGHLIGHT_RADIUS  20
+#define FOCUS_RING        3     /* the keyboard focus's ring, inside the card (normal-r1 P1-5) */
+/* Beside an end widget or a value, the text needs at least this many ems of the summary's size and room for its
+ * longest word; with less (large text, a long button), the end goes on a line of its own under the text, where it
+ * lines up with it, rather than squeezing the words until they break inside ("Downlo- aded", normal-r1 P2-17) */
+#define STACK_EMS         7
+#define STACK_GAP         4     /* between the text and the end under it */
+#define TEXT_BUTTON_PAD   12    /* a text button's own padding (vibeos.css): under the text, its label lines up */
 
 typedef enum { START_NONE, START_ICON, START_CIRCLE, START_AVATAR, START_WIDGET } Start;
 typedef enum { END_NONE, END_SWITCH, END_SPLIT, END_ICON, END_VALUE, END_WIDGET } End;
@@ -55,6 +62,7 @@ struct _VibeosListRow {
   double     exact_h;           /* at the width allocated last */
   gboolean   selected;
   gboolean   inert;             /* not activatable: it only shows something */
+  char      *description;       /* the app's own for a screen reader, or NULL: the value and the summary */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosListRow, vibeos_list_row, GTK_TYPE_WIDGET)
@@ -110,6 +118,43 @@ text_x (VibeosListRow *self)
   return self->start_kind == START_NONE ? TEXT_PLAIN : TEXT_AFTER_START;
 }
 
+/* the widest word of a label's text, in px at its font */
+static int
+widest_word (GtkWidget *label)
+{
+  const char *text = gtk_label_get_text (GTK_LABEL (label));
+  g_auto (GStrv) words = NULL;
+  int widest = 0;
+
+  if (!gtk_widget_get_visible (label) || !text || !*text)
+    return 0;
+  words = g_strsplit_set (text, " \n\t", -1);
+  for (guint i = 0; words[i]; i++)
+    if (*words[i])
+      {
+        PangoLayout *layout = gtk_widget_create_pango_layout (label, words[i]);
+        int w;
+
+        pango_layout_get_pixel_size (layout, &w, NULL);
+        widest = MAX (widest, w);
+        g_object_unref (layout);
+      }
+  return widest;
+}
+
+/* an end widget or a value under the text rather than beside it, at `width` (STACK_EMS) */
+static gboolean
+stacked (VibeosListRow *self, int width)
+{
+  double beside;
+
+  if ((self->end_kind != END_VALUE && self->end_kind != END_WIDGET) || !gtk_widget_get_visible (self->end))
+    return FALSE;
+  beside = width - END_PAD - natural_width (self->end) - TEXT_GAP - text_x (self);
+  return beside < STACK_EMS * vibeos_sp (SUMMARY_SIZE)
+         || beside < MAX (widest_word (self->title), widest_word (self->summary));
+}
+
 /* the switch's left edge, and the divider's on a split row */
 static double
 switch_x (VibeosListRow *self, int width)
@@ -137,7 +182,7 @@ text_end (VibeosListRow *self, int width)
       return width - END_PAD - ICON - TEXT_GAP;
     case END_VALUE:
     case END_WIDGET:
-      return width - END_PAD - natural_width (self->end) - TEXT_GAP;
+      return stacked (self, width) ? width - END_PAD : width - END_PAD - natural_width (self->end) - TEXT_GAP;
     case END_NONE:
     default:
       return width - END_PAD;
@@ -161,13 +206,22 @@ text_block (VibeosListRow *self, int width, double *title_h, double *summary_h)
   *summary_h = summary ? (SUMMARY_LINE + (summary - 1) * SUMMARY_MORE) * (vibeos_sp (SUMMARY_SIZE) / SUMMARY_SIZE) : 0;
 }
 
+/* the height the end takes under the text, its gap included; 0 where it is beside it */
+static double
+end_under (VibeosListRow *self, int width)
+{
+  if (!stacked (self, width))
+    return 0;
+  return STACK_GAP + natural_height (self->end, natural_width (self->end));
+}
+
 double
 vibeos_list_row_get_exact_height (VibeosListRow *self, int width)
 {
   double title_h, summary_h;
 
   text_block (self, width, &title_h, &summary_h);
-  return MAX (ONE_LINE_H, PAD + title_h + summary_h + PAD);
+  return MAX (ONE_LINE_H, PAD + title_h + summary_h + end_under (self, width) + PAD);
 }
 
 /* the height depends on the width (its lines wrap): without this GTK measures it for no width, at its natural one */
@@ -211,11 +265,12 @@ static void
 vibeos_list_row_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosListRow *self = VIBEOS_LIST_ROW (widget);
-  double h, title_h, summary_h, x = text_x (self), y;
+  double h, title_h, summary_h, under, x = text_x (self), y;
   int w = text_width (self, width);
 
   text_block (self, width, &title_h, &summary_h);
-  h = MAX (ONE_LINE_H, PAD + title_h + summary_h + PAD);
+  under = end_under (self, width);
+  h = MAX (ONE_LINE_H, PAD + title_h + summary_h + under + PAD);
   /* the height asked for is the exact one rounded up: that is drawn exact; a parent that gives more gets it filled */
   h = self->exact_h = height - h < 1 ? h : height;
 
@@ -228,11 +283,21 @@ vibeos_list_row_size_allocate (GtkWidget *widget, int width, int height, int bas
   if (self->initials)
     put (self->initials, width, CIRCLE_X, (h - CIRCLE) / 2, CIRCLE, CIRCLE);
 
-  /* the lines centred in the row (on one of two lines and more, that is under the padding) */
-  y = (h - title_h - summary_h) / 2;
+  /* the lines centred in the row (on one of two lines and more, that is under the padding), and the end under them
+   * where it has no room beside them */
+  y = (h - title_h - summary_h - under) / 2;
   put (self->title, width, x, y, w, MAX ((int) ceil (title_h), natural_height (self->title, w)));
   if (gtk_widget_get_visible (self->summary))
     put (self->summary, width, x, y + title_h, w, MAX ((int) ceil (summary_h), natural_height (self->summary, w)));
+  if (under > 0)
+    {
+      /* a text button's label, not its padding, under the text's start */
+      double end_x = x - (gtk_widget_has_css_class (self->end, "vibeos-text-button") ? TEXT_BUTTON_PAD : 0);
+      int end_w = MIN (natural_width (self->end), (int) floor (width - END_PAD - end_x));
+
+      put (self->end, width, end_x, y + title_h + summary_h + STACK_GAP, end_w, natural_height (self->end, end_w));
+      return;
+    }
 
   switch (self->end_kind)
     {
@@ -258,6 +323,32 @@ vibeos_list_row_size_allocate (GtkWidget *widget, int width, int height, int bas
     default:
       break;
     }
+}
+
+/* Tab goes through the row as it reads: the row itself, then its end (a split row's switch, a button), and back the
+ * other way. GTK's own order is by the parts' centres, which the row's rounding puts a fraction of a pixel apart, so
+ * the end used to come first (normal-r1 P1-5) */
+static gboolean
+vibeos_list_row_focus (GtkWidget *widget, GtkDirectionType direction)
+{
+  VibeosListRow *self = VIBEOS_LIST_ROW (widget);
+  GtkWidget *order[2] = { self->target, self->end };
+  GtkWidget *now = gtk_widget_get_focus_child (widget);
+  int step = direction == GTK_DIR_TAB_FORWARD ? 1 : -1, i = step > 0 ? 0 : 1;
+
+  if (direction != GTK_DIR_TAB_FORWARD && direction != GTK_DIR_TAB_BACKWARD)
+    return GTK_WIDGET_CLASS (vibeos_list_row_parent_class)->focus (widget, direction);
+  if (now && (now == order[0] || now == order[1]))
+    {
+      /* within the part first (an end widget with parts of its own), then on from it */
+      if (gtk_widget_child_focus (now, direction))
+        return TRUE;
+      i = (now == order[0] ? 0 : 1) + step;
+    }
+  for (; i >= 0 && i < 2; i += step)
+    if (order[i] && gtk_widget_child_focus (order[i], direction))
+      return TRUE;
+  return FALSE;
 }
 
 /* ---- drawing --------------------------------------------------------------------------------------------------- */
@@ -347,6 +438,17 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
     }
   if (self->end)
     gtk_widget_snapshot_child (widget, self->end, snapshot);
+
+  /* the keyboard's focus on the row (normal-r1 P1-5): a ring inside the card's own shape, which the target, a plain
+   * box under the card's corners, could not draw (vibeos.css leaves it to the row) */
+  if (gtk_widget_get_state_flags (self->target) & GTK_STATE_FLAG_FOCUS_VISIBLE)
+    {
+      GdkRGBA ring = vibeos_color (VIBEOS_PRIMARY);
+      float widths[4] = { FOCUS_RING, FOCUS_RING, FOCUS_RING, FOCUS_RING };
+      GdkRGBA colors[4] = { ring, ring, ring, ring };
+
+      gtk_snapshot_append_border (snapshot, &card, widths, colors);
+    }
 }
 
 /* ---- the parts ------------------------------------------------------------------------------------------------- */
@@ -357,6 +459,102 @@ on_target_clicked (VibeosPressable *target, VibeosListRow *self)
   if (self->end_kind == END_SWITCH)
     vibeos_switch_set_active (VIBEOS_SWITCH (self->end), !vibeos_switch_get_active (VIBEOS_SWITCH (self->end)));
   g_signal_emit (self, signals[CLICKED], 0);
+}
+
+/* the focus came or went: the row draws its ring */
+static void
+on_target_state (GtkWidget *target, GtkStateFlags previous, VibeosListRow *self)
+{
+  if ((previous ^ gtk_widget_get_state_flags (target)) & GTK_STATE_FLAG_FOCUS_VISIBLE)
+    gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+/* What a screen reader says after the row's name: the app's own words, or else the value and the summary, which
+ * nothing else reads ("English. What Vibe hears and speaks"; normal-r1 P2-15) */
+static void
+sync_description (VibeosListRow *self)
+{
+  const char *summary = gtk_widget_get_visible (self->summary) ? gtk_label_get_text (GTK_LABEL (self->summary)) : NULL;
+  const char *value = self->end_kind == END_VALUE ? gtk_label_get_text (GTK_LABEL (self->end)) : NULL;
+  const char *description = self->description;
+  g_autofree char *both = NULL;
+
+  if (!description && value && *value && summary && *summary)
+    description = both = g_strdup_printf ("%s. %s", value, summary);
+  else if (!description)
+    description = value && *value ? value : summary;
+  if (description && *description)
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION, description,
+                                    -1);
+  else
+    gtk_accessible_reset_property (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION);
+}
+
+/* The parts that only show text are hidden from a screen reader while the target says them (its name and
+ * description); a row that only shows something has its target hidden instead, and its text is read as text
+ * (normal-r1 P2-15) */
+static void
+sync_hidden (VibeosListRow *self)
+{
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_STATE_HIDDEN, self->inert, -1);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->title), GTK_ACCESSIBLE_STATE_HIDDEN, !self->inert, -1);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->summary), GTK_ACCESSIBLE_STATE_HIDDEN, !self->inert, -1);
+  if (self->end_kind == END_VALUE)
+    gtk_accessible_update_state (GTK_ACCESSIBLE (self->end), GTK_ACCESSIBLE_STATE_HIDDEN, !self->inert, -1);
+}
+
+static GtkWidget *
+target_new (VibeosListRow *self, GtkAccessibleRole role)
+{
+  GtkWidget *target = g_object_new (VIBEOS_TYPE_PRESSABLE, "accessible-role", role, NULL);
+
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (target), VIBEOS_RIPPLE_BOUNDED, 0);
+  g_signal_connect (target, "clicked", G_CALLBACK (on_target_clicked), self);
+  g_signal_connect (target, "state-flags-changed", G_CALLBACK (on_target_state), self);
+  return target;
+}
+
+/* The target anew with `role`, the node a screen reader lands on: a switch row's is a switch, which a reader says on
+ * or off (normal-r1 P2-14), every other a button. A widget's role is set only as it is made */
+static void
+set_target_role (VibeosListRow *self, GtkAccessibleRole role)
+{
+  GtkWidget *old = self->target;
+  gboolean focused = gtk_widget_has_focus (old);
+
+  if (gtk_accessible_get_accessible_role (GTK_ACCESSIBLE (old)) == role)
+    return;
+  self->target = target_new (self, role);
+  gtk_widget_insert_before (self->target, GTK_WIDGET (self), old);
+  g_signal_handlers_disconnect_by_data (old, self);
+  gtk_widget_unparent (old);
+  gtk_widget_set_can_target (self->target, !self->inert);
+  gtk_widget_set_focusable (self->target, !self->inert);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                  gtk_label_get_text (GTK_LABEL (self->title)), -1);
+  sync_description (self);
+  sync_hidden (self);
+  if (focused)
+    gtk_widget_grab_focus (self->target);
+  gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
+/* a switch row's switch moved: the target, which speaks for it, says so */
+static void
+on_switch_active (GObject *toggle, GParamSpec *pspec, VibeosListRow *self)
+{
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_STATE_CHECKED,
+                               vibeos_switch_get_active (VIBEOS_SWITCH (toggle)) ? GTK_ACCESSIBLE_TRISTATE_TRUE
+                                                                                : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
+}
+
+/* An icon of the row's: a picture beside text the target already says (a chevron, a setting's symbol), which a screen
+ * reader skips, where it would stop on an image with no name (normal-r1 P2-15) */
+static GtkWidget *
+icon_new (const char *icon_name)
+{
+  return g_object_new (GTK_TYPE_IMAGE, "icon-name", icon_name, "accessible-role", GTK_ACCESSIBLE_ROLE_PRESENTATION,
+                       NULL);
 }
 
 /* a part that only shows: a tap on it is the row's */
@@ -380,7 +578,7 @@ vibeos_list_row_clear_start (VibeosListRow *self)
 void
 vibeos_list_row_set_icon (VibeosListRow *self, const char *icon_name)
 {
-  GtkWidget *image = gtk_image_new_from_icon_name (icon_name);
+  GtkWidget *image = icon_new (icon_name);
 
   vibeos_list_row_clear_start (self);
   gtk_image_set_pixel_size (GTK_IMAGE (image), ICON);
@@ -394,7 +592,7 @@ vibeos_list_row_set_icon_circle (VibeosListRow *self, const char *icon_name, con
                                  const GdkRGBA *glyph)
 {
   /* the image only holds the circle's place; the row draws the circle and the icon itself */
-  GtkWidget *image = gtk_image_new_from_icon_name (icon_name);
+  GtkWidget *image = icon_new (icon_name);
 
   vibeos_list_row_clear_start (self);
   gtk_image_set_pixel_size (GTK_IMAGE (image), ICON);
@@ -443,37 +641,63 @@ vibeos_list_row_set_text_inset (VibeosListRow *self, int inset)
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
-void
-vibeos_list_row_clear_end (VibeosListRow *self)
+/* the end's widgets gone (the row's own handlers on them first: an app may hold the switch for a while longer) */
+static void
+drop_end (VibeosListRow *self)
 {
+  if (self->end)
+    g_signal_handlers_disconnect_by_data (self->end, self);
   g_clear_pointer (&self->end, gtk_widget_unparent);
   g_clear_pointer (&self->chevron, gtk_widget_unparent);
   self->end_kind = END_NONE;
+}
+
+void
+vibeos_list_row_clear_end (VibeosListRow *self)
+{
+  drop_end (self);
+  set_target_role (self, GTK_ACCESSIBLE_ROLE_BUTTON);
+  gtk_accessible_reset_state (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_STATE_CHECKED);
+  sync_description (self);
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
 GtkWidget *
 vibeos_list_row_set_switch (VibeosListRow *self, gboolean split)
 {
-  GtkWidget *toggle = vibeos_switch_new ();
+  /* A row's switch is the row's to a screen reader and the keyboard: the target is the switch they find, named by
+   * the title and on or off as the switch is, and the switch itself is not there for them (normal-r1 P2-14). A split
+   * row's target opens its page, so there the switch is one of its own, named by the title too */
+  GtkWidget *toggle = g_object_new (VIBEOS_TYPE_SWITCH, "accessible-role",
+                                    split ? GTK_ACCESSIBLE_ROLE_SWITCH : GTK_ACCESSIBLE_ROLE_PRESENTATION, NULL);
 
   vibeos_list_row_clear_end (self);
   if (split)
     {
-      self->chevron = part (self, gtk_image_new_from_icon_name ("go-next-symbolic"));
+      self->chevron = part (self, icon_new ("go-next-symbolic"));
       gtk_image_set_pixel_size (GTK_IMAGE (self->chevron), ICON);
       gtk_widget_add_css_class (self->chevron, "vibeos-list-row-icon");
+      gtk_accessible_update_property (GTK_ACCESSIBLE (toggle), GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                      gtk_label_get_text (GTK_LABEL (self->title)), -1);
     }
+  else
+    gtk_widget_set_focusable (toggle, FALSE);
   self->end = toggle;
   gtk_widget_set_parent (toggle, GTK_WIDGET (self));
   self->end_kind = split ? END_SPLIT : END_SWITCH;
+  if (!split)
+    {
+      set_target_role (self, GTK_ACCESSIBLE_ROLE_SWITCH);
+      g_signal_connect (toggle, "notify::active", G_CALLBACK (on_switch_active), self);
+      on_switch_active (G_OBJECT (toggle), NULL, self);
+    }
   return toggle;
 }
 
 void
 vibeos_list_row_set_end_icon (VibeosListRow *self, const char *icon_name)
 {
-  GtkWidget *image = gtk_image_new_from_icon_name (icon_name);
+  GtkWidget *image = icon_new (icon_name);
 
   vibeos_list_row_clear_end (self);
   gtk_image_set_pixel_size (GTK_IMAGE (image), ICON);
@@ -497,6 +721,9 @@ vibeos_list_row_set_value (VibeosListRow *self, const char *value)
   gtk_widget_add_css_class (label, "vibeos-list-row-value");
   self->end = part (self, label);
   self->end_kind = END_VALUE;
+  /* (said after the name, normal-r1 P2-15) */
+  sync_description (self);
+  sync_hidden (self);
 }
 
 void
@@ -518,6 +745,9 @@ vibeos_list_row_set_activatable (VibeosListRow *self, gboolean activatable)
 
   self->inert = !activatable;
   gtk_widget_set_can_target (self->target, activatable);
+  /* nothing to press: no stop for Tab, and its text read as text (normal-r1 P1-5, P2-15) */
+  gtk_widget_set_focusable (self->target, activatable);
+  sync_hidden (self);
 }
 
 gboolean
@@ -533,6 +763,9 @@ vibeos_list_row_set_title (VibeosListRow *self, const char *title)
 {
   gtk_label_set_text (GTK_LABEL (self->title), title ? title : "");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->target), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
+  /* a split row's switch is named by the title too */
+  if (self->end_kind == END_SPLIT)
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->end), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
@@ -541,7 +774,23 @@ vibeos_list_row_set_summary (VibeosListRow *self, const char *summary)
 {
   gtk_label_set_text (GTK_LABEL (self->summary), summary ? summary : "");
   gtk_widget_set_visible (self->summary, summary && *summary);
+  /* (said after the name, normal-r1 P2-15; shown, it was mapped, which shows it to a reader again) */
+  sync_description (self);
+  sync_hidden (self);
   gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
+/* the row's pressable is the node a screen reader lands on (a button or a switch, named by the title): its
+ * description is read after the name, where the row's own widget, a generic one, is not read at all. The app's own
+ * stands until it is set to NULL, which brings back the value and the summary */
+void
+vibeos_list_row_set_description (VibeosListRow *self, const char *description)
+{
+  g_return_if_fail (VIBEOS_IS_LIST_ROW (self));
+
+  g_free (self->description);
+  self->description = description && *description ? g_strdup (description) : NULL;
+  sync_description (self);
 }
 
 void
@@ -577,12 +826,25 @@ vibeos_list_row_dispose (GObject *object)
   VibeosListRow *self = VIBEOS_LIST_ROW (object);
 
   vibeos_list_row_clear_start (self);
-  vibeos_list_row_clear_end (self);
+  drop_end (self);
   g_clear_pointer (&self->title, gtk_widget_unparent);
   g_clear_pointer (&self->summary, gtk_widget_unparent);
+  if (self->target)
+    g_signal_handlers_disconnect_by_data (self->target, self);
   g_clear_pointer (&self->target, gtk_widget_unparent);
   g_clear_pointer (&self->glyph_name, g_free);
+  g_clear_pointer (&self->description, g_free);
   G_OBJECT_CLASS (vibeos_list_row_parent_class)->dispose (object);
+}
+
+/* GTK shows each part to a screen reader as it maps (gtk_widget_map clears HIDDEN): the title, the summary and the
+ * value, which the target speaks for, are hidden from it again, or a reader would land on each of them after the
+ * switch or button that already said them (normal-r1 P2-15) */
+static void
+vibeos_list_row_map (GtkWidget *widget)
+{
+  GTK_WIDGET_CLASS (vibeos_list_row_parent_class)->map (widget);
+  sync_hidden (VIBEOS_LIST_ROW (widget));
 }
 
 static void
@@ -595,6 +857,8 @@ vibeos_list_row_class_init (VibeosListRowClass *klass)
   widget_class->get_request_mode = vibeos_list_row_get_request_mode;
   widget_class->size_allocate = vibeos_list_row_size_allocate;
   widget_class->snapshot = vibeos_list_row_snapshot;
+  widget_class->focus = vibeos_list_row_focus;
+  widget_class->map = vibeos_list_row_map;
   gtk_widget_class_set_css_name (widget_class, "vibeos-list-row");
 
   signals[CLICKED] = g_signal_new ("clicked", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
@@ -620,14 +884,13 @@ vibeos_list_row_init (VibeosListRow *self)
   self->text_inset = -1;
   self->top_radius = self->bottom_radius = OUTER_RADIUS;
 
-  self->target = vibeos_pressable_new (NULL);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->target), VIBEOS_RIPPLE_BOUNDED, 0);
+  self->target = target_new (self, GTK_ACCESSIBLE_ROLE_BUTTON);
   gtk_widget_set_parent (self->target, GTK_WIDGET (self));
-  g_signal_connect (self->target, "clicked", G_CALLBACK (on_target_clicked), self);
 
   self->title = part (self, text_label ("vibeos-list-row-title"));
   self->summary = part (self, text_label ("vibeos-list-row-summary"));
   gtk_widget_set_visible (self->summary, FALSE);
+  sync_hidden (self);
 }
 
 GtkWidget *
