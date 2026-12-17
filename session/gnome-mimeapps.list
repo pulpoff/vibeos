@@ -10,6 +10,35 @@ application/x-deb=vibeos.Installer.desktop
 # link, xdg-open on a directory, the file chooser's "Open With". Nautilus, where it is installed, still opens
 # them when asked by name.
 inode/directory=vibeos.Files.desktop;org.gnome.Nautilus.desktop;
+# The Gallery opens pictures (Debian's list gives them to GNOME's Image Viewer, Loupe, which it replaces): every type
+# Loupe's desktop file names, the Image Viewer after it where it is still installed
+image/apng=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/bmp=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/gif=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/jp2=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/jpeg=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/png=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/qoi=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/tiff=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-jp2-codestream=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/vnd.microsoft.icon=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/webp=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-dds=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-exr=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-portable-anymap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-portable-bitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-portable-graymap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-portable-pixmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-qoi=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-tga=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-win-bitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-xbitmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/x-xpixmap=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/svg+xml=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/svg+xml-compressed=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/avif=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/heic=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
+image/jxl=vibeos.Gallery.desktop;org.gnome.Loupe.desktop;
 # Android apps (the store package vibeos-android-apps) installs an APK opened in Files with Android's own installer,
 # which asks first. Where it is not installed, the line is skipped: GLib ignores a default with no desktop file.
 application/vnd.android.package-archive=vibeos.AndroidApps.desktop

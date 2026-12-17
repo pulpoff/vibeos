@@ -4,6 +4,8 @@
 # of it in Debian: VibeOS's Software is the store and App Installer opens .deb files (the System update's helper
 # removes the same list from a phone, once, when nothing else needs it). apt-get remove must take exactly these and
 # nothing else (their dependencies are marked manual first, from ourapps-manual).
+# Since 2026-12-17 the Image Viewer (loupe) too: the Gallery (vibeos-gallery) replaces it (the System update's helper
+# retires it from a phone with the Gallery, once, as it does mpv).
 gnome-core
 baobab
 epiphany-browser
@@ -15,6 +17,7 @@ gnome-connections
 gnome-contacts
 gnome-disk-utility
 gnome-font-viewer
+loupe
 gnome-logs
 gnome-maps
 gnome-text-editor

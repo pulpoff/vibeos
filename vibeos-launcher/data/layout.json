@@ -25,7 +25,7 @@
    null,
    "vibeos.Camera.desktop",
    "vibeos.Browser.desktop",
-   "org.gnome.Loupe.desktop",
+   "vibeos.Gallery.desktop",
    "vibeos.Calendar.desktop",
    "vibeos.Software.desktop"
   ],
