@@ -14,8 +14,9 @@
 //   - its size and place (freegeometry.js): the last it had as a window, this app, this way round, else a new one,
 //     wider than tall; never smaller than a phone's view of an app; its header always where a finger reaches it
 //     (mutter's external constraint, on every move and resize, the user's and the app's), above the gesture bar.
-//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge; a drag
-//     from one hands the touch to mutter's resize (begin_grab_op), a tap stays the app's.
+//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge, or above
+//     the gesture bar's strip in the window when its bottom is near the strip; a drag from one hands the touch to
+//     mutter's resize (begin_grab_op), a tap stays the app's.
 //   - the screen turning: each window where it was that way round, else the same share of the screen.
 //   - full screen again: maximized, held as before.
 //
@@ -31,6 +32,11 @@
 //     Video's own button; the shell gives back the window as full screen proper ends (_fullscreen);
 //   - the least size is the phone's view of an app, 360 x 721 dp (the S10e's 360 x 760 less its 39 dp status bar),
 //     though turned sideways (a work area 772 dp high, 740 above the gesture bar) that leaves its height little room.
+//   - "Handles move up" (12-17): the gesture bar's strip at the bottom stays free, the system's (a touch in it is
+//     always Home), and the least height stays 721 dp, which leaves 19 dp of resizing up and down sideways (721 to
+//     740); a window whose bottom is near the strip has its bottom corners' and bottom centre's targets grown up into
+//     it, each a whole 48 dp above the strip and none in it, and their marks with them (freegeometry.js handles,
+//     markY).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -107,13 +113,18 @@ function isAndroid(win) {
 
 const rectOf = r => ({x: r.x, y: r.y, width: r.width, height: r.height});
 
+// the top of the gesture bar's strip at the bottom of the window's screen, stage coordinates
+function stripTop(win) {
+    const monitor = global.display.get_monitor_geometry(win.get_monitor());
+    return monitor.y + monitor.height - Math.round(BAR_DP * dp(1));
+}
+
 // Where a window of its own may be: the work area, less the bottom's gesture strip (Home, recents) where the work area
 // reaches the screen's bottom (the strip is not a strut, a full-screen app goes under it), so that its bottom
 // handles are never in the strip, which is the system's (as Android keeps freeform windows above its taskbar)
 function freeArea(win) {
     const area = rectOf(win.get_work_area_current_monitor());
-    const monitor = global.display.get_monitor_geometry(win.get_monitor());
-    const strip = monitor.y + monitor.height - Math.round(BAR_DP * dp(1));
+    const strip = stripTop(win);
     if (area.y + area.height > strip)
         area.height = Math.max(0, strip - area.y);
     return area;
@@ -211,7 +222,7 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
 
 // The handles' marks and the shadow of a window of its own, in the window group with its actor: the shadow under it,
 // the marks over it, under any window over it
-const MARK_OUT = 5;     // dp under (and beside) the window's edges
+const MARK_OUT = G.MARK_OUT;     // dp under (and beside) the window's edges
 const MARK_ARM = 16;    // a corner mark's arms, dp
 const MARK_RADIUS = 9;
 const PILL_W = 40;
@@ -229,17 +240,18 @@ class Mark extends St.DrawingArea {
         this.set_size(Math.ceil(size[0] * u), Math.ceil(size[1] * u));
     }
 
-    // its place for a window at `frame`
-    place(frame) {
+    // its place for a window at `frame`, MARK_OUT under its bottom edge or up out of the gesture bar's strip
+    // (G.markY)
+    place(frame, floor) {
         const u = dp(1), [w, h] = this.get_size();
-        const bottom = frame.y + frame.height;
+        const y = G.markY(frame, u, floor);
         const pad = STROKE_OUTER * u;
         if (this._op === 's')
-            this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(bottom + MARK_OUT * u - h / 2));
+            this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(y - h / 2));
         else if (this._op === 'se')
-            this.set_position(Math.round(frame.x + frame.width + MARK_OUT * u + pad - w), Math.round(bottom + MARK_OUT * u + pad - h));
+            this.set_position(Math.round(frame.x + frame.width + MARK_OUT * u + pad - w), Math.round(y + pad - h));
         else
-            this.set_position(Math.round(frame.x - MARK_OUT * u - pad), Math.round(bottom + MARK_OUT * u + pad - h));
+            this.set_position(Math.round(frame.x - MARK_OUT * u - pad), Math.round(y + pad - h));
     }
 
     vfunc_repaint() {
@@ -314,7 +326,7 @@ class Decor {
         const shown = !!actor && actor.visible && !win.minimized && !win.fullscreen && !!win.__vibeosFree &&
             actor.scale_x === 1 && actor.opacity > 0;
         for (const m of this._marks) {
-            m.place(frame);
+            m.place(frame, stripTop(win));
             m.translation_y = actor?.translation_y ?? 0;
             m.opacity = actor?.opacity ?? 255;
             m.visible = shown;
@@ -828,7 +840,7 @@ export class FreeWindows {
                 return null;
             const frame = rectOf(win.get_frame_rect());
             if (win.__vibeosFree && !win.fullscreen) {
-                const hit = G.handles(frame, u).find(h => G.inside(h.rect, point));
+                const hit = G.handles(frame, u, stripTop(win)).find(h => G.inside(h.rect, point));
                 if (hit)
                     return {win, op: hit.op};
             }

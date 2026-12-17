@@ -89,6 +89,25 @@ for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) {
 }
 check('not inside', G.inside(h[0].rect, {x: r.x + 30, y: bottom - 10}), false);
 
+// near the gesture bar's strip (its top at 768 turned sideways): every target a whole 48 dp above it and none in it,
+// the marks half a target above it, a 48 dp square round each mark in its target (the owner: "Handles move up")
+for (const w of [{x: 160, y: 38, width: 960, height: 721}, {x: 160, y: 28, width: 960, height: 740},
+    {x: 160, y: 300, width: 960, height: 721}]) {
+    const floor = 768;
+    const hs = G.handles(w, 1, floor);
+    const my = G.markY(w, 1, floor);
+    check(`${w.y}: targets above the strip`, hs.every(t => t.rect.y + t.rect.height <= floor && t.rect.height >= 48), true);
+    check(`${w.y}: mark above the strip`, my <= floor - 24, true);
+    for (const [d, e] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) {
+        check(`${w.y} sw ${d},${e}`, G.inside(hs[0].rect, {x: w.x - 5 + d, y: my + e}), true);
+        check(`${w.y} se ${d},${e}`, G.inside(hs[1].rect, {x: w.x + w.width + 5 + d, y: my + e}), true);
+        check(`${w.y} s ${d},${e}`, G.inside(hs[2].rect, {x: w.x + w.width / 2 + d, y: my + e}), true);
+    }
+}
+// far from it: as before
+check('far: unchanged', G.handles(r, 1, 2000), h);
+check('far: mark 5 dp under', G.markY(r, 1, 2000), bottom + 5);
+
 if (failures) {
     print(`${failures} failed`);
     imports.system.exit(1);

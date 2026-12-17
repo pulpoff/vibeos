@@ -158,23 +158,37 @@ export function inside(rect, point) {
 // 48 dp centred on the corner) and more, reaching OUTER dp out from the corner and INNER dp in, so that a 48 dp square
 // round the mark is in it; the bottom centre's is CENTRE_W wide (the owner's own handle; Android has none). A touch
 // there that does not move stays the app's (freewindows.js), a tap on the button in the corner included.
+//
+// The owner, 12-17 ("Handles move up"): the gesture bar's strip at the screen's bottom (`floor`, its top) is always the
+// system's, Home. A window whose bottom is near it or under it has its targets moved up into it instead, each a whole
+// HANDLE dp tall above the strip and none in it, and its marks with them (markY): turned sideways a window of the
+// phone's height has its bottom 19 dp at most above the strip.
 export const HANDLE = 48;
 export const OUTER = 36;
 export const INNER = 28;
 export const CENTRE_W = 96;
-export function handles(rect, unit = 1) {
+export const MARK_OUT = 5;
+export function handles(rect, unit = 1, floor = Infinity) {
     const out = Math.round(OUTER * unit), inn = Math.round(INNER * unit);
     const right = rect.x + rect.width, bottom = rect.y + rect.height;
     const size = out + inn;
+    const end = Math.min(bottom + out, floor);
+    const top = Math.min(bottom - inn, floor - Math.round(HANDLE * unit));
     const list = [
-        {op: 'sw', rect: {x: rect.x - out, y: bottom - inn, width: size, height: size}},
-        {op: 'se', rect: {x: right - inn, y: bottom - inn, width: size, height: size}},
+        {op: 'sw', rect: {x: rect.x - out, y: top, width: size, height: end - top}},
+        {op: 'se', rect: {x: right - inn, y: top, width: size, height: end - top}},
     ];
     // between the corners' (not on a window too narrow for it)
     const cw = Math.min(Math.round(CENTRE_W * unit), Math.max(0, rect.width - 2 * inn));
     if (cw > 0) {
         const cx = rect.x + Math.round(rect.width / 2);
-        list.push({op: 's', rect: {x: cx - Math.round(cw / 2), y: bottom - inn, width: cw, height: size}});
+        list.push({op: 's', rect: {x: cx - Math.round(cw / 2), y: top, width: cw, height: end - top}});
     }
     return list;
+}
+
+// Where the marks' corners (and the bottom centre's bar) are for a window at `rect`: MARK_OUT under its bottom edge,
+// or, near the gesture bar's strip (`floor`), half a target above the strip, inside the window
+export function markY(rect, unit = 1, floor = Infinity) {
+    return Math.min(rect.y + rect.height + Math.round(MARK_OUT * unit), floor - Math.round(HANDLE * unit / 2));
 }
