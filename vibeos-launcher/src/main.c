@@ -153,7 +153,8 @@ home_seen (bool seen)
 {
   wdraw_shown (seen);
   minute_arm ();
-  wl_schedule (N.wl);
+  if (seen)
+    wl_schedule (N.wl);           /* (no frame for a screen going off) */
 }
 
 static void
