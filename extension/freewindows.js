@@ -671,6 +671,9 @@ export class FreeWindows {
         } else {
             win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
             this._remember(win, rect);
+            // asked again until it is there: an app slow to leave full screen can have mutter's own place for a
+            // window out of full screen come after the one asked for (Dictate's, 144 dp left of its cascade)
+            this._reach(win, rect);
         }
         if (!this._decor.has(win))
             this._decor.set(win, new Decor(win));
