@@ -297,7 +297,6 @@ tiles_load (int cols, int rows)
   N.label_font = text_font_axes ("VibeOS Roboto", 700, dp (N.tablet ? TAB_LABEL_SP : LABEL_SP), "opsz=72,ROND=100");
 
   N.model = model_new (cols, rows, N.tablet ? TAB_DOCK_SLOTS : DOCK_SLOTS);
-  model_set_reserved (N.model, cols);                 /* the clock widget's row on the first page */
   label_widths ();
   GList *infos = g_list_sort (g_hash_table_get_values (apps), app_compare);
   for (GList *l = infos; l; l = l->next)
@@ -307,7 +306,6 @@ tiles_load (int cols, int rows)
   g_auto (GStrv) hidden = g_settings_get_strv (N.settings, "hidden-from-home");
   model_set_hidden (N.model, hidden);
   model_load (N.model, apps);
-  model_set_reserved (N.model, N.model->cols);
   external_dock (N.model);
   g_thread_unref (g_thread_new ("vibeos-icons", icon_thread, all_icon_jobs ()));
 }
@@ -318,11 +316,9 @@ tiles_reload_layout (int cols, int rows)
 {
   g_autoptr (GHashTable) apps = tiles_apps ();
   Model *m = model_new (cols, rows, N.tablet ? TAB_DOCK_SLOTS : DOCK_SLOTS);
-  model_set_reserved (m, cols);
   g_auto (GStrv) hidden = g_settings_get_strv (N.settings, "hidden-from-home");
   model_set_hidden (m, hidden);
   model_load (m, apps);
-  model_set_reserved (m, m->cols);
   external_dock (m);
   model_free (N.model);
   N.model = m;
@@ -522,6 +518,25 @@ tile_launch (Tile *t, float x, float y, float size, bool from_drawer)
   t->hidden = true;
   N.launch_t0 = N.now;
   N.launch_from_drawer = from_drawer;
+  g_timeout_add ((guint) LAUNCH_END_MS, launch_end, NULL);
+  wl_schedule (N.wl);
+}
+
+/* the app's window growing out of a rect, a widget's: as tile_launch, but the icons stay (the widget is what opened) */
+void
+tile_launch_rect (Tile *t, float x, float y, float w, float h)
+{
+  if (!N.bus)
+    N.bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  if (!N.bus)
+    return;
+  g_dbus_connection_call (N.bus, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "Launch",
+                          g_variant_new ("(s(dddd)s)", t->id, (double) x, (double) y, (double) w, (double) h,
+                                         t->splash_icon ? t->splash_icon : ""),
+                          NULL, G_DBUS_CALL_FLAGS_NONE, 2000, NULL, NULL, NULL);
+  N.press.tile = NULL;
+  N.launch_t0 = N.now;
+  N.launch_from_drawer = false;
   g_timeout_add ((guint) LAUNCH_END_MS, launch_end, NULL);
   wl_schedule (N.wl);
 }

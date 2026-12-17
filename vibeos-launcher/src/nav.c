@@ -59,6 +59,21 @@ typedef struct {
   guint64                frame;
 } ShowWait;
 
+/* Back, from the shell (or a script): what is open over the home closes, the innermost first */
+void
+nav_back (void)
+{
+  if (wedit_back ())
+    ;                             /* the widgets' chooser, picker, drag or frame first */
+  else if (drag_holding ())
+    touch_drop ();                /* back drops the drag (a held icon too) */
+  else if (popup_is_open ())
+    popup_close ();
+  else if (!drawer_search_back ())  /* a search ends first, then the drawer closes */
+    drawer_back ();
+  wl_schedule (N.wl);
+}
+
 /* ---- curves --------------------------------------------------------------------------------------------------- */
 
 static float
@@ -398,15 +413,11 @@ method_call (GDBusConnection *bus, const char *sender, const char *path, const c
       return;
     }
   } else if (!g_strcmp0 (method, "Back")) {
-    if (drag_holding ())
-      touch_drop ();                /* back drops the drag (a held icon too) */
-    else if (popup_is_open ())
-      popup_close ();
-    else if (!drawer_search_back ())  /* a search ends first, then the drawer closes */
-      drawer_back ();
+    nav_back ();
   } else if (!g_strcmp0 (method, "Apps")) {
     popup_close_now ();
     drag_cancel (true);
+    wedit_close_all ();
     V.state = NAV_NORMAL;
     drawer_open ();
   } else if (!g_strcmp0 (method, "Cancel")) {
@@ -414,6 +425,7 @@ method_call (GDBusConnection *bus, const char *sender, const char *path, const c
   } else if (!g_strcmp0 (method, "Locked")) {
     touch_drop ();
     drag_cancel (true);
+    wedit_close_all ();
     popup_close_now ();
     drawer_close_now ();
     home_focus_off ();
@@ -432,6 +444,7 @@ method_call (GDBusConnection *bus, const char *sender, const char *path, const c
       drawer_close_now ();
       popup_close_now ();
       drag_cancel (true);
+      wedit_close_all ();
     }
     V.state = NAV_POSE;
     V.pose.scale = scale;
