@@ -218,6 +218,7 @@ test_handle (void)
 {
   GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *rail = vibeos_nav_rail_new ();
   GtkWidget *map = gtk_drawing_area_new (), *page = gtk_drawing_area_new (), *window;
+  GtkWidget *menu = vibeos_icon_button_new ("open-menu-symbolic");
   GtkGesture *pan = gtk_gesture_drag_new (), *tap = gtk_gesture_click_new ();
   g_autofree char *map_before = NULL;
 
@@ -227,7 +228,7 @@ test_handle (void)
   gtk_widget_add_controller (map, GTK_EVENT_CONTROLLER (pan));
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (tap), GTK_PHASE_CAPTURE);
   gtk_widget_add_controller (page, GTK_EVENT_CONTROLLER (tap));
-  vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), vibeos_icon_button_new ("open-menu-symbolic"));
+  vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), menu);
   vibeos_nav_rail_append (VIBEOS_NAV_RAIL (rail), "go-home-symbolic", "Home");
   gtk_box_append (GTK_BOX (row), rail);
   gtk_box_append (GTK_BOX (row), map);
@@ -238,6 +239,10 @@ test_handle (void)
   g_assert_cmpint (handle_at (window, 4), ==, '#');
   g_assert_cmpint (handle_at (window, 36), ==, '.');
   g_assert_cmpint (handle_at (window, 76), ==, '#');
+  /* a button that cannot be pressed now is still no header */
+  gtk_widget_set_sensitive (menu, FALSE);
+  g_assert_cmpint (handle_at (window, 36), ==, '.');
+  gtk_widget_set_sensitive (menu, TRUE);
   /* the map's pan, then the page's tap anywhere */
   g_assert_cmpint (handle_at (window, 130), ==, '.');
   g_assert_cmpint (handle_at (window, 230), ==, '#');

@@ -140,7 +140,9 @@ on_handle (WindowMode *self, double x, double y)
 
   if (y < 0 || y >= BAND)
     return FALSE;
-  picked = gtk_widget_pick (self->overlay, x, y, GTK_PICK_DEFAULT);
+  /* a button that cannot be pressed now (Dictate's Copy with nothing to copy) is still a button, not the header: a
+   * double tap on it made the app full screen (the critic's G4, round 2) */
+  picked = gtk_widget_pick (self->overlay, x, y, GTK_PICK_INSENSITIVE);
   for (GtkWidget *w = picked; w && w != self->overlay; w = gtk_widget_get_parent (w))
     {
       g_autoptr(GListModel) controllers = NULL;
