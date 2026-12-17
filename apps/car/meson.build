@@ -1,0 +1,40 @@
+project('vibeos-car', 'c', version: '0.1', meson_version: '>= 1.0',
+        default_options: ['warning_level=2', 'c_std=gnu11', 'buildtype=release'])
+add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers',
+                      '-DGETTEXT_PACKAGE="vibeos-car"', '-DG_LOG_DOMAIN="vibeos-car"',
+                      '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
+                      '-DCAR_VERSION="@0@"'.format(meson.project_version()), language: 'c')
+
+# Car: the phone's side of a car's projection protocol (a car's screen showing the phone's car view, by USB or the
+# car's Wi-Fi). The protocol's definitions are VibeOS's own (src/car-proto.h); no other project's code is in here.
+gio = dependency('gio-unix-2.0', version: '>= 2.74')
+# TLS with the head unit, on memory buffers (car-tls.c)
+ssl = [dependency('libssl', version: '>= 3.0'), dependency('libcrypto', version: '>= 3.0')]
+# the H.264 encoder: the hardware's through V4L2, or OpenH264, both through GStreamer (car-video.c)
+gst = [dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'), dependency('gstreamer-video-1.0')]
+cairo = dependency('cairo')
+m = meson.get_compiler('c').find_library('m')
+src = include_directories('src')
+
+# the protocol: framing, messages, TLS, the session and the log. No GTK and no GStreamer, so the tests link it alone
+core_deps = [gio, ssl, m]
+core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg.c', 'src/car-tls.c',
+                      'src/car-log.c', 'src/car-session.c',
+                      dependencies: core_deps)
+
+media = static_library('car-media', 'src/car-video.c', 'src/car-testui.c', 'src/car-assets.c',
+                       dependencies: [gio, gst, cairo, m])
+
+executable('vibeos-car', 'src/car-main.c',
+           link_with: [core, media], install: true,
+           dependencies: [core_deps, gst, cairo])
+
+test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=']
+foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session']
+  test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src, link_with: core,
+                        dependencies: core_deps),
+       env: test_env)
+endforeach
+test('car-video', executable('test-car-video', 'tests/test-car-video.c', include_directories: src,
+                             link_with: [core, media], dependencies: [core_deps, gst, cairo]),
+     env: test_env, timeout: 60)

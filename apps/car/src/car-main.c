@@ -1,0 +1,305 @@
+/* vibeos-car: the phone's side of a car connection. This is the desk prototype: it waits for a head unit over TCP
+ * (the head unit connects to the phone, as a test head unit does) or connects to one, and shows the test picture
+ * (car-testui.c) on the car's screen with touch and a beep. The phone app with its window, the USB accessory mode
+ * and wireless sessions come next.
+ *
+ *   vibeos-car --listen 5277 [--log FILE] [--once]
+ *   vibeos-car --connect HOST:PORT */
+#include "car-assets.h"
+#include "car-log.h"
+#include "car-session.h"
+#include "car-testui.h"
+#include "car-video.h"
+
+#include <gio/gio.h>
+#include <glib-unix.h>
+#include <glib/gi18n.h>
+#include <locale.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <stdio.h>
+
+#define FRAME_US (G_USEC_PER_SEC / 30)
+
+typedef struct {
+    GMainLoop *loop;
+    CarLog *log;
+    CarSession *session;
+    CarTestUi *ui;
+    CarVideo *video;
+    CarVideoSetup setup;
+    gint64 video_t0, last_frame;
+    bool need_key;
+    guint tick_id;
+    guint free_id;
+    char *log_path, *identity, *encoder;
+    bool once, quitting;
+    int sessions;
+} App;
+
+static void
+stop_video (App *app)
+{
+    g_clear_handle_id (&app->tick_id, g_source_remove);
+    g_clear_pointer (&app->video, car_video_free);
+    g_clear_pointer (&app->ui, car_testui_free);
+}
+
+static void
+maybe_frame (App *app)
+{
+    if (!app->session || !app->video || !app->ui || car_video_pending (app->video) > 0 ||
+        !car_session_video_can_send (app->session))
+        return;
+    gint64 now = g_get_monotonic_time ();
+    if (!app->need_key && (!car_testui_dirty (app->ui) || now - app->last_frame < FRAME_US))
+        return;
+    const uint8_t *pixels;
+    int stride;
+    car_testui_render (app->ui, &pixels, &stride);
+    app->last_frame = now;
+    car_video_push (app->video, pixels, stride, now - app->video_t0, app->need_key);
+    app->need_key = false;
+}
+
+static gboolean
+tick (gpointer data)
+{
+    maybe_frame (data);
+    return G_SOURCE_CONTINUE;
+}
+
+static void
+on_au (void *user, const uint8_t *au, size_t len, int64_t time_us, bool key)
+{
+    App *app = user;
+    if (app->session)
+        car_session_send_video (app->session, au, len, time_us);
+    maybe_frame (app);
+}
+
+static void
+on_state (void *user, CarState state)
+{
+}
+
+static void
+on_video_start (void *user, const CarVideoSetup *setup)
+{
+    App *app = user;
+    stop_video (app);
+    app->setup = *setup;
+    g_autoptr (GError) error = NULL;
+    app->video = car_video_new (setup->width, setup->height, setup->max_fps, app->encoder, on_au, app, &error);
+    if (!app->video) {
+        car_log_add (app->log, "encoder: %s", error->message);
+        car_session_stop (app->session);
+        return;
+    }
+    car_log_add (app->log, "encoder: %s", car_video_encoder_name (app->video));
+    app->ui = car_testui_new (setup);
+    app->video_t0 = g_get_monotonic_time ();
+    app->need_key = true;
+    app->tick_id = g_timeout_add (FRAME_US / 1000, tick, app);
+}
+
+static void
+on_video_ready (void *user)
+{
+    maybe_frame (user);
+}
+
+static void
+on_video_focus (void *user, bool projected)
+{
+    App *app = user;
+    if (projected)
+        app->need_key = true;
+}
+
+static void
+on_input (void *user, const CarInput *in)
+{
+    App *app = user;
+    if (!app->ui)
+        return;
+    if (in->has_touch && in->n_pointers > 0) {
+        int i = (in->action == CAR_TOUCH_DOWN || in->action == CAR_TOUCH_UP || in->action == CAR_TOUCH_POINTER_DOWN ||
+                 in->action == CAR_TOUCH_POINTER_UP) ? CLAMP (in->action_index, 0, in->n_pointers - 1) : 0;
+        if (car_testui_touch (app->ui, in->action, in->pointers[i].x, in->pointers[i].y)) {
+            int rate, channels;
+            if (car_session_audio_format (app->session, CAR_AUDIO_GUIDANCE, &rate, &channels)) {
+                g_autoptr (GBytes) beep = car_tone (rate, channels, 880, 250);
+                car_session_play_pcm (app->session, CAR_AUDIO_GUIDANCE, beep);
+            } else {
+                car_testui_set_note (app->ui, "no guidance audio channel");
+            }
+        }
+    }
+    for (int k = 0; k < in->n_keys; k++) {
+        g_autofree char *note = g_strdup_printf ("key %u %s", in->keys[k].keycode, in->keys[k].down ? "down" : "up");
+        car_testui_set_note (app->ui, note);
+    }
+    maybe_frame (app);
+}
+
+static void
+on_driving (void *user, int driving, int night)
+{
+    App *app = user;
+    if (app->ui)
+        car_testui_set_driving (app->ui, driving, night);
+}
+
+static gboolean
+free_session (gpointer data)
+{
+    App *app = data;
+    app->free_id = 0;
+    g_clear_pointer (&app->session, car_session_free);
+    if (app->once || app->quitting)
+        g_main_loop_quit (app->loop);
+    return G_SOURCE_REMOVE;
+}
+
+static void
+on_ended (void *user, CarEnd end, const char *detail)
+{
+    App *app = user;
+    stop_video (app);
+    printf ("%s\n", car_end_message (end));
+    fflush (stdout);
+    if (app->log_path) {
+        g_autoptr (GError) error = NULL;
+        if (!car_log_export (app->log, app->log_path, &error))
+            fprintf (stderr, "could not save the log: %s\n", error->message);
+    }
+    /* not from inside the session's own call */
+    if (!app->free_id)
+        app->free_id = g_idle_add (free_session, app);
+}
+
+static const CarSessionCallbacks callbacks = {
+    .state_changed = on_state,
+    .video_start = on_video_start,
+    .video_ready = on_video_ready,
+    .video_focus = on_video_focus,
+    .input = on_input,
+    .driving = on_driving,
+    .ended = on_ended,
+};
+
+static void
+begin (App *app, GSocketConnection *connection, const char *transport)
+{
+    GSocket *socket = g_socket_connection_get_socket (connection);
+    g_socket_set_option (socket, IPPROTO_TCP, TCP_NODELAY, 1, NULL);
+    app->session = car_session_new (G_IO_STREAM (connection), transport, app->identity, app->log, &callbacks, app);
+    g_autoptr (GBytes) i32 = car_icon_png (32), i64 = car_icon_png (64), i128 = car_icon_png (128);
+    car_session_set_icons (app->session, i32, i64, i128);
+    app->sessions++;
+    car_session_start (app->session);
+}
+
+static gboolean
+incoming (GSocketService *service, GSocketConnection *connection, GObject *source, gpointer data)
+{
+    App *app = data;
+    if (app->session) {
+        car_log_add (app->log, "a second connection while one is open: refused");
+        g_io_stream_close (G_IO_STREAM (connection), NULL, NULL);
+        return TRUE;
+    }
+    begin (app, connection, "TCP, the head unit connected");
+    return TRUE;
+}
+
+static void
+connected (GObject *source, GAsyncResult *result, gpointer data)
+{
+    App *app = data;
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GSocketConnection) connection = g_socket_client_connect_to_host_finish (G_SOCKET_CLIENT (source),
+                                                                                       result, &error);
+    if (!connection) {
+        fprintf (stderr, "could not connect: %s\n", error->message);
+        g_main_loop_quit (app->loop);
+        return;
+    }
+    begin (app, connection, "TCP, the phone connected");
+}
+
+static gboolean
+on_signal (gpointer data)
+{
+    App *app = data;
+    app->quitting = true;
+    if (app->session && car_session_get_state (app->session) != CAR_STATE_ENDED)
+        car_session_stop (app->session);
+    else
+        g_main_loop_quit (app->loop);
+    return G_SOURCE_CONTINUE;
+}
+
+int
+main (int argc, char **argv)
+{
+    setlocale (LC_ALL, "");
+    bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+    bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+    textdomain (GETTEXT_PACKAGE);
+
+    App app = { 0 };
+    int port = 0;
+    g_autofree char *connect = NULL;
+    GOptionEntry entries[] = {
+        { "listen", 'l', 0, G_OPTION_ARG_INT, &port, "Wait for a head unit on this TCP port", "PORT" },
+        { "connect", 'c', 0, G_OPTION_ARG_STRING, &connect, "Connect to a head unit", "HOST:PORT" },
+        { "log", 0, 0, G_OPTION_ARG_FILENAME, &app.log_path, "Save the connection log here when it ends", "FILE" },
+        { "identity", 0, 0, G_OPTION_ARG_FILENAME, &app.identity, "The phone certificate's folder", "DIR" },
+        { "encoder", 0, 0, G_OPTION_ARG_STRING, &app.encoder, "The GStreamer H.264 encoder to use", "NAME" },
+        { "once", 0, 0, G_OPTION_ARG_NONE, &app.once, "Quit when the first session ends", NULL },
+        { NULL },
+    };
+    g_autoptr (GOptionContext) options = g_option_context_new ("- the phone's side of a car connection");
+    g_option_context_add_main_entries (options, entries, NULL);
+    g_autoptr (GError) error = NULL;
+    if (!g_option_context_parse (options, &argc, &argv, &error) || (!port && !connect)) {
+        fprintf (stderr, "%s\n", error ? error->message : "--listen PORT or --connect HOST:PORT");
+        return 2;
+    }
+    if (!app.identity)
+        app.identity = g_build_filename (g_get_user_data_dir (), "vibeos-car", NULL);
+
+    app.loop = g_main_loop_new (NULL, FALSE);
+    app.log = car_log_new ();
+    car_log_set_echo (app.log, true);
+    g_unix_signal_add (SIGINT, on_signal, &app);
+    g_unix_signal_add (SIGTERM, on_signal, &app);
+
+    g_autoptr (GSocketService) service = NULL;
+    if (port) {
+        service = g_socket_service_new ();
+        if (!g_socket_listener_add_inet_port (G_SOCKET_LISTENER (service), (guint16) port, NULL, &error)) {
+            fprintf (stderr, "could not listen on %d: %s\n", port, error->message);
+            return 1;
+        }
+        g_signal_connect (service, "incoming", G_CALLBACK (incoming), &app);
+        g_socket_service_start (service);
+        fprintf (stderr, "car: waiting for a head unit on TCP port %d\n", port);
+    } else {
+        g_autoptr (GSocketClient) client = g_socket_client_new ();
+        g_socket_client_connect_to_host_async (client, connect, 5288, NULL, connected, &app);
+    }
+    g_main_loop_run (app.loop);
+
+    stop_video (&app);
+    g_clear_handle_id (&app.free_id, g_source_remove);
+    g_clear_pointer (&app.session, car_session_free);
+    car_log_free (app.log);
+    g_main_loop_unref (app.loop);
+    g_free (app.log_path);
+    g_free (app.identity);
+    g_free (app.encoder);
+    return 0;
+}
