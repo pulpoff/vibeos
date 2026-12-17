@@ -20,9 +20,9 @@
 #   selfplan  the App Installer version step 0 would install first (below), or nothing; no root, nothing changed.
 #   snapshot  dpkg's packages as the restart rule compares them (below); restart-check FILE: that rule for what
 #             changed since the snapshot FILE, "yes NAMES" or "no"; no root, nothing changed.
-#   retire-check FILE [mpv|loupe]  what the end of a run would do with GNOME Software (or, with mpv, Debian's mpv;
-#             with loupe, GNOME's Image Viewer; below), into FILE: "remove NAMES" or "keep WHY [NAMES]"; no root,
-#             nothing changed.
+#   retire-check FILE [mpv|loupe|papers]  what the end of a run would do with GNOME Software (or, with mpv, Debian's
+#             mpv; with loupe, GNOME's Image Viewer; with papers, GNOME's Papers; below), into FILE: "remove NAMES" or
+#             "keep WHY [NAMES]"; no root, nothing changed.
 #   status    prints the state below.
 #
 # The system set: every installed package whose version in the VibeOS archive's system component (Origin VibeOS,
@@ -81,6 +81,11 @@
 #      replaces it (2026-12-17; image/kit/ourapps-remove takes it out of new images): once, only when apt removes
 #      exactly loupe (glycin's loaders stay), stamped in /var/lib/vibeos-system-update/retired-loupe. Without the
 #      Gallery yet it stays, unstamped, and goes at a later run.
+#      GNOME's Papers the same way, on a phone only, once VibeOS's Documents (vibeos-documents) is installed: Papers,
+#      papers-common and its two libraries, only when apt removes exactly those (gnome-core needs it; the GNOME print
+#      portal only recommends it), stamped in /var/lib/vibeos-system-update/retired-papers. Without Documents it waits
+#      for the next run, unstamped. (Documents opens what Papers opened but DjVu.) Each of the four is its own
+#      removal: one kept (needed, held) never keeps another.
 #
 # The restart: an update that is over asks for one only when what it changed needs it (restart_names below: the kernel
 # and device packages, firmware, the shell, the session, glibc/GLib/systemd/udev/D-Bus, WebKit while it is loaded).
@@ -546,12 +551,18 @@ RETIRE="gnome-software gnome-software-common gnome-software-plugin-deb gnome-sof
 	gnome-software-plugin-fwupd gnome-software-plugin-snap"
 RETIRE_MPV="mpv"
 RETIRE_LOUPE="loupe"
+RETIRE_PAPERS="papers papers-common libppsdocument-4.0-6 libppsview-4.0-5"
 RETIRE_OPTS="-o APT::Get::AutomaticRemove=false -o APT::Get::Purge=false"
 RETIRE_NOTE=
-# retire_set WHAT: the names WHAT (gnome-software, mpv or loupe) retires; retire_stamp WHAT: its stamp
-retire_set() { case $1 in mpv) echo "$RETIRE_MPV" ;; loupe) echo "$RETIRE_LOUPE" ;; *) echo "$RETIRE" ;; esac; }
+# retire_set WHAT: the names WHAT (gnome-software, mpv, loupe or papers) retires; retire_stamp WHAT: its stamp
+retire_set() {
+	case $1 in mpv) echo "$RETIRE_MPV" ;; loupe) echo "$RETIRE_LOUPE" ;; papers) echo "$RETIRE_PAPERS" ;; *) echo "$RETIRE" ;; esac
+}
 retire_stamp() {
-	case $1 in mpv) echo "$LIB/retired-mpv" ;; loupe) echo "$LIB/retired-loupe" ;; *) echo "$LIB/retired-gnome-software" ;; esac
+	case $1 in
+	mpv|loupe|papers) echo "$LIB/retired-$1" ;;
+	*) echo "$LIB/retired-gnome-software" ;;
+	esac
 }
 # the installed part of WHAT's names, sorted, on one line
 retire_installed() {
@@ -569,16 +580,19 @@ is_phone() {
 	dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}|${Package}\n' 'vibeos-device-*' 2> /dev/null |
 		awk -F'|' 'substr($1, 2, 1) == "i" { f = 1 } END { exit !f }'
 }
-# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, mpv or loupe): "remove NAMES"; "keep stamped" (done
-# before), "keep none" (nothing installed), "keep held NAMES" (held by someone), "keep needed NAMES" (apt would also
-# remove or install these), "keep apt MESSAGE" (apt cannot); for mpv and loupe also "keep desktop" (no device
-# package: not a phone; nothing stamped), for loupe "keep nogallery" (the Gallery not installed yet; nothing stamped).
-# No root, nothing changed.
+# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, mpv, loupe or papers): "remove NAMES"; "keep stamped"
+# (done before), "keep none" (nothing installed), "keep held NAMES" (held by someone), "keep needed NAMES" (apt would
+# also remove or install these), "keep apt MESSAGE" (apt cannot); for mpv, loupe and papers also "keep desktop" (no
+# device package: not a phone; nothing stamped), for loupe "keep nogallery" (the Gallery not installed yet; nothing
+# stamped), for papers "keep without vibeos-documents" (Documents not installed yet; nothing stamped). No root,
+# nothing changed.
 retire_check() {
 	out=$1; what=${2:-gnome-software}
 	if [ -e "$(retire_stamp "$what")" ]; then echo "keep stamped" > "$out"; return 0; fi
-	if { [ "$what" = mpv ] || [ "$what" = loupe ]; } && ! is_phone; then echo "keep desktop" > "$out"; return 0; fi
+	case $what in mpv|loupe|papers) is_phone || { echo "keep desktop" > "$out"; return 0; } ;; esac
+	# GNOME's viewers go only where VibeOS's own app takes their place
 	if [ "$what" = loupe ] && ! has_package vibeos-gallery; then echo "keep nogallery" > "$out"; return 0; fi
+	if [ "$what" = papers ] && ! has_package vibeos-documents; then echo "keep without vibeos-documents" > "$out"; return 0; fi
 	names=$(retire_installed "$what")
 	if [ -z "$names" ]; then echo "keep none" > "$out"; return 0; fi
 	# shellcheck disable=SC2086
@@ -607,7 +621,7 @@ retire_one() {
 	retire_check "$TMPD/retire" "$what"
 	read -r verdict why < "$TMPD/retire" || return 0
 	case "$verdict $why" in
-	"keep stamped"|"keep desktop"|"keep nogallery") ;;
+	"keep stamped"|"keep desktop"|"keep nogallery"|"keep without "*) ;;
 	"keep none") : > "$(retire_stamp "$what")" ;;
 	"keep needed "*) say "$label stays: removing it would also change ${why#needed }" ;;
 	"keep held "*) say "$label stays: held (${why#held })" ;;
@@ -629,6 +643,7 @@ retire() {
 	retire_one gnome-software "the old GNOME Software"
 	retire_one mpv "Debian's mpv"
 	retire_one loupe "GNOME's Image Viewer"
+	retire_one papers "GNOME's Papers"
 }
 
 # steps 2 and 3, installed (EXTRA: recover's --no-download); the mark goes when dpkg has nothing left unfinished
@@ -1025,10 +1040,10 @@ selfplan)
 	self_version ;;
 snapshot) snapshot ;;
 restart-check) [ -n "${2:-}" ] || { echo "restart-check FILE" >&2; exit 2; }; restart_check "$2" ;;
-retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv|loupe]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
+retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv|loupe|papers]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
 alive) systemctl is-active --quiet "$UNIT.service" ;;
 status) cat "$RUN/status" 2> /dev/null || echo "state=" ;;
 *) echo "usage: vibeos-system-update start|run [--dry-run]|recover|complete|plan FILE [STEP]|fixplan FILE|\
-index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv|loupe]|alive|status" >&2
+index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv|loupe|papers]|alive|status" >&2
 	exit 2 ;;
 esac

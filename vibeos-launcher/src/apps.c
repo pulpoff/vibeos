@@ -24,6 +24,7 @@ const char *const apps_replaced[][2] = {
   { "org.gnome.Snapshot.desktop", "vibeos.Camera.desktop" },
   { "org.gnome.Loupe.desktop", "vibeos.Gallery.desktop" },
   { "org.gnome.Nautilus.desktop", "vibeos.Files.desktop" },
+  { "org.gnome.Papers.desktop", "vibeos.Documents.desktop" },
   { "org.gnome.Settings.desktop", "vibeos.Settings.desktop" },
   { "org.gnome.Weather.desktop", "vibeos.Weather.desktop" },
   { "org.gnome.Software.desktop", "vibeos.Software.desktop" },

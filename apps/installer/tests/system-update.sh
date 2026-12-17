@@ -27,6 +27,11 @@
 #     kept when gnome-core needs it, when it is held, once stamped; stamped when not installed;
 #   - Debian's mpv retired (retire-check FILE mpv): on a phone, mpv alone removed (libmpv2 and the Video Player stay);
 #     kept when another app needs it, when it is held, once stamped, and on a desktop (no device package, unstamped);
+#   - GNOME's Image Viewer retired (retire-check FILE loupe): on a phone with the Gallery, loupe alone removed (glycin's
+#     loaders stay); kept when gnome-core needs it, when it is held, once stamped, without the Gallery and on a desktop
+#     (both unstamped);
+#   - GNOME's Papers retired (retire-check FILE papers): on a phone with Documents, it and its libraries removed;
+#     kept when gnome-core needs it, without Documents (unstamped), on a desktop, once stamped;
 #   - run() itself, as root of a user namespace, installing for real into a root of its own (skipped where there is no
 #     user namespace): App Installer alone newer is installed first and its helper ends the update, no restart, and
 #     GNOME Software goes (a plain remove: its conffile stays; what it pulled in stays); App Installer and the device
@@ -498,6 +503,46 @@ lphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
 	no "retire loupe, a desktop: $(rcheck_loupe)"
 cp "$t/dpkg/status" "$g/dpkg/status"; { st vibeos-gallery 1:0.2.5; } >> "$g/dpkg/status"
 [ "$(rcheck_loupe)" = "keep none" ] && ok "retire loupe: not installed, nothing to do" || no "retire loupe, none installed: $(rcheck_loupe)"
+
+# 10e. GNOME's Papers retired (retire-check FILE papers), on a phone with Documents installed: Papers, -common and its
+#      two libraries; the GNOME print portal only recommends it
+pphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st libppsdocument-4.0-6 49.8-2; st libppsview-4.0-5 49.8-2 install libppsdocument-4.0-6; st papers-common 49.8-2
+	  st papers 49.8-2 install "libppsdocument-4.0-6 (= 49.8-2), libppsview-4.0-5 (= 49.8-2), papers-common (>= 49.8-2)"
+	  st vibeos-documents 1:0.2.5
+	  printf 'Package: xdg-desktop-portal-gnome\nStatus: install ok installed\nPriority: optional\nArchitecture: all\n'
+	  printf 'Version: 50.1-1\nRecommends: papers\nMaintainer: t <t@example.org>\nDescription: p\n\n'
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+}
+rcheck_pp() { APT_CONFIG=$g/apt.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" papers; cat "$g/out"; }
+PP4="libppsdocument-4.0-6 libppsview-4.0-5 papers papers-common"
+pphone
+[ "$(rcheck_pp)" = "remove $PP4" ] && ok "retire papers: a phone with Documents, Papers and its libraries removed" ||
+	no "retire papers, a phone: $(rcheck_pp)"
+[ "$(rcheck_mpv)" = "keep none" ] && ok "retire papers: mpv's check unchanged by it" || no "retire, mpv beside papers: $(rcheck_mpv)"
+pphone "Package: gnome-core
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1:51+2
+Depends: papers (>= 49)
+Maintainer: t <t@example.org>
+Description: c"
+[ "$(rcheck_pp)" = "keep needed gnome-core" ] && ok "retire papers: gnome-core needs it, kept (named)" ||
+	no "retire papers with gnome-core: $(rcheck_pp)"
+pphone; sed -i '/^Package: vibeos-documents$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep without vibeos-documents" ] && [ ! -e "$g/lib/retired-papers" ] &&
+	ok "retire papers: Documents not installed, kept, not stamped" || no "retire papers without Documents: $(rcheck_pp)"
+pphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep desktop" ] && ok "retire papers: no device package (a desktop), kept" ||
+	no "retire papers, a desktop: $(rcheck_pp)"
+pphone; : > "$g/lib/retired-papers"
+[ "$(rcheck_pp)" = "keep stamped" ] && ok "retire papers: stamped (done once), kept" || no "retire papers, stamped: $(rcheck_pp)"
+rm -f "$g/lib/retired-papers"
+cp "$t/dpkg/status" "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep without vibeos-documents" ] && ok "retire papers: nothing installed, Documents neither: kept" ||
+	no "retire papers, none installed: $(rcheck_pp)"
 
 # 11. run() itself, end to end: root of a user namespace of its own (or root already), apt and dpkg installing into a
 #     root of the test's own (--root), a phone of 0.1.7 (main and system named). The helper is App Installer's own file
