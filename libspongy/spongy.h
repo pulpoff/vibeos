@@ -10,7 +10,11 @@
  *
  * Plain C, no allocation, no clock of its own: every call takes the frame or event time in milliseconds. Distances
  * are pixels. The stretch itself is drawn by whoever renders (see spongy_stretch_map); spongy-gtk.h is a GTK 4
- * widget that does all of it. */
+ * widget that does all of it.
+ *
+ * Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app exception
+ * (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use libspongy and ship it in their own
+ * bundle. */
 #pragma once
 
 #include <stdbool.h>

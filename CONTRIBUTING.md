@@ -25,11 +25,12 @@ open source licence.
 ## How a contribution is licensed
 
 - **VibeOS's own code** (everything [`debian/copyright`](debian/copyright) puts under PolyForm-Noncommercial-1.0.0):
-  your contribution is under the [PolyForm Noncommercial License 1.0.0](LICENSE), as the file is. By signing off you
-  also grant VibeOS's licensor, pulpoff (pashkovsky@gmail.com), a perpetual, worldwide, non-exclusive, royalty-free,
-  irrevocable license to use, copy, modify, distribute and sublicense your contribution under any terms, including
-  the commercial licenses of [COMMERCIAL.md](COMMERCIAL.md). You keep your copyright, and you may use your own
-  contribution as you like.
+  your contribution is under the [PolyForm Noncommercial License 1.0.0](LICENSE), as the file is, and in
+  `libvibeos/`, `speech/`, `libspongy/` and the SDK's templates with the VibeOS app exception
+  ([LICENSE-EXCEPTION](LICENSE-EXCEPTION)) too. By signing off you also grant VibeOS's licensor, pulpoff
+  (pashkovsky@gmail.com), a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, copy,
+  modify, distribute and sublicense your contribution under any terms, including the commercial licenses of
+  [COMMERCIAL.md](COMMERCIAL.md). You keep your copyright, and you may use your own contribution as you like.
 - **The GNOME Shell extension** (`extension/`): GPL-2.0-or-later, as GNOME Shell is. **Patches** (`patches/`): the
   licence of the software each one changes. No other grant is made for these, and commercial licenses do not cover
   them.

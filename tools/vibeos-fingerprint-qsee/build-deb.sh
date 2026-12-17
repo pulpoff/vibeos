@@ -23,7 +23,12 @@
 set -eu
 umask 022
 OUT=${1:?usage: build-deb.sh OUTDIR}
-VERSION=${VERSION:-1:0.1.8+2}
+# The next build's version must be above 1:0.1.8+2, the one published (2026-12-07) with an MIT copyright file: this
+# package's copyright is PolyForm Noncommercial's since 2026-12-17, so the same version would be a different package.
+# Give it, e.g. VERSION=1:0.2.5 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
+VERSION=${VERSION:-}
+dpkg --compare-versions "$VERSION" gt 1:0.1.8+2 ||
+	{ echo "build-deb.sh: VERSION must be above 1:0.1.8+2 (the last version under the MIT License)" >&2; exit 1; }
 MAINTAINER="pulpoff <pashkovsky@gmail.com>"
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"

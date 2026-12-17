@@ -302,6 +302,9 @@ Commercial use needs a license.
   bodies ([PolyForm Noncommercial 1.0.0](LICENSE)).
 - **Commercial use or deployment**, including shipping VibeOS on devices that are sold, needs a **volume or yearly
   license** and attribution: see [COMMERCIAL.md](COMMERCIAL.md).
+- **Apps** under any license, commercial ones included, may use VibeOS's libraries (libvibeos, libvibeos-speech,
+  libspongy) and the SDK's templates, and ship those libraries inside their own bundle, a Flatpak for example:
+  see [LICENSE-EXCEPTION](LICENSE-EXCEPTION).
 - **What was published before 2026-12-10** stays under the [MIT License](LICENSE.MIT).
 - **Contributions** are signed off under the Developer Certificate of Origin: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
