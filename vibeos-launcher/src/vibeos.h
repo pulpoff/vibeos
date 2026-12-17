@@ -387,6 +387,9 @@ bool   wedit_back        (void);                          /* back: true when it 
 bool   wedit_showing     (void);                          /* the picker or the chooser over the home */
 void   wedit_picker_open (void);
 void   wedit_remove      (const char *id);                /* the widget's menu: Remove */
+/* an icon's Remove done (popup.c home_remove_icon): the snackbar, its Undo putting it back at `pos` (`hidden`: the app
+ * went into hidden-from-home; `page_dropped`: its page, left empty, goes) */
+void   wedit_icon_removed (const char *id, ModelPos pos, bool hidden, bool page_dropped);
 void   wedit_settings    (const char *id);                /* the widget's menu: Settings (its style) */
 void   wedit_close_all   (void);                          /* everything of the editing gone at once */
 void   wedit_texts_changed (void);

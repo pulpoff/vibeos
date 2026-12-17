@@ -27,12 +27,17 @@
  *   the chooser  "Choose your style" (DeskClock's configure page): the styles' previews stacked on a card, a tap
  *                picking one. It shows for a new widget with styles before it is on the home for good: closing it
  *                without a pick takes the widget off again, as Launcher3 does when a configure page is backed out of.
+ *   the snackbar a widget's Remove, and an icon's (its menu's, or a drop on Remove: popup.c home_remove_icon), shows
+ *                one for 4 s with Undo, which puts it back where it was. An icon's names the app and says it is still
+ *                in the apps list (beside Undo on two lines, above it on more), so that nobody takes Remove for an
+ *                uninstall.
  *
  * Left out: the picker's search and featured list (a handful of widgets), the drag view's springs on a cancel (it
  * flies back as an icon does), widgets from other apps (the widgets are the launcher's own, widgets.c). */
 #include <math.h>
 #include <string.h>
 
+#include "apps.h"
 #include "vibeos.h"
 #include "widgets.h"
 
@@ -98,6 +103,8 @@
 #define SNACK_H_DP        48
 #define SNACK_RGB         0x2B3A3C
 #define SNACK_ABOVE_DP    16
+#define SNACK_LINES       4
+#define SNACK_BUTTON_DP   36
 
 #define MAX_CELLS         (GRID_MAX * GRID_MAX)
 #define MAX_APPS          8
@@ -198,7 +205,11 @@ static struct {
   /* the snackbar */
   bool   snack;
   double snack_t0, snack_hide_t0;
+  char  *snack_text;             /* what it says ("Item removed", or the app's name and where it still is) */
   ModelWidget removed;           /* the widget it can bring back (strings owned) */
+  char  *icon_id;                /* or the icon: its app's id (owned), where it was, whether Remove took the app off */
+  ModelPos icon_pos;             /* the home screen (the last copy) and whether it left its page empty */
+  bool   icon_hidden, icon_page_dropped;
   bool   snack_down, snack_expired;
   guint  snack_timer;
 
@@ -1711,6 +1722,7 @@ snack_forget (void)
   g_clear_pointer (&E.removed.id, g_free);
   g_clear_pointer (&E.removed.kind, g_free);
   g_clear_pointer (&E.removed.style, g_free);
+  g_clear_pointer (&E.icon_id, g_free);
 }
 
 static gboolean
@@ -1722,20 +1734,45 @@ snack_timeout (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
+/* the snackbar saying `text` (owned) for SNACK_TIMEOUT_MS, what it brings back forgotten */
 static void
-snack_show (const ModelWidget *w)
+snack_open (char *text)
 {
   snack_forget ();
+  g_free (E.snack_text);
+  E.snack_text = text;
   g_clear_handle_id (&E.snack_timer, g_source_remove);
   E.snack_timer = g_timeout_add ((guint) SNACK_TIMEOUT_MS, snack_timeout, NULL);
   E.snack_expired = false;
   fonts ();
-  E.removed = (ModelWidget) { g_strdup (w->id), g_strdup (w->kind), g_strdup (w->style), w->page, w->col, w->row,
-                              w->w, w->h };
   E.snack = true;
   E.snack_t0 = N.now;
   E.snack_hide_t0 = 0;
   wl_schedule (N.wl);
+}
+
+static void
+snack_show (const ModelWidget *w)
+{
+  snack_open (g_strdup (_("Item removed")));
+  E.removed = (ModelWidget) { g_strdup (w->id), g_strdup (w->kind), g_strdup (w->style), w->page, w->col, w->row,
+                              w->w, w->h };
+}
+
+/* An icon's Remove (its menu's, or a drop on Remove): the snackbar names the app and says it has not gone, and Undo
+ * puts the icon back where it was */
+void
+wedit_icon_removed (const char *id, ModelPos pos, bool hidden, bool page_dropped)
+{
+  Tile *t = tiles_get (id);
+  if (!t)
+    return;
+  /* TRANSLATORS: %s is an app's name; Remove took its icon off the home screen, the app is still installed */
+  snack_open (g_strdup_printf (_("%s removed from the home screen. It is still in the apps list."), app_name (t->info)));
+  E.icon_id = g_strdup (id);
+  E.icon_pos = pos;
+  E.icon_hidden = hidden;
+  E.icon_page_dropped = page_dropped;
 }
 
 static void
@@ -1745,15 +1782,65 @@ snack_hide (void)
     E.snack_hide_t0 = N.now;
 }
 
-static void
-snack_rect (float r[4], float *undo_x)
+/* Where the snackbar's parts go: its text beside Undo on one line or two (a line's pill, or its whole width), else
+ * above it on up to SNACK_LINES lines (Material's longer action: Undo under the text, at the right) */
+typedef struct {
+  float       r[4];      /* the snackbar */
+  TextLayout *text;      /* its text laid out, at x, its first line's cap top at cap_top */
+  float       x, cap_top;
+  float       ux, ubase; /* Undo's start and baseline */
+  float       u[4];      /* where a finger takes Undo (its pressed look too) */
+} Snack;
+
+static Snack
+snack_geo (void)
 {
-  float text = say_width (E.small_font, _("Item removed")), undo = say_width (E.button_font, _("Undo"));
-  r[2] = MIN (N.W - dp (32), dp (24) + text + dp (24) + undo + dp (24));
-  r[3] = dp (SNACK_H_DP);
-  r[0] = roundf ((N.W - r[2]) / 2);
-  r[1] = roundf (home_dock_top () - dp (SNACK_ABOVE_DP) - r[3]);
-  *undo_x = r[0] + r[2] - dp (24) - undo;
+  fonts ();
+  Snack g = { 0 };
+  float uw = say_width (E.button_font, _("Undo")), most = N.W - dp (32), cap = dp (14) * 0.711f;
+  float lh = text_line_height (E.small_font);
+  g.text = text_layout (E.small_font, E.snack_text, most - dp (24) - dp (24) - uw - dp (24), 3, TEXT_LEFT);
+  int lines = MAX (1, text_layout_lines (g.text));
+  bool stacked = lines > 2;
+  if (stacked) {
+    text_layout_free (g.text);
+    g.text = text_layout (E.small_font, E.snack_text, most - dp (48), SNACK_LINES, TEXT_LEFT);
+    lines = MAX (1, text_layout_lines (g.text));
+    g.r[2] = most;
+    g.r[3] = dp (20) + cap + (lines - 1) * lh + dp (16) + dp (SNACK_BUTTON_DP);
+  } else {
+    /* (on two lines the text takes its whole room, so that a right-to-left one, right-aligned there, keeps clear of
+     * Undo) */
+    g.r[2] = lines > 1 ? most : MIN (most, dp (24) + text_layout_width (g.text) + dp (24) + uw + dp (24));
+    g.r[3] = dp (SNACK_H_DP) + (lines - 1) * lh;
+  }
+  g.r[0] = roundf ((N.W - g.r[2]) / 2);
+  g.r[1] = roundf (home_dock_top () - dp (SNACK_ABOVE_DP) - g.r[3]);
+  g.x = g.r[0] + dp (24);
+  g.ux = g.r[0] + g.r[2] - dp (24) - uw;
+  if (stacked) {
+    g.cap_top = g.r[1] + dp (20);
+    float row = g.r[1] + g.r[3] - dp (SNACK_BUTTON_DP) - dp (6);
+    g.ubase = row + dp (SNACK_BUTTON_DP) / 2 + cap / 2;
+    g.u[0] = g.ux - dp (12);
+    g.u[1] = row;
+    g.u[2] = g.r[0] + g.r[2] - dp (12) - g.u[0];
+    g.u[3] = dp (SNACK_BUTTON_DP);
+  } else {
+    g.cap_top = g.r[1] + g.r[3] / 2 - (cap + (lines - 1) * lh) / 2;
+    g.ubase = g.r[1] + g.r[3] / 2 + cap / 2;
+    g.u[0] = g.ux - dp (12);
+    g.u[1] = g.r[1];
+    g.u[2] = g.r[0] + g.r[2] - g.u[0];
+    g.u[3] = g.r[3];
+  }
+  return g;
+}
+
+static bool
+in_box (const float b[4], float x, float y, float margin)
+{
+  return x >= b[0] - margin && x < b[0] + b[2] + margin && y >= b[1] - margin && y < b[1] + b[3] + margin;
 }
 
 static float
@@ -1772,31 +1859,42 @@ draw_snack (void)
   float a = snack_alpha ();
   if (a <= 0)
     return;
-  float r[4], ux;
-  snack_rect (r, &ux);
+  Snack g = snack_geo ();
+  float *r = g.r, round = dp (SNACK_H_DP) / 2;
   gfx_save ();
   gfx_opacity (a);
   gfx_scale (0.9f + 0.1f * a, 0.9f + 0.1f * a, r[0] + r[2] / 2, r[1] + r[3] / 2);
-  gfx_rect (r[0], r[1], r[2], r[3], r[3] / 2, GFX_RGBA (SNACK_RGB, 1));
+  /* a pill on one line; on more, its corners as round as the pill's */
+  gfx_rect (r[0], r[1], r[2], r[3], round, GFX_RGBA (SNACK_RGB, 1));
   if (E.snack_down)
-    gfx_rect (ux - dp (12), r[1], r[0] + r[2] - ux + dp (12), r[3], r[3] / 2, (GfxColor) { 1, 1, 1, 0.1f });
-  float base = r[1] + r[3] / 2 + dp (14) * 0.711f / 2;
-  say (E.small_font, _("Item removed"), r[0] + dp (24), base, ux - r[0] - dp (36), TEXT_LEFT, GFX_RGBA (TEXT_RGB, 1));
-  say (E.button_font, _("Undo"), ux, base, 0, TEXT_LEFT, GFX_RGBA (ACCENT_RGB, 1));
+    gfx_rect (g.u[0], g.u[1], g.u[2], g.u[3], MIN (round, g.u[3] / 2), (GfxColor) { 1, 1, 1, 0.1f });
+  text_draw (g.text, g.x, g.cap_top + dp (14) * 0.711f - text_ascent (E.small_font), GFX_RGBA (TEXT_RGB, 1));
+  text_layout_free (g.text);
+  say (E.button_font, _("Undo"), g.ux, g.ubase, 0, TEXT_LEFT, GFX_RGBA (ACCENT_RGB, 1));
   gfx_restore ();
 }
 
 static void
 undo (void)
 {
-  if (!E.removed.kind)
+  if (E.icon_id) {
+    /* the icon in its cell first, then the app back on the home screen: there already, it is not put elsewhere */
+    ModelPos at = model_restore (N.model, E.icon_id, E.icon_pos, E.icon_page_dropped);
+    if (E.icon_hidden)
+      home_unhide (E.icon_id);
+    model_save (N.model);
+    home_model_changed ();
+    if (at.dock < 0 && at.page >= 0 && at.page != home_page ())
+      home_snap (at.page, 0);
+  } else if (E.removed.kind) {
+    ModelWidget *w = model_widget_add (N.model, E.removed.kind, E.removed.style, E.removed.page, E.removed.col,
+                                       E.removed.row, E.removed.w, E.removed.h);
+    model_save (N.model);
+    home_model_changed ();
+    if (w->page != home_page ())
+      home_snap (w->page, 0);
+  } else
     return;
-  ModelWidget *w = model_widget_add (N.model, E.removed.kind, E.removed.style, E.removed.page, E.removed.col,
-                                     E.removed.row, E.removed.w, E.removed.h);
-  model_save (N.model);
-  home_model_changed ();
-  if (w->page != home_page ())
-    home_snap (w->page, 0);
   snack_forget ();
   snack_hide ();
 }
@@ -1838,11 +1936,11 @@ wedit_touch_down (float x, float y, double t)
     return picker_touch_down (x, y, t);
   }
   if (E.snack && !E.snack_hide_t0) {
-    float r[4], ux;
-    snack_rect (r, &ux);
-    if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) {
+    Snack g = snack_geo ();
+    text_layout_free (g.text);
+    if (in_box (g.r, x, y, 0)) {
       touch_to = TOUCH_SNACK;
-      E.snack_down = x >= ux - dp (12);
+      E.snack_down = in_box (g.u, x, y, 0);
       wl_schedule (N.wl);
       return true;
     }
@@ -1922,9 +2020,9 @@ wedit_touch_up (float x, float y, double t)
     break;
   }
   case TOUCH_SNACK: {
-    float r[4], ux;
-    snack_rect (r, &ux);
-    if (E.snack_down && x >= ux - dp (12) && x < r[0] + r[2] && y >= r[1] - dp (8) && y < r[1] + r[3] + dp (8))
+    Snack g = snack_geo ();
+    text_layout_free (g.text);
+    if (E.snack_down && in_box (g.u, x, y, dp (8)))
       undo ();
     E.snack_down = false;
     wl_schedule (N.wl);
@@ -2011,6 +2109,7 @@ wedit_close_all (void)
   frame_close ();
   E.snack = false;
   snack_forget ();
+  g_clear_pointer (&E.snack_text, g_free);
   g_clear_handle_id (&E.snack_timer, g_source_remove);
   shifts_clear ();
   touch_to = TOUCH_NONE;
@@ -2100,6 +2199,7 @@ wedit_frame (void)
     if (E.snack_hide_t0 && N.now - E.snack_hide_t0 >= SNACK_SHOW_MS) {
       E.snack = false;
       snack_forget ();
+      g_clear_pointer (&E.snack_text, g_free);
     } else {
       /* (the timeout itself is a timer's, not a frame every vblank until then) */
       more |= E.snack_hide_t0 || N.now - E.snack_t0 < SNACK_SHOW_MS;

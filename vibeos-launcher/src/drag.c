@@ -21,8 +21,8 @@
  *            later; on Remove it shrinks into the X in 285 ms and the icon goes; anywhere else it flies home (from
  *            the drawer it is just gone).
  *
- * Left out for now: the "Item removed" snackbar with its Undo, the "No room" toast, Uninstall, the fling to
- * Remove, the drag view's parallax and the moved icons' wiggle scale. */
+ * On Remove the snackbar names the app, with Undo (popup.c home_remove_icon, wedit.c). Left out for now: the "No
+ * room" toast, Uninstall, the fling to Remove, the drag view's parallax and the moved icons' wiggle scale. */
 #include <math.h>
 #include <string.h>
 

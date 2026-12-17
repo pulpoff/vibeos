@@ -860,6 +860,52 @@ model_remove_one (Model *self, const char *id, ModelPos from)
   return TRUE;
 }
 
+ModelPos
+model_restore (Model *self, const char *id, ModelPos pos, gboolean page_dropped)
+{
+  int n = model_per_page (self);
+
+  if (pos.dock >= 0) {
+    if (pos.dock < self->dock_size && !cell_get (self->dock, pos.dock)) {
+      cell_set (self->dock, pos.dock, g_strdup (id));
+      model_save (self);
+      return pos;
+    }
+    pos = (ModelPos) { -1, 0, 0 };
+  }
+  int page = MAX (pos.page, 0);
+  /* the page it left empty, taken out since, back where it was: the widgets from there on one page further */
+  if (page_dropped && page > 0 && page <= (int) self->pages->len) {
+    g_ptr_array_insert (self->pages, page, page_new ());
+    for (guint i = 0; i < self->widgets->len; i++) {
+      ModelWidget *w = self->widgets->pdata[i];
+      if (w->page >= page)
+        w->page++;
+    }
+  }
+  GPtrArray *cells = page_ensure (self, page);
+  int at = pos.index;
+  /* its own cell; taken since (an icon, a widget over it), the page's first free one, else the next free one on */
+  if (at < 0 || at >= n || cell_get (cells, at) || model_covered (self, page, at)) {
+    at = -1;
+    for (int i = 0; i < n && at < 0; i++)
+      if (!cell_get (cells, i) && !model_covered (self, page, i))
+        at = i;
+  }
+  if (at < 0) {
+    place_from (self, id, page + 1);
+    model_save (self);
+    for (guint p = page + 1; p < self->pages->len; p++)
+      for (int i = 0; i < n; i++)
+        if (!g_strcmp0 (cell_get (self->pages->pdata[p], i), id))
+          return (ModelPos) { -1, (int) p, i };
+    return MODEL_POS_NONE;
+  }
+  cell_set (cells, at, g_strdup (id));
+  model_save (self);
+  return (ModelPos) { -1, page, at };
+}
+
 void
 model_add_shortcut (Model *self, const char *id)
 {
