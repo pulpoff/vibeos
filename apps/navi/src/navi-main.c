@@ -185,6 +185,19 @@ add_back (Navi *n)
 
 /* ---- the tablet's rail ---- */
 
+/* a tablet's window of its own made narrower than a tablet (or wider again): the phone's layout, or the tablet's
+ * (libvibeos's vibeos-layout.h) */
+static void
+on_layout_changed (VibeosLayout *layout, Navi *n)
+{
+  gboolean tablet = vibeos_layout_is_tablet (layout);
+
+  if (tablet == n->tablet)
+    return;
+  gtk_widget_set_visible (n->rail, tablet);
+  navi_panels_set_tablet (n->panels, tablet);
+}
+
 static void
 rail_selected (VibeosNavRail *rail, int index, Navi *n)
 {
@@ -356,6 +369,10 @@ activate (GtkApplication *app, gpointer data)
     gtk_widget_set_hexpand (n->map_overlay, TRUE);
     gtk_box_append (GTK_BOX (frame), n->map_overlay);
     vibeos_window_set_content (GTK_WINDOW (n->win), frame);
+    g_signal_connect (vibeos_layout_get_for_window (GTK_WINDOW (n->win)), "changed", G_CALLBACK (on_layout_changed), n);
+    /* the map takes every touch at the top: as a window of its own a grip at the top's middle is its handle
+     * (libvibeos's vibeos-window-mode.h) */
+    vibeos_window_mode_add_grip (GTK_WINDOW (n->win));
   } else {
     vibeos_window_set_content (GTK_WINDOW (n->win), n->map_overlay);
   }

@@ -532,6 +532,7 @@ place_row_full (NaviPanels *p, const NaviPlace *place, const char *icon, const c
 
 static void fill_saved (NaviPanels *p);
 static void update_floating (NaviPanels *p);
+static void apply_tablet (NaviPanels *p, gboolean tablet);
 
 static void
 saved_place_clicked (GtkWidget *row, NaviPanels *p)
@@ -1241,7 +1242,7 @@ open_search (NaviPanels *p, const char *text)
   vibeos_search_view_set_end (VIBEOS_SEARCH_VIEW (view), p->search_mic);
 #endif
   fill_saved (p);
-  if (p->search_host) {
+  if (p->search_host && n->tablet) {
     gtk_widget_set_visible (p->search_host, TRUE);
     vibeos_search_view_open_in (VIBEOS_SEARCH_VIEW (view), GTK_OVERLAY (p->search_host));
   } else
@@ -2613,13 +2614,6 @@ navi_panels_new (Navi *n)
   p->sheet = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (p->sheet, "navi-sheet");
   gtk_widget_set_valign (p->sheet, GTK_ALIGN_END);
-  if (n->tablet) {
-    /* a card at the map's bottom left, the map going on all round it */
-    gtk_widget_set_halign (p->sheet, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->sheet, TABLET_CARD_DP, -1);
-    gtk_widget_set_margin_start (p->sheet, 16);
-    gtk_widget_set_margin_bottom (p->sheet, 16);
-  }
   p->handle = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (p->handle, "navi-handle");
   gtk_widget_set_halign (p->handle, GTK_ALIGN_CENTER);
@@ -2635,15 +2629,14 @@ navi_panels_new (Navi *n)
 
   /* over the map */
   GtkOverlay *ov = GTK_OVERLAY (n->map_overlay);
-  if (!n->tablet) {
-    p->menu_button = round_button ("open-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
-    gtk_widget_add_css_class (p->menu_button, "navi-square");
-    gtk_widget_set_halign (p->menu_button, GTK_ALIGN_START);
-    gtk_widget_set_valign (p->menu_button, GTK_ALIGN_START);
-    gtk_widget_set_margin_start (p->menu_button, 14);
-    gtk_widget_set_margin_top (p->menu_button, 14);
-    gtk_overlay_add_overlay (ov, p->menu_button);
-  }
+  /* a phone's ☰ (a tablet's is the rail's) */
+  p->menu_button = round_button ("open-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
+  gtk_widget_add_css_class (p->menu_button, "navi-square");
+  gtk_widget_set_halign (p->menu_button, GTK_ALIGN_START);
+  gtk_widget_set_valign (p->menu_button, GTK_ALIGN_START);
+  gtk_widget_set_margin_start (p->menu_button, 14);
+  gtk_widget_set_margin_top (p->menu_button, 14);
+  gtk_overlay_add_overlay (ov, p->menu_button);
   GtkWidget *cross = navi_icon_new (NAVI_ICON_CROSSHAIR, 28);
   navi_icon_follow_ink (cross);
   p->recenter_button = round_button (NULL, cross, _("Re-center"), G_CALLBACK (recenter_clicked), p);
@@ -2754,17 +2747,8 @@ navi_panels_new (Navi *n)
 
   p->routes_header = build_routes_header (p);
   gtk_widget_set_visible (p->routes_header, FALSE);
-  if (n->tablet) {
-    gtk_widget_set_halign (p->routes_header, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->routes_header, 380, -1);
-  }
   gtk_overlay_add_overlay (ov, p->routes_header);
   p->banner = build_banner (p);
-  if (n->tablet) {
-    gtk_widget_add_css_class (n->win, "navi-tablet");
-    gtk_widget_set_halign (p->banner, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->banner, 460, -1);
-  }
   gtk_widget_set_visible (p->banner, FALSE);
   gtk_overlay_add_overlay (ov, p->banner);
   gtk_overlay_add_overlay (ov, p->sheet);
@@ -2775,14 +2759,61 @@ navi_panels_new (Navi *n)
     gtk_widget_add_css_class (p->search_host, "navi-search-card");
     gtk_widget_set_overflow (p->search_host, GTK_OVERFLOW_HIDDEN);
     gtk_widget_set_halign (p->search_host, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->search_host, TABLET_CARD_DP, -1);
     gtk_widget_set_margin_start (p->search_host, 16);
     gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
     gtk_widget_set_visible (p->search_host, FALSE);
     gtk_overlay_add_overlay (ov, p->search_host);
   }
+  apply_tablet (p, n->tablet);
   return p;
+}
+
+/* The tablet's layout (cards over the map at its left) or the phone's (a sheet across the bottom, the ☰ over the
+ * map): the sizes and places */
+static void
+apply_tablet (NaviPanels *p, gboolean tablet)
+{
+  Navi *n = p->navi;
+
+  n->tablet = tablet;
+  /* the panel: a card at the map's bottom left, the map going on all round it; or the bottom sheet */
+  gtk_widget_set_halign (p->sheet, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->sheet, tablet ? TABLET_CARD_DP : -1, -1);
+  gtk_widget_set_margin_start (p->sheet, tablet ? 16 : 0);
+  gtk_widget_set_margin_bottom (p->sheet, tablet ? 16 : 0);
+  gtk_widget_set_halign (p->routes_header, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->routes_header, tablet ? 380 : -1, -1);
+  gtk_widget_set_halign (p->banner, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->banner, tablet ? 460 : -1, -1);
+  if (tablet)
+    gtk_widget_add_css_class (n->win, "navi-tablet");
+  else
+    gtk_widget_remove_css_class (n->win, "navi-tablet");
+  /* a search open in the tablet's card fills the map on a phone's */
+  if (p->search_host) {
+    gtk_widget_set_halign (p->search_host, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+    gtk_widget_set_size_request (p->search_host, tablet ? TABLET_CARD_DP : -1, -1);
+    gtk_widget_set_margin_start (p->search_host, tablet ? 16 : 0);
+    gtk_widget_set_margin_top (p->search_host, tablet ? 16 : 0);
+    gtk_widget_set_margin_bottom (p->search_host, tablet ? 16 : 0);
+  }
+  /* the ☰ is the rail's on a tablet */
+  if (tablet)
+    gtk_widget_set_visible (p->menu_button, FALSE);
+}
+
+/* Again as a tablet's window of its own is made narrower than a tablet, or wider again (libvibeos's vibeos-layout.h
+ * classes a window of its own by its own size): the other layout, the app going on as it was */
+void
+navi_panels_set_tablet (NaviPanels *p, gboolean tablet)
+{
+  if (p->navi->tablet == tablet)
+    return;
+  apply_tablet (p, tablet);
+  /* a tablet's map is clean while browsing (Search is in the rail); a phone's has the "Where to?" sheet */
+  gtk_widget_set_visible (p->sheet, !(tablet && p->navi->mode == NAVI_MODE_BROWSE));
+  update_floating (p);
 }
 
 void
@@ -2862,8 +2893,7 @@ update_floating (NaviPanels *p)
   gboolean drive = n->mode == NAVI_MODE_DRIVE, follow = n->cam == NAVI_CAM_FOLLOW;
   gboolean browse = n->mode == NAVI_MODE_BROWSE;
   int bottom = navi_panels_bottom_inset (p) + 14;
-  if (p->menu_button)
-    gtk_widget_set_visible (p->menu_button, browse);
+  gtk_widget_set_visible (p->menu_button, browse && !n->tablet);
   gtk_widget_set_visible (p->recenter_button, browse && !follow);
   gtk_widget_set_margin_bottom (p->recenter_button, bottom);
   gtk_widget_set_visible (p->speed_column, follow && (drive || (browse && p->moving)));
