@@ -60,6 +60,7 @@ vibeos_headers = files(
   'vibeos-clamp.h',
   'vibeos-fit-label.h',
   'vibeos-settings-page.h',
+  'vibeos-window-mode.h',
 )
 # VibeosUnifiedPush, push messages (vibeos-unified-push.h)
 subdir('unifiedpush')
@@ -92,6 +93,7 @@ vibeos_lib = shared_library('vibeos-1',
   'vibeos-sheet.c',
   'vibeos-about.c',
   'vibeos-menu.c',
+  'vibeos-window-mode.c',
   'vibeos-dump.c',
   'vibeos-text.c',
   'vibeos-text-handles.c',

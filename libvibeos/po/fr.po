@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libvibeos-1\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-17 14:02+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -84,6 +84,18 @@ msgstr "À propos de %s"
 #: vibeos-menu.c
 msgid "About"
 msgstr "À propos"
+
+#: vibeos-window-mode.c
+msgid "Close window"
+msgstr "Fermer la fenêtre"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "Plein écran"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Ouvrir dans une fenêtre"
 
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #: vibeos-search.c vibeos-top-bar.c

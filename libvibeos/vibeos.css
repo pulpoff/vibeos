@@ -71,6 +71,10 @@ window.vibeos label {
 .vibeos-top-bar-end { min-width: 48dp; }
 .vibeos-top-bar-end:dir(ltr) { margin-right: -2dp; }
 .vibeos-top-bar-end:dir(rtl) { margin-left: -2dp; }
+/* a tablet's app as a window of its own: the ⋮ at the header's end moves in by the width of the window's ×, which
+ * takes its place (vibeos-window-mode.h) */
+.vibeos-top-bar-end.vibeos-window-end:dir(ltr) { margin-right: 46dp; }
+.vibeos-top-bar-end.vibeos-window-end:dir(rtl) { margin-left: 46dp; }
 
 /* --- the keyboard's focus (normal-r1 P1-5): Tab, or a screen reader's keys, moved it here, so a ring in the primary
  * colour says where it is; a tap never shows it. Inside the widget's box, where nothing around it clips it, and in

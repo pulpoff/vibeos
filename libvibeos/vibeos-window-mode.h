@@ -1,0 +1,37 @@
+/* Window mode: on a tablet an app leaves full screen for a window of its own, which can be moved and resized, and goes
+ * back again, as Android's desktop windowing has it. Every window made by vibeos_window_new and given its content by
+ * vibeos_window_set_content has it, with nothing more to do; on a phone there is none.
+ *
+ * The header is the window's top VIBEOS_TOP_BAR_HEIGHT dp, where every app has its bar: the app's name and the ⋮. A
+ * place there that takes no touches of its own (not a button, a field or a widget with gestures of its own, such as
+ * a map) is the window's handle:
+ *
+ *   a double tap         full screen to a window, and a window back to full screen (Android's 300 ms and 100 dp)
+ *   a drag down          the app leaves full screen and follows the finger (the shell lets go of it once the finger
+ *                        has gone the compositor's 48 dp)
+ *   a drag, as a window  the window follows the finger anywhere; let go with the finger in the status bar, it is full
+ *                        screen again
+ *
+ * As a window it has a × at the end of its header, where the ⋮ was (the ⋮ and a VibeosTopBar's actions move in by
+ * its width): it closes the window as GTK's own × does (gtk_window_close). Every VibeosMenu has a row for it, before
+ * About: "Open as window", or "Full screen" (vibeos_menu_present adds it). Its size, its place and the resize handles
+ * at its bottom corners and edge are the shell's (extension/freewindows.js), which also holds every other app
+ * full screen; the layout of a window of its own follows its size (vibeos-layout.h). */
+#pragma once
+
+#include <gtk/gtk.h>
+
+G_BEGIN_DECLS
+
+/* whether `window` can leave full screen now: on a tablet's screen (vibeos-layout.h's device class of the screen),
+ * shown, and not in full screen proper (a video's) */
+gboolean    vibeos_window_can_float          (GtkWindow *window);
+/* whether `window` is a window of its own now */
+gboolean    vibeos_window_is_floating        (GtkWindow *window);
+/* out of full screen into a window, or back; nothing where it cannot float */
+void        vibeos_window_set_floating       (GtkWindow *window, gboolean floating);
+/* the menu row that does it, in the user's language: "Open as window", "Full screen", or NULL where `window` cannot
+ * float (for an app's own menu: VibeosMenu has it already) */
+const char *vibeos_window_mode_menu_label    (GtkWindow *window);
+
+G_END_DECLS
