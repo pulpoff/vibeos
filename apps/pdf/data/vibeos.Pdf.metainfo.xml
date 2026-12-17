@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PDF Viewer's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Pdf</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>PDF Viewer</name>
+  <summary>Read PDF documents</summary>
+  <description>
+    <p>VibeOS PDF Viewer reads PDF documents on a phone or a tablet: pages that follow your fingers, a pinch to zoom and a double tap, continuous scrolling or a page at a time, and two pages side by side on a wide screen.</p>
+    <p>It opens password-protected files, finds words in the whole document, shows its contents and links, keeps bookmarks and remembers where you left each file. Dark pages and sepia make reading at night easier, and Text view shows a page's text alone, in your font size, for reading or copying.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Pdf.desktop</launchable>
+  <provides>
+    <mediatype>application/pdf</mediatype>
+  </provides>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

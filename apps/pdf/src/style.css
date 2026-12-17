@@ -1,0 +1,116 @@
+/* PDF Viewer's styles, over libvibeos's (vibeos.css). The pages draw themselves (pdf-view.c); this places the bars,
+ * the library's cards and covers, and Text view.
+ *
+ * Text sizes are sp and every other size dp (libvibeos converts them for Font size). */
+
+window.pdf-window { background-color: @vibeos_surface; color: @vibeos_on_surface; }
+
+/* the reader's bar over the pages, and the search in its place */
+.pdf-bar { background-color: @vibeos_surface_container; }
+.pdf-bar .vibeos-icon-button { color: @vibeos_on_surface_variant; }
+.pdf-search-bar { min-height: 64dp; padding: 0 0 0 4dp; }
+.pdf-search-entry {
+  background-color: @vibeos_surface_container_highest;
+  border-radius: 28dp;
+  min-height: 44dp;
+  padding: 0 16dp;
+  margin: 0 4dp;
+  border: none;
+  box-shadow: none;
+  font-size: 16sp;
+}
+.pdf-search-count { font-size: 14sp; color: @vibeos_on_surface_variant; margin: 0 4dp; }
+.pdf-search-spinner { color: @vibeos_primary; margin: 0 4dp; }
+
+/* the page, at the bottom of the pages */
+.pdf-pill {
+  background-color: alpha(@vibeos_inverse_surface, 0.85);
+  color: @vibeos_inverse_on_surface;
+  border-radius: 16dp;
+  padding: 4dp 14dp;
+  margin-bottom: 20dp;
+  font-size: 14sp;
+  transition: opacity 250ms ease-out;
+}
+
+/* after a link: back to where it was */
+.pdf-chip {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+  border-radius: 20dp;
+  padding: 10dp 18dp;
+  margin: 0 0 64dp 16dp;
+  font-size: 14sp;
+  font-weight: 500;
+  box-shadow: 0 2dp 6dp alpha(black, 0.25);
+}
+
+/* the contents: the chapter the reader is in */
+.pdf-contents label.selected { color: @vibeos_primary; }
+
+/* a tablet on its side: the contents beside the pages */
+.pdf-pane {
+  background-color: @vibeos_surface_container_low;
+  border-right: 1dp solid @vibeos_outline_variant;
+  padding-top: 64dp;
+}
+.pdf-filter { margin: 8dp 16dp 0 16dp; min-height: 44dp; border-radius: 22dp; }
+
+/* full screen's "Back" (pdf-reader.c): there for the shell's back gesture to click, never seen or touched */
+.pdf-back-probe {
+  opacity: 0;
+  min-width: 48dp;
+  min-height: 40dp;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+/* Go to page, the password */
+.pdf-dialog-entry { min-height: 48dp; margin-top: 8dp; font-size: 16sp; }
+
+/* Text view: the page's text in the system's font, wrapped */
+.pdf-text { font-size: 17sp; line-height: 1.45; padding: 16dp 20dp 48dp 20dp; color: @vibeos_on_surface; }
+
+/* the library */
+.pdf-library-content { padding: 4dp 0 112dp 0; }
+.pdf-section {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_primary;
+  margin: 20dp 32dp 8dp 32dp;
+}
+.pdf-continue {
+  background-color: @vibeos_surface_container_high;
+  border-radius: 24dp;
+  padding: 16dp;
+  margin: 8dp 16dp 4dp 16dp;
+}
+.pdf-continue-header { font-size: 13sp; font-weight: 500; color: @vibeos_primary; }
+.pdf-continue-title { font-size: 18sp; font-weight: 500; color: @vibeos_on_surface; }
+.pdf-continue-summary { font-size: 14sp; color: @vibeos_on_surface_variant; }
+.pdf-continue-progress { margin-top: 8dp; }
+.pdf-continue-progress trough { min-height: 4dp; border-radius: 2dp; background-color: @vibeos_secondary_container; }
+.pdf-continue-progress progress { min-height: 4dp; border-radius: 2dp; background-color: @vibeos_primary; }
+.pdf-cover {
+  background-color: white;
+  border-radius: 6dp;
+  box-shadow: 0 1dp 3dp alpha(black, 0.3);
+}
+.pdf-cover-empty { background-color: @vibeos_surface_container_highest; color: @vibeos_on_surface_variant; box-shadow: none; }
+.pdf-grid { margin: 0 16dp; }
+.pdf-tile { border-radius: 16dp; padding: 8dp 4dp; }
+.pdf-tile-title { font-size: 14sp; font-weight: 500; color: @vibeos_on_surface; }
+.pdf-tile-summary { font-size: 12sp; color: @vibeos_on_surface_variant; }
+.pdf-tile-remove {
+  background-color: alpha(@vibeos_surface_container_highest, 0.9);
+  border-radius: 24dp;
+  margin: 4dp;
+  min-width: 36dp;
+  min-height: 36dp;
+}
+.pdf-empty { margin: 96dp 40dp 0 40dp; color: @vibeos_on_surface_variant; }
+.pdf-empty-title { font-size: 22sp; color: @vibeos_on_surface; }
+.pdf-empty-text { font-size: 15sp; }
+.pdf-fab { margin: 0 16dp 16dp 0; }

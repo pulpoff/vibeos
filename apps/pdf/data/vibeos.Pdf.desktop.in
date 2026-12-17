@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=PDF Viewer
+Comment=Read PDF documents
+Exec=vibeos-pdf %U
+Icon=vibeos.Pdf
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=Office;Viewer;GTK;
+Keywords=PDF;Document;Reader;Viewer;Book;Manual;Read;
+# the default for PDFs: session/gnome-mimeapps.list
+MimeType=application/pdf;
+X-Purism-FormFactor=Workstation;Mobile;
