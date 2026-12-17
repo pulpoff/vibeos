@@ -20,8 +20,9 @@
 #   selfplan  the App Installer version step 0 would install first (below), or nothing; no root, nothing changed.
 #   snapshot  dpkg's packages as the restart rule compares them (below); restart-check FILE: that rule for what
 #             changed since the snapshot FILE, "yes NAMES" or "no"; no root, nothing changed.
-#   retire-check FILE [mpv]  what the end of a run would do with GNOME Software (or, with mpv, Debian's mpv; below),
-#             into FILE: "remove NAMES" or "keep WHY [NAMES]"; no root, nothing changed.
+#   retire-check FILE [mpv|loupe]  what the end of a run would do with GNOME Software (or, with mpv, Debian's mpv;
+#             with loupe, GNOME's Image Viewer; below), into FILE: "remove NAMES" or "keep WHY [NAMES]"; no root,
+#             nothing changed.
 #   status    prints the state below.
 #
 # The system set: every installed package whose version in the VibeOS archive's system component (Origin VibeOS,
@@ -76,6 +77,10 @@
 #      installed it beside the Video Player, which plays videos and sound files with libmpv2 (the owner's rule: our
 #      player, not mpv). It goes once, only when apt removes exactly mpv (libmpv2 and the Video Player stay), stamped
 #      in /var/lib/vibeos-system-update/retired-mpv; on a desktop or an amd64 machine it is the owner's and stays.
+#      GNOME's Image Viewer (loupe) the same way, on a phone with the Gallery (vibeos-gallery) installed, which
+#      replaces it (2026-12-17; image/kit/ourapps-remove takes it out of new images): once, only when apt removes
+#      exactly loupe (glycin's loaders stay), stamped in /var/lib/vibeos-system-update/retired-loupe. Without the
+#      Gallery yet it stays, unstamped, and goes at a later run.
 #
 # The restart: an update that is over asks for one only when what it changed needs it (restart_names below: the kernel
 # and device packages, firmware, the shell, the session, glibc/GLib/systemd/udev/D-Bus, WebKit while it is loaded).
@@ -540,16 +545,23 @@ restart_note() { [ "$S_RESTART" != yes ] || echo "; restart to finish"; }
 RETIRE="gnome-software gnome-software-common gnome-software-plugin-deb gnome-software-plugin-flatpak
 	gnome-software-plugin-fwupd gnome-software-plugin-snap"
 RETIRE_MPV="mpv"
+RETIRE_LOUPE="loupe"
 RETIRE_OPTS="-o APT::Get::AutomaticRemove=false -o APT::Get::Purge=false"
 RETIRE_NOTE=
-# retire_set WHAT: the names WHAT (gnome-software or mpv) retires; retire_stamp WHAT: its stamp
-retire_set() { case $1 in mpv) echo "$RETIRE_MPV" ;; *) echo "$RETIRE" ;; esac; }
-retire_stamp() { case $1 in mpv) echo "$LIB/retired-mpv" ;; *) echo "$LIB/retired-gnome-software" ;; esac; }
+# retire_set WHAT: the names WHAT (gnome-software, mpv or loupe) retires; retire_stamp WHAT: its stamp
+retire_set() { case $1 in mpv) echo "$RETIRE_MPV" ;; loupe) echo "$RETIRE_LOUPE" ;; *) echo "$RETIRE" ;; esac; }
+retire_stamp() {
+	case $1 in mpv) echo "$LIB/retired-mpv" ;; loupe) echo "$LIB/retired-loupe" ;; *) echo "$LIB/retired-gnome-software" ;; esac
+}
 # the installed part of WHAT's names, sorted, on one line
 retire_installed() {
 	# shellcheck disable=SC2046
 	dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}|${Package}\n' $(retire_set "$1") 2> /dev/null |
 		awk -F'|' 'substr($1, 2, 1) == "i" { print $2 }' | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+# has_package PACKAGE: installed (dpkg's "ii", or held "hi")
+has_package() {
+	dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}\n' "$1" 2> /dev/null | awk 'substr($1, 2, 1) == "i" { f = 1 } END { exit !f }'
 }
 # a phone: a VibeOS device package (vibeos-device-*) installed. Debian's mpv goes from phones only, where the image put
 # it beside the Video Player; on a desktop or an amd64 machine it is the owner's own player and stays
@@ -557,14 +569,16 @@ is_phone() {
 	dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}|${Package}\n' 'vibeos-device-*' 2> /dev/null |
 		awk -F'|' 'substr($1, 2, 1) == "i" { f = 1 } END { exit !f }'
 }
-# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, or mpv): "remove NAMES"; "keep stamped" (done
+# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, mpv or loupe): "remove NAMES"; "keep stamped" (done
 # before), "keep none" (nothing installed), "keep held NAMES" (held by someone), "keep needed NAMES" (apt would also
-# remove or install these), "keep apt MESSAGE" (apt cannot); for mpv also "keep desktop" (no device package: not a
-# phone; nothing stamped). No root, nothing changed.
+# remove or install these), "keep apt MESSAGE" (apt cannot); for mpv and loupe also "keep desktop" (no device
+# package: not a phone; nothing stamped), for loupe "keep nogallery" (the Gallery not installed yet; nothing stamped).
+# No root, nothing changed.
 retire_check() {
 	out=$1; what=${2:-gnome-software}
 	if [ -e "$(retire_stamp "$what")" ]; then echo "keep stamped" > "$out"; return 0; fi
-	if [ "$what" = mpv ] && ! is_phone; then echo "keep desktop" > "$out"; return 0; fi
+	if { [ "$what" = mpv ] || [ "$what" = loupe ]; } && ! is_phone; then echo "keep desktop" > "$out"; return 0; fi
+	if [ "$what" = loupe ] && ! has_package vibeos-gallery; then echo "keep nogallery" > "$out"; return 0; fi
 	names=$(retire_installed "$what")
 	if [ -z "$names" ]; then echo "keep none" > "$out"; return 0; fi
 	# shellcheck disable=SC2086
@@ -593,7 +607,7 @@ retire_one() {
 	retire_check "$TMPD/retire" "$what"
 	read -r verdict why < "$TMPD/retire" || return 0
 	case "$verdict $why" in
-	"keep stamped"|"keep desktop") ;;
+	"keep stamped"|"keep desktop"|"keep nogallery") ;;
 	"keep none") : > "$(retire_stamp "$what")" ;;
 	"keep needed "*) say "$label stays: removing it would also change ${why#needed }" ;;
 	"keep held "*) say "$label stays: held (${why#held })" ;;
@@ -614,6 +628,7 @@ retire_one() {
 retire() {
 	retire_one gnome-software "the old GNOME Software"
 	retire_one mpv "Debian's mpv"
+	retire_one loupe "GNOME's Image Viewer"
 }
 
 # steps 2 and 3, installed (EXTRA: recover's --no-download); the mark goes when dpkg has nothing left unfinished
@@ -1010,10 +1025,10 @@ selfplan)
 	self_version ;;
 snapshot) snapshot ;;
 restart-check) [ -n "${2:-}" ] || { echo "restart-check FILE" >&2; exit 2; }; restart_check "$2" ;;
-retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
+retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv|loupe]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
 alive) systemctl is-active --quiet "$UNIT.service" ;;
 status) cat "$RUN/status" 2> /dev/null || echo "state=" ;;
 *) echo "usage: vibeos-system-update start|run [--dry-run]|recover|complete|plan FILE [STEP]|fixplan FILE|\
-index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv]|alive|status" >&2
+index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv|loupe]|alive|status" >&2
 	exit 2 ;;
 esac

@@ -462,6 +462,43 @@ mphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
 cp "$t/dpkg/status" "$g/dpkg/status"
 [ "$(rcheck_mpv)" = "keep none" ] && ok "retire mpv: not installed, nothing to do" || no "retire mpv, none installed: $(rcheck_mpv)"
 
+# 10d. GNOME's Image Viewer retired (retire-check FILE loupe), on a phone with the Gallery: the images up to 0.2.4
+#      installed loupe, which gnome-core needs (gone from the images) and glycin's loaders serve (they stay)
+lphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st glycin-loaders 2.2.3+ds-1; st loupe 51.2-1 install glycin-loaders; st vibeos-gallery 1:0.2.5
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+}
+rcheck_loupe() { APT_CONFIG=$g/apt.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" loupe; cat "$g/out"; }
+lphone
+[ "$(rcheck_loupe)" = "remove loupe" ] && ok "retire loupe: a phone with the Gallery, loupe alone removed (its loaders stay)" ||
+	no "retire loupe, a phone: $(rcheck_loupe)"
+[ "$(rcheck_mpv)" = "keep none" ] && [ "$(rcheck_gs)" = "keep none" ] && ok "retire loupe: the other checks unchanged by it" ||
+	no "retire, mpv and gs beside loupe: $(rcheck_mpv), $(rcheck_gs)"
+lphone "Package: gnome-core
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1:51+2
+Depends: loupe
+Maintainer: t <t@example.org>
+Description: c"
+[ "$(rcheck_loupe)" = "keep needed gnome-core" ] && ok "retire loupe: gnome-core needs it, kept (named)" ||
+	no "retire loupe with gnome-core: $(rcheck_loupe)"
+lphone; sed -i '/^Package: loupe$/,/^$/ s/^Status: install ok installed$/Status: hold ok installed/' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep held loupe" ] && ok "retire loupe: held by the owner, kept" || no "retire loupe, held: $(rcheck_loupe)"
+lphone; : > "$g/lib/retired-loupe"
+[ "$(rcheck_loupe)" = "keep stamped" ] && ok "retire loupe: stamped (done once), kept" || no "retire loupe, stamped: $(rcheck_loupe)"
+rm -f "$g/lib/retired-loupe"
+lphone; sed -i '/^Package: vibeos-gallery$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep nogallery" ] && [ ! -e "$g/lib/retired-loupe" ] && ok "retire loupe: no Gallery yet, kept, not stamped" ||
+	no "retire loupe, no Gallery: $(rcheck_loupe)"
+lphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep desktop" ] && [ ! -e "$g/lib/retired-loupe" ] && ok "retire loupe: no device package (a desktop), kept, not stamped" ||
+	no "retire loupe, a desktop: $(rcheck_loupe)"
+cp "$t/dpkg/status" "$g/dpkg/status"; { st vibeos-gallery 1:0.2.5; } >> "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep none" ] && ok "retire loupe: not installed, nothing to do" || no "retire loupe, none installed: $(rcheck_loupe)"
+
 # 11. run() itself, end to end: root of a user namespace of its own (or root already), apt and dpkg installing into a
 #     root of the test's own (--root), a phone of 0.1.7 (main and system named). The helper is App Installer's own file
 #     in that root, each version's copy saying whose it is.
