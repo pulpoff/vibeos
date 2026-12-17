@@ -178,6 +178,12 @@ if gjs.found() and glib_compile_schemas.found()
   test('closebutton', find_program('tests/closebutton.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a game controller's virtual mouse only while it works a TV: one made at the shell's start held mutter out of touch
+# mode, and a phone's panel stopped turning (tests/tvpad.sh); needs gjs
+if gjs.found()
+  test('tvpad', find_program('tests/tvpad.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # a phone's turns as the panel's transforms, on a panel portrait or landscape in its natural orientation
 # (tests/rotation-turns.sh); needs gjs
 if gjs.found()
