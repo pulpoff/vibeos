@@ -1,12 +1,12 @@
 #!/bin/sh
-# GNOME's apps that a VibeOS app replaces, hidden from every app list while both are installed: Files and GNOME's
-# Files (Nautilus), Terminal and Console, Software and GNOME Software... Hidden as GNOME itself hides an entry: a copy
-# of GNOME's own .desktop file with NoDisplay=true, in /usr/share/vibeos/applications, which the session searches
-# before /usr/share/applications: /etc/profile.d/vibeos-data-dirs.sh puts /usr/share/vibeos first in XDG_DATA_DIRS
-# (gnome-session starts through a login shell). Not in /usr/share/gnome/applications, GNOME's own such directory:
-# Debian's gnome-menus-blacklist, run whenever a package changes /usr/share/applications, deletes every file there
-# that it did not make. GNOME's app stays installed: it still opens the files it is the default for, and other apps
-# can still start it.
+# GNOME's apps that a VibeOS app replaces, hidden from every app list while both are installed: Files and GNOME's Files
+# (Nautilus), Terminal and Console, Software and GNOME Software, the Gallery and the Image Viewer... Hidden as GNOME
+# itself hides an entry: a copy of GNOME's own .desktop file with NoDisplay=true, in /usr/share/vibeos/applications,
+# which the session searches before /usr/share/applications: /etc/profile.d/vibeos-data-dirs.sh puts /usr/share/vibeos
+# first in XDG_DATA_DIRS (gnome-session starts through a login shell). Not in /usr/share/gnome/applications, GNOME's own
+# such directory: Debian's gnome-menus-blacklist, run whenever a package changes /usr/share/applications, deletes every
+# file there that it did not make. GNOME's app stays installed: it still opens the files it is the default for, and
+# other apps can still start it.
 #
 # The copies are made again from GNOME's files whenever a package changes /usr/share/applications (vibeos-session's
 # dpkg trigger), so an upgrade of Nautilus brings its new file into the copy, and a copy goes when GNOME's app or
@@ -35,6 +35,8 @@ sm.puri.Chatty.desktop vibeos.Messaging.desktop
 org.gnome.Calculator.desktop vibeos.Calculator.desktop
 org.gnome.Calendar.desktop vibeos.Calendar.desktop
 org.gnome.Snapshot.desktop vibeos.Camera.desktop
+org.gnome.Loupe.desktop vibeos.Gallery.desktop
+org.gnome.Papers.desktop vibeos.Documents.desktop
 org.gnome.Weather.desktop vibeos.Weather.desktop"
 
 ours() { [ -f "$1" ] && [ "$(head -n 1 "$1")" = "$MARK$(basename "$1")" ]; }

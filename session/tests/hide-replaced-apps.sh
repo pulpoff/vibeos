@@ -84,6 +84,28 @@ printf '[MIME Cache]\n' > "$T/hidden/mimeinfo.cache"
 run "$S"
 check "a cache the script did not write is left as it is" "[ \"\$(cat '$T/hidden/mimeinfo.cache')\" = '[MIME Cache]' ]"
 
+# GNOME's viewers: the Image Viewer hidden once the Gallery is there, Papers once Documents is, each on its own; both
+# still open their types (the copies' cache)
+printf '[Desktop Entry]\nName=Image Viewer\nExec=loupe %%U\nMimeType=image/png;image/jpeg;\n' > "$T/apps/org.gnome.Loupe.desktop"
+printf '[Desktop Entry]\nName=Papers\nExec=papers %%U\nMimeType=application/pdf;\n' > "$T/apps/org.gnome.Papers.desktop"
+V=$T/hidden3
+VIBEOS_HIDDEN_DIR=$V run "$S"
+check "the viewers shown without the Gallery and Documents" \
+	"[ ! -e '$V/org.gnome.Loupe.desktop' ] && [ ! -e '$V/org.gnome.Papers.desktop' ]"
+touch "$T/apps/vibeos.Gallery.desktop"
+VIBEOS_HIDDEN_DIR=$V run "$S"
+check "the Image Viewer hidden once the Gallery is there, Papers not" \
+	"grep -qx NoDisplay=true '$V/org.gnome.Loupe.desktop' && [ ! -e '$V/org.gnome.Papers.desktop' ]"
+touch "$T/apps/vibeos.Documents.desktop"
+VIBEOS_HIDDEN_DIR=$V run "$S"
+check "Papers hidden once Documents is there" "grep -qx NoDisplay=true '$V/org.gnome.Papers.desktop'"
+check "both still open their types" \
+	"grep -qx 'image/png=org.gnome.Loupe.desktop;' '$V/mimeinfo.cache' && grep -qx 'application/pdf=org.gnome.Papers.desktop;' '$V/mimeinfo.cache'"
+rm "$T/apps/org.gnome.Loupe.desktop"; VIBEOS_HIDDEN_DIR=$V run "$S"
+check "the Image Viewer's copy goes with it, Papers' stays" \
+	"[ ! -e '$V/org.gnome.Loupe.desktop' ] && [ -f '$V/org.gnome.Papers.desktop' ]"
+rm "$T/apps/org.gnome.Papers.desktop" "$T/apps/vibeos.Gallery.desktop" "$T/apps/vibeos.Documents.desktop"
+VIBEOS_HIDDEN_DIR=$V run "$S" --clear
 
 # what an earlier build left in GNOME's directory (/usr/share/gnome/applications): its copies and cache go, and
 # gnome-menus' own copies (vim.desktop) stay
