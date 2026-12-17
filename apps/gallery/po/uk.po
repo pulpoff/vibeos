@@ -18,223 +18,219 @@ msgstr ""
 
 #: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
 msgid "Gallery"
-msgstr ""
+msgstr "Галерея"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "See your photos and videos"
-msgstr ""
+msgstr "Перегляд фото й відео"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
-msgstr ""
+msgstr "Фото;Фотографії;Зображення;Відео;Альбоми;Камера;Галерея;Переглядач зображень;Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
 
 #: src/gal-actions.c
 msgid "Sharing is not available"
-msgstr ""
+msgstr "Поділитися неможливо"
 
 #: src/gal-actions.c
 msgid "Could not share"
-msgstr ""
+msgstr "Не вдалося поділитися"
 
 #: src/gal-actions.c
 msgid "Wallpaper set"
-msgstr ""
+msgstr "Фоновий малюнок установлено"
 
 #: src/gal-actions.c
 msgid "Could not set the wallpaper"
-msgstr ""
+msgstr "Не вдалося встановити фоновий малюнок"
 
 #: src/gal-actions.c src/gal-viewer.c
 msgid "Set as wallpaper"
-msgstr ""
+msgstr "Установити як фоновий малюнок"
 
 #: src/gal-actions.c
 msgid "On the home screen and the lock screen"
-msgstr ""
+msgstr "На головному й заблокованому екранах"
 
 #: src/gal-actions.c
 msgid "Cancel"
-msgstr ""
+msgstr "Скасувати"
 
 #: src/gal-actions.c
 msgid "Set"
-msgstr ""
+msgstr "Установити"
 
 #: src/gal-actions.c
 msgid "No app here plays this video"
-msgstr ""
+msgstr "Немає застосунку, що відтворить це відео"
 
 #: src/gal-actions.c
 msgid "Could not play the video"
-msgstr ""
+msgstr "Не вдалося відтворити відео"
 
 #. TRANSLATORS: the album of what the Camera took
 #: src/gal-albums.c src/gal-details.c
 msgid "Camera"
-msgstr ""
+msgstr "Камера"
 
 #: src/gal-albums.c
 #, c-format
 msgid "%u item"
 msgid_plural "%u items"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%u об’єкт"
+msgstr[1] "%u об’єкти"
+msgstr[2] "%u об’єктів"
 
 #: src/gal-dates.c
 msgid "Today"
-msgstr ""
+msgstr "Сьогодні"
 
 #: src/gal-dates.c
 msgid "Yesterday"
-msgstr ""
+msgstr "Учора"
 
 #: src/gal-dates.c
 #, c-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%d день тому"
+msgstr[1] "%d дні тому"
+msgstr[2] "%d днів тому"
 
 #. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
 #: src/gal-details.c
 #, c-format
 msgid "%d × %d"
-msgstr ""
+msgstr "%d × %d"
 
 #: src/gal-details.c
 msgid "Flash"
-msgstr ""
+msgstr "Спалах"
 
 #. TRANSLATORS: the height a photo was taken at, "34 m"
 #: src/gal-details.c
 #, c-format
 msgid "%.0f m above sea level"
-msgstr ""
+msgstr "%.0f м над рівнем моря"
 
 #: src/gal-details.c src/gal-viewer.c
 msgid "Details"
-msgstr ""
+msgstr "Відомості"
 
 #. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Video, %s, %s"
-msgstr ""
+msgstr "Відео, %s, %s"
 
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Photo, %s, %s"
-msgstr ""
+msgstr "Фото, %s, %s"
 
 #: src/gal-viewer.c
 msgid "Play in Video Player"
-msgstr ""
+msgstr "Відтворити у Відеоплеєрі"
 
 #: src/gal-viewer.c
 msgid "Back"
-msgstr ""
+msgstr "Назад"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "More options"
-msgstr ""
+msgstr "Інші опції"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Share"
-msgstr ""
+msgstr "Поділитися"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Delete"
-msgstr ""
+msgstr "Видалити"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u selected"
 msgid_plural "%u selected"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Вибрано %u"
+msgstr[1] "Вибрано %u"
+msgstr[2] "Вибрано %u"
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"When and where a photo was taken is read by <a href=\"https://"
-"libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
-msgstr ""
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "Коли й де зроблено знімок, читає <a href=\"https://libexif.github.io/\">libexif</a> (ліцензія GNU LGPL 2.1 або новіша)."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"The icons are Google's <a href=\"https://fonts.google.com/icons\">Material "
-"Symbols</a>, under the Apache License 2.0."
-msgstr ""
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "Значки — <a href=\"https://fonts.google.com/icons\">Material Symbols</a> від Google (ліцензія Apache 2.0)."
 
 #: src/gal-window.c
 msgid "Select"
-msgstr ""
+msgstr "Вибрати"
 
 #: src/gal-window.c
 msgid "Select all"
-msgstr ""
+msgstr "Вибрати все"
 
 #: src/gal-window.c
 msgid "No photos"
-msgstr ""
+msgstr "Немає фото"
 
 #: src/gal-window.c
 msgid "This folder has no photos or videos any more."
-msgstr ""
+msgstr "У цій папці більше немає фото й відео."
 
 #: src/gal-window.c
 msgid "No photos yet"
-msgstr ""
+msgstr "Ще немає фото"
 
 #: src/gal-window.c
 msgid "Photos and videos you take, save or download show here."
-msgstr ""
+msgstr "Тут з’являться фото й відео, які ви знімете, збережете або завантажите."
 
 #: src/gal-window.c
 msgid "Could not open the file"
-msgstr ""
+msgstr "Не вдалося відкрити файл"
 
 #: src/gal-window.c
 msgid "Could not put everything back"
-msgstr ""
+msgstr "Не вдалося відновити все"
 
 #: src/gal-window.c
 msgid "Could not delete"
-msgstr ""
+msgstr "Не вдалося видалити"
 
 #: src/gal-window.c
 msgid "Moved to the Recycle Bin"
-msgstr ""
+msgstr "Переміщено в кошик"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u item moved to the Recycle Bin"
 msgid_plural "%u items moved to the Recycle Bin"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%u об’єкт переміщено в кошик"
+msgstr[1] "%u об’єкти переміщено в кошик"
+msgstr[2] "%u об’єктів переміщено в кошик"
 
 #: src/gal-window.c
 msgid "Undo"
-msgstr ""
+msgstr "Відмінити"
 
 #: src/gal-window.c
 msgid "Photos"
-msgstr ""
+msgstr "Фото"
 
 #: src/gal-window.c
 msgid "Albums"
-msgstr ""
+msgstr "Альбоми"
 
 #: src/gal-window.c
 msgid "No albums yet"
-msgstr ""
+msgstr "Ще немає альбомів"
 
 #: src/gal-window.c
 msgid "Each folder with photos or videos is an album."
-msgstr ""
+msgstr "Кожна папка з фото чи відео — це альбом."

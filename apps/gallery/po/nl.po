@@ -17,219 +17,215 @@ msgstr ""
 
 #: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
 msgid "Gallery"
-msgstr ""
+msgstr "Galerij"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "See your photos and videos"
-msgstr ""
+msgstr "Bekijk je foto’s en video’s"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
-msgstr ""
+msgstr "Foto’s;Afbeeldingen;Video’s;Albums;Camera;Galerij;Viewer;Afbeeldingenviewer;Photos;Pictures;Images;Videos;Image Viewer;"
 
 #: src/gal-actions.c
 msgid "Sharing is not available"
-msgstr ""
+msgstr "Delen is niet beschikbaar"
 
 #: src/gal-actions.c
 msgid "Could not share"
-msgstr ""
+msgstr "Kan niet delen"
 
 #: src/gal-actions.c
 msgid "Wallpaper set"
-msgstr ""
+msgstr "Achtergrond ingesteld"
 
 #: src/gal-actions.c
 msgid "Could not set the wallpaper"
-msgstr ""
+msgstr "Kan de achtergrond niet instellen"
 
 #: src/gal-actions.c src/gal-viewer.c
 msgid "Set as wallpaper"
-msgstr ""
+msgstr "Instellen als achtergrond"
 
 #: src/gal-actions.c
 msgid "On the home screen and the lock screen"
-msgstr ""
+msgstr "Op het startscherm en het vergrendelscherm"
 
 #: src/gal-actions.c
 msgid "Cancel"
-msgstr ""
+msgstr "Annuleren"
 
 #: src/gal-actions.c
 msgid "Set"
-msgstr ""
+msgstr "Instellen"
 
 #: src/gal-actions.c
 msgid "No app here plays this video"
-msgstr ""
+msgstr "Geen app kan deze video afspelen"
 
 #: src/gal-actions.c
 msgid "Could not play the video"
-msgstr ""
+msgstr "Kan de video niet afspelen"
 
 #. TRANSLATORS: the album of what the Camera took
 #: src/gal-albums.c src/gal-details.c
 msgid "Camera"
-msgstr ""
+msgstr "Camera"
 
 #: src/gal-albums.c
 #, c-format
 msgid "%u item"
 msgid_plural "%u items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%u item"
+msgstr[1] "%u items"
 
 #: src/gal-dates.c
 msgid "Today"
-msgstr ""
+msgstr "Vandaag"
 
 #: src/gal-dates.c
 msgid "Yesterday"
-msgstr ""
+msgstr "Gisteren"
 
 #: src/gal-dates.c
 #, c-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d dag geleden"
+msgstr[1] "%d dagen geleden"
 
 #. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
 #: src/gal-details.c
 #, c-format
 msgid "%d × %d"
-msgstr ""
+msgstr "%d × %d"
 
 #: src/gal-details.c
 msgid "Flash"
-msgstr ""
+msgstr "Flitser"
 
 #. TRANSLATORS: the height a photo was taken at, "34 m"
 #: src/gal-details.c
 #, c-format
 msgid "%.0f m above sea level"
-msgstr ""
+msgstr "%.0f m boven zeeniveau"
 
 #: src/gal-details.c src/gal-viewer.c
 msgid "Details"
-msgstr ""
+msgstr "Details"
 
 #. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Video, %s, %s"
-msgstr ""
+msgstr "Video, %s, %s"
 
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Photo, %s, %s"
-msgstr ""
+msgstr "Foto, %s, %s"
 
 #: src/gal-viewer.c
 msgid "Play in Video Player"
-msgstr ""
+msgstr "Afspelen in Videospeler"
 
 #: src/gal-viewer.c
 msgid "Back"
-msgstr ""
+msgstr "Terug"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "More options"
-msgstr ""
+msgstr "Meer opties"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Share"
-msgstr ""
+msgstr "Delen"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Delete"
-msgstr ""
+msgstr "Verwijderen"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u selected"
 msgid_plural "%u selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%u geselecteerd"
+msgstr[1] "%u geselecteerd"
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"When and where a photo was taken is read by <a href=\"https://"
-"libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
-msgstr ""
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "Wanneer en waar een foto is gemaakt, wordt gelezen door <a href=\"https://libexif.github.io/\">libexif</a>, onder de GNU LGPL 2.1 of later."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"The icons are Google's <a href=\"https://fonts.google.com/icons\">Material "
-"Symbols</a>, under the Apache License 2.0."
-msgstr ""
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "De pictogrammen zijn Googles <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, onder de Apache License 2.0."
 
 #: src/gal-window.c
 msgid "Select"
-msgstr ""
+msgstr "Selecteren"
 
 #: src/gal-window.c
 msgid "Select all"
-msgstr ""
+msgstr "Alles selecteren"
 
 #: src/gal-window.c
 msgid "No photos"
-msgstr ""
+msgstr "Geen foto’s"
 
 #: src/gal-window.c
 msgid "This folder has no photos or videos any more."
-msgstr ""
+msgstr "Deze map bevat geen foto’s of video’s meer."
 
 #: src/gal-window.c
 msgid "No photos yet"
-msgstr ""
+msgstr "Nog geen foto’s"
 
 #: src/gal-window.c
 msgid "Photos and videos you take, save or download show here."
-msgstr ""
+msgstr "Foto’s en video’s die je maakt, opslaat of downloadt, verschijnen hier."
 
 #: src/gal-window.c
 msgid "Could not open the file"
-msgstr ""
+msgstr "Kan het bestand niet openen"
 
 #: src/gal-window.c
 msgid "Could not put everything back"
-msgstr ""
+msgstr "Kan niet alles terugzetten"
 
 #: src/gal-window.c
 msgid "Could not delete"
-msgstr ""
+msgstr "Kan niet verwijderen"
 
 #: src/gal-window.c
 msgid "Moved to the Recycle Bin"
-msgstr ""
+msgstr "Verplaatst naar de prullenbak"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u item moved to the Recycle Bin"
 msgid_plural "%u items moved to the Recycle Bin"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%u item verplaatst naar de prullenbak"
+msgstr[1] "%u items verplaatst naar de prullenbak"
 
 #: src/gal-window.c
 msgid "Undo"
-msgstr ""
+msgstr "Ongedaan maken"
 
 #: src/gal-window.c
 msgid "Photos"
-msgstr ""
+msgstr "Foto’s"
 
 #: src/gal-window.c
 msgid "Albums"
-msgstr ""
+msgstr "Albums"
 
 #: src/gal-window.c
 msgid "No albums yet"
-msgstr ""
+msgstr "Nog geen albums"
 
 #: src/gal-window.c
 msgid "Each folder with photos or videos is an album."
-msgstr ""
+msgstr "Elke map met foto’s of video’s is een album."

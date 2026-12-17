@@ -17,219 +17,219 @@ msgstr ""
 
 #: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
 msgid "Gallery"
-msgstr ""
+msgstr "גלריה"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "See your photos and videos"
-msgstr ""
+msgstr "צפייה בתמונות ובסרטונים שלך"
 
 #: data/vibeos.Gallery.desktop.in
 msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
-msgstr ""
+msgstr "תמונות;צילומים;סרטונים;וידאו;אלבומים;מצלמה;גלריה;מציג תמונות;Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
 
 #: src/gal-actions.c
 msgid "Sharing is not available"
-msgstr ""
+msgstr "אי אפשר לשתף"
 
 #: src/gal-actions.c
 msgid "Could not share"
-msgstr ""
+msgstr "השיתוף נכשל"
 
 #: src/gal-actions.c
 msgid "Wallpaper set"
-msgstr ""
+msgstr "הטפט הוגדר"
 
 #: src/gal-actions.c
 msgid "Could not set the wallpaper"
-msgstr ""
+msgstr "הגדרת הטפט נכשלה"
 
 #: src/gal-actions.c src/gal-viewer.c
 msgid "Set as wallpaper"
-msgstr ""
+msgstr "הגדרה כטפט"
 
 #: src/gal-actions.c
 msgid "On the home screen and the lock screen"
-msgstr ""
+msgstr "במסך הבית ובמסך הנעילה"
 
 #: src/gal-actions.c
 msgid "Cancel"
-msgstr ""
+msgstr "ביטול"
 
 #: src/gal-actions.c
 msgid "Set"
-msgstr ""
+msgstr "הגדרה"
 
 #: src/gal-actions.c
 msgid "No app here plays this video"
-msgstr ""
+msgstr "אין כאן אפליקציה שמפעילה את הסרטון הזה"
 
 #: src/gal-actions.c
 msgid "Could not play the video"
-msgstr ""
+msgstr "הפעלת הסרטון נכשלה"
 
 #. TRANSLATORS: the album of what the Camera took
 #: src/gal-albums.c src/gal-details.c
 msgid "Camera"
-msgstr ""
+msgstr "מצלמה"
 
 #: src/gal-albums.c
 #, c-format
 msgid "%u item"
 msgid_plural "%u items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "פריט אחד"
+msgstr[1] "%u פריטים"
+msgstr[2] "%u פריטים"
 
 #: src/gal-dates.c
 msgid "Today"
-msgstr ""
+msgstr "היום"
 
 #: src/gal-dates.c
 msgid "Yesterday"
-msgstr ""
+msgstr "אתמול"
 
 #: src/gal-dates.c
 #, c-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "לפני יום"
+msgstr[1] "לפני יומיים"
+msgstr[2] "לפני %d ימים"
 
 #. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
 #: src/gal-details.c
 #, c-format
 msgid "%d × %d"
-msgstr ""
+msgstr "%d × %d"
 
 #: src/gal-details.c
 msgid "Flash"
-msgstr ""
+msgstr "מבזק"
 
 #. TRANSLATORS: the height a photo was taken at, "34 m"
 #: src/gal-details.c
 #, c-format
 msgid "%.0f m above sea level"
-msgstr ""
+msgstr "%.0f מ׳ מעל פני הים"
 
 #: src/gal-details.c src/gal-viewer.c
 msgid "Details"
-msgstr ""
+msgstr "פרטים"
 
 #. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Video, %s, %s"
-msgstr ""
+msgstr "סרטון, %s, %s"
 
 #: src/gal-grid.c src/gal-viewer.c
 #, c-format
 msgid "Photo, %s, %s"
-msgstr ""
+msgstr "תמונה, %s, %s"
 
 #: src/gal-viewer.c
 msgid "Play in Video Player"
-msgstr ""
+msgstr "הפעלה בנגן הווידאו"
 
 #: src/gal-viewer.c
 msgid "Back"
-msgstr ""
+msgstr "חזרה"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "More options"
-msgstr ""
+msgstr "אפשרויות נוספות"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Share"
-msgstr ""
+msgstr "שיתוף"
 
 #: src/gal-viewer.c src/gal-window.c
 msgid "Delete"
-msgstr ""
+msgstr "מחיקה"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u selected"
 msgid_plural "%u selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "אחד נבחר"
+msgstr[1] "%u נבחרו"
+msgstr[2] "%u נבחרו"
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"When and where a photo was taken is read by <a href=\"https://"
-"libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
-msgstr ""
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "מתי ואיפה צולמה תמונה נקרא על ידי <a href=\"https://libexif.github.io/\">libexif</a>, ברישיון GNU LGPL 2.1 ואילך."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/gal-window.c
-msgid ""
-"The icons are Google's <a href=\"https://fonts.google.com/icons\">Material "
-"Symbols</a>, under the Apache License 2.0."
-msgstr ""
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "הסמלים הם <a href=\"https://fonts.google.com/icons\">Material Symbols</a> של Google, ברישיון Apache 2.0."
 
 #: src/gal-window.c
 msgid "Select"
-msgstr ""
+msgstr "בחירה"
 
 #: src/gal-window.c
 msgid "Select all"
-msgstr ""
+msgstr "בחירת הכול"
 
 #: src/gal-window.c
 msgid "No photos"
-msgstr ""
+msgstr "אין תמונות"
 
 #: src/gal-window.c
 msgid "This folder has no photos or videos any more."
-msgstr ""
+msgstr "בתיקייה הזו כבר אין תמונות או סרטונים."
 
 #: src/gal-window.c
 msgid "No photos yet"
-msgstr ""
+msgstr "אין עדיין תמונות"
 
 #: src/gal-window.c
 msgid "Photos and videos you take, save or download show here."
-msgstr ""
+msgstr "תמונות וסרטונים שצילמת, שמרת או הורדת יופיעו כאן."
 
 #: src/gal-window.c
 msgid "Could not open the file"
-msgstr ""
+msgstr "פתיחת הקובץ נכשלה"
 
 #: src/gal-window.c
 msgid "Could not put everything back"
-msgstr ""
+msgstr "לא הכול שוחזר"
 
 #: src/gal-window.c
 msgid "Could not delete"
-msgstr ""
+msgstr "המחיקה נכשלה"
 
 #: src/gal-window.c
 msgid "Moved to the Recycle Bin"
-msgstr ""
+msgstr "הועבר לאשפה"
 
 #: src/gal-window.c
 #, c-format
 msgid "%u item moved to the Recycle Bin"
 msgid_plural "%u items moved to the Recycle Bin"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "פריט אחד הועבר לאשפה"
+msgstr[1] "%u פריטים הועברו לאשפה"
+msgstr[2] "%u פריטים הועברו לאשפה"
 
 #: src/gal-window.c
 msgid "Undo"
-msgstr ""
+msgstr "ביטול"
 
 #: src/gal-window.c
 msgid "Photos"
-msgstr ""
+msgstr "תמונות"
 
 #: src/gal-window.c
 msgid "Albums"
-msgstr ""
+msgstr "אלבומים"
 
 #: src/gal-window.c
 msgid "No albums yet"
-msgstr ""
+msgstr "אין עדיין אלבומים"
 
 #: src/gal-window.c
 msgid "Each folder with photos or videos is an album."
-msgstr ""
+msgstr "כל תיקייה עם תמונות או סרטונים היא אלבום."
