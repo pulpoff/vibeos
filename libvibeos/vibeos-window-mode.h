@@ -51,9 +51,9 @@ void        vibeos_window_mode_let_through   (GtkWidget *widget, gboolean throug
 /* whether a touch at (x, y), in `widget`'s coordinates, is the window's: on its header's handle, where it can be a
  * window of its own now */
 gboolean    vibeos_window_mode_owns_point    (GtkWidget *widget, double x, double y);
-/* For an app whose header is all controls (a search bar across it): while it is a window of its own, a grip in the
- * middle of its top, over what is there, a short bar on a 64 x 24 dp target that is the window's handle. Before or
- * after its content. */
+/* For an app whose header is all controls (a search bar across it): wherever it can be a window of its own (a
+ * tablet), full screen and as a window, a grip in the middle of its top, over what is there, a short bar on a
+ * 64 x 24 dp target that is the window's handle. Before or after its content. */
 void        vibeos_window_mode_add_grip      (GtkWindow *window);
 /* the menu row that does it, in the user's language: "Open as window", "Full screen", or NULL where `window` cannot
  * float (for an app's own menu: VibeosMenu has it already) */

@@ -434,7 +434,7 @@ apply (WindowMode *self, gboolean available, gboolean floating)
   if (self->close)
     gtk_widget_set_visible (self->close, floating);
   if (self->grip)
-    gtk_widget_set_visible (self->grip, floating);
+    gtk_widget_set_visible (self->grip, available);
   if (floating)
     gtk_widget_add_css_class (GTK_WIDGET (self->window), "vibeos-floating");
   else
@@ -526,7 +526,9 @@ mode_free (gpointer data)
 }
 
 /* the grip: a short bar in the middle of the window's top, on a target as tall as a third of the header, over what
- * the app has there; nothing in it takes touches, so the touches there are the window's handle's */
+ * the app has there; nothing in it takes touches, so the touches there are the window's handle's. Wherever the window
+ * can be one of its own, full screen too, as Android's app handle on a tablet's full-screen app: it is the only way
+ * in by a double tap or a drag for a header that is all controls */
 static void
 add_grip (WindowMode *self)
 {
@@ -540,7 +542,7 @@ add_grip (WindowMode *self)
   gtk_widget_set_valign (bar, GTK_ALIGN_START);
   gtk_box_append (GTK_BOX (self->grip), bar);
   gtk_accessible_update_state (GTK_ACCESSIBLE (self->grip), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
-  gtk_widget_set_visible (self->grip, self->floating);
+  gtk_widget_set_visible (self->grip, self->available);
   gtk_overlay_add_overlay (GTK_OVERLAY (self->overlay), self->grip);
 }
 

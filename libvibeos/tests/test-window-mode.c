@@ -256,7 +256,8 @@ test_handle (void)
 }
 
 /* a search pill across the header: its end, the ⋮ at it, clear of the × while a window; a box of actions marked as a
- * header's end (vibeos-header-end) moves in as a whole; the grip shows only as a window */
+ * header's end (vibeos-header-end) moves in as a whole; the grip shows wherever window mode is, full screen too, and
+ * nowhere else */
 static void
 test_search_and_grip (void)
 {
@@ -274,7 +275,8 @@ test_search_and_grip (void)
       grip = w;
   g_assert_nonnull (grip);
   frames ();
-  g_assert_false (gtk_widget_get_visible (grip));
+  g_assert_true (gtk_widget_get_visible (grip));
+  g_assert_true (vibeos_window_mode_owns_point (page, gtk_widget_get_width (page) / 2.0, 12));
   before = end_of (more, window);
   vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
   frames ();
@@ -284,8 +286,13 @@ test_search_and_grip (void)
   g_assert_true (vibeos_window_mode_owns_point (page, gtk_widget_get_width (page) / 2.0, 12));
   vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
   frames ();
-  g_assert_false (gtk_widget_get_visible (grip));
+  g_assert_true (gtk_widget_get_visible (grip));
   g_assert_cmpfloat_with_epsilon (end_of (more, window), before, 1);
+  /* no window mode (a phone): no grip, and the pill's own touch */
+  vibeos_window_mode_set_state_for_test (GTK_WINDOW (window), FALSE, FALSE);
+  frames ();
+  g_assert_false (gtk_widget_get_visible (grip));
+  g_assert_false (vibeos_window_mode_owns_point (page, gtk_widget_get_width (page) / 2.0, 12));
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
