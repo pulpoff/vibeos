@@ -11,13 +11,20 @@
  * bounds are in screen pixels: GTK px times the screen's scale, or VIBEOS_SHOT_SCALE on a test display at scale 1.
  * dp is the same box in GTK px, unrounded (x, y, width, height). The class is the widget's type, resource-id its
  * name (gtk_widget_set_name) when it has one, text a label's or an entry's text and content-desc an image's icon.
- * Only widgets on screen are written: those mapped, and inside the window. */
+ * Only widgets on screen are written: those mapped, and inside the window.
+ *
+ * With VIBEOS_DUMP_SIZE=/path/size naming a file that holds WxH (in GTK px), a SIGUSR2 gives every window that is
+ * neither maximized nor full screen that size, as a tablet's shell does a window of its own that the user resizes
+ * (vibeos-window-mode.h): for measuring an app's layout at the sizes in between, in the same process. Each node then
+ * has min-w too, the least width it asks for (what keeps the window from being narrower). */
 #include "vibeos-style.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib-unix.h>
 #include <glib/gstdio.h>
 #include <math.h>
 #include <signal.h>
+#include <stdio.h>
 #include <string.h>
 
 /* a number with no more digits than it needs: 94, 22.667 */
@@ -102,6 +109,19 @@ dump_widget (GString *out, GtkWidget *window, GtkWidget *widget, int index, int 
                                         ? gtk_widget_get_name (widget) : "");
   append_attribute (out, "content-desc", widget_description (widget));
   append_attribute (out, "css", css);
+  /* measuring sizes (VIBEOS_DUMP_SIZE): the least width it asks for, which makes the window's */
+  if (g_getenv ("VIBEOS_DUMP_SIZE"))
+    {
+      int min_width, min_at_height, min_height;
+
+      gtk_widget_measure (widget, GTK_ORIENTATION_HORIZONTAL, -1, &min_width, NULL, NULL, NULL);
+      gtk_widget_measure (widget, GTK_ORIENTATION_HORIZONTAL, gtk_widget_get_height (widget), &min_at_height, NULL,
+                          NULL, NULL);
+      gtk_widget_measure (widget, GTK_ORIENTATION_VERTICAL, gtk_widget_get_width (widget), &min_height, NULL, NULL,
+                          NULL);
+      g_string_append_printf (out, " min-w=\"%d\" min-w-at-h=\"%d\" min-h-at-w=\"%d\"", min_width, min_at_height,
+                              min_height);
+    }
   g_string_append_printf (out, " bounds=\"[%d,%d][%d,%d]\" dp=\"", x0, y0, x1, y1);
   append_number (out, box.origin.x);
   g_string_append_c (out, ',');
@@ -137,6 +157,13 @@ dump (gpointer data)
   g_string_append (out, "\">\n");
   dump_widget (out, window, window, 0, 1, scale);
   g_string_append (out, "</hierarchy>\n");
+  /* a tablet's window mode: where the header is the window's handle (vibeos-window-mode.c) */
+  {
+    g_autofree char *handles = vibeos_window_mode_handle_map (GTK_WINDOW (window));
+
+    if (handles)
+      g_string_append_printf (out, "<!-- handles %s -->\n", handles);
+  }
   if (g_file_set_contents (path, out->str, out->len, &error))
     g_message ("VIBEOS_DUMP: %s, %d×%d", path, (int) round (gtk_widget_get_width (window) * scale),
                (int) round (gtk_widget_get_height (window) * scale));
@@ -166,6 +193,34 @@ on_dump_signal (gpointer data)
   return G_SOURCE_CONTINUE;
 }
 
+static gboolean
+on_size_signal (gpointer data)
+{
+  g_autofree char *text = NULL;
+  GListModel *windows = gtk_window_get_toplevels ();
+  int width, height;
+
+  if (!g_file_get_contents (g_getenv ("VIBEOS_DUMP_SIZE"), &text, NULL, NULL) ||
+      sscanf (text, "%dx%d", &width, &height) != 2 || width < 1 || height < 1)
+    {
+      g_message ("VIBEOS_DUMP_SIZE: no WxH in %s", g_getenv ("VIBEOS_DUMP_SIZE"));
+      return G_SOURCE_CONTINUE;
+    }
+  for (guint i = 0; i < g_list_model_get_n_items (windows); i++)
+    {
+      g_autoptr(GtkWidget) window = g_list_model_get_item (windows, i);
+
+      if (gtk_widget_has_css_class (window, "vibeos") && !gtk_window_is_maximized (GTK_WINDOW (window)) &&
+          !gtk_window_is_fullscreen (GTK_WINDOW (window)))
+        {
+          gtk_window_set_default_size (GTK_WINDOW (window), width, height);
+          gtk_widget_queue_resize (window);
+          g_message ("VIBEOS_DUMP_SIZE: %d×%d", width, height);
+        }
+    }
+  return G_SOURCE_CONTINUE;
+}
+
 /* called by vibeos_window_new for every window */
 G_GNUC_INTERNAL void
 vibeos_dump_attach (GtkWidget *window)
@@ -177,5 +232,7 @@ vibeos_dump_attach (GtkWidget *window)
   g_signal_connect (window, "map", G_CALLBACK (on_dump_map), NULL);
   if (!signal_added)
     g_unix_signal_add (SIGUSR1, on_dump_signal, NULL);
+  if (!signal_added && g_getenv ("VIBEOS_DUMP_SIZE"))
+    g_unix_signal_add (SIGUSR2, on_size_signal, NULL);
   signal_added = TRUE;
 }

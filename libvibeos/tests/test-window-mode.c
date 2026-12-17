@@ -7,7 +7,9 @@
  *     bar's actions too, while a ⋮ in the middle of the window (a list's beside its detail page) stays where it is;
  *     the menu row says "Full screen", and the window gets the class vibeos-floating;
  *   - full screen again: the × goes, and so do the ⋮'s class and the top bar's room; the row says "Open as window";
- *   - on a phone's screen (not available): no row at all. */
+ *   - on a phone's screen (not available): no row at all;
+ *   - the handle: not on a widget with gestures of its own (a map's pan), unless let through, but on a page whose
+ *     gestures only watch (the capture phase), and on a nav rail's room above its items. */
 #include "vibeos.h"
 #include "vibeos-window-mode-private.h"
 
@@ -195,6 +197,61 @@ test_window (void)
 }
 
 /* a top bar lays its actions out itself: they move in by the ×'s width, and back */
+/* the handle map's row at y 24 (vibeos_window_mode_handle_map): its character at x, a # where the header is a handle */
+static char
+handle_at (GtkWidget *window, int x)
+{
+  g_autofree char *map = vibeos_window_mode_handle_map (GTK_WINDOW (window));
+  const char *row = strstr (map, " 24:");
+
+  g_assert_nonnull (row);
+  return row[4 + x / 8];
+}
+
+/* where the header is the window's: not on a page whose gesture is in the bubble phase (a map), unless let through; on
+ * one whose gestures are in the capture phase (a tap anywhere, a drawer's edge); on a nav rail above its items, not on
+ * them nor on its menu button; never below the header */
+static void
+test_handle (void)
+{
+  GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *rail = vibeos_nav_rail_new ();
+  GtkWidget *map = gtk_drawing_area_new (), *page = gtk_drawing_area_new (), *window;
+  GtkGesture *pan = gtk_gesture_drag_new (), *tap = gtk_gesture_click_new ();
+  g_autofree char *map_before = NULL;
+
+  gtk_widget_set_size_request (map, 200, 400);
+  gtk_widget_set_size_request (page, 200, 400);
+  gtk_widget_add_controller (map, GTK_EVENT_CONTROLLER (pan));
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (tap), GTK_PHASE_CAPTURE);
+  gtk_widget_add_controller (page, GTK_EVENT_CONTROLLER (tap));
+  vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), vibeos_icon_button_new ("open-menu-symbolic"));
+  vibeos_nav_rail_append (VIBEOS_NAV_RAIL (rail), "go-home-symbolic", "Home");
+  gtk_box_append (GTK_BOX (row), rail);
+  gtk_box_append (GTK_BOX (row), map);
+  gtk_box_append (GTK_BOX (row), page);
+  window = window_new (row);
+
+  /* the rail is 80 dp: its menu button in its middle (16 to 64), room either side of it */
+  g_assert_cmpint (handle_at (window, 4), ==, '#');
+  g_assert_cmpint (handle_at (window, 36), ==, '.');
+  g_assert_cmpint (handle_at (window, 76), ==, '#');
+  /* the map's pan, then the page's tap anywhere */
+  g_assert_cmpint (handle_at (window, 180), ==, '.');
+  g_assert_cmpint (handle_at (window, 380), ==, '#');
+  vibeos_window_mode_let_through (map, TRUE);
+  g_assert_cmpint (handle_at (window, 180), ==, '#');
+  g_assert_true (vibeos_window_mode_owns_point (map, 100, 24));
+  g_assert_false (vibeos_window_mode_owns_point (map, 100, 80));
+  vibeos_window_mode_let_through (map, FALSE);
+  g_assert_cmpint (handle_at (window, 180), ==, '.');
+  g_assert_false (vibeos_window_mode_owns_point (map, 100, 24));
+  /* where it cannot be a window (a phone's screen), nothing is the window's */
+  vibeos_window_mode_let_through (map, TRUE);
+  vibeos_window_mode_set_state_for_test (GTK_WINDOW (window), FALSE, FALSE);
+  g_assert_false (vibeos_window_mode_owns_point (map, 100, 24));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 static void
 test_top_bar (void)
 {
@@ -229,6 +286,7 @@ main (int argc, char **argv)
       vibeos_init ();
       g_test_add_func ("/window-mode/window", test_window);
       g_test_add_func ("/window-mode/top-bar", test_top_bar);
+      g_test_add_func ("/window-mode/handle", test_handle);
     }
   else
     g_printerr ("test-window-mode: no display: the rules only\n");

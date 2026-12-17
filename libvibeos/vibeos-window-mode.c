@@ -14,6 +14,7 @@
 #include <math.h>
 
 #include "vibeos-layout-private.h"
+#include "vibeos-menu.h"
 #include "vibeos-pressable.h"
 #include "vibeos-top-bar.h"
 
@@ -41,6 +42,9 @@ typedef struct
   double      tap_x, tap_y;
   /* the ⋮s and top bars moved in for the × (strong references) */
   GPtrArray  *shifted;
+  /* a long press on the header: its menu, opened at a point of the overlay's */
+  guint       hold_id;
+  GtkWidget  *anchor;
 } WindowMode;
 
 static WindowMode *
@@ -144,14 +148,28 @@ on_handle (WindowMode *self, double x, double y)
           GTK_IS_EDITABLE (w) || GTK_IS_TEXT_VIEW (w) || GTK_IS_SWITCH (w) || GTK_IS_RANGE (w) ||
           GTK_IS_DROP_DOWN (w) || GTK_IS_MENU_BUTTON (w) || GTK_IS_POPOVER (w))
         return FALSE;
-      if (GTK_IS_SCROLLED_WINDOW (w) || GTK_IS_VIEWPORT (w) || g_str_has_suffix (G_OBJECT_TYPE_NAME (w), "ScrollView"))
+      if (GTK_IS_SCROLLED_WINDOW (w) || GTK_IS_VIEWPORT (w) || g_str_has_suffix (G_OBJECT_TYPE_NAME (w), "ScrollView") ||
+          g_object_get_data (G_OBJECT (w), "vibeos-window-mode-through"))
         continue;
+      /* a widget that knows which of its points take touches (a nav rail: its items, not the room above them) */
+      VibeosWindowModeFreeAt free_at = g_object_get_data (G_OBJECT (w), "vibeos-window-mode-free-at");
+      if (free_at)
+        {
+          graphene_point_t p;
+
+          if (!gtk_widget_compute_point (self->overlay, w, &GRAPHENE_POINT_INIT (x, y), &p) || !free_at (w, p.x, p.y))
+            return FALSE;
+          continue;
+        }
       controllers = gtk_widget_observe_controllers (w);
       for (guint i = 0; i < g_list_model_get_n_items (controllers); i++)
         {
           g_autoptr(GtkEventController) controller = g_list_model_get_item (controllers, i);
 
-          if (GTK_IS_GESTURE (controller))
+          /* a gesture in the capture phase watches what goes through to the widgets inside (a tap anywhere, a
+           * drawer's edge, a page's slide): it makes no control of the header, which still has the touch first */
+          if (GTK_IS_GESTURE (controller) &&
+              gtk_event_controller_get_propagation_phase (controller) != GTK_PHASE_CAPTURE)
             return FALSE;
         }
     }
@@ -190,6 +208,41 @@ begin_move (WindowMode *self)
 }
 
 static void
+stop_hold (WindowMode *self)
+{
+  g_clear_handle_id (&self->hold_id, g_source_remove);
+}
+
+static void
+hide_anchor (GtkWidget *menu, GtkWidget *anchor)
+{
+  gtk_widget_set_visible (anchor, FALSE);
+}
+
+/* A long press on the header: a menu there with the row that takes the window out of full screen or back, as every
+ * ⋮ menu has it (vibeos-menu.c), for an app with no ⋮ menu (Settings), and a way with no double tap or drag */
+static gboolean
+on_hold (gpointer data)
+{
+  WindowMode *self = data;
+  VibeosMenu *menu;
+
+  self->hold_id = 0;
+  if (!self->down || self->moving || !self->available || !self->overlay)
+    return G_SOURCE_REMOVE;
+  self->down = self->second = self->tapped = FALSE;
+  gtk_gesture_set_state (self->drag, GTK_EVENT_SEQUENCE_CLAIMED);
+  gtk_event_controller_reset (GTK_EVENT_CONTROLLER (self->drag));
+  gtk_widget_set_margin_start (self->anchor, (int) MAX (0, self->x0 - 24));
+  gtk_widget_set_margin_top (self->anchor, (int) MAX (0, self->y0 - 24));
+  gtk_widget_set_visible (self->anchor, TRUE);
+  menu = vibeos_menu_new ();
+  g_signal_connect_object (menu, "destroy", G_CALLBACK (hide_anchor), self->anchor, 0);
+  vibeos_menu_present (menu, self->anchor);
+  return G_SOURCE_REMOVE;
+}
+
+static void
 on_drag_begin (GtkGestureDrag *drag, double x, double y, WindowMode *self)
 {
   guint32 time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (drag));
@@ -210,6 +263,8 @@ on_drag_begin (GtkGestureDrag *drag, double x, double y, WindowMode *self)
   self->down_time = time;
   self->x0 = x;
   self->y0 = y;
+  stop_hold (self);
+  self->hold_id = g_timeout_add (VIBEOS_WINDOW_MODE_HOLD_MS, on_hold, self);
 }
 
 static void
@@ -220,9 +275,11 @@ on_drag_update (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
   switch (vibeos_window_mode_drag (self->floating, dx, dy))
     {
     case 1:
+      stop_hold (self);
       begin_move (self);
       break;
     case -1:
+      stop_hold (self);
       self->down = self->second = FALSE;
       gtk_gesture_set_state (GTK_GESTURE (drag), GTK_EVENT_SEQUENCE_DENIED);
       break;
@@ -238,6 +295,7 @@ on_drag_end (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
   gboolean tap = self->down && !self->moving && time - self->down_time < VIBEOS_WINDOW_MODE_LONG_PRESS_MS;
   gboolean second = self->second;
 
+  stop_hold (self);
   self->down = self->moving = self->second = FALSE;
   if (tap && second)
     {
@@ -256,6 +314,7 @@ on_drag_end (GtkGestureDrag *drag, double dx, double dy, WindowMode *self)
 static void
 on_drag_cancel (GtkGesture *gesture, GdkEventSequence *sequence, WindowMode *self)
 {
+  stop_hold (self);
   self->down = self->moving = self->second = self->tapped = FALSE;
 }
 
@@ -410,9 +469,13 @@ detach (WindowMode *self)
   if (!self->overlay)
     return;
   gtk_widget_remove_controller (self->overlay, GTK_EVENT_CONTROLLER (self->drag));
+  stop_hold (self);
   if (self->close && gtk_widget_get_parent (self->close) == self->overlay)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->close);
+  if (self->anchor && gtk_widget_get_parent (self->anchor) == self->overlay)
+    gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->anchor);
   g_clear_object (&self->close);
+  g_clear_object (&self->anchor);
   g_clear_object (&self->overlay);
   self->drag = NULL;
 }
@@ -469,6 +532,16 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
   g_signal_connect (self->close, "clicked", G_CALLBACK (on_close_clicked), self);
   gtk_widget_set_visible (self->close, self->floating);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->close);
+
+  /* where the long press's menu opens from: a 48 dp target's place round the finger, seen by nothing */
+  self->anchor = g_object_ref (gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
+  gtk_widget_set_size_request (self->anchor, 48, 48);
+  gtk_widget_set_halign (self->anchor, GTK_ALIGN_START);
+  gtk_widget_set_valign (self->anchor, GTK_ALIGN_START);
+  gtk_widget_set_can_target (self->anchor, FALSE);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->anchor), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
+  gtk_widget_set_visible (self->anchor, FALSE);
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->anchor);
 
   /* before the content's own gestures (the capture phase), so that a drag down from a see-through header is the
    * window's before a scroll view under it takes it; it claims nothing until it is a double tap or a drag */
@@ -571,4 +644,47 @@ vibeos_window_mode_get_close (GtkWindow *window)
   WindowMode *self = mode_of (window);
 
   return self ? self->close : NULL;
+}
+
+void
+vibeos_window_mode_let_through (GtkWidget *widget, gboolean through)
+{
+  g_object_set_data (G_OBJECT (widget), "vibeos-window-mode-through", GINT_TO_POINTER (through));
+}
+
+gboolean
+vibeos_window_mode_owns_point (GtkWidget *widget, double x, double y)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+  WindowMode *self = GTK_IS_WINDOW (root) ? mode_of (GTK_WINDOW (root)) : NULL;
+  graphene_point_t p;
+
+  return self && self->available && self->overlay &&
+         gtk_widget_compute_point (widget, self->overlay, &GRAPHENE_POINT_INIT (x, y), &p) && on_handle (self, p.x, p.y);
+}
+
+void
+vibeos_window_mode_set_free_at (GtkWidget *widget, VibeosWindowModeFreeAt free_at)
+{
+  g_object_set_data (G_OBJECT (widget), "vibeos-window-mode-free-at", free_at);
+}
+
+char *
+vibeos_window_mode_handle_map (GtkWindow *window)
+{
+  WindowMode *self = mode_of (window);
+  GString *out;
+  int width;
+
+  if (!self || !self->overlay)
+    return NULL;
+  width = gtk_widget_get_width (self->overlay);
+  out = g_string_new (NULL);
+  for (int y = 8; y < BAND; y += 16)
+    {
+      g_string_append_printf (out, "%s%d:", out->len ? " " : "", y);
+      for (int x = 4; x < width; x += 8)
+        g_string_append_c (out, on_handle (self, x, y) ? '#' : '.');
+    }
+  return g_string_free (out, FALSE);
 }

@@ -5,7 +5,7 @@
  *
  * The header is the window's top VIBEOS_TOP_BAR_HEIGHT dp, where every app has its bar: the app's name and the ⋮. A
  * place there that takes no touches of its own (not a button, a field or a widget with gestures of its own, such as
- * a map) is the window's handle:
+ * a map; a nav rail's room above its items is a handle) is the window's handle:
  *
  *   a double tap         full screen to a window, and a window back to full screen, as the second tap lifts
  *                        (Android's 300 ms between them and 100 dp, each shorter than a long press)
@@ -13,6 +13,8 @@
  *                        has gone the compositor's 48 dp)
  *   a drag, as a window  the window follows the finger anywhere; let go with the finger in the status bar, it is full
  *                        screen again
+ *   a long press         a menu there with "Open as window" or "Full screen" (for an app with no ⋮ menu, and one way
+ *                        with no double tap and no drag)
  *
  * As a window it has a × at the end of its header, where the ⋮ was (the ⋮ and a VibeosTopBar's actions move in by
  * its width): it closes the window as GTK's own × does (gtk_window_close). Every VibeosMenu has a row for it, before
@@ -25,6 +27,9 @@
 
 G_BEGIN_DECLS
 
+/* whether apps have windows of their own where this one runs: on a tablet's shell, none on a phone or docked
+ * (vibeos.Interface window-mode; VIBEOS_WINDOW_MODE=1 or 0 in the environment says otherwise, for tests) */
+gboolean    vibeos_window_mode_enabled       (void);
 /* whether `window` can leave full screen now: where the shell has windows of their own, shown, not in full screen
  * proper (a video's), and not kept full screen by its app */
 gboolean    vibeos_window_can_float          (GtkWindow *window);
@@ -35,6 +40,15 @@ void        vibeos_window_set_floatable      (GtkWindow *window, gboolean floata
 gboolean    vibeos_window_is_floating        (GtkWindow *window);
 /* out of full screen into a window, or back; nothing where it cannot float */
 void        vibeos_window_set_floating       (GtkWindow *window, gboolean floating);
+/* A place on the header is no handle where a widget under it has gestures of its own, but for gestures in the capture
+ * phase, which watch every touch inside (a tap anywhere, a drawer's edge, a page's slide). An app's page with such
+ * gestures in the bubble phase (a player's tap, which shows its controls) has its header be a handle while `through`
+ * (while the controls show). Either way the app leaves alone, in its handlers, a touch that
+ * vibeos_window_mode_owns_point says is the window's: the first tap of a double tap there is not the app's. */
+void        vibeos_window_mode_let_through   (GtkWidget *widget, gboolean through);
+/* whether a touch at (x, y), in `widget`'s coordinates, is the window's: on its header's handle, where it can be a
+ * window of its own now */
+gboolean    vibeos_window_mode_owns_point    (GtkWidget *widget, double x, double y);
 /* the menu row that does it, in the user's language: "Open as window", "Full screen", or NULL where `window` cannot
  * float (for an app's own menu: VibeosMenu has it already) */
 const char *vibeos_window_mode_menu_label    (GtkWindow *window);

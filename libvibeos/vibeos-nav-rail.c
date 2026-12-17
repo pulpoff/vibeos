@@ -1,5 +1,6 @@
 /* VibeosNavRail: see vibeos-nav-rail.h. Drawn like VibeosNavBar, its items stacked rather than side by side. */
 #include "vibeos-nav-rail.h"
+#include "vibeos-window-mode-private.h"
 #include "vibeos-anim.h"
 #include "vibeos-ripple.h"
 #include "vibeos-style.h"
@@ -261,6 +262,14 @@ item_at (VibeosNavRail *self, double y)
   return index >= 0 && index < (int) self->items->len ? index : -1;
 }
 
+/* a tablet's window mode (vibeos-window-mode.h): the rail takes touches on its items only, and the room above them is
+ * the window's header too */
+static gboolean
+free_at (GtkWidget *widget, double x, double y)
+{
+  return item_at (VIBEOS_NAV_RAIL (widget), y) < 0;
+}
+
 static void
 on_pressed (GtkGestureClick *click, int n_press, double x, double y, VibeosNavRail *self)
 {
@@ -345,6 +354,7 @@ vibeos_nav_rail_init (VibeosNavRail *self)
   g_signal_connect (click, "released", G_CALLBACK (on_released), self);
   g_signal_connect (click, "stopped", G_CALLBACK (on_stopped), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (click));
+  vibeos_window_mode_set_free_at (GTK_WIDGET (self), free_at);
 }
 
 GtkWidget *
