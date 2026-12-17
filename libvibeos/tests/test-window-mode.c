@@ -242,6 +242,7 @@ test_handle (void)
   /* a button that cannot be pressed now is still no header */
   gtk_widget_set_sensitive (menu, FALSE);
   g_assert_cmpint (handle_at (window, 36), ==, '.');
+  g_assert_cmpint (handle_at (window, 4), ==, '#');
   gtk_widget_set_sensitive (menu, TRUE);
   /* the map's pan, then the page's tap anywhere */
   g_assert_cmpint (handle_at (window, 130), ==, '.');
@@ -260,6 +261,25 @@ test_handle (void)
   frames ();
   gtk_window_destroy (GTK_WINDOW (window));
   frames ();
+
+  /* an insensitive layer over the whole window (a closed drawer's scrim, with its tap to close) is passed over, as
+   * GTK passes over it: the header under it is the window's (Files' header was none) */
+  {
+    GtkWidget *stack = gtk_overlay_new (), *under = gtk_drawing_area_new (), *scrim = gtk_drawing_area_new ();
+
+    gtk_widget_set_size_request (under, 280, 400);
+    gtk_overlay_set_child (GTK_OVERLAY (stack), under);
+    gtk_widget_add_controller (scrim, GTK_EVENT_CONTROLLER (gtk_gesture_click_new ()));
+    gtk_widget_set_sensitive (scrim, FALSE);
+    gtk_overlay_add_overlay (GTK_OVERLAY (stack), scrim);
+    window = window_new (stack);
+    g_assert_cmpint (handle_at (window, 100), ==, '#');
+    gtk_widget_set_sensitive (scrim, TRUE);
+    g_assert_cmpint (handle_at (window, 100), ==, '.');
+    frames ();
+    gtk_window_destroy (GTK_WINDOW (window));
+    frames ();
+  }
 }
 
 /* a search pill across the header: its end, the ⋮ at it, clear of the × while a window; a box of actions marked as a

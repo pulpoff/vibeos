@@ -134,22 +134,46 @@ vibeos_window_mode_at_end (const graphene_rect_t *bounds, int width, gboolean rt
  * scrolls under a see-through header (a page's sky) is the header there, and the window's drag down goes before its
  * scroll, which a drag across or up still has. */
 static gboolean
+is_control (WindowMode *self, GtkWidget *w)
+{
+  return w == self->close || g_object_get_data (G_OBJECT (w), "vibeos-tappable") || GTK_IS_BUTTON (w) ||
+         GTK_IS_EDITABLE (w) || GTK_IS_TEXT_VIEW (w) || GTK_IS_SWITCH (w) || GTK_IS_RANGE (w) ||
+         GTK_IS_DROP_DOWN (w) || GTK_IS_MENU_BUTTON (w) || GTK_IS_POPOVER (w);
+}
+
+/* A control that cannot be used now at (x, y) in the overlay (Dictate's Copy with nothing to copy), set in what the
+ * pick found there: GTK passes over it, as it hands its touches to what is under it, but it is still no header (a
+ * double tap on it made the app full screen: the critic's G4, round 2). An insensitive layer over the window (a
+ * closed drawer's scrim) is not set in it, and what it covers is reached as GTK reaches it. */
+static gboolean
+dead_control_at (WindowMode *self, double x, double y, GtkWidget *picked)
+{
+  GtkWidget *dead = gtk_widget_pick (self->overlay, x, y, GTK_PICK_INSENSITIVE);
+  gboolean control = FALSE;
+  GtkWidget *w;
+
+  if (dead == picked)
+    return FALSE;
+  for (w = dead; w && w != self->overlay && !gtk_widget_is_sensitive (w); w = gtk_widget_get_parent (w))
+    control = control || is_control (self, w);
+  return control && w == picked;
+}
+
+static gboolean
 on_handle (WindowMode *self, double x, double y)
 {
   GtkWidget *picked;
 
   if (y < 0 || y >= BAND)
     return FALSE;
-  /* a button that cannot be pressed now (Dictate's Copy with nothing to copy) is still a button, not the header: a
-   * double tap on it made the app full screen (the critic's G4, round 2) */
-  picked = gtk_widget_pick (self->overlay, x, y, GTK_PICK_INSENSITIVE);
+  picked = gtk_widget_pick (self->overlay, x, y, GTK_PICK_DEFAULT);
+  if (dead_control_at (self, x, y, picked))
+    return FALSE;
   for (GtkWidget *w = picked; w && w != self->overlay; w = gtk_widget_get_parent (w))
     {
       g_autoptr(GListModel) controllers = NULL;
 
-      if (w == self->close || g_object_get_data (G_OBJECT (w), "vibeos-tappable") || GTK_IS_BUTTON (w) ||
-          GTK_IS_EDITABLE (w) || GTK_IS_TEXT_VIEW (w) || GTK_IS_SWITCH (w) || GTK_IS_RANGE (w) ||
-          GTK_IS_DROP_DOWN (w) || GTK_IS_MENU_BUTTON (w) || GTK_IS_POPOVER (w))
+      if (is_control (self, w))
         return FALSE;
       if (GTK_IS_SCROLLED_WINDOW (w) || GTK_IS_VIEWPORT (w) || g_str_has_suffix (G_OBJECT_TYPE_NAME (w), "ScrollView") ||
           g_object_get_data (G_OBJECT (w), "vibeos-window-mode-through"))
