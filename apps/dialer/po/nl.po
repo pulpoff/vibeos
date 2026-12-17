@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dialer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 20:46+0100\n"
+"POT-Creation-Date: 2026-12-17 19:30+0100\n"
 "PO-Revision-Date: 2026-11-24 20:16+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -57,17 +57,6 @@ msgstr "Tik nogmaals om op te nemen"
 msgid "Tap again to decline"
 msgstr "Tik nogmaals om te weigeren"
 
-# android: Dialer contact_grid_incoming_voice_call
-#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
-#: src/answer-view.c src/incall-view.c
-msgid "Call from"
-msgstr "Oproep van"
-
-# android: Dialer call_incoming_swipe_to_reject
-#: src/answer-view.c
-msgid "Swipe down to reject"
-msgstr "Veeg omlaag om te weigeren"
-
 #. TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +")
 #: src/answer-view.c
 msgid "Answer · Vol +"
@@ -86,6 +75,38 @@ msgstr "Weigeren · Vol −"
 #: src/answer-view.c
 msgid "Volume down, or say decline, or double tap"
 msgstr "Volume omlaag, zeg weigeren of tik twee keer"
+
+#. TRANSLATORS: the answer screen with "Answer calls with: Two big buttons": the upper button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Answer"
+msgstr "Opnemen"
+
+#. TRANSLATORS: the answer screen with Two big buttons, under "Answer": two taps on the button, or the volume key
+#: src/answer-view.c
+msgid "Tap twice, or press volume up"
+msgstr "Tik twee keer of druk op Volume omhoog"
+
+#. TRANSLATORS: the answer screen with Two big buttons: the lower button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Decline"
+msgstr "Weigeren"
+
+#: src/answer-view.c
+msgid "Tap twice, or press volume down"
+msgstr "Tik twee keer of druk op Volume omlaag"
+
+# android: Dialer contact_grid_incoming_voice_call
+#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
+#: src/answer-view.c src/incall-view.c
+msgid "Call from"
+msgstr "Oproep van"
+
+# android: Dialer call_incoming_swipe_to_reject
+#: src/answer-view.c
+msgid "Swipe down to reject"
+msgstr "Veeg omlaag om te weigeren"
 
 # android: Dialer call_log_header_today
 #: src/call-dates.c
@@ -746,6 +767,21 @@ msgstr "De ander hoort je stem lager"
 #: src/dialer-settings.c
 msgid "This phone can't change your voice in calls"
 msgstr "Deze telefoon kan je stem in gesprekken niet veranderen"
+
+#. TRANSLATORS: "Answer calls with": two big buttons filling the answer screen, answer above decline
+#: src/dialer-settings.c
+msgid "Two big buttons"
+msgstr "Twee grote knoppen"
+
+#. TRANSLATORS: "Answer calls with": the circle swiped up to answer, down to decline
+#: src/dialer-settings.c
+msgctxt "answer calls with"
+msgid "Swipe"
+msgstr "Vegen"
+
+#: src/dialer-settings.c
+msgid "Answer calls with"
+msgstr "Gesprekken aannemen met"
 
 # android: Dialer unblock_report_number_alert_title
 #: src/dialer-settings.c src/recents-page.c
