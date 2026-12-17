@@ -821,6 +821,9 @@ nb_window_get (void)
   gtk_stack_add_named (GTK_STACK (nb->root), nb->switcher, "switcher");
   gtk_stack_set_visible_child_name (GTK_STACK (nb->root), "tabs");
   vibeos_window_set_content (GTK_WINDOW (nb->win), nb->root);
+  /* the header is all address bar, but for 32 dp at its start and a 16 dp band above it: a grip at the top's middle is
+   * the window's handle there too (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (nb->win));
   g_signal_connect (nb->win, "notify::is-active", G_CALLBACK (on_active), NULL);
   g_signal_connect (nb->win, "close-request", G_CALLBACK (on_close_request), NULL);
   g_signal_connect (nb->win, "destroy", G_CALLBACK (on_window_destroy), NULL);
