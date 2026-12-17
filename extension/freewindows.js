@@ -13,7 +13,7 @@
 //     stack.js maximizes it again, as before (an app that lets go by itself as it starts, Console 11-19, or a game).
 //   - its size and place (freegeometry.js): the last it had as a window, this app, this way round, else a new one,
 //     wider than tall; never smaller than a phone's view of an app; its header always where a finger reaches it
-//     (mutter's external constraint, on every move and resize, the user's and the app's).
+//     (mutter's external constraint, on every move and resize, the user's and the app's), above the gesture bar.
 //   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge; a drag
 //     from one hands the touch to mutter's resize (begin_grab_op), a tap stays the app's.
 //   - the screen turning: each window where it was that way round, else the same share of the screen.
@@ -32,8 +32,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as G from './freegeometry.js';
 import {dp} from './units.js';
 
-// an unmaximize of the window with the focus this long after the user's last touch, click or key (since the window
-// first showed: not the launcher's tap that started it) is theirs
+// an unmaximize of the window with the focus, or the one the last touch or click came down on, this long after the
+// user's last touch, click or key (since the window first showed: not the launcher's tap that started it) is theirs
 const INPUT_US = 1000 * 1000;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
 // EDGE_W, task.js NAV_GESTURE_H), dp
