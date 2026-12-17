@@ -38,5 +38,8 @@ void         calc_display_show_result    (CalcDisplay *self, double scale);
 void         calc_display_restore_positions (CalcDisplay *self);
 /* the one-line display's visibilities */
 void         calc_display_set_visible    (CalcDisplay *self, gboolean formula, gboolean result);
+/* how far in a toolbar's ⋮ at the window's right goes: the width of the window's × while the app is a window of its
+ * own on a tablet (libvibeos's vibeos-window-mode.h), else 0 */
+double       calc_window_close_room      (GtkWidget *widget);
 
 G_END_DECLS

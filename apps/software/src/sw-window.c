@@ -893,6 +893,9 @@ sw_window_new (GtkApplication *app)
   gtk_widget_set_can_target (win->marker, FALSE);
   gtk_box_append (GTK_BOX (root), win->marker);
   vibeos_window_set_content (GTK_WINDOW (window), root);
+  /* a search bar runs across the top: as a window of its own on a tablet, a grip at the top's middle is its handle
+   * (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
 
   action = gtk_callback_action_new (on_back_key, win, NULL);
   gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),

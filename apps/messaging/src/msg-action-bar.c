@@ -57,6 +57,8 @@ msg_action_bar_new (gboolean up, const char *title)
   gtk_box_append (GTK_BOX (bar), label);
   g_object_set_data (G_OBJECT (bar), "title", label);
   gtk_widget_set_margin_end (end, EDGE);
+  /* on a tablet's window of its own, in by the window's × (libvibeos's vibeos-window-mode.h) */
+  gtk_widget_add_css_class (end, "vibeos-header-end");
   gtk_box_append (GTK_BOX (bar), end);
   g_object_set_data (G_OBJECT (bar), "end", end);
   return bar;

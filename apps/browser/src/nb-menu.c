@@ -148,7 +148,7 @@ nb_popup_init (NbPopup *self)
 typedef enum {
   OPT_BACK, OPT_FORWARD, OPT_REFRESH, OPT_ADD_TO_FAVORITE, OPT_SHARE, OPT_NEW_TAB, OPT_NEW_PRIVATE_TAB,
   OPT_FAVORITES, OPT_HISTORY, OPT_DOWNLOADS, OPT_ADD_TO_HOME_SCREEN, OPT_FIND_IN_PAGE, OPT_DESKTOP_VIEW, OPT_PRINT,
-  OPT_DESKTOP_SHORTCUTS, OPT_SETTINGS, OPT_ABOUT,
+  OPT_DESKTOP_SHORTCUTS, OPT_SETTINGS, OPT_WINDOW_MODE, OPT_ABOUT,
 } Option;
 
 /* About: VibeOS's About sheet, as every VibeOS app has it; the pages are WebKitGTK's */
@@ -230,6 +230,10 @@ run_option (NbTab *t, Option o)
     break;
   case OPT_SETTINGS:
     nb_tab_push_page (t, nb_settings_page_new (t));
+    break;
+  case OPT_WINDOW_MODE:
+    /* a tablet's window mode (libvibeos's vibeos-window-mode.h) */
+    vibeos_window_set_floating (GTK_WINDOW (t->win), !vibeos_window_is_floating (GTK_WINDOW (t->win)));
     break;
   case OPT_ABOUT:
     vibeos_about_present (t->win, &nb_about);
@@ -371,6 +375,10 @@ nb_menu_open (NbTab *t)
   gtk_box_append (GTK_BOX (list), divider ());
   gtk_box_append (GTK_BOX (list), item (t, "jelly-desktop-symbolic", _("Desktop shortcuts"), OPT_DESKTOP_SHORTCUTS));
   gtk_box_append (GTK_BOX (list), item (t, "jelly-settings-symbolic", _("Settings"), OPT_SETTINGS));
+  /* on a tablet: "Open as window" or "Full screen" (libvibeos's words, as every VibeosMenu has them) */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (t->win)))
+    gtk_box_append (GTK_BOX (list), item (t, "jelly-external-symbolic",
+                                          vibeos_window_mode_menu_label (GTK_WINDOW (t->win)), OPT_WINDOW_MODE));
   gtk_box_append (GTK_BOX (list), item (t, "jelly-info-symbolic", _("About"), OPT_ABOUT));
 
   /* the scroller: the list at its natural height, scrolled when the window is shorter */

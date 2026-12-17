@@ -1979,6 +1979,13 @@ refresh_clicked (GtkWidget *b, Page *p)
   where (p);
 }
 
+/* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
+static void
+toggle_window_mode (gpointer window)
+{
+  vibeos_window_set_floating (GTK_WINDOW (window), !vibeos_window_is_floating (GTK_WINDOW (window)));
+}
+
 /* ⋮: the menu, over the button */
 static void
 more_clicked (GtkWidget *button, Page *p)
@@ -1987,6 +1994,10 @@ more_clicked (GtkWidget *button, Page *p)
 
   wx_menu_append (menu, _("Set City"), set_city, p);
   wx_menu_append (menu, _("Settings"), open_settings, p);
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))))
+    wx_menu_append (menu, vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))),
+                    toggle_window_mode, gtk_widget_get_root (button));
   wx_menu_append (menu, _("About"), about, p);
   wx_menu_present (menu, button);
 }

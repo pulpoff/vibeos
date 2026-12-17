@@ -917,12 +917,22 @@ on_grid (VibeosPressable *button, CamView *self)
   update_pro_row (self);
 }
 
+/* The camera is full screen, over the status bar; on a tablet, where apps are windows of their own (libvibeos's
+ * vibeos-window-mode.h), it is as the other apps are: under the status bar, and a window of its own from its
+ * header's empty places (the viewfinder's top, between the buttons) */
+static void
+full_screen (GtkWindow *window)
+{
+  if (!vibeos_window_mode_enabled ())
+    gtk_window_fullscreen (window);
+}
+
 static void
 on_settings_closed (CamSettings *page, CamView *self)
 {
   self->in_settings = FALSE;
   gtk_widget_set_visible (self->settings_page, FALSE);
-  gtk_window_fullscreen (self->window);
+  full_screen (self->window);
   gtk_widget_grab_focus (GTK_WIDGET (self));
   gtk_widget_queue_allocate (GTK_WIDGET (self));
   sync_running (self);
@@ -2655,7 +2665,7 @@ cam_window_new (GtkApplication *app)
   g_signal_connect (keys, "key-pressed", G_CALLBACK (on_key), self);
   gtk_widget_add_controller (GTK_WIDGET (self), keys);
 
-  gtk_window_fullscreen (window);
+  full_screen (window);
   if (camera_off (self))
     {
       gtk_widget_set_visible (self->notice, FALSE);

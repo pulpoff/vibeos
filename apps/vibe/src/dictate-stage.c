@@ -225,7 +225,10 @@ on_pressed (GtkGestureClick *gesture, int n, double x, double y, DictateStage *s
 static void
 on_released (GtkGestureClick *gesture, int n, double x, double y, DictateStage *self)
 {
-  if (n == 1 && !self->held && !self->pressed_on_button && !on_tappable (self, x, y))
+  /* on a tablet the header's empty places are the window's (a double tap there makes Vibe a window: libvibeos's
+   * vibeos-window-mode.h), and never start listening */
+  if (n == 1 && !self->held && !self->pressed_on_button && !on_tappable (self, x, y) &&
+      !vibeos_window_mode_owns_point (GTK_WIDGET (self), x, y))
     g_signal_emit (self, signals[SIGNAL_TAPPED], 0);
 }
 
@@ -1086,6 +1089,9 @@ dictate_stage_init (DictateStage *self)
   gtk_widget_set_valign (self->end, GTK_ALIGN_CENTER);
   gtk_widget_set_halign (self->end, GTK_ALIGN_END);
   gtk_widget_set_hexpand (self->end, TRUE);
+  /* on a tablet's window of its own, in by the window's × with whatever is at the end (the ⋮, the introduction's
+   * Skip): libvibeos's vibeos-window-mode.h */
+  gtk_widget_add_css_class (self->end, "vibeos-header-end");
   self->header_reveal = 1.0;
   self->reveal_anim = vibeos_anim_new (widget, on_reveal, self);
   gtk_widget_set_overflow (widget, GTK_OVERFLOW_HIDDEN);

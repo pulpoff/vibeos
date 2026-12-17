@@ -497,6 +497,13 @@ on_about (gpointer data)
   vibeos_about_present (shell->window, &dialer_about);
 }
 
+/* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
+static void
+toggle_window_mode (gpointer window)
+{
+  vibeos_window_set_floating (GTK_WINDOW (window), !vibeos_window_is_floating (GTK_WINDOW (window)));
+}
+
 /* Helplines is a screen still to be written (its list is Lineage's, by country); Clear frequents never shows,
  * Favorites keeping no frequents */
 static void
@@ -506,6 +513,10 @@ on_menu_clicked (Shell *shell)
 
   dialer_popup_menu_append (menu, _("Call history"), on_call_history, shell);
   dialer_popup_menu_append (menu, _("Settings"), on_settings, shell);
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    dialer_popup_menu_append (menu, vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)), toggle_window_mode,
+                              shell->window);
   dialer_popup_menu_append (menu, _("About"), on_about, shell);
   dialer_popup_menu_present (menu, dialer_search_bar_get_menu_button (DIALER_SEARCH_BAR (shell->search_bar)),
                              POPUP_MENU_END);
@@ -662,6 +673,9 @@ dialer_window_new (GtkApplication *app, GSettings *settings)
   gtk_overlay_set_child (GTK_OVERLAY (shell->area), page);
   gtk_box_append (GTK_BOX (row), shell->area);
   vibeos_window_set_content (GTK_WINDOW (window), row);
+  /* the search bar runs across the header: as a window of its own on a tablet, a grip at the top's middle is its
+   * handle (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
   overlay = vibeos_window_get_overlay (window);
   shell->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
 

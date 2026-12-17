@@ -855,6 +855,14 @@ on_menu_settings (VibeosPressable *item, Shell *shell)
   cal_window_push (shell->window, cal_settings_page_new (shell->window));
 }
 
+/* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
+static void
+on_menu_window_mode (VibeosPressable *item, Shell *shell)
+{
+  close_menu (shell);
+  vibeos_window_set_floating (GTK_WINDOW (shell->window), !vibeos_window_is_floating (GTK_WINDOW (shell->window)));
+}
+
 static void
 on_menu_about (VibeosPressable *item, Shell *shell)
 {
@@ -989,6 +997,10 @@ on_more (VibeosPressable *button, Shell *shell)
   if (shell->view == VIEW_MONTH)
     gtk_box_append (GTK_BOX (menu), menu_item (shell, _("View settings"), G_CALLBACK (on_menu_view_settings)));
   gtk_box_append (GTK_BOX (menu), menu_item (shell, _("Settings"), G_CALLBACK (on_menu_settings)));
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    gtk_box_append (GTK_BOX (menu), menu_item (shell, vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)),
+                                               G_CALLBACK (on_menu_window_mode)));
   gtk_box_append (GTK_BOX (menu), menu_item (shell, _("About"), G_CALLBACK (on_menu_about)));
   /* it opens with the modal motion, as About's dialog (and every ⋮ menu), out of the ⋮'s corner */
   menu = vibeos_menu_bin_new (menu, GTK_WIDGET (button));
@@ -1097,12 +1109,23 @@ make_toolbar (Shell *shell)
   vibeos_label_set_font_padding_sp (shell->subtitle, 16);
   gtk_box_append (GTK_BOX (titles), shell->title);
   gtk_box_append (GTK_BOX (titles), shell->subtitle);
-  gtk_widget_set_hexpand (titles, TRUE);
   gtk_widget_set_valign (titles, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (titles, "cal-toolbar-titles");
   g_signal_connect (press, "released", G_CALLBACK (on_title_pressed), shell);
   gtk_widget_add_controller (titles, GTK_EVENT_CONTROLLER (press));
   gtk_box_append (GTK_BOX (bar), titles);
+  if (vibeos_window_mode_enabled ())
+    {
+      /* on a tablet the room after the title is the window's (a double tap there makes it a window: libvibeos's
+       * vibeos-window-mode.h); the title still goes to a date. Hidden with the title while searching. */
+      GtkWidget *room = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+      gtk_widget_set_hexpand (room, TRUE);
+      gtk_widget_add_css_class (room, "cal-toolbar-titles");
+      gtk_box_append (GTK_BOX (bar), room);
+    }
+  else
+    gtk_widget_set_hexpand (titles, TRUE);
 
   shell->today_icon = g_object_new (cal_today_icon_get_type (), NULL);
   {
