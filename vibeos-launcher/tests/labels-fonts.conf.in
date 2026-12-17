@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<!-- test-labels: the repository's VibeOS Roboto, and DejaVu for Hebrew's letters where the system has it (the phone
+     falls back to it as well) -->
+<fontconfig>
+  <dir>@ROBOTO@</dir>
+  <dir>@DEJAVU@</dir>
+  <cachedir>@CACHE@</cachedir>
+</fontconfig>

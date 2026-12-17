@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include "gfx.h"
+#include "labels.h"
 #include "model.h"
 #include "spongy.h"
 #include "text.h"
@@ -110,8 +111,8 @@ typedef struct {
   char        *id;
   GAppInfo    *info;
   GfxTex      *icon;              /* NULL until the icon thread drew it */
-  TextLayout  *label;             /* the home label */
-  TextLayout  *dlabel;            /* the drawer label */
+  Label        label;             /* the home label */
+  Label        dlabel;            /* the drawer label */
   bool         hidden;            /* its window is growing out of it */
   char        *splash_icon;       /* the icon drawn at the splash's size (a cached PNG), or NULL: the theme's */
   bool         icon_missing;      /* drawn with the generic icon, the app's own not found: looked for again as the
@@ -142,7 +143,8 @@ typedef struct {
   float        icon_dp, drawer_icon_dp;   /* ICON_DP × the scale keys; home.c and drawer.c fit them to their cells */
   bool         labels;            /* the app names under the home screen's icons */
   bool         search;            /* the drawer's search pill */
-  TextFont    *label_font;
+  TextFont    *label_font;        /* the labels' font at a font size of 1 */
+  double       font_scale;        /* the system's Font size the labels follow (labels.h) */
   Press        press;
   GDBusConnection *bus;
 
@@ -211,6 +213,7 @@ void   home_from_screen  (float sx, float sy, float *x, float *y);
 float  home_spring_scale (void);
 float  home_icon_size    (void);                         /* px, the pages' and the dock's icons */
 float  home_label_width  (void);                         /* px */
+void   home_label_room   (LabelRoom *room);              /* a home label's room, px (labels.h) */
 int    home_n_pages      (void);                         /* with the extra page */
 int    home_page         (void);
 bool   home_snapping     (void);
@@ -280,6 +283,7 @@ Tile  *drawer_hold_tile  (float x, float y, float *ix, float *iy);
 bool   drawer_dragging   (void);
 float  drawer_icon_size  (void);                         /* px */
 float  drawer_label_width (void);                        /* px */
+void   drawer_label_room (LabelRoom *room);              /* a drawer label's room, px (labels.h) */
 /* the drawer's search pill: text typed into it from the on-screen keyboard (text-input-v3's
  * commit and delete, in bytes) or a hardware keyboard (a key with its xkb keysym and text) */
 bool   drawer_search_key (guint32 keysym, const char *utf8);   /* true: the field took the key */
