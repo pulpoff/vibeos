@@ -45,6 +45,9 @@ struct _GalViewer {
   GtkGesture *drag, *swipe, *pinch, *click;
   double      swipe_vx, swipe_vy;
   gboolean    swiped;
+  gboolean    moved;            /* the finger down (or the last one) went past the slop, or pinched: no tap */
+  gboolean    tap_ok;           /* the press is the viewer's (not on a bar) */
+  gboolean    double_tapped;    /* the press was a double tap's second */
   guint       tap_timeout;
   double      tap_x, tap_y;
   guint       tick;
@@ -622,12 +625,16 @@ on_bar (GalViewer *self, double x, double y)
 static void
 on_drag_begin (GtkGestureDrag *gesture, double x, double y, GalViewer *self)
 {
+  self->tap_ok = FALSE;
+  self->double_tapped = FALSE;
   if (on_bar (self, x, y))
     {
       gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
       return;
     }
+  self->tap_ok = TRUE;
   self->swiped = FALSE;
+  self->moved = FALSE;
   gal_zoom_drag_begin (&self->zoom, x, y, now_ms ());
   /* a strip caught on its way: what it changed */
   handle (self, gal_zoom_tick (&self->zoom, now_ms ()) & GAL_ZOOM_INDEX_CHANGED);
@@ -640,7 +647,11 @@ on_drag_update (GtkGestureDrag *gesture, double dx, double dy, GalViewer *self)
   gal_zoom_drag_update (&self->zoom, dx, dy, now_ms ());
   /* a drag past the slop is the viewer's: no tap, nothing under it */
   if (self->zoom.mode != GAL_DRAG_UNDECIDED && self->zoom.mode != GAL_DRAG_NONE)
-    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    {
+      self->moved = TRUE;
+      g_clear_handle_id (&self->tap_timeout, g_source_remove);
+      gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    }
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 
@@ -652,10 +663,13 @@ on_swipe (GtkGestureSwipe *gesture, double vx, double vy, GalViewer *self)
   self->swiped = TRUE;
 }
 
+static void tap (GalViewer *self, double x, double y);
+
 static void
 on_drag_end (GtkGestureDrag *gesture, double dx, double dy, GalViewer *self)
 {
-  double vx = 0, vy = 0;
+  double vx = 0, vy = 0, x0 = 0, y0 = 0;
+  gboolean tapped = self->tap_ok && !self->moved && !self->double_tapped;
 
   /* the speed at the let-go: from the swipe gesture, before or after it has seen the release */
   if (!gtk_gesture_swipe_get_velocity (GTK_GESTURE_SWIPE (self->swipe), &vx, &vy) && self->swiped)
@@ -665,6 +679,10 @@ on_drag_end (GtkGestureDrag *gesture, double dx, double dy, GalViewer *self)
     }
   handle (self, gal_zoom_drag_end (&self->zoom, vx, vy, now_ms ()));
   animate (self);
+  /* a finger that never went past the slop: a tap (GtkGestureClick would have lost one that slid 5 dp) */
+  self->tap_ok = FALSE;
+  if (tapped && gtk_gesture_drag_get_start_point (gesture, &x0, &y0))
+    tap (self, x0 + dx, y0 + dy);
 }
 
 static void
@@ -675,6 +693,7 @@ on_pinch_begin (GtkGesture *gesture, GdkEventSequence *sequence, GalViewer *self
   if (!gtk_gesture_get_bounding_box_center (gesture, &cx, &cy))
     return;
   g_clear_handle_id (&self->tap_timeout, g_source_remove);
+  self->moved = TRUE;
   gal_zoom_pinch_begin (&self->zoom, cx, cy, now_ms ());
   gtk_gesture_set_state (gesture, GTK_EVENT_SEQUENCE_CLAIMED);
   handle (self, gal_zoom_tick (&self->zoom, now_ms ()) & GAL_ZOOM_INDEX_CHANGED);
@@ -735,9 +754,10 @@ on_click_pressed (GtkGestureClick *gesture, int n, double x, double y, GalViewer
       gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
       return;
     }
-  if (n == 2)
+  if (n == 2 && !self->moved)
     {
-      /* a double tap: no single tap for its first half */
+      /* a double tap: no single tap for either half */
+      self->double_tapped = TRUE;
       g_clear_handle_id (&self->tap_timeout, g_source_remove);
       if (on_play (self, x, y))
         return;
@@ -746,20 +766,17 @@ on_click_pressed (GtkGestureClick *gesture, int n, double x, double y, GalViewer
     }
 }
 
+/* a single tap: the play button's, or the bars shown or hidden once it is clear no second tap follows */
 static void
-on_click_released (GtkGestureClick *gesture, int n, double x, double y, GalViewer *self)
+tap (GalViewer *self, double x, double y)
 {
   int delay = 300;
 
-  if (n != 1)
-    return;
-  /* the video's play button acts at once */
   if (on_play (self, x, y))
     {
       emit_action (self, "play");
       return;
     }
-  /* a tap shows or hides the bars, once it is clear no second tap follows */
   g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-double-click-time", &delay, NULL);
   g_clear_handle_id (&self->tap_timeout, g_source_remove);
   self->tap_x = x;
@@ -993,7 +1010,6 @@ gal_viewer_init (GalViewer *self)
   g_signal_connect (self->pinch, "cancel", G_CALLBACK (on_pinch_end), self);
   self->click = gtk_gesture_click_new ();
   g_signal_connect (self->click, "pressed", G_CALLBACK (on_click_pressed), self);
-  g_signal_connect (self->click, "released", G_CALLBACK (on_click_released), self);
   /* the swipe first: it has measured the let-go's speed before the drag ends */
   gtk_widget_add_controller (widget, GTK_EVENT_CONTROLLER (self->swipe));
   gtk_widget_add_controller (widget, GTK_EVENT_CONTROLLER (self->drag));

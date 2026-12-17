@@ -12,6 +12,7 @@
 #define SELECT_INSET  0.12    /* a selected tile shrinks by this share, as it does in Google Photos */
 #define MARK_SIZE     22.0    /* the selection circle */
 #define PRESS_DELAY   100     /* ms before a touched tile darkens: a finger about to scroll does not flash it */
+#define TOUCH_SLOP    16      /* dp a tap may slide (VibeosPressable's leniency: a thumb rolls as it lifts) */
 #define OVERSCAN      0.5     /* tiles made this many screens beyond the visible ones */
 #define PREFETCH      1.5     /* thumbnails asked for this many screens ahead and behind */
 
@@ -228,7 +229,8 @@ struct _GalGrid {
   gboolean       selecting;
   GHashTable    *selected;       /* paths */
 
-  GtkGesture    *click, *long_press;
+  GtkGesture    *click, *long_press;   /* click: a drag gesture, which keeps a press that slides a little */
+  double         down_x, down_y;
   GalTile       *pressed;
   guint          press_timeout;
   gboolean       long_pressed;
@@ -652,31 +654,37 @@ on_press_timeout (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
+/* A tap is a drag gesture's press and release, as VibeosPressable's: GtkGestureClick gives up once the finger has
+ * moved 5 dp, and a tap that rolled a little was lost. The finger may slide TOUCH_SLOP; a drag that scrolls is the
+ * scroll view's past its own slop (8 dp), which takes the touch and cancels this one. */
 static void
-on_pressed (GtkGestureClick *gesture, int n, double x, double y, GalGrid *self)
+on_pressed (GtkGestureDrag *gesture, double x, double y, GalGrid *self)
 {
   unpress (self);
   self->long_pressed = FALSE;
+  self->down_x = x;
+  self->down_y = y;
   self->pressed = tile_at (self, x, y);
   if (self->pressed)
     self->press_timeout = g_timeout_add (PRESS_DELAY, on_press_timeout, self);
 }
 
 static void
-on_released (GtkGestureClick *gesture, int n, double x, double y, GalGrid *self)
+on_moved (GtkGestureDrag *gesture, double dx, double dy, GalGrid *self)
 {
-  GalTile *tile = tile_at (self, x, y);
+  if (self->pressed && hypot (dx, dy) > TOUCH_SLOP)
+    unpress (self);
+}
+
+static void
+on_released (GtkGestureDrag *gesture, double dx, double dy, GalGrid *self)
+{
+  GalTile *tile = self->pressed;
 
   unpress (self);
   if (!tile || self->long_pressed)
     return;
   on_tile_activate (tile, self);
-}
-
-static void
-on_click_stopped (GtkGestureClick *gesture, GalGrid *self)
-{
-  unpress (self);
 }
 
 static void
@@ -854,11 +862,11 @@ gal_grid_init (GalGrid *self)
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
   gtk_widget_set_focusable (GTK_WIDGET (self), FALSE);
 
-  self->click = gtk_gesture_click_new ();
+  self->click = gtk_gesture_drag_new ();
   gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (self->click), GDK_BUTTON_PRIMARY);
-  g_signal_connect (self->click, "pressed", G_CALLBACK (on_pressed), self);
-  g_signal_connect (self->click, "released", G_CALLBACK (on_released), self);
-  g_signal_connect (self->click, "stopped", G_CALLBACK (on_click_stopped), self);
+  g_signal_connect (self->click, "drag-begin", G_CALLBACK (on_pressed), self);
+  g_signal_connect (self->click, "drag-update", G_CALLBACK (on_moved), self);
+  g_signal_connect (self->click, "drag-end", G_CALLBACK (on_released), self);
   g_signal_connect (self->click, "cancel", G_CALLBACK (on_click_cancel), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->click));
   self->long_press = gtk_gesture_long_press_new ();
