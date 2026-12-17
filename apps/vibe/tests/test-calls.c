@@ -8,7 +8,7 @@
 static void
 test_announcement (void)
 {
-  static const char *const languages[] = { "en", "de", "es", "fr", "it", "ru" };
+  static const char *const languages[] = { "en", "de", "es", "fr", "it", "ru", "uk" };
   const char *anna = "{\"calls\":[{\"with\":\"Anna Becker\",\"in_contacts\":true,\"state\":\"ringing\"}]}";
   const char *unknown = "{\"calls\":[{\"with\":\"an unknown number (not in the contacts)\",\"in_contacts\":false,"
                         "\"state\":\"ringing\"}]}";
@@ -39,6 +39,22 @@ test_announcement (void)
   g_assert_null (dictate_calls_announce_text ("en", going));
   g_assert_null (dictate_calls_announce_text ("en", "{\"note\":\"No call is ringing or going on.\"}"));
   g_assert_null (dictate_calls_announce_text ("en", "{\"error\":\"No access\"}"));
+  /* a11y-r3 item 11: the same caller, missed */
+  for (guint i = 0; i < G_N_ELEMENTS (languages); i++)
+    {
+      g_autofree char *named = dictate_calls_missed_text (languages[i], anna);
+      g_autofree char *other = dictate_calls_missed_text (languages[i], unknown);
+      g_autofree char *rang = dictate_calls_announce_text (languages[i], anna);
+
+      g_assert_nonnull (strstr (named, "Anna Becker"));
+      g_assert_cmpstr (named, !=, rang);
+      g_assert_null (strstr (other, "unknown number"));
+    }
+  {
+    g_autofree char *missed = dictate_calls_missed_text ("en", anna);
+
+    g_assert_cmpstr (missed, ==, "Missed call from Anna Becker.");
+  }
 }
 
 static void

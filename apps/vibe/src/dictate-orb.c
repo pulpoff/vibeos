@@ -4,6 +4,7 @@
  * it, which it does for listening and thinking alone. */
 #include "dictate-orb.h"
 
+#include <glib/gi18n.h>
 #include <math.h>
 #include <vibeos.h>
 
@@ -43,6 +44,7 @@ struct _DictateOrb
   double change;                /* from `was` to `look`, 0 .. 1 */
   double scale;                 /* 1 large .. SMALL */
   gboolean compact;             /* in a bar: 48 dp, whatever the exchange is doing */
+  gboolean calling;             /* the caller's initials are a call ringing (dictate_orb_set_calling) */
   double level;                 /* the loudness as drawn, eased */
   double cloud_time;            /* seconds the cloud has moved */
   VibeosAnim *look_anim, *size_anim;
@@ -344,6 +346,61 @@ on_size (VibeosAnim *anim, double value, gpointer data)
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
+/* normal-r1 P2-7: the orb's name says what Vibe is doing, so that a screen reader has the state the drawing shows
+ * (it was named only for a caller, and unnamed otherwise) */
+static void
+update_name (DictateOrb *self)
+{
+  g_autofree char *calling = NULL;
+  const char *name;
+
+  switch (self->look)
+    {
+    case DICTATE_ORB_LISTENING:
+      /* TRANSLATORS: Vibe's orb, for screen readers */
+      name = _("Vibe is listening");
+      break;
+    case DICTATE_ORB_WORKING:
+      /* TRANSLATORS: Vibe's orb, for screen readers: the answer is coming */
+      name = _("Vibe is working");
+      break;
+    case DICTATE_ORB_DONE:
+      name = _("Done");
+      break;
+    case DICTATE_ORB_REFUSED:
+      name = _("Not done");
+      break;
+    case DICTATE_ORB_CALLER:
+      if (self->initials && self->calling)
+        {
+          /* TRANSLATORS: Vibe's orb while a call rings, for screen readers; %s is the caller's initials: AK */
+          calling = g_strdup_printf (_("%s calling"), self->initials);
+          name = calling;
+          break;
+        }
+      if (self->initials)
+        {
+          name = self->initials;
+          break;
+        }
+      G_GNUC_FALLTHROUGH;
+    default:
+      /* TRANSLATORS: Vibe's orb at rest, for screen readers */
+      name = _("Vibe, ready");
+      break;
+    }
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_LABEL, name, -1);
+}
+
+void
+dictate_orb_set_calling (DictateOrb *self, gboolean calling)
+{
+  if (self->calling == !!calling)
+    return;
+  self->calling = !!calling;
+  update_name (self);
+}
+
 void
 dictate_orb_set_look (DictateOrb *self, DictateOrbLook look, const char *initials)
 {
@@ -361,11 +418,7 @@ dictate_orb_set_look (DictateOrb *self, DictateOrbLook look, const char *initial
   /* with animations off nothing ticks: the cloud stands still, and the clock costs nothing */
   if ((look == DICTATE_ORB_LISTENING || look == DICTATE_ORB_WORKING) && !self->tick && animations (self))
     self->tick = gtk_widget_add_tick_callback (GTK_WIDGET (self), on_tick, NULL, NULL);
-  {
-    const char *name = look == DICTATE_ORB_CALLER && initials ? initials : NULL;
-
-    gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_LABEL, name, -1);
-  }
+  update_name (self);
 }
 
 DictateOrbLook
@@ -444,6 +497,7 @@ dictate_orb_init (DictateOrb *self)
   self->look_anim = vibeos_anim_new (GTK_WIDGET (self), on_change, self);
   self->size_anim = vibeos_anim_new (GTK_WIDGET (self), on_size, self);
   gtk_widget_set_can_target (GTK_WIDGET (self), FALSE);
+  update_name (self);
   /* a theme change redraws it in the new colours */
   g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (gtk_widget_queue_draw), self,
                            G_CONNECT_SWAPPED);

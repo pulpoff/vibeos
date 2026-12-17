@@ -1064,8 +1064,10 @@ cancel_later (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
-/* the card's button tapped, until `cancellable`; while it runs, `typed` is typed on the card once the browser has the
- * page in `opened` (NULL: at once), or nothing for NULL, and *took says whether the card took it */
+/* the card's button tapped; while it runs, `typed` is typed on the card once the browser has the page in `opened`
+ * (NULL: at once), or nothing for NULL, and *took says whether the card took it (FALSE if it ended first). With
+ * `cancellable`, the card's Cancel 1.5 s after the typing: timed from there, not from the tap, so that a slow machine
+ * (qemu on a busy desk) still types before it */
 static char *
 press_typing (DictateAction *action, GCancellable *cancellable, const char *opened, const char *typed,
               gboolean *took, GError **error)
@@ -1073,6 +1075,7 @@ press_typing (DictateAction *action, GCancellable *cancellable, const char *open
   Ran ran = { action, NULL, NULL, FALSE };
   gboolean sent = typed == NULL;
 
+  *took = FALSE;
   dictate_action_run (action, cancellable, on_ran, &ran);
   while (!ran.finished)
     {
@@ -1089,6 +1092,8 @@ press_typing (DictateAction *action, GCancellable *cancellable, const char *open
               g_assert_cmpstr (refused->message, ==, "That is not a sign-in code");
             }
           sent = TRUE;
+          if (cancellable)
+            g_timeout_add (1500, cancel_later, cancellable);
         }
       g_main_context_iteration (NULL, FALSE);
       g_usleep (10 * 1000);
@@ -1218,18 +1223,17 @@ test_agent_install_fails (void)
   devd_stop (d);
 }
 
-/* the sign-in: its card, its page (on the provider's own site, nothing else), the code typed in while Vibe waits, to
- * the sign-in alone */
+/* the sign-in: one card (A7). Its tap starts the sign-in and opens its page (on the provider's own site, nothing
+ * else); the code typed in while Vibe waits goes to the sign-in alone */
 static void
 test_agent_sign_in (void)
 {
   Devd *d;
   Vibe v;
   g_autoptr (GError) error = NULL;
-  g_autoptr (DictateAction) page = NULL;
   g_autoptr (GPtrArray) log = NULL;
   g_autofree char *opened = NULL, *shown = NULL, *link = NULL, *said = NULL, *sent = NULL, *outcome = NULL;
-  g_autofree char *list = NULL, *status = NULL, *again = NULL;
+  g_autofree char *list = NULL, *status = NULL, *again = NULL, *before = NULL, *pending = NULL;
   gboolean took = FALSE;
 
   install_devd ();
@@ -1242,27 +1246,54 @@ test_agent_sign_in (void)
   g_assert_true (contains (shown, "never ask for it"));
   g_assert_nonnull (v.action);
   g_assert_cmpstr (dictate_action_get_title (v.action), ==, "Sign in to Claude Code");
+  g_assert_cmpstr (dictate_action_get_button (v.action), ==, "Sign in");
   g_assert_cmpstr (field (v.action, "Account", 0), ==, "Your Anthropic account");
   g_assert_cmpstr (field (v.action, "Opens only", 0), ==, "claude.ai, claude.com, anthropic.com");
   g_assert_cmpstr (field (v.action, "Your sign-in stays", 0), ==, "In the developer sandbox, for Claude Code alone");
-  g_assert_cmpstr (field (v.action, "What it does", 0), ==, "Signs in to your Claude account in the browser.");
+  g_assert_cmpstr (field (v.action, "How", 0), ==, "Its page opens in the browser: sign in there. If it then shows a "
+                                                   "code, or asks for a key, paste it here");
+  /* short enough to see whole (ui-b1 #3): the agent is in the title, and devd's text on it is not repeated */
+  g_assert_null (field (v.action, "What it does", 0));
+  g_assert_null (field (v.action, "Agent", 0));
   g_assert_null (field (v.action, "Then", 0));
-  /* (a sign-in that gives no page takes the code or key here: OpenCode's) */
+  g_assert_cmpstr (dictate_action_get_running (v.action), ==, "Starting the sign-in…");
+  g_assert_cmpstr (dictate_action_get_input_label (v.action), ==, "Code");
   g_assert_cmpstr (dictate_action_get_input_hint (v.action), ==, "Paste the code or key it asks for");
-  assert_tap_only (d, v.action, "SignIn claude-code");
+  g_assert_cmpstr (dictate_action_get_input_button (v.action), ==, "Send code");
+  assert_no_link (v.action);
+  /* while it waits for its tap the model is told so, each time, and never that it was cancelled */
+  pending = dictate_action_pending (v.action);
+  g_assert_true (contains (pending, "still on the screen, not tapped"));
+  g_assert_null (dictate_action_outcome (v.action));
 
-  /* its page: the provider's, by its host; the other links are not shown, and are said to be there */
-  page = dictate_action_take_next (v.action);
-  g_assert_nonnull (page);
-  g_assert_cmpstr (dictate_action_get_button (page), ==, "Open sign-in page");
-  g_assert_cmpstr (field (page, "Page", 0), ==, "claude.ai");
-  g_assert_cmpstr (field (page, "Then", 0), ==, "Sign in there. If the page then shows a code, paste it here");
-  g_assert_cmpstr (field (page, "Note", 0), ==, "It also gave links to other sites, which Vibe does not open");
-  g_assert_cmpstr (dictate_action_get_running (page), ==, "Waiting for you to sign in…");
-  g_assert_cmpstr (dictate_action_get_input_label (page), ==, "Code");
-  g_assert_cmpstr (dictate_action_get_input_hint (page), ==, "Paste the code from the sign-in page");
-  g_assert_cmpstr (dictate_action_get_input_button (page), ==, "Send code");
-  assert_no_link (page);
+  /* nothing typed is taken before the tap, nothing but a tap starts it, and nothing opens before */
+  g_assert_false (dictate_action_send_input (v.action, SIGN_IN_CODE, NULL));
+  said = press (v.action, DICTATE_ACTION_BY_VOICE, &error);
+  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED);
+  g_clear_error (&error);
+  before = doing (d);
+  g_assert_cmpstr (before, ==, "");
+  g_assert_false (g_file_test (opened, G_FILE_TEST_EXISTS));
+
+  /* the tap: the sign-in starts, its page opens, the card says what to do there, and the code typed meanwhile goes
+   * to the sign-in, as it is (devd adds the Enter) */
+  g_free (said);
+  said = press_typing (v.action, NULL, opened, SIGN_IN_CODE, &took, &error);
+  g_assert_no_error (error);
+  g_assert_true (took);
+  g_assert_cmpstr (said, ==, "Signed in");
+  g_assert_null (dictate_action_take_next (v.action));
+  link = opened_link (opened, 5000);
+  g_assert_cmpstr (link, ==, SIGN_IN_PAGE);
+  g_assert_cmpstr (dictate_action_get_running (v.action), ==, "Sign in on claude.ai. If the page then shows a code, "
+                                                              "paste it here. It also gave links to other sites, "
+                                                              "which Vibe does not open");
+  sent = doing (d);
+  g_assert_true (g_str_has_prefix (sent, "SignIn claude-code\nSendInput "));
+  g_assert_true (g_str_has_suffix (sent, " " SIGN_IN_CODE));
+  g_assert_false (contains (sent, "StopSession"));
+  g_assert_false (dictate_action_send_input (v.action, SIGN_IN_CODE, NULL));
+
   /* the sign-in is Vibe's own: no other connection reads it, or sees its links */
   {
     g_autoptr (GDBusConnection) other = g_dbus_connection_new_for_address_sync (
@@ -1291,33 +1322,13 @@ test_agent_sign_in (void)
     g_assert_error (error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED);
     g_clear_error (&error);
   }
-  /* nothing typed is taken before the page is opened, and nothing but a tap opens it */
-  g_assert_false (dictate_action_send_input (page, SIGN_IN_CODE, NULL));
-  said = press (page, DICTATE_ACTION_BY_VOICE, &error);
-  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED);
-  g_clear_error (&error);
-  g_assert_false (g_file_test (opened, G_FILE_TEST_EXISTS));
-
-  /* the tap opens it, and the code typed meanwhile goes to the sign-in, as it is (devd adds the Enter) */
-  dev_mock_forget (d->mock);
-  g_free (said);
-  said = press_typing (page, NULL, opened, SIGN_IN_CODE, &took, &error);
-  g_assert_no_error (error);
-  g_assert_true (took);
-  g_assert_cmpstr (said, ==, "Signed in");
-  g_assert_null (dictate_action_take_next (page));
-  link = opened_link (opened, 5000);
-  g_assert_cmpstr (link, ==, SIGN_IN_PAGE);
-  sent = doing (d);
-  g_assert_true (g_str_has_prefix (sent, "SendInput "));
-  g_assert_true (g_str_has_suffix (sent, " " SIGN_IN_CODE));
 
   /* the code is nowhere else: not in what the model is told, nor in the action log */
-  outcome = dictate_action_outcome (page);
-  g_assert_true (contains (outcome, "The user tapped Open sign-in page"));
+  outcome = dictate_action_outcome (v.action);
+  g_assert_true (contains (outcome, "The user tapped Sign in"));
   g_assert_false (contains (outcome, SIGN_IN_CODE));
   log = dictate_actions_recent (20);
-  g_assert_cmpuint (log->len, >=, 2);
+  g_assert_cmpuint (log->len, >=, 1);
   for (guint i = 0; i < log->len; i++)
     {
       g_autoptr (JsonNode) node = json_node_init_object (json_node_alloc (), log->pdata[i]);
@@ -1363,7 +1374,6 @@ test_agent_sign_in_refused (void)
   Devd *d;
   Vibe v;
   g_autoptr (GError) error = NULL;
-  g_autoptr (DictateAction) page = NULL;
   g_autoptr (GCancellable) stop = g_cancellable_new ();
   g_autofree char *opened = NULL, *shown = NULL, *done = NULL, *calls = NULL, *wrong = NULL;
   gboolean took = FALSE;
@@ -1392,8 +1402,7 @@ test_agent_sign_in_refused (void)
   vibe_init (&v, TRUE);
   g_free (shown);
   shown = call (&v, "dev_propose_agent_sign_in", "{\"agent\":\"claude-code\"}");
-  page = tap_for_next (v.action, "Started");
-  wrong = press_typing (page, NULL, opened, "nope", &took, &error);
+  wrong = press_typing (v.action, NULL, opened, "nope", &took, &error);
   g_assert_true (took);
   g_assert_null (wrong);
   g_assert_error (error, G_IO_ERROR, G_IO_ERROR_FAILED);
@@ -1401,7 +1410,6 @@ test_agent_sign_in_refused (void)
   g_clear_error (&error);
   vibe_clear (&v);
   devd_stop (d);
-  g_clear_pointer (&page, dictate_action_unref);
 
   /* nor one that would type lines of its own into the sign-in: not taken, not sent; the card's Cancel stops it */
   /* (the page the browser had: moved aside, so that the next is seen) */
@@ -1412,11 +1420,9 @@ test_agent_sign_in_refused (void)
   vibe_init (&v, TRUE);
   g_free (shown);
   shown = call (&v, "dev_propose_agent_sign_in", "{\"agent\":\"claude-code\"}");
-  page = tap_for_next (v.action, "Started");
   dev_mock_forget (d->mock);
-  g_timeout_add (1500, cancel_later, stop);
   g_free (wrong);
-  wrong = press_typing (page, stop, opened, "123\n/exit", &took, &error);
+  wrong = press_typing (v.action, stop, opened, "123\n/exit", &took, &error);
   g_assert_false (took);
   g_assert_null (wrong);
   g_assert_error (error, G_IO_ERROR, G_IO_ERROR_CANCELLED);
@@ -1429,7 +1435,7 @@ test_agent_sign_in_refused (void)
 }
 
 /* a sign-in that has the user enter a code on the page (a device sign-in), on the domains its profile names: the code
- * is on the page's card, and Vibe goes on once devd has the sign-in */
+ * is on the card while it waits, and Vibe goes on once devd has the sign-in */
 static void
 sign_in_device (JsonObject *fixture)
 {
@@ -1454,8 +1460,8 @@ test_agent_sign_in_device (void)
 {
   Devd *d;
   Vibe v;
-  g_autoptr (DictateAction) page = NULL;
-  g_autofree char *opened = NULL, *shown = NULL, *link = NULL, *outcome = NULL;
+  g_autoptr (GError) error = NULL;
+  g_autofree char *opened = NULL, *shown = NULL, *link = NULL, *outcome = NULL, *said = NULL;
 
   install_devd ();
   opened = install_browser ();
@@ -1465,17 +1471,18 @@ test_agent_sign_in_device (void)
   g_assert_nonnull (v.action);
   /* the profile's own domains, not Vibe's list for Codex */
   g_assert_cmpstr (field (v.action, "Opens only", 0), ==, "auth.openai.com");
-  page = tap_for_next (v.action, "Started");
-  g_assert_nonnull (page);
-  g_assert_cmpstr (field (page, "Page", 0), ==, "auth.openai.com");
-  g_assert_cmpstr (field (page, "Code to enter there", 0), ==, "ABCD-1234");
-  g_assert_cmpstr (field (page, "Then", 0), ==, "Enter the code there, and Vibe goes on by itself");
-  g_assert_null (field (page, "Note", 0));
-  g_assert_null (dictate_action_get_input_label (page));
-  g_assert_null (tap_for_next (page, "Signed in"));
+  g_assert_cmpstr (field (v.action, "How", 0), ==, "Its page opens in the browser, and this card shows the code to "
+                                                   "enter there");
+  g_assert_null (dictate_action_get_input_label (v.action));
+  said = press (v.action, DICTATE_ACTION_BY_TAP, &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (said, ==, "Signed in");
+  g_assert_null (dictate_action_take_next (v.action));
+  g_assert_cmpstr (dictate_action_get_running (v.action), ==, "Enter the code ABCD-1234 on auth.openai.com. Vibe goes "
+                                                              "on by itself once you have");
   link = opened_link (opened, 5000);
   g_assert_cmpstr (link, ==, "https://auth.openai.com/codex/device");
-  outcome = dictate_action_outcome (page);
+  outcome = dictate_action_outcome (v.action);
   g_assert_false (contains (outcome, "ABCD-1234"));
   vibe_clear (&v);
   devd_stop (d);
@@ -1526,7 +1533,7 @@ test_agent_sign_in_key (void)
   said = press_typing (v.action, NULL, NULL, "  sk-test-key  ", &took, &error);
   g_assert_no_error (error);
   g_assert_true (took);
-  g_assert_cmpstr (said, ==, "Started");
+  g_assert_cmpstr (said, ==, "Signed in");
   g_assert_null (dictate_action_take_next (v.action));
   sent = doing (d);
   g_assert_true (contains (sent, "SendInput "));
@@ -1567,6 +1574,34 @@ test_agent_cancel (void)
   install_devd ();
   d = devd_start_with (sign_in_slow);
   vibe_init (&v, TRUE);
+
+  /* A7: a card that goes untapped (a newer card in its place) or is cancelled before its tap started nothing, so it
+   * holds nothing in devd; the model is told which it was */
+  shown = call (&v, "dev_propose_agent_sign_in", "{\"agent\":\"claude-code\"}");
+  g_assert_nonnull (v.action);
+  dictate_action_drop (v.action, "a newer card replaced it");
+  outcome = dictate_action_outcome (v.action);
+  g_assert_true (contains (outcome, "a newer card replaced it"));
+  g_assert_false (contains (outcome, "cancelled"));
+  g_assert_null (dictate_action_pending (v.action));
+  done = press (v.action, DICTATE_ACTION_BY_TAP, &error);
+  g_assert_error (error, G_IO_ERROR, G_IO_ERROR_EXISTS);
+  g_clear_error (&error);
+  g_clear_pointer (&v.action, dictate_action_unref);
+  g_free (shown);
+  shown = call (&v, "dev_propose_agent_sign_in", "{\"agent\":\"claude-code\"}");
+  dictate_action_cancel (v.action);
+  g_free (outcome);
+  outcome = dictate_action_outcome (v.action);
+  g_assert_true (contains (outcome, "The user cancelled it"));
+  calls = doing (d);
+  g_assert_cmpstr (calls, ==, "");
+  g_clear_pointer (&v.action, dictate_action_unref);
+  g_clear_pointer (&outcome, g_free);
+  g_clear_pointer (&calls, g_free);
+
+  /* one running, stopped by its Cancel: devd stops it too */
+  g_free (shown);
   shown = call (&v, "dev_propose_agent_sign_in", "{\"agent\":\"claude-code\"}");
   g_assert_nonnull (v.action);
   ran.action = v.action;
@@ -1596,7 +1631,7 @@ test_session_needs_agent (void)
   Devd *d;
   Vibe v;
   g_autoptr (GError) error = NULL;
-  g_autoptr (DictateAction) sign_in = NULL, page = NULL, ask = NULL;
+  g_autoptr (DictateAction) sign_in = NULL, ask = NULL;
   g_autofree char *opened = NULL, *shown = NULL, *link = NULL, *calls = NULL, *first = NULL, *said = NULL;
   gboolean took = FALSE;
 
@@ -1618,15 +1653,14 @@ test_session_needs_agent (void)
 
   sign_in = tap_for_next (v.action, "Installed");
   g_assert_cmpstr (field (sign_in, "Then", 0), ==, "Ask Claude Code");
-  page = tap_for_next (sign_in, "Started");
-  said = press_typing (page, NULL, opened, SIGN_IN_CODE, &took, &error);
+  said = press_typing (sign_in, NULL, opened, SIGN_IN_CODE, &took, &error);
   g_assert_no_error (error);
   g_assert_cmpstr (said, ==, "Signed in");
   link = opened_link (opened, 5000);
   g_assert_cmpstr (link, ==, SIGN_IN_PAGE);
 
   /* the task's card, as dev_propose_session made it: it too waits for its tap */
-  ask = dictate_action_take_next (page);
+  ask = dictate_action_take_next (sign_in);
   g_assert_nonnull (ask);
   g_assert_cmpstr (dictate_action_get_title (ask), ==, "Ask Claude Code");
   g_assert_cmpstr (field (ask, "Task", 0), ==, "Add a dark mode.");

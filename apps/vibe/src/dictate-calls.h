@@ -32,6 +32,7 @@ typedef struct {
   guint direction;              /* 1 incoming, 2 outgoing */
   DictateCallState state;
   gint64 connected;             /* when it was answered, Unix ms; 0 not yet */
+  gint64 created;               /* when it began, Unix ms: the Phone's call log has it as the row's date; 0 unknown */
 } DictateCall;
 
 #define DICTATE_CALLS_NAME      "vibeos.Dialer.Calls"
@@ -53,6 +54,8 @@ char            *dictate_calls_announcement (const char *language, const char *w
 /* the same for the call ringing in `current`, get_current_call's result (dictate-tools-phone.c); NULL for none. A
  * result whose names were withheld (private mode on the speaker) says "one of your contacts" */
 char            *dictate_calls_announce_text (const char *language, const char *current);
+/* a11y-r3 item 11: "Missed call from Anna.", of the call that rang in `current` (as for the announcement) */
+char            *dictate_calls_missed_text (const char *language, const char *current);
 
 /* the quiet hours (quiet-hours, "HH:MM-HH:MM") are on now */
 gboolean         dictate_calls_quiet_now (GSettings *settings);

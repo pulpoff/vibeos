@@ -26,6 +26,7 @@ typedef struct {
   guint empty;     /* the first this many get a reply with nothing in it */
   char *roles;     /* the last question's messages, by role: "system,user" */
   char *last;      /* and what its last one says */
+  char *users;     /* and what each of its user messages says, apart by '|' */
   GString *tooled; /* each question's tools, in turn: "+" with some, "-" without */
   char *headers;   /* a provider's last request: the headers that matter, "name=value;" */
   char *body;      /* and its body */
@@ -69,6 +70,20 @@ on_chat (SoupServer *server, SoupServerMessage *msg, const char *path, GHashTabl
                                 ? '+' : '-');
   g_free (s->roles);
   s->roles = g_strdup (roles->str);
+  g_free (s->users);
+  {
+    GString *users = g_string_new (NULL);
+
+    for (guint i = 0; i < json_array_get_length (messages); i++)
+      {
+        JsonObject *m = json_array_get_object_element (messages, i);
+
+        if (!g_strcmp0 (json_object_get_string_member (m, "role"), "user"))
+          g_string_append_printf (users, "%s%s", users->len ? "|" : "",
+                                  json_object_get_string_member_with_default (m, "content", ""));
+      }
+    s->users = g_string_free (users, FALSE);
+  }
   g_free (s->last);
   s->last = g_strdup (json_object_get_string_member_with_default (
     json_array_get_object_element (messages, json_array_get_length (messages) - 1), "content", ""));
@@ -221,6 +236,7 @@ server_stop (Server *s, GThread *thread)
   g_main_loop_unref (s->loop);
   g_free (s->roles);
   g_free (s->last);
+  g_free (s->users);
   g_free (s->headers);
   g_free (s->body);
   g_string_free (s->tooled, TRUE);
@@ -312,6 +328,55 @@ test_forget_unanswered (void)
   g_assert_cmpstr (asked, ==, "Who would you like to call?");
   g_assert_cmpstr (s.roles, ==, "system,user");
   g_assert_cmpstr (s.last, ==, "Call Max.");
+  dictate_remote_free (remote);
+  server_stop (&s, thread);
+}
+
+/* F2: a reply taken back (a card spoken of with none there) goes from the conversation; the question stays, and the
+ * one asked after it comes next (dictate_remote_forget_reply) */
+static void
+test_forget_reply (void)
+{
+  Server s = { 0 };
+  GThread *thread = server_start (&s, 0);
+  g_autofree char *address = g_strdup_printf ("http://127.0.0.1:%u/v1", s.port);
+  DictateRemote *remote = dictate_remote_new (address);
+  g_autofree char *first = NULL, *again = NULL;
+
+  dictate_remote_reset (remote, "You are a test.");
+  first = ask (remote, "Call him.");
+  g_assert_cmpstr (first, ==, "Who would you like to call?");
+  dictate_remote_forget_reply (remote);
+  again = ask (remote, NULL);
+  g_assert_cmpstr (again, ==, "Who would you like to call?");
+  /* no assistant message between: the reply taken back is not in what was sent */
+  g_assert_cmpstr (s.roles, ==, "system,user");
+  g_assert_cmpstr (s.last, ==, "Call him.");
+  dictate_remote_free (remote);
+  server_stop (&s, thread);
+}
+
+/* the note goes after the newest question only, in what is sent, and a new one replaces it from the next request */
+static void
+test_note (void)
+{
+  Server s = { 0 };
+  GThread *thread = server_start (&s, 0);
+  g_autofree char *address = g_strdup_printf ("http://127.0.0.1:%u/v1", s.port);
+  DictateRemote *remote = dictate_remote_new (address);
+  g_autofree char *first = NULL, *second = NULL, *third = NULL;
+
+  dictate_remote_reset (remote, "You are a test.");
+  dictate_remote_set_note (remote, "[Answer in Ukrainian.]");
+  first = ask (remote, "Call him.");
+  g_assert_cmpstr (s.last, ==, "Call him.\n\n[Answer in Ukrainian.]");
+  dictate_remote_set_note (remote, "[Answer in Russian.]");
+  second = ask (remote, "Anna.");
+  /* the first question as it was asked, without the note it had then */
+  g_assert_cmpstr (s.users, ==, "Call him.|Anna.\n\n[Answer in Russian.]");
+  dictate_remote_set_note (remote, NULL);
+  third = ask (remote, "Thanks.");
+  g_assert_cmpstr (s.users, ==, "Call him.|Anna.|Thanks.");
   dictate_remote_free (remote);
   server_stop (&s, thread);
 }
@@ -555,6 +620,8 @@ main (int argc, char **argv)
   g_test_add_func ("/remote/empty-twice", test_empty_twice);
   g_test_add_func ("/remote/empty-once", test_empty_once);
   g_test_add_func ("/remote/forget-unanswered", test_forget_unanswered);
+  g_test_add_func ("/remote/forget-reply", test_forget_reply);
+  g_test_add_func ("/remote/note", test_note);
   g_test_add_func ("/remote/claude", test_claude);
   g_test_add_func ("/remote/openai", test_openai);
   g_test_add_func ("/remote/config-file", test_config_file);

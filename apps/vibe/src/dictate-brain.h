@@ -35,9 +35,15 @@ void          dictate_brain_reset       (DictateBrain *self, const char *system)
 /* the conversation goes on under another system prompt (NULL: none): on the phone the model reads all of it again at
  * the next reply */
 void          dictate_brain_set_system  (DictateBrain *self, const char *system);
+/* a server's model: a line after the user's newest words in every request (dictate_remote_set_note ()), so that what
+ * it says next follows the settings over the conversation's own habit. The model on the phone keeps to the system
+ * prompt alone (what it has read stays read) */
+void          dictate_brain_set_note    (DictateBrain *self, const char *note);
 /* the last question and all that followed it gone from the conversation, as if never asked (a refused turn, one the
  * model gave no reply to) */
 void          dictate_brain_forget_turn (DictateBrain *self);
+/* its last reply, in words, goes from the conversation, as if never written (to be asked again) */
+void          dictate_brain_forget_reply (DictateBrain *self);
 /* an earlier conversation goes on (`n` questions and their replies, oldest first), after the system prompt; a model on
  * the phone starts afresh instead */
 void          dictate_brain_restore     (DictateBrain *self, const char *const *said, const char *const *replies,

@@ -1,7 +1,8 @@
 #!/bin/sh
 # test-stage.sh TEST: runs test-stage (the field to type to Vibe in) on a headless weston of its own, of a phone's size,
-# with the settings in memory, on a session bus of its own and with GTK's accessibility off (g_test makes GTK's
-# warnings fatal, and without a session bus GTK warns), GIO local. Nothing of the machine's own session is used.
+# with the settings in memory, on a session bus of its own and with GTK's accessibility on its test backend (no
+# AT-SPI: g_test makes GTK's warnings fatal, and without a session bus GTK warns; the test backend keeps what the
+# widgets tell screen readers, for the test to read), GIO local. Nothing of the machine's own session is used.
 # Skipped (77) without weston or dbus-run-session. Its files are kept where it says with DICTATE_TEST_KEEP=1.
 set -u
 TEST=$1
@@ -34,5 +35,5 @@ if [ ! -S "$T/run/vibe-stage" ]; then
 	exit 1
 fi
 env -u DBUS_SESSION_BUS_ADDRESS -u AT_SPI_BUS_ADDRESS -u DISPLAY XDG_RUNTIME_DIR="$T/run" HOME="$T/home" \
-	WAYLAND_DISPLAY=vibe-stage GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=none NO_AT_BRIDGE=1 GIO_USE_VFS=local \
+	WAYLAND_DISPLAY=vibe-stage GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=test NO_AT_BRIDGE=1 GIO_USE_VFS=local \
 	GSETTINGS_BACKEND=memory dbus-run-session -- "$TEST"

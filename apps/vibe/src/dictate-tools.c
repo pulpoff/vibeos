@@ -69,6 +69,24 @@ dictate_tools_area_has_tools (const char *area)
   return FALSE;
 }
 
+DictateSubject
+dictate_tools_subject (const char *name)
+{
+  static const char *const CALLS[] = { "answer_call", "decline_call", "call_control", "call_emergency", NULL };
+  const DictateTool *tool = name ? dictate_tools_find (name) : NULL;
+  const char *area = tool ? tool->area : NULL;
+
+  if (!name)
+    return DICTATE_SUBJECT_NONE;
+  if (g_strv_contains (CALLS, name) || !g_strcmp0 (area, "access-calls"))
+    return DICTATE_SUBJECT_CALLS;
+  if (!g_strcmp0 (area, "access-messages"))
+    return DICTATE_SUBJECT_MESSAGES;
+  if (!g_strcmp0 (area, "access-alarms") || !g_strcmp0 (area, "access-calendar"))
+    return DICTATE_SUBJECT_TIME;
+  return DICTATE_SUBJECT_NONE;
+}
+
 const DictateTool *
 dictate_tools_find (const char *name)
 {
@@ -81,14 +99,27 @@ dictate_tools_find (const char *name)
   return NULL;
 }
 
-/* what a locked phone runs: the tools that read, and the flashlight (it is the lock screen's own tile too). Not an
- * Android app's screen, which is anything at all */
+/* what a locked phone runs: the tools that read, the flashlight (it is the lock screen's own tile too), Vision help
+ * (the way into it and back is never behind the lock), and a call's own: answer and decline (they find no call when
+ * none rings) and call_control (none when no call is up), as the lock screen's call screen does; the volume, as its
+ * keys change it on the lock screen ("louder", a11y-r3 item 8). Not an Android app's screen, which is anything at
+ * all */
 static gboolean
 locked_ok (const DictateTool *tool)
 {
   if (!g_strcmp0 (tool->area, ANDROID_AREA))
     return FALSE;
-  return tool->tier == DICTATE_TIER_READ || !strcmp (tool->name, "set_flashlight");
+  static const char *const ALSO[] = {
+    "set_flashlight", "set_vision_help", "answer_call", "decline_call", "call_control", "set_volume",
+    "call_emergency",
+  };
+
+  if (tool->tier == DICTATE_TIER_READ)
+    return TRUE;
+  for (guint i = 0; i < G_N_ELEMENTS (ALSO); i++)
+    if (!strcmp (tool->name, ALSO[i]))
+      return TRUE;
+  return FALSE;
 }
 
 /* request_access's parameters: its area one of those turned off that have tools; NULL when none is */
@@ -218,6 +249,9 @@ static const struct {
   { "android_scroll", DICTATE_RISK_PERSONAL },
   { "android_back", DICTATE_RISK_PERSONAL },
   { "set_flashlight", DICTATE_RISK_EVERYDAY },
+  { "set_vision_help", DICTATE_RISK_EVERYDAY },
+  /* anyone may call the emergency services from a phone, as from its lock screen */
+  { "call_emergency", DICTATE_RISK_EVERYDAY },
   { "get_phone_switches", DICTATE_RISK_EVERYDAY },
   { "set_volume", DICTATE_RISK_EVERYDAY },
   { "set_brightness", DICTATE_RISK_EVERYDAY },
@@ -304,6 +338,7 @@ struct _ToolRun {
   GPtrArray *sent;
   gint64 undid;
   gboolean unchanged;
+  const char *refused;          /* tool_refuse ()'s fixed reason: the request did not fit, nothing was tried */
 };
 
 static void
@@ -583,11 +618,15 @@ run_thread (gpointer data)
     {
       gboolean late;
       const char *outcome;
+      g_autofree char *refused = NULL;
 
       g_mutex_lock (&run->lock);
       late = run->abandoned;
       g_mutex_unlock (&run->lock);
-      outcome = !node ? "failed" : run->proposed ? "card shown, waiting for the user's tap"
+      if (!node && run->refused)
+        outcome = refused = g_strconcat ("refused: ", run->refused, NULL);
+      else
+        outcome = !node ? "failed" : run->proposed ? "card shown, waiting for the user's tap"
                 : run->unchanged ? "done: it already was so, nothing changed"
                 : late ? "done, after the answer had given up waiting" : "done";
       g_ptr_array_insert (run->sent, 0, g_strdup (DICTATE_SENT_SERVER));
@@ -609,6 +648,7 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
 {
   const DictateTool *tool = dictate_tools_find (name);
   g_autoptr (JsonNode) args = NULL;
+  g_autofree char *emergency_args = NULL;
   ToolRun *run;
   gint64 deadline;
   char *result;
@@ -617,6 +657,33 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
   g_debug ("tools: the model calls %s", name ? name : "(none)");
   if (!tool)
     return error_json ("There is no such tool.");
+  /* a call to an emergency number is never an ordinary call card, which may count down by itself and needs an
+   * unlocked phone: it is call_emergency's, which waits for a press and is allowed locked (a11y-r5 #1) */
+  if (!g_strcmp0 (name, "propose_call"))
+    {
+      g_autoptr (JsonNode) probe = json_from_string (arguments && *arguments ? arguments : "{}", NULL);
+      const char *to = probe && JSON_NODE_HOLDS_OBJECT (probe)
+                       ? json_object_get_string_member_with_default (json_node_get_object (probe), "to", NULL) : NULL;
+
+      if (dictate_tools_is_emergency (to))
+        {
+          g_autoptr (JsonBuilder) b = json_builder_new ();
+          g_autoptr (JsonGenerator) generator = json_generator_new ();
+          g_autoptr (JsonNode) root = NULL;
+
+          json_builder_begin_object (b);
+          json_builder_set_member_name (b, "number");
+          json_builder_add_string_value (b, to);
+          json_builder_end_object (b);
+          root = json_builder_get_root (b);
+          json_generator_set_root (generator, root);
+          g_free (emergency_args);
+          emergency_args = json_generator_to_data (generator, NULL);
+          arguments = emergency_args;
+          tool = dictate_tools_find ("call_emergency");
+          g_message ("tools: a call to an emergency number: the emergency card");
+        }
+    }
   if (!area_on (ctx->areas, tool->area) && !g_strcmp0 (tool->area, DICTATE_DEV_MODE))
     /* Vibe Dev mode is not among "What Vibe can use", and where the developer tools are not installed there is no
      * such thing to turn on */
@@ -769,6 +836,19 @@ tool_error (GError **error, const char *format, ...)
   g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED, message);
 }
 
+void
+tool_refuse (ToolRun *run, const char *why, GError **error, const char *format, ...)
+{
+  va_list args;
+  g_autofree char *message = NULL;
+
+  va_start (args, format);
+  message = g_strdup_vprintf (format, args);
+  va_end (args);
+  run->refused = why;
+  g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED, message);
+}
+
 /* ---------------- times ---------------- */
 
 static const char *const WEEKDAYS[] = { NULL, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
@@ -823,7 +903,7 @@ tool_when (gint64 ms, gboolean with_time)
 
 /* ---------------- a proposed action ---------------- */
 
-typedef enum { ACTION_WAITING, ACTION_RUNNING, ACTION_DONE, ACTION_FAILED, ACTION_CANCELLED } ActionState;
+typedef enum { ACTION_WAITING, ACTION_RUNNING, ACTION_DONE, ACTION_FAILED, ACTION_CANCELLED, ACTION_DROPPED } ActionState;
 
 struct _DictateAction {
   gatomicrefcount ref;
@@ -834,7 +914,9 @@ struct _DictateAction {
   char *destination, *text;     /* never logged */
   ActionState state;
   char *failure;
+  char *dropped;                /* why it went from the screen untapped (dictate_action_drop ()) */
   char *tool, *sent;            /* for the action log (dictate_action_set_log ()) */
+  char *spoken, *keys;          /* Vision help's read-back (dictate_action_set_spoken ()) */
   gboolean outward;             /* it goes to someone: a message, a call */
   gboolean certain;             /* and to whom was not guessed: a number given, or the contact's own name */
   guint countdown;              /* seconds it counts down after its read-back; 0: it waits */
@@ -853,7 +935,15 @@ struct _DictateAction {
   DictateAction *next;
   char *carry_on;               /* once run, the model is asked at once: what to do next; NULL: it waits for words */
   gboolean carried;             /* and it has been */
+  DictateActionWatch watch;     /* told when its line while it runs changes (dictate_action_set_progress ()) */
+  gpointer watch_data;
 };
+
+const char *
+dictate_action_get_tool (DictateAction *self)
+{
+  return self->tool;
+}
 
 DictateAction *
 dictate_action_new (const char *kind, const char *title, const char *const *lines, const char *button,
@@ -908,7 +998,10 @@ dictate_action_unref (DictateAction *self)
   g_free (self->destination);
   g_free (self->text);
   g_free (self->failure);
+  g_free (self->dropped);
   g_free (self->tool);
+  g_free (self->spoken);
+  g_free (self->keys);
   g_free (self->sent);
   if (self->fields)
     g_array_unref (self->fields);
@@ -922,6 +1015,25 @@ dictate_action_unref (DictateAction *self)
     dictate_action_unref (self->next);
   g_free (self->carry_on);
   g_free (self);
+}
+
+void
+dictate_action_set_spoken (DictateAction *self, const char *spoken, const char *keys)
+{
+  g_set_str (&self->spoken, spoken);
+  g_set_str (&self->keys, keys);
+}
+
+const char *
+dictate_action_get_spoken (DictateAction *self)
+{
+  return self->spoken;
+}
+
+const char *
+dictate_action_get_keys (DictateAction *self)
+{
+  return self->keys;
 }
 
 void
@@ -1062,6 +1174,14 @@ gboolean dictate_action_get_outward (DictateAction *self) { return self->outward
 gboolean dictate_action_get_certain (DictateAction *self) { return self->certain; }
 guint dictate_action_get_countdown (DictateAction *self) { return self->countdown; }
 gboolean dictate_action_is_waiting (DictateAction *self) { return self->state == ACTION_WAITING; }
+
+gboolean
+dictate_action_locked_ok (DictateAction *self)
+{
+  const DictateTool *tool = self->tool ? dictate_tools_find (self->tool) : NULL;
+
+  return tool && locked_ok (tool);
+}
 
 void
 dictate_action_set_outward (DictateAction *self, gboolean certain)
@@ -1207,9 +1327,23 @@ dictate_action_outcome (DictateAction *self)
                               self->about);
     case ACTION_CANCELLED:
       return g_strdup_printf ("The user cancelled it: %s.", self->about);
+    case ACTION_DROPPED:
+      return g_strdup_printf ("It was not carried out (%s), and the user did not cancel it: %s.", self->dropped,
+                              self->about);
     default:
       return NULL;
     }
+}
+
+char *
+dictate_action_pending (DictateAction *self)
+{
+  if (self->state == ACTION_WAITING)
+    return g_strdup_printf ("A card is still on the screen, not tapped: %s. Only the user's tap on “%s” runs it, and "
+                            "a new card would replace it.", self->about, self->button);
+  if (self->state == ACTION_RUNNING)
+    return g_strdup_printf ("A card the user tapped is still running: %s.", self->about);
+  return NULL;
 }
 
 char *
@@ -1228,6 +1362,69 @@ dictate_action_carry_on (DictateAction *self)
   return g_strdup_printf ("(Just now, on the screen: %s The user has said nothing since: carry on by yourself. Say "
                           "in one short sentence what was done.%s%s)\n", outcome, *self->carry_on ? " " : "",
                           self->carry_on);
+}
+
+typedef struct {
+  DictateAction *action;
+  char *running;
+} Progress;
+
+static void
+progress_free (gpointer data)
+{
+  Progress *p = data;
+
+  dictate_action_unref (p->action);
+  g_free (p->running);
+  g_free (p);
+}
+
+/* on the main thread: the line changes while it still runs (a line that comes after its end is dropped) */
+static gboolean
+progress_main (gpointer data)
+{
+  Progress *p = data;
+  DictateAction *self = p->action;
+
+  if (self->state == ACTION_RUNNING)
+    {
+      g_free (self->running);
+      self->running = g_steal_pointer (&p->running);
+      if (self->watch)
+        self->watch (self, self->watch_data);
+    }
+  return G_SOURCE_REMOVE;
+}
+
+void
+dictate_action_set_progress (DictateAction *self, const char *running)
+{
+  Progress *p = g_new0 (Progress, 1);
+
+  p->action = dictate_action_ref (self);
+  p->running = g_strdup (running);
+  g_main_context_invoke_full (NULL, G_PRIORITY_DEFAULT, progress_main, p, progress_free);
+}
+
+void
+dictate_action_watch (DictateAction *self, DictateActionWatch func, gpointer data)
+{
+  self->watch = func;
+  self->watch_data = data;
+}
+
+void
+dictate_action_drop (DictateAction *self, const char *why)
+{
+  if (self->state == ACTION_WAITING)
+    {
+      g_autofree char *outcome = g_strdup_printf ("not carried out: %s", why);
+
+      self->state = ACTION_DROPPED;
+      g_free (self->dropped), self->dropped = g_strdup (why);
+      action_log (self, outcome, FALSE);
+      journal (self, "dropped");
+    }
 }
 
 void

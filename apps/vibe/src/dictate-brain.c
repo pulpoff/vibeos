@@ -304,11 +304,26 @@ dictate_brain_forget_turn (DictateBrain *self)
 }
 
 void
+dictate_brain_forget_reply (DictateBrain *self)
+{
+  /* the server's alone: the phone's own model has no tools, so its replies are never taken back (F2) */
+  if (self->remote)
+    dictate_remote_forget_reply (self->remote);
+}
+
+void
 dictate_brain_restore (DictateBrain *self, const char *const *said, const char *const *replies, guint n)
 {
   /* the phone's own model would read all of it again: not worth it for a conversation from before */
   if (self->remote)
     dictate_remote_restore (self->remote, said, replies, n);
+}
+
+void
+dictate_brain_set_note (DictateBrain *self, const char *note)
+{
+  if (self->remote)
+    dictate_remote_set_note (self->remote, note);
 }
 
 void

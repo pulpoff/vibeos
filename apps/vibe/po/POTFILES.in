@@ -1,14 +1,19 @@
 # the files with translatable strings
 data/vibeos.Agent.desktop.in
 src/dictate-access.c
-src/dictate-confirm-page.c
 src/dictate-agent-page.c
 src/dictate-debuglog-page.c
+src/dictate-dev-page.c
 src/dictate-enroll.c
+src/dictate-language-page.c
+src/dictate-models-page.c
 src/dictate-onboarding.c
+src/dictate-orb.c
 src/dictate-projects-page.c
 src/dictate-remote.c
 src/dictate-settings.c
+src/dictate-settings-rows.c
+src/dictate-speech-page.c
 src/dictate-stage.c
 src/dictate-talk.c
 src/dictate-tools-android.c
@@ -19,6 +24,9 @@ src/dictate-tools.c
 src/dictate-voicematch-page.c
 src/dictate-voicematch.c
 src/vibe-main.c
+src/vibe-face.c
+src/vibe-face-status.c
+src/vibe-lesson.c
 src/vibe-window.c
 # Dictate's speech code, built in from apps/dictate/src
 ../dictate/src/dictate-env.c

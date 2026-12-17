@@ -199,9 +199,11 @@
   padding-bottom: 30dp;
 }
 
+/* normal-r1 P2-8: the field outlined, so that it is found on the page with low vision (its fill alone is 1.25:1 against
+   it), and its placeholder at full strength (GTK dims it to about 3:1) */
 .dictate-composer-field {
   background-color: @vibeos_surface_container_high;
-  border: none;
+  border: 1dp solid @vibeos_outline;
   border-radius: 24dp;
   box-shadow: none;
   outline: none;
@@ -218,6 +220,7 @@
 
 .dictate-composer-field placeholder {
   color: @vibeos_on_surface_variant;
+  opacity: 1;
 }
 
 .dictate-composer-field selection {
@@ -365,10 +368,17 @@
 }
 
 /* the slider: a 16dp track, filled up to the 4 x 44dp handle */
+/* 48 dp to touch, as everything else on a phone (normal-r1 P2-26) */
 scale.dictate-vm-scale {
   margin-top: 8dp;
-  min-height: 44dp;
+  min-height: 48dp;
   padding: 0;
+}
+
+/* the keyboard's focus on it (normal-r1 P1-5) */
+scale.dictate-vm-scale:focus-visible slider {
+  outline: 3dp solid @vibeos_primary;
+  outline-offset: 2dp;
 }
 
 scale.dictate-vm-scale trough {
@@ -387,8 +397,8 @@ scale.dictate-vm-scale highlight {
 
 scale.dictate-vm-scale slider {
   min-width: 4dp;
-  min-height: 44dp;
-  margin: -14dp -2dp;
+  min-height: 48dp;
+  margin: -16dp -2dp;
   border-radius: 2dp;
   border: none;
   box-shadow: none;
@@ -407,13 +417,20 @@ scale.dictate-vm-scale slider {
 
 /* Vibe's introduction (dictate-onboarding.h): the languages and the things to try as rows, what Vibe may use as
    chips, on the stage's middle */
+
+/* Back before the steps' dots, where the bar's title would start (Skip stays at the end: normal-r1 P2-27) */
+.dictate-intro-back {
+  margin: 0 4dp 0 -20dp;
+}
+
 .dictate-intro-choices {
   margin: 0 -12dp;
 }
 
+/* the state under the name (normal-r1 P2-9): room above and below the two lines */
 .dictate-intro-choice {
   min-height: 60dp;
-  padding: 0 20dp;
+  padding: 8dp 20dp;
   border-radius: 20dp;
   background-color: @vibeos_surface_container_high;
 }
@@ -548,6 +565,9 @@ progressbar.dictate-stage-progress > trough > progress {
     background-color: @vibeos_surface;
     box-shadow: inset 0 0 0 2dp @vibeos_on_surface;
   }
+  .dictate-composer-field {
+    border-color: @vibeos_on_surface;
+  }
   .dictate-stage-card-label,
   .dictate-stage-sub,
   .dictate-stage-hint,
@@ -637,4 +657,53 @@ progressbar.dictate-stage-progress > trough > progress {
 .dictate-task-hint {
   color: @vibeos_on_surface_variant;
   font-size: 14sp;
+}
+
+/* Vision help's colour band (vibe-band.c, a11y-r3 item 13; ui-r3-settings.md §3): 112 dp under the bar, the state's
+ * shape (56 dp) and its word (28 sp, bold), then what to do now (20 sp). The fill is drawn by the band itself, the
+ * same in both themes; text on it is black. The neutral band has no fill and takes the page's colours */
+vibe-band {
+  min-height: 112dp;
+  color: black;
+}
+
+vibe-band.neutral {
+  color: @vibeos_on_surface;
+}
+
+vibe-band .vibe-band-box {
+  padding: 8dp 16dp;
+}
+
+vibe-band .vibe-band-shape {
+  -gtk-icon-size: 56dp;
+  margin-right: 16dp;
+}
+
+vibe-band .vibe-band-word {
+  font-size: 28sp;
+  font-weight: 700;
+}
+
+vibe-band .vibe-band-line2 {
+  font-size: 20sp;
+}
+
+/* Vision help: a card's buttons stacked as the volume rocker, each with its key (ui-r3-settings.md §4) */
+.dictate-stage-buttons-keys {
+  margin-top: 8dp;
+}
+
+.dictate-stage-button-key {
+  min-height: 72dp;
+  padding: 8dp 16dp;
+}
+
+.dictate-stage-button-key .dictate-stage-button-word {
+  font-size: 28sp;
+  font-weight: 700;
+}
+
+.dictate-stage-button-key .dictate-stage-button-line2 {
+  font-size: 20sp;
 }

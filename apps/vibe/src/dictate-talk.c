@@ -25,11 +25,15 @@
 #include "dictate-output.h"
 #include "dictate-remote.h"
 #include "dictate-tools.h"
+#include "dictate-lock.h"
+#include "dictate-vision.h"
+#include "dictate-phantom.h"
 #include "dictate-voice.h"
 #include "dictate-voicematch.h"
 
 #include <gio/gio.h>
 #include <glib/gi18n.h>
+#include <math.h>
 #include <gst/app/gstappsrc.h>
 #include <gst/gst.h>
 #include <string.h>
@@ -67,7 +71,7 @@
   "says. Say only what kind of thing it is and how many (\"You have two new messages.\"), and that the user can " \
   "hear more with headphones on."
 
-typedef enum { JOB_PREPARE, JOB_ASK, JOB_SAY, JOB_RESET, JOB_RESTORE, JOB_QUIT } JobKind;
+typedef enum { JOB_PREPARE, JOB_ASK, JOB_SAY, JOB_REPEAT, JOB_RESET, JOB_RESTORE, JOB_QUIT } JobKind;
 typedef enum { SAY_PREPARE, SAY_TEXT, SAY_END, SAY_QUIT } SayKind;
 
 typedef struct {
@@ -84,7 +88,8 @@ typedef struct {
   char *said;                   /* what the user said, as said (`text` may have more before it): for offline */
   gboolean private_mode;        /* talk-private (read on the main thread) */
   gboolean private_speaker;     /* and the answer plays on the speaker (found on the brain's thread) */
-  gboolean locked;              /* the phone is locked: reading tools only (dictate_talk_set_locked) */
+  gboolean locked;              /* the phone is locked: reading tools only (phone_locked ()) */
+  gboolean call_up;             /* a call rings or goes on (dictate_talk_set_context ()): its words are the phone's */
   guint countdown;              /* what an outward action proposed counts down (DictateToolContext) */
   guint calls_max;              /* the tool calls this turn may make */
   /* Voice Match (dictate_talk_ask_full ()): the turn's speech, checked on the brain's thread before the model has it */
@@ -96,6 +101,8 @@ typedef struct {
   gboolean unchecked;           /* a sample, and the voice could not be checked against it */
   gboolean debug_log;           /* debug-log: the turn recorded whole, on the phone (dictate-debuglog.h) */
   gboolean memory;              /* memory: Vibe takes notes about the user, and the model has them */
+  gboolean card_shown;          /* a card was on the screen when it was asked (waiting for its tap, or running) */
+  gint proposed;                /* a card was proposed in it (atomic: set on the tools' thread) */
 } Job;
 
 struct _DictateTalk {
@@ -104,12 +111,18 @@ struct _DictateTalk {
   guint turn;                   /* atomic */
   GAsyncQueue *jobs, *says;     /* Job, for the brain's and the voice's threads */
   GThread *brain_thread, *voice_thread;
-  GMutex lock;                  /* the reply's cancellable, the speed, the gender, the sink */
+  GMutex lock;                  /* the reply's cancellable, the speed, the gender, the sink, the broken voice */
   GCancellable *cancellable;
   double speed;
+  char *last_spoken;            /* the last thing said, a reply or an announcement, for "repeat" (the brain thread's) */
+  gboolean last_locked;         /* and it was said on a locked phone (or is an announcement): "repeat" there may say
+                                 * it again (arch-a11y-b3 P1-c) */
+  gboolean last_was_code;       /* it was a code read out: "repeat" reads the code again (answer_code ()) */
   char *gender;                 /* talk-voice-gender: who speaks, where the voice has a man and a woman */
   char *sink;                   /* private mode with headphones on: the replies play there and nowhere else */
   int speak;                    /* atomic: the replies spoken, or only written */
+  gboolean played_out;          /* the last thing said played to its end, not stopped nor failed (main thread;
+                                 * arch-a11y-b4 P1-f) */
   GMainContext *main;
   GSettings *settings;
   /* the main thread's: the playback of the turn `playing` */
@@ -125,8 +138,12 @@ struct _DictateTalk {
   GPtrArray *proposals;         /* DictateAction: shown, what became of them not yet told to the model */
   GPtrArray *facts;             /* the turn's "facts" so far: label, value… */
   char *context;                /* what goes on (a call ringing), told to the model with each question */
+  char *note;                   /* what Vibe just did that the next words may be about (a text read out): told to the
+                                 * model like `context`, but never a call (arch-a11y-b6 P1-j) */
+  gint64 note_until;            /* monotonic µs: it is said no more after this */
   char *language;               /* the last question's, for what is said outside a turn (a refused "send") */
-  gboolean locked;              /* the phone is locked: the questions from now on may only read */
+  gboolean locked;              /* the phone was locked at the last turn: read on each (phone_locked ()) */
+  int locked_as;                /* agent-eval's: -1 reads it (dictate-lock.h); else the phone is taken as this */
   gboolean disposed;
   /* the brain's thread's */
   DictateBrain *brain;
@@ -141,6 +158,8 @@ struct _DictateTalk {
   /* the voice's thread's */
   DictateVoice *voice;
   char *voice_path, *voice_name;
+  char *broken;                 /* under the lock: a chosen voice that would not load or speak (Chotu), which the
+                                 * language's own stands in for until the voice settings change */
 };
 
 G_DEFINE_FINAL_TYPE (DictateTalk, dictate_talk, G_TYPE_OBJECT)
@@ -450,7 +469,10 @@ on_bus (GstBus *bus, GstMessage *message, gpointer data)
       self->bus_watch = 0;
       stop_playback (self);
       if (current (self, self->playing))
-        set_state (self, DICTATE_TALK_IDLE);
+        {
+          self->played_out = TRUE;
+          set_state (self, DICTATE_TALK_IDLE);
+        }
       return G_SOURCE_REMOVE;
     case GST_MESSAGE_ERROR:
       {
@@ -458,6 +480,7 @@ on_bus (GstBus *bus, GstMessage *message, gpointer data)
         gst_message_parse_error (message, &error, NULL);
         g_warning ("talk: playback: %s", error->message);
         self->bus_watch = 0;
+        self->played_out = FALSE;
         stop_playback (self);
         if (current (self, self->playing))
           {
@@ -545,6 +568,7 @@ on_audio (gpointer data)
             }
           self->playing = p->turn;
         }
+      self->played_out = FALSE;
       buffer = gst_buffer_new_wrapped (g_steal_pointer (&p->samples), p->n * sizeof (float));
       GST_BUFFER_PTS (buffer) = gst_util_uint64_scale (self->played, GST_SECOND, self->rate);
       GST_BUFFER_DURATION (buffer) = gst_util_uint64_scale (p->n, GST_SECOND, self->rate);
@@ -574,11 +598,13 @@ post_audio (DictateTalk *self, guint turn, float *samples, gsize n, guint rate, 
 /* ---------------- the voice's thread ---------------- */
 
 /* what a voice should not read out: markdown's marks, emoji and other pictures; but in Russian the degree and numero
- * signs are read (5 °C: пять градусов Цельсия; № 3: номер три) */
+ * signs are read (5 °C: пять градусов Цельсия; № 3: номер три). Ukrainian's voice (espeak-ng's rules) reads neither
+ * sign, so they go, and reads the colon of a time ("14:05": чотирнадцять дві крапки нуль п'ять), so it is a space */
 static char *
 speakable (const char *text, const char *language)
 {
   gboolean signs = !g_strcmp0 (language, "ru");
+  gboolean uk = !g_strcmp0 (language, "uk");
   GString *out = g_string_new (NULL);
 
   for (const char *p = text; *p; p = g_utf8_next_char (p))
@@ -588,6 +614,8 @@ speakable (const char *text, const char *language)
 
       if (strchr ("*#`_~|>", (int) c) && c < 128)
         continue;
+      if (uk && c == ':' && out->len && g_ascii_isdigit (out->str[out->len - 1]) && g_ascii_isdigit (p[1]))
+        c = ' ';
       if (signs && (c == 0x00b0 || c == 0x2116))
         ;
       else if (type == G_UNICODE_OTHER_SYMBOL || type == G_UNICODE_MODIFIER_SYMBOL || c == 0xfe0f || c == 0x200d)
@@ -603,26 +631,66 @@ speakable (const char *text, const char *language)
   return g_strstrip (g_string_free (out, FALSE));
 }
 
+/* the voice `say` is to be spoken in: its own, or where that one is broken, its language's own (*name NULL then) */
+static char *
+voice_for (DictateTalk *self, Job *say, const char **name)
+{
+  g_autofree char *own = NULL;
+  gboolean broken;
+
+  *name = say->name && *say->name ? say->name : NULL;
+  g_mutex_lock (&self->lock);
+  broken = self->broken && !g_strcmp0 (self->broken, say->voice);
+  g_mutex_unlock (&self->lock);
+  if (broken && (own = dictate_voice_find (say->language)) && g_strcmp0 (own, say->voice) != 0)
+    {
+      *name = NULL;
+      return g_steal_pointer (&own);
+    }
+  return g_strdup (say->voice);
+}
+
+/* `path` will not load or speak: where it is not the language's own voice, that one stands in for it, from now until
+ * the voice settings change (on_voice_choice_changed). TRUE when there is another to try */
+static gboolean
+mark_broken (DictateTalk *self, Job *say, const char *path)
+{
+  g_autofree char *own = dictate_voice_find (say->language);
+
+  if (!own || !g_strcmp0 (own, path))
+    return FALSE;
+  g_message ("talk: %s failed, %s stands in for it", path, own);
+  g_mutex_lock (&self->lock);
+  g_free (self->broken), self->broken = g_strdup (path);
+  g_mutex_unlock (&self->lock);
+  return TRUE;
+}
+
 static gboolean
 ensure_voice (DictateTalk *self, Job *say)
 {
   g_autoptr (GError) error = NULL;
+  const char *name;
+  g_autofree char *path = voice_for (self, say, &name);
 
-  if (self->voice && g_strcmp0 (say->voice, self->voice_path) == 0 && g_strcmp0 (say->name, self->voice_name) == 0)
+  if (self->voice && g_strcmp0 (path, self->voice_path) == 0 && g_strcmp0 (name, self->voice_name) == 0)
     return TRUE;
   g_clear_pointer (&self->voice, dictate_voice_free);
-  self->voice = dictate_voice_load (say->voice, say->name && *say->name ? say->name : NULL, VOICE_THREADS, &error);
+  self->voice = dictate_voice_load (path, name, VOICE_THREADS, &error);
   if (!self->voice)
     {
-      g_warning ("talk: %s: %s", say->voice, error->message);
+      g_warning ("talk: %s: %s", path, error->message);
+      /* a voice chosen in the settings (Chotu): the language's own instead */
+      if (mark_broken (self, say, path))
+        return ensure_voice (self, say);
       post_error (self, say->turn, _("The voice could not be loaded"));
       return FALSE;
     }
-  g_free (self->voice_path), self->voice_path = g_strdup (say->voice);
-  g_free (self->voice_name), self->voice_name = g_strdup (say->name);
+  g_free (self->voice_path), self->voice_path = g_strdup (path);
+  g_free (self->voice_name), self->voice_name = g_strdup (name);
   {
     /* which voice, for the log: its file's name ("de_DE-thorsten-medium.onnx") */
-    g_autofree char *file = g_path_get_basename (say->voice);
+    g_autofree char *file = g_path_get_basename (path);
     g_message ("talk: voice %s for %s loaded", file, say->language ? say->language : "?");
   }
   return TRUE;
@@ -666,6 +734,17 @@ voice_thread (gpointer data)
           samples = *text ? dictate_voice_speak (self->voice, text, speed, &n, &error) : NULL;
           if (*text && !samples)
             g_warning ("talk: speaking: %s", error->message);
+          /* a voice chosen in the settings that cannot speak (Chotu): the sentence again in the language's own */
+          if (*text && !samples && mark_broken (self, say, self->voice_path) && ensure_voice (self, say))
+            {
+              g_clear_error (&error);
+              g_mutex_lock (&self->lock);
+              dictate_voice_set_gender (self->voice, self->gender);
+              g_mutex_unlock (&self->lock);
+              samples = dictate_voice_speak (self->voice, text, speed, &n, &error);
+              if (!samples)
+                g_warning ("talk: speaking: %s", error->message);
+            }
           if (samples && current (self, say->turn))
             post_audio (self, say->turn, samples, n, dictate_voice_get_rate (self->voice), FALSE);
           else
@@ -707,6 +786,9 @@ static const Speech SPEECH[] = {
   { "ru", "Russian (русский)", { "понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье" },
     { "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября",
       "декабря" }, "%s, %d %s %d" },
+  { "uk", "Ukrainian (українська)", { "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота", "неділя" },
+    { "січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада",
+      "грудня" }, "%s, %d %s %d" },
 };
 
 static const Speech *
@@ -797,6 +879,9 @@ typedef struct {
   GString *reply;               /* all of it so far */
   GString *sentence;            /* what the voice has not had yet */
   gboolean hold;                /* this step may still turn out to be calls to tools: nothing spoken yet */
+  gboolean suspect;             /* F2: it speaks of a card to tap while none can be meant: nothing more is said or
+                                 * shown until the step's end decides (dictate-phantom.h) */
+  gboolean tools;               /* the model had tools in this turn */
 } Writing;
 
 static Job *
@@ -843,7 +928,10 @@ pass_sentences (Writing *w, gboolean all)
         return;
       {
         g_autofree char *part = g_strstrip (g_strndup (s->str, cut));
-        if (*part)
+
+        /* Vision help (a11y-r4): once a card is proposed, the window reads it back from the card itself; the
+         * model's own words about it are only written, so that two versions of it are never heard */
+        if (*part && !(g_atomic_int_get (&w->job->proposed) && dictate_vision_help ()))
           say (w, part);
       }
       g_string_erase (s, 0, cut);
@@ -860,6 +948,20 @@ is_answer (GString *s)
   return FALSE;
 }
 
+/* the hidden note the model is asked again with, once, for the one answer (never kept in the conversation) */
+#define PHANTOM_NOTE "\n\n(For this answer only: no card is on the screen, and you called no tool in this turn, so " \
+                     "there is nothing to tap. If the user wants something done, call its tool now; otherwise say " \
+                     "plainly what you can do. Never say a card is there when you did not call a tool for it.)"
+
+/* whether this turn's reply may be one: it had tools, no card is on the screen, none was proposed in it, and the phone
+ * is unlocked (a locked phone has no cards) */
+static gboolean
+phantom_possible (Writing *w)
+{
+  return w->tools && !w->job->card_shown && !g_atomic_int_get (&w->job->proposed) && !w->job->locked;
+}
+
+
 static gboolean
 on_piece (const char *piece, gpointer data)
 {
@@ -872,6 +974,12 @@ on_piece (const char *piece, gpointer data)
   g_string_append (w->sentence, piece);
   if (w->hold && is_answer (w->sentence))
     w->hold = FALSE;
+  /* F2: from the first words of a card or a tap, while none can be meant, nothing more is said or shown until the
+   * step has ended: then it is either taken back (answer ()), or all of it goes on */
+  if (!w->suspect && phantom_possible (w) && dictate_phantom_speaks_of_card (w->sentence->str, FALSE))
+    w->suspect = TRUE;
+  if (w->suspect)
+    return TRUE;
   if (!w->hold)
     pass_sentences (w, FALSE);
   p = g_new0 (Post, 1);
@@ -929,6 +1037,7 @@ talk_propose (DictateAction *action, gpointer data)
   Post *p = g_new0 (Post, 1);
 
   p->turn = w->turn, p->action = dictate_action_ref (action);
+  g_atomic_int_set (&w->job->proposed, TRUE);
   post (w->self, on_propose, p);
 }
 
@@ -989,8 +1098,13 @@ offline_run (const char *name, const char *arguments, gpointer data)
 static char *
 answer_offline (DictateTalk *self, Job *job, Writing *w)
 {
-  g_autofree char *reply = dictate_offline_reply (job->language, job->said, job->private_speaker, offline_run, w);
+  g_autofree char *reply = NULL;
   char *all;
+
+  /* B1-3: the fixed commands' words are no model's: nothing of them is held back as a card that is not there */
+  w->suspect = FALSE;
+  w->tools = FALSE;
+  reply = dictate_offline_reply (job->language, job->said, job->private_speaker, offline_run, w);
 
   /* a command refused to this voice: the refusal is said instead (answer ()) */
   if (job->refused)
@@ -1006,6 +1120,278 @@ answer_offline (DictateTalk *self, Job *job, Writing *w)
   w->hold = FALSE;
   on_piece (all, w);
   return all;
+}
+
+/* V3: "turn on vision help", "I can't see the screen", "turn off vision help" (dictate_offline_vision_word ()): the
+ * phone's own words, before the model and without it, so that they work offline, locked and on a slow server. They
+ * run the model's own tool, set_vision_help: on at once and undone with "undo", off as a card the user says yes to */
+static char *
+answer_vision (DictateTalk *self, Job *job, Writing *w, gboolean on)
+{
+  DictateVisionLine line;
+  const char *text;
+
+  w->suspect = FALSE;
+  w->tools = FALSE;
+  if (!dictate_vision_available ())
+    line = DICTATE_VISION_MISSING;
+  else if (on == dictate_vision_help ())
+    line = on ? DICTATE_VISION_ALREADY_ON : DICTATE_VISION_ALREADY_OFF;
+  else
+    {
+      g_autofree char *result = offline_run ("set_vision_help", on ? "{\"on\": true}" : "{\"on\": false}", w);
+
+      /* another voice: the refusal is said instead (answer ()) */
+      if (job->refused)
+        return g_strdup ("");
+      line = on ? DICTATE_VISION_ON : DICTATE_VISION_ASK_OFF;
+      /* the mode speaks every reply: this one too, before the window has heard of the change */
+      if (on)
+        g_atomic_int_set (&self->speak, TRUE);
+    }
+  g_message ("talk: vision help %s asked, answered on the phone", on ? "on" : "off");
+  dictate_debuglog_note ("vision", "Vision help asked by its words: answered on the phone");
+  text = dictate_offline_vision_line (job->language, line);
+  g_string_truncate (w->reply, 0);
+  g_string_truncate (w->sentence, 0);
+  w->hold = FALSE;
+  on_piece (text, w);
+  return g_strdup (text);
+}
+
+static gboolean voice_is_owner (Job *job);
+
+/* a11y-r3 item 8: Vibe's own speech, asked by a whole turn: answered on the phone, as the offline commands are */
+static const double SPEEDS[] = { 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0 };      /* the Speech page's (RATES) */
+
+static char *
+answer_speech (DictateTalk *self, Job *job, Writing *w, DictateSpeechCommand command)
+{
+  GString *text = g_string_new (NULL);
+
+  w->suspect = FALSE;
+  w->tools = FALSE;
+  switch (command)
+    {
+    case DICTATE_SPEECH_REPEAT:
+      /* on a locked phone, only what was said there: not a message read out before it locked */
+      if (self->last_spoken && job->locked && !self->last_locked)
+        g_string_append (text, dictate_offline_speech_line (job->language, DICTATE_SPEECH_UNLOCK_FIRST));
+      else
+        g_string_append (text, self->last_spoken ? self->last_spoken
+                                                 : dictate_offline_speech_line (job->language,
+                                                                                DICTATE_SPEECH_NOTHING_YET));
+      break;
+    case DICTATE_SPEECH_COLOURS:
+      g_string_append (text, dictate_offline_speech_line (job->language, DICTATE_SPEECH_COLOURS_LINE));
+      break;
+    case DICTATE_SPEECH_NORMAL:
+      g_mutex_lock (&self->lock);
+      self->speed = 1.0;
+      g_mutex_unlock (&self->lock);
+      g_settings_set_double (self->settings, "talk-speed", 1.0);
+      g_string_append (text, dictate_offline_speech_line (job->language, DICTATE_SPEECH_NORMAL_LINE));
+      break;
+    case DICTATE_SPEECH_FASTER:
+    case DICTATE_SPEECH_SLOWER:
+      {
+        gboolean faster = command == DICTATE_SPEECH_FASTER;
+        guint at = 0;
+        double speed;
+
+        g_mutex_lock (&self->lock);
+        speed = self->speed;
+        g_mutex_unlock (&self->lock);
+        for (guint i = 0; i < G_N_ELEMENTS (SPEEDS); i++)
+          if (fabs (SPEEDS[i] - speed) < fabs (SPEEDS[at] - speed))
+            at = i;
+        if (faster ? at + 1 >= G_N_ELEMENTS (SPEEDS) : at == 0)
+          g_string_append (text, dictate_offline_speech_line (job->language, faster ? DICTATE_SPEECH_FASTEST
+                                                                                     : DICTATE_SPEECH_SLOWEST));
+        else
+          {
+            speed = SPEEDS[faster ? at + 1 : at - 1];
+            /* this answer already at the new pace; the Speech page shows it from the setting */
+            g_mutex_lock (&self->lock);
+            self->speed = speed;
+            g_mutex_unlock (&self->lock);
+            g_settings_set_double (self->settings, "talk-speed", speed);
+            g_string_append (text, dictate_offline_speech_line (job->language, faster ? DICTATE_SPEECH_FASTER_LINE
+                                                                                       : DICTATE_SPEECH_SLOWER_LINE));
+          }
+        break;
+      }
+    case DICTATE_SPEECH_LOUDER:
+    case DICTATE_SPEECH_QUIETER:
+      {
+        gboolean up = command == DICTATE_SPEECH_LOUDER;
+        g_autofree char *result = offline_run ("set_volume", up ? "{\"change\": \"up\"}" : "{\"change\": \"down\"}", w);
+
+        if (job->refused)
+          {
+            g_string_free (text, TRUE);
+            return g_strdup ("");
+          }
+        g_string_append (text, dictate_offline_speech_line (job->language,
+                                                            result && strstr (result, "\"error\"")
+                                                              ? DICTATE_SPEECH_NO_VOLUME
+                                                            : up ? DICTATE_SPEECH_LOUDER_LINE
+                                                            /* Vision help's floor (tool_set_volume ()) */
+                                                            : result && strstr (result, "\"floor\"")
+                                                              ? DICTATE_SPEECH_QUIETEST
+                                                              : DICTATE_SPEECH_QUIETER_LINE));
+        break;
+      }
+    case DICTATE_SPEECH_HELP:
+      /* Vision help: the keys a blind user can't do without first, then what to ask, then a call's and an alarm's
+       * keys (a11y-r6) */
+      if (dictate_vision_help ())
+        g_string_append_printf (text, "%s ", dictate_offline_speech_line (job->language, DICTATE_SPEECH_HELP_KEYS));
+      g_string_append (text, dictate_offline_speech_line (job->language, DICTATE_SPEECH_HELP_LINE));
+      if (dictate_vision_help ())
+        g_string_append_printf (text, " %s", dictate_offline_speech_line (job->language, DICTATE_SPEECH_HELP_RINGS));
+      break;
+    case DICTATE_SPEECH_WAITING:
+      g_string_append (text, dictate_offline_speech_line (job->language,
+                                                          !job->card_shown ? DICTATE_SPEECH_NOTHING_WAITING
+                                                          : dictate_vision_help () ? DICTATE_SPEECH_CARD_KEYS
+                                                                                   : DICTATE_SPEECH_CARD_WAITING));
+      break;
+    default:
+      break;
+    }
+  g_message ("talk: speech command %d, answered on the phone", command);
+  dictate_debuglog_note ("speech", "Vibe's own speech asked for: answered on the phone");
+  g_string_truncate (w->reply, 0);
+  g_string_truncate (w->sentence, 0);
+  w->hold = FALSE;
+  on_piece (text->str, w);
+  return g_string_free (text, FALSE);
+}
+
+/* "read me the code" (dictate-codes.h): the newest sign-in code in the SMS of the last three days, read by Vibe and
+ * never given to the model, which sees it hidden. Not on a locked phone, nor in a call (someone may be listening);
+ * the digits in threes, with the warning before anyone could ask for it */
+#define CODE_DAYS 3
+
+static char *
+answer_code (DictateTalk *self, Job *job, Writing *w)
+{
+  g_autofree char *from = NULL;
+  g_autofree char *code = NULL;
+  g_autofree char *spoken = NULL;
+  gint64 received = 0;
+  char *reply;
+
+  w->suspect = FALSE;
+  w->tools = FALSE;
+  /* Voice Match on, and not the owner's voice (or too short to tell): never, whatever classes are kept for it */
+  if (!voice_is_owner (job) && job->gated)
+    {
+      g_message ("talk: a code asked for in another voice: refused");
+      job->refused = TRUE;
+      return g_strdup ("");
+    }
+  if (!g_settings_get_boolean (self->settings, "access-messages"))
+    reply = g_strdup (dictate_offline_code_line (job->language, DICTATE_CODE_NO_ACCESS));
+  else if (job->locked)
+    reply = g_strdup (dictate_offline_code_line (job->language, DICTATE_CODE_LOCKED));
+  /* a code is said and never written: with Speak the replies off it could not be had at all (arch-a11y-b3) */
+  else if (!g_atomic_int_get (&self->speak))
+    reply = g_strdup (dictate_offline_code_line (job->language, DICTATE_CODE_ALOUD_ONLY));
+  else if (job->call_up)
+    reply = g_strdup (dictate_offline_code_line (job->language, DICTATE_CODE_IN_CALL));
+  else if (!(code = dictate_tools_newest_code (g_get_real_time () / 1000 - (gint64) CODE_DAYS * 24 * 3600 * 1000,
+                                               &from, &received)))
+    reply = g_strdup (dictate_offline_code_line (job->language, DICTATE_CODE_NONE));
+  else
+    {
+      GString *said = g_string_new (NULL);
+      gsize n = strlen (code);
+      g_autoptr (GDateTime) at = g_date_time_new_from_unix_local (received / 1000);
+      g_autofree char *when = at ? g_date_time_format (at, "%H:%M") : g_strdup ("");
+      /* the sender, but not out loud in Private mode (in Vision help the speaker is the user's only way to hear) */
+      gboolean named = from && (!job->private_speaker || dictate_vision_help ());
+      const char *line = dictate_offline_code_line (job->language, named ? DICTATE_CODE_READ : DICTATE_CODE_READ_ANON);
+
+      /* digit by digit, in threes, four as two pairs (a11y-r4) */
+      for (gsize i = 0; i < n; i++)
+        {
+          if (i)
+            g_string_append (said, (n == 4 ? i % 2 : i % 3) ? " " : ", ");
+          g_string_append_c (said, code[i]);
+        }
+      /* the digits are said (twice), never written: the screen, the conversation kept on the phone and what the
+       * model is told again later have dots in their place */
+      if (named)
+        {
+          spoken = g_strdup_printf (line, from, when, said->str, said->str);
+          reply = g_strdup_printf (line, from, when, "• • •", "• • •");
+        }
+      else
+        {
+          spoken = g_strdup_printf (line, when, said->str, said->str);
+          reply = g_strdup_printf (line, when, "• • •", "• • •");
+        }
+      g_string_free (said, TRUE);
+    }
+  g_message ("talk: a code asked for: read on the phone, never to the model");
+  dictate_debuglog_note ("code", "a code asked for: read on the phone");
+  g_string_truncate (w->reply, 0);
+  g_string_truncate (w->sentence, 0);
+  w->hold = FALSE;
+  if (!spoken)
+    {
+      on_piece (reply, w);
+      return reply;
+    }
+  if (current (self, w->turn))
+    {
+      Post *p = g_new0 (Post, 1);
+
+      g_string_assign (w->sentence, spoken);
+      pass_sentences (w, FALSE);
+      g_string_assign (w->reply, reply);
+      p->turn = w->turn, p->text = g_strdup (reply);
+      post (self, on_reply, p);
+    }
+  return reply;
+}
+
+/* plan 2.4: a call rings or goes on, and the turn is its own command, "answer", "decline" (maybe "…and text them I'm
+ * busy"), "hang up" (dictate_offline_call_command ()): done on the phone at once, as the offline commands are, the
+ * model and its server not waited for. Not a question ("should I decline?"), nor a longer turn: the model's */
+static gboolean
+call_command (Job *job)
+{
+  g_autofree char *tool = NULL;
+
+  if (!job->call_up || !job->said)
+    return FALSE;
+  tool = dictate_offline_call_command (job->language, job->said);
+  return tool != NULL;
+}
+
+static char *
+answer_call_command (DictateTalk *self, Job *job, Writing *w)
+{
+  char *reply;
+
+  w->suspect = FALSE;
+  w->tools = FALSE;
+  reply = dictate_offline_reply (job->language, job->said, job->private_speaker, offline_run, w);
+  if (job->refused)
+    {
+      g_free (reply);
+      return g_strdup ("");
+    }
+  g_message ("talk: the call's own command, done on the phone");
+  dictate_debuglog_note ("call", "the call's own command: done on the phone");
+  g_string_truncate (w->reply, 0);
+  g_string_truncate (w->sentence, 0);
+  w->hold = FALSE;
+  on_piece (reply, w);
+  return reply;
 }
 
 /* ---------------- Voice Match: whose voice a turn is ---------------- */
@@ -1034,6 +1420,9 @@ static const struct {
   { "ru", "Это не похоже на голос моего владельца, поэтому я не буду этого делать.",
     "Я услышал слишком мало, чтобы узнать тебя. Скажи ещё раз, чуть подробнее.",
     "Сейчас я не могу проверить твой голос, поэтому не буду этого делать." },
+  { "uk", "Це не схоже на голос мого власника, тому я цього не робитиму.",
+    "Я почув замало, щоб тебе впізнати. Скажи ще раз, трохи довше.",
+    "Зараз я не можу перевірити твій голос, тому не робитиму цього." },
   { "nl", "Dat klonk niet als mijn eigenaar, dus dat doe ik niet.",
     "Ik hoorde te weinig om je te herkennen. Zeg het nog eens, iets langer.",
     "Ik kan je stem nu niet controleren, dus dat doe ik niet." },
@@ -1299,13 +1688,16 @@ answer (DictateTalk *self, Job *job)
   g_autofree char *tools = NULL;
   const char *text = job->text;
   g_autofree char *noted = NULL;
+  g_autofree char *phantom_system = NULL;
   guint used = 0, step = 0;
-  gboolean offline = FALSE, asked = FALSE;
+  gboolean offline = FALSE, asked = FALSE, phantom_asked = FALSE, code_read = FALSE;
   DictateDebugTurn *debug = job->debug_log ? dictate_debuglog_begin (job->turn, job->said ? job->said : job->text,
                                                                      job->language, job->brain, job->locked,
                                                                      job->private_mode)
                                            : NULL;
 
+  /* Vision help: a voice turned down to nothing (the side keys, Settings) comes back before the reply (a11y-r5 #2) */
+  dictate_tools_volume_floor ();
   /* private mode: the replies only in headphones, and on the speaker short and with nothing personal in them */
   {
     g_autofree char *sink = NULL;
@@ -1360,6 +1752,14 @@ answer (DictateTalk *self, Job *job)
         }
       if (g_strcmp0 (job->language, self->answers_in) != 0)
         g_message ("talk: answers in %s", speech_of (job->language)->code);
+      /* the language with every question too: a conversation begun in Ukrainian otherwise goes on in it after the
+       * user chose Russian, the system prompt's new language read as weaker than the turns before (owner, 12-17:
+       * "should follow the lang setting") */
+      {
+        g_autofree char *note = g_strdup_printf ("[Answer in %s.]", speech_of (job->language)->name);
+
+        dictate_brain_set_note (self->brain, note);
+      }
       self->fresh = FALSE;
       g_free (self->access), self->access = g_strdup (job->access);
       g_free (self->answers_in), self->answers_in = g_strdup (job->language);
@@ -1373,6 +1773,7 @@ answer (DictateTalk *self, Job *job)
     goto out;
   if (dictate_brain_has_tools (self->brain))
     tools = dictate_tools_definitions (job->areas, job->locked);
+  w.tools = tools != NULL;
   if (job->private_speaker)
     post_reply_info (self, job->turn, DICTATE_REPLY_PRIVATE_SPEAKER);
   /* Voice Match: another voice, with everyday questions kept for the owner's, is refused before the model hears it */
@@ -1381,6 +1782,57 @@ answer (DictateTalk *self, Job *job)
   else if (!voice_is_owner (job))
     text = noted = g_strconcat (NOT_OWNER_NOTE, job->text, NULL);
   asked = !job->refused;
+  {
+    int vision = asked && job->said ? dictate_offline_vision_word (job->language, job->said) : -1;
+    DictateSpeechCommand speech = asked && job->said ? dictate_offline_speech_command (job->language, job->said)
+                                                     : DICTATE_SPEECH_NONE;
+
+    /* the colours are Vision help's band: out of it, "colours" is a question for the model */
+    if (speech == DICTATE_SPEECH_COLOURS && !dictate_vision_help ())
+      speech = DICTATE_SPEECH_NONE;
+    /* "go home" and "lesson" are the window's in Vision help (vibe-window.c talk_send ()), and the model's otherwise;
+     * "what's happening" reaching here (out of Vision help) is what it was before it had a status: what waits */
+    if (speech == DICTATE_SPEECH_HOME || speech == DICTATE_SPEECH_LESSON)
+      speech = DICTATE_SPEECH_NONE;
+    else if (speech == DICTATE_SPEECH_STATUS)
+      speech = DICTATE_SPEECH_WAITING;
+
+    if (vision >= 0)
+      {
+        reply = answer_vision (self, job, &w, vision == 1);
+        /* as an offline answer: nothing went to the model */
+        offline = TRUE;
+        asked = FALSE;
+      }
+    else if (speech == DICTATE_SPEECH_REPEAT && self->last_was_code)
+      {
+        /* "again" after a code: its digits once more (a11y-r3), not the dots on the screen; answer_code () asks all
+         * it asked the first time (the lock, a call, the voice) */
+        reply = answer_code (self, job, &w);
+        code_read = TRUE;
+        offline = TRUE;
+        asked = FALSE;
+      }
+    else if (speech != DICTATE_SPEECH_NONE)
+      {
+        reply = answer_speech (self, job, &w, speech);
+        offline = TRUE;
+        asked = FALSE;
+      }
+    else if (asked && job->said && dictate_offline_code_asked (job->language, job->said))
+      {
+        reply = answer_code (self, job, &w);
+        code_read = TRUE;
+        offline = TRUE;
+        asked = FALSE;
+      }
+    else if (asked && call_command (job))
+      {
+        reply = answer_call_command (self, job, &w);
+        offline = TRUE;
+        asked = FALSE;
+      }
+  }
   /* no network at all: no use trying the server */
   if (!asked)
     ;
@@ -1398,12 +1850,54 @@ answer (DictateTalk *self, Job *job)
         reply = dictate_brain_step (self->brain, text, w.hold ? tools : NULL, on_piece, &w, &calls, cancellable,
                                     &error);
         text = NULL;
+        if (phantom_system)
+          {
+            /* the note was for that answer alone */
+            g_autofree char *prompt = system_prompt (self->access, self->answers_in, self->verbosity);
+
+            dictate_brain_set_system (self->brain, prompt);
+            g_clear_pointer (&phantom_system, g_free);
+          }
+        if (reply && (!calls || calls->len == 0) && w.suspect)
+          {
+            if (!phantom_asked && phantom_possible (&w) && dictate_phantom_speaks_of_card (w.reply->str, TRUE)
+                && current (self, job->turn))
+              {
+                /* F2: it says a card is there, and there is none: the reply is taken back (from the conversation
+                 * and the screen; nothing of it was said from its first word of a card), and the model is asked once
+                 * more with a note for that answer alone */
+                g_autofree char *prompt = system_prompt (self->access, self->answers_in, self->verbosity);
+                Post *p = g_new0 (Post, 1);
+
+                g_message ("talk: the reply spoke of a card to tap, and there is none: asked again");
+                dictate_debuglog_note ("phantom", "the reply spoke of a card to tap, with none there: asked again");
+                phantom_asked = TRUE;
+                dictate_brain_forget_reply (self->brain);
+                g_string_truncate (w.reply, 0);
+                g_string_truncate (w.sentence, 0);
+                w.suspect = FALSE;
+                p->turn = job->turn, p->text = g_strdup ("");
+                post (self, on_reply, p);
+                phantom_system = g_strconcat (prompt, PHANTOM_NOTE, NULL);
+                dictate_brain_set_system (self->brain, phantom_system);
+                continue;
+              }
+            /* not one: what was held back goes on, shown now and said with the rest */
+            w.suspect = FALSE;
+            {
+              Post *p = g_new0 (Post, 1);
+
+              p->turn = job->turn, p->text = g_strdup (w.reply->str);
+              post (self, on_reply, p);
+            }
+          }
         if (!reply || !calls || calls->len == 0)
           break;
         g_debug ("talk: step %u: %u calls after %.0f ms", step, calls->len, (g_get_monotonic_time () - t0) / 1000.0);
         /* what it wrote before its calls is not the answer */
         g_string_truncate (w.reply, 0);
         g_string_truncate (w.sentence, 0);
+        w.suspect = FALSE;
         if (!run_calls (self, job, &w, calls, &used))
           break;
         post_status (self, job->turn, NULL);
@@ -1438,6 +1932,9 @@ answer (DictateTalk *self, Job *job)
       g_string_truncate (w.reply, 0);
       g_string_truncate (w.sentence, 0);
       w.hold = FALSE;
+      /* B1-3: the refusal is Vibe's own line, never held back as a card */
+      w.suspect = FALSE;
+      w.tools = FALSE;
       post_refused (self, job->turn, reason, job->score, job->needed, line);
       on_piece (line, &w);
     }
@@ -1483,6 +1980,12 @@ answer (DictateTalk *self, Job *job)
       pass_sentences (&w, TRUE);
       g_async_queue_push (self->says, say_for (job, SAY_END, NULL));
     }
+  if (reply && *reply && current (self, job->turn))
+    {
+      g_set_str (&self->last_spoken, reply);
+      self->last_locked = job->locked;
+      self->last_was_code = code_read;
+    }
   if (reply && *reply && job->said && !job->refused)
     {
       keep (self, job->said, reply);
@@ -1507,12 +2010,45 @@ out:
   g_string_free (w.sentence, TRUE);
 }
 
+static void say_only (DictateTalk *self, Job *job);
+
+/* Vision help's two-finger tap: the last thing said, again, by the rules of "repeat" said (answer_speech): on a
+ * locked phone only what was said locked; a code never, since only the spoken "repeat" checks the voice before it
+ * (answer_code). What was said last stays what it was */
+static void
+repeat_only (DictateTalk *self, Job *job)
+{
+  g_autofree char *kept = g_strdup (self->last_spoken);
+  gboolean kept_locked = self->last_locked, kept_code = self->last_was_code;
+  const char *again;
+
+  if (kept_code)
+    again = dictate_offline_speech_line (job->language, DICTATE_SPEECH_CODE_SAY_IT);
+  else if (kept && job->locked && !kept_locked)
+    again = dictate_offline_speech_line (job->language, DICTATE_SPEECH_UNLOCK_FIRST);
+  else
+    again = kept ? kept : dictate_offline_speech_line (job->language, DICTATE_SPEECH_NOTHING_YET);
+  g_message ("talk: said again (%s)", kept_code ? "not the code" : kept && job->locked && !kept_locked ? "locked"
+                                      : kept ? "the last" : "nothing yet");
+  g_free (job->text);
+  job->text = g_strdup (again);
+  say_only (self, job);
+  g_set_str (&self->last_spoken, kept);
+  self->last_locked = kept_locked;
+  self->last_was_code = kept_code;
+}
+
 /* an announcement (a call ringing): said as Agent's reply, without the model */
 static void
 say_only (DictateTalk *self, Job *job)
 {
   Writing w = { self, job, job->turn, g_string_new (NULL), g_string_new (NULL), FALSE };
 
+  g_set_str (&self->last_spoken, job->text);
+  /* "repeat" on a locked phone says it again only if it was said locked: a card read back on the unlocked phone
+   * (its recipient, its text) is not for whoever picks it up later (arch-a11y-b4 P1-g) */
+  self->last_locked = job->locked;
+  self->last_was_code = FALSE;
   on_piece (job->text, &w);
   if (current (self, job->turn))
     {
@@ -1538,6 +2074,7 @@ brain_thread (gpointer data)
       else if (kind == JOB_RESET)
         {
           self->fresh = TRUE, self->offline_told = FALSE;
+          self->last_was_code = FALSE;
           g_ptr_array_set_size (self->kept, 0);
         }
       else if (kind == JOB_RESTORE)
@@ -1553,6 +2090,8 @@ brain_thread (gpointer data)
         answer (self, job);
       else if (kind == JOB_SAY && current (self, job->turn))
         say_only (self, job);
+      else if (kind == JOB_REPEAT && current (self, job->turn))
+        repeat_only (self, job);
       job_free (job);
       if (kind == JOB_QUIT)
         break;
@@ -1560,6 +2099,7 @@ brain_thread (gpointer data)
   g_clear_pointer (&self->brain, dictate_brain_free);
   g_clear_pointer (&self->brain_path, g_free);
   g_ptr_array_set_size (self->kept, 0);
+  g_clear_pointer (&self->last_spoken, g_free);
   g_clear_pointer (&self->access, g_free);
   g_clear_pointer (&self->answers_in, g_free);
   g_clear_pointer (&self->verbosity, g_free);
@@ -1627,11 +2167,13 @@ dictate_talk_stop (DictateTalk *self)
   if (self->cancellable)
     g_cancellable_cancel (self->cancellable);
   g_mutex_unlock (&self->lock);
+  self->played_out = FALSE;
   stop_playback (self);
   set_state (self, DICTATE_TALK_IDLE);
 }
 
-/* what the user decided about the proposals since the last question, for the model: NULL when nothing */
+/* what the user decided about the proposals since the last question, for the model: NULL when nothing. A card still
+ * there (not tapped yet, or running) is told each time, as it is: never as cancelled while it waits (U1, F1) */
 static char *
 outcomes (DictateTalk *self)
 {
@@ -1640,7 +2182,10 @@ outcomes (DictateTalk *self)
   for (guint i = 0; i < self->proposals->len;)
     {
       g_autofree char *line = dictate_action_outcome (self->proposals->pdata[i]);
+      gboolean decided = line != NULL;
 
+      if (!line)
+        line = dictate_action_pending (self->proposals->pdata[i]);
       if (!line)
         {
           i++;
@@ -1651,12 +2196,27 @@ outcomes (DictateTalk *self)
       else
         g_string_append (out, " ");
       g_string_append (out, line);
-      g_ptr_array_remove_index (self->proposals, i);
+      if (decided)
+        g_ptr_array_remove_index (self->proposals, i);
+      else
+        i++;
     }
   if (!out)
     return NULL;
   g_string_append (out, ")\n");
   return g_string_free (out, FALSE);
+}
+
+/* plan 2.1: the phone's lock, read now (dictate-lock.h), or as agent-eval set it */
+static gboolean
+phone_locked (DictateTalk *self)
+{
+  gboolean locked = self->locked_as >= 0 ? self->locked_as : dictate_lock_locked ();
+
+  if (self->locked != locked)
+    g_message ("talk: the phone is %s", locked ? "locked: reading only" : "unlocked");
+  self->locked = locked;
+  return locked;
 }
 
 /* what a message or a call proposed in this turn counts down: outward-confirm 'countdown', on an unlocked phone. A
@@ -1666,7 +2226,10 @@ outward_countdown (DictateTalk *self)
 {
   g_autofree char *confirm = g_settings_get_string (self->settings, "outward-confirm");
 
-  return !self->locked && !g_strcmp0 (confirm, "countdown") ? DICTATE_ACTION_COUNTDOWN : 0;
+  /* Vision help: nothing goes on a countdown the user may not see; the card is read out, and waits for its key or
+   * its word (dictate-vision.h) */
+  return !self->locked && !g_strcmp0 (confirm, "countdown") && !dictate_vision_help () ? DICTATE_ACTION_COUNTDOWN
+                                                                                        : 0;
 }
 
 static void ask (DictateTalk *self, const char *language, const char *text, gboolean carry_on, GBytes *audio,
@@ -1692,11 +2255,18 @@ ask (DictateTalk *self, const char *language, const char *text, gboolean carry_o
   dictate_talk_stop (self);
   before = outcomes (self);
   now = self->context ? g_strdup_printf ("(Now on the phone: %s.)\n", self->context) : NULL;
-  if (self->locked)
+  if (self->note && g_get_monotonic_time () < self->note_until)
     {
       g_autofree char *was = g_steal_pointer (&now);
-      now = g_strconcat (was ? was : "", "(The phone is locked: you can only look things up and turn the flashlight "
-                         "on or off, not change or send anything else, until the user unlocks it.)\n", NULL);
+
+      now = g_strdup_printf ("%s(Just before: %s.)\n", was ? was : "", self->note);
+    }
+  if (phone_locked (self))
+    {
+      g_autofree char *was = g_steal_pointer (&now);
+      now = g_strconcat (was ? was : "", "(The phone is locked: you can only look things up, turn the flashlight or "
+                         "Vision help on or off, and answer, decline or change a call, not change or send anything "
+                         "else, until the user unlocks it.)\n", NULL);
     }
   asked = g_strconcat (before ? before : "", now ? now : "", text, NULL);
   job = job_with_files (self, JOB_ASK, language, asked, &reason);
@@ -1712,9 +2282,17 @@ ask (DictateTalk *self, const char *language, const char *text, gboolean carry_o
   g_ptr_array_set_size (self->facts, 0);
   g_ptr_array_add (self->facts, NULL);
   job->locked = self->locked;
+  job->call_up = self->context != NULL;
   job->countdown = outward_countdown (self);
-  /* typed: the reply is written, as if hushed from its start (dictate_talk_hush ()) */
-  if (flags & DICTATE_ASK_WRITTEN)
+  /* F2: a card still on the screen (told in `before`) is one the reply may speak of */
+  for (guint i = 0; i < self->proposals->len && !job->card_shown; i++)
+    {
+      g_autofree char *pending = dictate_action_pending (self->proposals->pdata[i]);
+
+      job->card_shown = pending != NULL;
+    }
+  /* typed: the reply is written, as if hushed from its start (dictate_talk_hush ()); with Vision help, spoken too */
+  if ((flags & DICTATE_ASK_WRITTEN) && !dictate_vision_help ())
     g_atomic_int_set (&self->hushed, job->turn);
   g_clear_pointer (&self->reply, g_free);
   set_state (self, DICTATE_TALK_THINKING);
@@ -1756,7 +2334,13 @@ dictate_talk_restore (DictateTalk *self, const DictateExchange *exchanges, guint
         continue;
       if (joined->len)
         g_string_append_c (joined, '\x1f');
-      g_string_append_printf (joined, "%s\x1f%s", exchanges[i].said, exchanges[i].reply);
+      /* F3: a reply that offered a card comes back with what became of it, so that "tap Install" is never read as a
+       * card still there */
+      if (exchanges[i].note && *exchanges[i].note)
+        g_string_append_printf (joined, "%s\x1f%s\n(Its card, now gone from the screen: %s.)", exchanges[i].said,
+                                exchanges[i].reply, exchanges[i].note);
+      else
+        g_string_append_printf (joined, "%s\x1f%s", exchanges[i].said, exchanges[i].reply);
     }
   g_async_queue_push (self->jobs, job_new (JOB_RESTORE, g_atomic_int_get (&self->turn), NULL,
                                            joined->len ? joined->str : NULL));
@@ -1852,7 +2436,7 @@ dictate_talk_confirm_finish (DictateTalk *self, GAsyncResult *result, GError **e
   return g_task_propagate_pointer (G_TASK (result), error);
 }
 
-void
+gboolean
 dictate_talk_announce (DictateTalk *self, const char *language, const char *text)
 {
   g_autofree char *reason = NULL;
@@ -1863,19 +2447,48 @@ dictate_talk_announce (DictateTalk *self, const char *language, const char *text
   if (!job)
     {
       g_message ("talk: nothing to announce with: %s", reason);
-      return;
+      return FALSE;
     }
+  job->locked = phone_locked (self);
   g_clear_pointer (&self->reply, g_free);
   set_state (self, DICTATE_TALK_THINKING);
-  g_async_queue_push (self->jobs, job);
+  /* first in the queue: on a cold start (Vibe started by the ring) it is said before the model's loading and the
+   * conversation's restoring, which it needs neither of (arch-a11y-b2) */
+  g_async_queue_push_front (self->jobs, job);
+  return TRUE;
+}
+
+gboolean
+dictate_talk_repeat (DictateTalk *self, const char *language)
+{
+  g_autofree char *reason = NULL;
+  Job *job;
+
+  dictate_talk_stop (self);
+  job = job_with_files (self, JOB_REPEAT, language, NULL, &reason);
+  if (!job)
+    {
+      g_message ("talk: nothing to say again with: %s", reason);
+      return FALSE;
+    }
+  job->locked = phone_locked (self);
+  g_clear_pointer (&self->reply, g_free);
+  set_state (self, DICTATE_TALK_THINKING);
+  g_async_queue_push_front (self->jobs, job);
+  return TRUE;
+}
+
+gboolean
+dictate_talk_get_locked (DictateTalk *self)
+{
+  return phone_locked (self);
 }
 
 void
 dictate_talk_set_locked (DictateTalk *self, gboolean locked)
 {
-  if (self->locked != !!locked)
-    g_message ("talk: the phone is %s", locked ? "locked: reading only" : "unlocked");
-  self->locked = !!locked;
+  self->locked_as = !!locked;
+  phone_locked (self);
 }
 
 void
@@ -1883,6 +2496,14 @@ dictate_talk_set_context (DictateTalk *self, const char *context)
 {
   g_free (self->context);
   self->context = g_strdup (context && *context ? context : NULL);
+}
+
+void
+dictate_talk_set_note (DictateTalk *self, const char *note, guint seconds)
+{
+  g_free (self->note);
+  self->note = g_strdup (note && *note ? note : NULL);
+  self->note_until = g_get_monotonic_time () + (gint64) seconds * G_USEC_PER_SEC;
 }
 
 void
@@ -1904,6 +2525,13 @@ DictateTalkState
 dictate_talk_get_state (DictateTalk *self)
 {
   return self->state;
+}
+
+/* the last thing said (a reply, an announcement) was played to its end: neither stopped, cut by another, nor failed */
+gboolean
+dictate_talk_played_out (DictateTalk *self)
+{
+  return self->played_out;
 }
 
 gboolean
@@ -1982,10 +2610,12 @@ dictate_talk_finalize (GObject *object)
   g_ptr_array_unref (self->facts);
   g_ptr_array_unref (self->kept);
   g_free (self->context);
+  g_free (self->note);
   g_free (self->sink);
   g_free (self->reply);
   g_free (self->voice_path);
   g_free (self->voice_name);
+  g_free (self->broken);
   g_free (self->gender);
   G_OBJECT_CLASS (dictate_talk_parent_class)->finalize (object);
 }
@@ -2041,17 +2671,30 @@ on_gender_changed (GSettings *settings, const char *key, DictateTalk *self)
   g_mutex_unlock (&self->lock);
 }
 
+/* the voice may be chosen anew: a broken one is tried again */
+static void
+on_voice_choice_changed (GSettings *settings, const char *key, DictateTalk *self)
+{
+  if (!dictate_voice_is_choice_key (key))
+    return;
+  g_mutex_lock (&self->lock);
+  g_clear_pointer (&self->broken, g_free);
+  g_mutex_unlock (&self->lock);
+}
+
 static void
 dictate_talk_init (DictateTalk *self)
 {
   g_mutex_init (&self->lock);
   self->speed = 1.0;
   self->speak = TRUE;
+  self->locked_as = -1;
   self->hushed = G_MAXUINT;     /* no turn */
   self->main = g_main_context_ref_thread_default ();
   self->settings = g_settings_new ("vibeos.Dictate");
   g_signal_connect (self->settings, "changed::talk-voice-gender", G_CALLBACK (on_gender_changed), self);
   on_gender_changed (self->settings, "talk-voice-gender", self);
+  g_signal_connect (self->settings, "changed", G_CALLBACK (on_voice_choice_changed), self);
   self->proposals = g_ptr_array_new_with_free_func ((GDestroyNotify) dictate_action_unref);
   /* NULL-terminated */
   self->facts = g_ptr_array_new_with_free_func (g_free);

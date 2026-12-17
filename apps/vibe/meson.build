@@ -39,7 +39,8 @@ brain_sources = ['src/dictate-brain.c', 'src/dictate-remote.c', 'src/dictate-dev
 tools_sources = ['src/dictate-tools.c', 'src/dictate-tools-phone.c', 'src/dictate-tools-device.c',
                  'src/dictate-tools-dev.c', 'src/dictate-tools-android.c', 'src/dictate-android-screen.c',
                  'src/dictate-actions.c', 'src/dictate-offline.c', 'src/dictate-calls.c',
-                 'src/dictate-output.c']
+                 'src/dictate-output.c', 'src/dictate-vision.c', 'src/dictate-phantom.c',
+                 'src/dictate-lock.c', 'src/dictate-codes.c', 'src/dictate-phone-info.c']
 # vibeos-devd's D-Bus interface, which the tests' stand-in for it serves (tests/dev-mock.c)
 devd_xml = meson.current_source_dir() / '../../devtools/vibeos-devd/dbus/vibeos.Devd1.xml'
 devd_args = ['-DDEVD_XML="@0@"'.format(devd_xml)]
@@ -60,11 +61,17 @@ resources = gnome.compile_resources('vibe-resources', 'src/vibe.gresource.xml',
                                     source_dir: ['src', 'data', dictate / 'src', dictate / 'data'])
 
 # Vibe's screens: the conversation and its orb, the conversation kept, the lock screen's PIN asked for, the voice
-# sample's recording and Settings' Voice match and Debug log pages, and the spoken lines in the language Vibe speaks
-vibe_sources = ['src/dictate-stage.c', 'src/dictate-orb.c', 'src/dictate-history.c', 'src/dictate-owner.c',
+# sample's recording, Settings and its pages (Voice and sounds, Language, Making apps, Voice match, Debug log), and
+# the spoken lines in the language Vibe speaks
+vibe_sources = ['src/dictate-stage.c', 'src/vibe-band.c', 'src/vibe-face.c', 'src/vibe-face-status.c',
+                'src/vibe-lesson.c', 'src/dictate-orb.c',
+                'src/dictate-history.c',
+                'src/dictate-owner.c',
                 'src/dictate-l10n.c', 'src/dictate-enroll.c', 'src/dictate-voicematch-page.c',
-                'src/dictate-debuglog-page.c', 'src/dictate-onboarding.c', 'src/dictate-confirm-page.c',
-                'src/dictate-settings.c', 'src/dictate-agent-page.c', 'src/dictate-projects-page.c']
+                'src/dictate-debuglog-page.c', 'src/dictate-onboarding.c', 'src/dictate-settings.c',
+                'src/dictate-settings-rows.c', 'src/dictate-speech-page.c', 'src/dictate-language-page.c',
+                'src/dictate-models-page.c',
+                'src/dictate-dev-page.c', 'src/dictate-agent-page.c', 'src/dictate-projects-page.c']
 
 vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', dictate / 'src/dictate-env.c',
                          'src/dictate-talk.c', 'src/dictate-voicematch.c', 'src/dictate-fbank.c',
@@ -101,7 +108,9 @@ test('login', find_program('tests/test-login.sh'),
      args: [vibeos_vibe, files(dictate / 'data/vibeos.Dictate.gschema.xml'), autostart], timeout: 1500)
 # Vibe's state cues (dictate-cues.c; data/sounds/make-sounds.sh makes them), where they were in vibeos-dictate
 install_data('data/sounds/agent-listening.wav', 'data/sounds/agent-working.wav', 'data/sounds/agent-done.wav',
-             'data/sounds/agent-failed.wav', install_dir: datadir / 'vibeos-dictate/sounds')
+             'data/sounds/agent-failed.wav', 'data/sounds/agent-your-turn.wav', 'data/sounds/agent-message.wav',
+             'data/sounds/agent-offline.wav', 'data/sounds/agent-tick.wav',
+             install_dir: datadir / 'vibeos-dictate/sounds')
 gnome.post_install(glib_compile_schemas: true, gtk_update_icon_cache: true, update_desktop_database: true)
 
 # the voices and the model, timed on the phone (not run by meson test: they need models)
@@ -158,10 +167,15 @@ test('l10n', executable('test-l10n', 'tests/test-l10n.c', 'src/dictate-l10n.c', 
 executable('ru-golden', 'tests/ru-golden.c', include_directories: inc,
            dependencies: [dependency('gio-2.0'), speech, cc.find_library('m')])
 
-# what Vibe is told it can use, from the settings' switches (the schema compiled here, a memory backend)
-schemas = custom_target('schemas', input: dictate / 'data/vibeos.Dictate.gschema.xml', output: 'gschemas.compiled',
-                        command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
-                                  meson.current_source_dir() / dictate / 'data'])
+# what Vibe is told it can use, from the settings' switches (the schema compiled here, a memory backend), with
+# libvibeos's vibeos.Interface beside it for Vision help (dictate-vision.h)
+schemas = custom_target('schemas',
+                        input: [dictate / 'data/vibeos.Dictate.gschema.xml',
+                                '../../libvibeos/data/vibeos.Interface.gschema.xml'],
+                        output: 'gschemas.compiled',
+                        command: ['sh', '-c', 'mkdir -p "$1" && cp "$2" "$3" "$1" && exec "$4" --strict --targetdir="$5" "$1"',
+                                  'schemas', '@PRIVATE_DIR@', '@INPUT0@', '@INPUT1@',
+                                  find_program('glib-compile-schemas'), '@OUTDIR@'])
 test('access', executable('test-access', 'tests/test-access.c', 'src/dictate-access.c', include_directories: inc,
                           c_args: args, dependencies: dependency('gio-2.0')),
      depends: schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
@@ -174,7 +188,8 @@ test('android', executable('test-android', 'tests/test-android.c', 'src/dictate-
 # a switch that is off takes its area's tools away from the model, and a call to one anyway is refused
 test('tools', executable('test-tools', 'tests/test-tools.c', 'src/dictate-access.c', 'src/dictate-device.c',
                          tools_sources, include_directories: inc, c_args: args,
-                         dependencies: [dependency('gio-2.0')] + tools_deps))
+                         dependencies: [dependency('gio-2.0')] + tools_deps),
+     depends: schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
 
 # Vibe Dev mode's tools against vibeos-devd stood in for on a private bus: off is not offered and refused, a card does
 # nothing until its button is tapped, the reading tools, a hostile project as it is (the settings in memory)
@@ -184,7 +199,8 @@ test('dev', executable('test-dev', 'tests/test-dev.c', 'tests/dev-mock.c', 'src/
      depends: schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
 
 # what Vibe says when a call rings, and when it may (the settings in memory)
-test('calls', executable('test-calls', 'tests/test-calls.c', 'src/dictate-calls.c', include_directories: inc,
+test('calls', executable('test-calls', 'tests/test-calls.c', 'src/dictate-calls.c', 'src/dictate-vision.c',
+                         include_directories: inc,
                          dependencies: [dependency('gio-2.0'), dependency('json-glib-1.0')]),
      depends: schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
 
@@ -201,7 +217,16 @@ test('remote', executable('test-remote', 'tests/test-remote.c', 'src/dictate-rem
                           'src/dictate-debuglog.c', include_directories: inc, c_args: args,
                           dependencies: [dependency('glib-2.0'), dependency('gio-2.0')] + remote_deps))
 
-# the offline grammar: each command in each language to its tool, and the replies from made-up results
+# sign-in codes hidden from the model in messages and notifications (a11y-r3 item 9)
+test('codes', executable('test-codes', 'tests/test-codes.c', 'src/dictate-codes.c', include_directories: inc,
+                         dependencies: dependency('glib-2.0')))
+
+# F2: a reply that speaks of a card to tap when none is there, and not the phone's own keys or plain words
+test('phantom', executable('test-phantom', 'tests/test-phantom.c', 'src/dictate-phantom.c', include_directories: inc,
+                           dependencies: dependency('glib-2.0')))
+
+# the offline grammar: each command in each language to its tool, and the replies from made-up results; Vision help's
+# words (V3)
 test('offline', executable('test-offline', 'tests/test-offline.c', 'src/dictate-offline.c', include_directories: inc,
                            dependencies: [dependency('glib-2.0'), dependency('json-glib-1.0')]))
 
@@ -209,7 +234,8 @@ test('offline', executable('test-offline', 'tests/test-offline.c', 'src/dictate-
 # the field over the keyboard and the conversation at its end (tests/test-stage.sh: a headless weston of its own;
 # skipped without weston)
 test('stage', find_program('tests/test-stage.sh'),
-     args: [executable('test-stage', 'tests/test-stage.c', 'src/dictate-stage.c', 'src/dictate-orb.c',
+     args: [executable('test-stage', 'tests/test-stage.c', 'src/dictate-stage.c', 'src/vibe-band.c',
+                       'src/dictate-orb.c',
                        include_directories: inc, c_args: args,
                        dependencies: [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'),
                                       dependency('spongy-gtk-1'), dependency('vibeos-speech-1'),

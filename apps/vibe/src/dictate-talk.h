@@ -74,6 +74,7 @@ void             dictate_talk_carry_on       (DictateTalk *self, const char *lan
 typedef struct {
   const char *said;
   const char *reply;
+  const char *note;             /* what became of its card ("Sent", "Not carried out"), NULL for none (F3) */
 } DictateExchange;
 
 /* after a restart, the conversation on the screen (oldest first) goes on: the model is given its newest
@@ -87,13 +88,22 @@ void             dictate_talk_stop      (DictateTalk *self);
 /* a new conversation: the model forgets this one */
 void             dictate_talk_reset     (DictateTalk *self);
 /* `text` said as Agent's reply (in `language`'s voice), the model not asked: a call ringing */
-void             dictate_talk_announce  (DictateTalk *self, const char *language, const char *text);
+gboolean         dictate_talk_announce  (DictateTalk *self, const char *language, const char *text);
+/* the last thing said, again, as "repeat" says it (not a code: its line to say "repeat"; on a locked phone only what
+ * was said there); FALSE: no voice to say it with */
+gboolean         dictate_talk_repeat    (DictateTalk *self, const char *language);
 /* what goes on now ("a call is ringing, from Anna"), told to the model with each question; NULL for nothing */
 void             dictate_talk_set_context (DictateTalk *self, const char *context);
-/* the phone is locked (Agent was asked by holding the power key on the lock screen): from the next question on, only
- * the tools that read are offered and run, until it is unlocked */
+/* what Vibe just did that the next words may be about ("Vibe has just read out a text from Anna"), told to the model
+ * for `seconds`; unlike the context, never a call */
+void             dictate_talk_set_note    (DictateTalk *self, const char *note, guint seconds);
+/* plan 2.1: the phone is locked, read on each question and each "send" said to a card (dictate-lock.h): only the
+ * tools that read are offered and run then, with the flashlight, Vision help and a call's own. set_locked is for
+ * agent-eval alone: the phone taken as locked or not from then on, instead of read */
 void             dictate_talk_set_locked  (DictateTalk *self, gboolean locked);
+gboolean         dictate_talk_get_locked  (DictateTalk *self);
 DictateTalkState dictate_talk_get_state (DictateTalk *self);
+gboolean         dictate_talk_played_out (DictateTalk *self);
 void             dictate_talk_set_speed (DictateTalk *self, double speed);
 /* the voice stops at once (a tap while it speaks); the reply goes on being written */
 void             dictate_talk_hush      (DictateTalk *self);

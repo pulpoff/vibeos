@@ -20,5 +20,13 @@
     <file alias="icons/scalable/actions/dictate-close-symbolic.svg">icons/dictate-close-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-send-symbolic.svg">icons/dictate-send-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-fullscreen-symbolic.svg">icons/dictate-fullscreen-symbolic.svg</file>
+    <file alias="icons/scalable/actions/dictate-eye-symbolic.svg">icons/dictate-eye-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-working-symbolic.svg">icons/vibe-band-working-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-keys-symbolic.svg">icons/vibe-band-keys-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-call-symbolic.svg">icons/vibe-band-call-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-message-symbolic.svg">icons/vibe-band-message-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-time-symbolic.svg">icons/vibe-band-time-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-quiet-symbolic.svg">icons/vibe-band-quiet-symbolic.svg</file>
+    <file alias="icons/scalable/actions/vibe-band-offline-symbolic.svg">icons/vibe-band-offline-symbolic.svg</file>
   </gresource>
 </gresources>

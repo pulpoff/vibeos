@@ -1,5 +1,6 @@
 /* dictate-onboarding: see dictate-onboarding.h. */
 #include "dictate-onboarding.h"
+#include "dictate-vision.h"
 #include "dictate-access.h"
 #include "dictate-cues.h"
 #include "dictate-download-dialog.h"
@@ -7,6 +8,7 @@
 #include "dictate-enroll.h"
 #include "dictate-l10n.h"
 #include "dictate-models.h"
+#include "dictate-offline.h"
 #include "dictate-stage.h"
 #include "dictate-tools.h"
 #include "dictate-voicematch.h"
@@ -27,7 +29,8 @@ static const double RATES[] = { 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0 };
 /* the languages' names in the language spoken now, besides their own (for "German" said in English) */
 static const struct { const char *code, *name; } NAMES[] = {
   { "en", N_("English") }, { "de", N_("German") }, { "es", N_("Spanish") }, { "fr", N_("French") },
-  { "it", N_("Italian") }, { "ru", N_("Russian") }, { "nl", N_("Dutch") },
+  { "it", N_("Italian") }, { "ru", N_("Russian") }, { "nl", N_("Dutch") }, { "uk", N_("Ukrainian") },
+  { "he", N_("Hebrew") },
 };
 
 /* the words each step listens for, in the language spoken: alternatives between "|" */
@@ -49,7 +52,7 @@ static const char *const WORDS_OFF = N_("off|turn off|switch off|disable");
 static const char *const WORDS_ON_SWITCH = N_("on|turn on|switch on|enable");
 
 typedef struct {
-  GtkWidget *window, *page, *stage, *dots, *corner, *enroll;
+  GtkWidget *window, *page, *stage, *dots, *back, *corner, *enroll;
   GSettings *settings;
   DictateTalk *talk;
   DictateEngine *engine;
@@ -62,6 +65,9 @@ typedef struct {
   gboolean met;                 /* it was shown: the window in front, Vibe's voice saying a step, or words heard */
   gboolean deaf;                /* the microphone or the model failed: the rest is tapped through */
   char *tapped;                 /* the step's hint for tapping, shown once it is deaf */
+  char *shown;                  /* the step's hint as shown, said after the step (normal-r1 P1-8 a) */
+  gboolean spent;               /* its listens ran out, and that was said (normal-r1 P1-8 b) */
+  gulong vision_id;             /* Vision help watched (dictate_vision_watch) */
   GPtrArray *chips;             /* the access step's, their key in "dictate-access" */
 } Intro;
 
@@ -85,6 +91,22 @@ static DictateStage *
 stage (Intro *in)
 {
   return DICTATE_STAGE (in->stage);
+}
+
+/* `code`'s name in the language spoken now ("German" in English), else its own ("Deutsch") */
+static const char *
+language_name (Intro *in, const char *code)
+{
+  guint n;
+  const DictateLanguage *languages = dictate_languages (&n);
+
+  for (guint j = 0; j < G_N_ELEMENTS (NAMES); j++)
+    if (!g_strcmp0 (NAMES[j].code, code))
+      return vibe (in, NAMES[j].name);
+  for (guint i = 0; i < n; i++)
+    if (!g_strcmp0 (languages[i].code, code))
+      return languages[i].name;
+  return code;
 }
 
 /* --- what is heard, matched on the phone */
@@ -170,12 +192,13 @@ static void
 say (Intro *in, const char *text)
 {
   in->listens = 0;
+  in->spent = FALSE;
   if (in->listening)
     {
       in->listening = FALSE;
       dictate_engine_stop (in->engine);
     }
-  if (g_settings_get_boolean (in->settings, "talk-speak") && dictate_talk_get_state (in->talk) == DICTATE_TALK_IDLE)
+  if (dictate_setting_on (in->settings, "talk-speak") && dictate_talk_get_state (in->talk) == DICTATE_TALK_IDLE)
     {
       in->saying = TRUE;
       dictate_talk_announce (in->talk, in->language, text);
@@ -213,12 +236,41 @@ can_listen (Intro *in)
   return dictate_engine_available (in->engine, NULL);
 }
 
+/* normal-r1 P1-8 (b): the step's listens ran out with nothing understood. That is said, not only shown, with what a
+ * tap does now: where a tap anywhere goes on (hello, what Vibe may use, the last step) its hint; where it did nothing
+ * (the language, the pace), it says the step again (on_tapped ()) and listens again */
+static void
+spent (Intro *in)
+{
+  const char *line = in->step == LANGUAGE || in->step == PACE ? vibe (in, N_("Tap anywhere to hear this again"))
+                                                               : in->tapped;
+
+  if (in->spent || !line)
+    return;
+  in->spent = TRUE;
+  g_message ("intro: nothing understood in the step's listens: a tap goes on");
+  dictate_stage_set_hint (stage (in), line);
+  if (!dictate_setting_on (in->settings, "talk-speak") || dictate_talk_get_state (in->talk) != DICTATE_TALK_IDLE)
+    return;
+  /* its end listens no more: listen () comes back here, and this is said once */
+  in->saying = TRUE;
+  dictate_talk_announce (in->talk, in->language, line);
+  if (dictate_talk_get_state (in->talk) == DICTATE_TALK_IDLE)
+    in->saying = FALSE;
+}
+
 static void
 listen (Intro *in)
 {
-  if (in->over || in->step == VOICE || !can_listen (in) || in->listens >= LISTENS)
+  if (in->over || in->step == VOICE || !can_listen (in))
     {
       dictate_orb_set_look (dictate_stage_get_orb (stage (in)), DICTATE_ORB_REST, NULL);
+      return;
+    }
+  if (in->listens >= LISTENS)
+    {
+      dictate_orb_set_look (dictate_stage_get_orb (stage (in)), DICTATE_ORB_REST, NULL);
+      spent (in);
       return;
     }
   in->listens++;
@@ -250,12 +302,44 @@ static void choose_language (Intro *in, const char *code);
 static void set_rate (Intro *in, int step);
 static void set_access (Intro *in, const char *key, gboolean on);
 
+/* normal-r1 P1-8 (c): "turn on vision help", "I'm blind" (dictate_offline_vision_word (), as anywhere in Vibe): the
+ * mode on, with the line Vibe says to it anywhere, and the introduction over, so that the mode's own lesson takes over
+ * (the window starts it once that line is said: lesson_maybe_start). A sighted introduction is no use to whoever asks
+ * for it. Where libvibeos has no such mode, that is said, and the step goes on */
+static void
+vision_on (Intro *in)
+{
+  gboolean already = dictate_vision_help ();
+
+  if (!dictate_vision_available ())
+    {
+      say (in, dictate_offline_vision_line (in->language, DICTATE_VISION_MISSING));
+      return;
+    }
+  g_message ("intro: Vision help asked for: on, and its lesson instead of the rest");
+  /* the mode speaks every line: this one too, before the window has heard of the change (as dictate-talk.c's
+   * answer_vision); not the introduction's own (in->saying), so that finish () lets it be said */
+  dictate_talk_set_speak (in->talk, TRUE);
+  dictate_talk_announce (in->talk, in->language,
+                         dictate_offline_vision_line (in->language, already ? DICTATE_VISION_ALREADY_ON
+                                                                            : DICTATE_VISION_ON));
+  finish (in, NULL, NULL);
+  /* last: the page, and `in` with it, may be gone */
+  if (!already)
+    dictate_vision_set_help (TRUE);
+}
+
 /* a turn heard in the step: what it asks for, or listening again */
 static void
 heard (Intro *in)
 {
   g_autofree char *w = words_of (in->heard->str);
 
+  if (in->heard->len && dictate_offline_vision_word (in->language, in->heard->str) > 0)
+    {
+      vision_on (in);
+      return;
+    }
   if (in->step == READY)
     {
       /* the first question to Vibe: the conversation asks it */
@@ -387,6 +471,8 @@ on_language_ready (const char *language, gpointer data)
 static void
 choose_language (Intro *in, const char *code)
 {
+  g_autofree char *missing = dictate_download_note (code, in->talk);
+
   if (in->listening)
     {
       in->listening = FALSE;
@@ -394,6 +480,18 @@ choose_language (Intro *in, const char *code)
     }
   /* what it lacks downloaded first, if the user agrees; until then the step stays */
   dictate_download_ensure (in->window, code, in->talk, on_language_ready, in->page);
+  /* normal-r1 P1-8 (d): its question is only shown, and the download dialog says nothing: said here, in the language
+   * spoken now, with the way on without it. Then the step listens again, "continue" keeping this language */
+  if (missing && !in->over && in->step == LANGUAGE)
+    {
+      /* TRANSLATORS: said in Vibe's introduction over the dialog that offers a language's download; %s is the
+       * language: German. "continue" must be one of the words of "continue|next|go on|..." above */
+      g_autofree char *line = g_strdup_printf (vibe (in, N_("%s needs a download first. Ask someone to tap "
+                                                            "Download, or say “continue”.")),
+                                               language_name (in, code));
+
+      say (in, line);
+    }
 }
 
 static void
@@ -418,12 +516,24 @@ languages_new (Intro *in)
       GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8), *name = gtk_label_new (languages[i].name);
       GtkWidget *state = gtk_label_new (note ? note : _("On the phone")), *row;
 
+      GtkWidget *texts = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
+
+      /* normal-r1 P2-9: the state under the name, both wrapping across the row. Beside it, a long state ("Needs
+       * Whisper, which is not installed") or large text made the window wider than the screen, cut off at its right,
+       * and the two squeezed each other into broken words */
       gtk_widget_add_css_class (name, "dictate-intro-choice-name");
       gtk_label_set_xalign (GTK_LABEL (name), 0);
-      gtk_widget_set_hexpand (name, TRUE);
-      gtk_box_append (GTK_BOX (line), name);
+      gtk_label_set_wrap (GTK_LABEL (name), TRUE);
+      gtk_label_set_wrap_mode (GTK_LABEL (name), PANGO_WRAP_WORD_CHAR);
+      gtk_box_append (GTK_BOX (texts), name);
       gtk_widget_add_css_class (state, "dictate-intro-choice-state");
-      gtk_box_append (GTK_BOX (line), state);
+      gtk_label_set_xalign (GTK_LABEL (state), 0);
+      gtk_label_set_wrap (GTK_LABEL (state), TRUE);
+      gtk_label_set_wrap_mode (GTK_LABEL (state), PANGO_WRAP_WORD_CHAR);
+      gtk_box_append (GTK_BOX (texts), state);
+      gtk_widget_set_hexpand (texts, TRUE);
+      gtk_widget_set_valign (texts, GTK_ALIGN_CENTER);
+      gtk_box_append (GTK_BOX (line), texts);
       if (chosen)
         {
           GtkWidget *check = gtk_image_new_from_icon_name ("dictate-check-symbolic");
@@ -641,12 +751,17 @@ rule (Intro *in)
 
 /* --- the steps on the stage */
 
+/* normal-r1 P2-27: Skip at every step, in the bar's corner, and Back before the dots from the second on */
 static void
 on_corner (VibeosPressable *button, Intro *in)
 {
-  if (in->step == HELLO)
-    finish (in, NULL, NULL);
-  else
+  finish (in, NULL, NULL);
+}
+
+static void
+on_back (VibeosPressable *button, Intro *in)
+{
+  if (in->step > HELLO)
     go (in, in->step - 1);
 }
 
@@ -664,6 +779,10 @@ on_tapped (DictateStage *s, Intro *in)
       finish (in, "", NULL);
       break;
     default:
+      /* normal-r1 P1-8 (b): the language and the pace, whose rows and buttons are tapped: a tap anywhere else says the
+       * step again and listens again, the way on for whoever cannot find them (not while it is being said) */
+      if (!in->saying)
+        show_step (in);
       break;
     }
 }
@@ -674,7 +793,9 @@ hint (Intro *in, const char *said, const char *tapped)
 {
   g_free (in->tapped);
   in->tapped = g_strdup (tapped);
-  dictate_stage_set_hint (stage (in), can_listen (in) && in->listens < LISTENS ? said : tapped);
+  g_free (in->shown);
+  in->shown = g_strdup (can_listen (in) ? said : tapped);
+  dictate_stage_set_hint (stage (in), in->shown);
 }
 
 static void
@@ -683,7 +804,7 @@ show_step (Intro *in)
   DictateStage *s = stage (in);
   DictateOrb *orb = dictate_stage_get_orb (s);
   const char *headline = NULL, *sub = NULL;
-  g_autofree char *who = NULL, *spoken = NULL;
+  g_autofree char *who = NULL, *spoken = NULL, *hello = NULL;
 
   dictate_stage_reset (s);
   dictate_stage_clear_buttons (s);
@@ -691,23 +812,29 @@ show_step (Intro *in)
   dictate_stage_set_text_first (s, FALSE);
   dictate_orb_set_small (orb, FALSE);
   dictate_dots_set (in->dots, in->step);
-  gtk_label_set_label (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (in->corner))),
-                       in->step == HELLO ? _("Skip") : _("Back"));
+  gtk_widget_set_visible (in->back, in->step > HELLO);
   switch (in->step)
     {
     case HELLO:
       headline = vibe (in, N_("Hello. I'm Vibe."));
       sub = vibe (in, N_("I run this phone by voice. Everything I say is also written here, and everything can be "
                          "tapped."));
+      /* normal-r1 P1-8 (c): the mode offered where it is first needed, where it can be asked for by voice */
+      if (dictate_vision_available () && can_listen (in))
+        sub = hello = g_strdup_printf ("%s %s", sub,
+                                       /* TRANSLATORS: in Vibe's introduction. The quoted words must be ones Vibe
+                                        * understands for turning Vision help on, as in its line "To turn it back on,
+                                        * … say: turn on vision help" (dictate-offline.c, VISION_ON): German
+                                        * "Sehhilfe einschalten", Spanish "activa la ayuda visual", French "active
+                                        * l'aide visuelle", Italian "attiva aiuto visivo", Russian "включи помощь
+                                        * зрению", Ukrainian "увімкни допомогу зору" */
+                                       vibe (in, N_("If the screen is hard to see, say “turn on vision help”.")));
       hint (in, vibe (in, N_("Tap anywhere, or say “continue”")), vibe (in, N_("Tap anywhere to go on")));
       break;
     case LANGUAGE:
       {
-        const char *name = in->language;
+        const char *name = language_name (in, in->language);
 
-        for (guint j = 0; j < G_N_ELEMENTS (NAMES); j++)
-          if (!g_strcmp0 (NAMES[j].code, in->language))
-            name = vibe (in, NAMES[j].name);
         headline = vibe (in, N_("Which language shall we speak?"));
         dictate_stage_set_text_first (s, TRUE);
         dictate_stage_set_middle (s, languages_new (in));
@@ -757,14 +884,25 @@ show_step (Intro *in)
       sub = rule (in);
       dictate_stage_set_text_first (s, TRUE);
       dictate_stage_set_middle (s, tries_new (in));
-      dictate_stage_set_hint (s, _("Tap anywhere and speak"));
+      /* TRANSLATORS: the last step's hint in Vibe's introduction, said aloud too, while it listens for a first
+       * question */
+      hint (in, vibe (in, N_("Ask me something, like “What time is it?”")), vibe (in, N_("Tap anywhere and speak")));
       break;
     case VOICE:
       return;
     }
   dictate_stage_set_who (s, who ? who : vibe (in, N_("Vibe says")), FALSE);
   dictate_stage_set_text (s, headline, sub);
-  spoken = sub ? g_strconcat (headline, " ", sub, NULL) : g_strdup (headline);
+  /* normal-r1 P1-8 (a): the hint said too, after the step: what to say ("continue") was only shown */
+  {
+    GString *line = g_string_new (headline);
+
+    if (sub)
+      g_string_append_printf (line, " %s", sub);
+    if (in->shown)
+      g_string_append_printf (line, " %s", in->shown);
+    spoken = g_string_free (line, FALSE);
+  }
   say (in, spoken);
 }
 
@@ -800,6 +938,8 @@ go (Intro *in, Step step)
       dictate_dots_set (dots, VOICE);
       in->enroll = dictate_enroll_new (in->settings, in->talk, in->engine, in->language, _("Skip"), on_enrolled, in);
       dictate_enroll_set_dots (in->enroll, dots);
+      /* the sample saved, on to the last step by itself: no test, whose way on is a corner to find (P2-25) */
+      dictate_enroll_set_untested (in->enroll);
       gtk_widget_set_vexpand (in->enroll, TRUE);
       gtk_widget_set_visible (in->stage, FALSE);
       gtk_box_append (GTK_BOX (in->page), in->enroll);
@@ -807,6 +947,19 @@ go (Intro *in, Step step)
       return;
     }
   show_step (in);
+}
+
+/* normal-r1 P1-8 (c): Vision help turned on while the introduction shows, by voice here (vision_on ()) or anywhere
+ * else: the introduction gives way to the mode's own lesson, which the window starts (lesson_pending) */
+static void
+on_vision (GSettings *settings, const char *key, gpointer data)
+{
+  Intro *in = data;
+
+  if (in->over || !dictate_vision_help ())
+    return;
+  g_message ("intro: Vision help came on: its lesson takes over");
+  finish (in, NULL, NULL);
 }
 
 /* the window in front: someone is there (a tap brings it to the front) */
@@ -828,6 +981,7 @@ intro_free (gpointer data)
    * heard: its window closed out of sight before anyone saw it), it is still to come */
   if (!in->met && !in->over)
     g_message ("intro: it went with nobody there: still to come");
+  dictate_vision_unwatch (in->vision_id);
   g_signal_handlers_disconnect_by_data (in->engine, in);
   g_signal_handlers_disconnect_by_data (in->talk, in);
   dictate_engine_stop (in->engine);
@@ -839,6 +993,7 @@ intro_free (gpointer data)
   g_ptr_array_unref (in->chips);
   g_string_free (in->heard, TRUE);
   g_free (in->tapped);
+  g_free (in->shown);
   g_free (in->language);
   g_free (in);
 }
@@ -862,7 +1017,19 @@ dictate_onboarding_new (GtkWidget *window, GSettings *settings, DictateTalk *tal
   in->stage = dictate_stage_new (in->engine);
   gtk_widget_set_vexpand (in->stage, TRUE);
   in->dots = dictate_dots_new (STEPS);
-  dictate_stage_set_header_start (stage (in), in->dots);
+  {
+    GtkWidget *start = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+    in->back = vibeos_icon_button_new ("go-previous-symbolic");
+    gtk_widget_add_css_class (in->back, "dictate-intro-back");
+    gtk_widget_set_valign (in->back, GTK_ALIGN_CENTER);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (in->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+    g_signal_connect (in->back, "clicked", G_CALLBACK (on_back), in);
+    gtk_widget_set_visible (in->back, FALSE);
+    gtk_box_append (GTK_BOX (start), in->back);
+    gtk_box_append (GTK_BOX (start), in->dots);
+    dictate_stage_set_header_start (stage (in), start);
+  }
   in->corner = vibeos_text_button_new (_("Skip"));
   g_signal_connect (in->corner, "clicked", G_CALLBACK (on_corner), in);
   dictate_stage_set_header_end (stage (in), in->corner);
@@ -874,6 +1041,7 @@ dictate_onboarding_new (GtkWidget *window, GSettings *settings, DictateTalk *tal
   g_signal_connect (in->talk, "state-changed", G_CALLBACK (on_talk_state), in);
   g_object_set_data_full (G_OBJECT (in->page), "dictate-onboarding", in, intro_free);
   g_signal_connect_object (window, "notify::is-active", G_CALLBACK (on_window_active), in->page, 0);
+  in->vision_id = dictate_vision_watch (G_CALLBACK (on_vision), in);
   return in->page;
 }
 

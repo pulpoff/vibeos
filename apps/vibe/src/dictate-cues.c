@@ -1,21 +1,31 @@
 /* dictate-cues: see dictate-cues.h */
 #include "dictate-cues.h"
+#include "dictate-vision.h"
 
 #define APP_ID "vibeos.Agent"
 
 typedef struct {
   const char *name;             /* the sound's file, agent-NAME.wav, and feedbackd's event */
-  /* the vibration: [magnitude (feedbackd's, 0..1), ms] steps, ending at a 0 ms step. The owner wants the phone's
-   * haptics at about twice Android's default strength: 1.0 for 12 ms is the shell's DOT_TICK (haptics.js), Android's
-   * click at twice its strength */
-  struct { double magnitude; guint ms; } steps[5];
+  /* the vibration: [magnitude (feedbackd's, 0..1), ms] steps, ending at a 0 ms step; a first 0 ms step is none. The
+   * owner wants the phone's haptics at about twice Android's default strength: 1.0 for 12 ms is the shell's DOT_TICK
+   * (haptics.js), Android's click at twice its strength. Each cue has a rhythm of its own, all at full strength,
+   * because a hand, the phone in a pocket, tells rhythm apart and not strength: done is one, failed three, a message
+   * two long, your turn short then long */
+  struct { double magnitude; guint ms; } steps[6];
 } Cue;
 
 static const Cue CUES[] = {
   [DICTATE_CUE_LISTENING] = { "listening", { { 1.0, 12 }, { 0, 0 } } },
   [DICTATE_CUE_WORKING] = { "working", { { 0.6, 8 }, { 0, 0 } } },
-  [DICTATE_CUE_DONE] = { "done", { { 1.0, 12 }, { 0.0, 70 }, { 1.0, 12 }, { 0, 0 } } },
-  [DICTATE_CUE_FAILED] = { "failed", { { 1.0, 45 }, { 0.0, 80 }, { 1.0, 45 }, { 0, 0 } } },
+  /* one firm buzz: its two ticks were too like the Clock's two for "stopped" */
+  [DICTATE_CUE_DONE] = { "done", { { 1.0, 60 }, { 0, 0 } } },
+  /* three short: its two of 45 ms were as many as done's two */
+  [DICTATE_CUE_FAILED] = { "failed", { { 1.0, 25 }, { 0.0, 70 }, { 1.0, 25 }, { 0.0, 70 }, { 1.0, 25 }, { 0, 0 } } },
+  [DICTATE_CUE_YOUR_TURN] = { "your-turn", { { 1.0, 15 }, { 0.0, 80 }, { 1.0, 70 }, { 0, 0 } } },
+  [DICTATE_CUE_MESSAGE] = { "message", { { 1.0, 120 }, { 0.0, 120 }, { 1.0, 120 }, { 0, 0 } } },
+  /* sounds alone: being offline is nothing to act on, and a buzz every 2 s of a wait would wear on the hand */
+  [DICTATE_CUE_OFFLINE] = { "offline", { { 0, 0 } } },
+  [DICTATE_CUE_TICK] = { "tick", { { 0, 0 } } },
 };
 
 /* agent-NAME.wav in vibeos-dictate/sounds under the data directories, or NULL */
@@ -51,14 +61,18 @@ dictate_cue_play (GSettings *settings, DictateCue cue)
 {
   g_autoptr (GDBusConnection) bus = NULL;
   const Cue *c;
+  gboolean sound, buzz;
 
   g_return_if_fail (cue < G_N_ELEMENTS (CUES));
   c = &CUES[cue];
-  if (!g_settings_get_boolean (settings, "cue-sounds") && !g_settings_get_boolean (settings, "cue-haptics"))
+  sound = dictate_setting_on (settings, "cue-sounds");
+  /* a cue without a vibration sends no empty one, and the tick with the sounds off costs nothing every 2 s */
+  buzz = c->steps[0].ms && dictate_setting_on (settings, "cue-haptics");
+  if (!sound && !buzz)
     return;
   if (!(bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL)))
     return;
-  if (g_settings_get_boolean (settings, "cue-sounds"))
+  if (sound)
     {
       g_autofree char *file = sound_file (c->name);
 
@@ -75,7 +89,7 @@ dictate_cue_play (GSettings *settings, DictateCue cue)
                 g_variant_new ("(ssa{sv}i)", APP_ID, event, &hints, -1));
         }
     }
-  if (g_settings_get_boolean (settings, "cue-haptics"))
+  if (buzz)
     {
       GVariantBuilder steps;
 

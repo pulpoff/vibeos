@@ -1,5 +1,6 @@
 /* dictate-tools-android: the tools that use an Android app (dictate-android.h). Each that changes something answers
  * with the screen that came of it, so the model sees where it is without asking. */
+#include "dictate-codes.h"
 #include "dictate-android.h"
 
 #include <gdk-pixbuf/gdk-pixbuf.h>
@@ -199,13 +200,34 @@ find_android_app (const char *name, GString *names)
 
 /* ---------------- the results ---------------- */
 
+/* the screen as the model reads it: a sign-in code on it hidden, as in the messages (dictate-codes.h): an SMS app's,
+ * a notification's (arch-a11y-b3). Element by element, each with the one before it ("Your code" and "123456" are
+ * often two): a "Confirm" button elsewhere does not hide the screen's years and order numbers (arch-a11y-b4 P2-c) */
+static char *
+described (const DictateAndroidScreen *screen)
+{
+  g_autofree char *text = dictate_android_describe (screen);
+  g_auto (GStrv) lines = g_strsplit (text, "\n", -1);
+  GString *out = g_string_new (NULL);
+
+  for (guint i = 0; lines[i]; i++)
+    {
+      g_autofree char *line = dictate_codes_hide_near (lines[i], i ? lines[i - 1] : NULL);
+
+      if (i)
+        g_string_append_c (out, '\n');
+      g_string_append (out, line);
+    }
+  return g_string_free (out, FALSE);
+}
+
 /* the screen as the tool's result; it becomes the one the numbers are about (taken) */
 static JsonNode *
 result (DictateAndroidScreen *screen, const char *note)
 {
   g_autoptr (JsonBuilder) b = json_builder_new ();
   g_autofree char *name = app_name (screen->package);
-  g_autofree char *text = dictate_android_describe (screen);
+  g_autofree char *text = described (screen);
 
   json_builder_begin_object (b);
   if (note)
@@ -375,7 +397,7 @@ screen_after_tap (ToolRun *run)
 
   g_mutex_lock (&lock);
   if (last)
-    before = dictate_android_describe (last);
+    before = described (last);
   g_mutex_unlock (&lock);
   node = screen_after (run, NULL);
   object = json_node_get_object (node);
@@ -649,6 +671,51 @@ keys_of (const char *words, GArray *places, GString *said)
   return ok && places->len > 1;
 }
 
+/* B1-7: what a screen that asks for a secret says (case-folded, inside a label): a PIN pad or a password's keys are
+ * buttons, not a field, so the field's password mark alone does not tell */
+static const char *const SECRET_WORDS[] = {
+  "pin", "password", "passcode", "passwort", "kennwort", "contraseña", "mot de passe", "code secret", "wachtwoord",
+  "pincode", "пароль", "пин", "пін", "hasło", "haslo", "סיסמה", "קוד סודי", NULL,
+};
+
+/* the last screen asks for a secret: a password field, or a label that says PIN or password */
+static gboolean
+asks_secret (void)
+{
+  gboolean secret = FALSE;
+
+  g_mutex_lock (&lock);
+  for (guint i = 0; last && !secret && i < last->elements->len; i++)
+    {
+      const DictateAndroidElement *e = g_ptr_array_index (last->elements, i);
+      g_autofree char *folded = e->label ? g_utf8_casefold (e->label, -1) : NULL;
+
+      secret = e->password;
+      for (guint w = 0; folded && !secret && SECRET_WORDS[w]; w++)
+        {
+          gsize n = strlen (SECRET_WORDS[w]);
+
+          /* a whole word: "pin" and not "spinner", "shopping"; each place it is found ("Shopping PIN": the second,
+           * arch-a11y-b2) */
+          for (const char *at = strstr (folded, SECRET_WORDS[w]); at && !secret; at = strstr (at + 1, SECRET_WORDS[w]))
+            secret = (at == folded || !g_unichar_isalnum (g_utf8_get_char (g_utf8_prev_char (at))))
+                     && !g_unichar_isalnum (g_utf8_get_char (at + n));
+        }
+    }
+  g_mutex_unlock (&lock);
+  return secret;
+}
+
+/* keys to be tapped in one go on a screen that asks for a secret: refused, as a password field's text is */
+static gboolean
+keys_refused (ToolRun *run, GError **error)
+{
+  if (!asks_secret ())
+    return FALSE;
+  tool_refuse (run, "a PIN or password pad", error, "Passwords, PINs and codes are for the user to type. Ask them to.");
+  return TRUE;
+}
+
 /* the same thing tapped over and over is a model gone round in a circle */
 static gboolean
 going_round (const char *label)
@@ -667,6 +734,46 @@ going_round (const char *label)
   return round;
 }
 
+/* a keypad's keys (keys_of ()) tapped in one go, and the screen after them */
+static JsonNode *
+tap_keys (GArray *places, const char *keys, ToolRun *run, GError **error)
+{
+  JsonNode *node;
+
+  for (guint i = 0; !tool_run_dry (run) && i < places->len; i++)
+    {
+      const int *place = (const int *) (places->data + i * 2 * sizeof (int));
+      g_autofree char *tap = tap_request (place[0], place[1]);
+
+      if (!tell (tap, tool_run_cancellable (run), error))
+        return NULL;
+    }
+  node = screen_after (run, NULL);
+  json_object_set_string_member (json_node_get_object (node), "tapped", keys);
+  return node;
+}
+
+/* the text fields on the last screen, for the model: "4 (Search settings), 7"; NULL for none */
+static char *
+fields_on_screen (void)
+{
+  GString *list = g_string_new (NULL);
+
+  g_mutex_lock (&lock);
+  for (guint i = 0; last && i < last->elements->len; i++)
+    {
+      const DictateAndroidElement *e = g_ptr_array_index (last->elements, i);
+
+      if (e->kind != DICTATE_ANDROID_FIELD)
+        continue;
+      g_string_append_printf (list, "%s%u", list->len ? ", " : "", i + 1);
+      if (e->label && *e->label)
+        g_string_append_printf (list, " (%s)", e->label);
+    }
+  g_mutex_unlock (&lock);
+  return list->len ? g_string_free (list, FALSE) : (g_string_free (list, TRUE), NULL);
+}
+
 JsonNode *
 tool_android_tap (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -677,27 +784,21 @@ tool_android_tap (JsonObject *args, ToolRun *run, GError **error)
   g_autoptr (GString) keys = g_string_new (NULL);
   const char *words = tool_arg_string (args, "button");
   gboolean written, whole;
+  g_autoptr (GError) why = NULL;
 
   g_mutex_lock (&lock);
   whole = last && words && numbered (last, words);
   g_mutex_unlock (&lock);
   if (words && !whole && keys_of (words, places, keys))
+    return keys_refused (run, error) ? NULL : tap_keys (places, keys->str, run, error);
+  if (!wanted (args, &e, &package, &why))
     {
-      JsonNode *node;
-
-      for (guint i = 0; !tool_run_dry (run) && i < places->len; i++)
-        {
-          const int *place = (const int *) (places->data + i * 2 * sizeof (int));
-          g_autofree char *tap = tap_request (place[0], place[1]);
-
-          if (!tell (tap, tool_run_cancellable (run), error))
-            return NULL;
-        }
-      node = screen_after (run, NULL);
-      json_object_set_string_member (json_node_get_object (node), "tapped", keys->str);
-      return node;
+      tool_refuse (run, "no such element on the screen", error, "%s", why->message);
+      return NULL;
     }
-  if (!wanted (args, &e, &package, error))
+  /* a PIN pad's key tapped one at a time: refused as several at once are (arch-a11y-b2) */
+  if (e.label && g_utf8_strlen (e.label, -1) == 1 && g_unichar_isalnum (g_utf8_get_char (e.label))
+      && keys_refused (run, error))
     return NULL;
   if (going_round (*e.label ? e.label : e.id))
     {
@@ -731,22 +832,40 @@ tool_android_type (JsonObject *args, ToolRun *run, GError **error)
   g_auto (DictateAndroidElement) e = { 0 };
   g_autofree char *package = NULL, *line = NULL, *encoded = NULL, *tap = NULL, *request = NULL;
 
+  g_autoptr (GError) why = NULL;
+
   if (!text || g_utf8_strlen (text, -1) > TEXT_MAX)
     {
-      tool_error (error, "text is missing, or too long.");
+      tool_refuse (run, "no text, or too long", error, "text is missing, or too long.");
       return NULL;
     }
-  if (!wanted (args, &e, &package, error))
-    return NULL;
-  if (e.kind != DICTATE_ANDROID_FIELD)
+  if (!wanted (args, &e, &package, &why) || e.kind != DICTATE_ANDROID_FIELD)
     {
-      tool_error (error, "That is not a text field, so nothing can be typed there. To press buttons or keys, use "
-                  "android_tap; to find a text field, tap what should open one.");
+      g_autoptr (GArray) places = g_array_new (FALSE, FALSE, 2 * sizeof (int));
+      g_autoptr (GString) keys = g_string_new (NULL);
+      g_autofree char *fields = NULL;
+
+      /* 3.1: what a keypad shows (a calculator's display is no field): its keys, tapped in one go; never a PIN's */
+      if (keys_of (text, places, keys))
+        return keys_refused (run, error) ? NULL : tap_keys (places, keys->str, run, error);
+      if (why)
+        {
+          tool_refuse (run, "no such element on the screen", error, "%s", why->message);
+          return NULL;
+        }
+      fields = fields_on_screen ();
+      if (fields)
+        tool_refuse (run, "not a text field", error, "That is not a text field, so nothing can be typed there. The "
+                     "text fields on this screen: %s. To press buttons or keys, use android_tap.", fields);
+      else
+        tool_refuse (run, "not a text field", error, "That is not a text field, and this screen has none. To press "
+                     "buttons or keys, use android_tap; to find a text field, tap what should open one (a search "
+                     "icon, a message box).");
       return NULL;
     }
   if (e.password)
     {
-      tool_error (error, "Passwords and codes are for the user to type. Ask them to.");
+      tool_refuse (run, "a password field", error, "Passwords and codes are for the user to type. Ask them to.");
       return NULL;
     }
   /* one line: in some apps a new line sends */

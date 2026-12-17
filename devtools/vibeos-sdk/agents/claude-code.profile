@@ -8,7 +8,7 @@ Agent=Claude Code
 Provider=Anthropic
 Disclosure=Claude Code sends what you ask, and the files of the project it works on, to Anthropic, under your own Claude account or Anthropic Console account. Anthropic's terms and privacy policy apply.
 Install=Installs Claude Code with Anthropic's own installer (claude.ai/install.sh, which checks the SHA-256 of the program it downloads), in a folder of its own. Nothing else of yours is touched.
-SignIn=Signs in to your Claude account in the browser: open the link Vibe shows. If the page shows a code instead of coming back by itself, paste the code into Vibe.
+SignIn=Signs in to your Claude account in the browser. If the page shows a code instead of coming back by itself, paste the code into Vibe.
 InstallWhat=Claude Code, Anthropic's coding agent: one program of about 300 MB
 InstallFrom=Anthropic's own installer, claude.ai/install.sh, which checks the program's SHA-256
 # Anthropic's native installer: ~/.local/bin/claude, a link to ~/.local/share/claude/versions/<version>, one program

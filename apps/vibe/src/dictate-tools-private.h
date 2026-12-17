@@ -109,6 +109,7 @@ gboolean  tool_launch_app         (const char *id, ToolRun *run, GError **error)
 /* the phone's own tools (dictate-tools-device.c): the flashlight, the quick settings' switches, the volumes, the
  * brightness, what plays, where the phone is, the user's files */
 JsonNode *tool_set_flashlight     (JsonObject *args, ToolRun *run, GError **error);
+JsonNode *tool_set_vision_help    (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_phone_switch   (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_get_phone_switches (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_volume         (JsonObject *args, ToolRun *run, GError **error);
@@ -151,6 +152,8 @@ gboolean       dictate_tools_risk_known (const char *name);
 
 /* the tools' table entry called `name`, or NULL */
 const DictateTool *dictate_tools_find (const char *name);
+/* 112, 911…: the Phone app's emergency numbers (dictate-tools-phone.c) */
+gboolean dictate_tools_is_emergency (const char *number);
 
 /* arguments */
 const char *tool_arg_string  (JsonObject *args, const char *name);
@@ -160,6 +163,10 @@ gboolean    tool_arg_bool    (JsonObject *args, const char *name, gboolean fallb
 
 /* the model's error for a tool: a GError in G_IO_ERROR with `message` */
 void        tool_error       (GError **error, const char *format, ...) G_GNUC_PRINTF (2, 3);
+/* the same for a request that did not fit, so nothing was tried: the action log says "refused: `why`" (a fixed
+ * reason, never the request's words), not "failed", which stays for what was tried and did not work */
+void        tool_refuse      (ToolRun *run, const char *why, GError **error, const char *format, ...)
+                             G_GNUC_PRINTF (4, 5);
 
 /* "today at 14:32", "yesterday at 9:05", "on Monday at 8:10", "on 12 November at 8:10", and within 12 hours of now
  * how far off: "today at 09:50 (25 minutes ago)", "today at 15:30 (in 5 hours)" (English: the model says it in the

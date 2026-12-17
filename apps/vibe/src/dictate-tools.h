@@ -61,6 +61,17 @@ int          dictate_tools_tier        (const char *name);
 guint32      dictate_tools_areas       (GSettings *settings);
 /* whether `area` (an access-* key) has tools */
 gboolean     dictate_tools_area_has_tools (const char *area);
+/* Vision help's colour code (a11y-r3 item 13): what a tool is about, calls, messages, or time (alarms, timers, the
+ * calendar); NONE for the rest */
+typedef enum {
+  DICTATE_SUBJECT_NONE,
+  DICTATE_SUBJECT_CALLS,
+  DICTATE_SUBJECT_MESSAGES,
+  DICTATE_SUBJECT_TIME,
+} DictateSubject;
+DictateSubject dictate_tools_subject (const char *name);
+/* Vision help: the media volume (Vibe's voice) back to 20 % if it is lower or muted (a11y-r5 #2); blocks a moment */
+void         dictate_tools_volume_floor (void);
 /* the tools of the areas in `areas`, as an OpenAI "tools" JSON array; NULL when there are none. `locked`: only the
  * ones that read (tier 0), for a locked phone */
 char        *dictate_tools_definitions (guint32 areas, gboolean locked);
@@ -70,6 +81,24 @@ const char  *dictate_tools_status      (const char *name);
  * {"error": "…"}), never NULL */
 char        *dictate_tools_run         (const char *name, const char *arguments, const DictateToolContext *ctx,
                                         guint timeout_ms);
+
+/* a11y-r3 item 11: the Phone app logged the call that began at `created_ms` (Unix ms; its log row's date) as missed:
+ * it rang out, neither answered nor declined. With `created_ms` 0, the newest incoming call since `since_ms` */
+gboolean     dictate_tools_call_missed (gint64 created_ms, gint64 since_ms);
+
+/* "read me the code" (dictate-codes.h): the newest sign-in code in an SMS received since `since_ms` (Unix ms), its
+ * digits only, its sender's name or number in `from` and when it came in `received_ms`; NULL when there is none.
+ * Never for the model */
+char        *dictate_tools_newest_code (gint64 since_ms, char **from, gint64 *received_ms);
+/* a11y-r3 item 10: the newest received, unread text after the message `after_id` (bugle_db's _id), its sender's name
+ * or number in `from` and its whole text in `text` (codes not hidden: never for the model); 0 when there is none.
+ * With `after_id` 0: the newest message's id, read or not, where counting starts */
+gint64       dictate_tools_newest_incoming (gint64 after_id, char **from, char **text);
+/* the contact's name for `number`, NULL when it is no one's (the address books, synchronously: not on the main
+ * thread; the caller checks "Vibe can use: Contacts") */
+char        *dictate_tools_contact_name (const char *number);
+/* the message `id`'s text, its sender in `from`; NULL when it is gone */
+char        *dictate_tools_message_text (gint64 id, char **from);
 
 /* the risk class of a tool, for Voice Match (the voice-match-everyday, -personal and -actions settings) */
 typedef enum {
@@ -117,6 +146,16 @@ guint                dictate_action_get_countdown (DictateAction *self);
 void                 dictate_action_set_countdown (DictateAction *self, guint seconds);
 /* nothing was decided about it yet */
 gboolean             dictate_action_is_waiting   (DictateAction *self);
+/* plan 2.1: what it does may be done on a locked phone (Vision help off); a card of no known tool may not */
+gboolean             dictate_action_locked_ok    (DictateAction *self);
+/* a11y-r3 item 6, Vision help's read-back, translated: what it does as said ("Text message to Kim Novak, mobile,
+ * ending in 4 5 6 7. It says: I'm late."), and its keys ("Press volume up to send, or volume down to cancel."); NULL
+ * where the card has none (its fields are read then) */
+void                 dictate_action_set_spoken   (DictateAction *self, const char *spoken, const char *keys);
+const char          *dictate_action_get_spoken   (DictateAction *self);
+/* the tool that proposed it (its log's), NULL when not said */
+const char          *dictate_action_get_tool     (DictateAction *self);
+const char          *dictate_action_get_keys     (DictateAction *self);
 
 /* how an action was run, for the action log and for what the model is told */
 typedef enum {
@@ -137,12 +176,23 @@ char                *dictate_action_run_finish  (DictateAction *self, GAsyncResu
 char                *dictate_action_outcome     (DictateAction *self);
 /* the user cancelled it */
 void                 dictate_action_cancel      (DictateAction *self);
+/* it went from the screen without the user's tap or Cancel (`why`, for the model and the action log: "a newer card
+ * replaced it", "the conversation was cleared"); only while nothing was decided about it */
+void                 dictate_action_drop        (DictateAction *self, const char *why);
+/* a line for the model about a card still on the screen, not tapped yet or running; NULL once it is decided */
+char                *dictate_action_pending     (DictateAction *self);
 
 /* a step (Vibe Dev mode's install and sign-in): its run may wait a long while (for a download, for the user to sign
  * in on a page), and the card's Cancel stops it then, through the cancellable given to dictate_action_run (); its
  * line while it runs ("Installing…"), NULL for none */
 gboolean             dictate_action_can_stop    (DictateAction *self);
 const char          *dictate_action_get_running (DictateAction *self);
+/* from the step's own thread, as it goes: its line while it runs, changed ("Waiting for you to sign in…"). The one
+ * watching it (the card, dictate_action_watch ()) is told on the main thread, while it still runs; NULL func stops
+ * that */
+typedef void (*DictateActionWatch) (DictateAction *action, gpointer data);
+void                 dictate_action_set_progress (DictateAction *self, const char *running);
+void                 dictate_action_watch        (DictateAction *self, DictateActionWatch func, gpointer data);
 /* while it runs, the card takes what the user types (a sign-in code the page shows): the field's label, the hint in
  * it and its button's, NULL for none. dictate_action_send_input () hands it to the step, which may take more than
  * one (a code mistyped); FALSE with why when it is not one, or the card does not run. What is typed goes to the step
@@ -161,6 +211,13 @@ DictateAction       *dictate_action_take_next   (DictateAction *self);
  * yet or cancelled, and once given */
 gboolean             dictate_action_get_carries_on (DictateAction *self);
 char                *dictate_action_carry_on    (DictateAction *self);
+
+/* a11y-redesign-r7 F2, Vision help's spoken status: the calls missed since "what did I miss?" last looked (the last
+ * day, the first time) and the texts come since then and not read, without moving what_did_i_miss's start; -1
+ * for one that `calls` or `messages` (Vibe's access switches) keeps off, or that cannot be read. It blocks: run it
+ * from a thread */
+void                 dictate_tools_count_missed (gboolean calls, gboolean messages, int *missed_calls,
+                                                 int *unread_messages);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (DictateAction, dictate_action_unref)
 

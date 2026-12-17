@@ -8,7 +8,7 @@ Agent=Codex
 Provider=OpenAI
 Disclosure=Codex sends what you ask, and the files of the project it works on, to OpenAI, under your own ChatGPT account. OpenAI's terms and privacy policy apply.
 Install=Installs Codex with OpenAI's own installer (chatgpt.com/codex/install.sh, which checks the SHA-256 of what it downloads), in a folder of its own. Nothing else of yours is touched.
-SignIn=Signs in to your ChatGPT account in the browser: open the link Vibe shows, and the page comes back to Codex by itself.
+SignIn=Signs in to your ChatGPT account in the browser; the page hands the sign-in back to Codex by itself.
 InstallWhat=Codex, OpenAI's coding agent: one program and its helpers, about 450 MB
 InstallFrom=OpenAI's own installer, chatgpt.com/codex/install.sh, which checks the SHA-256 of what it downloads
 # OpenAI's standalone installer: ~/.local/bin/codex, a link into ~/.codex/packages/standalone/, the musl build with

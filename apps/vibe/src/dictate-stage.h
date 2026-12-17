@@ -10,8 +10,12 @@
  * a send button while it has text.
  *
  * The window says what is shown; the stage only lays it out. A tap anywhere on it but its buttons and fields is
- * "tapped", a long press "long-pressed", the ⋮ in the header "menu" (the window shows what it holds: Settings, About); what is sent from the field (its button, or Enter) is
- * "typed", and a touch on the field "field-pressed". */
+ * "tapped" (a long press is not: normal-r1 P2-10), the ⋮ in the header "menu" (the window shows what it holds:
+ * Settings, About); what is sent from the field (its button, or Enter) is "typed", and a touch on the field
+ * "field-pressed".
+ *
+ * The buttons under the text sit side by side while each label fits its share of the row whole; else they are one
+ * over the other, the row's whole width, and a label still too long wraps to a second line (normal-r1 P2-9). */
 #pragma once
 
 #include "dictate-engine.h"
@@ -34,7 +38,7 @@ G_DECLARE_FINAL_TYPE (DictateStage, dictate_stage, DICTATE, STAGE, GtkWidget)
 GtkWidget  *dictate_stage_new            (DictateEngine *engine);
 
 /* the bar: "Vibe" and Settings, or a widget in either place instead (NULL: the usual one again); a call's label
- * ("Incoming call") in place of both */
+ * ("Incoming call") in place of both, while the call rings (the orb, a caller's initials, is named "AK calling") */
 void        dictate_stage_set_title      (DictateStage *self, const char *title);
 void        dictate_stage_set_header_start (DictateStage *self, GtkWidget *widget);
 void        dictate_stage_set_header_end (DictateStage *self, GtkWidget *widget);
@@ -57,13 +61,26 @@ void        dictate_stage_set_text       (DictateStage *self, const char *headli
 void        dictate_stage_set_heard      (DictateStage *self, const char *finished, const char *partial);
 /* a reply: its first sentence large, the rest under it */
 void        dictate_stage_set_reply      (DictateStage *self, const char *reply);
+/* the reply shown, whole, said once by a screen reader ("Vibe: …"): for the window to call as a reply that is only
+ * written ends, not for each piece as it streams in (normal-r1 P2-13) */
+void        dictate_stage_announce_reply (DictateStage *self);
 /* lines written and not spoken, under the text (private mode's names and messages); NULL for none */
 void        dictate_stage_set_written    (DictateStage *self, const char *const *lines);
 void        dictate_stage_clear_buttons  (DictateStage *self);
 /* a button in the row under the text: emits "clicked" (VibeosPressable's) */
 GtkWidget  *dictate_stage_add_button     (DictateStage *self, const char *label, DictateStageButtonKind kind);
+/* a button as the stage's are, for a place of its own (a card's field's row), not added to the stage */
+GtkWidget  *dictate_stage_button_new     (DictateStage *self, const char *label, DictateStageButtonKind kind);
+/* the buttons taken off the stage as they are (their signals, state and weak pointers kept), to be put back with
+ * dictate_stage_put_buttons () after a reset: a card carried on into the next exchange */
+GPtrArray  *dictate_stage_steal_buttons  (DictateStage *self);
+void        dictate_stage_put_buttons    (DictateStage *self, GPtrArray *buttons);
 /* the call's two: taller, a size larger */
 void        dictate_stage_set_large_buttons (DictateStage *self, gboolean large);
+/* Vision help: the buttons stacked as the volume rocker (the first added on top), until the next clear */
+void        dictate_stage_set_buttons_stacked (DictateStage *self, gboolean stacked);
+/* Vision help: `button` shows its word with its key, and what to do under it */
+void        dictate_stage_button_set_key (DictateStage *self, GtkWidget *button, const char *word, const char *line2);
 /* a bar under the text, filled to `fraction` (a countdown, a download); below 0 for none */
 void        dictate_stage_set_progress   (DictateStage *self, double fraction);
 void        dictate_stage_set_hint       (DictateStage *self, const char *hint);
@@ -95,7 +112,12 @@ void        dictate_dots_set             (GtkWidget *dots, guint current);
 /* the header slides up out of the way (full screen) or back down */
 void        dictate_stage_set_header_shown (DictateStage *self, gboolean shown);
 
-/* Signals: "tapped" (), "long-pressed" (), "menu" (GtkWidget *anchor), "fullscreen" () (the button beside the ⋮), "typed" (const char *text, stripped and not empty),
- * "field-pressed" () */
+/* Signals: "tapped" (), "menu" (GtkWidget *anchor), "fullscreen" () (the button beside the ⋮), "typed" (const char
+ * *text, stripped and not empty), "field-pressed" () */
+
+/* Vision help's colour band under the bar and its frame round the conversation (vibe-band.h: `colour` a
+ * VibeBandColour); hidden with `shown` FALSE */
+void dictate_stage_set_band (DictateStage *self, gboolean shown, int colour, const char *icon, const char *word,
+                             const char *line2, gboolean dashed);
 
 G_END_DECLS

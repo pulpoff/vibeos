@@ -9,6 +9,8 @@
 #define _GNU_SOURCE             /* strcasestr */
 #include "dictate-access.h"
 #include "dictate-calls.h"
+#include "dictate-codes.h"
+#include "dictate-phone-info.h"
 #include "dictate-tools-private.h"
 #include "dictate-android.h"
 
@@ -403,6 +405,23 @@ person_for (GPtrArray *all, const char *number, const char **type)
   return NULL;
 }
 
+char *
+dictate_tools_contact_name (const char *number)
+{
+  g_autoptr (GError) error = NULL;
+  EBookQuery *query;
+  g_autoptr (GPtrArray) all = NULL;
+  Person *p;
+
+  if (!number || !*number)
+    return NULL;
+  query = e_book_query_field_exists (E_CONTACT_TEL);
+  all = people (query, NULL, &error);
+  e_book_query_unref (query);
+  p = all ? person_for (all, number, NULL) : NULL;
+  return p ? g_strdup (p->name) : NULL;
+}
+
 /* the one contact meant by `name`: the only one found, or the one whose name is exactly that; else NULL with an
  * error that tells the model what to ask */
 static Person *
@@ -682,6 +701,137 @@ open_store (const char *app, const char *file, GError **error)
   return db;
 }
 
+gboolean
+dictate_tools_call_missed (gint64 created_ms, gint64 since_ms)
+{
+  sqlite3 *db = open_store ("vibeos-dialer", "calls.db", NULL);
+  sqlite3_stmt *rows = NULL;
+  gboolean missed = FALSE;
+
+  /* read on the main thread, which also feeds Vibe's voice: never held up long by a writer (arch-a11y-b5) */
+  if (db)
+    sqlite3_busy_timeout (db, 500);
+
+  if (!db)
+    return FALSE;
+  /* the call's own row (its date is when it began), or else the newest incoming call since then: missed (3), not
+   * declined (5), blocked (6), answered (1) or answered elsewhere (7) */
+  if (sqlite3_prepare_v2 (db, created_ms > 0 ? "SELECT type FROM calls WHERE date = ? AND type IN (1, 3, 5, 6, 7)"
+                                               " ORDER BY _id DESC LIMIT 1"
+                                             : "SELECT type FROM calls WHERE date >= ? AND type IN (1, 3, 5, 6, 7)"
+                                               " ORDER BY date DESC LIMIT 1", -1, &rows, NULL) == SQLITE_OK)
+    {
+      sqlite3_bind_int64 (rows, 1, created_ms > 0 ? created_ms : since_ms);
+      missed = sqlite3_step (rows) == SQLITE_ROW && sqlite3_column_int (rows, 0) == 3;
+    }
+  sqlite3_finalize (rows);
+  sqlite3_close (db);
+  return missed;
+}
+
+gint64
+dictate_tools_newest_incoming (gint64 after_id, char **from, char **text)
+{
+  sqlite3 *db = open_store ("vibeos-messaging", "bugle_db", NULL);
+  sqlite3_stmt *rows = NULL;
+  gint64 id = 0;
+
+  /* read on the main thread, which also feeds Vibe's voice: never held up long by a writer (arch-a11y-b5) */
+  if (db)
+    sqlite3_busy_timeout (db, 500);
+
+  *from = *text = NULL;
+  if (!db)
+    return 0;
+  /* received (status 100 and up), unread, and newer than the last one told of: the newest; with after_id 0, only
+   * where the counting starts */
+  if (sqlite3_prepare_v2 (db, "SELECT m._id, (SELECT group_concat(p.text, '') FROM parts p WHERE p.message_id = m._id),"
+                              " c.name, c.participant_normalized_destination"
+                              " FROM messages m JOIN conversations c ON c._id = m.conversation_id"
+                              " WHERE m.message_status >= 100 AND m._id > ? AND (? = 0 OR m.read = 0)"
+                              " ORDER BY m._id DESC LIMIT 1", -1, &rows, NULL) == SQLITE_OK)
+    {
+      sqlite3_bind_int64 (rows, 1, after_id);
+      sqlite3_bind_int64 (rows, 2, after_id);
+      if (sqlite3_step (rows) == SQLITE_ROW)
+        {
+          const char *name = (const char *) sqlite3_column_text (rows, 2);
+
+          id = sqlite3_column_int64 (rows, 0);
+          *text = g_strdup ((const char *) sqlite3_column_text (rows, 1));
+          *from = g_strdup (name && *name ? name : (const char *) sqlite3_column_text (rows, 3));
+        }
+    }
+  sqlite3_finalize (rows);
+  sqlite3_close (db);
+  return id;
+}
+
+char *
+dictate_tools_message_text (gint64 id, char **from)
+{
+  sqlite3 *db = open_store ("vibeos-messaging", "bugle_db", NULL);
+  sqlite3_stmt *rows = NULL;
+  char *text = NULL;
+
+  /* read on the main thread, which also feeds Vibe's voice: never held up long by a writer (arch-a11y-b5) */
+  if (db)
+    sqlite3_busy_timeout (db, 500);
+
+  *from = NULL;
+  if (!db)
+    return NULL;
+  if (sqlite3_prepare_v2 (db, "SELECT (SELECT group_concat(p.text, '') FROM parts p WHERE p.message_id = m._id),"
+                              " c.name, c.participant_normalized_destination"
+                              " FROM messages m JOIN conversations c ON c._id = m.conversation_id WHERE m._id = ?",
+                          -1, &rows, NULL) == SQLITE_OK)
+    {
+      sqlite3_bind_int64 (rows, 1, id);
+      if (sqlite3_step (rows) == SQLITE_ROW)
+        {
+          const char *name = (const char *) sqlite3_column_text (rows, 1);
+
+          text = g_strdup ((const char *) sqlite3_column_text (rows, 0));
+          *from = g_strdup (name && *name ? name : (const char *) sqlite3_column_text (rows, 2));
+        }
+    }
+  sqlite3_finalize (rows);
+  sqlite3_close (db);
+  return text;
+}
+
+char *
+dictate_tools_newest_code (gint64 since_ms, char **from, gint64 *received_ms)
+{
+  sqlite3 *db = open_store ("vibeos-messaging", "bugle_db", NULL);
+  sqlite3_stmt *rows = NULL;
+  char *code = NULL;
+
+  *from = NULL;
+  if (!db)
+    return NULL;
+  *received_ms = 0;
+  if (sqlite3_prepare_v2 (db, "SELECT (SELECT group_concat(p.text, '') FROM parts p WHERE p.message_id = m._id),"
+                              " c.name, c.participant_normalized_destination, m.received_timestamp"
+                              " FROM messages m JOIN conversations c ON c._id = m.conversation_id"
+                              " WHERE m.message_status >= 100 AND m.received_timestamp >= ?"
+                              " ORDER BY m.received_timestamp DESC LIMIT 50", -1, &rows, NULL) == SQLITE_OK)
+    {
+      sqlite3_bind_int64 (rows, 1, since_ms);
+      while (!code && sqlite3_step (rows) == SQLITE_ROW)
+        if ((code = dictate_codes_find ((const char *) sqlite3_column_text (rows, 0))))
+          {
+            const char *name = (const char *) sqlite3_column_text (rows, 1);
+
+            *from = g_strdup (name && *name ? name : (const char *) sqlite3_column_text (rows, 2));
+            *received_ms = sqlite3_column_int64 (rows, 3);
+          }
+    }
+  sqlite3_finalize (rows);
+  sqlite3_close (db);
+  return code;
+}
+
 static const char *
 call_direction (int type)
 {
@@ -817,9 +967,101 @@ get_recent_calls (JsonObject *args, ToolRun *run, GError **error)
   return finish (b);
 }
 
+/* a11y-r3 item 6 (a11y-r4): a number as Vision help reads it: digit by digit in groups of three, a lone last digit
+ * joining the group before ("0 1 7, 0 1 2, 3 4 5 6"), and "plus" for a leading + */
+static char *
+spoken_digits (const char *number)
+{
+  g_autofree char *digits = digits_of (number);
+  GString *out = g_string_new (NULL);
+  gsize n = strlen (digits);
+  const char *start = number;
+
+  while (start && g_ascii_isspace (*start))
+    start++;
+  if (start && *start == '+')
+    /* TRANSLATORS: Vision help, said before a phone number's digits that start with "+" */
+    g_string_append_printf (out, "%s ", _("plus"));
+  for (gsize i = 0; i < n; i++)
+    {
+      if (i)
+        /* a new group every three digits, the last one (four) kept whole */
+        g_string_append (out, i % 3 == 0 && n - i > 1 ? ", " : " ");
+      g_string_append_c (out, digits[i]);
+    }
+  return g_string_free (out, FALSE);
+}
+
+/* to whom, as Vision help reads it: "Kim Novak, mobile, ending in 4 5 6 7", or a number not in the contacts digit by
+ * digit; "Check the name: " first when the contact was guessed. `line`: resolve_recipient ()'s */
+static char *
+spoken_person (const char *line, const char *number, gboolean certain)
+{
+  const char *dot = strstr (line, " · ");
+  g_autofree char *who = NULL;
+
+  if (dot)
+    {
+      g_autofree char *digits = digits_of (number);
+      gsize n = strlen (digits);
+      g_autofree char *last = spoken_digits (n > 4 ? digits + n - 4 : digits);
+      g_autofree char *name = g_strndup (line, dot - line);
+
+      /* TRANSLATORS: Vision help: whom a message or a call goes to; the contact's name and kind of number ("Kim Novak,
+       * mobile"), then the number's last four digits ("4 5 6 7") */
+      who = g_strdup_printf (_("%s, ending in %s"), name, last);
+    }
+  else
+    who = spoken_digits (number);
+  /* TRANSLATORS: Vision help, before a recipient Vibe guessed from what was said (the user should check it) */
+  return certain ? g_steal_pointer (&who) : g_strdup_printf (_("Check the name: %s"), who);
+}
+
+/* the Phone app's emergency numbers (apps/dialer/src/phone-number.c): its "call" action opens the dialpad with them
+ * rather than calling, so they are dialled through its call service (a11y-r3 item 7) */
+static const char *const EMERGENCY[] = { "112", "911", "999", "000", "08", "110", "118", "119", NULL };
+
+static gboolean
+is_emergency (const char *number)
+{
+  g_autofree char *digits = number ? digits_of (number) : NULL;
+
+  return digits && g_strv_contains (EMERGENCY, digits);
+}
+
+gboolean
+dictate_tools_is_emergency (const char *number)
+{
+  return is_emergency (number);
+}
+
+static gboolean
+dial_emergency (const char *number, const char *unused, GError **error)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, error);
+  g_autoptr (GVariant) reply = NULL;
+  g_autoptr (GDesktopAppInfo) incall = NULL;
+  g_autoptr (GError) failed = NULL;
+
+  if (!bus)
+    return FALSE;
+  reply = g_dbus_connection_call_sync (bus, "vibeos.Dialer.Calls", "/vibeos/Dialer/Calls", "vibeos.Dialer.Calls",
+                                       "Dial", g_variant_new ("(s)", number), G_VARIANT_TYPE ("(u)"),
+                                       G_DBUS_CALL_FLAGS_NONE, 20000, NULL, error);
+  if (!reply)
+    return FALSE;
+  g_message ("tools: an emergency call dialled");
+  /* the in-call screen, as the Phone app brings it up after its own dialling (it shows over the lock screen) */
+  incall = g_desktop_app_info_new ("vibeos.Dialer.InCall.desktop");
+  if (!incall || !g_app_info_launch (G_APP_INFO (incall), NULL, NULL, &failed))
+    g_warning ("tools: the in-call screen: %s", failed ? failed->message : "not installed");
+  return TRUE;
+}
+
 static gboolean
 place_call (const char *number, const char *unused, GError **error)
 {
+  {
   /* the Dialer's "call" action: it opens its in-call screen and dials */
   g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, error);
   g_autoptr (GVariant) reply = NULL;
@@ -833,6 +1075,53 @@ place_call (const char *number, const char *unused, GError **error)
                                        "ActivateAction", g_variant_new ("(sava{sv})", "call", &args, NULL), NULL,
                                        G_DBUS_CALL_FLAGS_NONE, 20000, NULL, error);
   return reply != NULL;
+  }
+}
+
+static void card_person (DictateAction *action, const char *label, const char *line);
+
+/* a11y-r3 item 7: an emergency call, on a card, also on a locked phone (as the lock screen's own emergency button);
+ * never one that counts down by itself */
+static JsonNode *
+call_emergency (JsonObject *args, ToolRun *run, GError **error)
+{
+  const char *number = tool_arg_string (args, "number");
+  g_autofree char *digits = number ? digits_of (number) : NULL;
+  g_autoptr (JsonBuilder) b = json_builder_new ();
+  g_autoptr (DictateAction) action = NULL;
+
+  if (!is_emergency (number))
+    {
+      tool_error (error, "Only an emergency number: 112, 911, 999, 000, 110, 118, 119 or 08 (112 when unsure, in "
+                         "Europe). For any other number, propose_call.");
+      return NULL;
+    }
+  {
+    const char *lines[] = { digits, NULL };
+
+    action = dictate_action_new ("call emergency services",
+                                 /* TRANSLATORS: the card's title, an emergency call to place */
+                                 _("Call emergency services"), lines, C_("button: place a call", "Call"),
+                                 _("Calling…"), "the emergency call", dial_emergency, digits, NULL);
+  }
+  dictate_action_set_log (action, "call_emergency", "an emergency call");
+  {
+    g_autofree char *said = spoken_digits (digits);
+    /* TRANSLATORS: Vision help's read-back of an emergency call waiting to be placed; %s the number's digits */
+    g_autofree char *spoken = g_strdup_printf (_("Call emergency services, %s."), said);
+
+    dictate_action_set_spoken (action, spoken, _("Press volume up to call, or volume down to cancel."));
+  }
+  /* to someone, but no countdown: a misheard turn must not reach the emergency services by itself */
+  dictate_action_set_outward (action, FALSE);
+  /* TRANSLATORS: a row of the card, over the emergency number to call */
+  card_person (action, C_("card row: whom to call", "Call"), digits);
+  tool_run_propose (run, action);
+  json_builder_begin_object (b);
+  add_string (b, "number", digits);
+  add_string (b, "note", "The card waits: the call starts only when the user taps Call (or, in Vision help, says "
+                         "\"call\" or presses volume up). Say it in one short sentence.");
+  return finish (b);
 }
 
 static gboolean
@@ -1027,6 +1316,15 @@ propose_call (JsonObject *args, ToolRun *run, GError **error)
     }
   if (!(number = resolve_recipient (to, type, run, &line, &named, &certain, error)))
     return NULL;
+  /* a contact whose number is an emergency one ("Police", 110): the emergency card, which never counts down
+   * (a11y-r5 #1; dictate_tools_run () turns a bare emergency number into call_emergency before this) */
+  if (is_emergency (number))
+    {
+      g_autoptr (JsonObject) emergency = json_object_new ();
+
+      json_object_set_string_member (emergency, "number", number);
+      return call_emergency (emergency, run, error);
+    }
   {
     const char *lines[] = { line, NULL };
     about = g_strdup_printf ("the call to %s", named);
@@ -1037,6 +1335,13 @@ propose_call (JsonObject *args, ToolRun *run, GError **error)
                                  number, NULL);
     dictate_action_set_log (action, "propose_call", "a phone call, over the mobile network");
     dictate_action_set_outward (action, certain);
+    {
+      g_autofree char *who = spoken_person (line, number, certain);
+      /* TRANSLATORS: Vision help's read-back of a call waiting to be placed; %s whom */
+      g_autofree char *spoken = g_strdup_printf (_("Call %s."), who);
+
+      dictate_action_set_spoken (action, spoken, _("Press volume up to call, or volume down to cancel."));
+    }
     /* TRANSLATORS: a row of the card, over the name of the person to call */
     card_person (action, C_("card row: whom to call", "Call"), line);
     show_person (run, action);
@@ -1138,7 +1443,12 @@ get_messages (JsonObject *args, ToolRun *run, GError **error)
             add_string (b, "last_from", status >= 100 ? "them" : "the user");
             add_int (b, "unread", unread);
             if (with_text && sqlite3_column_text (rows, 4))
-              add_string (b, "last_text", (const char *) sqlite3_column_text (rows, 4));
+              {
+                /* the snippet is often the code itself (arch-a11y-b3 P1-a) */
+                g_autofree char *last = dictate_codes_hide ((const char *) sqlite3_column_text (rows, 4));
+
+                add_string (b, "last_text", last);
+              }
             json_builder_end_object (b);
             n++;
           }
@@ -1249,7 +1559,12 @@ get_messages (JsonObject *args, ToolRun *run, GError **error)
                 if (unread)
                   add_bool (m, "unread", TRUE);
                 if (with_text && sqlite3_column_text (rows, 3))
-                  add_string (m, "text", (const char *) sqlite3_column_text (rows, 3));
+                  {
+                    /* a sign-in code never reaches the model (dictate-codes.h) */
+                    g_autofree char *text = dictate_codes_hide ((const char *) sqlite3_column_text (rows, 3));
+
+                    add_string (m, "text", text);
+                  }
                 g_ptr_array_add (picked, finish (m));
               }
         }
@@ -1298,6 +1613,13 @@ propose_message (JsonObject *args, ToolRun *run, GError **error)
     dictate_action_set_outward (action, certain);
     card_person (action, _("Message to"), line);
     dictate_action_add_field (action, _("Text"), quoted);
+    {
+      g_autofree char *who = spoken_person (line, number, certain);
+      /* TRANSLATORS: Vision help's read-back of a message waiting to go; %s whom to, %s its text */
+      g_autofree char *spoken = g_strdup_printf (_("Text message to %s. It says: %s."), who, text);
+
+      dictate_action_set_spoken (action, spoken, _("Press volume up to send, or volume down to cancel."));
+    }
     show_person (run, action);
   }
   tool_run_propose (run, action);
@@ -2794,13 +3116,6 @@ undo_last_action (JsonObject *args, ToolRun *run, GError **error)
 
 #define MM "org.freedesktop.ModemManager1"
 
-static const char *
-generation (guint32 tech)
-{
-  /* MMModemAccessTechnology: 5G NR, LTE, the UMTS family, the GSM family */
-  return tech & (1u << 15) ? "5G" : tech & (1u << 14) ? "4G" : tech & 0x3e0 ? "3G" : tech & 0x1e ? "2G" : NULL;
-}
-
 static JsonNode *
 get_mobile_network (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -2857,17 +3172,17 @@ get_mobile_network (JsonObject *args, ToolRun *run, GError **error)
   if (state >= 8)
     {
       /* bars as Android draws them: four, a quarter of the quality each */
-      add_int (b, "signal_bars", quality >= 75 ? 4 : quality >= 50 ? 3 : quality >= 25 ? 2 : quality > 0 ? 1 : 0);
+      add_int (b, "signal_bars", dictate_signal_bars (quality));
       add_int (b, "signal_bars_of", 4);
       add_int (b, "signal_percent", quality);
-      if (generation (tech))
-        add_string (b, "network_type", generation (tech));
+      if (dictate_mobile_generation (tech))
+        add_string (b, "network_type", dictate_mobile_generation (tech));
       /* MMModem3gppRegistrationState: roaming, roaming SMS only, roaming CSFB not preferred */
       add_bool (b, "roaming", registration == 5 || registration == 7 || registration == 10);
     }
   {
-    int bars = quality >= 75 ? 4 : quality >= 50 ? 3 : quality >= 25 ? 2 : quality > 0 ? 1 : 0;
-    const char *type = generation (tech);
+    int bars = dictate_signal_bars (quality);
+    const char *type = dictate_mobile_generation (tech);
     g_autofree char *fact = NULL;
 
     if (state >= 8)
@@ -2963,66 +3278,11 @@ number_at (JsonObject *o, const char *array, guint i, double fallback)
   return n && JSON_NODE_HOLDS_VALUE (n) ? json_node_get_double (n) : fallback;
 }
 
-/* the place the Weather app shows (and its home screen widget): ~/.cache/vibeos-launcher/weather.json, else the city
- * chosen in it */
-static gboolean
-weather_place (double *lat, double *lon, char **name)
-{
-  g_autofree char *path = g_build_filename (g_get_user_cache_dir (), "vibeos-launcher", "weather.json", NULL);
-  g_autoptr (JsonParser) parser = json_parser_new ();
-
-  if (json_parser_load_from_file (parser, path, NULL) && JSON_NODE_HOLDS_OBJECT (json_parser_get_root (parser)))
-    {
-      JsonObject *o = json_node_get_object (json_parser_get_root (parser));
-      *lat = json_object_get_double_member_with_default (o, "lat", 0);
-      *lon = json_object_get_double_member_with_default (o, "lon", 0);
-      *name = g_strdup (json_object_get_string_member_with_default (o, "place", ""));
-      if (*lat || *lon)
-        return TRUE;
-      g_clear_pointer (name, g_free);
-    }
-  {
-    GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
-    g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Weather", TRUE)
-                                                : NULL;
-    g_autoptr (GSettings) settings = schema ? g_settings_new_full (schema, NULL, NULL) : NULL;
-    g_autofree char *city = NULL;
-
-    if (!settings)
-      return FALSE;
-    g_settings_get (settings, "city", "(sdd)", &city, lat, lon);
-    if (!*city)
-      return FALSE;
-    *name = g_steal_pointer (&city);
-    return TRUE;
-  }
-}
-
-/* the Weather app's last forecast, if it is for here and less than half an hour old */
-static JsonNode *
-weather_cached (double lat, double lon)
-{
-  g_autofree char *path = g_build_filename (g_get_user_cache_dir (), "vibeos-launcher", "forecast.json", NULL);
-  g_autoptr (JsonParser) parser = json_parser_new ();
-  GStatBuf st;
-  JsonObject *o;
-
-  if (g_stat (path, &st) != 0 || time (NULL) - st.st_mtime > 30 * 60
-      || !json_parser_load_from_file (parser, path, NULL) || !JSON_NODE_HOLDS_OBJECT (json_parser_get_root (parser)))
-    return NULL;
-  o = json_node_get_object (json_parser_get_root (parser));
-  if (fabs (json_object_get_double_member_with_default (o, "latitude", 999) - lat) > 0.2
-      || fabs (json_object_get_double_member_with_default (o, "longitude", 999) - lon) > 0.2)
-    return NULL;
-  return json_node_copy (json_parser_get_root (parser));
-}
-
 static JsonNode *
 get_weather (JsonObject *args, ToolRun *run, GError **error)
 {
   const char *place = tool_arg_string (args, "place");
   gint64 days = CLAMP (tool_arg_int (args, "days", 2), 1, 7);
-  const char *server = g_getenv ("DICTATE_WEATHER_SERVER");
   g_autoptr (JsonNode) forecast = NULL;
   g_autoptr (JsonBuilder) b = json_builder_new ();
   g_autoptr (GDateTime) now = g_date_time_new_now_local ();
@@ -3060,26 +3320,22 @@ get_weather (JsonObject *args, ToolRun *run, GError **error)
     }
   else
     {
-      if (!weather_place (&lat, &lon, &name))
+      if (!dictate_weather_place (&lat, &lon, &name))
         {
           tool_error (error, "Where the phone is is not known yet: the user can open the Weather app once, or name a "
                       "town.");
           return NULL;
         }
-      forecast = weather_cached (lat, lon);
+      forecast = dictate_weather_cached (lat, lon, NULL);
     }
   if (!forecast)
     {
-      /* the town, not the street: the position to a tenth of a degree, about 10 km */
-      char la[G_ASCII_DTOSTR_BUF_SIZE], lo[G_ASCII_DTOSTR_BUF_SIZE];
-      g_autofree char *url = NULL;
+      g_autofree char *query = g_strdup_printf ("forecast_days=%d"
+                                                "&current=temperature_2m,apparent_temperature,weather_code,"
+                                                "wind_speed_10m&daily=weather_code,temperature_2m_max,"
+                                                "temperature_2m_min,precipitation_probability_max", (int) days);
+      g_autofree char *url = dictate_weather_url (lat, lon, query);
 
-      g_ascii_formatd (la, sizeof la, "%.1f", lat);
-      g_ascii_formatd (lo, sizeof lo, "%.1f", lon);
-      url = g_strdup_printf ("%s/v1/forecast?latitude=%s&longitude=%s&timezone=auto&forecast_days=%d"
-                             "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m"
-                             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-                             server && *server ? server : "https://api.open-meteo.com", la, lo, (int) days);
       if (!(forecast = http_json (url, run, "The weather service does not answer right now.", error)))
         return NULL;
       tool_run_add_sent (run, "the town's rough position (to about 10 km), to Open-Meteo, the weather service");
@@ -3221,6 +3477,47 @@ caller (GPtrArray *all, const char *number, int presentation)
   return g_strdup ("a hidden number");
 }
 
+/* one number from the store's first row of `sql` (with `since` bound to its ?, when it has one); -1 when it cannot be
+ * read */
+static int
+store_count (const char *app, const char *file, const char *sql, gint64 since)
+{
+  sqlite3 *db = open_store (app, file, NULL);
+  sqlite3_stmt *row = NULL;
+  int n = -1;
+
+  if (db && sqlite3_prepare_v2 (db, sql, -1, &row, NULL) == SQLITE_OK)
+    {
+      if (sqlite3_bind_parameter_count (row))
+        sqlite3_bind_int64 (row, 1, since);
+      if (sqlite3_step (row) == SQLITE_ROW)
+        n = sqlite3_column_int (row, 0);
+    }
+  sqlite3_finalize (row);
+  if (db)
+    sqlite3_close (db);
+  return n;
+}
+
+void
+dictate_tools_count_missed (gboolean calls, gboolean messages, int *missed_calls, int *unread_messages)
+{
+  gint64 now = g_get_real_time () / G_USEC_PER_SEC, since = dictate_actions_missed_since ();
+
+  /* what_did_i_miss's start, which this leaves where it is */
+  if (since <= 0 || now - since > 7 * 24 * 3600)
+    since = now - 24 * 3600;
+  *missed_calls = !calls ? -1
+                  : store_count ("vibeos-dialer", "calls.db", "SELECT count(*) FROM calls WHERE type = 3 AND date >= ?",
+                                 since * 1000);
+  *unread_messages = !messages ? -1
+                     /* from the same start: the texts not read since then (a11y-r8 P1-8), not all of them ever */
+                     : store_count ("vibeos-messaging", "bugle_db",
+                                    "SELECT count(*) FROM messages m JOIN conversations c ON c._id = m.conversation_id"
+                                    " WHERE m.read = 0 AND m.message_status >= 100 AND c.archive_status = 0"
+                                    " AND m.received_timestamp >= ?", since * 1000);
+}
+
 static JsonNode *
 what_did_i_miss (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -3311,7 +3608,7 @@ what_did_i_miss (JsonObject *args, ToolRun *run, GError **error)
               {
                 m->last = sqlite3_column_int64 (rows, 2);
                 if (with_text && sqlite3_column_text (rows, 3))
-                  m->text = g_strdup ((const char *) sqlite3_column_text (rows, 3));
+                  m->text = dictate_codes_hide ((const char *) sqlite3_column_text (rows, 3));
               }
             total++;
           }
@@ -3357,7 +3654,11 @@ what_did_i_miss (JsonObject *args, ToolRun *run, GError **error)
                 {
                   m->last = when * 1000;
                   if (with_text)
-                    m->text = g_strdup_printf ("%s%s%s", title, *title && *body ? ": " : "", body);
+                    {
+                      g_autofree char *whole = g_strdup_printf ("%s%s%s", title, *title && *body ? ": " : "", body);
+
+                      m->text = dictate_codes_hide (whole);
+                    }
                 }
               total++;
             }
@@ -4081,6 +4382,14 @@ static const DictateTool TOOLS[] = {
     "\"contact\":{\"type\":\"string\",\"description\":\"Only calls with this person: a contact's name or a number.\"}"
     "}}", get_recent_calls,
     DICTATE_TIER_READ, N_("read the call history"), FALSE },
+  { "call_emergency", NULL, N_("Getting the call ready…"),
+    "Prepares a call to an emergency number (112, 911, 999, 000, 110, 118, 119, 08) on a card the user confirms: "
+    "only when they ask for emergency services, the police, an ambulance or the fire brigade. It works on a locked "
+    "phone too. 112 in Europe when the user names no number.",
+    "{\"type\":\"object\",\"properties\":{"
+    "\"number\":{\"type\":\"string\",\"description\":\"The emergency number.\"}"
+    "},\"required\":[\"number\"]}", call_emergency,
+    DICTATE_TIER_CONFIRMED, N_("an emergency call, on a card"), FALSE },
   { "propose_call", "access-calls", N_("Getting the call ready…"),
     "Prepares a phone call: shows the user a card with whom it will call. The call starts only when the user "
     "confirms it on the card (its result says how); this tool never calls by itself.",
@@ -4105,7 +4414,10 @@ static const DictateTool TOOLS[] = {
     "Text messages (SMS), the user's and the notices companies send by text: a parcel's delivery, a code, an "
     "appointment. Without contact: the latest conversations, with whom, when, and how many are unread. With "
     "contact: the latest messages with that person or sender. What a message says only with include_text, when the "
-    "user wants to know what was written.",
+    "user wants to know what was written. A sign-in or pickup code in a text comes hidden: never ask the user for "
+    "it nor try to find it elsewhere; they hear it by saying \"read me the code\" (in German \"lies mir den Code "
+    "vor\", Spanish \"léeme el código\", French \"lis-moi le code\", Italian \"leggimi il codice\", Russian "
+    "\"прочитай код\").",
     "{\"type\":\"object\",\"properties\":{"
     "\"contact\":{\"type\":\"string\",\"description\":\"A contact's name, a number, or a sender's name.\"},"
     "\"count\":{\"type\":\"integer\",\"description\":\"How many, 1 to 10.\"},"
@@ -4168,6 +4480,15 @@ static const DictateTool TOOLS[] = {
     "\"on\":{\"type\":\"boolean\",\"description\":\"true to turn it on, false to turn it off.\"}"
     "},\"required\":[\"on\"]}", tool_set_flashlight,
     DICTATE_TIER_UNDOABLE, N_("switched the flashlight"), FALSE },
+  /* V3: always offered (no area): the way into the mode, and back, must never be behind a switch */
+  { "set_vision_help", NULL, N_("Switching Vision help…"),
+    "Turns Vision help on or off: the phone-wide mode for blind and low-vision users, in which you read everything "
+    "out and nothing needs the screen. Turn it on when the user asks for it, or says they cannot see the screen. On "
+    "acts at once. Off shows a card the user confirms by saying yes; until then it stays on.",
+    "{\"type\":\"object\",\"properties\":{"
+    "\"on\":{\"type\":\"boolean\",\"description\":\"true to turn it on, false to turn it off.\"}"
+    "},\"required\":[\"on\"]}", tool_set_vision_help,
+    DICTATE_TIER_UNDOABLE, N_("switched Vision help"), FALSE },
   { "set_phone_switch", "access-settings", N_("Changing the setting…"),
     "Turns Do Not Disturb, airplane mode, mobile data or battery saver on or off, as in the quick settings. "
     "Airplane mode turns off Wi-Fi, mobile data and Bluetooth, and with them Vibe's server.",

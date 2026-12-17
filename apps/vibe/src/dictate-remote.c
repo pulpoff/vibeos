@@ -29,6 +29,7 @@ struct _DictateRemote {
   char *model;                  /* the server's, once asked */
   SoupSession *session;
   GPtrArray *messages;          /* JsonNode *, {role, content} */
+  char *note;                   /* after the newest question's words in each request, never kept (set_note) */
   gboolean enrolled;            /* this run */
   /* the user's own account with a model's company, or NULL: VibeOS's server, which knows the phone */
   const DictateProvider *provider;
@@ -74,6 +75,7 @@ dictate_remote_free (DictateRemote *self)
   g_free (self->model);
   g_clear_object (&self->session);
   g_ptr_array_unref (self->messages);
+  g_free (self->note);
   g_free (self);
 }
 
@@ -168,6 +170,42 @@ without_screen (const char *content)
   root = json_builder_get_root (b);
   json_generator_set_root (generator, root);
   return json_generator_to_data (generator, NULL);
+}
+
+static GBytes *chat_body (DictateRemote *self, JsonNode *tools);
+
+/* the request's body, the conversation as it is with the note after the newest question's words: in what is sent
+ * only, so that no earlier question carries a note that is no longer true (the language before the user changed it).
+ * Not to Claude, which refuses a conversation changed behind its thinking (as drop_old_screens): it has the system
+ * prompt, which it follows */
+static GBytes *
+body_of (DictateRemote *self, gboolean claude, JsonNode *tool_list)
+{
+  JsonNode *tools = tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL;
+  JsonObject *question = NULL;
+  g_autofree char *words = NULL;
+  GBytes *body;
+
+  for (guint i = self->messages->len; self->note && !claude && i > 0 && !question; i--)
+    {
+      JsonObject *message = json_node_get_object (self->messages->pdata[i - 1]);
+
+      if (!g_strcmp0 (json_object_get_string_member_with_default (message, "role", ""), "user")
+          && json_object_get_string_member_with_default (message, "content", NULL))
+        question = message;
+    }
+  if (question)
+    {
+      g_autofree char *noted = NULL;
+
+      words = g_strdup (json_object_get_string_member (question, "content"));
+      noted = g_strdup_printf ("%s\n\n%s", words, self->note);
+      json_object_set_string_member (question, "content", noted);
+    }
+  body = claude ? dictate_claude_body (self->model, self->messages, tools) : chat_body (self, tools);
+  if (question)
+    json_object_set_string_member (question, "content", words);
+  return body;
 }
 
 /* an Android app's screen is long, and only the newest is of use: a task of twenty steps would otherwise fill the
@@ -298,6 +336,17 @@ dictate_remote_forget_turn (DictateRemote *self)
     }
 }
 
+void
+dictate_remote_forget_reply (DictateRemote *self)
+{
+  JsonNode *m = self->messages->len ? self->messages->pdata[self->messages->len - 1] : NULL;
+
+  if (m && JSON_NODE_HOLDS_OBJECT (m)
+      && !g_strcmp0 (json_object_get_string_member_with_default (json_node_get_object (m), "role", ""), "assistant")
+      && !json_object_has_member (json_node_get_object (m), "tool_calls"))
+    g_ptr_array_remove_index (self->messages, self->messages->len - 1);
+}
+
 /* the conversation cut to its newest `exchanges` questions, each with what followed it (its tools, its reply): never
  * between a question and its tools' results. The system prompt stays */
 static void
@@ -320,6 +369,13 @@ keep_newest (DictateRemote *self, guint exchanges)
     }
   if (questions == exchanges && first > start)
     g_ptr_array_remove_range (self->messages, start, first - start);
+}
+
+void
+dictate_remote_set_note (DictateRemote *self, const char *note)
+{
+  g_free (self->note);
+  self->note = note && *note ? g_strdup (note) : NULL;
 }
 
 void
@@ -875,9 +931,7 @@ dictate_remote_step (DictateRemote *self, const char *text, const char *tools, D
       add_message (self, "user", text);
       keep_newest (self, DICTATE_REMOTE_HISTORY);
     }
-  body = claude ? dictate_claude_body (self->model, self->messages,
-                                       tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL)
-                : chat_body (self, tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL);
+  body = body_of (self, claude, tool_list);
   if (dictate_debuglog_active ())
     {
       gsize length;
@@ -893,9 +947,7 @@ dictate_remote_step (DictateRemote *self, const char *text, const char *tools, D
       g_clear_error (error);
       g_clear_object (&msg);
       g_clear_pointer (&body, g_bytes_unref);
-      body = claude ? dictate_claude_body (self->model, self->messages,
-                                           tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL)
-                    : chat_body (self, tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL);
+      body = body_of (self, claude, tool_list);
       in = call (self, &msg, "POST", url, body, cancellable, error);
       if (in)
         {
@@ -917,9 +969,7 @@ dictate_remote_step (DictateRemote *self, const char *text, const char *tools, D
           g_clear_error (error);
           g_clear_object (&msg);
           g_clear_pointer (&body, g_bytes_unref);
-          body = claude ? dictate_claude_body (self->model, self->messages,
-                                               tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL)
-                        : chat_body (self, tool_list && JSON_NODE_HOLDS_ARRAY (tool_list) ? tool_list : NULL);
+          body = body_of (self, claude, tool_list);
           in = call (self, &msg, "POST", url, body, cancellable, error);
         }
       else

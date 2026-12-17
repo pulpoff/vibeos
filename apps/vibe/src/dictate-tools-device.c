@@ -10,6 +10,8 @@
  * and the town, never the position. Of the files, only names, folders, sizes and dates; never what is in them. */
 #include "dictate-tools-private.h"
 #include "dictate-device.h"
+#include "dictate-offline.h"
+#include "dictate-vision.h"
 
 #include <glib/gi18n.h>
 #include <libsoup/soup.h>
@@ -256,6 +258,66 @@ tool_set_flashlight (JsonObject *args, ToolRun *run, GError **error)
   if (!set_torch (on, run, error))
     return NULL;
   return switched (run, "flashlight", "the flashlight", on, TRUE, was, NULL);
+}
+
+/* ---------------- Vision help (dictate-vision.h) ---------------- */
+
+static gboolean
+do_vision_off (const char *destination, const char *text, GError **error)
+{
+  dictate_vision_set_help (FALSE);
+  return TRUE;
+}
+
+/* V3: on at once (harmless, and undone with "undo"); off only once the user has said yes to its card: a blind user
+ * who turned it off by a misheard word would have no screen to turn it back on with */
+JsonNode *
+tool_set_vision_help (JsonObject *args, ToolRun *run, GError **error)
+{
+  gboolean on = tool_arg_bool (args, "on", TRUE), was = dictate_vision_help ();
+  g_autoptr (JsonBuilder) b = NULL;
+  DictateAction *action;
+  const char *lines[] = { NULL, NULL };
+
+  if (!json_object_has_member (args, "on"))
+    {
+      tool_error (error, "Whether to turn it on or off is missing.");
+      return NULL;
+    }
+  if (!dictate_vision_available ())
+    {
+      tool_error (error, "Vision help is not on this phone: its system part (libvibeos) is older. Say so.");
+      return NULL;
+    }
+  if (on || !was)
+    {
+      /* the same fixed line as offline, with the keys (a11y-r5 #8) */
+      g_autofree char *say = on && !was
+                             ? g_strdup_printf ("Now say exactly this, and nothing more: %s",
+                                                dictate_offline_vision_line (tool_run_language (run), DICTATE_VISION_ON))
+                             : NULL;
+
+      if (on && !was)
+        dictate_vision_set_help (TRUE);
+      return switched (run, "vision_help", "Vision help", on, TRUE, was, say);
+    }
+  lines[0] = _("Vibe would stop reading everything out, and its sounds and calls would follow your own settings again");
+  action = dictate_action_new ("turn off vision help", _("Turn off Vision help?"), lines, _("Turn off"),
+                               _("Turned off"), "turning off Vision help: Vibe would stop reading everything out",
+                               do_vision_off, NULL, NULL);
+  dictate_action_set_log (action, "set_vision_help", NULL);
+  /* read back short, with its own keys (a11y-r5 #9) */
+  dictate_action_set_spoken (action,
+                             /* TRANSLATORS: Vision help's read-back of the card that turns it off */
+                             _("Turn off Vision help? I'd stop reading everything out."),
+                             _("Press volume up or say yes to turn it off. Press volume down to keep it."));
+  tool_run_propose (run, action);
+  b = json_builder_new ();
+  json_builder_begin_object (b);
+  add_string (b, "shown", "A card: Turn off Vision help?, with a Turn off button.");
+  add_string (b, "status", "Still on: it goes off only when the user says yes or taps Turn off. Silence keeps it on.");
+  add_string (b, "say", "Ask: turn off Vision help? Say yes to turn it off, or no to keep it.");
+  return finish (b);
 }
 
 /* ---------------- Do Not Disturb, airplane mode, mobile data, battery saver ---------------- */
@@ -659,6 +721,25 @@ volume_set (Stream stream, int level, gboolean mute, ToolRun *run, GError **erro
   }
 }
 
+
+/* Vision help: the media volume's least, in % (tool_set_volume ()) */
+#define VISION_VOLUME_FLOOR 20
+
+void
+dictate_tools_volume_floor (void)
+{
+  gboolean muted;
+  int level;
+
+  if (!dictate_vision_help () || (level = volume_get (STREAM_MEDIA, &muted, NULL, NULL)) < 0)
+    return;
+  if (level >= VISION_VOLUME_FLOOR && !muted)
+    return;
+  g_message ("tools: the media volume was %d %%%s: back to %d %% (Vision help)", level, muted ? ", muted" : "",
+             VISION_VOLUME_FLOOR);
+  volume_set (STREAM_MEDIA, MAX (level, VISION_VOLUME_FLOOR), FALSE, NULL, NULL);
+}
+
 JsonNode *
 tool_set_volume (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -703,11 +784,21 @@ tool_set_volume (JsonObject *args, ToolRun *run, GError **error)
       return NULL;
     }
   level = CLAMP (level, 0, 100);
+  /* Vision help (a11y-r4): Vibe's voice is the user's only way around the phone: the media volume (its voice's)
+   * never goes below a floor, nor mutes */
+  if (stream == STREAM_MEDIA && dictate_vision_help () && (mute || level < VISION_VOLUME_FLOOR))
+    {
+      mute = FALSE;
+      level = MAX (level, VISION_VOLUME_FLOOR);
+    }
   if (!volume_set (stream, level, mute, run, error))
     return NULL;
   json_builder_begin_object (b);
   add_string (b, "stream", STREAMS[stream].key);
   add_int (b, "level", level);
+  if (stream == STREAM_MEDIA && dictate_vision_help () && level == VISION_VOLUME_FLOOR)
+    add_string (b, "floor", "Vision help keeps the media volume (Vibe's voice) at 20 % at least: this is as quiet as "
+                            "it goes.");
   if (mute)
     add_bool (b, "muted", TRUE);
   add_int (b, "was", was);
@@ -1787,6 +1878,20 @@ tool_device_undo (JsonObject *undo, ToolRun *run, char **done, GError **error)
 
   if (!device)
     return FALSE;
+  /* Vision help is no setting behind the settings' switch: a blind user must always get it back */
+  if (!strcmp (device, "vision_help"))
+    {
+      /* off again only just after it was turned on (a misheard "turn on"): later, off asks first, by its card */
+      if (!on && !dictate_vision_just_turned_on ())
+        tool_error (error, "Vision help was turned on a while ago: it is not undone. To turn it off, use "
+                           "set_vision_help with on false: that asks the user first.");
+      else
+        {
+          dictate_vision_set_help (on);
+          *done = g_strdup_printf ("Vision help is %s again", on ? "on" : "off");
+        }
+      return TRUE;
+    }
   if (!strcmp (device, "media"))
     {
       if (!tool_run_area_on (run, "access-apps"))

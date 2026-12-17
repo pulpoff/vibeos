@@ -4,12 +4,19 @@
  * Six steps on Vibe's stage (dictate-stage.h), each said aloud in the language Vibe speaks and written as said:
  * hello; the language, downloaded if it is not on the phone; the speech rate, tried by ear; what Vibe may use (the
  * access-* switches of the areas it has tools for); the voice sample (dictate-enroll.h), which can be skipped; and
- * the one rule, with things to try. Each step is tapped through, or answered aloud: after Vibe has said it, it
- * listens for "continue", "back", a language, "slower", "turn off files" and the like, matched on the phone; nothing
- * heard in it goes to the model. It plays once per install: its first-run key goes false as soon as it is shown (the
- * window in front, Vibe's voice saying a step, or words heard), however far it then gets. One never shown (never in
- * front, nothing said or heard: its window closed out of sight before anyone saw it) is still to come. Nothing
- * replays it: Settings and Vibe's menu have no entry for it. */
+ * the one rule, with things to try. Each step is tapped through, or answered aloud: after Vibe has said it, with the
+ * hint of what to say (normal-r1 P1-8), it listens for "continue", "back", a language, "slower", "turn off files" and
+ * the like, matched on the phone; nothing heard in it goes to the model. A step whose listens run out says what a tap
+ * does now, and on the language and pace steps a tap anywhere says the step again. Skip is in the bar at every step,
+ * Back before the dots from the second (P2-27).
+ *
+ * "Turn on vision help" or "I'm blind" at any step turns Vision help on and ends the introduction, and so does the mode
+ * turned on anywhere else meanwhile: the window then starts the mode's own lesson.
+ *
+ * It plays once per install: its first-run key goes false as soon as it is shown (the window in front, Vibe's voice
+ * saying a step, or words heard), however far it then gets. One never shown (never in front, nothing said or heard:
+ * its window closed out of sight before anyone saw it) is still to come. Setting the key again runs it again, from
+ * the window's next showing or from Settings (P2-27). */
 #pragma once
 
 #include "dictate-talk.h"

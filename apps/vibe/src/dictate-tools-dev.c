@@ -1537,6 +1537,7 @@ typedef struct {
   GMutex lock;
   char *typed;                  /* a code the user typed on the card, until it is sent (under lock) */
   DictateAction *then;          /* the card after it all (the task's, for dev_propose_session); NULL for none */
+  DictateAction *card;          /* its sign-in's card, whose line says what goes on (not owned: the card owns this) */
 } Agent;
 
 /* a code typed in, gone from memory */
@@ -1955,8 +1956,6 @@ agent_typed (gpointer data, const char *text, GError **error)
 
 /* ---- the cards, and what their taps do */
 
-static DictateAction *page_card (Agent *a);
-
 /* the card after it, by its title ("Sign in to Claude Code", "Ask Claude Code") */
 static void
 card_then (DictateAction *action, Agent *a)
@@ -1991,6 +1990,46 @@ step_install (gpointer data, GCancellable *cancellable, DictateAction **next, GE
   return TRUE;
 }
 
+/* A7: the sign-in's page, once the agent has written it: the browser opens it at once (the card's tap was for all of
+ * it, and the card said what opens), the card's line says what to do there, and Vibe waits for the user to sign in,
+ * typing into the sign-in the code the page may give. One card, so none is left untapped holding devd's one sign-in */
+static gboolean
+agent_open_page (Agent *a, GCancellable *cancellable, DictateAction **next, GError **error)
+{
+  g_autoptr (GError) failed = NULL;
+  g_autoptr (GVariant) end = NULL;
+  g_autofree char *line = NULL;
+
+  if (a->shown)
+    /* TRANSLATORS: on a card while it waits; %s is a code, then the sign-in page's site: auth.openai.com */
+    line = g_strdup_printf (_("Enter the code %s on %s. Vibe goes on by itself once you have"), a->shown, a->host);
+  else if (a->code)
+    /* TRANSLATORS: on a card while it waits; %s is the sign-in page's site: claude.ai */
+    line = g_strdup_printf (_("Sign in on %s. If the page then shows a code, paste it here"), a->host);
+  else
+    /* TRANSLATORS: on a card while it waits; %s is the sign-in page's site: claude.ai */
+    line = g_strdup_printf (_("Sign in on %s, and Vibe goes on by itself"), a->host);
+  if (a->foreign)
+    {
+      g_autofree char *with = g_strdup_printf ("%s. %s", line, _("It also gave links to other sites, which Vibe does "
+                                                                 "not open"));
+
+      g_free (line), line = g_steal_pointer (&with);
+    }
+  if (a->card)
+    dictate_action_set_progress (a->card, line);
+  if (!g_app_info_launch_default_for_uri (a->url, NULL, &failed))
+    {
+      g_message ("dev: the sign-in page did not open: %s", failed->message);
+      agent_stop (a);
+      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED, _("The browser could not open the page"));
+      return FALSE;
+    }
+  if (!(end = agent_wait (a, SIGN_IN_WAIT_S, _("The sign-in took too long, and was stopped"), cancellable, error)))
+    return FALSE;
+  return agent_signed_in (a, end, next, error);
+}
+
 /* Sign in: devd starts the agent's own sign-in in the sandbox; then its page, once the agent has written it */
 static gboolean
 step_sign_in (gpointer data, GCancellable *cancellable, DictateAction **next, GError **error)
@@ -2012,10 +2051,7 @@ step_sign_in (gpointer data, GCancellable *cancellable, DictateAction **next, GE
           return FALSE;
         }
       if (agent_page (a, session))
-        {
-          *next = page_card (a);
-          return TRUE;
-        }
+        return agent_open_page (a, cancellable, next, error);
       /* it ended with no page: signed in from before, or it failed (giving only links elsewhere, maybe) */
       state = dict_string (session, "state");
       if (job_finished (state) && (!strcmp (state, "succeeded") || !a->foreign))
@@ -2032,27 +2068,6 @@ step_sign_in (gpointer data, GCancellable *cancellable, DictateAction **next, GE
           return FALSE;
         }
     }
-}
-
-/* Open sign-in page: the browser opens it, and Vibe waits for the user to sign in there, typing into the sign-in the
- * code the page may give */
-static gboolean
-step_page (gpointer data, GCancellable *cancellable, DictateAction **next, GError **error)
-{
-  Agent *a = data;
-  g_autoptr (GError) failed = NULL;
-  g_autoptr (GVariant) end = NULL;
-
-  if (!g_app_info_launch_default_for_uri (a->url, NULL, &failed))
-    {
-      g_message ("dev: the sign-in page did not open: %s", failed->message);
-      agent_stop (a);
-      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED, _("The browser could not open the page"));
-      return FALSE;
-    }
-  if (!(end = agent_wait (a, SIGN_IN_WAIT_S, _("The sign-in took too long, and was stopped"), cancellable, error)))
-    return FALSE;
-  return agent_signed_in (a, end, next, error);
 }
 
 /* a field for one of devd's texts on a card, when it has the text */
@@ -2103,63 +2118,38 @@ sign_in_card (Agent *a, GVariant *profile)
   g_autofree char *pages = g_strjoinv (", ", a->domains);
   /* TRANSLATORS: on a card, where a coding agent's sign-in is kept; %s is the agent: Claude Code */
   g_autofree char *kept = g_strdup_printf (_("In the developer sandbox, for %s alone"), a->name);
-  g_autofree char *about = g_strdup_printf ("signing in to %s with the user's %s account: the card for its sign-in "
-                                            "page comes on its own once it has started", a->name, a->provider);
-  DictateAction *action = dictate_action_new_step ("sign in to a coding agent", title, _("Sign in"), _("Started"),
+  g_autofree char *about = g_strdup_printf ("signing in to %s with the user's %s account: at the tap its sign-in page, "
+                                            "on the provider's own site, opens in the browser, and Vibe waits for the "
+                                            "user to sign in there%s", a->name, a->provider,
+                                            a->code ? " (a code or key it asks for is typed in on the card, and never "
+                                                      "comes to you)" : "");
+  DictateAction *action = dictate_action_new_step ("sign in to a coding agent", title, _("Sign in"), _("Signed in"),
                                                    about, step_sign_in, agent_ref (a),
                                                    (GDestroyNotify) agent_unref);
+
+  a->card = action;
 
   dictate_action_set_tap_only (action);
   dictate_action_set_log (action, "dev_propose_agent_sign_in", NULL);
   dictate_action_set_carry_on (action, AGENT_READY_THEN);
   dictate_action_set_running (action, _("Starting the sign-in…"));
-  dictate_action_add_field (action, _("Agent"), a->name);
+  /* (the agent is in the title; what the profile says it does is the install card's: this one is short enough to see
+   * whole, ui-b1 #3) */
   dictate_action_add_field (action, _("Account"), account);
   /* TRANSLATORS: on a card, the only sites a sign-in may open: "claude.ai, anthropic.com" */
   dictate_action_add_field (action, _("Opens only"), pages);
   dictate_action_add_field (action, _("Your sign-in stays"), kept);
-  if (profile)
-    add_text_field (action, _("What it does"), profile, "sign-in");
+  /* TRANSLATORS: on a card, a label: what happens once its Sign in is tapped */
+  dictate_action_add_field (action, _("How"), a->code ? _("Its page opens in the browser: sign in there. If it then "
+                                                          "shows a code, or asks for a key, paste it here")
+                                            : a->shows_code ? _("Its page opens in the browser, and this card shows "
+                                                                "the code to enter there")
+                                            : _("Its page opens in the browser: sign in there, and Vibe goes on by "
+                                                "itself"));
   card_then (action, a);
   /* a sign-in that asks for a code or a key may give no page to open first: it is typed in here then */
   if (a->code)
     dictate_action_set_input (action, _("Code"), _("Paste the code or key it asks for"), _("Send code"),
-                              agent_typed);
-  return action;
-}
-
-static DictateAction *
-page_card (Agent *a)
-{
-  g_autofree char *title = g_strdup_printf (_("Sign in to %s"), a->name);
-  g_autofree char *about = g_strdup_printf ("opening %s's sign-in page, on %s, in the browser, and waiting for the "
-                                            "user to sign in there%s", a->name, a->host,
-                                            a->code ? " (the code the page may give is typed in on the card, and "
-                                                      "never comes to you)" : "");
-  DictateAction *action = dictate_action_new_step ("open a coding agent's sign-in page", title,
-                                                   _("Open sign-in page"), _("Signed in"), about, step_page,
-                                                   agent_ref (a), (GDestroyNotify) agent_unref);
-
-  dictate_action_set_tap_only (action);
-  dictate_action_set_log (action, "dev_propose_agent_sign_in", NULL);
-  dictate_action_set_carry_on (action, AGENT_READY_THEN);
-  dictate_action_set_running (action, _("Waiting for you to sign in…"));
-  dictate_action_add_field (action, _("Agent"), a->name);
-  dictate_action_add_field (action, _("Page"), a->host);
-  if (a->shown)
-    {
-      /* TRANSLATORS: on a card, the code the user types on the provider's sign-in page */
-      dictate_action_add_field (action, _("Code to enter there"), a->shown);
-      dictate_action_add_field (action, _("Then"), _("Enter the code there, and Vibe goes on by itself"));
-    }
-  else
-    dictate_action_add_field (action, _("Then"), a->code ? _("Sign in there. If the page then shows a code, paste "
-                                                             "it here")
-                                                         : _("Sign in there, and Vibe goes on by itself"));
-  if (a->foreign)
-    dictate_action_add_field (action, _("Note"), _("It also gave links to other sites, which Vibe does not open"));
-  if (a->code)
-    dictate_action_set_input (action, _("Code"), _("Paste the code from the sign-in page"), _("Send code"),
                               agent_typed);
   return action;
 }

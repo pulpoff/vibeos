@@ -1,5 +1,6 @@
 /* dictate-enroll: see dictate-enroll.h. */
 #include "dictate-enroll.h"
+#include "dictate-vision.h"
 #include "dictate-cues.h"
 #include "dictate-engine.h"
 #include "dictate-l10n.h"
@@ -10,6 +11,7 @@
 #include <vibeos.h>
 
 #define GOT_IT_MS 900           /* "Got it." stays this long before the next part */
+#define TRIES     3             /* a part read again by itself this many times in a row; then it waits for a tap */
 
 /* the passage, in its four phrases of 6 to 8 seconds each: the last a few short commands, which the check is then
  * good at too */
@@ -33,6 +35,13 @@ typedef enum {
   FAILED,                       /* nothing saved: it cannot be done now */
 } Phase;
 
+/* what follows a line Vibe says (tell ()) */
+typedef enum {
+  THEN_WAIT,                    /* a tap */
+  THEN_LISTEN,                  /* the microphone, by itself */
+  THEN_FINISH,                  /* over: the sample saved (dictate_enroll_set_untested) */
+} Then;
+
 typedef struct {
   GtkWidget *stage, *dots, *corner;
   GSettings *settings;
@@ -42,9 +51,14 @@ typedef struct {
   DictateVoiceEnroll *enroll;
   GCancellable *cancellable;
   guint part, next_id;
+  guint tries;                  /* the part read again by itself, in a row */
   Phase phase;
+  char *note;                   /* what is written under the part: said before it (normal-r1 P2-25) */
+  gboolean telling;             /* Vibe says a line of the screen's (tell ()) ... */
+  Then then;                    /* ... and this follows its end */
   gboolean over;                /* done has been told */
   gboolean test;                /* only the test: nothing is recorded */
+  gboolean untested;            /* over once the sample is saved and that is said: no test (the introduction) */
   gboolean own_dots;            /* the dots are the phrases' */
   DictateEnrollDone done;
   gpointer data;
@@ -89,6 +103,8 @@ show_part (Enroll *e, const char *note, gboolean again)
   g_autofree char *quoted = g_strdup_printf (vibe (e, N_("“%s”")), vibe (e, PASSAGE[e->part]));
 
   e->phase = READY;
+  g_free (e->note);
+  e->note = g_strdup (note);
   if (e->own_dots)
     dictate_dots_set (e->dots, e->part);
   dictate_orb_set_look (orb (e), again ? DICTATE_ORB_DIM : DICTATE_ORB_REST, NULL);
@@ -98,12 +114,45 @@ show_part (Enroll *e, const char *note, gboolean again)
   dictate_stage_set_hint (stage, again ? _("Tap anywhere and read it again") : _("Tap anywhere, then read the phrase"));
 }
 
+/* normal-r1 P2-25: what the screen says is said too, when Vibe speaks, so that the sample is recorded and tested
+ * without sight: `a`, `b` and `c` one after the other (NULL ones left out), then `then`. FALSE when nothing is said
+ * (replies only written, no voice, or Vibe busy with something else), and nothing follows by itself */
+static gboolean
+tell (Enroll *e, Then then, const char *a, const char *b, const char *c)
+{
+  g_autoptr (GString) text = g_string_new (NULL);
+  const char *lines[] = { a, b, c };
+
+  if (!e->talk || !dictate_setting_on (e->settings, "talk-speak")
+      || dictate_talk_get_state (e->talk) != DICTATE_TALK_IDLE)
+    return FALSE;
+  for (guint i = 0; i < G_N_ELEMENTS (lines); i++)
+    if (lines[i] && *lines[i])
+      g_string_append_printf (text, "%s%s", text->len ? " " : "", lines[i]);
+  if (!text->len || !dictate_talk_announce (e->talk, e->language, text->str))
+    return FALSE;
+  e->telling = TRUE;
+  e->then = then;
+  return TRUE;
+}
+
+/* a line being said is cut: the user tapped on to the next thing */
+static void
+hush (Enroll *e)
+{
+  if (!e->telling)
+    return;
+  e->telling = FALSE;
+  dictate_talk_stop (e->talk);
+}
+
 static void
 listen (Enroll *e)
 {
   DictateStage *stage = DICTATE_STAGE (e->stage);
   g_autofree char *reason = NULL;
 
+  hush (e);
   if (!dictate_engine_available (e->engine, &reason))
     {
       e->phase = FAILED;
@@ -111,6 +160,8 @@ listen (Enroll *e)
       dictate_stage_set_who (stage, vibe (e, N_("Vibe says")), FALSE);
       dictate_stage_set_text (stage, vibe (e, N_("I can't listen right now.")), reason);
       dictate_stage_set_hint (stage, _("Tap anywhere to go back"));
+      tell (e, THEN_WAIT, vibe (e, N_("I can't listen right now.")), reason,
+            vibe (e, N_("Tap anywhere to go back")));
       return;
     }
   dictate_orb_set_look (orb (e), DICTATE_ORB_LISTENING, NULL);
@@ -138,27 +189,45 @@ listen (Enroll *e)
   dictate_engine_start (e->engine);
 }
 
-/* the phrase said first, when Vibe speaks, then listened for; written only, it waits for a tap */
+/* the phrase said first, when Vibe speaks, then listened for; written only, it waits for a tap. What is written under
+ * it is said before it (normal-r1 P2-25): the first words, which part it is, or what was wrong with the last try */
 static void
 say_part (Enroll *e)
 {
-  /* not while Vibe is answering something else */
-  if (!e->talk || !g_settings_get_boolean (e->settings, "talk-speak")
-      || dictate_talk_get_state (e->talk) != DICTATE_TALK_IDLE)
+  /* not while Vibe is answering something else (tell ()) */
+  if (!tell (e, THEN_LISTEN, e->note,
+             /* TRANSLATORS: said before a phrase the user repeats, to record their voice for Voice match */
+             vibe (e, N_("Repeat after me:")), vibe (e, PASSAGE[e->part])))
     {
       e->phase = READY;
       return;
     }
   e->phase = SAYING;
   dictate_stage_set_hint (DICTATE_STAGE (e->stage), _("Tap anywhere, or just start talking"));
-  dictate_talk_announce (e->talk, e->language, vibe (e, PASSAGE[e->part]));
 }
 
 static void
 on_talk_state (DictateTalk *talk, Enroll *e)
 {
-  if (e->phase == SAYING && dictate_talk_get_state (talk) == DICTATE_TALK_IDLE)
+  Then then = e->then;
+
+  if (e->over || !e->telling || dictate_talk_get_state (talk) != DICTATE_TALK_IDLE)
+    return;
+  e->telling = FALSE;
+  if (then == THEN_LISTEN)
     listen (e);
+  else if (then == THEN_FINISH)
+    finish (e, TRUE);
+}
+
+static gboolean
+on_finish_later (gpointer data)
+{
+  Enroll *e = data;
+
+  e->next_id = 0;
+  finish (e, TRUE);
+  return G_SOURCE_REMOVE;
 }
 
 static void
@@ -166,6 +235,7 @@ save (Enroll *e)
 {
   DictateStage *stage = DICTATE_STAGE (e->stage);
   g_autoptr (GError) error = NULL;
+  const char *headline, *sub;
 
   dictate_stage_set_hint (stage, NULL);
   if (!dictate_voice_enroll_save (e->enroll, &error))
@@ -175,12 +245,19 @@ save (Enroll *e)
       dictate_orb_set_look (orb (e), DICTATE_ORB_DIM, NULL);
       dictate_stage_set_who (stage, vibe (e, N_("Vibe says")), FALSE);
       if (g_error_matches (error, DICTATE_VOICE_MATCH_ERROR, DICTATE_VOICE_MATCH_ERROR_UNAVAILABLE))
-        dictate_stage_set_text (stage, vibe (e, N_("Voice Match is not ready yet.")),
-                                vibe (e, N_("Your recordings were not kept, and nothing changed on the phone.")));
+        {
+          headline = vibe (e, N_("Voice Match is not ready yet."));
+          sub = vibe (e, N_("Your recordings were not kept, and nothing changed on the phone."));
+        }
       else
-        dictate_stage_set_text (stage, vibe (e, N_("I couldn't keep your voice sample.")), error->message);
+        {
+          headline = vibe (e, N_("I couldn't keep your voice sample."));
+          sub = error->message;
+        }
+      dictate_stage_set_text (stage, headline, sub);
       dictate_stage_set_hint (stage, _("Tap anywhere to go back"));
       dictate_cue_play (e->settings, DICTATE_CUE_FAILED);
+      tell (e, THEN_WAIT, headline, sub, vibe (e, N_("Tap anywhere to go back")));
       return;
     }
   e->phase = FINISHED;
@@ -190,10 +267,26 @@ save (Enroll *e)
   gtk_label_set_label (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (e->corner))), _("Done"));
   dictate_orb_set_look (orb (e), DICTATE_ORB_DONE, NULL);
   dictate_stage_set_who (stage, vibe (e, N_("Vibe says")), FALSE);
+  dictate_cue_play (e->settings, DICTATE_CUE_DONE);
+  /* normal-r1 P2-25: the introduction goes on by itself, as its other steps do: no test there, whose way on is
+   * "Done" in the bar's corner, which a blind user would have to find */
+  if (e->untested)
+    {
+      /* TRANSLATORS: said and shown once the voice sample is saved, in Vibe's introduction */
+      const char *on = vibe (e, N_("Voice match is on."));
+
+      dictate_stage_set_text (stage, vibe (e, N_("That's all I need.")), on);
+      dictate_stage_set_hint (stage, NULL);
+      if (!tell (e, THEN_FINISH, vibe (e, N_("That's all I need.")), on, NULL))
+        e->next_id = g_timeout_add (GOT_IT_MS * 2, on_finish_later, e);
+      return;
+    }
   dictate_stage_set_text (stage, vibe (e, N_("That's all I need.")),
                           vibe (e, N_("Voice match is on. Say any command to test it. Nothing is carried out.")));
   dictate_stage_set_hint (stage, _("Tap anywhere, then speak"));
-  dictate_cue_play (e->settings, DICTATE_CUE_DONE);
+  /* said, and then the test listens by itself, as the line says */
+  tell (e, THEN_LISTEN, vibe (e, N_("That's all I need.")),
+        vibe (e, N_("Voice match is on. Say any command to test it. Nothing is carried out.")), NULL);
 }
 
 /* the test's answer: how close the command's voice was, against what the strictness needs */
@@ -206,6 +299,7 @@ on_verified (GObject *source, GAsyncResult *result, gpointer data)
   double score = dictate_voice_match_verify_finish (result, &error);
   double needed;
   g_autofree char *sub = NULL;
+  const char *headline, *line;
 
   if (e->over)
     return;
@@ -217,10 +311,17 @@ on_verified (GObject *source, GAsyncResult *result, gpointer data)
     {
       dictate_orb_set_look (orb (e), DICTATE_ORB_DIM, NULL);
       if (g_error_matches (error, DICTATE_VOICE_MATCH_ERROR, DICTATE_VOICE_MATCH_ERROR_TOO_SHORT))
-        dictate_stage_set_text (stage, vibe (e, N_("Say a bit more.")),
-                                vibe (e, N_("That was too short to tell whose voice it is.")));
+        {
+          headline = vibe (e, N_("Say a bit more."));
+          line = vibe (e, N_("That was too short to tell whose voice it is."));
+        }
       else
-        dictate_stage_set_text (stage, vibe (e, N_("I couldn't check that.")), error->message);
+        {
+          headline = vibe (e, N_("I couldn't check that."));
+          line = error->message;
+        }
+      dictate_stage_set_text (stage, headline, line);
+      tell (e, THEN_WAIT, headline, line, vibe (e, N_("Tap anywhere to try again")));
       return;
     }
   needed = dictate_voice_match_needed (g_settings_get_int (e->settings, "voice-match-strictness"));
@@ -229,18 +330,35 @@ on_verified (GObject *source, GAsyncResult *result, gpointer data)
       /* TRANSLATORS: a voice check's result: 88% match, 75% needed */
       sub = g_strdup_printf (vibe (e, N_("%.0f%% match, %.0f%% needed. Vibe would carry out the command.")),
                              score, needed);
+      headline = vibe (e, N_("That's you."));
       dictate_orb_set_look (orb (e), DICTATE_ORB_DONE, NULL);
-      dictate_stage_set_text (stage, vibe (e, N_("That's you.")), sub);
     }
   else
     {
       /* TRANSLATORS: a voice check's result: 41% match, 75% needed */
       sub = g_strdup_printf (vibe (e, N_("%.0f%% match, %.0f%% needed. Vibe would not carry out the command.")),
                              score, needed);
+      headline = vibe (e, N_("That didn't sound like you."));
       dictate_orb_set_look (orb (e), DICTATE_ORB_REFUSED, NULL);
       dictate_stage_set_who (stage, vibe (e, N_("Vibe says")), TRUE);
-      dictate_stage_set_text (stage, vibe (e, N_("That didn't sound like you.")), sub);
     }
+  dictate_stage_set_text (stage, headline, sub);
+  tell (e, THEN_WAIT, headline, sub, vibe (e, N_("Tap anywhere to try again")));
+}
+
+/* a part that will not do: read again, `reason` under it. normal-r1 P2-25: the reason said with the part, and the
+ * part listened for again by itself, TRIES times in a row; then a tap (nobody is listened to on and on) */
+static void
+retry (Enroll *e, const char *reason)
+{
+  show_part (e, reason, TRUE);
+  dictate_cue_play (e->settings, DICTATE_CUE_FAILED);
+  if (++e->tries < TRIES)
+    {
+      say_part (e);
+      return;
+    }
+  tell (e, THEN_WAIT, reason, vibe (e, N_("Tap anywhere and read it again")), NULL);
 }
 
 static gboolean
@@ -289,12 +407,18 @@ on_added (GObject *source, GAsyncResult *result, gpointer data)
                               vibe (e, N_("Your recordings were not kept, and nothing changed on the phone.")));
       dictate_stage_set_hint (DICTATE_STAGE (e->stage), _("Tap anywhere to go back"));
       dictate_cue_play (e->settings, DICTATE_CUE_FAILED);
+      tell (e, THEN_WAIT, vibe (e, N_("I couldn't check that recording.")),
+            vibe (e, N_("Your recordings were not kept, and nothing changed on the phone.")),
+            vibe (e, N_("Tap anywhere to go back")));
       return;
     }
   switch (phrase)
     {
     case DICTATE_VOICE_PHRASE_OK:
       e->phase = GOT;
+      e->tries = 0;
+      /* normal-r1 P2-25: heard as taken, not only seen ("Got it.") */
+      dictate_cue_play (e->settings, DICTATE_CUE_DONE);
       dictate_orb_set_look (orb (e), DICTATE_ORB_DONE, NULL);
       dictate_stage_set_who (DICTATE_STAGE (e->stage), vibe (e, N_("Vibe says")), FALSE);
       {
@@ -306,16 +430,15 @@ on_added (GObject *source, GAsyncResult *result, gpointer data)
       e->next_id = g_timeout_add (GOT_IT_MS, on_next, e);
       return;
     case DICTATE_VOICE_PHRASE_TOO_SHORT:
-      show_part (e, vibe (e, N_("That was too short. Please read all of the phrase.")), TRUE);
+      retry (e, vibe (e, N_("That was too short. Please read all of the phrase.")));
       break;
     case DICTATE_VOICE_PHRASE_TOO_QUIET:
-      show_part (e, vibe (e, N_("That was too quiet. Read it again, a little closer to the phone.")), TRUE);
+      retry (e, vibe (e, N_("That was too quiet. Read it again, a little closer to the phone.")));
       break;
     case DICTATE_VOICE_PHRASE_TOO_NOISY:
-      show_part (e, vibe (e, N_("There was too much noise. Read it again somewhere quieter.")), TRUE);
+      retry (e, vibe (e, N_("There was too much noise. Read it again somewhere quieter.")));
       break;
     }
-  dictate_cue_play (e->settings, DICTATE_CUE_FAILED);
 }
 
 static void
@@ -335,6 +458,7 @@ on_engine_state (DictateEngine *engine, Enroll *e)
           dictate_stage_set_who (DICTATE_STAGE (e->stage), vibe (e, N_("Vibe says")), FALSE);
           dictate_stage_set_text (DICTATE_STAGE (e->stage), vibe (e, N_("I didn't hear anything.")), NULL);
           dictate_stage_set_hint (DICTATE_STAGE (e->stage), _("Tap anywhere to try again"));
+          tell (e, THEN_WAIT, vibe (e, N_("I didn't hear anything.")), vibe (e, N_("Tap anywhere to try again")), NULL);
           return;
         }
       dictate_orb_set_look (orb (e), DICTATE_ORB_WORKING, NULL);
@@ -343,7 +467,7 @@ on_engine_state (DictateEngine *engine, Enroll *e)
     }
   if (!audio)
     {
-      show_part (e, vibe (e, N_("I didn't hear anything.")), TRUE);
+      retry (e, vibe (e, N_("I didn't hear anything.")));
       return;
     }
   e->phase = CHECKING;
@@ -361,9 +485,13 @@ on_engine_error (DictateEngine *engine, const char *message, Enroll *e)
       dictate_orb_set_look (orb (e), DICTATE_ORB_DIM, NULL);
       dictate_stage_set_text (DICTATE_STAGE (e->stage), vibe (e, N_("I couldn't listen.")), message);
       dictate_stage_set_hint (DICTATE_STAGE (e->stage), _("Tap anywhere to try again"));
+      tell (e, THEN_WAIT, vibe (e, N_("I couldn't listen.")), message, vibe (e, N_("Tap anywhere to try again")));
       return;
     }
+  /* the microphone failed: no reading again by itself, which would fail again */
   show_part (e, message, TRUE);
+  e->tries = TRIES;
+  tell (e, THEN_WAIT, message, vibe (e, N_("Tap anywhere and read it again")), NULL);
 }
 
 static void
@@ -372,6 +500,17 @@ on_tapped (DictateStage *stage, Enroll *e)
   switch (e->phase)
     {
     case READY:
+      /* the part read again by itself no more (retry ()): a tap says it once more, and then listens */
+      if (e->tries >= TRIES)
+        {
+          hush (e);
+          e->tries = 0;
+          say_part (e);
+          if (e->phase == SAYING)
+            break;
+        }
+      listen (e);
+      break;
     case FINISHED:
     case TESTED:
       listen (e);
@@ -379,7 +518,6 @@ on_tapped (DictateStage *stage, Enroll *e)
     case SAYING:
       /* read now, without waiting for Vibe to finish saying it */
       e->phase = READY;
-      dictate_talk_stop (e->talk);
       listen (e);
       break;
     case LISTENING:
@@ -420,6 +558,7 @@ enroll_free (gpointer data)
   /* not saved: the recordings go, the old sample stays */
   g_clear_pointer (&e->enroll, dictate_voice_enroll_free);
   g_clear_object (&e->settings);
+  g_free (e->note);
   g_free (e->language);
   g_free (e);
 }
@@ -505,10 +644,36 @@ dictate_enroll_set_dots (GtkWidget *enroll, GtkWidget *dots)
 }
 
 void
+dictate_enroll_set_talk (GtkWidget *enroll, DictateTalk *talk)
+{
+  Enroll *e = g_object_get_data (G_OBJECT (enroll), "dictate-enroll");
+
+  g_return_if_fail (e && !e->talk);
+  if (!talk)
+    return;
+  e->talk = g_object_ref (talk);
+  g_signal_connect (e->talk, "state-changed", G_CALLBACK (on_talk_state), e);
+}
+
+void
+dictate_enroll_set_untested (GtkWidget *enroll)
+{
+  Enroll *e = g_object_get_data (G_OBJECT (enroll), "dictate-enroll");
+
+  e->untested = TRUE;
+}
+
+void
 dictate_enroll_start (GtkWidget *enroll)
 {
   Enroll *e = g_object_get_data (G_OBJECT (enroll), "dictate-enroll");
 
-  if (e && e->phase == READY && e->part == 0)
+  if (!e)
+    return;
+  /* normal-r1 P2-25: the test said, and then listened for, as the recording is */
+  if (e->test && e->phase == FINISHED)
+    tell (e, THEN_LISTEN, vibe (e, N_("Say any command.")),
+          vibe (e, N_("For example “Vibe, what's the weather?” Nothing is carried out during a test.")), NULL);
+  else if (e->phase == READY && e->part == 0)
     say_part (e);
 }

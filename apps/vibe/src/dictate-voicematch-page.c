@@ -2,6 +2,7 @@
 #include "dictate-voicematch-page.h"
 #include "dictate-enroll.h"
 #include "dictate-owner.h"
+#include "dictate-settings-rows.h"
 #include "dictate-voicematch.h"
 
 #include <glib/gi18n.h>
@@ -15,7 +16,7 @@ typedef struct {
   GSettings *settings;
   DictateTalk *talk;
   char *language;
-  GtkWidget *only, *strict_label, *strict_needed, *strict_note;
+  GtkWidget *only, *strict_label, *strict_needed, *strict_note, *scale;
   GtkAdjustment *strictness;
   gboolean stale;               /* dictate_voice_match_stale (), read as the page is built */
   GCancellable *cancellable;
@@ -99,7 +100,13 @@ on_tested (gboolean saved, gpointer data)
 static void
 on_test (VibeosPressable *button, Page *p)
 {
-  vibeos_page_stack_push (p->pages, dictate_enroll_test_new (p->settings, p->language, on_tested, p));
+  GtkWidget *test = dictate_enroll_test_new (p->settings, p->language, on_tested, p);
+
+  /* the test speaks its lines as the recording does, so it is the same for a user who cannot see it (normal-r1
+   * P2-25); the talk is set before it starts */
+  dictate_enroll_set_talk (test, p->talk);
+  vibeos_page_stack_push (p->pages, test);
+  dictate_enroll_start (test);
 }
 
 /* --- what needs the owner: their PIN first, when the phone has one */
@@ -120,7 +127,13 @@ on_owner (GObject *source, GAsyncResult *result, gpointer data)
   if (dictate_owner_confirm_finish (result, &error))
     o->then (o->p);
   else if (error && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
-    g_message ("voice match: the owner was not confirmed: %s", error->message);
+    {
+      g_message ("voice match: the owner was not confirmed: %s", error->message);
+      /* The PIN could not be asked for (no answer from the shell): said, or the tap seems to do nothing
+       * (normal-r1 P2-24). A wrong PIN, or one not given, has no error: the user knows */
+      dictate_settings_failed (o->p->window, _("Your PIN could not be checked"),
+                               _("The lock screen did not answer. Try again in a moment."));
+    }
 }
 
 static void
@@ -164,7 +177,11 @@ delete_sample (Page *p)
   g_autoptr (GError) error = NULL;
 
   if (!dictate_voice_match_delete (&error))
-    g_warning ("voice match: the sample was not deleted: %s", error->message);
+    {
+      g_warning ("voice match: the sample was not deleted: %s", error->message);
+      /* the user asked for it, and Voice match is still on: shown, not only logged (normal-r1 P2-24) */
+      dictate_settings_failed (p->window, _("The voice sample was not deleted"), error->message);
+    }
   else
     g_settings_set_boolean (p->settings, "voice-match", FALSE);
   build (p);
@@ -202,8 +219,13 @@ show_strictness (Page *p)
   /* TRANSLATORS: under Voice match's slider: 75% match needed */
   g_autofree char *needed = g_strdup_printf (_("%.0f%% match needed"), dictate_voice_match_needed (strictness));
 
+  /* TRANSLATORS: what a screen reader says for Voice match's slider: Balanced, 75% match needed */
+  g_autofree char *spoken = g_strdup_printf (_("%s, %s"), strict_label (strictness), needed);
+
   gtk_label_set_text (GTK_LABEL (p->strict_label), strict_label (strictness));
   gtk_label_set_text (GTK_LABEL (p->strict_needed), needed);
+  /* the slider's value as words, which a reader says instead of its bare number (normal-r1 P2-26) */
+  gtk_accessible_update_property (GTK_ACCESSIBLE (p->scale), GTK_ACCESSIBLE_PROPERTY_VALUE_TEXT, spoken, -1);
   gtk_label_set_text (GTK_LABEL (p->strict_note),
                       strictness < 34 ? _("Works with a cold or in noise, but a similar voice may get through.")
                       : strictness < 67 ? _("Right for most people and rooms.")
@@ -317,7 +339,7 @@ build (Page *p)
 
   while ((child = gtk_widget_get_first_child (p->body)))
     gtk_box_remove (GTK_BOX (p->body), child);
-  p->only = p->strict_label = p->strict_needed = p->strict_note = NULL;
+  p->only = p->strict_label = p->strict_needed = p->strict_note = p->scale = NULL;
   p->strictness = NULL;
   /* the first read after the model changed reads the model: once here, as the page opens */
   p->stale = dictate_voice_match_stale ();
@@ -363,7 +385,7 @@ build (Page *p)
     }
   else
     {
-      GtkWidget *cards = vibeos_card_list_new (), *row, *again, *strict, *top, *scale, *ends, *test;
+      GtkWidget *cards = vibeos_card_list_new (), *row, *strict, *top, *scale, *ends, *test;
       g_autofree char *when = recorded_when ();
 
       /* a sample the check cannot use: the model it was made for has gone, or been replaced by an update */
@@ -397,18 +419,19 @@ build (Page *p)
       p->only = switch_row (p, cards, _("Only answer my voice"), NULL, "voice-match");
       on_setting (p->settings, "voice-match", p);
 
-      row = vibeos_list_row_new (_("Voice sample"), when);
-      /* recorded again only where a recording can be made into a sample; a stale one has its card above for it */
+      /* Recorded again only where a recording can be made into a sample; a stale one has its card above for it. The
+       * row says what it does, the sample's date under it, and no "Re-record" squeezed beside the title at a large
+       * text size (normal-r1 P2-26) */
       if (dictate_voice_match_ready () && !p->stale)
         {
-          again = gtk_label_new (_("Re-record"));
-          gtk_widget_add_css_class (again, "dictate-row-action");
-          gtk_widget_set_can_target (again, FALSE);
-          vibeos_list_row_set_end_widget (VIBEOS_LIST_ROW (row), again);
+          row = vibeos_list_row_new (_("Record my voice again"), when);
           g_signal_connect (row, "clicked", G_CALLBACK (on_rerecord), p);
         }
       else
-        vibeos_list_row_set_activatable (VIBEOS_LIST_ROW (row), FALSE);
+        {
+          row = vibeos_list_row_new (_("Voice sample"), when);
+          vibeos_list_row_set_activatable (VIBEOS_LIST_ROW (row), FALSE);
+        }
       vibeos_card_list_append (VIBEOS_CARD_LIST (cards), row);
 
       row = vibeos_list_row_new (_("Delete voice sample"), _("Vibe will answer anyone again"));
@@ -428,7 +451,7 @@ build (Page *p)
       gtk_box_append (GTK_BOX (top), p->strict_needed);
       gtk_box_append (GTK_BOX (strict), top);
       p->strictness = gtk_adjustment_new (50, 0, 100, 1, 10, 0);
-      scale = gtk_scale_new (GTK_ORIENTATION_HORIZONTAL, p->strictness);
+      p->scale = scale = gtk_scale_new (GTK_ORIENTATION_HORIZONTAL, p->strictness);
       gtk_scale_set_draw_value (GTK_SCALE (scale), FALSE);
       gtk_widget_add_css_class (scale, "dictate-vm-scale");
       gtk_accessible_update_property (GTK_ACCESSIBLE (scale), GTK_ACCESSIBLE_PROPERTY_LABEL, _("How close a match"),

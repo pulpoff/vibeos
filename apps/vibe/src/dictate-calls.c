@@ -1,5 +1,6 @@
 /* dictate-calls: see dictate-calls.h. */
 #include "dictate-calls.h"
+#include "dictate-vision.h"
 
 #include <json-glib/json-glib.h>
 #include <stdio.h>
@@ -52,6 +53,7 @@ dictate_calls_parse (GVariant *calls)
       g_variant_lookup (dict, "direction", "u", &call->direction);
       g_variant_lookup (dict, "state", "u", &state);
       g_variant_lookup (dict, "connected", "x", &call->connected);
+      g_variant_lookup (dict, "created", "x", &call->created);
       call->number = g_strdup (number);
       call->state = state;
       g_variant_unref (dict);
@@ -101,7 +103,7 @@ static const Announcement ANNOUNCEMENTS[] = {
   { "es", "Llamada de %s. ¿Contestar o rechazar?", "Llamada de un número que no está en tus contactos. ¿Contestar "
     "o rechazar?", "Llamada de un número oculto. ¿Contestar o rechazar?",
     "Llamada de uno de tus contactos. ¿Contestar o rechazar?" },
-  { "fr", "Appel de %s. Répondre ou refuser ?", "Appel d'un numéro qui n'est pas dans vos contacts. Répondre ou "
+  { "fr", "Appel : %s. Répondre ou refuser ?", "Appel d'un numéro qui n'est pas dans vos contacts. Répondre ou "
     "refuser ?", "Appel d'un numéro masqué. Répondre ou refuser ?", "Appel d'un de vos contacts. Répondre ou "
     "refuser ?" },
   { "it", "Chiamata da %s. Rispondere o rifiutare?", "Chiamata da un numero che non è nei tuoi contatti. Rispondere "
@@ -110,6 +112,9 @@ static const Announcement ANNOUNCEMENTS[] = {
   { "ru", "Звонит %s. Ответить или отклонить?", "Звонок с номера, которого нет в контактах. Ответить или "
     "отклонить?", "Звонок со скрытого номера. Ответить или отклонить?",
     "Звонит один из ваших контактов. Ответить или отклонить?" },
+  { "uk", "Дзвонить %s. Відповісти чи відхилити?", "Дзвінок із номера, якого немає в контактах. Відповісти чи "
+    "відхилити?", "Дзвінок із прихованого номера. Відповісти чи відхилити?",
+    "Дзвонить хтось із ваших контактів. Відповісти чи відхилити?" },
 };
 
 static const Announcement *
@@ -133,8 +138,26 @@ dictate_calls_announcement (const char *language, const char *who, gboolean with
   return g_strdup (withheld ? a->withheld : a->unknown);
 }
 
-char *
-dictate_calls_announce_text (const char *language, const char *current)
+/* a11y-r3 item 11: a call that rang and was not answered nor declined, said in Vision help */
+static const Announcement MISSED[] = {
+  { "en", "Missed call from %s.", "Missed call from a number not in your contacts.",
+    "Missed call from a private number.", "Missed call from one of your contacts." },
+  { "de", "Verpasster Anruf von %s.", "Verpasster Anruf von einer Nummer, die nicht in deinen Kontakten ist.",
+    "Verpasster Anruf von einer unterdrückten Nummer.", "Verpasster Anruf von einem deiner Kontakte." },
+  { "es", "Llamada perdida de %s.", "Llamada perdida de un número que no está en tus contactos.",
+    "Llamada perdida de un número oculto.", "Llamada perdida de uno de tus contactos." },
+  { "fr", "Appel manqué : %s.", "Appel manqué d'un numéro qui n'est pas dans vos contacts.",
+    "Appel manqué d'un numéro masqué.", "Appel manqué d'un de vos contacts." },
+  { "it", "Chiamata persa da %s.", "Chiamata persa da un numero che non è nei tuoi contatti.",
+    "Chiamata persa da un numero privato.", "Chiamata persa da uno dei tuoi contatti." },
+  { "ru", "Пропущенный звонок: %s.", "Пропущенный звонок с номера, которого нет в контактах.",
+    "Пропущенный звонок со скрытого номера.", "Пропущенный звонок от одного из ваших контактов." },
+  { "uk", "Пропущений дзвінок: %s.", "Пропущений дзвінок із номера, якого немає в контактах.",
+    "Пропущений дзвінок із прихованого номера.", "Пропущений дзвінок від одного з ваших контактів." },
+};
+
+static char *
+caller_text (const Announcement *a, const char *current)
 {
   g_autoptr (JsonNode) root = current ? json_from_string (current, NULL) : NULL;
   JsonObject *o = root && JSON_NODE_HOLDS_OBJECT (root) ? json_node_get_object (root) : NULL;
@@ -143,19 +166,39 @@ dictate_calls_announce_text (const char *language, const char *current)
   for (guint i = 0; calls && i < json_array_get_length (calls); i++)
     {
       JsonObject *c = json_array_get_object_element (calls, i);
+      const char *who;
 
       if (!c || !g_str_has_prefix (json_object_get_string_member_with_default (c, "state", ""), "ringing"))
         continue;
       /* private mode on the speaker: the tool gave no name (dictate-tools.c) */
       if (json_object_has_member (o, "names_withheld")
           && json_object_get_boolean_member_with_default (c, "in_contacts", FALSE))
-        return g_strdup (announcement_in (language)->contact);
-      return dictate_calls_announcement (language,
-                                         json_object_get_boolean_member_with_default (c, "in_contacts", FALSE)
-                                         ? json_object_get_string_member_with_default (c, "with", NULL) : NULL,
-                                         json_object_get_boolean_member_with_default (c, "private_number", FALSE));
+        return g_strdup (a->contact);
+      who = json_object_get_boolean_member_with_default (c, "in_contacts", FALSE)
+              ? json_object_get_string_member_with_default (c, "with", NULL) : NULL;
+      if (who && *who)
+        return g_strdup_printf (a->named, who);
+      return g_strdup (json_object_get_boolean_member_with_default (c, "private_number", FALSE) ? a->withheld
+                                                                                               : a->unknown);
     }
   return NULL;
+}
+
+char *
+dictate_calls_missed_text (const char *language, const char *current)
+{
+  const Announcement *a = &MISSED[0];
+
+  for (guint i = 0; i < G_N_ELEMENTS (MISSED); i++)
+    if (language && g_str_has_prefix (language, MISSED[i].code))
+      a = &MISSED[i];
+  return caller_text (a, current);
+}
+
+char *
+dictate_calls_announce_text (const char *language, const char *current)
+{
+  return caller_text (announcement_in (language), current);
 }
 
 /* ---------------- when ---------------- */
@@ -198,7 +241,7 @@ dictate_calls_may_announce (GSettings *settings, gboolean open)
 {
   if (!g_settings_get_boolean (settings, "access-calls"))
     return FALSE;
-  if (!open && !g_settings_get_boolean (settings, "announce-calls"))
+  if (!open && !dictate_setting_on (settings, "announce-calls"))
     return FALSE;
   return !dictate_calls_quiet_now (settings) || g_settings_get_boolean (settings, "quiet-calls");
 }

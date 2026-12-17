@@ -20,6 +20,7 @@
  * dictate_calls_may_announce ()), and then Agent listens once for what to do, whether or not the window is on the
  * screen; a window made only for that (never shown) closes once the call has stopped ringing and all is quiet. */
 #include "vibe-window.h"
+#include "dictate-vision.h"
 #include "dictate-calls.h"
 #include "dictate-cues.h"
 #include "dictate-download-dialog.h"
@@ -38,6 +39,11 @@
 #include "dictate-stage.h"
 #include "dictate-talk.h"
 #include "dictate-text.h"
+#include "dictate-codes.h"
+#include "dictate-lock.h"
+#include "vibe-band.h"
+#include "vibe-face.h"
+#include "vibe-lesson.h"
 #include "dictate-offline.h"
 #include "dictate-tools.h"
 #include "dictate-voicematch.h"
@@ -92,6 +98,20 @@ typedef struct {
   guint refusals;               /* commands not carried out for the voice, one after the other */
   gboolean ex_opened;           /* I5: an app was opened in this exchange, and is over Vibe now */
   gboolean ex_android;          /* an Android app was used in it, and may be over Vibe when the reply ends */
+  DictateSubject ex_subject;    /* what its last tool was about (calls, messages, time): Vision help's colour */
+  guint message_keys_id;        /* the volume keys given back 30 s after a new text was said */
+  guint colours_pending;        /* Vision help's colours shown but not yet named (1 << DictateColourLine) */
+  /* the quiet-moment queue (a11y-redesign-r7 rule 5, F5): one line per quiet moment, never fed by Vibe's own words.
+   * quiet_saying: its line is being said, and no colour seen meanwhile is one to name; quiet_spent: one was said, and
+   * the next colour waits for the user to do something (a turn, a key on a card) */
+  gboolean quiet_saying, quiet_spent;
+  guint colours_id;             /* the next quiet moment: a text held back, else a colour named */
+  /* a text that came while Vibe was busy (a11y-r6 P1-2): said at the next quiet moment, within 10 minutes */
+  gint64 pending_id, pending_at;
+  char *pending_from, *pending_text;
+  gboolean pending_busy;        /* a call or a card meant it: "While you were busy, …" */
+  DictateSubject announce_subject; /* what Vibe is saying of its own accord (a text, a missed call): the band's colour
+                                    * while it speaks (ui-r4 P1-1) */
   gint64 reply_keep_until;      /* a reply notified and not looked at: the window stays until then (monotonic time) */
   char **ex_suggestions;        /* K2: replies to tap under the answer */
   char *ex_person;              /* the initials of whom the answer is about, for the orb */
@@ -106,12 +126,38 @@ typedef struct {
   GPtrArray *history;           /* the earlier exchanges (DictateHistoryEntry), oldest first */
   GCancellable *confirming;     /* the lock screen asked for the PIN */
   gboolean stopping_reply;      /* the user stopped the reply: it does not listen again on its own */
+  gulong vision_watch;          /* Vision help turned on or off (dictate-vision.h) */
+  gboolean volume_keys;         /* the shell passes the volume keys to Vibe (sync_volume_keys ()) */
+  /* a11y-r3 item 6, Vision help: the waiting card read back from its own fields (read_back ()), and when that ended;
+   * the keys act only after it (an early press buzzes), and a card read more than 60 s ago, or carried on, is read
+   * again on the first volume up */
+  DictateAction *read_action;
+  gboolean reading_back;
+  gint64 read_at;
+  guint read_back_id;           /* the read-back, due once the reply's end has been handled */
+  gint64 tapped_at;             /* its button's first tap, which only read it (on_card_do ()); the card (no ref: only
+                                 * compared) */
+  DictateAction *tapped_action;
+  gboolean speak_pending;       /* replies to stop being spoken once this one has been: Vision help just turned off */
   gboolean reply_failed;        /* the reply going on failed: its end is no "done" */
   DictateTalkState talk_state;  /* the last one seen */
   guint ringing;                /* the call being announced, while it rings */
+  gboolean alarm_on;            /* the Clock's alarm or a timer rings (normal-r1 P2-1) */
+  char *ringing_found;          /* what get_current_call said of it, and since when it rang (Unix ms): for "Missed
+                                 * call from Anna" in Vision help (a11y-r3 item 11) */
+  gint64 ringing_since;
+  gint64 ringing_created;       /* the ringing call's start, as the Phone logs it (Unix ms); 0 unknown */
+  gint64 message_id;            /* a11y-r3 item 10: the new text last said (bugle_db), 0 none; read on request */
+  gint64 message_at;            /* when (monotonic): "read it" and volume up are about it for 2 minutes */
+  int message_listen;           /* MessageTurn: listen once what was said about a text has been played */
+  int message_turn_next;        /* the listen talk_listen () starts next is that one; any other clears it */
+  int message_turn;             /* the listen going on is one Vibe opened after a text (arch-a11y-b5 P1-h) */
+  guint message_expire_id;      /* its 2 minutes: Vibe's hidden window stays for them */
+  guint missed_id;              /* the call log looked at a moment after the ringing stopped */
   gboolean announcing;          /* the announcement is being said: then Agent listens for the answer */
   gboolean answer_listening;    /* and listens for it */
   gboolean held;                /* the power key is held (vibe_window_hold): no pause ends the turn */
+  gboolean calls_any;           /* a call of any state, announced by Vibe or not (vibe_window_calls_changed) */
   gboolean hold_turn;           /* the last turn was the power key's: no listening again after the reply */
   GCancellable *caller;         /* the caller being looked up */
   /* F3: the call going on (or on hold, or being placed), shown when nothing else is */
@@ -125,6 +171,29 @@ typedef struct {
   GtkWidget *call_banner_text;  /* its "On a call · 02:41" (weak) */
   char *call_banner_key;        /* what the banner shows (name, mute, hold): built again only when that changes */
   GtkWidget *back_probe;        /* in full screen: the Back button the shell's gesture finds (nobody sees or touches it) */
+  /* a11y-redesign-r7 F1: in Vision help the window is the face, not the stage; a sighted helper's double tap on its
+   * corner shows the stage for 2 minutes */
+  GtkWidget *views, *face;
+  gboolean face_full;           /* the window put in full screen for the face (left again with it) */
+  guint page_depth;             /* the pages' depth as last seen: back from Settings to the face is said (r9 P2-3) */
+  gboolean going_home;          /* face_home taking the pages off: it says "Home." itself */
+  guint helper_id;
+  char *face_decision;          /* the split on the face, as last set: set again only when it changes */
+  char *face_spoken;            /* under the face's field: what Vibe said of its own (the status, the lesson's lines) */
+  char *message_who;            /* who the new text last said is from, as said: the face's split */
+  /* F4: the sounds of Vision help: the listen after a read-back starts with "your turn"; the soft tick while Vibe
+   * works; "offline" once an outage */
+  gboolean your_turn_next, offline_cued;
+  guint tick_id;
+  GCancellable *status_fetch;   /* F2: the counts for the status being read */
+  /* F3: the two-minute lesson, while it runs; due once Vibe is in front and quiet, after Vision help turned on */
+  VibeLesson *lesson;
+  gboolean lesson_pending, vision_was;
+  gboolean lesson_cue;          /* "your turn" once the lesson's line is said */
+  gboolean face_saying;         /* face_say () is cutting what was said: that quiet is not for the lesson */
+  gboolean lesson_speaking;     /* the lesson's own line is being said: no pause for it */
+  gboolean lesson_status;       /* the status the lesson asked for: its own speech too */
+  guint lesson_pause_id;        /* the lesson paused 2 minutes: over */
 } Window;
 
 /* --- what the screen shows */
@@ -320,15 +389,6 @@ on_language_ready (const char *language, gpointer data)
   language_changed (self, language);
 }
 
-/* Android's single-choice list (dictate-download-dialog.h), from Vibe's settings: what a language lacks, its voice
- * too, is downloaded first, if the user wants it, and until it is all in, the language stays as it was */
-static void
-choose_language_dialog (Window *self)
-{
-  dictate_download_choose_language (self->window, dictate_engine_get_language (self->engine), self->talk,
-                                    on_language_ready, self);
-}
-
 static void
 set_inhibit (Window *self, gboolean on)
 {
@@ -352,9 +412,23 @@ set_inhibit (Window *self, gboolean on)
 /* --- Vibe: the conversation on the stage (dictate-stage.h) */
 
 static void talk_listen (Window *self);
+static gboolean message_waiting (Window *self);
+static void message_read (Window *self);
+
+/* a listen Vibe opens by itself after a text (a11y-r3 item 10): only what it asked for is taken from it; the rest is
+ * dropped on the phone, never the model's: the phone may be in a pocket (arch-a11y-b5 P1-h) */
+typedef enum {
+  MESSAGE_TURN_NONE,
+  MESSAGE_TURN_ANNOUNCED,       /* "New message from Anna. Say read it": "read it", or "yes" */
+  MESSAGE_TURN_CODE,            /* the code warning: "read me the code" */
+  MESSAGE_TURN_READ,            /* "Anna says: …" was read out: a reply to it goes to the model */
+} MessageTurn;
 static void maybe_close (Window *self);
 static void vibe_show (Window *self);
 static gboolean asks_for_help (const char *said);
+static void band_update (Window *self);
+static gboolean card_waiting (Window *self);
+static void message_say (Window *self, gint64 id, const char *from, const char *text, gboolean later);
 static void vibe_help (Window *self, gboolean offline);
 
 /* a proposed action's card (below): the action, and the line that says what became of it */
@@ -364,33 +438,139 @@ typedef struct {
   GtkWidget *go;                /* its button, while it is on the stage (weak) */
   GtkWidget *entry;             /* its field to type in while it runs (a sign-in code), NULL for none */
   GtkWidget *entry_label;       /* over it */
+  GtkWidget *entry_row;         /* the field and its Send, in a row of their own in the card */
   GtkWidget *send;              /* what was typed goes with it (weak) */
   GCancellable *stop;           /* a step that waits (dictate_action_can_stop ()): its Cancel stops it */
+  gboolean carried;             /* U1: moved on into a newer exchange: only a tap runs it now, no "send", no countdown */
+  DictateHistoryEntry *from;    /* B1-6: carried, the exchange it came with, where its fate is written (an identity:
+                                 * looked for in the history before it is used) */
+  GtkWidget *window;            /* (weak) its window, for a step that ends after a newer card took its place */
 } Card;
+
+static void face_sync (Window *self);
+static void face_status (Window *self);
+static void on_face_status (Window *self);
+static void face_home (Window *self);
+static void talk_quiet (Window *self, gboolean writing_too);
+static void on_stage_tapped (DictateStage *stage, Window *self);
+static void lesson_maybe_start (Window *self);
+static void lesson_over (gpointer data);
+static gboolean lesson_paused (Window *self);
+static gboolean user_turn (Window *self);
+static gboolean lesson_pause_over (gpointer data);
+static void face_update (Window *self, VibeBandColour colour, const char *icon, const char *word, const char *line2,
+                         gboolean dashed, VibeFaceMotion motion, Card *card);
+
+static void read_back_after (Window *self, Card *card, const char *first);
+
+static void read_back (Window *self, Card *card);
 
 static void card_stop (Card *card);
 
 static void countdown_stop (Window *self);
 static void countdown_wait (Window *self);
 static gboolean card_said (Window *self, const char *said, GBytes *audio);
+static void card_hint (Window *self);
+static void card_input_update (Window *self);
+static void on_speak_changed (GSettings *settings, const char *key, Window *self);
+static void sync_volume_keys (Window *self);
+static void on_card_cancel (VibeosPressable *button, GtkWidget *widget);
 
-/* the exchange on the screen goes up among the earlier ones, and the page is new */
+/* B1-6: a carried card's fate, on the exchange it came with ("Sign in to Claude Code: Cancelled"), kept for the next
+ * start; FALSE when it was not carried (its fate is the exchange's on the screen) */
+static gboolean
+card_note_from (Window *self, Card *card, const char *state)
+{
+  guint at;
+
+  if (!card->from || !g_ptr_array_find (self->history, card->from, &at))
+    return FALSE;
+  g_free (card->from->note);
+  card->from->note = g_strdup_printf ("%s: %s", dictate_action_get_title (card->action), state);
+  dictate_history_save (self->history);
+  card->from = NULL;
+  return TRUE;
+}
+
+/* the card on the screen goes from it without the user's tap or Cancel (`why`, for the model and the action log): a
+ * newer card in its place, a call, the conversation cleared. Nothing of it runs; a step already running goes on out
+ * of sight, and says how it ended in the snackbar (on_card_done ()) */
+static void
+card_drop (Window *self, const char *why)
+{
+  Card *card;
+
+  if (!self->card)
+    return;
+  card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
+  countdown_stop (self);
+  if (dictate_action_is_waiting (card->action))
+    {
+      g_message ("window: a card dropped: %s", why);
+      dictate_action_drop (card->action, why);
+      if (!card_note_from (self, card, _("Not carried out")))
+        {
+          g_free (self->ex_note);
+          self->ex_note = g_strdup (_("Not carried out"));
+        }
+    }
+  else if (card->entry && dictate_action_is_running (card->action))
+    {
+      /* B1-4: a step that needs its field (a sign-in's code) cannot go on out of sight: it is stopped, which frees
+       * devd's one sign-in at once, and the snackbar says so (a step with no field, an install, goes on) */
+      g_autofree char *line = NULL;
+
+      g_message ("window: a running card with a field stopped: %s", why);
+      card_stop (card);
+      card_note_from (self, card, _("Cancelled"));
+      /* TRANSLATORS: a snackbar; %s is a card's title: Sign in to Claude Code */
+      line = g_strdup_printf (_("Stopped: %s"), dictate_action_get_title (card->action));
+      vibeos_snackbar_show (self->snackbar, line, NULL, NULL, NULL, VIBEOS_SNACKBAR_LONG);
+    }
+  self->card = NULL;
+  card_input_update (self);
+}
+
+/* A6b: while a card takes what is typed (a sign-in code), its own field is the one to type in, focused: "Type to
+ * Vibe" goes, so what is typed there never reaches the model or the conversation's history */
+static void
+card_input_update (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  gboolean input = card && card->entry_row && gtk_widget_get_visible (card->entry_row);
+
+  dictate_stage_set_typing (DICTATE_STAGE (self->stage), !input);
+  if (input && !gtk_widget_has_focus (card->entry))
+    gtk_widget_grab_focus (card->entry);
+}
+
+/* the exchange on the screen goes up among the earlier ones, and the page is new. U1: a card still there is not
+ * dropped by new words: it goes on with the new exchange, its buttons as they were, and only its tap runs it now (its
+ * countdown stops: nothing goes by itself once the user has said something else). A step that runs goes on */
 static void
 vibe_archive (Window *self)
 {
   DictateHistoryEntry *entry;
+  g_autoptr (GtkWidget) carried = NULL;
+  g_autoptr (GPtrArray) buttons = NULL;
 
+  /* a locked phone: no card goes on to what is asked there (a card waiting is dropped, a step that runs goes on) */
+  if (self->card && dictate_talk_get_locked (self->talk))
+    card_drop (self, "the phone was locked when the user spoke again");
   if (self->card)
     {
-      /* a proposal nobody tapped: it is dropped, nothing runs (and a step that waits stops) */
       Card *card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
 
-      countdown_stop (self);
-      dictate_action_cancel (card->action);
-      card_stop (card);
-      if (!self->ex_note)
-        self->ex_note = g_strdup (_("Not carried out"));
+      countdown_wait (self);
+      card->carried = TRUE;
+      /* Vision help: read again before the key does it (a11y-r3 §1.15); a read-back cut by the new turn is not
+       * the one the keys wait for (arch-a11y-b4 P1-f) */
+      self->read_at = 0;
+      self->reading_back = FALSE;
+      carried = g_object_ref (self->card);
+      buttons = dictate_stage_steal_buttons (DICTATE_STAGE (self->stage));
       self->card = NULL;
+      g_message ("window: a new exchange: the card goes on with it");
     }
   if (self->ex_said || self->ex_reply->len)
     {
@@ -402,6 +582,14 @@ vibe_archive (Window *self)
       g_ptr_array_add (self->history, entry);
       dictate_stage_add_past (DICTATE_STAGE (self->stage), entry->said, entry->reply, entry->note);
       dictate_history_save (self->history);
+      /* B1-6: its fate goes on this exchange, whichever is on the screen by then */
+      if (carried)
+        {
+          Card *card = g_object_get_data (G_OBJECT (carried), "dictate-card");
+
+          if (!card->from)
+            card->from = entry;
+        }
     }
   g_clear_pointer (&self->ex_said, g_free);
   g_string_truncate (self->ex_reply, 0);
@@ -410,12 +598,21 @@ vibe_archive (Window *self)
   g_clear_pointer (&self->ex_access, g_free);
   self->ex_refused = self->ex_done = self->ex_undo = self->silence = self->help = self->ex_opened = FALSE;
   self->ex_android = FALSE;
+  self->ex_subject = DICTATE_SUBJECT_NONE;
   self->ex_typed = FALSE;
   g_clear_pointer (&self->ex_suggestions, g_strfreev);
   g_clear_pointer (&self->ex_person, g_free);
   self->ex_choices = FALSE;
   self->reply_flags = 0;
   dictate_stage_reset (DICTATE_STAGE (self->stage));
+  if (carried)
+    {
+      self->card = carried;
+      dictate_stage_set_middle (DICTATE_STAGE (self->stage), carried);
+      dictate_stage_put_buttons (DICTATE_STAGE (self->stage), buttons);
+      card_hint (self);
+      card_input_update (self);
+    }
 }
 
 /* the earlier exchanges, as they were when the app last closed: on the screen, and the model told of them */
@@ -432,7 +629,7 @@ vibe_restore (Window *self)
 
       dictate_stage_add_past (DICTATE_STAGE (self->stage), entry->said, entry->reply, entry->note);
       if (!entry->refused && entry->said && entry->reply)
-        g_array_append_val (exchanges, ((DictateExchange) { entry->said, entry->reply }));
+        g_array_append_val (exchanges, ((DictateExchange) { entry->said, entry->reply, entry->note }));
     }
   if (exchanges->len)
     dictate_talk_restore (self->talk, (DictateExchange *) exchanges->data, exchanges->len);
@@ -500,6 +697,9 @@ vibe_ask (Window *self, const char *text, GBytes *audio, DictateAskFlags flags)
   self->answering = TRUE;
   self->reply_failed = FALSE;
   dictate_orb_set_look (dictate_stage_get_orb (DICTATE_STAGE (self->stage)), DICTATE_ORB_WORKING, NULL);
+  /* TRANSLATORS: the hint under Vibe's orb while the model works on an answer, until a tool says what it does
+   * (normal-r1 P2-6) */
+  dictate_stage_set_hint (DICTATE_STAGE (self->stage), _("Working…"));
   /* (a typed turn is a quiet one) */
   if (!(flags & DICTATE_ASK_WRITTEN))
     dictate_cue_play (self->settings, DICTATE_CUE_WORKING);
@@ -520,6 +720,7 @@ vibe_ask_again (Window *self, DictateAskFlags flags)
   g_clear_pointer (&self->ex_access, g_free);
   self->ex_refused = self->ex_done = self->ex_undo = self->help = self->ex_opened = FALSE;
   self->ex_android = FALSE;
+  self->ex_subject = DICTATE_SUBJECT_NONE;
   g_clear_pointer (&self->ex_suggestions, g_strfreev);
   g_clear_pointer (&self->ex_person, g_free);
   self->ex_choices = FALSE;
@@ -540,6 +741,8 @@ vibe_send (Window *self, const char *said, GBytes *audio, DictateAskFlags flags)
 {
   if (self->ex_said || self->ex_reply->len)
     vibe_archive (self);
+  self->quiet_spent = FALSE;
+  g_clear_pointer (&self->face_spoken, g_free);
   self->ex_said = g_strdup (said);
   self->ex_audio = audio ? g_bytes_ref (audio) : NULL;
   self->ex_typed = (flags & DICTATE_ASK_WRITTEN) != 0;
@@ -568,6 +771,54 @@ talk_send (Window *self)
       vibe_show (self);
       return;
     }
+  /* a11y-r3 item 10: "read it" after a new text was said (a card's own words first); "yes" only right after it */
+  {
+    MessageTurn turn = self->message_turn;
+    const char *language = dictate_engine_get_language (self->engine);
+
+    self->message_turn = MESSAGE_TURN_NONE;
+    if (message_waiting (self)
+        && dictate_offline_message_read_word (language, said, turn == MESSAGE_TURN_ANNOUNCED))
+      {
+        message_read (self);
+        vibe_show (self);
+        return;
+      }
+    /* the listens Vibe opened itself after a text take nothing else, but "read me the code" after its warning and a
+     * reply after the text was read (arch-a11y-b5 P1-h) */
+    if ((turn == MESSAGE_TURN_ANNOUNCED || (turn == MESSAGE_TURN_CODE && !dictate_offline_code_asked (language, said)))
+        && *g_strstrip (said))
+      {
+        g_message ("window: heard after a text was announced, not asked for: dropped");
+        /* heard and not taken: the failed sound says so, not silence (arch-a11y-b6 P2-d) */
+        dictate_cue_play (self->settings, DICTATE_CUE_FAILED);
+        vibe_show (self);
+        return;
+      }
+  }
+  /* a11y-redesign-r7 F2, F6: in Vision help "what's happening" and "go home" are the phone's own, as holding the face
+   * is; out of it they are the model's */
+  if (self->lesson && *said && vibe_lesson_said (self->lesson, said))
+    return;
+  if (dictate_vision_help () && *said)
+    switch (dictate_offline_speech_command (dictate_engine_get_language (self->engine), said))
+      {
+      case DICTATE_SPEECH_LESSON:
+        g_message ("window: \"lesson\" said");
+        self->lesson_pending = TRUE;
+        lesson_maybe_start (self);
+        return;
+      case DICTATE_SPEECH_STATUS:
+        g_message ("window: \"what's happening\" said: the status");
+        on_face_status (self);
+        return;
+      case DICTATE_SPEECH_HOME:
+        g_message ("window: \"go home\" said");
+        face_home (self);
+        return;
+      default:
+        break;
+      }
   if (!*g_strstrip (said))
     {
       /* listening on after a reply, the reply stays; a turn of its own asked for, it heard nothing */
@@ -586,6 +837,8 @@ talk_listen (Window *self)
 {
   g_autofree char *reason = NULL;
 
+  self->message_turn = self->message_turn_next;
+  self->message_turn_next = MESSAGE_TURN_NONE;
   if (audio_blocked (self))
     {
       show_state (self);
@@ -612,8 +865,10 @@ talk_listen (Window *self)
       dictate_stage_reset (DICTATE_STAGE (self->stage));
       dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Listening"), FALSE);
     }
-  /* the cue plays while the microphone opens: it is over before the first words are heard */
-  dictate_cue_play (self->settings, DICTATE_CUE_LISTENING);
+  /* the cue plays while the microphone opens: it is over before the first words are heard. After a read-back it is
+   * "your turn" (a11y-redesign-r7 §8.1): the keys and the words both answer it */
+  dictate_cue_play (self->settings, self->your_turn_next ? DICTATE_CUE_YOUR_TURN : DICTATE_CUE_LISTENING);
+  self->your_turn_next = FALSE;
   self->hold_turn = FALSE;
   dictate_engine_set_turns (self->engine, TRUE);
   dictate_engine_set_held (self->engine, self->held);
@@ -654,6 +909,8 @@ card_free (gpointer data)
   Card *card = data;
   g_clear_weak_pointer (&card->go);
   g_clear_weak_pointer (&card->send);
+  g_clear_weak_pointer (&card->window);
+  dictate_action_watch (card->action, NULL, NULL);
   dictate_action_unref (card->action);
   g_clear_object (&card->stop);
   g_free (card);
@@ -701,8 +958,12 @@ countdown_tick (gpointer data)
   g_autofree char *words = NULL, *who = NULL;
   const char *go;
 
-  /* the window gone from the foreground in the countdown: nothing goes by itself unseen; the card waits */
-  if (card && (!gtk_widget_get_mapped (self->window) || !gtk_window_is_active (GTK_WINDOW (self->window))))
+  /* the window gone from the foreground in the countdown, or the phone locked meanwhile (arch-a11y-b2): nothing goes
+   * by itself unseen; the card waits */
+  /* nor while a call rings or goes on: the user is busy with the phone, a heads-up keeps Vibe in front (normal-r1
+   * P1-1) */
+  if (card && (!gtk_widget_get_mapped (self->window) || !gtk_window_is_active (GTK_WINDOW (self->window))
+               || dictate_talk_get_locked (self->talk) || self->ringing || self->calls_any || self->alarm_on))
     {
       self->countdown_id = 0;
       countdown_wait (self);
@@ -747,7 +1008,7 @@ card_hint (Window *self)
   if (self->countdown_s)
     dictate_stage_set_hint (DICTATE_STAGE (self->stage), listening ? _("Say “cancel” to stop")
                                                                    : _("Tap Cancel to stop it"));
-  else if (listening && dictate_action_get_tap_only (card->action))
+  else if (listening && (dictate_action_get_tap_only (card->action) || card->carried))
     {
       /* TRANSLATORS: under a proposed action only its button runs (building, running or installing an app), while
        * Vibe listens; %s is the button's label */
@@ -776,7 +1037,8 @@ countdown_wait (Window *self)
   g_message ("window: the countdown stopped: the card waits");
   countdown_stop (self);
   dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
-  if (card->go)
+  /* (a button with its key, in Vision help, has no countdown and so no label to set back) */
+  if (card->go && GTK_IS_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (card->go))))
     {
       gtk_label_set_label (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (card->go))),
                            dictate_action_get_button (card->action));
@@ -793,8 +1055,12 @@ countdown_start (Window *self)
   if (!self->card || !self->countdown_s || self->countdown_end)
     return;
   /* the read-back failed, or the window is not in front: what would go was not heard or seen, so it waits */
+  /* a call ringing or going on: the same (normal-r1 P1-1). And a card only written (typed, or Speak the replies off):
+   * nobody heard it, and 3 s is too short to find and read its recipient with low vision or large text, so it
+   * waits for Send (normal-r1 P1-4) */
   if (self->reply_failed || !gtk_widget_get_mapped (self->window)
-      || !gtk_window_is_active (GTK_WINDOW (self->window)))
+      || !gtk_window_is_active (GTK_WINDOW (self->window)) || self->ringing || self->calls_any || self->alarm_on
+      || self->ex_typed || !dictate_talk_get_speak (self->talk))
     {
       countdown_wait (self);
       return;
@@ -813,14 +1079,19 @@ card_settle (Window *self, GtkWidget *widget, const char *state, gboolean done)
 
   gtk_label_set_text (GTK_LABEL (card->state), state);
   gtk_widget_set_visible (card->state, TRUE);
+  /* B1-6: carried, its fate is the exchange's it came with, not the one on the screen */
+  if (!card_note_from (self, card, state) && self->card == widget)
+    {
+      g_free (self->ex_note);
+      self->ex_note = g_strdup (state);
+    }
   if (self->card != widget)
     return;
   countdown_stop (self);
   self->card = NULL;
-  g_free (self->ex_note);
-  self->ex_note = g_strdup (state);
   self->ex_done = done;
   dictate_stage_clear_buttons (DICTATE_STAGE (self->stage));
+  card_input_update (self);
   vibe_show (self);
 }
 
@@ -857,7 +1128,9 @@ on_card_done (GObject *source, GAsyncResult *result, gpointer data)
   g_autoptr (GtkWidget) widget = data;
   Card *card = g_object_get_data (G_OBJECT (widget), "dictate-card");
   GtkRoot *root = gtk_widget_get_root (widget);
-  Window *self = root ? g_object_get_data (G_OBJECT (root), "dictate-window") : NULL;
+  /* (one a newer card took the place of is on no window now: its own, then) */
+  GObject *window = root ? G_OBJECT (root) : card->window ? G_OBJECT (card->window) : NULL;
+  Window *self = window ? g_object_get_data (window, "dictate-window") : NULL;
   g_autoptr (GError) error = NULL;
   g_autofree char *done = dictate_action_run_finish (card->action, result, &error);
   /* a step's next card (the sign-in page after the sign-in started; the agent's install when asking it found it not
@@ -870,7 +1143,7 @@ on_card_done (GObject *source, GAsyncResult *result, gpointer data)
   if (card->entry)
     {
       gtk_editable_set_text (GTK_EDITABLE (card->entry), "");
-      gtk_widget_set_visible (card->entry, FALSE);
+      gtk_widget_set_visible (card->entry_row, FALSE);
       gtk_widget_set_visible (card->entry_label, FALSE);
     }
   if (card->send)
@@ -880,6 +1153,40 @@ on_card_done (GObject *source, GAsyncResult *result, gpointer data)
   card_settle (self, widget, done ? done : g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED) ? _("Cancelled")
                                                                                                    : error->message,
                done != NULL);
+  /* Vision help turned off by its card: said once more, though Vibe's speech now follows the user's own setting
+   * (a11y-r5 #9): how to get it back. The speaker goes back to that setting once it is said (speak_pending) */
+  if (current && done && !g_strcmp0 (dictate_action_get_tool (card->action), "set_vision_help")
+      && !dictate_vision_help ())
+    {
+      const char *language = dictate_engine_get_language (self->engine);
+
+      /* (a speak_pending set as the key changed would otherwise lose this line: arch-a11y-b6 P2-b) */
+      self->speak_pending = FALSE;
+      dictate_talk_set_speak (self->talk, TRUE);
+      if (dictate_talk_announce (self->talk, language,
+                                 dictate_offline_vision_line (language, dictate_vision_way_back ())))
+        self->speak_pending = TRUE;
+      else
+        on_speak_changed (self->settings, "talk-speak", self);
+    }
+  /* Vision help (a11y-r4): what became of it is said, not only shown; a call says nothing (its screen and ringing
+   * tone take over) */
+  else if (current && dictate_vision_help () && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)
+           && (!done || !dictate_action_get_outward (card->action) || !g_str_has_suffix (done, "…")))
+    {
+      const char *tool = dictate_action_get_tool (card->action);
+      /* a failure in words, never the system's error text (a11y-r5 #10): that stays on the screen and in the log */
+      const char *said = done ? done
+                         : !g_strcmp0 (tool, "propose_message") ? _("The message wasn't sent.")
+                         : !g_strcmp0 (tool, "propose_call") || !g_strcmp0 (tool, "call_emergency")
+                           ? _("The call didn't start.")
+                         : _("That didn't work.");
+
+      dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), said);
+    }
+  /* a step that ran on after a newer card took its place: how it ended, where it can be seen */
+  if (!current && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    vibeos_snackbar_show (self->snackbar, done ? done : error->message, NULL, NULL, NULL, VIBEOS_SNACKBAR_LONG);
   if (current && next)
     dictate_talk_propose_next (self->talk, next);
   /* the last of the steps for now (made, built, signed in, or failed): Vibe goes on by itself */
@@ -904,17 +1211,28 @@ card_running (Window *self, GtkWidget *widget)
   if (card->entry)
     {
       gtk_widget_set_visible (card->entry_label, TRUE);
-      gtk_widget_set_visible (card->entry, TRUE);
+      gtk_widget_set_visible (card->entry_row, TRUE);
       if (card->go)
         gtk_widget_set_visible (card->go, FALSE);
-      if (card->send)
-        gtk_widget_set_visible (card->send, TRUE);
     }
   if (running)
     {
       gtk_label_set_text (GTK_LABEL (card->state), running);
       gtk_widget_set_visible (card->state, TRUE);
     }
+  if (self && self->card == widget)
+    card_input_update (self);
+}
+
+/* a step's line changed as it runs (the sign-in's page opened: "Waiting for you to sign in…") */
+static void
+on_card_progress (DictateAction *action, gpointer data)
+{
+  Card *card = g_object_get_data (G_OBJECT (data), "dictate-card");
+  const char *running = dictate_action_get_running (action);
+
+  gtk_label_set_text (GTK_LABEL (card->state), running ? running : "");
+  gtk_widget_set_visible (card->state, running && *running);
 }
 
 /* its button: Send, or "Send now" in the countdown */
@@ -923,7 +1241,40 @@ on_card_do (VibeosPressable *button, GtkWidget *widget)
 {
   Card *card = g_object_get_data (G_OBJECT (widget), "dictate-card");
   GtkRoot *root = gtk_widget_get_root (widget);
+  Window *self = root ? g_object_get_data (G_OBJECT (root), "dictate-window") : NULL;
 
+  /* Vision help (a11y-r3 §1.16): a tap on the button reads the card, a second within half a second does it; a hand
+   * finding its way over the screen sends nothing */
+  if (button && self && dictate_vision_help () && dictate_action_is_waiting (card->action))
+    {
+      gint64 now = g_get_monotonic_time ();
+
+      if (!self->tapped_at || self->tapped_action != card->action || now - self->tapped_at > G_USEC_PER_SEC / 2)
+        {
+          g_message ("window: the card's button tapped once (Vision help): read");
+          self->tapped_at = now;
+          self->tapped_action = card->action;
+          if (!self->reading_back)
+            read_back (self, card);
+          return;
+        }
+      g_message ("window: the card's button tapped twice (Vision help): done");
+      self->tapped_at = 0;
+      self->stopping_reply = TRUE;
+      dictate_talk_stop (self->talk);
+      self->stopping_reply = FALSE;
+      self->reading_back = FALSE;
+      /* the lock rule, as for volume up (a11y-r5 note) */
+      if (dictate_talk_get_locked (self->talk) && !dictate_action_locked_ok (card->action))
+        {
+          const char *line = _("Unlock your phone and ask again.");
+
+          card_drop (self, "the phone is locked");
+          dictate_stage_set_reply (DICTATE_STAGE (self->stage), line);
+          dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), line);
+          return;
+        }
+    }
   g_message ("window: the card's button tapped");
   card_running (root ? g_object_get_data (G_OBJECT (root), "dictate-window") : NULL, widget);
   dictate_action_run (card->action, card->stop, on_card_done, g_object_ref (widget));
@@ -1010,24 +1361,563 @@ on_card_confirmed (GObject *source, GAsyncResult *result, gpointer data)
   card_settle (self, widget, done ? done : error->message, done != NULL);
 }
 
+/* --- the volume keys in Vision help (a11y-r3 item 4): while a card waits, up does it and down cancels it, as its
+ * buttons do; the shell passes them on while Vibe is in front (extension/service.js TakeVolumeKeys), and otherwise
+ * they change the volume */
+
+/* a11y-r3 item 10: a text said a moment ago, its words not yet asked for */
+static gboolean
+message_waiting (Window *self)
+{
+  return self->message_id && g_get_monotonic_time () - self->message_at < 2 * 60 * G_USEC_PER_SEC;
+}
+
+
+/* a card on the screen that waits for the user's yes or no */
+static gboolean
+card_waiting (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  return card && dictate_action_is_waiting (card->action);
+}
+
+/* the volume keys read it for 30 s only, "read it" said for 2 minutes: someone changing the volume a minute later
+ * gets no message read out (a11y-r5 P2) */
+#define MESSAGE_KEYS_S 30
+
+static gboolean
+message_keys (Window *self)
+{
+  return self->message_id && g_get_monotonic_time () - self->message_at < MESSAGE_KEYS_S * G_USEC_PER_SEC;
+}
+
+static gboolean
+message_keys_over (gpointer data)
+{
+  Window *self = data;
+
+  self->message_keys_id = 0;
+  sync_volume_keys (self);
+  band_update (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* who a text is from, as it is said: the name, a company's ("DHL"), or a number's last four digits */
+static char *
+message_who (const char *language, const char *from)
+{
+  GString *digits = g_string_new (NULL);
+  g_autofree char *tail = NULL;
+  gsize n;
+
+  for (const char *p = from ? from : ""; *p; p = g_utf8_next_char (p))
+    if (g_unichar_isalpha (g_utf8_get_char (p)))
+      {
+        g_string_free (digits, TRUE);
+        return g_strdup (from);
+      }
+    else if (g_ascii_isdigit (*p))
+      g_string_append_c (digits, *p);
+  n = digits->len;
+  tail = g_strdup (digits->str + (n > 4 ? n - 4 : 0));
+  g_string_truncate (digits, 0);
+  for (const char *p = tail; *p; p++)
+    g_string_append_printf (digits, p == tail ? "%c" : " %c", *p);
+  {
+    char *who = g_strdup_printf (dictate_offline_message_line (language, DICTATE_MESSAGE_NUMBER), digits->str);
+
+    g_string_free (digits, TRUE);
+    return who;
+  }
+}
+
+static void sync_volume_keys (Window *self);
+
+/* "read it", or volume up: the text said last, read out; only on an unlocked phone */
+static void
+message_read (Window *self)
+{
+  const char *language = dictate_engine_get_language (self->engine);
+  g_autofree char *from = NULL;
+  g_autofree char *text = NULL;
+  g_autofree char *line = NULL;
+
+  if (!g_settings_get_boolean (self->settings, "access-messages"))
+    line = g_strdup (dictate_offline_code_line (language, DICTATE_CODE_NO_ACCESS));
+  else if (dictate_lock_locked ())
+    line = g_strdup (dictate_offline_message_line (language, DICTATE_MESSAGE_LOCKED));
+  else if (!(text = dictate_tools_message_text (self->message_id, &from)))
+    line = g_strdup (dictate_offline_message_line (language, DICTATE_MESSAGE_GONE));
+  else
+    {
+      g_autofree char *who = message_who (language, from);
+      /* a code in it stays hidden: "read me the code" reads it, with its warning */
+      g_autofree char *hidden = dictate_codes_hide (text);
+
+      line = g_strdup_printf (dictate_offline_message_line (language, DICTATE_MESSAGE_SAYS), who, hidden);
+      self->message_id = 0;
+      g_clear_handle_id (&self->message_expire_id, g_source_remove);
+      band_update (self);
+      /* "reply …" next is about it: the model is told whose text was read (never its words); a11y-r5 #6 */
+      {
+        g_autofree char *context = g_strdup_printf ("Vibe has just read out to the user a new text message from %s "
+                                                    "(get_messages has it); \"reply\" means to that conversation",
+                                                    from);
+
+        /* a note of its own, not the call's context slot (arch-a11y-b6 P1-j) */
+        dictate_talk_set_note (self->talk, context, 2 * 60);
+      }
+    }
+  g_message ("window: the new text asked for: %s", text ? "read" : "not read");
+  dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
+  dictate_stage_set_reply (DICTATE_STAGE (self->stage), line);
+  /* read: Vibe listens once, for a reply (a11y-r5 #6) */
+  self->message_listen = text && dictate_setting_on (self->settings, "talk-listen-again") ? MESSAGE_TURN_READ
+                                                                                          : MESSAGE_TURN_NONE;
+  if (!dictate_talk_announce (self->talk, language, line))
+    self->message_listen = MESSAGE_TURN_NONE;
+  sync_volume_keys (self);
+}
+
+static gboolean
+message_expire (gpointer data)
+{
+  Window *self = data;
+
+  self->message_expire_id = 0;
+  self->message_id = 0;
+  band_update (self);
+  sync_volume_keys (self);
+  maybe_close (self);
+  return G_SOURCE_REMOVE;
+}
+
+void
+vibe_window_announce_message (GtkWidget *window, gint64 id, const char *from, const char *text)
+{
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+
+  if (!self || !self->talk)
+    return;
+  /* not over the user, a call, a card waiting to be decided or the lesson: held, and said at the next quiet moment
+   * (a11y-r6 P1-2, a11y-r8 P1-2) */
+  if ((self->lesson && !vibe_lesson_get_paused (self->lesson))
+      || dictate_engine_get_state (self->engine) != DICTATE_IDLE
+      || dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE || self->hold_turn || self->ringing || self->reading_back
+      || self->call_on || self->calls_any || card_waiting (self))
+    {
+      gboolean busy = self->ringing || self->call_on || self->calls_any || card_waiting (self) || self->lesson != NULL;
+
+      g_message ("window: a new text while Vibe is busy: said later");
+      self->pending_busy = (self->pending_id && self->pending_busy) || busy;
+      self->pending_id = id;
+      self->pending_at = g_get_monotonic_time ();
+      g_free (self->pending_from), self->pending_from = g_strdup (from);
+      g_free (self->pending_text), self->pending_text = g_strdup (text);
+      return;
+    }
+  message_say (self, id, from, text, FALSE);
+}
+
+/* the new text said: who sent it, and how to hear it (or, for a code, the warning) */
+static void
+message_say (Window *self, gint64 id, const char *from, const char *text, gboolean later)
+{
+  const char *language;
+  g_autofree char *who = NULL;
+  g_autofree char *code = NULL;
+  g_autofree char *line = NULL;
+  gboolean keys;
+
+  language = dictate_engine_get_language (self->engine);
+  who = message_who (language, from);
+  code = dictate_codes_find (text);
+  keys = gtk_window_is_active (GTK_WINDOW (self->window));
+  if (code)
+    line = g_strdup_printf (dictate_offline_message_line (language, DICTATE_MESSAGE_CODE), who);
+  else if (later)
+    line = g_strdup_printf (dictate_offline_message_line (language, DICTATE_MESSAGE_BUSY), who);
+  else
+    line = g_strdup_printf (dictate_offline_message_line (language, keys ? DICTATE_MESSAGE_NEW_KEYS
+                                                                         : DICTATE_MESSAGE_NEW_VOICE), who);
+  /* a code: the warning only; its digits by "read me the code" (dictate-talk.c answer_code ()) */
+  self->message_id = code ? 0 : id;
+  self->message_at = g_get_monotonic_time ();
+  g_clear_handle_id (&self->message_expire_id, g_source_remove);
+  if (self->message_id)
+    self->message_expire_id = g_timeout_add_seconds (2 * 60, message_expire, self);
+  g_clear_handle_id (&self->message_keys_id, g_source_remove);
+  if (self->message_id)
+    self->message_keys_id = g_timeout_add_seconds (MESSAGE_KEYS_S, message_keys_over, self);
+  /* by voice when Vibe is not in front; after the code warning always, for "read me the code" (a11y-r5 #7) */
+  self->message_listen = !dictate_setting_on (self->settings, "talk-listen-again") ? MESSAGE_TURN_NONE
+                         : code ? MESSAGE_TURN_CODE : !keys || later ? MESSAGE_TURN_ANNOUNCED : MESSAGE_TURN_NONE;
+  dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
+  dictate_stage_set_reply (DICTATE_STAGE (self->stage), line);
+  g_free (self->message_who);
+  self->message_who = g_strdup (who);
+  self->announce_subject = DICTATE_SUBJECT_MESSAGES;
+  /* a11y-redesign-r7 §8.1: the message chime and its two long buzzes, before the words */
+  if (dictate_vision_help ())
+    dictate_cue_play (self->settings, DICTATE_CUE_MESSAGE);
+  if (!dictate_talk_announce (self->talk, language, line))
+    {
+      self->message_listen = MESSAGE_TURN_NONE;
+      self->announce_subject = DICTATE_SUBJECT_NONE;
+    }
+  band_update (self);
+  sync_volume_keys (self);
+}
+
+static void
+sync_volume_keys (Window *self)
+{
+  GtkApplication *app = gtk_window_get_application (GTK_WINDOW (self->window));
+  GDBusConnection *bus = app ? g_application_get_dbus_connection (G_APPLICATION (app)) : NULL;
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  /* a card or a new text: up and down are yes and no; a quiet-moment line: either cuts it (a11y-redesign-r7 rule 5) */
+  /* not under a page (Settings over the face): a key pressed there is the volume's, never a yes to the card below it
+   * (a11y-r9 P1-1) */
+  gboolean take = ((card && dictate_action_is_waiting (card->action)) || message_keys (self) || self->quiet_saying
+                   || vibe_lesson_wants_keys (self->lesson))
+                  && dictate_vision_help () && gtk_window_is_active (GTK_WINDOW (self->window))
+                  && (!self->pages || vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) == 1)
+                  /* a call ringing (announced or not) or going on: a press is for the ring or the call's volume,
+                   * never a yes to the card (normal-r1 P1-1) */
+                  && !self->ringing && !self->calls_any && !self->alarm_on;
+
+  if (take == self->volume_keys)
+    return;
+  self->volume_keys = take;
+  g_message ("window: the volume keys %s", take ? "taken for the card" : "given back");
+  if (bus)
+    g_dbus_connection_call (bus, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "TakeVolumeKeys",
+                            g_variant_new ("(sb)", g_application_get_application_id (G_APPLICATION (app)), take),
+                            NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+}
+
+/* a11y-r3 item 6: what the card will do, as its tool says it ("Text message to Kim Novak, mobile, ending in 4 5 6 7.
+ * It says: I'm late."), else from its own fields (what the model said of it may differ); then the keys, or, with
+ * Vibe's window not in front (the keys reach it only then), the words */
+static char *
+read_back_text (Window *self, Card *card)
+{
+  const char *spoken = dictate_action_get_spoken (card->action), *keys = dictate_action_get_keys (card->action);
+  GString *text = g_string_new (NULL);
+
+  if (spoken)
+    g_string_append (text, spoken);
+  else
+    {
+      const DictateActionField *fields = dictate_action_get_fields (card->action);
+      const char *const *lines = dictate_action_get_lines (card->action);
+
+      g_string_append_printf (text, "%s.", dictate_action_get_title (card->action));
+      if (fields)
+        for (guint i = 0; fields[i].label; i++)
+          g_string_append_printf (text, " %s: %s.", fields[i].label, fields[i].value ? fields[i].value : "");
+      else
+        for (guint i = 0; lines && lines[i]; i++)
+          g_string_append_printf (text, " %s.", lines[i]);
+    }
+  g_string_append_c (text, ' ');
+  if (!gtk_window_is_active (GTK_WINDOW (self->window)))
+    {
+      g_autofree char *verb = g_utf8_strdown (dictate_action_get_button (card->action), -1);
+
+      /* TRANSLATORS: Vision help, after a proposed action is read back while the volume keys cannot reach Vibe; %s is
+       * its button's label in lower case ("send", "call") */
+      g_string_append_printf (text, _("Say “%s”, or “cancel”."), verb);
+    }
+  else
+    g_string_append (text, keys ? keys : _("Press volume up to do it, or volume down to cancel."));
+  return g_string_free (text, FALSE);
+}
+
+static gboolean
+read_back_idle (gpointer data)
+{
+  Window *self = data;
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  self->read_back_id = 0;
+  /* not into a turn the user has started meanwhile (held, tapped, push-to-talk): the keys then read it first */
+  if (card && dictate_action_is_waiting (card->action) && self->read_action != card->action
+      && dictate_talk_get_state (self->talk) == DICTATE_TALK_IDLE
+      && dictate_engine_get_state (self->engine) == DICTATE_IDLE && !self->hold_turn)
+    read_back (self, card);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+read_back (Window *self, Card *card)
+{
+  read_back_after (self, card, NULL);
+}
+
+/* the same, with a line before it ("Louder.") */
+static void
+read_back_after (Window *self, Card *card, const char *first)
+{
+  g_autofree char *card_text = read_back_text (self, card);
+  g_autofree char *text = first ? g_strdup_printf ("%s %s", first, card_text) : g_steal_pointer (&card_text);
+
+  g_message ("window: the card is read back");
+  if (self->read_action != card->action)
+    {
+      g_clear_pointer (&self->read_action, dictate_action_unref);
+      self->read_action = dictate_action_ref (card->action);
+    }
+  self->read_at = 0;
+  /* whatever is being said is cut by Vibe here, not by the user: its end is not the read-back's (P1-f) */
+  self->stopping_reply = TRUE;
+  dictate_talk_stop (self->talk);
+  self->stopping_reply = FALSE;
+  /* no voice to say it with: the keys are not held up waiting for its end (arch-a11y-b4 P2-e) */
+  self->reading_back = dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), text);
+  if (!self->reading_back)
+    vibeos_snackbar_show (self->snackbar, _("The answer could not be played"), NULL, NULL, NULL,
+                          VIBEOS_SNACKBAR_LONG);
+}
+
+void
+vibe_window_volume_key (GtkWidget *window, int direction)
+{
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+  Card *card = self && self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  /* one already on its way when a page opened: the keys were given back for it (sync_volume_keys) */
+  if (self && self->pages && vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1)
+    {
+      g_message ("window: a volume key under a page: left");
+      return;
+    }
+  /* the lesson's keys, after a real card's or a text's (it is paused then anyway): the key it asked for sounds as on
+   * a card, up "done" and down "not done"; the other gets only its line again (a11y-r8 P1-5) */
+  if (self && self->lesson && (!card || !dictate_action_is_waiting (card->action)) && !message_keys (self))
+    switch (vibe_lesson_volume (self->lesson, direction))
+      {
+      case VIBE_LESSON_KEY_RIGHT:
+        dictate_cue_play (self->settings, direction > 0 ? DICTATE_CUE_DONE : DICTATE_CUE_FAILED);
+        return;
+      case VIBE_LESSON_KEY_WRONG:
+        return;
+      case VIBE_LESSON_KEY_NOT_TAKEN:
+      default:
+        break;
+      }
+  if (self && self->quiet_saying && (!card || !dictate_action_is_waiting (card->action)) && !message_keys (self))
+    {
+      g_message ("window: a volume key cuts the quiet-moment line");
+      self->stopping_reply = TRUE;
+      dictate_talk_stop (self->talk);
+      self->stopping_reply = FALSE;
+      return;
+    }
+  if (self && (!card || !dictate_action_is_waiting (card->action)) && message_keys (self))
+    {
+      /* a11y-r3 item 10: up reads the new text, down lets it be */
+      if (direction > 0)
+        message_read (self);
+      else
+        {
+          g_message ("window: volume down: the new text is left");
+          self->message_id = 0;
+          g_clear_handle_id (&self->message_expire_id, g_source_remove);
+          band_update (self);
+          self->stopping_reply = TRUE;
+          dictate_talk_stop (self->talk);
+          self->stopping_reply = FALSE;
+          sync_volume_keys (self);
+        }
+      return;
+    }
+  if (!card || !dictate_action_is_waiting (card->action))
+    return;
+  if (direction < 0)
+    {
+      g_message ("window: volume down: the card is cancelled");
+      countdown_stop (self);
+      on_card_cancel (NULL, self->card);
+      return;
+    }
+  /* still being read back: too early */
+  if (self->reading_back)
+    {
+      g_message ("window: volume up before the read-back's end: not taken");
+      dictate_cue_play (self->settings, DICTATE_CUE_FAILED);
+      return;
+    }
+  /* not read back (cut short), carried on into a newer exchange, or read a while ago: read again, the next press
+   * does it */
+  if (self->read_action != card->action || !self->read_at
+      || g_get_monotonic_time () - self->read_at > 60 * G_USEC_PER_SEC)
+    {
+      read_back (self, card);
+      return;
+    }
+  /* a card only a tap runs (Dev mode, saving a file, an Android app's): in Vision help, the key is that tap
+   * (a11y-r3 §1.14) */
+  if (dictate_talk_get_locked (self->talk) && !dictate_action_locked_ok (card->action))
+    {
+      const char *line = _("Unlock your phone and ask again.");
+
+      card_drop (self, "the phone is locked");
+      dictate_stage_set_reply (DICTATE_STAGE (self->stage), line);
+      dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), line);
+      return;
+    }
+  g_message ("window: volume up: the card goes ahead");
+  countdown_stop (self);
+  on_card_do (NULL, self->card);
+}
+
+/* Vision help: `said` has the card's own verb (its button's label, "Send", "Call"), within 8 s of its read-back.
+ * Otherwise what to say is said (or, after 8 s, the card read again), and the card waits */
+static gboolean
+said_verb (Window *self, Card *card, const char *said)
+{
+  const char *language = dictate_engine_get_language (self->engine);
+  g_autofree char *verb = dictate_offline_normalize (language, dictate_action_get_button (card->action));
+  g_autofree char *heard = dictate_offline_normalize (language, said);
+  g_autofree char *spaced = g_strdup_printf (" %s ", heard);
+  g_autofree char *wanted = g_strdup_printf (" %s ", verb);
+  g_autofree char *line = NULL;
+  g_autofree char *lower = NULL;
+
+  if (self->read_action == card->action && self->read_at
+      && g_get_monotonic_time () - self->read_at <= 8 * G_USEC_PER_SEC && *verb && strstr (spaced, wanted))
+    return TRUE;
+  if (self->read_action != card->action || !self->read_at
+      || g_get_monotonic_time () - self->read_at > 8 * G_USEC_PER_SEC)
+    {
+      g_message ("window: \"send\" said to a card read a while ago (Vision help): read again");
+      read_back (self, card);
+      return FALSE;
+    }
+  g_message ("window: a \"yes\" said to a message or a call (Vision help): its verb is asked for");
+  lower = g_utf8_strdown (dictate_action_get_button (card->action), -1);
+  /* TRANSLATORS: Vision help, when "yes" is said to a message or call waiting to go; %s is its button's label in lower
+   * case ("send", "call") */
+  line = g_strdup_printf (_("Say “%s”, or press volume up."), lower);
+  dictate_talk_announce (self->talk, language, line);
+  return FALSE;
+}
+
 /* a turn said while a card waits: "send" or "cancel" are its, anything else goes to the model (and the card with
  * the exchange) */
+/* "louder" or "quieter" said to a waiting card in Vision help: the media volume (Vibe's voice), as the offline
+ * command does it (dictate-talk.c), from a thread */
+static void
+card_volume_thread (GTask *task, gpointer source, gpointer data, GCancellable *cancellable)
+{
+  guint bits = GPOINTER_TO_UINT (data);
+  DictateToolContext ctx = { bits >> 1, NULL, NULL, NULL, FALSE, FALSE };
+
+  g_task_return_pointer (task, dictate_tools_run ("set_volume", bits & 1 ? "{\"change\": \"up\"}"
+                                                                          : "{\"change\": \"down\"}",
+                                                  &ctx, 5000),
+                         g_free);
+}
+
+static void
+on_card_volume (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (GtkWidget) window = data;
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+  gboolean up = GPOINTER_TO_UINT (g_task_get_task_data (G_TASK (result))) & 1;
+  g_autofree char *done = g_task_propagate_pointer (G_TASK (result), NULL);
+  Card *card = self && self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  const char *language;
+  DictateSpeechLine line;
+
+  if (!card || !dictate_action_is_waiting (card->action))
+    return;
+  language = dictate_engine_get_language (self->engine);
+  line = !done || strstr (done, "\"error\"") ? DICTATE_SPEECH_NO_VOLUME
+         : up ? DICTATE_SPEECH_LOUDER_LINE
+         : strstr (done, "\"floor\"") ? DICTATE_SPEECH_QUIETEST : DICTATE_SPEECH_QUIETER_LINE;
+  /* the line, then the card as when it came: its keys act again at once */
+  read_back_after (self, card, dictate_offline_speech_line (language, line));
+}
+
 static gboolean
 card_said (Window *self, const char *said, GBytes *audio)
 {
   Card *card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
   GtkWidget *widget = self->card;
 
+  /* Vision help (a11y-r4): with a card waiting, "repeat" and "what's waiting" read it again (and the keys then act
+   * at once), and "volume up" said is the key's name, not a wish for a louder voice */
+  if (dictate_vision_help () && dictate_action_is_waiting (card->action))
+    switch (dictate_offline_speech_command (dictate_engine_get_language (self->engine), said))
+      {
+      case DICTATE_SPEECH_REPEAT:
+      case DICTATE_SPEECH_WAITING:
+      /* "what's happening" with a card waiting: the card again (a11y-redesign-r7 §2.8) */
+      case DICTATE_SPEECH_STATUS:
+        g_message ("window: \"repeat\" said to a card (Vision help): read again");
+        read_back (self, card);
+        return TRUE;
+      case DICTATE_SPEECH_LOUDER:
+      case DICTATE_SPEECH_QUIETER:
+        /* the key's name ("volume up"), not "louder", which changes the volume (arch-a11y-b5 P2-h) */
+        {
+          g_autofree char *folded = g_utf8_casefold (said, -1);
+
+          /* "louder": done here, and the card read again, never carried off by a turn (arch-a11y-b6 P2-a) */
+          if (!strstr (folded, "volum") && !strstr (folded, "lautst") && !strstr (folded, "громкост"))
+            {
+              GTask *task = g_task_new (NULL, NULL, on_card_volume, g_object_ref (self->window));
+              gboolean up = dictate_offline_speech_command (dictate_engine_get_language (self->engine), said)
+                            == DICTATE_SPEECH_LOUDER;
+
+              g_message ("window: \"%s\" said to a card (Vision help): the volume, then the card again",
+                         up ? "louder" : "quieter");
+              g_task_set_task_data (task, GUINT_TO_POINTER ((dictate_tools_areas (self->settings) << 1) | up), NULL);
+              g_task_run_in_thread (task, card_volume_thread);
+              g_object_unref (task);
+              return TRUE;
+            }
+        }
+        g_message ("window: \"volume\" said to a card (Vision help): the keys are explained");
+        dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine),
+                               /* TRANSLATORS: Vision help, when "volume up" is said while something waits to be
+                                * done */
+                               _("Press the volume up key on the side of the phone to do it, or the volume down key "
+                                 "to cancel."));
+        return TRUE;
+      default:
+        break;
+      }
   switch (dictate_offline_confirm_word (dictate_engine_get_language (self->engine), said))
     {
     case DICTATE_CONFIRM_WORD_CONFIRM:
-      if (dictate_action_get_tap_only (card->action))
+      /* plan 2.1: the phone locked (with a PIN or pattern) since the card came: what it would do does not go, but
+       * what a locked phone may (Vision help off); the fixed line says so, and nothing is tried again by itself */
+      if (dictate_talk_get_locked (self->talk) && !dictate_action_locked_ok (card->action))
         {
-          /* a card only its button runs: "yes" does not, and goes to no one; the card says so and waits */
+          const char *line = _("Unlock your phone and ask again.");
+
+          g_message ("window: \"send\" said to a card on a locked phone: dropped");
+          card_drop (self, "the phone is locked");
+          dictate_stage_set_reply (DICTATE_STAGE (self->stage), line);
+          dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), line);
+          return TRUE;
+        }
+      if (dictate_action_get_tap_only (card->action) || card->carried)
+        {
+          /* a card only its button runs (or one carried on from an earlier exchange): "yes" does not, and goes to no
+           * one; the card says so and waits */
           g_message ("window: \"send\" said to a card only a tap runs: it waits");
           card_hint (self);
           return TRUE;
         }
+      /* Vision help (a11y-r3 §1.13): a message or a call goes by its own verb ("send", "call"), said within 8 s of
+       * its read-back, never by a "yes" heard in passing; a while after, it is read again first */
+      if (dictate_vision_help () && dictate_action_get_outward (card->action) && !said_verb (self, card, said))
+        return TRUE;
       g_message ("window: \"send\" said to the card");
       card_running (self, widget);
       dictate_talk_confirm_async (self->talk, card->action, audio, DICTATE_ASK_NONE, NULL, on_card_confirmed,
@@ -1040,6 +1930,10 @@ card_said (Window *self, const char *said, GBytes *audio)
       card_stop (card);
       dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
       card_settle (self, widget, _("Cancelled"), FALSE);
+      /* said as volume down says it (a11y-r5 #11) */
+      if (dictate_vision_help ())
+        dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine),
+                               _("Cancelled. Nothing was done."));
       return TRUE;
     default:
       return FALSE;
@@ -1061,6 +1955,11 @@ on_card_cancel (VibeosPressable *button, GtkWidget *widget)
       if (self->card == widget && self->countdown_s)
         dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
       card_settle (self, widget, _("Cancelled"), FALSE);
+      /* Vision help (a11y-r4): said, so a key pressed is never in doubt */
+      if (dictate_vision_help ())
+        dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine),
+                               /* TRANSLATORS: Vision help, said when a proposed action is cancelled */
+                               _("Cancelled. Nothing was done."));
     }
 }
 
@@ -1087,16 +1986,9 @@ on_talk_propose (DictateTalk *talk, DictateAction *action, Window *self)
   GtkWidget *cancel, *button;
   Card *card = g_new0 (Card, 1);
 
-  /* one proposal on the screen at a time: one still there is dropped */
-  if (self->card)
-    {
-      Card *old = g_object_get_data (G_OBJECT (self->card), "dictate-card");
-
-      countdown_stop (self);
-      dictate_action_cancel (old->action);
-      card_stop (old);
-      self->card = NULL;
-    }
+  /* one proposal on the screen at a time: a newer one takes the place of one not tapped (a step already running goes
+   * on, out of sight) */
+  card_drop (self, "a newer card replaced it");
   card->action = dictate_action_ref (action);
   if (dictate_action_can_stop (action))
     card->stop = g_cancellable_new ();
@@ -1129,28 +2021,53 @@ on_talk_propose (DictateTalk *talk, DictateAction *action, Window *self)
       gtk_widget_add_css_class (card->entry_label, "dictate-stage-card-next");
       gtk_widget_set_visible (card->entry_label, FALSE);
       gtk_box_append (GTK_BOX (widget), card->entry_label);
+      card->entry_row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+      gtk_widget_set_visible (card->entry_row, FALSE);
       card->entry = gtk_entry_new ();
-      gtk_widget_set_visible (card->entry, FALSE);
+      gtk_widget_set_hexpand (card->entry, TRUE);
       gtk_widget_add_css_class (card->entry, "vibeos-entry");
       gtk_entry_set_placeholder_text (GTK_ENTRY (card->entry), dictate_action_get_input_hint (action));
       gtk_entry_set_input_hints (GTK_ENTRY (card->entry), GTK_INPUT_HINT_NO_SPELLCHECK | GTK_INPUT_HINT_NO_EMOJI
                                                           | GTK_INPUT_HINT_PRIVATE);
       gtk_accessible_update_property (GTK_ACCESSIBLE (card->entry), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                       dictate_action_get_input_label (action), -1);
-      gtk_box_append (GTK_BOX (widget), card->entry);
+      gtk_box_append (GTK_BOX (card->entry_row), card->entry);
+      gtk_box_append (GTK_BOX (widget), card->entry_row);
     }
   card->state = card_line (NULL, "dictate-stage-card-state");
   gtk_widget_set_visible (card->state, FALSE);
   gtk_box_append (GTK_BOX (widget), card->state);
   g_object_set_data_full (G_OBJECT (widget), "dictate-card", card, card_free);
+  g_set_weak_pointer (&card->window, self->window);
+  dictate_action_watch (action, on_card_progress, widget);
 
   self->card = widget;
   dictate_stage_set_middle (stage, widget);
   dictate_stage_clear_buttons (stage);
   self->countdown_s = dictate_action_get_countdown (action);
-  cancel = dictate_stage_add_button (stage, _("Cancel"), DICTATE_STAGE_BUTTON);
-  if (self->countdown_s)
+  /* Vision help: the buttons stacked as the volume rocker, the action on top, each with its key (ui-r4 P1-2) */
+  if (dictate_vision_help () && !self->countdown_s)
     {
+      g_autofree char *verb = g_utf8_strdown (dictate_action_get_button (action), -1);
+      /* TRANSLATORS: Vision help, a card's button with the volume key that does it: "Send · Vol +"; %s the
+       * button's word */
+      g_autofree char *top = g_strdup_printf (_("%s · Vol +"), go);
+      /* TRANSLATORS: Vision help, under a card's button; %s is its word in lower case ("send", "call") */
+      g_autofree char *top_line = g_strdup_printf (_("Volume up, or say %s"), verb);
+
+      button = dictate_stage_add_button (stage, go, destructive ? DICTATE_STAGE_BUTTON_DANGER
+                                                                : DICTATE_STAGE_BUTTON_PRIMARY);
+      cancel = dictate_stage_add_button (stage, _("Cancel"), DICTATE_STAGE_BUTTON);
+      dictate_stage_set_buttons_stacked (stage, TRUE);
+      dictate_stage_button_set_key (stage, button, top, top_line);
+      /* TRANSLATORS: Vision help, the card's Cancel button with the volume key that does it */
+      dictate_stage_button_set_key (stage, cancel, _("Cancel · Vol −"),
+                                    /* TRANSLATORS: Vision help, under the card's Cancel button */
+                                    _("Volume down, or say cancel"));
+    }
+  else if (self->countdown_s)
+    {
+      cancel = dictate_stage_add_button (stage, _("Cancel"), DICTATE_STAGE_BUTTON);
       /* K5: it goes by itself; the button does it now, with the action's own verb where it has one */
       button = dictate_stage_add_button (stage, !g_strcmp0 (go, _("Send")) ? _("Send now")
                                                 : !g_strcmp0 (go, C_("button: place a call", "Call")) ? _("Call now")
@@ -1158,18 +2075,23 @@ on_talk_propose (DictateTalk *talk, DictateAction *action, Window *self)
                                          DICTATE_STAGE_BUTTON_PRIMARY);
     }
   else
-    button = dictate_stage_add_button (stage, go, destructive ? DICTATE_STAGE_BUTTON_DANGER
-                                                              : DICTATE_STAGE_BUTTON_PRIMARY);
+    {
+      cancel = dictate_stage_add_button (stage, _("Cancel"), DICTATE_STAGE_BUTTON);
+      button = dictate_stage_add_button (stage, go, destructive ? DICTATE_STAGE_BUTTON_DANGER
+                                                                : DICTATE_STAGE_BUTTON_PRIMARY);
+    }
   g_set_weak_pointer (&card->go, button);
   card_hint (self);
   g_signal_connect_object (button, "clicked", G_CALLBACK (on_card_do), widget, 0);
   if (card->entry)
     {
-      GtkWidget *send = dictate_stage_add_button (stage, dictate_action_get_input_button (action),
+      /* its Send beside the field, in the card (ui.md rule 3), not with the page's buttons */
+      GtkWidget *send = dictate_stage_button_new (stage, dictate_action_get_input_button (action),
                                                   DICTATE_STAGE_BUTTON_PRIMARY);
 
-      gtk_widget_set_visible (send, FALSE);
+      gtk_widget_set_hexpand (send, FALSE);
       gtk_widget_set_sensitive (send, FALSE);
+      gtk_box_append (GTK_BOX (card->entry_row), send);
       g_set_weak_pointer (&card->send, send);
       g_signal_connect_object (send, "clicked", G_CALLBACK (on_card_send), widget, 0);
       g_signal_connect_object (card->entry, "changed", G_CALLBACK (on_card_typed), widget, 0);
@@ -1227,6 +2149,9 @@ on_window_active (GtkWindow *window, GParamSpec *pspec, Window *self)
         g_application_withdraw_notification (G_APPLICATION (app), REPLY_NOTIFICATION);
     }
   update_seen (self);
+  sync_volume_keys (self);
+  band_update (self);
+  lesson_maybe_start (self);
 }
 
 /* the voice did not match for what was asked: nothing ran, and what Vibe said of it is on the screen */
@@ -1277,6 +2202,10 @@ static void
 on_talk_reply_info (DictateTalk *talk, guint flags, Window *self)
 {
   self->reply_flags = flags;
+  /* a11y-redesign-r7 §2.9: its low tone once an outage, before the first offline reply */
+  if ((flags & DICTATE_REPLY_OFFLINE) && !self->offline_cued && dictate_vision_help ())
+    dictate_cue_play (self->settings, DICTATE_CUE_OFFLINE);
+  self->offline_cued = (flags & DICTATE_REPLY_OFFLINE) != 0;
 }
 
 /* I5: an app opened for this reply (the tool's result names it): the way back to Vibe is said under the reply */
@@ -1287,6 +2216,8 @@ on_talk_tool (DictateTalk *talk, const char *name, const char *arguments, const 
     self->ex_opened = TRUE;
   if (self->answering && g_str_has_prefix (name, "android_"))
     self->ex_android = TRUE;
+  if (self->answering && dictate_tools_subject (name))
+    self->ex_subject = dictate_tools_subject (name);
 }
 
 /* a tap on a suggestion or a choice: its label asked, as if said */
@@ -1606,7 +2537,22 @@ static void
 vibe_show_help (Window *self)
 {
   DictateStage *stage = DICTATE_STAGE (self->stage);
-  GtkWidget *groups = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+  GtkWidget *groups;
+
+  if (self->card)
+    {
+      Card *card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
+
+      /* a step that runs keeps its card on the screen: the help's line alone */
+      if (!dictate_action_is_waiting (card->action))
+        {
+          dictate_stage_set_reply (stage, self->ex_reply->str);
+          card_hint (self);
+          return;
+        }
+      card_drop (self, "the user asked what they can say instead");
+    }
+  groups = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
 
   gtk_widget_add_css_class (groups, "dictate-help");
   gtk_widget_set_valign (groups, GTK_ALIGN_CENTER);
@@ -1638,8 +2584,17 @@ vibe_help (Window *self, gboolean offline)
   if (dictate_talk_get_speak (self->talk) && !self->ex_typed
       && dictate_talk_get_state (self->talk) == DICTATE_TALK_IDLE)
     {
+      const char *language = dictate_engine_get_language (self->engine);
+      /* Vision help: the chips can't be seen, so what they hold is said, and the keys after it (a11y-r3 §2) */
+      g_autofree char *said = dictate_vision_help ()
+                              ? g_strdup_printf ("%s %s %s",
+                                                 dictate_offline_speech_line (language, DICTATE_SPEECH_HELP_KEYS),
+                                                 dictate_offline_speech_line (language, DICTATE_SPEECH_HELP_LINE),
+                                                 dictate_offline_speech_line (language, DICTATE_SPEECH_HELP_RINGS))
+                              : g_strdup (self->ex_reply->str);
+
       self->answering = TRUE;
-      dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), self->ex_reply->str);
+      dictate_talk_announce (self->talk, language, said);
     }
 }
 
@@ -2024,7 +2979,7 @@ vibe_show_idle (Window *self)
       const char *dash = strchr (quiet, '-');
       /* TRANSLATORS: over "I'm keeping quiet."; %s is when the quiet hours end: 07:00 */
       g_autofree char *who = g_strdup_printf (_("Quiet hours · until %s"), dash ? dash + 1 : "");
-      gboolean calls = g_settings_get_boolean (self->settings, "announce-calls")
+      gboolean calls = dictate_setting_on (self->settings, "announce-calls")
                        && g_settings_get_boolean (self->settings, "quiet-calls");
 
       dictate_orb_set_look (dictate_stage_get_orb (stage), DICTATE_ORB_DIM, NULL);
@@ -2041,15 +2996,972 @@ vibe_show_idle (Window *self)
                           g_strstrip (date));
 }
 
-/* the stage as things are now: the orb, the buttons, and the line at the bottom */
+/* a11y-r3 item 13 (ui-r3-settings.md §3): Vision help's colour band and frame, from what the window shows now;
+ * the first that applies: a call ringing, listening, not done, waiting for the user, done, working or speaking (in
+ * the subject's colour), idle */
+static void colours_note (Window *self, VibeBandColour colour, gboolean quiet);
+
+static void
+band_update (Window *self)
+{
+  static const VibeBandColour SUBJECTS[] = {
+    [DICTATE_SUBJECT_NONE] = VIBE_BAND_NEUTRAL, [DICTATE_SUBJECT_CALLS] = VIBE_BAND_CALLS,
+    [DICTATE_SUBJECT_MESSAGES] = VIBE_BAND_MESSAGES, [DICTATE_SUBJECT_TIME] = VIBE_BAND_TIME,
+  };
+  DictateStage *stage = DICTATE_STAGE (self->stage);
+  DictateState state = dictate_engine_get_state (self->engine);
+  DictateTalkState talk = dictate_talk_get_state (self->talk);
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  gboolean waiting = card && dictate_action_is_waiting (card->action);
+  gboolean front = gtk_window_is_active (GTK_WINDOW (self->window));
+  VibeBandColour colour, subject = SUBJECTS[self->ex_subject];
+  const char *icon, *word, *line2 = NULL;
+  g_autofree char *said_line = NULL;
+  gboolean dashed = FALSE;
+  VibeFaceMotion motion = VIBE_FACE_STILL;
+
+  face_sync (self);
+  if (self->lesson && vibe_lesson_set_paused (self->lesson, lesson_paused (self)))
+    {
+      sync_volume_keys (self);
+      /* paused long (the phone locked by power once, another app): the lesson ends rather than waits for ever, but
+       * not for a call (a11y-r8 round 2) */
+      g_clear_handle_id (&self->lesson_pause_id, g_source_remove);
+      if (vibe_lesson_get_paused (self->lesson))
+        self->lesson_pause_id = g_timeout_add_seconds (2 * 60, lesson_pause_over, self);
+    }
+  if (!dictate_vision_help ())
+    {
+      dictate_stage_set_band (stage, FALSE, VIBE_BAND_NEUTRAL, NULL, NULL, NULL, FALSE);
+      return;
+    }
+  if (card && dictate_tools_subject (dictate_action_get_tool (card->action)))
+    subject = SUBJECTS[dictate_tools_subject (dictate_action_get_tool (card->action))];
+  if (self->ringing)
+    {
+      colour = VIBE_BAND_CALLS, icon = "vibe-band-call-symbolic";
+      /* TRANSLATORS: Vision help's colour band, a call ringing */
+      word = _("Incoming call");
+      line2 = _("Say answer or decline");
+    }
+  else if (state == DICTATE_STARTING || state == DICTATE_LISTENING || state == DICTATE_STOPPING)
+    {
+      colour = VIBE_BAND_LISTENING, icon = "dictate-mic-symbolic";
+      /* TRANSLATORS: Vision help's colour band: the microphone is open */
+      word = _("Listening");
+      /* TRANSLATORS: Vision help's face, under "Listening" */
+      line2 = _("Say what you need");
+      motion = VIBE_FACE_BREATHE;
+    }
+  else if (self->ex_refused || self->reply_failed || self->silence)
+    {
+      colour = VIBE_BAND_NOT_DONE, icon = "dictate-close-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = self->silence ? _("Didn't hear") : _("Not done");
+      motion = VIBE_FACE_PULSE;
+    }
+  else if (waiting)
+    {
+      colour = subject != VIBE_BAND_NEUTRAL ? subject : VIBE_BAND_WAITING, icon = "vibe-band-keys-symbolic";
+      /* TRANSLATORS: Vision help's colour band: a card waits for the user's yes or no */
+      word = _("Waiting for you");
+      if (!front)
+        {
+          g_autofree char *verb = g_utf8_strdown (dictate_action_get_button (card->action), -1);
+
+          /* the card's own verb, as its read-back says it (ui-r4 P1-3) */
+          g_free (said_line), said_line = g_strdup_printf (_("Say “%s”, or “cancel”."), verb);
+          line2 = said_line;
+        }
+      else
+        line2 = dictate_action_get_keys (card->action) ? dictate_action_get_keys (card->action)
+                : _("Press volume up to do it, or volume down to cancel.");
+      dashed = TRUE;
+      colours_note (self, VIBE_BAND_WAITING, FALSE);
+    }
+  else if (self->ex_done && talk == DICTATE_TALK_IDLE)
+    {
+      colour = VIBE_BAND_DONE, icon = "dictate-check-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = _("Done");
+      motion = VIBE_FACE_PULSE;
+    }
+  else if (talk == DICTATE_TALK_THINKING)
+    {
+      colour = subject != VIBE_BAND_NEUTRAL ? subject : VIBE_BAND_WORKING, icon = "vibe-band-working-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = _("Working");
+      /* TRANSLATORS: Vision help's face, under "Working" */
+      line2 = _("One moment");
+      motion = VIBE_FACE_SWEEP;
+    }
+  else if (talk == DICTATE_TALK_SPEAKING && self->announce_subject == DICTATE_SUBJECT_MESSAGES)
+    {
+      /* a new text said: orange, not violet (ui-r4 P1-1) */
+      colour = VIBE_BAND_MESSAGES, icon = "vibe-band-message-symbolic";
+      word = _("New message");
+      line2 = front && message_keys (self) ? _("Press volume up to hear it") : _("Say read it to hear it");
+      motion = VIBE_FACE_PULSE;
+    }
+  else if (talk == DICTATE_TALK_SPEAKING && self->announce_subject == DICTATE_SUBJECT_CALLS)
+    {
+      colour = VIBE_BAND_CALLS, icon = "vibe-band-call-symbolic";
+      /* TRANSLATORS: Vision help's colour band, while a missed call is said */
+      word = _("Missed call");
+      line2 = _("Press the power button once to stop me");
+      motion = VIBE_FACE_PULSE;
+    }
+  else if (talk == DICTATE_TALK_SPEAKING)
+    {
+      colour = subject != VIBE_BAND_NEUTRAL ? subject : VIBE_BAND_SPEAKING, icon = "dictate-speak-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = _("Speaking");
+      line2 = _("Press the power button once to stop me");
+      motion = VIBE_FACE_SPEAK;
+    }
+  else if (self->call_on)
+    {
+      colour = VIBE_BAND_CALLS, icon = "vibe-band-call-symbolic";
+      /* TRANSLATORS: Vision help's colour band and face: a call is going on */
+      word = _("In a call");
+      /* TRANSLATORS: Vision help's face, under "In a call" */
+      line2 = _("Press the power button once to hang up");
+    }
+  else if (message_waiting (self))
+    {
+      colour = VIBE_BAND_MESSAGES, icon = "vibe-band-message-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = _("New message");
+      line2 = front && message_keys (self) ? _("Press volume up to hear it") : _("Say read it to hear it");
+    }
+  else if (dictate_calls_quiet_now (self->settings))
+    {
+      colour = VIBE_BAND_NEUTRAL, icon = "vibe-band-quiet-symbolic";
+      /* TRANSLATORS: Vision help's colour band */
+      word = _("Quiet hours");
+      /* TRANSLATORS: Vision help's face, under "Quiet hours": Vibe says nothing unasked */
+      line2 = _("I won't speak on my own");
+    }
+  else if (self->reply_flags & DICTATE_REPLY_OFFLINE)
+    {
+      colour = VIBE_BAND_NEUTRAL, icon = "vibe-band-offline-symbolic";
+      /* TRANSLATORS: Vision help's colour band: no connection to the model */
+      word = _("Offline");
+      /* TRANSLATORS: Vision help's face, under "Offline": what still works without the network */
+      line2 = _("Time, alarms, calls and texts still work");
+    }
+  else
+    {
+      colour = VIBE_BAND_NEUTRAL, icon = "dictate-mic-symbolic";
+      /* TRANSLATORS: Vision help's colour band: Vibe waits to be talked to */
+      word = _("Ready");
+      /* TRANSLATORS: Vision help's face, under "Ready": the face itself is tapped to talk */
+      line2 = _("Tap the screen, or press power twice, to talk");
+    }
+  dictate_stage_set_band (stage, TRUE, colour, icon, word, line2, dashed);
+  face_update (self, colour, icon, word, line2, dashed, motion, waiting ? card : NULL);
+  /* the colours after an exchange (done, not done, ready) are the quiet ones, when the new ones are named */
+  colours_note (self, colour, colour == VIBE_BAND_DONE || colour == VIBE_BAND_NOT_DONE
+                              || colour == VIBE_BAND_NEUTRAL);
+}
+
+/* --- a11y-redesign-r7 F1, F2: Vision help's face, and what holding it says */
+
+static void probe_sync (Window *self);
+
+/* the face in Vision help, unless a helper asked for the stage */
+static void
+face_sync (Window *self)
+{
+  gboolean face = dictate_vision_help () && !self->helper_id;
+
+  if (!self->views)
+    return;
+  gtk_stack_set_visible_child (GTK_STACK (self->views), face ? self->face : self->stage);
+  /* the face has the whole screen (its own time and battery in place of the status bar); a window already in full
+   * screen by the user's choice stays so after it */
+  if (face && !self->face_full && !gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
+    {
+      self->face_full = TRUE;
+      gtk_window_fullscreen (GTK_WINDOW (self->window));
+    }
+  else if (!face && self->face_full)
+    {
+      self->face_full = FALSE;
+      gtk_window_unfullscreen (GTK_WINDOW (self->window));
+    }
+  /* a decision set again when the face comes back: its first 500 ms take no tap again */
+  if (!face)
+    g_clear_pointer (&self->face_decision, g_free);
+  probe_sync (self);
+}
+
+static void
+face_update (Window *self, VibeBandColour colour, const char *icon, const char *word, const char *line2,
+             gboolean dashed, VibeFaceMotion motion, Card *card)
+{
+  VibeFace *face = VIBE_FACE (self->face);
+  g_autofree char *summary = NULL, *yes_word = NULL, *yes_line2 = NULL, *key = NULL;
+  const char *no_word = NULL, *no_line2 = NULL;
+
+  if (!face)
+    return;
+  vibe_face_set_state (face, colour, icon, word, line2, dashed, motion);
+  /* the face's text: Vibe's own line (the status) or the whole reply, scrolled there when it is long */
+  if (self->face_spoken)
+    vibe_face_set_said (face, self->face_spoken);
+  else if (self->ex_reply->len)
+    vibe_face_set_said (face, self->ex_reply->str);
+  else
+    vibe_face_set_said (face, NULL);
+
+  if (card)
+    {
+      /* the card as its rows say it ("Anna Weber, mobile", "“I'm late”"): the 3 lines are for what it will do, the
+       * yes half says the verb; a card of one row ("Call", "Anna, mobile") keeps its title (a11y-r8 P2-13) */
+      const char *const *lines = dictate_action_get_lines (card->action);
+      const char *go = dictate_action_get_button (card->action);
+      g_autofree char *verb = g_utf8_strdown (go, -1);
+      GString *text = g_string_new (NULL);
+
+      if (!lines || !lines[0] || !lines[1])
+        g_string_append (text, dictate_action_get_title (card->action));
+      for (guint i = 0; lines && lines[i]; i++)
+        g_string_append_printf (text, "%s%s", text->len ? "\n" : "", lines[i]);
+      summary = g_string_free (text, FALSE);
+      yes_word = g_strdup_printf (_("%s · Vol +"), go);
+      yes_line2 = g_strdup_printf (_("Volume up, or say %s"), verb);
+      no_word = _("Cancel · Vol −");
+      no_line2 = _("Volume down, or say cancel");
+    }
+  else if (message_keys (self) && self->message_who && gtk_window_is_active (GTK_WINDOW (self->window)))
+    {
+      /* TRANSLATORS: Vision help's face, a new text offered; %s who it is from */
+      summary = g_strdup_printf (_("New message\n%s"), self->message_who);
+      /* TRANSLATORS: Vision help's face: the half that reads a new text, and its volume key */
+      yes_word = g_strdup (_("Hear it · Vol +"));
+      /* TRANSLATORS: Vision help's face, under "Hear it · Vol +" */
+      yes_line2 = g_strdup (_("Volume up, or say read it"));
+      /* TRANSLATORS: Vision help's face: the half that leaves a new text for later */
+      no_word = _("Later · Vol −");
+      /* TRANSLATORS: Vision help's face, under "Later · Vol −" */
+      no_line2 = _("Volume down");
+    }
+  else if (vibe_lesson_get_split (self->lesson))
+    {
+      const VibeLessonSplit *split = vibe_lesson_get_split (self->lesson);
+
+      summary = g_strdup (split->summary);
+      yes_word = g_strdup (split->yes_word);
+      yes_line2 = g_strdup (split->yes_line2);
+      no_word = split->no_word;
+      no_line2 = split->no_line2;
+    }
+  if (!summary)
+    {
+      if (vibe_face_has_decision (face))
+        vibe_face_clear_decision (face);
+      g_clear_pointer (&self->face_decision, g_free);
+      return;
+    }
+  key = g_strdup_printf ("%d\n%s\n%s", colour, summary, yes_word);
+  if (!g_strcmp0 (key, self->face_decision))
+    return;
+  g_free (self->face_decision);
+  self->face_decision = g_steal_pointer (&key);
+  vibe_face_set_decision (face, summary, card ? colour : self->lesson ? VIBE_BAND_WAITING : VIBE_BAND_MESSAGES,
+                          card || self->lesson ? "dictate-check-symbolic" : "vibe-band-message-symbolic", yes_word,
+                          yes_line2, no_word, no_line2);
+}
+
+/* a line of Vibe's own, asked from the face: whatever is said or heard stops first (no listening again after it),
+ * and the line stays under the field */
+/* `lesson_own`: said for the lesson (a half's hint in its practice, the status its hold step asked for), which does
+ * not pause it (a11y-r8 round 2) */
+static void
+face_say_full (Window *self, const char *text, gboolean lesson_own)
+{
+  /* what it cuts is not the end of a lesson's line */
+  self->face_saying = TRUE;
+  talk_quiet (self, TRUE);
+  self->stopping_reply = TRUE;
+  dictate_talk_stop (self->talk);
+  self->stopping_reply = FALSE;
+  self->face_saying = FALSE;
+  if (self->lesson)
+    vibe_lesson_status_said (self->lesson);
+  g_free (self->face_spoken);
+  self->face_spoken = g_strdup (text);
+  /* asked for: no colour named after it */
+  self->quiet_spent = TRUE;
+  self->lesson_speaking = lesson_own && self->lesson;
+  if (!dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), text))
+    vibeos_snackbar_show (self->snackbar, _("The answer could not be played"), NULL, NULL, NULL,
+                          VIBEOS_SNACKBAR_LONG);
+  band_update (self);
+}
+
+static void
+face_say (Window *self, const char *text)
+{
+  gboolean lesson_own = self->lesson_status;
+
+  self->lesson_status = FALSE;
+  face_say_full (self, text, lesson_own);
+}
+
+/* the time as it is said: the 12-hour clock where the phone shows one */
+static char *
+time_spoken (void)
+{
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+  g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "org.gnome.desktop.interface",
+                                                                                 TRUE)
+                                              : NULL;
+  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+  gboolean twelve = FALSE;
+  char *text;
+
+  if (schema && g_settings_schema_has_key (schema, "clock-format"))
+    {
+      g_autoptr (GSettings) iface = g_settings_new ("org.gnome.desktop.interface");
+      g_autofree char *format = g_settings_get_string (iface, "clock-format");
+
+      twelve = g_str_equal (format, "12h");
+    }
+  text = g_date_time_format (now, twelve ? "%l:%M %p" : "%H:%M");
+  return g_strchug (text);
+}
+
+typedef struct {
+  gboolean calls, messages;     /* Vibe's access switches */
+  int missed, unread;
+} StatusCounts;
+
+static void
+status_counts_thread (GTask *task, gpointer source, gpointer data, GCancellable *cancellable)
+{
+  StatusCounts *counts = data;
+
+  dictate_tools_count_missed (counts->calls, counts->messages, &counts->missed, &counts->unread);
+  g_task_return_boolean (task, TRUE);
+}
+
+/* "Ready. It's 3:40. Battery 52 percent. New messages: 2. Press the power button twice to talk." No names: a locked
+ * phone says the same */
+static void
+on_status_counts (GObject *source, GAsyncResult *result, gpointer data)
+{
+  GTask *task = G_TASK (result);
+  Window *self = data;
+  StatusCounts *counts = g_task_get_task_data (task);
+  const char *language;
+  g_autoptr (GString) text = NULL;
+  g_autofree char *time = NULL;
+  int percent;
+  gboolean charging;
+
+  if (g_cancellable_is_cancelled (g_task_get_cancellable (task)))
+    return;
+  g_clear_object (&self->status_fetch);
+  /* a call rang or the user began to talk while the counts were read: the status is not said over them */
+  if (self->ringing || self->call_on || self->announcing || user_turn (self))
+    {
+      self->lesson_status = FALSE;
+      return;
+    }
+  language = dictate_engine_get_language (self->engine);
+  time = time_spoken ();
+  text = g_string_new (dictate_offline_status_line (language, DICTATE_STATUS_READY));
+  g_string_append_c (text, ' ');
+  if (vibe_face_get_battery (VIBE_FACE (self->face), &percent, &charging))
+    g_string_append_printf (text, dictate_offline_status_line (language, charging ? DICTATE_STATUS_TIME_BATTERY_CHARGING
+                                                                                  : DICTATE_STATUS_TIME_BATTERY),
+                            time, percent);
+  else
+    g_string_append_printf (text, dictate_offline_status_line (language, DICTATE_STATUS_TIME_ONLY), time);
+  if (counts->unread > 0)
+    {
+      g_string_append_c (text, ' ');
+      g_string_append_printf (text, dictate_offline_status_line (language, DICTATE_STATUS_MESSAGES), counts->unread);
+    }
+  if (counts->missed > 0)
+    {
+      g_string_append_c (text, ' ');
+      g_string_append_printf (text, dictate_offline_status_line (language, DICTATE_STATUS_MISSED), counts->missed);
+    }
+  if (dictate_calls_quiet_now (self->settings))
+    {
+      g_string_append_printf (text, " %s", dictate_offline_status_line (language, DICTATE_STATUS_QUIET_HOURS));
+      if (dictate_setting_on (self->settings, "quiet-calls"))
+        g_string_append_printf (text, " %s", dictate_offline_status_line (language, DICTATE_STATUS_QUIET_CALLS));
+    }
+  if ((self->reply_flags & DICTATE_REPLY_OFFLINE) || !dictate_env_online (self->env))
+    g_string_append_printf (text, " %s", dictate_offline_status_line (language, DICTATE_STATUS_OFFLINE));
+  g_string_append_printf (text, " %s", dictate_offline_status_line (language, DICTATE_STATUS_TALK_HINT));
+  g_message ("window: the status said (%d unread, %d missed)", counts->unread, counts->missed);
+  face_say (self, text->str);
+}
+
+/* what's happening, and what can be done now (a11y-redesign-r7 §2.8, §7.3): the face held, or "what's happening" */
+static void
+face_status (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  const char *language = dictate_engine_get_language (self->engine);
+  StatusCounts *counts;
+  GTask *task;
+
+  /* listening: the face and its sound say so, and the words would go into the microphone */
+  if (dictate_engine_get_state (self->engine) != DICTATE_IDLE)
+    return;
+  g_message ("window: the status asked");
+  if (self->ringing && self->ringing_found)
+    {
+      g_autofree char *call = dictate_calls_announce_text (language, self->ringing_found);
+
+      if (call)
+        {
+          face_say (self, call);
+          return;
+        }
+    }
+  if (self->call_on)
+    {
+      face_say (self, dictate_offline_status_line (language, DICTATE_STATUS_IN_CALL));
+      return;
+    }
+  /* the card again, its keys armed again by the read-back's end */
+  if (card && dictate_action_is_waiting (card->action))
+    {
+      read_back (self, card);
+      return;
+    }
+  if (message_keys (self) && self->message_who)
+    {
+      g_autofree char *line = g_strdup_printf (dictate_offline_message_line (language, DICTATE_MESSAGE_NEW_KEYS),
+                                               self->message_who);
+
+      face_say (self, line);
+      return;
+    }
+  /* a reply still being thought: words now would end it; the tick says Vibe works */
+  if (dictate_talk_get_state (self->talk) == DICTATE_TALK_THINKING)
+    {
+      dictate_cue_play (self->settings, DICTATE_CUE_TICK);
+      return;
+    }
+  if (self->status_fetch)
+    g_cancellable_cancel (self->status_fetch);
+  g_clear_object (&self->status_fetch);
+  self->status_fetch = g_cancellable_new ();
+  counts = g_new0 (StatusCounts, 1);
+  counts->calls = dictate_setting_on (self->settings, "access-calls");
+  counts->messages = dictate_setting_on (self->settings, "access-messages");
+  task = g_task_new (NULL, self->status_fetch, on_status_counts, self);
+  g_task_set_task_data (task, counts, g_free);
+  g_task_run_in_thread (task, status_counts_thread);
+  g_object_unref (task);
+}
+
+/* a page over the face (Settings, from two fingers): a tap or a hold still finishing on the face below is not one
+ * (GTK restarts the face's drag when one of two fingers lifts first: a11y-r9 P2-1) */
+static gboolean
+face_covered (Window *self)
+{
+  return self->pages && vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1;
+}
+
+static void
+on_face_talk (Window *self)
+{
+  if (face_covered (self))
+    return;
+  if (dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE)
+    vibe_lesson_stopping (self->lesson);
+  on_stage_tapped (DICTATE_STAGE (self->stage), self);
+}
+
+/* one tap on a half: what it does, said; the double tap does it (the face shows it pressed meanwhile) */
+static void
+on_face_half_tapped (VibeFace *face, gboolean yes, Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+  g_autofree char *line = NULL;
+
+  /* the read-back goes on: the keys and the halves act from its end */
+  if (self->reading_back)
+    return;
+  if (card && dictate_action_is_waiting (card->action))
+    /* TRANSLATORS: Vision help's face, one tap on the half that does a card; %s its button's word ("Send") */
+    line = yes ? g_strdup_printf (_("%s. Double tap, or press volume up."), dictate_action_get_button (card->action))
+               /* TRANSLATORS: Vision help's face, one tap on the half that cancels a card */
+               : g_strdup (_("Cancel. Double tap, or press volume down."));
+  else if (message_keys (self))
+    /* TRANSLATORS: Vision help's face, one tap on a half of a new text's offer */
+    line = g_strdup (yes ? _("Hear it. Double tap, or press volume up.")
+                         : _("Later. Double tap, or press volume down."));
+  else if (vibe_lesson_get_split (self->lesson))
+    {
+      const VibeLessonSplit *split = vibe_lesson_get_split (self->lesson);
+
+      /* TRANSLATORS: Vision help's lesson, one tap on a half of its practice or question; %s that half's word
+       * ("Send", "Yes", "No") */
+      line = yes ? g_strdup_printf (_("%s. Double tap, or press volume up."), split->yes_verb)
+                 : g_strdup_printf (_("%s. Double tap, or press volume down."), split->no_verb);
+      /* the lesson's own hint: its double tap still reaches it */
+      face_say_full (self, line, TRUE);
+      return;
+    }
+  if (line)
+    face_say (self, line);
+}
+
+/* the deliberate double tap on a half: as the volume key, with all its checks (the read-back heard first) */
+static void
+on_face_choose (VibeFace *face, gboolean yes, Window *self)
+{
+  g_message ("window: a half of the face chosen: %s", yes ? "yes" : "no");
+  vibe_window_volume_key (self->window, yes ? 1 : -1);
+}
+
+static void
+on_face_summary (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  if (card && dictate_action_is_waiting (card->action))
+    read_back (self, card);
+  else
+    face_status (self);
+}
+
+static gboolean
+helper_over (gpointer data)
+{
+  Window *self = data;
+
+  self->helper_id = 0;
+  g_message ("window: the helper's 2 minutes are over: the face again");
+  band_update (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* a notice with a button stays long enough to reach the button, by touch or by a screen reader's swipes */
+#define ACTION_NOTICE_MS 6000
+
+/* the snackbar's "Back to the face": the helper done before the 2 minutes are (normal-r1 P2-12) */
+static void
+on_helper_back (gpointer data)
+{
+  Window *self = data;
+
+  g_message ("window: the helper went back to the face");
+  face_home (self);
+}
+
+/* a touch or a key in the helper's view: the 2 minutes start again, so it is never taken away mid-task (normal-r1
+ * P2-12) */
+static gboolean
+on_helper_touch (GtkEventControllerLegacy *legacy, GdkEvent *event, Window *self)
+{
+  GdkEventType type = gdk_event_get_event_type (event);
+
+  if (self->helper_id && (type == GDK_BUTTON_PRESS || type == GDK_TOUCH_BEGIN || type == GDK_KEY_PRESS))
+    {
+      g_source_remove (self->helper_id);
+      self->helper_id = g_timeout_add_seconds (2 * 60, helper_over, self);
+    }
+  return FALSE;
+}
+
+/* the corner's double tap: a sighted helper sees the conversation and its buttons for 2 minutes */
+static void
+on_face_helper (Window *self)
+{
+  g_clear_handle_id (&self->helper_id, g_source_remove);
+  self->helper_id = g_timeout_add_seconds (2 * 60, helper_over, self);
+  g_message ("window: the face's corner: the normal view for a helper, 2 minutes");
+  /* said too: a double tap there by chance is not a silent change of screen (a11y-r8 P2-14) */
+  /* TRANSLATORS: said when a helper opens Vibe's normal view from Vision help's face */
+  face_say (self, _("The normal view, for a helper, for 2 minutes. Say go home to come back."));
+  /* TRANSLATORS: a notice when a helper opens Vibe's normal view from Vision help's face; its 2 minutes start again
+   * with each touch */
+  vibeos_snackbar_show (self->snackbar, _("The normal view, for 2 minutes after the last touch"),
+                        /* TRANSLATORS: the button on that notice, back to Vision help's face at once */
+                        _("Back to the face"), on_helper_back, self, ACTION_NOTICE_MS);
+}
+
+/* Two fingers tapped on the face: a screen reader's pause and resume. Vibe speaking (or about to) stops; quiet, what
+ * it said last comes again, a waiting card's question first. The swipe stays Settings (the owner, 12-17), so a
+ * reader's habit for "read it" has this one. Not over a call, its ringing or the user's own turn */
+static void
+on_face_repeat (Window *self)
+{
+  Card *card = self->card ? g_object_get_data (G_OBJECT (self->card), "dictate-card") : NULL;
+
+  if (face_covered (self) || self->ringing || self->call_on || user_turn (self))
+    return;
+  if (dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE)
+    {
+      g_message ("window: two fingers tapped on the face: quiet");
+      vibe_lesson_stopping (self->lesson);
+      self->stopping_reply = TRUE;
+      dictate_talk_stop (self->talk);
+      self->stopping_reply = FALSE;
+      return;
+    }
+  if (card && dictate_action_is_waiting (card->action))
+    {
+      g_message ("window: two fingers tapped on the face: the card again");
+      read_back (self, card);
+      return;
+    }
+  g_message ("window: two fingers tapped on the face: said again");
+  dictate_talk_repeat (self->talk, dictate_engine_get_language (self->engine));
+}
+
+static void open_settings (gpointer data);
+
+/* two fingers drawn up or down on the face: Vibe's settings over it (where Vision help is turned off), said so */
+static void
+on_face_settings (Window *self)
+{
+  if (face_covered (self))
+    return;
+  /* not over a question (a card or a new text: its keys would answer it from inside Settings) nor a ringing call
+   * (a11y-r9 P1-1); the lesson's practice questions pause under a page, so they let it open */
+  if (self->ringing || (self->face_decision && !vibe_lesson_get_split (self->lesson)))
+    {
+      g_message ("window: two fingers on the face: no settings over a question");
+      if (!self->ringing)
+        /* TRANSLATORS: said when Settings is asked for while Vision help's face waits for a yes or a no */
+        face_say (self, _("Answer the question first"));
+      return;
+    }
+  g_message ("window: two fingers on the face: settings");
+  open_settings (self);
+  /* and the way back, which the face's gesture is not (a11y-r9 P2-3) */
+  /* TRANSLATORS: said when two fingers drawn on Vision help's face open Vibe's settings */
+  face_say (self, _("Settings. Swipe in from the side to go back."));
+}
+
+/* F6: "go home": Vibe's face in front (no helper's view), and said so */
+static void
+face_home (Window *self)
+{
+  g_clear_handle_id (&self->helper_id, g_source_remove);
+  /* Settings left open over the face goes too (a11y-r9 P2-3) */
+  self->going_home = TRUE;
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (self->pages));
+  self->going_home = FALSE;
+  gtk_window_present (GTK_WINDOW (self->window));
+  face_say (self, dictate_offline_status_line (dictate_engine_get_language (self->engine), DICTATE_STATUS_HOME));
+}
+
+/* the face held, or "what's happening" said: the lesson's step, when it asks for it, else the status */
+static void
+on_face_status (Window *self)
+{
+  if (face_covered (self))
+    return;
+  if (self->lesson && vibe_lesson_hold (self->lesson))
+    return;
+  face_status (self);
+}
+
+/* --- F3: the lesson's hooks (vibe-lesson.h) */
+
+/* the user's own turn: listening, or its answer under way (the lesson never speaks into it, a11y-r8 P1-3) */
+static gboolean
+user_turn (Window *self)
+{
+  return dictate_engine_get_state (self->engine) != DICTATE_IDLE || self->answering;
+}
+
+/* what the lesson waits for (a11y-r8 P1-2): Vibe not in front, a call, a card, a text offered, the user's turn, or
+ * something Vibe says that is not the lesson's */
+static gboolean
+lesson_paused (Window *self)
+{
+  return !gtk_window_is_active (GTK_WINDOW (self->window)) || self->ringing || self->call_on || self->calls_any
+         || card_waiting (self) || message_keys (self) || self->announcing || user_turn (self)
+         || vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1
+         || (dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE && !self->lesson_speaking);
+}
+
+static gboolean
+lesson_pause_over (gpointer data)
+{
+  Window *self = data;
+
+  self->lesson_pause_id = 0;
+  if (!self->lesson || !vibe_lesson_get_paused (self->lesson))
+    return G_SOURCE_REMOVE;
+  if (self->ringing || self->call_on || self->calls_any)
+    {
+      self->lesson_pause_id = g_timeout_add_seconds (2 * 60, lesson_pause_over, self);
+      return G_SOURCE_REMOVE;
+    }
+  g_message ("window: the lesson was paused 2 minutes: over");
+  lesson_over (self);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+lesson_end_idle (gpointer data)
+{
+  Window *self = data;
+
+  if (self->lesson)
+    lesson_over (self);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+lesson_say (gpointer data, const char *text, gboolean your_turn)
+{
+  Window *self = data;
+
+  /* never over the user's turn, nor a call's ring or its announcement (a11y-r8 round 3) */
+  if (user_turn (self) || self->ringing || self->call_on || self->announcing)
+    return FALSE;
+  self->stopping_reply = TRUE;
+  dictate_talk_stop (self->talk);
+  self->stopping_reply = FALSE;
+  g_free (self->face_spoken);
+  self->face_spoken = g_strdup (text);
+  self->lesson_cue = your_turn;
+  /* its own speech: not a pause (set before the state changes it brings) */
+  self->lesson_speaking = TRUE;
+  if (!dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), text))
+    {
+      /* no voice: a lesson that can't be heard ends, its keys given back (a11y-r8 P2-15) */
+      self->lesson_speaking = FALSE;
+      g_idle_add (lesson_end_idle, self);
+      return FALSE;
+    }
+  sync_volume_keys (self);
+  band_update (self);
+  return TRUE;
+}
+
+static void
+lesson_split (gpointer data)
+{
+  Window *self = data;
+
+  g_clear_pointer (&self->face_decision, g_free);
+  band_update (self);
+}
+
+/* the hold step's status: the lesson's own line, maybe still being made, stops first, or the status would only tick
+ * (a11y-r8 round 2) */
+static void
+lesson_status (gpointer data)
+{
+  Window *self = data;
+
+  self->face_saying = TRUE;
+  self->stopping_reply = TRUE;
+  dictate_talk_stop (self->talk);
+  self->stopping_reply = FALSE;
+  self->face_saying = FALSE;
+  self->lesson_status = TRUE;
+  face_status (self);
+  /* said at once, or not at all (a card read again, the tick): only the counts' status is still to come */
+  if (!self->status_fetch)
+    self->lesson_status = FALSE;
+}
+
+/* the colours' names in vision-colours-told, by DictateColourLine */
+static const char *const COLOUR_KEYS[] = {
+  "listening", "working", "speaking", "not-done", "waiting", "calls", "messages", "time", "done", NULL,
+};
+
+/* "I can't see colours": none is ever named (all of them told) */
+static void
+lesson_colour_names (gpointer data, gboolean on)
+{
+  Window *self = data;
+
+  if (on)
+    return;
+  g_settings_set_strv (self->settings, "vision-colours-told", (const char *const *) COLOUR_KEYS);
+  self->colours_pending = 0;
+}
+
+static void
+lesson_over (gpointer data)
+{
+  Window *self = data;
+
+  g_message ("window: the lesson is over");
+  g_clear_pointer (&self->lesson, vibe_lesson_free);
+  g_clear_handle_id (&self->lesson_pause_id, g_source_remove);
+  self->lesson_status = FALSE;
+  /* the quiet after the lesson's last line is Vibe's own: no colour named in it */
+  self->quiet_spent = TRUE;
+  sync_volume_keys (self);
+  band_update (self);
+}
+
+static const VibeLessonHooks LESSON_HOOKS = {
+  lesson_say, lesson_split, lesson_status, lesson_colour_names, lesson_over,
+};
+
+/* the lesson, when due: Vibe in front (its keys reach it only then) and nothing else going on */
+static void
+lesson_maybe_start (Window *self)
+{
+  if (!self->lesson_pending || self->lesson || !dictate_vision_help ()
+      || !gtk_window_is_active (GTK_WINDOW (self->window))
+      || dictate_engine_get_state (self->engine) != DICTATE_IDLE
+      || dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE || self->ringing || self->call_on
+      || self->calls_any || card_waiting (self))
+    return;
+  self->lesson_pending = FALSE;
+  g_message ("window: the lesson starts");
+  g_clear_handle_id (&self->helper_id, g_source_remove);
+  self->lesson = vibe_lesson_new (dictate_engine_get_language (self->engine), &LESSON_HOOKS, self);
+  sync_volume_keys (self);
+  vibe_lesson_start (self->lesson);
+}
+
+
+/* the order they are named in, two at a time at most: the subjects' first (a11y-r6 P2) */
+static const DictateColourLine COLOUR_ORDER[] = {
+  DICTATE_COLOUR_CALLS, DICTATE_COLOUR_MESSAGES, DICTATE_COLOUR_TIME, DICTATE_COLOUR_WAITING, DICTATE_COLOUR_DONE,
+  DICTATE_COLOUR_NOT_DONE, DICTATE_COLOUR_LISTENING, DICTATE_COLOUR_WORKING, DICTATE_COLOUR_SPEAKING,
+};
+#define COLOURS_AT_ONCE 1
+#define PENDING_KEEP_S  (10 * 60)
+
+/* a quiet moment: nothing said, no card, call or microphone. A text that came while Vibe was busy is said first
+ * (a11y-r6 P1-2); else a colour the band showed for the first time is named, once (ui-r3-settings.md §3.5). One line
+ * a moment, and after it no colour until the user does something: the quiet after Vibe's own line is not one to fill
+ * (a11y-redesign-r7 rule 5) */
+static gboolean
+colours_tell (gpointer data)
+{
+  Window *self = data;
+  const char *language = dictate_engine_get_language (self->engine);
+  g_auto (GStrv) told = g_settings_get_strv (self->settings, "vision-colours-told");
+  g_autoptr (GStrvBuilder) all = g_strv_builder_new ();
+  g_autoptr (GString) said = g_string_new (NULL);
+  g_auto (GStrv) now = NULL;
+
+  guint named = 0;
+
+  self->colours_id = 0;
+  if (!dictate_vision_help () || (!self->colours_pending && !self->pending_id))
+    return G_SOURCE_REMOVE;
+  if (dictate_engine_get_state (self->engine) != DICTATE_IDLE
+      || dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE || self->hold_turn || self->reading_back
+      || self->ringing || self->call_on || self->calls_any || card_waiting (self) || message_waiting (self)
+      || (self->lesson && !vibe_lesson_get_paused (self->lesson)))
+    return G_SOURCE_REMOVE;   /* the band's next quiet colour tries again */
+  if (self->pending_id)
+    {
+      gint64 id = self->pending_id;
+      g_autofree char *from = g_steal_pointer (&self->pending_from);
+      g_autofree char *text = g_steal_pointer (&self->pending_text);
+      gboolean busy = self->pending_busy;
+
+      self->pending_id = 0;
+      /* still wanted: within 10 minutes, Messages allowed, not in quiet hours */
+      if (g_get_monotonic_time () - self->pending_at < PENDING_KEEP_S * G_USEC_PER_SEC
+          && g_settings_get_boolean (self->settings, "access-messages") && !dictate_calls_quiet_now (self->settings))
+        {
+          g_message ("window: the text held back while busy: said now");
+          self->quiet_spent = TRUE;
+          message_say (self, id, from, text, busy);
+          return G_SOURCE_REMOVE;
+        }
+      g_message ("window: the text held back while busy: dropped (too old, no access or quiet hours)");
+      maybe_close (self);
+    }
+  /* the colours only where they are seen: Vibe in front (a11y-r6 P2, arch-a11y-b6 P2-c); they stay to be named */
+  if (!self->colours_pending || self->quiet_spent || !gtk_widget_get_mapped (self->window)
+      || !gtk_window_is_active (GTK_WINDOW (self->window)))
+    return G_SOURCE_REMOVE;
+  g_strv_builder_addv (all, (const char **) told);
+  for (guint i = 0; i < G_N_ELEMENTS (COLOUR_ORDER); i++)
+    {
+      DictateColourLine c = COLOUR_ORDER[i];
+
+      if (!(self->colours_pending & (1u << c)))
+        continue;
+      if (g_strv_contains ((const char *const *) told, COLOUR_KEYS[c]))
+        self->colours_pending &= ~(1u << c);
+      else if (named < COLOURS_AT_ONCE)
+        {
+          if (said->len)
+            g_string_append_c (said, ' ');
+          g_string_append (said, dictate_offline_colour_line (language, c));
+          g_strv_builder_add (all, COLOUR_KEYS[c]);
+          self->colours_pending &= ~(1u << c);
+          named++;
+        }
+    }
+  if (!said->len)
+    return G_SOURCE_REMOVE;
+  g_message ("window: Vision help's colours named: %s", said->str);
+  if (dictate_talk_announce (self->talk, language, said->str))
+    {
+      self->quiet_saying = self->quiet_spent = TRUE;
+      sync_volume_keys (self);
+      now = g_strv_builder_end (all);
+      g_settings_set_strv (self->settings, "vision-colours-told", (const char *const *) now);
+    }
+  return G_SOURCE_REMOVE;
+}
+
+/* the colour now on the band, for colours_tell () */
+static void
+colours_note (Window *self, VibeBandColour colour, gboolean quiet)
+{
+  static const int LINE[] = {
+    [VIBE_BAND_NEUTRAL] = -1, [VIBE_BAND_LISTENING] = DICTATE_COLOUR_LISTENING,
+    [VIBE_BAND_WORKING] = DICTATE_COLOUR_WORKING, [VIBE_BAND_SPEAKING] = DICTATE_COLOUR_SPEAKING,
+    [VIBE_BAND_DONE] = DICTATE_COLOUR_DONE, [VIBE_BAND_NOT_DONE] = DICTATE_COLOUR_NOT_DONE,
+    [VIBE_BAND_WAITING] = DICTATE_COLOUR_WAITING, [VIBE_BAND_CALLS] = DICTATE_COLOUR_CALLS,
+    [VIBE_BAND_MESSAGES] = DICTATE_COLOUR_MESSAGES, [VIBE_BAND_TIME] = DICTATE_COLOUR_TIME,
+  };
+
+  /* what shows while a quiet-moment line is said (its violet, its done) is Vibe's own doing: none to name */
+  if (colour < G_N_ELEMENTS (LINE) && LINE[colour] >= 0 && !self->quiet_saying)
+    self->colours_pending |= 1u << LINE[colour];
+  if (quiet && self->quiet_saying)
+    {
+      self->quiet_saying = FALSE;
+      sync_volume_keys (self);
+    }
+  /* a waiting card's frame is white, whatever its subject */
+  if (quiet && (self->pending_id || (self->colours_pending && !self->quiet_spent)) && !self->colours_id)
+    self->colours_id = g_timeout_add_seconds (2, colours_tell, self);
+}
+
+/* the stage as things are now: the orb, the buttons, and the line at the bottom (and Vision help's band) */
+static void vibe_show_stage (Window *self);
+
 static void
 vibe_show (Window *self)
+{
+  vibe_show_stage (self);
+  band_update (self);
+}
+
+static void
+vibe_show_stage (Window *self)
 {
   DictateStage *stage = DICTATE_STAGE (self->stage);
   DictateOrb *orb = dictate_stage_get_orb (stage);
   DictateState state = dictate_engine_get_state (self->engine);
   DictateTalkState talk = dictate_talk_get_state (self->talk);
   gboolean shown = self->ex_said || self->ex_reply->len;
+
+  sync_volume_keys (self);
 
   call_banner_update (self);
   if (state == DICTATE_STARTING || state == DICTATE_LISTENING || state == DICTATE_STOPPING)
@@ -2064,7 +3976,9 @@ vibe_show (Window *self)
       else if (shown)
         dictate_stage_set_hint (stage, _("Listening for your answer…"));
       else
-        dictate_stage_set_hint (stage, _("Tap to stop"));
+        /* TRANSLATORS: the hint under Vibe's orb while it listens: the state in a word, readable from across a room
+         * (normal-r1 P2-6) */
+        dictate_stage_set_hint (stage, _("Listening… Tap to stop"));
       return;
     }
   if (self->ringing && self->announcing)
@@ -2234,16 +4148,86 @@ vibe_show (Window *self)
     dictate_stage_set_hint (stage, _("Tap anywhere and speak"));
 }
 
+static gboolean
+working_tick (gpointer data)
+{
+  Window *self = data;
+
+  if (dictate_talk_get_state (self->talk) != DICTATE_TALK_THINKING || !dictate_vision_help ())
+    {
+      self->tick_id = 0;
+      return G_SOURCE_REMOVE;
+    }
+  dictate_cue_play (self->settings, DICTATE_CUE_TICK);
+  return G_SOURCE_CONTINUE;
+}
+
 static void
 on_talk_state (DictateTalk *talk, Window *self)
 {
   DictateTalkState state = dictate_talk_get_state (talk), was = self->talk_state;
+  gboolean answered = self->answering && !self->announcing;
 
   self->talk_state = state;
+  if (state == DICTATE_TALK_IDLE)
+    {
+      self->announce_subject = DICTATE_SUBJECT_NONE;
+      self->lesson_speaking = FALSE;
+    }
+  /* a11y-redesign-r7 §2.6: a slow answer is not a dead phone: a soft tick every 2 s, from 2 s on */
+  if (state == DICTATE_TALK_THINKING && dictate_vision_help () && !self->tick_id)
+    self->tick_id = g_timeout_add_seconds (2, working_tick, self);
+  else if (state != DICTATE_TALK_THINKING)
+    g_clear_handle_id (&self->tick_id, g_source_remove);
   set_inhibit (self, state != DICTATE_TALK_IDLE || dictate_engine_get_state (self->engine) != DICTATE_IDLE);
   /* K5: the card read back; its countdown starts once Vibe has finished saying it */
   if (state == DICTATE_TALK_IDLE)
     countdown_start (self);
+  /* a11y-r3 item 6: in Vision help, a new card is read back from its fields once the reply is over; the keys act
+   * from that read-back's end */
+  /* a11y-r3 item 10: the new text's announcement played to its end: Vibe listens for "read it" */
+  if (state == DICTATE_TALK_IDLE && self->message_listen)
+    {
+      MessageTurn turn = self->message_listen;
+
+      self->message_listen = MESSAGE_TURN_NONE;
+      if (dictate_talk_played_out (talk) && !self->stopping_reply
+          && (turn != MESSAGE_TURN_ANNOUNCED || message_waiting (self))
+          && dictate_engine_get_state (self->engine) == DICTATE_IDLE && !self->hold_turn)
+        {
+          self->message_turn_next = turn;
+          talk_listen (self);
+        }
+    }
+  if (state == DICTATE_TALK_IDLE && self->reading_back)
+    {
+      /* played to its very end; or speech is off, and it was written (arch-a11y-b4 P1-f) */
+      gboolean heard = !self->stopping_reply && (dictate_talk_played_out (talk) || !dictate_talk_get_speak (talk));
+
+      self->reading_back = FALSE;
+      self->read_at = heard ? g_get_monotonic_time () : 0;
+      /* read to its end: the user's turn, for "send" or "cancel"; Vibe's window shown or not (a power-key start on a
+       * locked phone has none), since it says "Say send, or cancel" then (a11y-r5 #3) */
+      if (heard && dictate_engine_get_state (self->engine) == DICTATE_IDLE && !self->hold_turn
+          && dictate_setting_on (self->settings, "talk-listen-again") && !self->call_on && !self->calls_any)
+        {
+          self->your_turn_next = TRUE;
+          talk_listen (self);
+        }
+      else if (heard)
+        dictate_cue_play (self->settings, DICTATE_CUE_YOUR_TURN);
+    }
+  else if (state == DICTATE_TALK_IDLE && dictate_vision_help () && self->card && !self->ringing
+           && !self->read_back_id)
+    {
+      Card *card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
+
+      /* once this handler is over: the read-back's own state changes come back here */
+      if (card && dictate_action_is_waiting (card->action) && self->read_action != card->action && !card->carried)
+        self->read_back_id = g_idle_add (read_back_idle, self);
+    }
+  if (state == DICTATE_TALK_IDLE && self->speak_pending)
+    on_speak_changed (self->settings, "talk-speak", self);
   if (state == DICTATE_TALK_IDLE && (self->answering || self->announcing))
     {
       gboolean announced = self->announcing;
@@ -2252,22 +4236,48 @@ on_talk_state (DictateTalk *talk, Window *self)
       self->announcing = FALSE;
       if (!announced && !self->stopping_reply)
         notify_unseen (self, self->ex_reply->str);
+      /* not spoken (speech off, or a typed turn): a screen reader reads the finished reply once (normal-r1 P2-13) */
+      if (!announced && !self->stopping_reply && (!dictate_talk_get_speak (self->talk) || self->ex_typed))
+        dictate_stage_announce_reply (DICTATE_STAGE (self->stage));
+      /* a card is read back next (Vision help): the mic and the done cue wait for its end, or the read-back would
+       * go into the mic as the user's turn (arch-a11y-b4 P1-e) */
+      if (self->read_back_id)
+        ;
       /* a call announced, still ringing: Vibe listens for what to do with it, on the screen or not */
-      if (announced && was == DICTATE_TALK_SPEAKING && !self->stopping_reply && self->ringing
+      else if (announced && was == DICTATE_TALK_SPEAKING && !self->stopping_reply && self->ringing
           && dictate_engine_get_state (self->engine) == DICTATE_IDLE)
         {
           talk_listen (self);
           self->answer_listening = TRUE;
         }
       /* spoken to its end: the user's turn (whose cue says it is over) */
-      else if (was == DICTATE_TALK_SPEAKING && !self->stopping_reply && !self->hold_turn &&
-               !self->ex_refused && !self->ex_typed &&
-               g_settings_get_boolean (self->settings, "talk-listen-again") &&
+      /* (not in a call, nor over a ringing one: the mic would take what is said to the caller, or the ring, as a
+       * turn, and the reply would be spoken into the call: normal-r1 P1-2) */
+      else if (was == DICTATE_TALK_SPEAKING && !self->stopping_reply && !self->hold_turn && !self->lesson &&
+               !(self->lesson_pending && gtk_window_is_active (GTK_WINDOW (self->window))) &&
+               !self->ex_refused && !self->ex_typed && !self->call_on && !self->calls_any && !self->ringing &&
+               !self->alarm_on && !face_covered (self) &&
+               dictate_setting_on (self->settings, "talk-listen-again") &&
                dictate_engine_get_state (self->engine) == DICTATE_IDLE && gtk_widget_get_mapped (self->window))
         talk_listen (self);
       else if (was != DICTATE_TALK_IDLE && !self->stopping_reply && !self->reply_failed && !self->ex_typed)
         dictate_cue_play (self->settings, self->ex_refused ? DICTATE_CUE_FAILED : DICTATE_CUE_DONE);
     }
+  /* F3: the lesson goes on from Vibe's quiet: its own line said, or the user's turn answered */
+  if (state == DICTATE_TALK_IDLE && was != DICTATE_TALK_IDLE && self->lesson && !self->face_saying)
+    {
+      gboolean played = dictate_talk_played_out (talk);
+
+      if (self->lesson_cue && played)
+        dictate_cue_play (self->settings, DICTATE_CUE_YOUR_TURN);
+      self->lesson_cue = FALSE;
+      if (answered)
+        vibe_lesson_turn_over (self->lesson);
+      else
+        vibe_lesson_idle (self->lesson, played);
+    }
+  else if (state == DICTATE_TALK_IDLE && self->lesson_pending)
+    lesson_maybe_start (self);
   show_state (self);
   maybe_close (self);
 }
@@ -2349,11 +4359,9 @@ talk_clear (Window *self)
     }
   if (self->card)
     {
-      Card *card = g_object_get_data (G_OBJECT (self->card), "dictate-card");
-
-      countdown_stop (self);
-      dictate_action_cancel (card->action);
-      self->card = NULL;
+      /* all of the conversation goes: a step it started stops too */
+      card_stop (g_object_get_data (G_OBJECT (self->card), "dictate-card"));
+      card_drop (self, "the user cleared the conversation");
     }
   g_clear_pointer (&self->ex_said, g_free);
   g_string_truncate (self->ex_reply, 0);
@@ -2362,6 +4370,7 @@ talk_clear (Window *self)
   g_clear_pointer (&self->ex_access, g_free);
   self->ex_refused = self->ex_done = self->ex_undo = self->silence = self->answering = self->help = self->ex_opened = FALSE;
   self->ex_android = FALSE;
+  self->ex_subject = DICTATE_SUBJECT_NONE;
   self->ex_typed = FALSE;
   g_clear_pointer (&self->ex_suggestions, g_strfreev);
   g_clear_pointer (&self->ex_person, g_free);
@@ -2450,13 +4459,6 @@ on_stage_typed (DictateStage *stage, const char *text, Window *self)
 }
 
 static void
-on_stage_long_pressed (DictateStage *stage, Window *self)
-{
-  if (vibe_has_conversation (self))
-    vibe_ask_clear (self);
-}
-
-static void
 on_state_changed (DictateEngine *engine, Window *self)
 {
   DictateState state = dictate_engine_get_state (engine);
@@ -2486,6 +4488,8 @@ on_state_changed (DictateEngine *engine, Window *self)
         }
       talk_send (self);
       maybe_close (self);
+      /* the mode turned on by voice: the listen after its reply heard nothing, and the lesson is due (a11y-r8 P1-4) */
+      lesson_maybe_start (self);
     }
   show_state (self);
 }
@@ -2517,6 +4521,41 @@ vibe_window_toggle (GtkWidget *window)
   talk_mic (self);
 }
 
+/* the power key pressed once in Vision help (vibe-main.c "quiet"): speaking, listening and writing stop */
+void
+vibe_window_quiet (GtkWidget *window)
+{
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+
+  if (!self || !self->talk)
+    return;
+  g_message ("window: the power key: quiet");
+  vibe_lesson_stopping (self->lesson);
+  talk_quiet (self, TRUE);
+  show_state (self);
+}
+
+/* V3: Vibe opened in Vision help (the power button pressed twice, its icon): it listens at once, there being no
+ * screen to find the microphone on. Not while it listens already; a reply being said stops, as a tap would */
+void
+vibe_window_listen (GtkWidget *window)
+{
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+
+  if (!self)
+    return;
+  /* already listening, after a new text was said: the user's own press makes the turn theirs, so what they say
+   * goes on to the model and is not dropped as a reply to the announcement (arch-a11y-b6 P2-d) */
+  if (dictate_engine_get_state (self->engine) != DICTATE_IDLE)
+    {
+      if (self->message_turn != MESSAGE_TURN_NONE)
+        g_message ("window: the power key during the listen after a new text: the turn is the user's");
+      self->message_turn = MESSAGE_TURN_NONE;
+      return;
+    }
+  vibe_window_toggle (window);
+}
+
 /* --- the power key held (vibe-main.c "hold") */
 
 void
@@ -2531,7 +4570,6 @@ vibe_window_hold (GtkWidget *window, gboolean held, gboolean locked)
   if (held)
     {
       g_message ("window: the power key is held: listening%s", locked ? ", the phone locked" : "");
-      dictate_talk_set_locked (self->talk, locked);
       /* never the keyboard: the user speaks */
       dictate_stage_release_field (DICTATE_STAGE (self->stage));
       /* Agent stops speaking at once: the user wants to speak */
@@ -2543,6 +4581,11 @@ vibe_window_hold (GtkWidget *window, gboolean held, gboolean locked)
         }
       self->held = TRUE;
       self->drop_when_idle = FALSE;
+      /* the user's own press during the listen Vibe opened after a new text: the turn is theirs, what they say goes
+       * on to the model (arch-a11y-b6 P2-d, arch-a11y-b7) */
+      if (self->message_turn != MESSAGE_TURN_NONE)
+        g_message ("window: the power key during the listen after a new text: the turn is the user's");
+      self->message_turn = MESSAGE_TURN_NONE;
       /* listening at once, as after a tap on the microphone (a turn already under way is held on) */
       dictate_engine_set_held (self->engine, TRUE);
       if (state == DICTATE_IDLE)
@@ -2583,15 +4626,6 @@ vibe_window_hold_cancel (GtkWidget *window)
   maybe_close (self);
 }
 
-void
-vibe_window_unlocked (GtkWidget *window)
-{
-  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
-
-  if (self && self->talk)
-    dictate_talk_set_locked (self->talk, FALSE);
-}
-
 /* --- calls (dictate-calls.h): the app tells the window of them */
 
 /* a window made only to announce a call, or for the power key held on a locked phone, never shown: it goes once the
@@ -2603,6 +4637,7 @@ close_idle (gpointer data)
   Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
 
   if (self && !gtk_widget_get_visible (window) && !self->ringing && !self->announcing && !self->held
+      && !self->missed_id && !self->message_expire_id && !self->pending_id
       && dictate_engine_get_state (self->engine) == DICTATE_IDLE
       && dictate_talk_get_state (self->talk) == DICTATE_TALK_IDLE)
     gtk_window_destroy (GTK_WINDOW (window));
@@ -2729,6 +4764,7 @@ on_caller (GObject *source, GAsyncResult *result, gpointer data)
   language = dictate_engine_get_language (self->engine);
   if (!(text = dictate_calls_announce_text (language, found)))
     return;
+  g_set_str (&self->ringing_found, found);
   g_message ("window: a call rings: it is announced");
   /* whatever went on stops: listening, the words so far dropped, and a reply */
   if (dictate_engine_get_state (self->engine) != DICTATE_IDLE)
@@ -2739,7 +4775,9 @@ on_caller (GObject *source, GAsyncResult *result, gpointer data)
   self->stopping_reply = TRUE;
   dictate_talk_stop (self->talk);
   self->stopping_reply = FALSE;
-  /* B7: the caller in the orb, what Vibe says of the call, and Decline and Answer */
+  /* B7: the caller in the orb, what Vibe says of the call, and Decline and Answer (the stage's: a card waiting gives
+   * way to them) */
+  card_drop (self, "a call came in");
   vibe_archive (self);
   stage = DICTATE_STAGE (self->stage);
   initials = caller_initials (found);
@@ -2757,7 +4795,7 @@ on_caller (GObject *source, GAsyncResult *result, gpointer data)
 }
 
 void
-vibe_window_announce_call (GtkWidget *window, guint id)
+vibe_window_announce_call (GtkWidget *window, guint id, gint64 created)
 {
   Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
   g_autoptr (GTask) task = NULL;
@@ -2765,6 +4803,13 @@ vibe_window_announce_call (GtkWidget *window, guint id)
   if (!self || !self->talk)
     return;
   self->ringing = id;
+  /* the call log's row for it has this date (arch-a11y-b4 P2-b); a Phone that does not say: since about now */
+  self->ringing_created = created;
+  self->ringing_since = g_get_real_time () / 1000 - 5000;
+  g_clear_pointer (&self->ringing_found, g_free);
+  /* a card counting down waits at once, not after the caller is looked up (up to 5 s: normal-r1 P1-1) */
+  countdown_wait (self);
+  sync_volume_keys (self);
   if (self->caller)
     g_cancellable_cancel (self->caller);
   g_clear_object (&self->caller);
@@ -2780,14 +4825,50 @@ vibe_window_announce_call (GtkWidget *window, guint id)
   g_task_run_in_thread (task, caller_thread);
 }
 
+/* a moment after a call stopped ringing, gone: the Phone app has logged it by now. Missed (not declined, not
+ * answered elsewhere) is said, in Vision help: a blind user hears that the ringing ended unanswered */
+static gboolean
+missed_check (gpointer data)
+{
+  Window *self = data;
+  g_autofree char *found = g_steal_pointer (&self->ringing_found);
+  g_autofree char *text = NULL;
+
+  self->missed_id = 0;
+  /* not over a turn the user has started meanwhile ("who was that?"): what_did_i_miss has it (arch-a11y-b4 P2-a) */
+  if (found && (dictate_engine_get_state (self->engine) != DICTATE_IDLE
+                || dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE || self->hold_turn))
+    g_message ("window: the call that rang is gone; the user is speaking: nothing said");
+  else if (found && dictate_vision_help () && dictate_tools_call_missed (self->ringing_created, self->ringing_since)
+      && (text = dictate_calls_missed_text (dictate_engine_get_language (self->engine), found)))
+    {
+      g_message ("window: the call that rang was missed: said");
+      dictate_stage_set_who (DICTATE_STAGE (self->stage), _("Vibe says"), FALSE);
+      dictate_stage_set_reply (DICTATE_STAGE (self->stage), text);
+      if (dictate_talk_announce (self->talk, dictate_engine_get_language (self->engine), text))
+        self->announce_subject = DICTATE_SUBJECT_CALLS;
+      band_update (self);
+    }
+  maybe_close (self);
+  return G_SOURCE_REMOVE;
+}
+
 void
-vibe_window_call_stopped (GtkWidget *window, guint id)
+vibe_window_call_stopped (GtkWidget *window, guint id, gboolean gone)
 {
   Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
 
   if (!self || !self->talk || self->ringing != id)
     return;
   self->ringing = 0;
+  /* gone while it rang (not answered: then it is on): perhaps missed */
+  if (gone && self->ringing_found && dictate_vision_help ())
+    {
+      g_clear_handle_id (&self->missed_id, g_source_remove);
+      self->missed_id = g_timeout_add_seconds (2, missed_check, self);
+    }
+  else
+    g_clear_pointer (&self->ringing_found, g_free);
   /* answered or declined on the screen, or missed: no more announcing, and no listening for it */
   if (self->announcing)
     {
@@ -2801,12 +4882,33 @@ vibe_window_call_stopped (GtkWidget *window, guint id)
       self->drop_when_idle = TRUE;
       dictate_engine_stop (self->engine);
     }
-  /* the call's screen goes; what Vibe said of it stays, as any reply */
+  /* The call's screen goes, and its question with it: "Answer or decline?" left with no buttons reads as a question
+   * still open (normal-r1 P2-3). The stage shows the conversation as it is again, which the announcement archived;
+   * a call taken is the call's own stage (vibe_window_calls_changed) */
   dictate_stage_set_call_label (DICTATE_STAGE (self->stage), NULL);
   dictate_stage_clear_buttons (DICTATE_STAGE (self->stage));
   dictate_stage_set_large_buttons (DICTATE_STAGE (self->stage), FALSE);
-  show_state (self);
+  dictate_stage_set_reply (DICTATE_STAGE (self->stage), NULL);
+  vibe_show (self);
   maybe_close (self);
+}
+
+void
+vibe_window_alarm (GtkWidget *window, gboolean ringing)
+{
+  Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
+
+  if (!self || !self->talk || self->alarm_on == !!ringing)
+    return;
+  self->alarm_on = !!ringing;
+  g_message ("window: an alarm or a timer %s", ringing ? "rings: quiet" : "stopped");
+  if (ringing)
+    {
+      /* what Vibe says and hears stops: the klaxon is not a turn, nor something to talk over */
+      countdown_wait (self);
+      talk_quiet (self, FALSE);
+    }
+  sync_volume_keys (self);
 }
 
 void
@@ -2816,8 +4918,48 @@ vibe_window_calls_changed (GtkWidget *window, GPtrArray *calls)
 
   DictateCall *on = NULL;
 
+  gboolean any = calls && calls->len;
+
   if (!self || !self->talk)
     return;
+  /* normal-r1 P1-1, P1-3: a call coming or going on stops a countdown, and Vibe's ear, which would hear the ringtone
+   * or the call (the ear Vibe opened for "answer" on a call it announced stays). A ringing call Vibe does not
+   * announce (quiet hours, Phone calls access off) hushes its voice too: one it announces does that itself */
+  if (any)
+    {
+      gboolean unannounced = FALSE;
+
+      for (guint i = 0; i < calls->len; i++)
+        {
+          DictateCall *c = calls->pdata[i];
+
+          if ((c->state == DICTATE_CALL_INCOMING || c->state == DICTATE_CALL_WAITING) && c->id != self->ringing)
+            unannounced = TRUE;
+        }
+      countdown_wait (self);
+      if (unannounced && !self->announcing)
+        {
+          g_message ("window: a call Vibe does not announce: quiet");
+          talk_quiet (self, FALSE);
+        }
+      else if (!self->calls_any && !self->answer_listening
+               && (dictate_engine_get_state (self->engine) == DICTATE_STARTING
+                   || dictate_engine_get_state (self->engine) == DICTATE_LISTENING))
+        {
+          g_message ("window: a call: Vibe stops listening");
+          self->drop_when_idle = TRUE;
+          dictate_engine_stop (self->engine);
+        }
+    }
+  /* any call at all, ringing ones Vibe did not announce too (Phone calls access off): a held text waits for its end
+   * (arch-a11y-b7 P2-l). Over, the quiet moment may say it */
+  if (self->calls_any != any)
+    {
+      self->calls_any = any;
+      if (!any)
+        band_update (self);
+      sync_volume_keys (self);
+    }
   /* for the model: what "answer", "hang up" or "mute" would be about */
   dictate_talk_set_context (self->talk, dictate_calls_context (calls));
   /* F3: the call to show: one going on, else one on hold, else one being placed */
@@ -2862,10 +5004,35 @@ vibe_window_calls_changed (GtkWidget *window, GPtrArray *calls)
 static void
 on_speak_changed (GSettings *settings, const char *key, Window *self)
 {
-  gboolean speak = g_settings_get_boolean (settings, "talk-speak");
+  gboolean speak = dictate_setting_on (self->settings, "talk-speak");
 
+  /* Vision help on or off: its band comes or goes; turned on, the lesson is due (a11y-redesign-r7 §7.1) */
+  if (g_str_equal (key, "vision-help"))
+    {
+      gboolean on = dictate_vision_help ();
+
+      if (on && !self->vision_was)
+        self->lesson_pending = TRUE;
+      else if (!on)
+        {
+          self->lesson_pending = FALSE;
+          g_clear_pointer (&self->lesson, vibe_lesson_free);
+          sync_volume_keys (self);
+        }
+      self->vision_was = on;
+      band_update (self);
+      lesson_maybe_start (self);
+    }
+  self->speak_pending = FALSE;
   if (speak == dictate_talk_get_speak (self->talk))
     return;
+  /* Vision help turned off (by voice, most likely) while Vibe says so: its own words are not cut off; the speaker
+   * goes off once they are said (on_talk_state) */
+  if (!speak && g_str_equal (key, "vision-help") && dictate_talk_get_state (self->talk) != DICTATE_TALK_IDLE)
+    {
+      self->speak_pending = TRUE;
+      return;
+    }
   /* stopped by the user: it does not go on to listen on its own */
   self->stopping_reply = TRUE;
   dictate_talk_set_speak (self->talk, speak);
@@ -2903,11 +5070,18 @@ static const VibeosAboutSection agent_legal[] = {
                      "License). The voices are trained on the "
                      "<a href=\"https://huggingface.co/datasets/egnch/tiny-voca-ru-dataset\">tiny-voca-ru dataset</a> "
                      "(CC BY 4.0): synthetic speech generated by Qwen3-TTS." },
+  { "Chotu voice", "English can instead be spoken by <a href=\"https://huggingface.co/KingNish/Chotu-TTS-v0.3\">"
+                   "Chotu-TTS</a> v0.3 (Apache License 2.0, KingNish), when it is chosen in Settings, under Language: "
+                   "a small streaming model distilled from "
+                   "<a href=\"https://huggingface.co/hexgrad/Kokoro-82M\">Kokoro-82M</a> (Apache License 2.0, "
+                   "trained on permissive and synthetic audio, as its card says), speaking with its eight speakers' "
+                   "voices, its sounds from eSpeak NG in Kokoro's notation." },
   { "Downloads", "A language that is not installed can be downloaded in the app, each file checked against its "
                  "SHA-256 before it is used: its model from Moonshine's server (download.moonshine.ai) or Vosk's "
                  "(alphacephei.com), and its voice from <a href=\"https://huggingface.co/rhasspy/piper-voices\">"
                  "rhasspy/piper-voices</a> (MIT License), Russian's from egnch/tiny-voca-ru on Hugging Face and its "
-                 "stress data from the tiny-voca-ru source on GitHub. The voices' recordings: Thorsten-Voice "
+                 "stress data from the tiny-voca-ru source on GitHub; the Chotu-TTS voice, once it is chosen, from "
+                 "KingNish/Chotu-TTS-v0.3 there. The voices' recordings: Thorsten-Voice "
                  "(German), Davefx (Spanish), Paola (Italian) and Denis (Russian, before tiny-voca-ru), CC0; Lessac "
                  "(English), the Blizzard 2013 Lessac licence (research use, no commercial use); the SIWIS "
                  "French speech synthesis database, CC BY 4.0. The French and Italian voices are trained from the "
@@ -2927,10 +5101,44 @@ settings_language (gpointer data)
   return dictate_engine_get_language (self->engine);
 }
 
+/* Settings says what a change means, once, aloud, even where replies are only written (normal-r1 P1-6, P1-7): the
+ * speaker on for it, and back to the setting once it is said (speak_pending, on_talk_state) */
 static void
-settings_choose_language (gpointer data)
+settings_say (const char *language, const char *text, gpointer data)
 {
-  choose_language_dialog (data);
+  Window *self = data;
+
+  self->speak_pending = FALSE;
+  dictate_talk_set_speak (self->talk, TRUE);
+  if (dictate_talk_announce (self->talk, language ? language : dictate_engine_get_language (self->engine), text))
+    self->speak_pending = TRUE;
+  else
+    on_speak_changed (self->settings, "talk-speak", self);
+}
+
+static gboolean intro_maybe (gpointer data);
+
+/* Settings › About Vibe › Introduction: the first run's introduction again, over the conversation (normal-r1 P2-27);
+ * in Vision help, its lesson instead (intro_maybe) */
+static void
+settings_introduction (gpointer data)
+{
+  Window *self = data;
+
+  g_message ("window: the introduction again, from Settings");
+  g_settings_set_boolean (self->settings, "first-run", TRUE);
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (self->pages));
+  if (!self->intro_id)
+    self->intro_id = g_idle_add (intro_maybe, self);
+}
+
+/* Settings' Language page: what the language lacks is downloaded first, if the user wants it */
+static void
+settings_set_language (const char *language, gpointer data)
+{
+  Window *self = data;
+
+  dictate_download_ensure (self->window, language, self->talk, on_language_ready, self);
 }
 
 static void
@@ -2951,6 +5159,7 @@ settings_about (gpointer data)
 
 static void open_settings (gpointer data);
 static void open_projects (gpointer data);
+static void settings_open_projects (gpointer data);
 
 /* the ⋮ at the top right, as in the other apps: Settings, and About last */
 static void
@@ -2965,6 +5174,7 @@ on_stage_menu (DictateStage *stage, GtkWidget *anchor, gpointer data)
   vibeos_menu_append_about (menu, &agent_about);
   vibeos_menu_present (menu, anchor);
 }
+
 
 /* a card from Settings' Coding agent page: the conversation again, with it */
 static void
@@ -2982,9 +5192,10 @@ open_settings (gpointer data)
   Window *self = data;
   DictateSettingsHooks hooks = {
     .settings = self->settings, .talk = self->talk, .language = settings_language,
-    .choose_language = settings_choose_language, .back = settings_back,
+    .set_language = settings_set_language, .back = settings_back,
     .pages = VIBEOS_PAGE_STACK (self->pages), .has_conversation = vibe_has_conversation,
-    .clear_conversation = vibe_ask_clear, .about = settings_about, .show_card = settings_show_card, .data = self,
+    .clear_conversation = vibe_ask_clear, .about = settings_about, .show_card = settings_show_card,
+    .open_projects = settings_open_projects, .say = settings_say, .introduction = settings_introduction, .data = self,
   };
 
   if (vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1)
@@ -3054,14 +5265,29 @@ projects_ask (const char *project, const char *task, gpointer data)
 }
 
 static void
+push_projects (Window *self)
+{
+  DictateProjectsHooks hooks = { .say = projects_say, .ask = projects_ask, .data = self };
+
+  vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), dictate_projects_page_new (self->window, VIBEOS_PAGE_STACK (self->pages), &hooks));
+}
+
+/* from the menu, over the conversation */
+static void
 open_projects (gpointer data)
 {
   Window *self = data;
-  DictateProjectsHooks hooks = { .say = projects_say, .ask = projects_ask, .data = self };
 
   if (vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1)
     return;
-  vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), dictate_projects_page_new (self->window, VIBEOS_PAGE_STACK (self->pages), &hooks));
+  push_projects (self);
+}
+
+/* from Settings › Making apps, over it */
+static void
+settings_open_projects (gpointer data)
+{
+  push_projects (data);
 }
 
 /* --- Vibe's introduction, once (dictate-onboarding.h) */
@@ -3104,6 +5330,16 @@ intro_maybe (gpointer data)
   if (!g_settings_get_boolean (self->settings, "first-run") || self->ringing
       || vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1)
     return G_SOURCE_REMOVE;
+  /* Vision help already on (turned on in System Settings, or by a helper): the sighted intro would run over it, and
+   * the lesson, made for the mode, would never start. The lesson instead (normal-r1 P1-8 c) */
+  if (dictate_vision_help ())
+    {
+      g_message ("window: first run in Vision help: the lesson, not the intro");
+      g_settings_set_boolean (self->settings, "first-run", FALSE);
+      self->lesson_pending = TRUE;
+      lesson_maybe_start (self);
+      return G_SOURCE_REMOVE;
+    }
   intro = dictate_onboarding_new (self->window, self->settings, self->talk, &hooks);
   g_set_weak_pointer (&self->intro, intro);
   vibeos_page_stack_push (VIBEOS_PAGE_STACK (self->pages), intro);
@@ -3207,10 +5443,27 @@ update_seen (Window *self)
 
 /* the shell's back gesture asks the accessibility tree: a dialog showing means "send Escape", nothing means "leave
  * the app". So the marker shows while a page is over the conversation, and Escape takes that page off. */
+static gboolean face_shown (Window *self);
+
 static void
 on_top_changed (VibeosPageStack *pages, Window *self)
 {
-  gtk_widget_set_visible (self->marker, vibeos_page_stack_get_depth (pages) > 1);
+  guint depth = vibeos_page_stack_get_depth (pages);
+  gboolean back_to_face = depth == 1 && self->page_depth > 1;
+
+  self->page_depth = depth;
+  gtk_widget_set_visible (self->marker, depth > 1);
+  /* the volume keys are the card's only with nothing over it; the back probe only on the face itself */
+  sync_volume_keys (self);
+  probe_sync (self);
+  /* the lesson waits while a page is over the face, and goes on when it goes */
+  if (self->lesson)
+    band_update (self);
+  /* back from Settings to the face: said, as going home is, and the face's text no longer "Settings" (a11y-r9
+   * P2-3); a lesson says its own line as it goes on, and a call or a turn is not talked over */
+  if (back_to_face && !self->going_home && face_shown (self) && !self->lesson && !self->ringing && !self->call_on
+      && !self->announcing && !user_turn (self))
+    face_say (self, dictate_offline_status_line (dictate_engine_get_language (self->engine), DICTATE_STATUS_HOME));
 }
 
 static gboolean
@@ -3220,8 +5473,8 @@ on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
 
   if (vibeos_page_stack_pop (VIBEOS_PAGE_STACK (self->pages)))
     return TRUE;
-  /* the conversation itself: back leaves full screen */
-  if (!gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
+  /* the conversation itself: back leaves full screen; not the face's, which is the mode's own */
+  if (!gtk_window_is_fullscreen (GTK_WINDOW (self->window)) || self->face_full)
     return FALSE;
   gtk_window_unfullscreen (GTK_WINDOW (self->window));
   return TRUE;
@@ -3229,12 +5482,27 @@ on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
 
 /* the button beside the ⋮: full screen, out of which the back gesture (or Back, Escape) takes the window */
 static void
+on_full_leave (gpointer data)
+{
+  Window *self = data;
+
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+}
+
+static void
 on_stage_fullscreen (DictateStage *stage, Window *self)
 {
   if (gtk_window_is_fullscreen (GTK_WINDOW (self->window)))
     gtk_window_unfullscreen (GTK_WINDOW (self->window));
   else
-    gtk_window_fullscreen (GTK_WINDOW (self->window));
+    {
+      gtk_window_fullscreen (GTK_WINDOW (self->window));
+      /* the button that brought it is gone with the header: the way out, said and at hand (normal-r1 P2-11) */
+      /* TRANSLATORS: a notice when Vibe's conversation goes full screen */
+      vibeos_snackbar_show (self->snackbar, _("Full screen. Swipe in from the side to leave."),
+                            /* TRANSLATORS: that notice's button: out of full screen */
+                            C_("full screen", "Leave"), on_full_leave, self, ACTION_NOTICE_MS);
+    }
 }
 
 static void
@@ -3244,12 +5512,50 @@ on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
 
   /* the header slides up out of the way (or back down) while the conversation grows (or shrinks) with it */
   dictate_stage_set_header_shown (DICTATE_STAGE (self->stage), !full);
-  gtk_widget_set_visible (self->back_probe, full);
+  /* the shell's top-edge gesture took the face out of full screen: the user's to choose, and the face's own again
+   * only with the mode or the helper's view changing (a11y-r9 P2-10) */
+  if (!full && self->face_full)
+    {
+      g_message ("window: the face out of full screen by the user");
+      self->face_full = FALSE;
+    }
+  probe_sync (self);
+}
+
+/* the face in front, with no page over it */
+static gboolean
+face_shown (Window *self)
+{
+  return self->views && gtk_stack_get_visible_child (GTK_STACK (self->views)) == self->face && !face_covered (self);
+}
+
+/* The shell's back gesture leaves an app that shows neither a Back button nor a dialog. In full screen the probe is
+ * that button, which leaves full screen. On the face it is there too, and does nothing, or the gesture
+ * (30 dp on each long edge, where the hand holding the phone rests) would put Vibe away, silently (a11y-r9 P1-2) */
+static void
+probe_sync (Window *self)
+{
+  gboolean face = face_shown (self);
+
+  if (!self->back_probe)
+    return;
+  if (face)
+    gtk_accessible_reset_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION);
+  else
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
+                                    _("Exit full screen"), -1);
+  gtk_widget_set_visible (self->back_probe,
+                          face || (gtk_window_is_fullscreen (GTK_WINDOW (self->window)) && !self->face_full));
 }
 
 static void
 on_back_probe (GtkButton *button, Window *self)
 {
+  if (face_shown (self))
+    {
+      g_message ("window: back on the face: it stays");
+      return;
+    }
   gtk_window_unfullscreen (GTK_WINDOW (self->window));
 }
 
@@ -3260,6 +5566,8 @@ on_close_request (GtkWindow *window, Window *self)
 {
   DictateState state = dictate_engine_get_state (self->engine);
 
+  /* a card nobody tapped goes with the window (a step that runs goes on to its end) */
+  card_drop (self, "the user closed Vibe");
   self->stopping_reply = TRUE;
   dictate_talk_stop (self->talk);
   self->stopping_reply = FALSE;
@@ -3283,6 +5591,25 @@ window_free (gpointer data)
   g_clear_handle_id (&self->unseen_id, g_source_remove);
   g_clear_handle_id (&self->countdown_id, g_source_remove);
   g_clear_handle_id (&self->call_tick_id, g_source_remove);
+  g_clear_handle_id (&self->missed_id, g_source_remove);
+  g_clear_pointer (&self->ringing_found, g_free);
+  g_clear_pointer (&self->read_action, dictate_action_unref);
+  g_clear_handle_id (&self->read_back_id, g_source_remove);
+  g_clear_handle_id (&self->message_expire_id, g_source_remove);
+  g_clear_handle_id (&self->colours_id, g_source_remove);
+  g_clear_handle_id (&self->message_keys_id, g_source_remove);
+  g_free (self->pending_from);
+  g_free (self->pending_text);
+  g_clear_handle_id (&self->helper_id, g_source_remove);
+  g_clear_handle_id (&self->tick_id, g_source_remove);
+  g_clear_handle_id (&self->lesson_pause_id, g_source_remove);
+  g_clear_pointer (&self->lesson, vibe_lesson_free);
+  g_free (self->face_decision);
+  g_free (self->face_spoken);
+  g_free (self->message_who);
+  if (self->status_fetch)
+    g_cancellable_cancel (self->status_fetch);
+  g_clear_object (&self->status_fetch);
   if (self->call_fetch)
     g_cancellable_cancel (self->call_fetch);
   g_clear_object (&self->call_fetch);
@@ -3311,6 +5638,7 @@ window_free (gpointer data)
   g_free (self->ex_access);
   g_clear_pointer (&self->history, g_ptr_array_unref);
   g_signal_handlers_disconnect_by_data (self->settings, self);
+  dictate_vision_unwatch (self->vision_watch);
   g_clear_object (&self->settings);
   if (self->locale_sub)
     g_dbus_connection_signal_unsubscribe (self->locale_bus, self->locale_sub);
@@ -3330,14 +5658,28 @@ vibe_content (Window *self)
   self->stage = dictate_stage_new (self->engine);
   dictate_stage_set_typing (DICTATE_STAGE (self->stage), TRUE);
   g_signal_connect (self->stage, "tapped", G_CALLBACK (on_stage_tapped), self);
-  g_signal_connect (self->stage, "long-pressed", G_CALLBACK (on_stage_long_pressed), self);
+  /* (no long press on the conversation: a low-vision reader rests a finger to keep the place, and a slow press is not
+   * a wish to clear it all; Settings › Clear conversation stays: normal-r1 P2-10) */
   g_signal_connect (self->stage, "typed", G_CALLBACK (on_stage_typed), self);
   g_signal_connect (self->stage, "field-pressed", G_CALLBACK (on_stage_field_pressed), self);
   g_signal_connect (self->stage, "menu", G_CALLBACK (on_stage_menu), self);
   g_signal_connect (self->stage, "fullscreen", G_CALLBACK (on_stage_fullscreen), self);
   dictate_stage_set_column (DICTATE_STAGE (self->stage), COLUMN_MAX);
   gtk_widget_add_css_class (overlay, "dictate-stage");
-  gtk_overlay_set_child (GTK_OVERLAY (overlay), self->stage);
+  self->face = vibe_face_new ();
+  g_signal_connect_swapped (self->face, "talk", G_CALLBACK (on_face_talk), self);
+  g_signal_connect_swapped (self->face, "status", G_CALLBACK (on_face_status), self);
+  g_signal_connect (self->face, "half-tapped", G_CALLBACK (on_face_half_tapped), self);
+  g_signal_connect (self->face, "choose", G_CALLBACK (on_face_choose), self);
+  g_signal_connect_swapped (self->face, "summary-tapped", G_CALLBACK (on_face_summary), self);
+  g_signal_connect_swapped (self->face, "helper", G_CALLBACK (on_face_helper), self);
+  g_signal_connect_swapped (self->face, "settings", G_CALLBACK (on_face_settings), self);
+  g_signal_connect_swapped (self->face, "repeat", G_CALLBACK (on_face_repeat), self);
+  self->views = gtk_stack_new ();
+  gtk_stack_set_transition_type (GTK_STACK (self->views), GTK_STACK_TRANSITION_TYPE_NONE);
+  gtk_stack_add_named (GTK_STACK (self->views), self->stage, "stage");
+  gtk_stack_add_named (GTK_STACK (self->views), self->face, "face");
+  gtk_overlay_set_child (GTK_OVERLAY (overlay), self->views);
   self->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), GTK_WIDGET (self->snackbar));
   return overlay;
@@ -3397,6 +5739,14 @@ vibe_window_new (GtkApplication *app)
     g_signal_connect (self->back_probe, "clicked", G_CALLBACK (on_back_probe), self);
     gtk_overlay_add_overlay (vibeos_window_get_overlay (self->window), self->back_probe);
     g_signal_connect (self->window, "notify::fullscreened", G_CALLBACK (on_fullscreened), self);
+    /* the helper's view: each touch or key keeps it 2 minutes more (normal-r1 P2-12) */
+    {
+      GtkEventController *legacy = gtk_event_controller_legacy_new ();
+
+      gtk_event_controller_set_propagation_phase (legacy, GTK_PHASE_CAPTURE);
+      g_signal_connect (legacy, "event", G_CALLBACK (on_helper_touch), self);
+      gtk_widget_add_controller (self->window, legacy);
+    }
     /* Back, Escape, Alt+Left: the page over the conversation goes */
     gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),
                                           gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_Escape, 0),
@@ -3439,8 +5789,11 @@ vibe_window_new (GtkApplication *app)
   g_signal_connect (self->talk, "facts", G_CALLBACK (on_talk_facts), self);
   g_signal_connect (self->talk, "person", G_CALLBACK (on_talk_person), self);
   dictate_talk_set_speed (self->talk, g_settings_get_double (self->settings, "talk-speed"));
-  dictate_talk_set_speak (self->talk, g_settings_get_boolean (self->settings, "talk-speak"));
+  dictate_talk_set_speak (self->talk, dictate_setting_on (self->settings, "talk-speak"));
   g_signal_connect (self->settings, "changed::talk-speak", G_CALLBACK (on_speak_changed), self);
+  /* Vision help speaks the replies whatever the switch says */
+  self->vision_watch = dictate_vision_watch (G_CALLBACK (on_speak_changed), self);
+  self->vision_was = dictate_vision_help ();
   g_signal_connect (self->settings, "changed::talk-speed", G_CALLBACK (on_speed_changed), self);
   dictate_owner_probe ();
   vibe_restore (self);

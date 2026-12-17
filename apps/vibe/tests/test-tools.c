@@ -7,7 +7,9 @@
 #include "dictate-actions.h"
 #include "dictate-tools.h"
 #include "dictate-tools-private.h"
+#include "dictate-vision.h"
 
+#include <gio/gunixsocketaddress.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <libsoup/soup.h>
@@ -137,19 +139,41 @@ test_locked (void)
   g_assert_false (has (locked, "set_alarm"));
   g_assert_false (has (locked, "propose_message"));
   g_assert_false (has (locked, "propose_call"));
-  g_assert_false (has (locked, "call_control"));
   g_assert_false (has (locked, "undo_last_action"));
   g_assert_false (has (locked, "set_wifi_bluetooth"));
   g_assert_false (has (locked, "set_phone_switch"));
-  g_assert_false (has (locked, "set_volume"));
-  /* the flashlight is the one thing a locked phone changes */
-  g_assert_true (has (locked, "set_flashlight"));
-  for (guint i = 0; i < locked->len; i++)
-    if (strcmp (locked->pdata[i], "set_flashlight"))
-      g_assert_cmpint (dictate_tools_find (locked->pdata[i])->tier, ==, DICTATE_TIER_READ);
+  /* plan 2.1: the flashlight, Vision help, a call's own and the volume (as its keys do) are what a locked phone
+   * changes */
+  {
+    static const char *const also[] = {
+      "set_flashlight", "set_vision_help", "answer_call", "decline_call", "call_control", "set_volume",
+      "call_emergency",
+    };
+
+    for (guint i = 0; i < G_N_ELEMENTS (also); i++)
+      if (!has (locked, also[i]))
+        {
+          g_autofree char *list = NULL;
+
+          g_ptr_array_add (locked, NULL);
+          list = g_strjoinv (",", (char **) locked->pdata);
+          g_error ("%s is not offered on a locked phone: %s", also[i], list);
+        }
+    for (guint i = 0; i < locked->len; i++)
+      {
+        gboolean listed = FALSE;
+
+        for (guint j = 0; j < G_N_ELEMENTS (also); j++)
+          listed |= !strcmp (locked->pdata[i], also[j]);
+        if (!listed)
+          g_assert_cmpint (dictate_tools_find (locked->pdata[i])->tier, ==, DICTATE_TIER_READ);
+      }
+  }
   g_assert_nonnull (strstr (alarm, "locked"));
   g_assert_nonnull (strstr (card, "locked"));
-  g_assert_nonnull (strstr (hang, "locked"));
+  /* a call's own runs locked: here there is no call to hang up */
+  g_assert_nonnull (strstr (hang, "\"error\""));
+  g_assert_null (strstr (hang, "locked"));
   g_assert_nonnull (strstr (undo, "locked"));
 }
 
@@ -428,6 +452,41 @@ tap (DictateAction *action, GError **error)
   if (ran.error)
     g_propagate_error (error, ran.error);
   return ran.done;
+}
+
+/* a11y-r3 item 7: an emergency number on a card, on a locked phone too; never another number, never counting down */
+static void
+test_emergency (void)
+{
+  Seen s = { NULL, g_ptr_array_new_with_free_func (g_free) };
+  DictateToolContext ctx = { .areas = areas_without ("access-calls"), .language = "en", .locked = TRUE,
+                             .propose = seen_propose, .data = &s, .show = seen_show };
+  g_autofree char *other = dictate_tools_run ("call_emergency", "{\"number\":\"+49 30 1234567\"}", &ctx, 1000);
+  g_autofree char *card = NULL;
+
+  g_assert_nonnull (strstr (other, "Only an emergency number"));
+  g_assert_null (s.action);
+  /* the calls switch off and the phone locked: still offered */
+  card = dictate_tools_run ("call_emergency", "{\"number\":\"112\"}", &ctx, 1000);
+  g_assert_null (strstr (card, "\"error\""));
+  g_assert_nonnull (s.action);
+  g_assert_true (dictate_action_locked_ok (s.action));
+  g_assert_true (dictate_action_get_outward (s.action));
+  g_assert_false (dictate_action_get_certain (s.action));
+  g_clear_pointer (&s.action, dictate_action_unref);
+  /* "call 112" as an ordinary call (offline, or the model): the emergency card, locked too, never counting down
+   * (a11y-r5 #1) */
+  {
+    g_autofree char *as_call = dictate_tools_run ("propose_call", "{\"to\":\"112\"}", &ctx, 1000);
+
+    g_assert_null (strstr (as_call, "\"error\""));
+    g_assert_nonnull (s.action);
+    g_assert_cmpstr (dictate_action_get_tool (s.action), ==, "call_emergency");
+    g_assert_false (dictate_action_get_certain (s.action));
+    g_assert_true (dictate_action_locked_ok (s.action));
+    g_clear_pointer (&s.action, dictate_action_unref);
+  }
+  g_ptr_array_unref (s.shown);
 }
 
 /* a text file the user asks for: a card with the name, folder and text; saved only on its Save, never over a file
@@ -831,6 +890,218 @@ test_place_hours (void)
   g_ptr_array_unref (seen_.shown);
 }
 
+/* ---- Android, its helper stood in for (DICTATE_ANDROID_HELPER): a calculator's screen */
+
+#define CALC(text, id, class, flags, bounds) \
+  "<node index=\"0\" text=\"" text "\" resource-id=\"com.android.calculator2:id/" id "\" class=\"" class "\" " \
+  "package=\"com.android.calculator2\" content-desc=\"\" " flags " bounds=\"" bounds "\" />"
+#define KEY(text, id, bounds) CALC (text, id, "android.widget.Button", "clickable=\"true\"", bounds)
+
+static const char CALCULATOR[] =
+  "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">"
+  "<node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" "
+  "package=\"com.android.calculator2\" content-desc=\"\" bounds=\"[0,0][1080,2000]\">"
+  /* its display: no text field, though the model takes it for one */
+  CALC ("128", "formula", "android.widget.TextView", "", "[0,100][1080,400]")
+  KEY ("7", "digit_7", "[0,800][270,1000]") KEY ("8", "digit_8", "[270,800][540,1000]")
+  KEY ("4", "digit_4", "[0,1000][270,1200]") KEY ("×", "op_mul", "[810,1000][1080,1200]")
+  KEY ("1", "digit_1", "[0,1200][270,1400]") KEY ("2", "digit_2", "[270,1200][540,1400]")
+  KEY ("=", "eq", "[810,1600][1080,1800]")
+  "</node></hierarchy>";
+
+/* B1-7: a bank app's PIN pad, buttons and no field: its keys are the user's to tap */
+static const char PINPAD[] =
+  "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">"
+  "<node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" "
+  "package=\"com.android.calculator2\" content-desc=\"\" bounds=\"[0,0][1080,2000]\">"
+  CALC ("Enter your PIN", "title", "android.widget.TextView", "", "[0,100][1080,400]")
+  KEY ("1", "digit_1", "[0,1200][270,1400]") KEY ("2", "digit_2", "[270,1200][540,1400]")
+  KEY ("7", "digit_7", "[0,800][270,1000]") KEY ("8", "digit_8", "[270,800][540,1000]")
+  "</node></hierarchy>";
+
+typedef struct {
+  GSocket *socket;
+  GCancellable *stop;
+  GMutex lock;
+  GString *asked;               /* each request, a line */
+  const char *dump;             /* the screen it shows: CALCULATOR, unless a test says */
+} Helper;
+
+static gpointer
+helper_thread (gpointer data)
+{
+  Helper *h = data;
+
+  for (;;)
+    {
+      g_autoptr (GSocket) client = g_socket_accept (h->socket, h->stop, NULL);
+      g_autoptr (GSocketConnection) connection = NULL;
+      g_autoptr (GDataInputStream) in = NULL;
+      g_autofree char *line = NULL, *answer = NULL;
+
+      if (!client)
+        return NULL;
+      connection = g_socket_connection_factory_create_connection (client);
+      in = g_data_input_stream_new (g_io_stream_get_input_stream (G_IO_STREAM (connection)));
+      line = g_data_input_stream_read_line (in, NULL, NULL, NULL);
+      if (!line)
+        continue;
+      g_mutex_lock (&h->lock);
+      g_string_append_printf (h->asked, "%s\n", line);
+      g_mutex_unlock (&h->lock);
+      if (!strcmp (line, "ui-screen"))
+        {
+          const char *dump;
+          g_autofree char *encoded = NULL;
+
+          g_mutex_lock (&h->lock);
+          dump = h->dump ? h->dump : CALCULATOR;
+          g_mutex_unlock (&h->lock);
+          encoded = g_base64_encode ((const guchar *) dump, strlen (dump));
+
+          answer = g_strconcat ("ok ", encoded, "\n", NULL);
+        }
+      else
+        answer = g_strdup ("ok\n");
+      g_output_stream_write_all (g_io_stream_get_output_stream (G_IO_STREAM (connection)), answer, strlen (answer),
+                                 NULL, NULL, NULL);
+      g_io_stream_close (G_IO_STREAM (connection), NULL, NULL);
+    }
+}
+
+static guint
+count_of (const char *text, const char *what)
+{
+  guint n = 0;
+
+  for (const char *p = text; (p = strstr (p, what)); p += strlen (what))
+    n++;
+  return n;
+}
+
+/* 3.1: text "typed" into a keypad's display taps its keys in one go; text for no field is refused (logged so, not
+ * as failed), with the fields the screen has */
+static void
+test_android_keypad (void)
+{
+  g_autofree char *dir = g_dir_make_tmp ("vibe-android-XXXXXX", NULL);
+  g_autofree char *path = g_build_filename (dir, "helper.sock", NULL);
+  g_autoptr (GSocketAddress) address = g_unix_socket_address_new (path);
+  g_autoptr (GError) error = NULL;
+  g_autofree char *screen = NULL, *typed = NULL, *refused = NULL, *asked = NULL;
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en" };
+  Helper h = { NULL, g_cancellable_new (), { 0 }, g_string_new (NULL), NULL };
+  GThread *thread;
+
+  g_mutex_init (&h.lock);
+  h.socket = g_socket_new (G_SOCKET_FAMILY_UNIX, G_SOCKET_TYPE_STREAM, G_SOCKET_PROTOCOL_DEFAULT, &error);
+  g_assert_no_error (error);
+  g_assert_true (g_socket_bind (h.socket, address, TRUE, &error));
+  g_assert_true (g_socket_listen (h.socket, &error));
+  thread = g_thread_new ("helper", helper_thread, &h);
+  g_setenv ("DICTATE_ANDROID_HELPER", path, TRUE);
+  g_unsetenv ("DICTATE_TEST_DRY_RUN");
+
+  screen = dictate_tools_run ("android_screen", "{}", &ctx, 10000);
+  g_assert_nonnull (strstr (screen, "128"));
+  typed = dictate_tools_run ("android_type", "{\"button\":\"128\",\"text\":\"128*47=\"}", &ctx, 20000);
+  g_assert_nonnull (strstr (typed, "\"tapped\":\"1 2 8 × 4 7 =\""));
+  g_mutex_lock (&h.lock);
+  asked = g_strdup (h.asked->str);
+  g_mutex_unlock (&h.lock);
+  g_assert_cmpuint (count_of (asked, "ui-tap "), ==, 7);
+  g_assert_null (strstr (asked, "ui-text"));
+
+  /* words for a display that are no keys of it: nothing typed, and the screen has no text field to name */
+  refused = dictate_tools_run ("android_type", "{\"button\":\"128\",\"text\":\"hello\"}", &ctx, 10000);
+  g_assert_nonnull (strstr (refused, "this screen has none"));
+  {
+    g_autoptr (GPtrArray) last = dictate_actions_recent (1);
+
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "tool"), ==, "android_type");
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "outcome"), ==, "refused: not a text field");
+  }
+
+  /* B1-7: a PIN pad's keys are not tapped for the model, by android_type or android_tap */
+  g_mutex_lock (&h.lock);
+  h.dump = PINPAD;
+  g_string_truncate (h.asked, 0);
+  g_mutex_unlock (&h.lock);
+  g_free (screen), screen = dictate_tools_run ("android_screen", "{}", &ctx, 10000);
+  g_assert_nonnull (strstr (screen, "Enter your PIN"));
+  g_free (refused), refused = dictate_tools_run ("android_type", "{\"text\":\"1278\"}", &ctx, 10000);
+  g_assert_nonnull (strstr (refused, "for the user to type"));
+  g_free (refused), refused = dictate_tools_run ("android_tap", "{\"button\":\"1278\"}", &ctx, 10000);
+  g_assert_nonnull (strstr (refused, "for the user to type"));
+  /* one key at a time too */
+  g_free (refused), refused = dictate_tools_run ("android_tap", "{\"button\":\"7\"}", &ctx, 10000);
+  g_assert_nonnull (strstr (refused, "for the user to type"));
+  g_mutex_lock (&h.lock);
+  g_assert_null (strstr (h.asked->str, "ui-tap"));
+  g_mutex_unlock (&h.lock);
+  dictate_actions_forget ();
+  g_unsetenv ("DICTATE_ANDROID_HELPER");
+  g_cancellable_cancel (h.stop);
+  g_thread_join (thread);
+  g_object_unref (h.socket);
+  g_object_unref (h.stop);
+  g_string_free (h.asked, TRUE);
+  g_mutex_clear (&h.lock);
+  g_unlink (path);
+  g_rmdir (dir);
+}
+
+/* V3: Vision help by its tool. Offered with every area off and on a locked phone (the way back must never be behind
+ * a switch); on at once, and what it forces read as on; already on, said so; off only as a card, the mode on until
+ * then; undo turns it back */
+static void
+test_vision_help (void)
+{
+  Seen s = { NULL, g_ptr_array_new_with_free_func (g_free) };
+  DictateToolContext ctx = { .areas = 0, .language = "en", .propose = seen_propose, .data = &s, .locked = TRUE };
+  g_autoptr (GSettings) vibe = g_settings_new ("vibeos.Dictate");
+  g_autoptr (GPtrArray) none = offered_as (0, TRUE);
+  g_autofree char *on = NULL, *again = NULL, *off = NULL, *undo = NULL;
+
+  g_assert_true (dictate_vision_available ());
+  g_assert_true (has (none, "set_vision_help"));
+  g_assert_cmpint (dictate_tools_risk ("set_vision_help"), ==, DICTATE_RISK_EVERYDAY);
+  g_settings_set_boolean (vibe, "talk-speak", FALSE);
+  g_settings_set_boolean (vibe, "memory", FALSE);
+  dictate_vision_set_help (FALSE);
+  g_assert_false (dictate_setting_on (vibe, "talk-speak"));
+
+  on = dictate_tools_run ("set_vision_help", "{\"on\":true}", &ctx, 5000);
+  g_assert_nonnull (strstr (on, "\"vision_help\":\"on\""));
+  g_assert_nonnull (strstr (on, "\"can_undo\":true"));
+  g_assert_true (dictate_vision_help ());
+  g_assert_true (dictate_setting_on (vibe, "talk-speak"));
+  g_assert_false (g_settings_get_boolean (vibe, "talk-speak"));
+  g_assert_false (dictate_setting_on (vibe, "memory"));
+  again = dictate_tools_run ("set_vision_help", "{\"on\":true}", &ctx, 5000);
+  g_assert_nonnull (strstr (again, "already on"));
+
+  off = dictate_tools_run ("set_vision_help", "{\"on\":false}", &ctx, 5000);
+  g_assert_nonnull (s.action);
+  g_assert_cmpstr (dictate_action_get_title (s.action), ==, "Turn off Vision help?");
+  g_assert_false (dictate_action_get_outward (s.action));
+  g_assert_false (dictate_action_get_tap_only (s.action));
+  g_assert_nonnull (strstr (off, "Still on"));
+  g_assert_true (dictate_vision_help ());
+
+  /* on again from off, and "undo" (on an unlocked phone) turns it off */
+  dictate_vision_set_help (FALSE);
+  g_clear_pointer (&on, g_free);
+  on = dictate_tools_run ("set_vision_help", "{\"on\":true}", &ctx, 5000);
+  g_assert_true (dictate_vision_help ());
+  ctx.locked = FALSE;
+  undo = dictate_tools_run ("undo_last_action", "{}", &ctx, 5000);
+  g_assert_null (strstr (undo, "\"error\""));
+  g_assert_false (dictate_vision_help ());
+  g_clear_pointer (&s.action, dictate_action_unref);
+  g_ptr_array_unref (s.shown);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -851,5 +1122,8 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/write-files", test_write_files);
   g_test_add_func ("/tools/web", test_web);
   g_test_add_func ("/tools/place-hours", test_place_hours);
+  g_test_add_func ("/tools/android-keypad", test_android_keypad);
+  g_test_add_func ("/tools/vision-help", test_vision_help);
+  g_test_add_func ("/tools/emergency", test_emergency);
   return g_test_run ();
 }

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 01:01+0100\n"
+"POT-Creation-Date: 2026-12-17 03:02+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -75,89 +75,7 @@ msgstr "Standort und Karten"
 msgid "Web"
 msgstr "Web"
 
-#: src/dictate-confirm-page.c
-msgid "Texts and calls: a countdown"
-msgstr "Nachrichten und Anrufe: mit Countdown"
-
-#: src/dictate-confirm-page.c
-msgid "Texts and calls: wait for “send”"
-msgstr "Nachrichten und Anrufe: auf „senden“ warten"
-
-#: src/dictate-confirm-page.c
-msgid "Countdown"
-msgstr "Countdown"
-
-#: src/dictate-confirm-page.c
-msgid "Wait"
-msgstr "Warten"
-
-#: src/dictate-confirm-page.c
-msgctxt "how Vibe asks before it acts"
-msgid "In use"
-msgstr "Aktiv"
-
-#: src/dictate-confirm-page.c src/dictate-settings.c
-msgid "Confirmations"
-msgstr "Bestätigungen"
-
-#: src/dictate-confirm-page.c
-msgid "How sure Vibe must be before it acts."
-msgstr "Wie sicher sich Vibe sein muss, bevor etwas passiert."
-
-#. the kinds the tools are sorted in (dictate-tools.h's tiers), each with what is done before it
-#: src/dictate-confirm-page.c
-msgid "Read"
-msgstr "Lesen"
-
-#: src/dictate-confirm-page.c
-msgid "Messages, battery, next appointment"
-msgstr "Nachrichten, Akku, nächster Termin"
-
-#: src/dictate-confirm-page.c
-msgid "At once"
-msgstr "Sofort"
-
-#: src/dictate-confirm-page.c
-msgid "Reversible"
-msgstr "Umkehrbar"
-
-#: src/dictate-confirm-page.c
-msgid "Alarms, timers, Wi-Fi, volume"
-msgstr "Wecker, Timer, WLAN, Lautstärke"
-
-#: src/dictate-confirm-page.c
-msgid "Do, offer undo"
-msgstr "Ausführen, Rückgängig anbieten"
-
-#: src/dictate-confirm-page.c
-msgid "Outward"
-msgstr "Ausgehend"
-
-#: src/dictate-confirm-page.c
-msgid "Texts and calls"
-msgstr "Nachrichten und Anrufe"
-
-#: src/dictate-confirm-page.c
-msgid "Outward actions"
-msgstr "Ausgehende Aktionen"
-
-#: src/dictate-confirm-page.c
-msgid "Wait for “send”"
-msgstr "Auf „senden“ warten"
-
-#: src/dictate-confirm-page.c
-msgid "Nothing goes until you say or tap it"
-msgstr "Nichts geht raus, bis du es sagst oder tippst"
-
-#: src/dictate-confirm-page.c
-msgid "Count down three seconds"
-msgstr "Drei Sekunden herunterzählen"
-
-#: src/dictate-confirm-page.c
-msgid "Sends unless you say or tap “cancel”"
-msgstr "Wird gesendet, außer du sagst oder tippst „abbrechen“"
-
-#: src/dictate-agent-page.c
+#: src/dictate-agent-page.c src/dictate-settings-rows.c
 msgid "OK"
 msgstr "OK"
 
@@ -181,7 +99,8 @@ msgstr "Gehen Sie zurück und öffnen Sie diese Seite erneut"
 msgid "Asking the developer tools…"
 msgstr "Entwicklerwerkzeuge werden gefragt…"
 
-#: src/dictate-agent-page.c
+#. TRANSLATORS: Vision help's colour band: Vibe waits to be talked to
+#: src/dictate-agent-page.c src/vibe-window.c
 msgid "Ready"
 msgstr "Bereit"
 
@@ -198,7 +117,7 @@ msgctxt "the coding agent Vibe uses"
 msgid "In use"
 msgstr "In Verwendung"
 
-#: src/dictate-agent-page.c src/dictate-settings.c
+#: src/dictate-agent-page.c src/dictate-dev-page.c
 msgid "Coding agent"
 msgstr "Programmier-Agent"
 
@@ -218,7 +137,8 @@ msgstr "%.1f s"
 msgid "Answered"
 msgstr "Beantwortet"
 
-#: src/dictate-debuglog-page.c
+#. TRANSLATORS: Vision help's colour band: no connection to the model
+#: src/dictate-debuglog-page.c src/vibe-window.c
 msgid "Offline"
 msgstr "Offline"
 
@@ -305,8 +225,9 @@ msgstr "Antwort"
 msgid "Outcome"
 msgstr "Ergebnis"
 
-#. how Vibe talks
-#: src/dictate-debuglog-page.c src/dictate-settings.c
+#. what most people change: the language, whether replies are spoken, calls, and how to start Vibe
+#: src/dictate-debuglog-page.c src/dictate-language-page.c
+#: src/dictate-settings.c
 msgid "Language"
 msgstr "Sprache"
 
@@ -330,8 +251,9 @@ msgstr "Gesperrt"
 msgid "Private mode"
 msgstr "Privatmodus"
 
+#. the operator's name; without it, the network's generation ("4G")
 #: src/dictate-debuglog-page.c src/dictate-tools-device.c
-#: src/dictate-tools-phone.c
+#: src/dictate-tools-phone.c src/vibe-face-status.c
 msgid "On"
 msgstr "An"
 
@@ -378,8 +300,9 @@ msgstr "Debug-Protokoll leeren?"
 msgid "Every recorded turn is deleted from the phone."
 msgstr "Alle aufgezeichneten Runden werden vom Telefon gelöscht."
 
-#: src/dictate-debuglog-page.c src/dictate-settings.c
-#: src/dictate-voicematch-page.c src/vibe-window.c
+#: src/dictate-debuglog-page.c src/dictate-dev-page.c src/dictate-models-page.c
+#: src/dictate-settings-rows.c src/dictate-voicematch-page.c src/vibe-lesson.c
+#: src/vibe-window.c
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -394,6 +317,82 @@ msgstr "Debug-Protokoll"
 #: src/dictate-debuglog-page.c
 msgid "Clear log"
 msgstr "Protokoll leeren"
+
+#: src/dictate-dev-page.c
+msgid "Needs the Vibe developer tools"
+msgstr "Braucht die Vibe-Entwicklerwerkzeuge"
+
+#: src/dictate-dev-page.c
+msgctxt "Vibe Dev mode"
+msgid "Off"
+msgstr "Aus"
+
+#. TRANSLATORS: under "Making apps" in Vibe's settings; %s is a coding agent: Codex, Claude Code
+#: src/dictate-dev-page.c
+#, c-format
+msgid "On · %s"
+msgstr "An · %s"
+
+#: src/dictate-dev-page.c
+msgctxt "Vibe Dev mode"
+msgid "On"
+msgstr "An"
+
+#: src/dictate-dev-page.c
+msgid "Needs the Vibe developer tools, from Software"
+msgstr "Braucht die Vibe-Entwicklerwerkzeuge, aus Software"
+
+#. devd's long text on what it means goes in the dialog that turns it on, not here
+#: src/dictate-dev-page.c
+msgid "Vibe makes apps for VibeOS with a coding agent"
+msgstr "Vibe erstellt mit einem Coding-Agenten Apps für VibeOS"
+
+#: src/dictate-dev-page.c
+msgid "Turn on Vibe Dev mode?"
+msgstr "Vibe-Entwicklermodus einschalten?"
+
+#: src/dictate-dev-page.c src/vibe-window.c
+msgid "Turn on"
+msgstr "Einschalten"
+
+#: src/dictate-dev-page.c
+msgid "Get the Vibe developer tools?"
+msgstr "Die Vibe-Entwicklerwerkzeuge holen?"
+
+#: src/dictate-dev-page.c
+msgid ""
+"Vibe Dev mode needs the Vibe developer tools, which are not on this phone. "
+"Software has them, and nothing is installed until you install them there."
+msgstr ""
+"Der Vibe-Entwicklermodus braucht die Vibe-Entwicklerwerkzeuge, die auf "
+"diesem Telefon fehlen. Software hat sie, und nichts wird installiert, bis du "
+"sie dort installierst."
+
+#: src/dictate-dev-page.c src/dictate-models-page.c
+msgid "Open Software"
+msgstr "Software öffnen"
+
+#: src/dictate-dev-page.c src/dictate-settings.c
+msgid "Making apps"
+msgstr "Apps erstellen"
+
+#. off until the user turns it on; where the developer tools are not installed, turning it on offers them
+#. * (docs/developer/architecture.md, A13, §5 rule 1)
+#: src/dictate-dev-page.c
+msgid "Vibe Dev mode"
+msgstr "Vibe-Entwicklermodus"
+
+#: src/dictate-dev-page.c
+msgid "Who writes your apps: install it, sign in, pick one"
+msgstr "Wer Ihre Apps schreibt: installieren, anmelden, auswählen"
+
+#: src/dictate-dev-page.c src/dictate-projects-page.c src/vibe-window.c
+msgid "Projects"
+msgstr "Projekte"
+
+#: src/dictate-dev-page.c
+msgid "The apps you are making"
+msgstr "Die Apps, an denen du arbeitest"
 
 #: src/dictate-enroll.c
 msgid ""
@@ -455,6 +454,7 @@ msgstr "Ich kann gerade nicht zuhören."
 msgid "Tap anywhere to go back"
 msgstr "Tippe irgendwo, um zurückzugehen"
 
+#. TRANSLATORS: Vision help's colour band: the microphone is open
 #: src/dictate-enroll.c src/vibe-window.c
 msgid "Listening"
 msgstr "Hört zu"
@@ -477,6 +477,11 @@ msgstr "Hört zu · Satz %u von %u"
 msgid "Read the phrase at your normal pace"
 msgstr "Lies den Satz in deinem normalen Tempo"
 
+#. TRANSLATORS: said before a phrase the user repeats, to record their voice for Voice match
+#: src/dictate-enroll.c
+msgid "Repeat after me:"
+msgstr "Sprich mir nach:"
+
 #: src/dictate-enroll.c
 msgid "Tap anywhere, or just start talking"
 msgstr "Tippe irgendwo oder fang einfach an zu sprechen"
@@ -495,10 +500,17 @@ msgstr ""
 msgid "I couldn't keep your voice sample."
 msgstr "Ich konnte deine Stimmprobe nicht speichern."
 
-#: src/dictate-enroll.c
+#. TRANSLATORS: Vision help's colour band
+#: src/dictate-enroll.c src/dictate-orb.c src/vibe-window.c
 msgid "Done"
 msgstr "Fertig"
 
+#. TRANSLATORS: said and shown once the voice sample is saved, in Vibe's introduction
+#: src/dictate-enroll.c
+msgid "Voice match is on."
+msgstr "Stimmerkennung ist an."
+
+#. said, and then the test listens by itself, as the line says
 #: src/dictate-enroll.c
 msgid "That's all I need."
 msgstr "Mehr brauche ich nicht."
@@ -613,6 +625,176 @@ msgstr ""
 "Zum Beispiel „Vibe, wie ist das Wetter?“ Bei einem Test wird nichts "
 "ausgeführt."
 
+#. TRANSLATORS: said by Vibe in this catalogue's own language, as soon as it has switched to it in Settings ›
+#. * Language while Vision help is on: name your own language, as in “Ich spreche jetzt Deutsch.”
+#: src/dictate-language-page.c
+msgid "I'll speak English now."
+msgstr "Ich spreche jetzt Deutsch."
+
+#. TRANSLATORS: a language in Vibe's settings; %s is a size: 90.4 MB
+#: src/dictate-language-page.c src/dictate-models-page.c
+#, c-format
+msgid "Downloaded, %s"
+msgstr "Geladen, %s"
+
+#: src/dictate-language-page.c src/dictate-models-page.c
+#: src/dictate-onboarding.c
+msgid "On the phone"
+msgstr "Auf dem Telefon"
+
+#. TRANSLATORS: read by a screen reader after a speech model's name on the row in use; %s is the row's
+#. * summary
+#. The node a reader lands on is the row's pressable, a button named by the title: the choice and the summary
+#. * are its description ("Vosk small model, button, Chosen. Offline · 40 MB"); the row's own widget is not read
+#. * (a11y-r9 P2-11)
+#. TRANSLATORS: read by a screen reader after a speech model's name on the row in use; %s is the row's summary
+#: src/dictate-language-page.c src/dictate-models-page.c
+#, c-format
+msgid "Chosen. %s"
+msgstr "Ausgewählt. %s"
+
+#. TRANSLATORS: a question in Settings › Language, asked while Vision help is on; %s is the language's own name
+#. * (Deutsch)
+#: src/dictate-language-page.c
+#, c-format
+msgid "Change the language to %s?"
+msgstr "Sprache auf %s ändern?"
+
+#. TRANSLATORS: under "Change the language to %s?"; %s is the language's own name (Deutsch)
+#: src/dictate-language-page.c
+#, c-format
+msgid "Vibe will hear and speak %s from now on."
+msgstr "Vibe hört und spricht ab jetzt %s."
+
+#. TRANSLATORS: the button that changes Vibe's language, in Settings › Language
+#: src/dictate-language-page.c
+msgctxt "language"
+msgid "Change"
+msgstr "Ändern"
+
+#. TRANSLATORS: a button at the end of a language's row in Vibe's settings: its speech recognisers and voices,
+#. * to choose, download and remove
+#: src/dictate-language-page.c
+msgid "Models"
+msgstr "Modelle"
+
+#. TRANSLATORS: a screen reader's name for a language's Models button in Settings › Language; %s is the
+#. * language's own name (Deutsch)
+#: src/dictate-language-page.c
+#, c-format
+msgid "Voices and speech recognition for %s"
+msgstr "Stimmen und Spracherkennung für %s"
+
+#. TRANSLATORS: a speech model or voice in Vibe's settings, not on the phone: a tap downloads it; %s is its
+#. * size, 49.3 MB
+#: src/dictate-models-page.c
+#, c-format
+msgid "Download, %s"
+msgstr "Herunterladen, %s"
+
+#. TRANSLATORS: a speech model or voice in Vibe's settings, not on the phone, its size not known: a tap
+#. * downloads it; also the button at its row's end
+#: src/dictate-models-page.c
+msgid "Download"
+msgstr "Herunterladen"
+
+#. TRANSLATORS: a speech model in Vibe's settings that comes as a package of the system's: a tap installs it;
+#. * %s is about its size, 200 MB
+#: src/dictate-models-page.c
+#, c-format
+msgid "Package, about %s"
+msgstr "Paket, etwa %s"
+
+#: src/dictate-models-page.c src/dictate-tools-dev.c
+msgid "Install"
+msgstr "Installieren"
+
+#. TRANSLATORS: said by a screen reader when a speech model or voice is chosen in Settings
+#: src/dictate-models-page.c
+msgid "Chosen"
+msgstr "Ausgewählt"
+
+#. TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model)
+#: src/dictate-models-page.c
+#, c-format
+msgctxt "model or voice"
+msgid "%s was not removed"
+msgstr "%s wurde nicht entfernt"
+
+#. TRANSLATORS: said by a screen reader when a speech model or voice has been removed in Settings
+#: src/dictate-models-page.c
+msgid "Removed"
+msgstr "Entfernt"
+
+#. TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model)
+#: src/dictate-models-page.c
+#, c-format
+msgctxt "model or voice"
+msgid "Remove %s?"
+msgstr "%s entfernen?"
+
+#. TRANSLATORS: %s is a size: 90.4 MB
+#: src/dictate-models-page.c
+#, c-format
+msgid ""
+"It is removed from the phone, which frees %s. You can download it again."
+msgstr ""
+"Die Dateien werden vom Telefon entfernt, das gibt %s frei. Du kannst sie "
+"wieder herunterladen."
+
+#. TRANSLATORS: in the dialog that removes a speech model or voice: its licence (MIT License) and where it
+#. * was downloaded from (huggingface.co)
+#: src/dictate-models-page.c
+#, c-format
+msgid "%s · from %s"
+msgstr "%s · von %s"
+
+#: src/dictate-models-page.c
+msgid "Remove"
+msgstr "Entfernen"
+
+#. TRANSLATORS: in a dialog about removing a speech model a package of the system's brought, which Software
+#. * removes; %s is the package's name (vibe-stt-fast-ukrainian)
+#: src/dictate-models-page.c
+#, c-format
+msgid "It came with the %s package. Remove it in Software."
+msgstr "Es gehört zum Paket %s. Entferne das Paket in Software."
+
+#. TRANSLATORS: a screen reader's name for a row's Remove button; %s is the model's name (Vosk small model)
+#: src/dictate-models-page.c
+#, c-format
+msgctxt "model or voice"
+msgid "Remove %s"
+msgstr "%s entfernen"
+
+#. TRANSLATORS: a row under a language's voices in Settings, where its voice has a man's and a woman's: who
+#. * speaks for Vibe; its value is Male or Female
+#: src/dictate-models-page.c
+msgid "Man or woman"
+msgstr "Mann oder Frau"
+
+#. TRANSLATORS: a group's header in Settings › Language › a language's models: the models that hear it
+#: src/dictate-models-page.c
+msgid "Speech recognition"
+msgstr "Spracherkennung"
+
+#. TRANSLATORS: the only row under "Speech recognition" where no model can hear the language
+#: src/dictate-models-page.c
+msgid "No speech recognition for this language yet"
+msgstr "Noch keine Spracherkennung für diese Sprache"
+
+#. TRANSLATORS: the dialog choosing whether a man or a woman speaks for Vibe
+#. TRANSLATORS: a row in Vibe's settings, under Speech rate: the voice Vibe speaks with, whose name is under it; it
+#. * opens the language's voices
+#: src/dictate-models-page.c src/dictate-speech-page.c
+msgid "Voice"
+msgstr "Stimme"
+
+#. TRANSLATORS: the only row under "Voice" where no voice can speak the language (Hebrew, now)
+#: src/dictate-models-page.c src/dictate-speech-page.c
+msgid "No voice for this language yet"
+msgstr "Noch keine Stimme für diese Sprache"
+
 #: src/dictate-onboarding.c
 msgid "English"
 msgstr "Englisch"
@@ -640,6 +822,14 @@ msgstr "Russisch"
 #: src/dictate-onboarding.c
 msgid "Dutch"
 msgstr "Niederländisch"
+
+#: src/dictate-onboarding.c
+msgid "Ukrainian"
+msgstr "Ukrainisch"
+
+#: src/dictate-onboarding.c
+msgid "Hebrew"
+msgstr "Hebräisch"
 
 #. the words each step listens for, in the language spoken: alternatives between "|"
 #. TRANSLATORS: words that go on to the next step of Vibe's introduction, alternatives separated by "|", lower case
@@ -682,9 +872,19 @@ msgstr "aus|ausschalten|abschalten|deaktivieren|deaktiviere"
 msgid "on|turn on|switch on|enable"
 msgstr "an|ein|einschalten|anschalten|aktivieren|aktiviere"
 
-#: src/dictate-onboarding.c src/dictate-settings.c
-msgid "On the phone"
-msgstr "Auf dem Telefon"
+#: src/dictate-onboarding.c
+msgid "Tap anywhere to hear this again"
+msgstr "Tippe irgendwo, um das noch einmal zu hören"
+
+#. TRANSLATORS: said in Vibe's introduction over the dialog that offers a language's download; %s is the
+#. * language: German. "continue" must be one of the words of "continue|next|go on|..." above
+#: src/dictate-onboarding.c
+#, c-format
+msgid ""
+"%s needs a download first. Ask someone to tap Download, or say “continue”."
+msgstr ""
+"%s muss zuerst heruntergeladen werden. Bitte jemanden, auf Herunterladen zu "
+"tippen, oder sag „weiter“."
 
 #. TRANSLATORS: a switched-off area in Vibe's introduction: "Files · off"
 #: src/dictate-onboarding.c
@@ -730,14 +930,6 @@ msgstr ""
 "passieren wird, und nichts passiert, bevor du es bestätigst."
 
 #: src/dictate-onboarding.c
-msgid "Skip"
-msgstr "Überspringen"
-
-#: src/dictate-onboarding.c src/vibe-window.c
-msgid "Back"
-msgstr "Zurück"
-
-#: src/dictate-onboarding.c
 msgid "Hello. I'm Vibe."
 msgstr "Hallo. Ich bin Vibe."
 
@@ -748,6 +940,16 @@ msgid ""
 msgstr ""
 "Ich steuere dieses Telefon per Stimme. Alles, was ich sage, steht auch hier, "
 "und alles lässt sich antippen."
+
+#. TRANSLATORS: in Vibe's introduction. The quoted words must be ones Vibe
+#. * understands for turning Vision help on, as in its line "To turn it back on,
+#. * … say: turn on vision help" (dictate-offline.c, VISION_ON): German
+#. * "Sehhilfe einschalten", Spanish "activa la ayuda visual", French "active
+#. * l'aide visuelle", Italian "attiva aiuto visivo", Russian "включи помощь
+#. * зрению", Ukrainian "увімкни допомогу зору"
+#: src/dictate-onboarding.c
+msgid "If the screen is hard to see, say “turn on vision help”."
+msgstr "Wenn du den Bildschirm schlecht siehst, sag „Sehhilfe einschalten“."
 
 #: src/dictate-onboarding.c
 msgid "Tap anywhere, or say “continue”"
@@ -771,12 +973,12 @@ msgstr "Sag eine Sprache oder „weiter“ für %s"
 msgid "Tap a language"
 msgstr "Tippe auf eine Sprache"
 
-#: src/dictate-onboarding.c src/dictate-settings.c
+#: src/dictate-onboarding.c src/dictate-speech-page.c
 msgctxt "speech speed"
 msgid "Slower"
 msgstr "Langsamer"
 
-#: src/dictate-onboarding.c src/dictate-settings.c
+#: src/dictate-onboarding.c src/dictate-speech-page.c
 msgctxt "speech speed"
 msgid "Normal"
 msgstr "Normal"
@@ -844,9 +1046,48 @@ msgstr ""
 msgid "I'm ready. One rule:"
 msgstr "Ich bin bereit. Eine Regel:"
 
+#. TRANSLATORS: the last step's hint in Vibe's introduction, said aloud too, while it listens for a first
+#. * question
+#: src/dictate-onboarding.c
+msgid "Ask me something, like “What time is it?”"
+msgstr "Frag mich etwas, zum Beispiel „Wie spät ist es?“"
+
 #: src/dictate-onboarding.c src/vibe-window.c
 msgid "Tap anywhere and speak"
 msgstr "Tippe irgendwo und sprich"
+
+#: src/dictate-onboarding.c
+msgid "Skip"
+msgstr "Überspringen"
+
+#: src/dictate-onboarding.c src/vibe-window.c
+msgid "Back"
+msgstr "Zurück"
+
+#. TRANSLATORS: Vibe's orb, for screen readers
+#: src/dictate-orb.c
+msgid "Vibe is listening"
+msgstr "Vibe hört zu"
+
+#. TRANSLATORS: Vibe's orb, for screen readers: the answer is coming
+#: src/dictate-orb.c
+msgid "Vibe is working"
+msgstr "Vibe arbeitet"
+
+#: src/dictate-orb.c src/vibe-window.c
+msgid "Not done"
+msgstr "Nicht erledigt"
+
+#. TRANSLATORS: Vibe's orb while a call rings, for screen readers; %s is the caller's initials: AK
+#: src/dictate-orb.c
+#, c-format
+msgid "%s calling"
+msgstr "%s ruft an"
+
+#. TRANSLATORS: Vibe's orb at rest, for screen readers
+#: src/dictate-orb.c
+msgid "Vibe, ready"
+msgstr "Vibe, bereit"
 
 #: src/dictate-projects-page.c
 msgctxt "a step of making an app"
@@ -1012,10 +1253,6 @@ msgstr "Farbe wählen"
 msgid "Choose an icon"
 msgstr "Symbol wählen"
 
-#: src/dictate-projects-page.c src/vibe-window.c
-msgid "Projects"
-msgstr "Projekte"
-
 #: src/dictate-remote.c
 msgid "The assistant cannot be reached. Is the phone online?"
 msgstr "Der Assistent ist nicht erreichbar. Ist das Telefon online?"
@@ -1063,6 +1300,63 @@ msgstr "%s braucht einen Schlüssel und ein Modell in vibe.conf."
 msgid "I can't help with that one."
 msgstr "Dabei kann ich nicht helfen."
 
+#. Vision help has no countdown: everything waits for volume up (normal-r1 P2-22)
+#: src/dictate-settings.c
+msgid "Private mode on"
+msgstr "Privatmodus an"
+
+#: src/dictate-settings.c
+msgid "Private mode off"
+msgstr "Privatmodus aus"
+
+#: src/dictate-settings.c
+msgid "messages send after 3 seconds"
+msgstr "Nachrichten gehen nach 3 Sekunden"
+
+#: src/dictate-settings.c
+msgid "messages wait for you"
+msgstr "Nachrichten warten auf dich"
+
+#: src/dictate-settings.c
+msgid "All turned on"
+msgstr "Alles eingeschaltet"
+
+#. TRANSLATORS: under "What Vibe can use" in Vibe's settings; %s lists what is turned off: Calls, Android apps
+#: src/dictate-settings.c
+#, c-format
+msgid "Off: %s"
+msgstr "Aus: %s"
+
+#: src/dictate-settings.c src/dictate-speech-page.c
+msgid "On while Vision help is on"
+msgstr "An, solange Sehhilfe an ist"
+
+#: src/dictate-settings.c
+msgid "Replies are spoken"
+msgstr "Antworten werden vorgelesen"
+
+#: src/dictate-settings.c
+msgid "Replies are only written"
+msgstr "Antworten werden nur angezeigt"
+
+#: src/dictate-settings.c
+msgid "Vibe says who is calling, also when it is closed"
+msgstr "Vibe sagt, wer anruft, auch wenn es geschlossen ist"
+
+#: src/dictate-settings.c
+msgid "Vibe keeps notes about you"
+msgstr "Vibe merkt sich Dinge über dich"
+
+#: src/dictate-settings.c
+msgctxt "memory"
+msgid "Off"
+msgstr "Aus"
+
+#: src/dictate-settings.c src/dictate-tools-device.c src/dictate-tools-phone.c
+#: src/vibe-face-status.c
+msgid "Off"
+msgstr "Aus"
+
 #. TRANSLATORS: %s is a company: Anthropic
 #: src/dictate-settings.c
 #, c-format
@@ -1080,7 +1374,7 @@ msgstr ""
 "Konto an %s. Websuchen laufen über den Server von VibeOS, und für das Wetter "
 "geht die ungefähre Position der Stadt an Open-Meteo, wie bei der Wetter-App"
 
-#. where what it reads goes, before the switches
+#. where what it reads goes
 #: src/dictate-settings.c
 msgid "Only to VibeOS"
 msgstr "Nur an VibeOS"
@@ -1095,241 +1389,40 @@ msgstr ""
 "VibeOS, niemals an jemand anderen. Für das Wetter geht die ungefähre "
 "Position des Ortes an Open-Meteo, wie bei der Wetter-App"
 
-#. TRANSLATORS: a language in Vibe's settings; %s is a size: 90.4 MB
 #: src/dictate-settings.c
-#, c-format
-msgid "Downloaded, %s"
-msgstr "Geladen, %s"
-
-#. what it lacks is downloaded with a tap
-#: src/dictate-settings.c
-msgid "Get"
-msgstr "Laden"
+msgid "Off while Vision help is on: you confirm with volume up"
+msgstr "Aus, solange die Sehhilfe an ist: du bestätigst mit der Lauter-Taste"
 
 #: src/dictate-settings.c
-msgctxt "a language Vibe speaks"
-msgid "In use"
-msgstr "Aktiv"
-
-#. TRANSLATORS: Vibe's voice in Settings: a woman speaks (Russian's voice has a man's and a woman's)
-#: src/dictate-settings.c
-msgctxt "voice gender"
-msgid "Female"
-msgstr "Weiblich"
-
-#. TRANSLATORS: Vibe's voice in Settings: a man speaks (Russian's voice has a man's and a woman's)
-#: src/dictate-settings.c
-msgctxt "voice gender"
-msgid "Male"
-msgstr "Männlich"
-
-#: src/dictate-settings.c
-msgctxt "reply length"
-msgid "Short"
-msgstr "Kurz"
-
-#: src/dictate-settings.c
-msgid "A sentence"
-msgstr "Ein Satz"
-
-#: src/dictate-settings.c
-msgctxt "reply length"
-msgid "Normal"
-msgstr "Normal"
-
-#: src/dictate-settings.c
-msgid "One to three sentences"
-msgstr "Ein bis drei Sätze"
-
-#: src/dictate-settings.c
-msgctxt "reply length"
-msgid "Detailed"
-msgstr "Ausführlich"
-
-#: src/dictate-settings.c
-msgid "More, when the question needs it"
-msgstr "Mehr, wenn die Frage es erfordert"
-
-#: src/dictate-settings.c src/dictate-tools-device.c src/dictate-tools-phone.c
-msgid "Off"
-msgstr "Aus"
-
-#: src/dictate-settings.c
-msgid "Needs the Vibe developer tools, from Software"
-msgstr "Braucht die Vibe-Entwicklerwerkzeuge, aus Software"
-
-#: src/dictate-settings.c
-msgid "Make, build and publish apps for VibeOS with Vibe and a coding agent"
+msgid "Messages and calls go after 3 seconds unless you say cancel"
 msgstr ""
-"Apps für VibeOS mit Vibe und einem Coding-Agenten erstellen, bauen und "
-"veröffentlichen"
+"Nachrichten und Anrufe gehen nach 3 Sekunden raus, außer du sagst „Abbrechen“"
 
 #: src/dictate-settings.c
-msgid "Get the Vibe developer tools?"
-msgstr "Die Vibe-Entwicklerwerkzeuge holen?"
+msgid "Messages and calls wait for you to say or tap send"
+msgstr "Nachrichten und Anrufe warten, bis du „Senden“ sagst oder tippst"
 
-#: src/dictate-settings.c
-msgid ""
-"Vibe Dev mode needs the Vibe developer tools, which are not on this phone. "
-"Software has them, and nothing is installed until you install them there."
-msgstr ""
-"Der Vibe-Entwicklermodus braucht die Vibe-Entwicklerwerkzeuge, die auf "
-"diesem Telefon fehlen. Software hat sie, und nichts wird installiert, bis du "
-"sie dort installierst."
-
-#: src/dictate-settings.c
-msgid "Open Software"
-msgstr "Software öffnen"
-
-#: src/dictate-settings.c
-msgid "Turn on Vibe Dev mode?"
-msgstr "Vibe-Entwicklermodus einschalten?"
-
+#. TRANSLATORS: Vision help's colour band
 #: src/dictate-settings.c src/vibe-window.c
-msgid "Turn on"
-msgstr "Einschalten"
-
-#: src/dictate-settings.c
-msgid "Development"
-msgstr "Entwicklung"
-
-#: src/dictate-settings.c
-msgid "Vibe Dev mode"
-msgstr "Vibe-Entwicklermodus"
-
-#: src/dictate-settings.c
-msgid "Who writes your apps: install it, sign in, pick one"
-msgstr "Wer Ihre Apps schreibt: installieren, anmelden, auswählen"
-
-#: src/dictate-settings.c
-msgid "Speech rate"
-msgstr "Sprechtempo"
-
-#. TRANSLATORS: the dialog choosing whether a man or a woman speaks for Vibe
-#. TRANSLATORS: a row in Vibe's settings, under Speech rate; its summary says what it chooses
-#: src/dictate-settings.c
-msgid "Voice"
-msgstr "Stimme"
-
-#: src/dictate-settings.c
-msgid "Answers"
-msgstr "Antworten"
-
-#: src/dictate-settings.c
 msgid "Quiet hours"
 msgstr "Ruhezeiten"
 
-#. TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch)
 #: src/dictate-settings.c
-#, c-format
-msgid "Remove %s?"
-msgstr "%s entfernen?"
-
-#. TRANSLATORS: %s is a size: 90.4 MB
-#: src/dictate-settings.c
-#, c-format
-msgid ""
-"Its speech recognition and voice are removed from the phone, which frees %s. "
-"You can download them again."
-msgstr ""
-"Spracherkennung und Stimme werden vom Telefon entfernt, das gibt %s frei. Du "
-"kannst sie wieder herunterladen."
+msgid "Privacy"
+msgstr "Datenschutz"
 
 #: src/dictate-settings.c
-msgid "Remove"
-msgstr "Entfernen"
-
-#: src/dictate-settings.c
-msgid "What Vibe remembers"
-msgstr "Was Vibe sich merkt"
-
-#: src/dictate-settings.c
-msgid "Forget all"
-msgstr "Alles vergessen"
-
-#: src/dictate-settings.c
-msgid "Nothing yet. Vibe takes notes about you as you talk with it."
-msgstr ""
-"Noch nichts. Vibe macht sich Notizen über Sie, während Sie mit ihm sprechen."
-
-#: src/dictate-settings.c
-msgid "Close"
-msgstr "Schließen"
-
-#: src/dictate-settings.c
-msgid "What Vibe hears and speaks"
-msgstr "Welche Sprache Vibe hört und spricht"
-
-#: src/dictate-settings.c
-msgid "Speak the replies"
-msgstr "Antworten vorlesen"
-
-#: src/dictate-settings.c
-msgid "Off, they are only written"
-msgstr "Aus, sie werden nur geschrieben"
-
-#: src/dictate-settings.c
-msgid "How fast Vibe speaks"
-msgstr "Wie schnell Vibe spricht"
-
-#: src/dictate-settings.c
-msgid "Whether a man or a woman speaks"
-msgstr "Männliche oder weibliche Stimme"
-
-#: src/dictate-settings.c
-msgid "How much Vibe says"
-msgstr "Wie viel Vibe sagt"
-
-#: src/dictate-settings.c
-msgid "Listen after a reply"
-msgstr "Nach Antwort zuhören"
-
-#: src/dictate-settings.c
-msgid "Once a reply has been spoken, Vibe listens for your answer"
-msgstr "Nach jeder gesprochenen Antwort hört Vibe zu, was du sagst"
-
-#: src/dictate-settings.c
-msgid "Sounds"
-msgstr "Töne"
-
-#: src/dictate-settings.c
-msgid "A short sound when Vibe listens, works, is done or fails"
-msgstr ""
-"Ein kurzer Ton, wenn Vibe zuhört, arbeitet, fertig ist oder etwas schiefgeht"
-
-#: src/dictate-settings.c
-msgid "Vibration"
-msgstr "Vibration"
-
-#: src/dictate-settings.c
-msgid "A short vibration at the same moments"
-msgstr "Eine kurze Vibration zu denselben Zeitpunkten"
-
-#. Voice match, a page of its own
-#: src/dictate-settings.c
-msgid "Your voice"
-msgstr "Deine Stimme"
-
-#: src/dictate-settings.c src/dictate-voicematch-page.c
-msgid "Voice match"
-msgstr "Stimmerkennung"
-
-#. calls, and when and where it speaks
-#: src/dictate-settings.c
-msgid "Calls and privacy"
-msgstr "Anrufe und Datenschutz"
-
-#: src/dictate-settings.c
-msgid "Announce calls"
-msgstr "Anrufe ansagen"
+msgid "Your phone has no PIN"
+msgstr "Dein Telefon hat keine PIN"
 
 #: src/dictate-settings.c
 msgid ""
-"Vibe says who is calling and listens for answer or decline, also when it is "
-"closed"
+"Anyone who picks it up can ask Vibe to read your messages, as they can open "
+"the apps. A PIN or pattern is set in the system Settings, under Lock screen"
 msgstr ""
-"Vibe sagt, wer anruft, und hört auf „annehmen“ oder „ablehnen“, auch wenn "
-"die App geschlossen ist"
+"Wer es in die Hand nimmt, kann Vibe bitten, deine Nachrichten vorzulesen, so "
+"wie er auch die Apps öffnen kann. Eine PIN oder ein Muster stellst du in den "
+"Systemeinstellungen unter Sperrbildschirm ein"
 
 #: src/dictate-settings.c
 msgid ""
@@ -1351,10 +1444,48 @@ msgstr "Anrufe in Ruhezeiten"
 msgid "Calls are still announced"
 msgstr "Anrufe werden weiterhin angesagt"
 
-#. what it can use
 #: src/dictate-settings.c
-msgid "What Vibe can use"
-msgstr "Was Vibe nutzen darf"
+msgid "Send after 3 seconds"
+msgstr "Nach 3 Sekunden senden"
+
+#: src/dictate-settings.c src/dictate-voicematch-page.c
+msgid "Voice match"
+msgstr "Stimmerkennung"
+
+#. TRANSLATORS: under the switch "Phone calls" in "What Vibe can use" (Vibe's settings): what it lets Vibe do
+#: src/dictate-settings.c
+msgid "Calling, answering by voice, the call log, and saying who is calling"
+msgstr "Anrufen, per Stimme annehmen, die Anrufliste und ansagen, wer anruft"
+
+#. TRANSLATORS: under the switch "Messages" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Reading and sending texts, and saying when one comes"
+msgstr "SMS lesen und senden und ansagen, wenn eine ankommt"
+
+#. TRANSLATORS: under the switch "Contacts" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Finding people and their numbers, and adding new ones"
+msgstr "Personen und ihre Nummern finden und neue hinzufügen"
+
+#. TRANSLATORS: under the switch "Calendar" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Reading your events and adding new ones"
+msgstr "Deine Termine lesen und neue hinzufügen"
+
+#. TRANSLATORS: under the switch "Alarms and timers" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Setting, listing and cancelling alarms and timers"
+msgstr "Wecker und Timer stellen, auflisten und löschen"
+
+#. TRANSLATORS: under the switch "Settings" in "What Vibe can use": the phone's settings Vibe may change
+#: src/dictate-settings.c
+msgid "Wi-Fi, Bluetooth, mobile data, brightness, volume and the flashlight"
+msgstr "WLAN, Bluetooth, mobile Daten, Helligkeit, Lautstärke und Taschenlampe"
+
+#. TRANSLATORS: under the switch "Apps" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Opening apps, and pausing or skipping what plays"
+msgstr "Apps öffnen und das, was gerade läuft, anhalten oder überspringen"
 
 #. TRANSLATORS: under the switch "Android apps" in "What Vibe can use"
 #: src/dictate-settings.c
@@ -1365,10 +1496,99 @@ msgstr ""
 "Vibe liest deren Bildschirme und tippt für Sie. Es fragt nach, bevor es "
 "etwas sendet, bestellt oder bezahlt"
 
-#. the conversation kept on the screen, and the notes about the user
+#. TRANSLATORS: under the switch "Files" in "What Vibe can use"
 #: src/dictate-settings.c
-msgid "Conversation"
-msgstr "Unterhaltung"
+msgid "Finding, opening, reading and writing your files"
+msgstr "Deine Dateien finden, öffnen, lesen und schreiben"
+
+#. TRANSLATORS: under the switch "Location and maps" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Where you are, the weather, opening hours and directions"
+msgstr "Wo du bist, das Wetter, Öffnungszeiten und Wegbeschreibungen"
+
+#. TRANSLATORS: under the switch "Web" in "What Vibe can use"
+#: src/dictate-settings.c
+msgid "Searching the web"
+msgstr "Im Web suchen"
+
+#. TRANSLATORS: said by Vibe, in the language it speaks, once "Phone calls" is turned off in its
+#. * settings while Vision help is on
+#: src/dictate-settings.c
+msgid "Vibe won't announce calls now."
+msgstr "Vibe sagt jetzt keine Anrufe mehr an."
+
+#. TRANSLATORS: said by Vibe, in the language it speaks, once "Messages" is turned off in its
+#. * settings while Vision help is on
+#: src/dictate-settings.c
+msgid "Vibe won't announce or read your messages now."
+msgstr ""
+"Vibe sagt deine Nachrichten jetzt nicht mehr an und liest sie nicht mehr vor."
+
+#: src/dictate-settings.c
+msgid "Turn off Phone calls?"
+msgstr "Anrufe ausschalten?"
+
+#: src/dictate-settings.c
+msgid "Turn off Messages?"
+msgstr "Nachrichten ausschalten?"
+
+#: src/dictate-settings.c
+msgid "Vibe will stop announcing calls, and can't answer or make them for you."
+msgstr ""
+"Vibe sagt dann keine Anrufe mehr an und kann sie nicht mehr für dich "
+"annehmen oder tätigen."
+
+#: src/dictate-settings.c
+msgid ""
+"Vibe will stop announcing new messages, and can't read or send them for you."
+msgstr ""
+"Vibe sagt dann keine neuen Nachrichten mehr an und kann sie nicht mehr für "
+"dich lesen oder senden."
+
+#: src/dictate-settings.c src/dictate-tools-device.c
+msgid "Turn off"
+msgstr "Ausschalten"
+
+#: src/dictate-settings.c
+msgid "What Vibe can use"
+msgstr "Was Vibe nutzen darf"
+
+#: src/dictate-settings.c
+msgid "Forget everything Vibe knows about you?"
+msgstr "Alles vergessen, was Vibe über dich weiß?"
+
+#: src/dictate-settings.c
+msgid ""
+"The notes Vibe keeps about you are deleted from the phone. They can't be "
+"brought back."
+msgstr ""
+"Die Notizen, die Vibe über dich führt, werden vom Telefon gelöscht. Sie "
+"lassen sich nicht wiederherstellen."
+
+#: src/dictate-settings.c
+msgid "Forget"
+msgstr "Vergessen"
+
+#: src/dictate-settings.c
+msgid "What Vibe remembers"
+msgstr "Was Vibe sich merkt"
+
+#: src/dictate-settings.c
+msgid "Forget all"
+msgstr "Alles vergessen"
+
+#: src/dictate-settings.c
+msgid "Nothing yet. Vibe takes notes about you as you talk with it."
+msgstr ""
+"Noch nichts. Vibe macht sich Notizen über Sie, während Sie mit ihm sprechen."
+
+#: src/dictate-settings.c
+msgid "Close"
+msgstr "Schließen"
+
+#: src/dictate-settings.c
+msgid "Memory and conversation"
+msgstr "Gedächtnis und Unterhaltung"
 
 #: src/dictate-settings.c
 msgid "Memory"
@@ -1393,19 +1613,22 @@ msgstr "Unterhaltung löschen"
 msgid "Deletes it from the phone; the notes about you stay"
 msgstr "Löscht es vom Telefon; die Notizen über Sie bleiben"
 
-#. the languages, and what of each is on the phone
 #: src/dictate-settings.c
-msgid "Languages"
-msgstr "Sprachen"
+msgid "About Vibe"
+msgstr "Über Vibe"
 
 #: src/dictate-settings.c
-msgid "Tap a downloaded language to remove it."
-msgstr "Tippe auf eine geladene Sprache, um sie zu entfernen."
+msgid "Version, licence and who made it"
+msgstr "Version, Lizenz und wer es gemacht hat"
 
-#. finding what went wrong, and About
+#. TRANSLATORS: a row in Settings › About Vibe that starts Vibe's first-run introduction again
 #: src/dictate-settings.c
-msgid "Help"
-msgstr "Hilfe"
+msgid "Introduction"
+msgstr "Einführung"
+
+#: src/dictate-settings.c
+msgid "Hear Vibe's introduction again"
+msgstr "Vibes Einführung noch einmal hören"
 
 #: src/dictate-settings.c
 msgid ""
@@ -1418,9 +1641,157 @@ msgstr ""
 msgid "View debug log"
 msgstr "Debug-Protokoll ansehen"
 
+#: src/dictate-settings.c src/dictate-tools-device.c
+msgid "Turn off Vision help?"
+msgstr "Sehhilfe ausschalten?"
+
 #: src/dictate-settings.c
-msgid "About Vibe"
-msgstr "Über Vibe"
+msgid ""
+"Vibe will stop reading everything aloud, and the volume keys go back to the "
+"volume."
+msgstr ""
+"Vibe liest dann nicht mehr alles vor, und die Lautstärketasten regeln wieder "
+"die Lautstärke."
+
+#. TRANSLATORS: said by Vibe, in the language it speaks, once "Press the power button twice" is turned off in its
+#. * settings while Vision help is on
+#: src/dictate-settings.c
+msgid "Pressing the power button twice won't open Vibe now."
+msgstr "Zweimal die Ein-/Aus-Taste drücken öffnet Vibe jetzt nicht mehr."
+
+#: src/dictate-settings.c
+msgid "Turn off the power button shortcut?"
+msgstr "Kurzbefehl der Ein-/Aus-Taste ausschalten?"
+
+#: src/dictate-settings.c
+msgid ""
+"Pressing the power button twice won't open Vibe any more, also on the lock "
+"screen."
+msgstr ""
+"Zweimal die Ein-/Aus-Taste drücken öffnet Vibe dann nicht mehr, auch nicht "
+"auf dem Sperrbildschirm."
+
+#: src/dictate-settings.c
+msgid "Vision help"
+msgstr "Sehhilfe"
+
+#: src/dictate-settings.c
+msgid ""
+"For blind and low-vision users: Vibe speaks everything, and nothing needs "
+"the screen"
+msgstr ""
+"Für blinde und sehbehinderte Menschen: Vibe spricht alles aus, und nichts "
+"braucht den Bildschirm"
+
+#: src/dictate-settings.c
+msgid "What Vibe hears and speaks"
+msgstr "Welche Sprache Vibe hört und spricht"
+
+#: src/dictate-settings.c
+msgid "Speak the replies"
+msgstr "Antworten vorlesen"
+
+#: src/dictate-settings.c
+msgid "Announce calls"
+msgstr "Anrufe ansagen"
+
+#: src/dictate-settings.c
+msgid "Press the power button twice"
+msgstr "Ein-/Aus-Taste zweimal drücken"
+
+#: src/dictate-settings.c
+msgid "Vibe listens at once, also on the lock screen"
+msgstr "Vibe hört sofort zu, auch auf dem Sperrbildschirm"
+
+#. the rest, a page each, with how it is set now
+#: src/dictate-settings.c src/dictate-speech-page.c
+msgid "Voice and sounds"
+msgstr "Stimme und Töne"
+
+#: src/dictate-speech-page.c
+msgctxt "reply length"
+msgid "Short"
+msgstr "Kurz"
+
+#: src/dictate-speech-page.c
+msgid "A sentence"
+msgstr "Ein Satz"
+
+#: src/dictate-speech-page.c
+msgctxt "reply length"
+msgid "Normal"
+msgstr "Normal"
+
+#: src/dictate-speech-page.c
+msgid "One to three sentences"
+msgstr "Ein bis drei Sätze"
+
+#: src/dictate-speech-page.c
+msgctxt "reply length"
+msgid "Detailed"
+msgstr "Ausführlich"
+
+#: src/dictate-speech-page.c
+msgid "More, when the question needs it"
+msgstr "Mehr, wenn die Frage es erfordert"
+
+#. TRANSLATORS: Vibe's voice in Settings: a woman speaks (Russian's voice has a man's and a woman's)
+#: src/dictate-speech-page.c
+msgctxt "voice gender"
+msgid "Female"
+msgstr "Weiblich"
+
+#. TRANSLATORS: Vibe's voice in Settings: a man speaks (Russian's voice has a man's and a woman's)
+#: src/dictate-speech-page.c
+msgctxt "voice gender"
+msgid "Male"
+msgstr "Männlich"
+
+#. TRANSLATORS: under "Voice and sounds" in Vibe's settings; %s is how fast Vibe speaks: Normal, 1.5×
+#: src/dictate-speech-page.c
+#, c-format
+msgid "Speed: %s · Sounds on"
+msgstr "Tempo: %s · Töne an"
+
+#. TRANSLATORS: under "Voice and sounds" in Vibe's settings; %s is how fast Vibe speaks: Normal, 1.5×
+#: src/dictate-speech-page.c
+#, c-format
+msgid "Speed: %s · Sounds off"
+msgstr "Tempo: %s · Töne aus"
+
+#: src/dictate-speech-page.c
+msgid "A short sound and vibration when Vibe listens, works, is done or fails"
+msgstr ""
+"Ein kurzer Ton und eine Vibration, wenn Vibe zuhört, arbeitet, fertig ist "
+"oder scheitert"
+
+#: src/dictate-speech-page.c
+msgid "Once a reply has been spoken, Vibe listens for your answer"
+msgstr "Nach jeder gesprochenen Antwort hört Vibe zu, was du sagst"
+
+#: src/dictate-speech-page.c
+msgid "Speech rate"
+msgstr "Sprechtempo"
+
+#: src/dictate-speech-page.c
+msgid "Answers"
+msgstr "Antworten"
+
+#: src/dictate-speech-page.c
+msgid "How fast Vibe speaks"
+msgstr "Wie schnell Vibe spricht"
+
+#: src/dictate-speech-page.c
+msgid "How much Vibe says"
+msgstr "Wie viel Vibe sagt"
+
+#: src/dictate-speech-page.c
+msgid "Listen after a reply"
+msgstr "Nach Antwort zuhören"
+
+#: src/dictate-speech-page.c
+msgid "Sounds and vibration"
+msgstr "Töne und Vibration"
 
 #: src/dictate-stage.c
 msgid "Type to Vibe"
@@ -1429,7 +1800,8 @@ msgstr "An Vibe schreiben"
 #. the action's own verb where it has one: "Sending in three…", "Calling in three…" (`go` is the button's label, so
 #. * it is compared with the same string in the same context)
 #. K5: it goes by itself; the button does it now, with the action's own verb where it has one
-#: src/dictate-stage.c src/dictate-tools-phone.c src/vibe-window.c
+#: src/dictate-stage.c src/dictate-tools-phone.c src/vibe-lesson.c
+#: src/vibe-window.c
 msgid "Send"
 msgstr "Senden"
 
@@ -1452,10 +1824,6 @@ msgid "Step %u of %u"
 msgstr "Schritt %u von %u"
 
 #: src/dictate-stage.c
-msgid "Talk to Vibe"
-msgstr "Mit Vibe sprechen"
-
-#: src/dictate-stage.c
 msgid "Full screen"
 msgstr "Vollbild"
 
@@ -1471,7 +1839,7 @@ msgstr "Vibe braucht ein Sprachmodell, aber keines ist installiert"
 msgid "Vibe has no voice for this language yet"
 msgstr "Für diese Sprache hat Vibe noch keine Stimme"
 
-#: src/dictate-talk.c
+#: src/dictate-talk.c src/vibe-window.c
 msgid "The answer could not be played"
 msgstr "Die Antwort konnte nicht abgespielt werden"
 
@@ -1668,10 +2036,6 @@ msgid "Sandbox"
 msgstr "Sandbox"
 
 #: src/dictate-tools-dev.c
-msgid "Install"
-msgstr "Installieren"
-
-#: src/dictate-tools-dev.c
 msgid "Handed to App Installer"
 msgstr "An den App-Installer übergeben"
 
@@ -1711,6 +2075,37 @@ msgstr "Die Installation hat zu lange gedauert und wurde abgebrochen"
 msgid "%s could not be installed"
 msgstr "%s konnte nicht installiert werden"
 
+#. TRANSLATORS: on a card while it waits; %s is a code, then the sign-in page's site: auth.openai.com
+#: src/dictate-tools-dev.c
+#, c-format
+msgid "Enter the code %s on %s. Vibe goes on by itself once you have"
+msgstr "Gib auf %2$s den Code %1$s ein, dann macht Vibe von selbst weiter"
+
+#. TRANSLATORS: on a card while it waits; %s is the sign-in page's site: claude.ai
+#: src/dictate-tools-dev.c
+#, c-format
+msgid "Sign in on %s. If the page then shows a code, paste it here"
+msgstr ""
+"Melde dich auf %s an. Zeigt die Seite danach einen Code, füge ihn hier ein"
+
+#. TRANSLATORS: on a card while it waits; %s is the sign-in page's site: claude.ai
+#: src/dictate-tools-dev.c
+#, c-format
+msgid "Sign in on %s, and Vibe goes on by itself"
+msgstr "Melde dich auf %s an, dann macht Vibe von selbst weiter"
+
+#: src/dictate-tools-dev.c
+msgid "It also gave links to other sites, which Vibe does not open"
+msgstr "Es kamen auch Links zu anderen Websites, die Vibe nicht öffnet"
+
+#: src/dictate-tools-dev.c
+msgid "The browser could not open the page"
+msgstr "Der Browser konnte die Seite nicht öffnen"
+
+#: src/dictate-tools-dev.c
+msgid "The sign-in took too long, and was stopped"
+msgstr "Die Anmeldung hat zu lange gedauert und wurde abgebrochen"
+
 #. TRANSLATORS: on a card; %s is a coding agent: Claude Code
 #: src/dictate-tools-dev.c
 #, c-format
@@ -1725,14 +2120,6 @@ msgstr ""
 #, c-format
 msgid "%s gave no sign-in page"
 msgstr "%s hat keine Anmeldeseite angegeben"
-
-#: src/dictate-tools-dev.c
-msgid "The sign-in took too long, and was stopped"
-msgstr "Die Anmeldung hat zu lange gedauert und wurde abgebrochen"
-
-#: src/dictate-tools-dev.c
-msgid "The browser could not open the page"
-msgstr "Der Browser konnte die Seite nicht öffnen"
 
 #. TRANSLATORS: a card's title; %s is a coding agent: Claude Code
 #: src/dictate-tools-dev.c
@@ -1793,9 +2180,15 @@ msgid "Sign in"
 msgstr "Anmelden"
 
 #: src/dictate-tools-dev.c
+msgid "Signed in"
+msgstr "Angemeldet"
+
+#: src/dictate-tools-dev.c
 msgid "Starting the sign-in…"
 msgstr "Anmeldung wird gestartet…"
 
+#. (the agent is in the title; what the profile says it does is the install card's: this one is short enough to see
+#. * whole, ui-b1 #3)
 #: src/dictate-tools-dev.c
 msgid "Account"
 msgstr "Konto"
@@ -1809,6 +2202,33 @@ msgstr "Öffnet nur"
 msgid "Your sign-in stays"
 msgstr "Deine Anmeldung bleibt"
 
+#. TRANSLATORS: on a card, a label: what happens once its Sign in is tapped
+#: src/dictate-tools-dev.c
+msgid "How"
+msgstr "So geht es"
+
+#: src/dictate-tools-dev.c
+msgid ""
+"Its page opens in the browser: sign in there. If it then shows a code, or "
+"asks for a key, paste it here"
+msgstr ""
+"Die Seite öffnet sich im Browser: Melde dich dort an. Zeigt sie danach einen "
+"Code oder fragt nach einem Schlüssel, füge ihn hier ein"
+
+#: src/dictate-tools-dev.c
+msgid ""
+"Its page opens in the browser, and this card shows the code to enter there"
+msgstr ""
+"Die Seite öffnet sich im Browser, und diese Karte zeigt den Code, den du "
+"dort eingibst"
+
+#: src/dictate-tools-dev.c
+msgid ""
+"Its page opens in the browser: sign in there, and Vibe goes on by itself"
+msgstr ""
+"Die Seite öffnet sich im Browser: Melde dich dort an, dann macht Vibe von "
+"selbst weiter"
+
 #: src/dictate-tools-dev.c
 msgid "Code"
 msgstr "Code"
@@ -1820,48 +2240,6 @@ msgstr "Füge den Code oder Schlüssel ein, nach dem gefragt wird"
 #: src/dictate-tools-dev.c
 msgid "Send code"
 msgstr "Code senden"
-
-#: src/dictate-tools-dev.c
-msgid "Open sign-in page"
-msgstr "Anmeldeseite öffnen"
-
-#: src/dictate-tools-dev.c
-msgid "Signed in"
-msgstr "Angemeldet"
-
-#: src/dictate-tools-dev.c
-msgid "Waiting for you to sign in…"
-msgstr "Warte, bis du dich angemeldet hast…"
-
-#: src/dictate-tools-dev.c
-msgid "Page"
-msgstr "Seite"
-
-#. TRANSLATORS: on a card, the code the user types on the provider's sign-in page
-#: src/dictate-tools-dev.c
-msgid "Code to enter there"
-msgstr "Dort einzugebender Code"
-
-#: src/dictate-tools-dev.c
-msgid "Enter the code there, and Vibe goes on by itself"
-msgstr "Gib dort den Code ein, dann macht Vibe von selbst weiter"
-
-#: src/dictate-tools-dev.c
-msgid "Sign in there. If the page then shows a code, paste it here"
-msgstr ""
-"Melde dich dort an. Zeigt die Seite danach einen Code, füge ihn hier ein"
-
-#: src/dictate-tools-dev.c
-msgid "Sign in there, and Vibe goes on by itself"
-msgstr "Melde dich dort an, dann macht Vibe von selbst weiter"
-
-#: src/dictate-tools-dev.c
-msgid "It also gave links to other sites, which Vibe does not open"
-msgstr "Es kamen auch Links zu anderen Websites, die Vibe nicht öffnet"
-
-#: src/dictate-tools-dev.c
-msgid "Paste the code from the sign-in page"
-msgstr "Füge den Code von der Anmeldeseite ein"
 
 #. TRANSLATORS: on the card asking a coding agent, when the agent has no sentence of its own; %s is its provider:
 #. * Anthropic
@@ -1905,6 +2283,30 @@ msgid "Anything of yours: the sandbox is off"
 msgstr "Alles von dir: die Sandbox ist aus"
 
 #: src/dictate-tools-device.c
+msgid ""
+"Vibe would stop reading everything out, and its sounds and calls would "
+"follow your own settings again"
+msgstr ""
+"Vibe würde nicht mehr alles vorlesen, und Töne und Anrufe folgen wieder "
+"deinen eigenen Einstellungen"
+
+#: src/dictate-tools-device.c
+msgid "Turned off"
+msgstr "Ausgeschaltet"
+
+#. TRANSLATORS: Vision help's read-back of the card that turns it off
+#: src/dictate-tools-device.c
+msgid "Turn off Vision help? I'd stop reading everything out."
+msgstr "Sehhilfe ausschalten? Ich würde dann nicht mehr alles vorlesen."
+
+#: src/dictate-tools-device.c
+msgid ""
+"Press volume up or say yes to turn it off. Press volume down to keep it."
+msgstr ""
+"Drück die Lauter-Taste oder sag ja, um sie auszuschalten. Drück die Leiser-"
+"Taste, um sie zu behalten."
+
+#: src/dictate-tools-device.c
 msgid "Do Not Disturb"
 msgstr "Bitte nicht stören"
 
@@ -1941,7 +2343,8 @@ msgstr "Taschenlampe"
 msgid "Muted"
 msgstr "Stumm"
 
-#: src/dictate-tools-device.c src/dictate-tools-phone.c
+#. the number never split from its "%"
+#: src/dictate-tools-device.c src/dictate-tools-phone.c src/vibe-face-status.c
 #, c-format
 msgid "%d %%"
 msgstr "%d %%"
@@ -2004,12 +2407,12 @@ msgstr "Geschlossen · öffnet um %s"
 msgid "Closed this week"
 msgstr "Diese Woche geschlossen"
 
-#: src/dictate-tools-phone.c
+#: src/dictate-tools-phone.c src/vibe-face-status.c
 #, c-format
 msgid "%d %%, full"
 msgstr "%d %%, voll"
 
-#: src/dictate-tools-phone.c
+#: src/dictate-tools-phone.c src/vibe-face-status.c
 #, c-format
 msgid "%d %%, charging"
 msgstr "%d %%, wird geladen"
@@ -2057,6 +2460,57 @@ msgstr "Zurückrufen"
 msgid "Text back"
 msgstr "Zurückschreiben"
 
+#. TRANSLATORS: Vision help, said before a phone number's digits that start with "+"
+#: src/dictate-tools-phone.c
+msgid "plus"
+msgstr "plus"
+
+#. TRANSLATORS: Vision help: whom a message or a call goes to; the contact's name and kind of number ("Kim Novak,
+#. * mobile"), then the number's last four digits ("4 5 6 7")
+#: src/dictate-tools-phone.c
+#, c-format
+msgid "%s, ending in %s"
+msgstr "%s, endet auf %s"
+
+#. TRANSLATORS: Vision help, before a recipient Vibe guessed from what was said (the user should check it)
+#: src/dictate-tools-phone.c
+#, c-format
+msgid "Check the name: %s"
+msgstr "Prüf den Namen: %s"
+
+#. TRANSLATORS: the card's title, an emergency call to place
+#: src/dictate-tools-phone.c
+msgid "Call emergency services"
+msgstr "Notruf anrufen"
+
+#. TRANSLATORS: the card's button, which places the call (a verb)
+#: src/dictate-tools-phone.c src/vibe-window.c
+msgctxt "button: place a call"
+msgid "Call"
+msgstr "Anrufen"
+
+#: src/dictate-tools-phone.c src/vibe-window.c
+msgid "Calling…"
+msgstr "Anruf…"
+
+#. TRANSLATORS: Vision help's read-back of an emergency call waiting to be placed; %s the number's digits
+#: src/dictate-tools-phone.c
+#, c-format
+msgid "Call emergency services, %s."
+msgstr "Notruf anrufen, %s."
+
+#: src/dictate-tools-phone.c
+msgid "Press volume up to call, or volume down to cancel."
+msgstr ""
+"Drück die Lauter-Taste, um anzurufen, oder die Leiser-Taste, um abzubrechen."
+
+#. TRANSLATORS: a row of the card, over the emergency number to call
+#. TRANSLATORS: a row of the card, over the name of the person to call
+#: src/dictate-tools-phone.c
+msgctxt "card row: whom to call"
+msgid "Call"
+msgstr "Anruf an"
+
 #: src/dictate-tools-phone.c
 msgid "That number cannot get messages"
 msgstr "An diese Nummer lassen sich keine Nachrichten senden"
@@ -2071,21 +2525,11 @@ msgctxt "title of the card that proposes a call"
 msgid "Call"
 msgstr "Anruf"
 
-#. TRANSLATORS: the card's button, which places the call (a verb)
-#: src/dictate-tools-phone.c src/vibe-window.c
-msgctxt "button: place a call"
-msgid "Call"
-msgstr "Anrufen"
-
-#: src/dictate-tools-phone.c src/vibe-window.c
-msgid "Calling…"
-msgstr "Anruf…"
-
-#. TRANSLATORS: a row of the card, over the name of the person to call
+#. TRANSLATORS: Vision help's read-back of a call waiting to be placed; %s whom
 #: src/dictate-tools-phone.c
-msgctxt "card row: whom to call"
-msgid "Call"
-msgstr "Anruf an"
+#, c-format
+msgid "Call %s."
+msgstr "%s anrufen."
 
 #. TRANSLATORS: a suggestion under the messages just read out: reply to the text message of the person
 #. * named, not answer a phone call; %s is their name: Kim
@@ -2110,6 +2554,17 @@ msgstr "Gesendet"
 #: src/dictate-tools-phone.c
 msgid "Message to"
 msgstr "Nachricht an"
+
+#. TRANSLATORS: Vision help's read-back of a message waiting to go; %s whom to, %s its text
+#: src/dictate-tools-phone.c
+#, c-format
+msgid "Text message to %s. It says: %s."
+msgstr "SMS an %s. Sie lautet: %s."
+
+#: src/dictate-tools-phone.c
+msgid "Press volume up to send, or volume down to cancel."
+msgstr ""
+"Drück die Lauter-Taste, um zu senden, oder die Leiser-Taste, um abzubrechen."
 
 #: src/dictate-tools-phone.c
 msgid "Wi-Fi"
@@ -2159,7 +2614,7 @@ msgstr "Schwach, %1$d von 4 · %2$s"
 msgid "Weak, %d of 4"
 msgstr "Schwach, %d von 4"
 
-#: src/dictate-tools-phone.c
+#: src/dictate-tools-phone.c src/vibe-face-status.c
 msgid "SIM locked"
 msgstr "SIM gesperrt"
 
@@ -2297,6 +2752,10 @@ msgid "Getting the call ready…"
 msgstr "Anruf wird vorbereitet…"
 
 #: src/dictate-tools-phone.c
+msgid "an emergency call, on a card"
+msgstr "ein Notruf, auf einer Karte"
+
+#: src/dictate-tools-phone.c
 msgid "a phone call, on a card"
 msgstr "ein Anruf, auf einer Karte"
 
@@ -2379,6 +2838,15 @@ msgstr "Taschenlampe wird umgeschaltet…"
 #: src/dictate-tools-phone.c
 msgid "switched the flashlight"
 msgstr "Taschenlampe umgeschaltet"
+
+#. V3: always offered (no area): the way into the mode, and back, must never be behind a switch
+#: src/dictate-tools-phone.c
+msgid "Switching Vision help…"
+msgstr "Sehhilfe wird umgeschaltet…"
+
+#: src/dictate-tools-phone.c
+msgid "switched Vision help"
+msgstr "hat die Sehhilfe umgeschaltet"
 
 #: src/dictate-tools-phone.c
 msgid "Checking the phone's settings…"
@@ -2747,6 +3215,22 @@ msgstr "ausgewogen"
 msgid "strict"
 msgstr "streng"
 
+#. The PIN could not be asked for (no answer from the shell): said, or the tap seems to do nothing
+#. * (normal-r1 P2-24). A wrong PIN, or one not given, has no error: the user knows
+#: src/dictate-voicematch-page.c
+msgid "Your PIN could not be checked"
+msgstr "Deine PIN konnte nicht geprüft werden"
+
+#: src/dictate-voicematch-page.c
+msgid "The lock screen did not answer. Try again in a moment."
+msgstr ""
+"Der Sperrbildschirm hat nicht geantwortet. Versuch es gleich noch einmal."
+
+#. the user asked for it, and Voice match is still on: shown, not only logged (normal-r1 P2-24)
+#: src/dictate-voicematch-page.c
+msgid "The voice sample was not deleted"
+msgstr "Die Stimmprobe wurde nicht gelöscht"
+
 #: src/dictate-voicematch-page.c
 msgid "Delete voice sample?"
 msgstr "Stimmprobe löschen?"
@@ -2768,6 +3252,12 @@ msgstr "Löschen"
 #, c-format
 msgid "%.0f%% match needed"
 msgstr "%.0f %% Übereinstimmung nötig"
+
+#. TRANSLATORS: what a screen reader says for Voice match's slider: Balanced, 75% match needed
+#: src/dictate-voicematch-page.c
+#, c-format
+msgid "%s, %s"
+msgstr "%s, %s"
 
 #: src/dictate-voicematch-page.c
 msgid "Works with a cold or in noise, but a similar voice may get through."
@@ -2912,12 +3402,12 @@ msgid "Only answer my voice"
 msgstr "Nur auf meine Stimme reagieren"
 
 #: src/dictate-voicematch-page.c
-msgid "Voice sample"
-msgstr "Stimmprobe"
+msgid "Record my voice again"
+msgstr "Meine Stimme neu aufnehmen"
 
 #: src/dictate-voicematch-page.c
-msgid "Re-record"
-msgstr "Neu aufnehmen"
+msgid "Voice sample"
+msgstr "Stimmprobe"
 
 #: src/dictate-voicematch-page.c
 msgid "Delete voice sample"
@@ -3015,6 +3505,183 @@ msgstr "%s wird geladen: die Hälfte ist geschafft."
 msgid "Downloading %s: three quarters done."
 msgstr "%s wird geladen: drei Viertel sind geschafft."
 
+#. TRANSLATORS: Vision help's face, its gestures as a screen reader describes them, a line each
+#: src/vibe-face.c
+msgid "Tap: talk"
+msgstr "Tippen: sprechen"
+
+#: src/vibe-face.c
+msgid "Hold: what's happening"
+msgstr "Halten: was gerade passiert"
+
+#: src/vibe-face.c
+msgid "Two fingers up or down: settings"
+msgstr "Zwei Finger nach oben oder unten: Einstellungen"
+
+#: src/vibe-face.c
+msgid "Two fingers tap: say it again"
+msgstr "Mit zwei Fingern tippen: noch einmal sagen"
+
+#. TRANSLATORS: Vision help's face while it asks a yes or a no, split in two halves
+#: src/vibe-face.c
+msgid "Tap a half: hear what it does"
+msgstr "Eine Hälfte antippen: hören, was sie tut"
+
+#: src/vibe-face.c
+msgid "Double tap a half: do it"
+msgstr "Eine Hälfte doppelt antippen: ausführen"
+
+#: src/vibe-face.c
+msgid "Tap the top: hear the question again"
+msgstr "Oben antippen: die Frage noch einmal hören"
+
+#. TRANSLATORS: Vision help's face, on a yes or no half tapped once: a second tap within half a second chooses it
+#: src/vibe-face.c
+msgid "Tap again"
+msgstr "Nochmal tippen"
+
+#. TRANSLATORS: Vision help's face, at the top beside the Wi-Fi icon: Wi-Fi is on, on no network
+#: src/vibe-face-status.c
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+#. TRANSLATORS: Vision help's face, read by a screen reader: %s is what the top shows for Wi-Fi (a network's
+#. * name, "Off", "Not connected")
+#: src/vibe-face-status.c
+#, c-format
+msgid "Wi-Fi: %s"
+msgstr "WLAN: %s"
+
+#. TRANSLATORS: Vision help's face, at the top beside the mobile network's icon: the phone has no SIM card
+#: src/vibe-face-status.c
+msgid "No SIM"
+msgstr "Keine SIM"
+
+#. TRANSLATORS: Vision help's face, at the top beside the mobile network's icon: on, but on no network
+#: src/vibe-face-status.c
+msgid "No signal"
+msgstr "Kein Signal"
+
+#. TRANSLATORS: Vision help's face, read by a screen reader: %s is what the top shows for the mobile network (the
+#. * operator's name, "4G", "No SIM", "Off", "No signal")
+#: src/vibe-face-status.c
+#, c-format
+msgid "Mobile network: %s"
+msgstr "Mobilfunknetz: %s"
+
+#. TRANSLATORS: Vision help's face, read by a screen reader: %s is what the top shows for Bluetooth (a connected
+#. * device's name, "On", "Off")
+#: src/vibe-face-status.c
+#, c-format
+msgid "Bluetooth: %s"
+msgstr "Bluetooth: %s"
+
+#. TRANSLATORS: Vision help's face, read by a screen reader: %s is the battery's charge ("80 %", "80 %, charging")
+#: src/vibe-face-status.c
+#, c-format
+msgid "Battery: %s"
+msgstr "Akku: %s"
+
+#. TRANSLATORS: Vision help's face, after the temperature at the top ("12° Clear"): as short as it can be
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Clear"
+msgstr "Klar"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Partly cloudy"
+msgstr "Teilweise bewölkt"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Cloudy"
+msgstr "Bewölkt"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Fog"
+msgstr "Nebel"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Drizzle"
+msgstr "Nieselregen"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Rain"
+msgstr "Regen"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Showers"
+msgstr "Schauer"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Snow"
+msgstr "Schnee"
+
+#: src/vibe-face-status.c
+msgctxt "weather"
+msgid "Thunderstorm"
+msgstr "Gewitter"
+
+#. TRANSLATORS: Vision help's face, read by a screen reader: %s is the weather at the top ("12° Rain")
+#: src/vibe-face-status.c
+#, c-format
+msgid "Weather: %s"
+msgstr "Wetter: %s"
+
+#. TRANSLATORS: Vision help, a card's button with the volume key that does it: "Send · Vol +"; %s the
+#. * button's word
+#: src/vibe-lesson.c src/vibe-window.c
+#, c-format
+msgid "%s · Vol +"
+msgstr "%s · Lauter-Taste"
+
+#. TRANSLATORS: Vision help's lesson, under the practice message's Send half
+#: src/vibe-lesson.c
+msgid "Volume up"
+msgstr "Lauter-Taste"
+
+#. TRANSLATORS: Vision help, the card's Cancel button with the volume key that does it
+#: src/vibe-lesson.c src/vibe-window.c
+msgid "Cancel · Vol −"
+msgstr "Abbrechen · Leiser-Taste"
+
+#. TRANSLATORS: Vision help's lesson, under the practice message's Cancel half
+#. TRANSLATORS: Vision help's face, under "Later · Vol −"
+#: src/vibe-lesson.c src/vibe-window.c
+msgid "Volume down"
+msgstr "Leiser-Taste"
+
+#. TRANSLATORS: Vision help's lesson: the question on the face, whose answer is a volume key
+#: src/vibe-lesson.c
+msgid "Can you see colours on the screen?"
+msgstr "Siehst du Farben auf dem Bildschirm?"
+
+#. TRANSLATORS: Vision help's lesson, the colours question's answer said by one tap on its half
+#: src/vibe-lesson.c
+msgid "Yes"
+msgstr "Ja"
+
+#. TRANSLATORS: Vision help's lesson, the half that answers yes, and its key
+#: src/vibe-lesson.c
+msgid "Yes · Vol +"
+msgstr "Ja · Lauter-Taste"
+
+#. TRANSLATORS: Vision help's lesson, the colours question's answer said by one tap on its half
+#: src/vibe-lesson.c
+msgid "No"
+msgstr "Nein"
+
+#. TRANSLATORS: Vision help's lesson, the half that answers no, and its key
+#: src/vibe-lesson.c
+msgid "No · Vol −"
+msgstr "Nein · Leiser-Taste"
+
 #. TRANSLATORS: a notice at the top of Vibe's window when the phone is offline and Vibe's questions go to a server:
 #. * only the basic commands work until the network is back
 #: src/vibe-window.c
@@ -3029,9 +3696,21 @@ msgstr "Diktat läuft"
 msgid "Not carried out"
 msgstr "Nicht ausgeführt"
 
+#. TRANSLATORS: a snackbar; %s is a card's title: Sign in to Claude Code
+#: src/vibe-window.c
+#, c-format
+msgid "Stopped: %s"
+msgstr "Beendet: %s"
+
 #: src/vibe-window.c
 msgid "Listening while you hold"
 msgstr "Hört zu, solange du gedrückt hältst"
+
+#. TRANSLATORS: the hint under Vibe's orb while the model works on an answer, until a tool says what it does
+#. * (normal-r1 P2-6)
+#: src/vibe-window.c
+msgid "Working…"
+msgstr "Arbeite…"
 
 #: src/vibe-window.c
 msgid "Vibe writes"
@@ -3124,6 +3803,69 @@ msgstr "Sag „senden“ oder „abbrechen“"
 #, c-format
 msgid "Nothing happens until you tap “%s”"
 msgstr "Nichts passiert, bis du auf „%s“ tippst"
+
+#: src/vibe-window.c
+msgid "The message wasn't sent."
+msgstr "Die Nachricht wurde nicht gesendet."
+
+#: src/vibe-window.c
+msgid "The call didn't start."
+msgstr "Der Anruf hat nicht begonnen."
+
+#: src/vibe-window.c
+msgid "That didn't work."
+msgstr "Das hat nicht geklappt."
+
+#: src/vibe-window.c
+msgid "Unlock your phone and ask again."
+msgstr "Entsperre dein Telefon und frag noch einmal."
+
+#. TRANSLATORS: Vision help, after a proposed action is read back while the volume keys cannot reach Vibe; %s is
+#. * its button's label in lower case ("send", "call")
+#. the card's own verb, as its read-back says it (ui-r4 P1-3)
+#: src/vibe-window.c
+#, c-format
+msgid "Say “%s”, or “cancel”."
+msgstr "Sag „%s“ oder „abbrechen“."
+
+#: src/vibe-window.c
+msgid "Press volume up to do it, or volume down to cancel."
+msgstr ""
+"Drück die Lauter-Taste, um es auszuführen, oder die Leiser-Taste, um "
+"abzubrechen."
+
+#. TRANSLATORS: Vision help, when "yes" is said to a message or call waiting to go; %s is its button's label in lower
+#. * case ("send", "call")
+#: src/vibe-window.c
+#, c-format
+msgid "Say “%s”, or press volume up."
+msgstr "Sag „%s“ oder drück die Lauter-Taste."
+
+#. TRANSLATORS: Vision help, when "volume up" is said while something waits to be
+#. * done
+#: src/vibe-window.c
+msgid ""
+"Press the volume up key on the side of the phone to do it, or the volume "
+"down key to cancel."
+msgstr ""
+"Drück die Lauter-Taste an der Seite des Telefons, um es auszuführen, oder "
+"die Leiser-Taste, um abzubrechen."
+
+#. TRANSLATORS: Vision help, said when a proposed action is cancelled
+#: src/vibe-window.c
+msgid "Cancelled. Nothing was done."
+msgstr "Abgebrochen. Es ist nichts passiert."
+
+#. TRANSLATORS: Vision help, under a card's button; %s is its word in lower case ("send", "call")
+#: src/vibe-window.c
+#, c-format
+msgid "Volume up, or say %s"
+msgstr "Lauter-Taste, oder sag %s"
+
+#. TRANSLATORS: Vision help, under the card's Cancel button
+#: src/vibe-window.c
+msgid "Volume down, or say cancel"
+msgstr "Leiser-Taste, oder sag abbrechen"
 
 #: src/vibe-window.c
 msgid "Send now"
@@ -3320,6 +4062,174 @@ msgstr "Guten Morgen."
 msgid "Good afternoon."
 msgstr "Guten Tag."
 
+#. TRANSLATORS: Vision help's colour band, a call ringing
+#: src/vibe-window.c
+msgid "Incoming call"
+msgstr "Eingehender Anruf"
+
+#: src/vibe-window.c
+msgid "Say answer or decline"
+msgstr "Sag annehmen oder ablehnen"
+
+#. TRANSLATORS: Vision help's face, under "Listening"
+#: src/vibe-window.c
+msgid "Say what you need"
+msgstr "Sag, was du brauchst"
+
+#. TRANSLATORS: Vision help's colour band
+#: src/vibe-window.c
+msgid "Didn't hear"
+msgstr "Nicht gehört"
+
+#. TRANSLATORS: Vision help's colour band: a card waits for the user's yes or no
+#: src/vibe-window.c
+msgid "Waiting for you"
+msgstr "Wartet auf dich"
+
+#. TRANSLATORS: Vision help's colour band
+#: src/vibe-window.c
+msgid "Working"
+msgstr "Arbeitet"
+
+#. TRANSLATORS: Vision help's face, under "Working"
+#: src/vibe-window.c
+msgid "One moment"
+msgstr "Einen Moment"
+
+#. TRANSLATORS: Vision help's colour band
+#: src/vibe-window.c
+msgid "New message"
+msgstr "Neue Nachricht"
+
+#: src/vibe-window.c
+msgid "Press volume up to hear it"
+msgstr "Drück die Lauter-Taste, um sie zu hören"
+
+#: src/vibe-window.c
+msgid "Say read it to hear it"
+msgstr "Sag lies vor, um sie zu hören"
+
+#. TRANSLATORS: Vision help's colour band, while a missed call is said
+#: src/vibe-window.c
+msgid "Missed call"
+msgstr "Verpasster Anruf"
+
+#: src/vibe-window.c
+msgid "Press the power button once to stop me"
+msgstr "Drück die Ein-/Aus-Taste einmal, um mich zu stoppen"
+
+#. TRANSLATORS: Vision help's colour band
+#: src/vibe-window.c
+msgid "Speaking"
+msgstr "Spricht"
+
+#. TRANSLATORS: Vision help's colour band and face: a call is going on
+#: src/vibe-window.c
+msgid "In a call"
+msgstr "Im Gespräch"
+
+#. TRANSLATORS: Vision help's face, under "In a call"
+#: src/vibe-window.c
+msgid "Press the power button once to hang up"
+msgstr "Drück die Ein-/Aus-Taste einmal, um aufzulegen"
+
+#. TRANSLATORS: Vision help's face, under "Quiet hours": Vibe says nothing unasked
+#: src/vibe-window.c
+msgid "I won't speak on my own"
+msgstr "Ich spreche nicht von mir aus"
+
+#. TRANSLATORS: Vision help's face, under "Offline": what still works without the network
+#: src/vibe-window.c
+msgid "Time, alarms, calls and texts still work"
+msgstr "Uhrzeit, Wecker, Anrufe und SMS funktionieren weiter"
+
+#. TRANSLATORS: Vision help's face, under "Ready": the face itself is tapped to talk
+#: src/vibe-window.c
+msgid "Tap the screen, or press power twice, to talk"
+msgstr "Tippe auf den Bildschirm oder drück zweimal Ein/Aus, um zu sprechen"
+
+#. TRANSLATORS: Vision help's face, a new text offered; %s who it is from
+#: src/vibe-window.c
+#, c-format
+msgid ""
+"New message\n"
+"%s"
+msgstr ""
+"Neue Nachricht\n"
+"%s"
+
+#. TRANSLATORS: Vision help's face: the half that reads a new text, and its volume key
+#: src/vibe-window.c
+msgid "Hear it · Vol +"
+msgstr "Anhören · Lauter-Taste"
+
+#. TRANSLATORS: Vision help's face, under "Hear it · Vol +"
+#: src/vibe-window.c
+msgid "Volume up, or say read it"
+msgstr "Lauter-Taste, oder sag lies vor"
+
+#. TRANSLATORS: Vision help's face: the half that leaves a new text for later
+#: src/vibe-window.c
+msgid "Later · Vol −"
+msgstr "Später · Leiser-Taste"
+
+#. TRANSLATORS: Vision help's face, one tap on the half that does a card; %s its button's word ("Send")
+#. TRANSLATORS: Vision help's lesson, one tap on a half of its practice or question; %s that half's word
+#. * ("Send", "Yes", "No")
+#: src/vibe-window.c
+#, c-format
+msgid "%s. Double tap, or press volume up."
+msgstr "%s. Tippe zweimal oder drück die Lauter-Taste."
+
+#. TRANSLATORS: Vision help's face, one tap on the half that cancels a card
+#: src/vibe-window.c
+msgid "Cancel. Double tap, or press volume down."
+msgstr "Abbrechen. Tippe zweimal oder drück die Leiser-Taste."
+
+#. TRANSLATORS: Vision help's face, one tap on a half of a new text's offer
+#: src/vibe-window.c
+msgid "Hear it. Double tap, or press volume up."
+msgstr "Anhören. Tippe zweimal oder drück die Lauter-Taste."
+
+#: src/vibe-window.c
+msgid "Later. Double tap, or press volume down."
+msgstr "Später. Tippe zweimal oder drück die Leiser-Taste."
+
+#: src/vibe-window.c
+#, c-format
+msgid "%s. Double tap, or press volume down."
+msgstr "%s. Tippe zweimal oder drück die Leiser-Taste."
+
+#. said too: a double tap there by chance is not a silent change of screen (a11y-r8 P2-14)
+#. TRANSLATORS: said when a helper opens Vibe's normal view from Vision help's face
+#: src/vibe-window.c
+msgid "The normal view, for a helper, for 2 minutes. Say go home to come back."
+msgstr ""
+"Die normale Ansicht für eine Hilfsperson, 2 Minuten lang. Sag "
+"Startbildschirm, um zurückzukehren."
+
+#. TRANSLATORS: a notice when a helper opens Vibe's normal view from Vision help's face; its 2 minutes start again
+#. * with each touch
+#: src/vibe-window.c
+msgid "The normal view, for 2 minutes after the last touch"
+msgstr "Die normale Ansicht, bis 2 Minuten nach der letzten Berührung"
+
+#. TRANSLATORS: the button on that notice, back to Vision help's face at once
+#: src/vibe-window.c
+msgid "Back to the face"
+msgstr "Zurück zur Sehhilfe"
+
+#. TRANSLATORS: said when Settings is asked for while Vision help's face waits for a yes or a no
+#: src/vibe-window.c
+msgid "Answer the question first"
+msgstr "Beantworte zuerst die Frage"
+
+#. and the way back, which the face's gesture is not (a11y-r9 P2-3)
+#. TRANSLATORS: said when two fingers drawn on Vision help's face open Vibe's settings
+#: src/vibe-window.c
+msgid "Settings. Swipe in from the side to go back."
+msgstr "Einstellungen. Wische vom Rand nach innen, um zurückzugehen."
+
 #: src/vibe-window.c
 msgid "Say “answer” or “decline”"
 msgstr "Sag „annehmen“ oder „ablehnen“"
@@ -3331,6 +4241,12 @@ msgstr "Lass die Seitentaste los, wenn du fertig bist"
 #: src/vibe-window.c
 msgid "Listening for your answer…"
 msgstr "Warte auf deine Antwort…"
+
+#. TRANSLATORS: the hint under Vibe's orb while it listens: the state in a word, readable from across a room
+#. * (normal-r1 P2-6)
+#: src/vibe-window.c
+msgid "Listening… Tap to stop"
+msgstr "Ich höre zu… Zum Stoppen tippen"
 
 #: src/vibe-window.c
 msgid "Tap to stop"
@@ -3484,10 +4400,6 @@ msgstr ""
 "Die ganze Unterhaltung wird vom Telefon gelöscht, und Vibe vergisst sie."
 
 #: src/vibe-window.c
-msgid "Incoming call"
-msgstr "Eingehender Anruf"
-
-#: src/vibe-window.c
 msgid "Decline"
 msgstr "Ablehnen"
 
@@ -3506,6 +4418,18 @@ msgid "The coding agent could not be asked: see Settings, Coding agent"
 msgstr ""
 "Der Programmier-Agent konnte nicht gefragt werden: siehe Einstellungen, "
 "Programmier-Agent"
+
+#. the button that brought it is gone with the header: the way out, said and at hand (normal-r1 P2-11)
+#. TRANSLATORS: a notice when Vibe's conversation goes full screen
+#: src/vibe-window.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Vollbild. Wische vom Rand nach innen, um es zu verlassen."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/vibe-window.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Verlassen"
 
 #: src/vibe-window.c
 msgid "Exit full screen"

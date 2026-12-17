@@ -23,12 +23,15 @@
  * reading until the phone is unlocked. A hold the shell gives up ("hold-cancel": the key became part of a chord)
  * sends nothing. */
 #include "dictate-calls.h"
+#include "dictate-lock.h"
+#include "dictate-vision.h"
 #include "dictate-device.h"
 #include "dictate-download-dialog.h"
 #include "dictate-env.h"
 #include "dictate-l10n.h"
 #include "dictate-models.h"
 #include "dictate-talk.h"
+#include "dictate-tools.h"
 #include "vibe-window.h"
 
 #include <glib/gi18n.h>
@@ -43,6 +46,8 @@ static gboolean login;          /* --login: as the session starts it, for Announ
 static DictateCallWatch *watch;
 static GSettings *settings;
 static gboolean held;           /* the app kept running with no window: Announce calls is on */
+static gint64 last_message;     /* a11y-r3 item 10: the newest text told of, or there when Vibe started (bugle_db) */
+static guint message_check_id;
 
 /* Agent's window, shown or not */
 static GtkWidget *
@@ -51,6 +56,113 @@ agent_window (GtkApplication *app)
   GList *windows = gtk_application_get_windows (app);
 
   return windows ? windows->data : NULL;
+}
+
+typedef struct {
+  gint64 id;
+  char *from, *text;
+  gboolean contacts;            /* "Vibe can use: Contacts": a number is named as the contact it is */
+} NewText;
+
+static void
+new_text_free (gpointer data)
+{
+  NewText *t = data;
+
+  g_free (t->from);
+  g_free (t->text);
+  g_free (t);
+}
+
+/* a number from the contacts is said as the person's name (a11y-r5 #4): Messages names a new conversation after its
+ * number. The address books are not read on the main thread */
+static void
+text_name_thread (GTask *task, gpointer source, gpointer data, GCancellable *cancellable)
+{
+  NewText *t = data;
+  gboolean letters = FALSE;
+
+  for (const char *p = t->from ? t->from : ""; *p && !letters; p = g_utf8_next_char (p))
+    letters = g_unichar_isalpha (g_utf8_get_char (p));
+  if (t->contacts && !letters)
+    {
+      char *name = dictate_tools_contact_name (t->from);
+
+      if (name)
+        {
+          g_free (t->from);
+          t->from = name;
+        }
+    }
+  g_task_return_boolean (task, TRUE);
+}
+
+static void
+on_text_named (GObject *source, GAsyncResult *result, gpointer app)
+{
+  NewText *t = g_task_get_task_data (G_TASK (result));
+  GtkWidget *window = agent_window (app);
+
+  /* still in the mode */
+  if (!dictate_vision_help ())
+    return;
+  /* a window made now is told of a call first, so that it holds the text back until the call is over */
+  if (!window)
+    {
+      window = vibe_window_new (GTK_APPLICATION (app));
+      vibe_window_calls_changed (window, dictate_call_watch_calls (watch));
+    }
+  vibe_window_announce_message (window, t->id, t->from, t->text);
+}
+
+/* a11y-r3 item 10: a new text, in Vision help, is said ("New message from Anna. Say read it to hear it"); never
+ * while a call is on or rings (what_did_i_miss has it), nor in quiet hours */
+static gboolean
+message_check (gpointer data)
+{
+  GtkApplication *app = data;
+  g_autofree char *from = NULL;
+  g_autofree char *text = NULL;
+  gint64 id;
+  GPtrArray *calls = dictate_call_watch_calls (watch);
+
+  message_check_id = 0;
+  if (!(id = dictate_tools_newest_incoming (last_message, &from, &text)))
+    return G_SOURCE_REMOVE;
+  last_message = id;
+  if (!dictate_vision_help ())
+    return G_SOURCE_REMOVE;
+  /* "Vibe can use: Messages" off, or quiet hours (no exception for texts): not said (arch-a11y-b5 P1-i). During a
+   * call it is held by the window, and said once the call is over (a11y-r6 P1-2) */
+  if (!g_settings_get_boolean (settings, "access-messages") || dictate_calls_quiet_now (settings))
+    {
+      g_message ("messages: a new text, not said (no access, or quiet hours)");
+      return G_SOURCE_REMOVE;
+    }
+  if (calls && calls->len)
+    g_message ("messages: a new text during a call: held for after it");
+  g_message ("messages: a new text: said");
+  {
+    NewText *t = g_new0 (NewText, 1);
+    g_autoptr (GTask) task = g_task_new (NULL, NULL, on_text_named, app);
+
+    t->id = id;
+    t->from = g_steal_pointer (&from);
+    t->text = g_steal_pointer (&text);
+    t->contacts = g_settings_get_boolean (settings, "access-contacts");
+    g_task_set_task_data (task, t, new_text_free);
+    g_task_run_in_thread (task, text_name_thread);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+/* the Messages service's Changed (a text came, was sent, or read): looked at once it has settled */
+static void
+on_messages_changed (GDBusConnection *bus, const char *sender, const char *path, const char *iface,
+                     const char *signal, GVariant *parameters, gpointer app)
+{
+  if (!message_check_id)
+    message_check_id = g_timeout_add (700, message_check, app);
 }
 
 static void
@@ -68,16 +180,28 @@ on_ringing (DictateCallWatch *w, guint id, GtkApplication *app)
   /* not open: a window that is never shown, to say it and to listen */
   if (!window)
     window = vibe_window_new (app);
-  vibe_window_announce_call (window, id);
+  {
+    GPtrArray *calls = dictate_call_watch_calls (w);
+    gint64 created = 0;
+
+    for (guint i = 0; calls && i < calls->len; i++)
+      if (((DictateCall *) calls->pdata[i])->id == id)
+        created = ((DictateCall *) calls->pdata[i])->created;
+    vibe_window_announce_call (window, id, created);
+  }
 }
 
 static void
 on_stopped (DictateCallWatch *w, guint id, GtkApplication *app)
 {
   GtkWidget *window = agent_window (app);
+  GPtrArray *calls = dictate_call_watch_calls (w);
+  gboolean gone = TRUE;
 
+  for (guint i = 0; calls && i < calls->len; i++)
+    gone &= ((DictateCall *) calls->pdata[i])->id != id;
   if (window)
-    vibe_window_call_stopped (window, id);
+    vibe_window_call_stopped (window, id, gone);
 }
 
 static void
@@ -87,6 +211,77 @@ on_calls_changed (DictateCallWatch *w, GtkApplication *app)
 
   if (window)
     vibe_window_calls_changed (window, dictate_call_watch_calls (w));
+}
+
+/* ---- normal-r1 P2-1: an alarm or a timer ringing. The Clock's klaxon would go into Vibe's mic as a turn and under
+ * its voice, so the window stops listening and talking, and a card's countdown waits, while either rings */
+
+static gboolean alarm_rings, timer_rings;
+
+static void
+tell_ringing (GApplication *app)
+{
+  GtkWidget *window = agent_window (GTK_APPLICATION (app));
+
+  if (window)
+    vibe_window_alarm (window, alarm_rings || timer_rings);
+}
+
+static void
+on_alarms_changed (GDBusConnection *bus, const char *sender, const char *path, const char *interface,
+                   const char *signal, GVariant *parameters, gpointer data)
+{
+  g_autoptr (GVariant) changed = NULL;
+  g_autoptr (GVariant) ringing = NULL;
+  const char *iface = NULL;
+
+  g_variant_get (parameters, "(&s@a{sv}@as)", &iface, &changed, NULL);
+  if (g_strcmp0 (iface, "vibeos.Clock.Alarms") != 0)
+    return;
+  ringing = g_variant_lookup_value (changed, "Ringing", G_VARIANT_TYPE_VARDICT);
+  if (!ringing)
+    return;
+  /* an empty dictionary: nothing rings */
+  alarm_rings = g_variant_n_children (ringing) > 0;
+  tell_ringing (G_APPLICATION (data));
+}
+
+static void
+on_timers_got (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (GApplication) app = data;
+  g_autoptr (GVariant) reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, NULL);
+  g_autoptr (GVariantIter) timers = NULL;
+  GVariant *timer;
+  gboolean rings = FALSE;
+
+  if (!reply)
+    return;
+  g_variant_get (reply, "(aa{sv})", &timers);
+  while ((timer = g_variant_iter_next_value (timers)))
+    {
+      guint32 state = 0;
+
+      /* TimerState 3: expired, ringing (timer-service.c) */
+      if (g_variant_lookup (timer, "state", "u", &state) && state == 3)
+        rings = TRUE;
+      g_variant_unref (timer);
+    }
+  if (rings != timer_rings)
+    {
+      timer_rings = rings;
+      tell_ringing (app);
+    }
+}
+
+/* the timers are served beside the alarms, under the Clock service's one name (clock-service.c) */
+static void
+on_timers_changed (GDBusConnection *bus, const char *sender, const char *path, const char *interface,
+                   const char *signal, GVariant *parameters, gpointer data)
+{
+  g_dbus_connection_call (bus, "vibeos.Clock.Alarms", "/vibeos/Clock/Timers", "vibeos.Clock.Timers", "GetTimers",
+                          NULL, G_VARIANT_TYPE ("(aa{sv})"), G_DBUS_CALL_FLAGS_NONE, 2000, NULL, on_timers_got,
+                          g_object_ref (data));
 }
 
 /* ---- a new language (vibeos-restart.h): Agent kept running with no window (Announce calls) was started in the
@@ -113,11 +308,12 @@ on_window_removed (GtkApplication *app, GtkWindow *window, gpointer data)
   vibeos_restart_check ();
 }
 
-/* Announce calls on: Agent stays when its window closes; off, it goes with it */
+/* Announce calls on (or Vision help, which turns it on: dictate-vision.h): Agent stays when its window closes; off, it
+ * goes with it */
 static void
 on_announce_changed (GSettings *s, const char *key, GApplication *app)
 {
-  gboolean on = g_settings_get_boolean (s, "announce-calls");
+  gboolean on = dictate_setting_on (settings, "announce-calls");
 
   if (on && !held)
     g_application_hold (app);
@@ -185,6 +381,10 @@ on_startup (GApplication *app, gpointer data)
   vibeos_init_full (VIBEOS_INIT_SCALED_TEXT);
   /* told to the Agent's gateway when the phone enrolls */
   dictate_device_set_release (vibeos_release ());
+  /* Vision help's settings and logind's session made here, on the main thread, whose context their signals then come
+   * to (another thread may be the first to ask: arch-a11y-b2) */
+  dictate_vision_available ();
+  dictate_lock_hint ();
   /* Dictate's stylesheet for what the apps share (the language and download dialogs, the notice), then Vibe's own
    * over it */
   for (guint i = 0; i < 2; i++)
@@ -204,11 +404,32 @@ on_startup (GApplication *app, gpointer data)
   dictate_download_set_talk (&download_talk);
   settings = g_settings_new ("vibeos.Dictate");
   g_signal_connect (settings, "changed::announce-calls", G_CALLBACK (on_announce_changed), app);
+  dictate_vision_watch (G_CALLBACK (on_announce_changed), app);
   on_announce_changed (settings, "announce-calls", app);
   watch = dictate_call_watch_new ();
   g_signal_connect (watch, "ringing", G_CALLBACK (on_ringing), app);
   g_signal_connect (watch, "stopped", G_CALLBACK (on_stopped), app);
   g_signal_connect (watch, "changed", G_CALLBACK (on_calls_changed), app);
+  /* texts: where counting starts, then each Changed */
+  {
+    g_autofree char *from = NULL;
+    g_autofree char *text = NULL;
+    GDBusConnection *bus = g_application_get_dbus_connection (app);
+
+    last_message = dictate_tools_newest_incoming (0, &from, &text);
+    if (bus)
+      g_dbus_connection_signal_subscribe (bus, NULL, "vibeos.Messaging.Sms", "Changed", "/vibeos/Messaging/Sms",
+                                          NULL, G_DBUS_SIGNAL_FLAGS_NONE, on_messages_changed, app, NULL);
+    /* the Clock's alarms and timers ringing (normal-r1 P2-1) */
+    if (bus)
+      {
+        g_dbus_connection_signal_subscribe (bus, NULL, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                                            "/vibeos/Clock/Alarms", NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+                                            on_alarms_changed, app, NULL);
+        g_dbus_connection_signal_subscribe (bus, NULL, "vibeos.Clock.Timers", "Changed", "/vibeos/Clock/Timers",
+                                            NULL, G_DBUS_SIGNAL_FLAGS_NONE, on_timers_changed, app, NULL);
+      }
+  }
   /* a call that rings while it starts over is read from the call service as it comes back, and said then */
   g_signal_connect (app, "window-removed", G_CALLBACK (on_window_removed), NULL);
   vibeos_restart_follow_language (agent_busy, agent_restart_arguments, app);
@@ -240,9 +461,9 @@ on_activate (GApplication *app, gpointer data)
     window = GTK_WINDOW (agent_window (GTK_APPLICATION (app)));
   if (!window)
     window = GTK_WINDOW (vibe_window_new (GTK_APPLICATION (app)));
-  /* opened as an app: only on an unlocked phone (the shell asks for the unlock first) */
-  vibe_window_unlocked (GTK_WIDGET (window));
   gtk_window_present (window);
+  if (dictate_vision_help ())
+    vibe_window_listen (GTK_WIDGET (window));
 }
 
 /* "hold" (bb): the power key held (pressed) and let go, the phone locked or not (the shell's extension/keylaunch.js).
@@ -274,6 +495,27 @@ on_hold_cancel (GSimpleAction *action, GVariant *parameter, gpointer data)
 
   if (window)
     vibe_window_hold_cancel (window);
+}
+
+/* "quiet": the power key pressed once in Vision help (the shell's keylaunch.js, never starting Agent for it): Agent
+ * stops speaking and listening, and what it was writing ends there (a11y-r3 item 4, "press it once to stop me") */
+static void
+on_quiet (GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+  GtkApplication *app = data;
+
+  for (GList *w = gtk_application_get_windows (app); w; w = w->next)
+    vibe_window_quiet (GTK_WIDGET (w->data));
+}
+
+/* "volume-key" (i): a volume key the shell passed on, Vibe having taken them (vibe_window_volume_key ()) */
+static void
+on_volume_key (GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+  GtkWindow *window = gtk_application_get_active_window (GTK_APPLICATION (data));
+
+  if (window)
+    vibe_window_volume_key (GTK_WIDGET (window), g_variant_get_int32 (parameter));
 }
 
 /* "dictate": a tap's listen and stop, for other programs over D-Bus (org.gtk.Actions on /vibeos/Agent) */
@@ -327,13 +569,13 @@ main (int argc, char **argv)
     {
       g_autoptr (GSettings) s = g_settings_new ("vibeos.Dictate");
 
-      if (!g_settings_get_boolean (s, "announce-calls"))
+      if (!dictate_setting_on (s, "announce-calls"))
         {
           g_message ("login: nothing to do: Announce calls is off%s",
                      g_settings_get_boolean (s, "first-run") ? " (the introduction waits for Vibe to be opened)" : "");
           return 0;
         }
-      g_message ("login: Announce calls is on: Vibe stays, with no window");
+      g_message ("login: Announce calls (or Vision help) is on: Vibe stays, with no window");
       background = TRUE;
     }
   /* its icons and stylesheets are found under the app's resource path, /vibeos/Agent (+ /icons) */
@@ -343,6 +585,8 @@ main (int argc, char **argv)
       { .name = "dictate", .activate = on_dictate },
       { .name = "hold", .activate = on_hold, .parameter_type = "(bb)" },
       { .name = "hold-cancel", .activate = on_hold_cancel },
+      { .name = "quiet", .activate = on_quiet },
+      { .name = "volume-key", .activate = on_volume_key, .parameter_type = "i" },
     };
 
     g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);
