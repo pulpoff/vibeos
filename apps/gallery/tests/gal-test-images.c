@@ -6,8 +6,11 @@
 #include <glib/gstdio.h>
 #include <libexif/exif-data.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <utime.h>
+#include <jpeglib.h>
 
 static void
 add (ExifData *data, ExifIfd ifd, ExifTag tag, ExifFormat format, unsigned long components, const void *bytes,
@@ -128,17 +131,52 @@ picture (int width, int height, guint32 left, guint32 right)
   return pixbuf;
 }
 
+/* the picture as a JPEG, by libjpeg (free () it): gdk-pixbuf 2.44 saves through glycin, which finds its encoders in
+ * XDG_DATA_DIRS, and G_TEST_OPTION_ISOLATE_DIRS points that at an empty directory */
+static unsigned char *
+encode (GdkPixbuf *pixbuf, gsize *size)
+{
+  struct jpeg_compress_struct c;
+  struct jpeg_error_mgr err;
+  unsigned char *out = NULL;
+  unsigned long n = 0;
+  int stride = gdk_pixbuf_get_rowstride (pixbuf);
+  guchar *pixels = gdk_pixbuf_get_pixels (pixbuf);
+
+  c.err = jpeg_std_error (&err);
+  jpeg_create_compress (&c);
+  jpeg_mem_dest (&c, &out, &n);
+  c.image_width = gdk_pixbuf_get_width (pixbuf);
+  c.image_height = gdk_pixbuf_get_height (pixbuf);
+  c.input_components = 3;
+  c.in_color_space = JCS_RGB;
+  jpeg_set_defaults (&c);
+  jpeg_set_quality (&c, 90, TRUE);
+  jpeg_start_compress (&c, TRUE);
+  while (c.next_scanline < c.image_height)
+    {
+      JSAMPROW row = pixels + (gsize) c.next_scanline * stride;
+
+      jpeg_write_scanlines (&c, &row, 1);
+    }
+  jpeg_finish_compress (&c);
+  jpeg_destroy_compress (&c);
+  g_assert_nonnull (out);
+  *size = n;
+  return out;
+}
+
 void
 gal_test_write_jpeg (const char *path, int width, int height, guint32 left, guint32 right, const GalTestExif *exif)
 {
   g_autoptr(GdkPixbuf) pixbuf = picture (width, height, left, right);
-  g_autofree char *jpeg = NULL;
+  unsigned char *jpeg;
   gsize size = 0;
   g_autoptr(GError) error = NULL;
   g_autofree char *dir = g_path_get_dirname (path);
 
   g_mkdir_with_parents (dir, 0755);
-  g_assert_true (gdk_pixbuf_save_to_buffer (pixbuf, &jpeg, &size, "jpeg", &error, "quality", "90", NULL));
+  jpeg = encode (pixbuf, &size);
   if (exif)
     {
       /* the EXIF block as an APP1 segment right after the JPEG's start */
@@ -155,19 +193,80 @@ gal_test_write_jpeg (const char *path, int width, int height, guint32 left, guin
       g_assert_true (g_file_set_contents (path, (char *) out->data, out->len, &error));
     }
   else
-    g_assert_true (g_file_set_contents (path, jpeg, size, &error));
+    g_assert_true (g_file_set_contents (path, (char *) jpeg, size, &error));
   g_assert_no_error (error);
+  free (jpeg);
 }
 
+static guint32
+crc32_of (const guint8 *p, gsize n, guint32 crc)
+{
+  crc = ~crc;
+  while (n--)
+    {
+      crc ^= *p++;
+      for (int k = 0; k < 8; k++)
+        crc = crc & 1 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+    }
+  return ~crc;
+}
+
+static void
+put32 (GByteArray *out, guint32 v)
+{
+  guint8 b[4] = { v >> 24, v >> 16, v >> 8, v };
+
+  g_byte_array_append (out, b, 4);
+}
+
+static void
+chunk (GByteArray *out, const char *type, const guint8 *data, gsize n)
+{
+  guint32 crc = crc32_of ((const guint8 *) type, 4, 0);
+
+  put32 (out, n);
+  g_byte_array_append (out, (const guint8 *) type, 4);
+  if (n)
+    g_byte_array_append (out, data, n);
+  put32 (out, crc32_of (data, n, crc));
+}
+
+/* a PNG (RGB, 8 bits, no filters) written here, its image data deflated by GIO's zlib compressor: gdk-pixbuf 2.44
+ * saves through glycin, which G_TEST_OPTION_ISOLATE_DIRS leaves without its encoders */
 void
 gal_test_write_png (const char *path, int width, int height, guint32 colour)
 {
-  g_autoptr(GdkPixbuf) pixbuf = picture (width, height, colour, colour);
+  static const guint8 signature[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
+  g_autoptr(GByteArray) raw = g_byte_array_new ();
+  g_autoptr(GByteArray) out = g_byte_array_new ();
+  g_autoptr(GByteArray) header = g_byte_array_new ();
+  g_autoptr(GZlibCompressor) zlib = g_zlib_compressor_new (G_ZLIB_COMPRESSOR_FORMAT_ZLIB, -1);
+  g_autoptr(GOutputStream) memory = g_memory_output_stream_new_resizable ();
+  g_autoptr(GOutputStream) deflate = g_converter_output_stream_new (memory, G_CONVERTER (zlib));
   g_autoptr(GError) error = NULL;
   g_autofree char *dir = g_path_get_dirname (path);
+  guint8 pixel[3] = { colour >> 16, colour >> 8, colour }, none = 0, tail[5] = { 8, 2, 0, 0, 0 };
 
+  for (int y = 0; y < height; y++)
+    {
+      g_byte_array_append (raw, &none, 1);
+      for (int x = 0; x < width; x++)
+        g_byte_array_append (raw, pixel, 3);
+    }
+  g_assert_true (g_output_stream_write_all (deflate, raw->data, raw->len, NULL, NULL, &error));
+  g_assert_true (g_output_stream_close (deflate, NULL, &error));
+
+  put32 (header, width);
+  put32 (header, height);
+  g_byte_array_append (header, tail, 5);
+  g_byte_array_append (out, signature, 8);
+  chunk (out, "IHDR", header->data, header->len);
+  chunk (out, "IDAT", g_memory_output_stream_get_data (G_MEMORY_OUTPUT_STREAM (memory)),
+         g_memory_output_stream_get_data_size (G_MEMORY_OUTPUT_STREAM (memory)));
+  chunk (out, "IEND", NULL, 0);
   g_mkdir_with_parents (dir, 0755);
-  g_assert_true (gdk_pixbuf_save (pixbuf, path, "png", &error, NULL));
+  g_assert_true (g_file_set_contents (path, (char *) out->data, out->len, &error));
+  g_assert_no_error (error);
 }
 
 void

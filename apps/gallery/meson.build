@@ -56,6 +56,7 @@ subdir('po')
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=', 'LC_TIME=', 'LC_MESSAGES=', 'TZ=Europe/Berlin']
 foreach name : ['gal-media', 'gal-dates', 'gal-exif', 'gal-trash', 'gal-thumb', 'gal-zoom', 'gal-grid-layout']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', 'tests/gal-test-images.c', locale_src,
-                        include_directories: [src, locale_inc], link_with: core, dependencies: core_deps),
+                        include_directories: [src, locale_inc], link_with: core,
+                        dependencies: [core_deps, dependency('libjpeg')]),
        env: test_env)
 endforeach
