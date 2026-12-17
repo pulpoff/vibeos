@@ -37,6 +37,9 @@ import {dp} from './units.js';
 const INPUT_US = 1000 * 1000;
 // how long the size given as a window leaves full screen is held against the app's own first one (FreeConstraint)
 const ENTER_US = 1500 * 1000;
+// how long after a move or resize the place it ended at is asked again, should the app's least size have held it
+const SETTLE_MS = 400;
+const SETTLE_TRIES = 5;
 // the system's strips, where its own swipes start and no handle does: the back strips and the gesture bar (back.js
 // EDGE_W, task.js NAV_GESTURE_H), dp
 const EDGE_DP = 30;
@@ -410,6 +413,7 @@ export class FreeWindows {
             'grab-op-begin', (_d, win, op) => {
                 this._grab = {win, op};
                 if (win) {
+                    this._unsettle(win);
                     delete win.__vibeosWanted;
                     win.__vibeosGrabbed = true;
                     // the user's resize: theirs from the start
@@ -564,6 +568,7 @@ export class FreeWindows {
     _forget(win) {
         if (this._inputWin === win)
             this._inputWin = null;
+        this._unsettle(win);
         this._leave(win);
         win.disconnectObject(this);
         if (this._constraint)
@@ -598,6 +603,26 @@ export class FreeWindows {
         if (!same(rect, frame))
             win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
         this._remember(win, rect);
+        // An app's own least size held the edge back while a layout of its for a bigger size was still up (Files on
+        // its way down to the phone's): asked again once it has laid out for the new size, where the finger left it
+        // (an app slow to lay out again takes more than one ask)
+        this._unsettle(win);
+        let tries = SETTLE_TRIES;
+        win.__vibeosSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
+            if (!win.__vibeosFree || win.is_maximized() || win.fullscreen || this._grab ||
+                same(rectOf(win.get_frame_rect()), rect) || --tries < 0) {
+                win.__vibeosSettleId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _unsettle(win) {
+        if (win.__vibeosSettleId)
+            GLib.source_remove(win.__vibeosSettleId);
+        win.__vibeosSettleId = 0;
     }
 
     // Leaving full screen proper (a video's) back to the window it was
