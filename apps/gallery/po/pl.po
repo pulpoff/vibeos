@@ -1,0 +1,236 @@
+# Polish translations of vibeos-gallery.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-gallery\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 12:56+0100\n"
+"PO-Revision-Date: 2026-12-17 12:50+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
+"|| n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
+msgid "Gallery"
+msgstr "Galeria"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "See your photos and videos"
+msgstr "Przeglądaj swoje zdjęcia i filmy"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+msgstr "Zdjęcia;Obrazy;Filmy;Wideo;Albumy;Aparat;Galeria;Przeglądarka obrazów;Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+
+#: src/gal-actions.c
+msgid "Sharing is not available"
+msgstr "Udostępnianie jest niedostępne"
+
+#: src/gal-actions.c
+msgid "Could not share"
+msgstr "Nie można udostępnić"
+
+#: src/gal-actions.c
+msgid "Wallpaper set"
+msgstr "Ustawiono tapetę"
+
+#: src/gal-actions.c
+msgid "Could not set the wallpaper"
+msgstr "Nie można ustawić tapety"
+
+#: src/gal-actions.c src/gal-viewer.c
+msgid "Set as wallpaper"
+msgstr "Ustaw jako tapetę"
+
+#: src/gal-actions.c
+msgid "On the home screen and the lock screen"
+msgstr "Na ekranie głównym i ekranie blokady"
+
+#: src/gal-actions.c
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/gal-actions.c
+msgid "Set"
+msgstr "Ustaw"
+
+#: src/gal-actions.c
+msgid "No app here plays this video"
+msgstr "Żadna aplikacja nie odtworzy tego filmu"
+
+#: src/gal-actions.c
+msgid "Could not play the video"
+msgstr "Nie można odtworzyć filmu"
+
+#. TRANSLATORS: the album of what the Camera took
+#: src/gal-albums.c src/gal-details.c
+msgid "Camera"
+msgstr "Aparat"
+
+#: src/gal-albums.c
+#, c-format
+msgid "%u item"
+msgid_plural "%u items"
+msgstr[0] "%u element"
+msgstr[1] "%u elementy"
+msgstr[2] "%u elementów"
+
+#: src/gal-dates.c
+msgid "Today"
+msgstr "Dzisiaj"
+
+#: src/gal-dates.c
+msgid "Yesterday"
+msgstr "Wczoraj"
+
+#: src/gal-dates.c
+#, c-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "%d dzień temu"
+msgstr[1] "%d dni temu"
+msgstr[2] "%d dni temu"
+
+#. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
+#: src/gal-details.c
+#, c-format
+msgid "%d × %d"
+msgstr "%d × %d"
+
+#: src/gal-details.c
+msgid "Flash"
+msgstr "Lampa błyskowa"
+
+#. TRANSLATORS: the height a photo was taken at, "34 m"
+#: src/gal-details.c
+#, c-format
+msgid "%.0f m above sea level"
+msgstr "%.0f m n.p.m."
+
+#: src/gal-details.c src/gal-viewer.c
+msgid "Details"
+msgstr "Szczegóły"
+
+#. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Video, %s, %s"
+msgstr "Film, %s, %s"
+
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Photo, %s, %s"
+msgstr "Zdjęcie, %s, %s"
+
+#: src/gal-viewer.c
+msgid "Play in Video Player"
+msgstr "Odtwórz w Odtwarzaczu wideo"
+
+#: src/gal-viewer.c
+msgid "Back"
+msgstr "Wstecz"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "More options"
+msgstr "Więcej opcji"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Share"
+msgstr "Udostępnij"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Delete"
+msgstr "Usuń"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "Wybrano %u"
+msgstr[1] "Wybrano %u"
+msgstr[2] "Wybrano %u"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "Kiedy i gdzie zrobiono zdjęcie, odczytuje <a href=\"https://libexif.github.io/\">libexif</a> na licencji GNU LGPL 2.1 lub nowszej."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "Ikony to <a href=\"https://fonts.google.com/icons\">Material Symbols</a> Google na licencji Apache 2.0."
+
+#: src/gal-window.c
+msgid "Select"
+msgstr "Wybierz"
+
+#: src/gal-window.c
+msgid "Select all"
+msgstr "Zaznacz wszystko"
+
+#: src/gal-window.c
+msgid "No photos"
+msgstr "Brak zdjęć"
+
+#: src/gal-window.c
+msgid "This folder has no photos or videos any more."
+msgstr "Ten folder nie zawiera już zdjęć ani filmów."
+
+#: src/gal-window.c
+msgid "No photos yet"
+msgstr "Nie ma jeszcze zdjęć"
+
+#: src/gal-window.c
+msgid "Photos and videos you take, save or download show here."
+msgstr "Tutaj pojawią się zdjęcia i filmy, które zrobisz, zapiszesz lub pobierzesz."
+
+#: src/gal-window.c
+msgid "Could not open the file"
+msgstr "Nie można otworzyć pliku"
+
+#: src/gal-window.c
+msgid "Could not put everything back"
+msgstr "Nie można przywrócić wszystkiego"
+
+#: src/gal-window.c
+msgid "Could not delete"
+msgstr "Nie można usunąć"
+
+#: src/gal-window.c
+msgid "Moved to the Recycle Bin"
+msgstr "Przeniesiono do kosza"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u item moved to the Recycle Bin"
+msgid_plural "%u items moved to the Recycle Bin"
+msgstr[0] "Przeniesiono %u element do kosza"
+msgstr[1] "Przeniesiono %u elementy do kosza"
+msgstr[2] "Przeniesiono %u elementów do kosza"
+
+#: src/gal-window.c
+msgid "Undo"
+msgstr "Cofnij"
+
+#: src/gal-window.c
+msgid "Photos"
+msgstr "Zdjęcia"
+
+#: src/gal-window.c
+msgid "Albums"
+msgstr "Albumy"
+
+#: src/gal-window.c
+msgid "No albums yet"
+msgstr "Nie ma jeszcze albumów"
+
+#: src/gal-window.c
+msgid "Each folder with photos or videos is an album."
+msgstr "Każdy folder ze zdjęciami lub filmami to album."

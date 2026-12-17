@@ -24,6 +24,7 @@ Build-Depends: debhelper-compat (= 13),
                wayland-protocols (>= 1.32),
                libgdk-pixbuf-2.0-dev,
                libjpeg-dev,
+               libexif-dev,
                libgnome-desktop-4-dev,
                librsvg2-dev,
                libcairo2-dev,
@@ -96,6 +97,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-settings (>= ${source:Version}),
             vibeos-weather (>= ${source:Version}),
             vibeos-camera (>= ${source:Version}),
+            vibeos-gallery (>= ${source:Version}),
             vibeos-files (>= ${source:Version}),
             vibeos-dictate (>= ${source:Version}),
             vibeos-vibe (>= ${source:Version}),
@@ -116,7 +118,6 @@ Recommends: vibeos-session (= ${source:Version}),
             modemmanager,
             callaudiod,
             mesa-vulkan-drivers,
-            loupe,
 Description: GNOME-based system for touch devices (metapackage)
  VibeOS turns GNOME into a system for touch devices, phones first, then
  tablets and touch laptops: the VibeOS launcher as the home screen,
@@ -610,6 +611,26 @@ Description: camera app for VibeOS
  cameras, flash, timer, grid and level. It runs on any phone libcamera
  supports; the video encoder is the fastest one that works (V4L2, VA-API,
  openh264 or x264).
+
+Package: vibeos-gallery
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: ffmpegthumbnailer,
+            vibeos-video,
+            webp-pixbuf-loader,
+            heif-gdk-pixbuf,
+            libjxl-gdk-pixbuf,
+            librsvg2-common,
+Description: photo gallery for VibeOS
+ VibeOS Gallery shows every photo and video in Pictures, Videos and
+ Downloads, and on a card's DCIM folder, newest first under their days, and
+ by folder as albums. A photo opens full screen: it follows the finger to
+ the next one, zooms with two fingers or a double tap, pans to its edge and
+ on, and goes with a swipe down. Share, Delete (to the Recycle Bin, with
+ Undo), the details the camera wrote and Set as wallpaper are a tap away;
+ videos play in the Video Player. It is the default application for
+ pictures, in place of GNOME's Image Viewer (Loupe).
 
 Package: vibeos-files
 Architecture: any

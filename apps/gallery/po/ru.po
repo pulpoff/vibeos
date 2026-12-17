@@ -1,0 +1,236 @@
+# Russian translations of vibeos-gallery.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-gallery\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 12:56+0100\n"
+"PO-Revision-Date: 2026-12-17 12:50+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
+msgid "Gallery"
+msgstr "Галерея"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "See your photos and videos"
+msgstr "Просмотр фото и видео"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+msgstr "Фото;Фотографии;Изображения;Картинки;Видео;Альбомы;Камера;Галерея;Просмотр изображений;Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+
+#: src/gal-actions.c
+msgid "Sharing is not available"
+msgstr "Отправка недоступна"
+
+#: src/gal-actions.c
+msgid "Could not share"
+msgstr "Не удалось поделиться"
+
+#: src/gal-actions.c
+msgid "Wallpaper set"
+msgstr "Обои установлены"
+
+#: src/gal-actions.c
+msgid "Could not set the wallpaper"
+msgstr "Не удалось установить обои"
+
+#: src/gal-actions.c src/gal-viewer.c
+msgid "Set as wallpaper"
+msgstr "Установить как обои"
+
+#: src/gal-actions.c
+msgid "On the home screen and the lock screen"
+msgstr "На главном и заблокированном экране"
+
+#: src/gal-actions.c
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/gal-actions.c
+msgid "Set"
+msgstr "Установить"
+
+#: src/gal-actions.c
+msgid "No app here plays this video"
+msgstr "Нет приложения, которое воспроизведёт это видео"
+
+#: src/gal-actions.c
+msgid "Could not play the video"
+msgstr "Не удалось воспроизвести видео"
+
+#. TRANSLATORS: the album of what the Camera took
+#: src/gal-albums.c src/gal-details.c
+msgid "Camera"
+msgstr "Камера"
+
+#: src/gal-albums.c
+#, c-format
+msgid "%u item"
+msgid_plural "%u items"
+msgstr[0] "%u объект"
+msgstr[1] "%u объекта"
+msgstr[2] "%u объектов"
+
+#: src/gal-dates.c
+msgid "Today"
+msgstr "Сегодня"
+
+#: src/gal-dates.c
+msgid "Yesterday"
+msgstr "Вчера"
+
+#: src/gal-dates.c
+#, c-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "%d день назад"
+msgstr[1] "%d дня назад"
+msgstr[2] "%d дней назад"
+
+#. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
+#: src/gal-details.c
+#, c-format
+msgid "%d × %d"
+msgstr "%d × %d"
+
+#: src/gal-details.c
+msgid "Flash"
+msgstr "Вспышка"
+
+#. TRANSLATORS: the height a photo was taken at, "34 m"
+#: src/gal-details.c
+#, c-format
+msgid "%.0f m above sea level"
+msgstr "%.0f м над уровнем моря"
+
+#: src/gal-details.c src/gal-viewer.c
+msgid "Details"
+msgstr "Сведения"
+
+#. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Video, %s, %s"
+msgstr "Видео, %s, %s"
+
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Photo, %s, %s"
+msgstr "Фото, %s, %s"
+
+#: src/gal-viewer.c
+msgid "Play in Video Player"
+msgstr "Воспроизвести в Видеоплеере"
+
+#: src/gal-viewer.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "More options"
+msgstr "Ещё"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Share"
+msgstr "Поделиться"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "Выбран %u"
+msgstr[1] "Выбрано %u"
+msgstr[2] "Выбрано %u"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "Когда и где сделан снимок, читает <a href=\"https://libexif.github.io/\">libexif</a> (лицензия GNU LGPL 2.1 или более поздняя)."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "Значки — <a href=\"https://fonts.google.com/icons\">Material Symbols</a> от Google (лицензия Apache 2.0)."
+
+#: src/gal-window.c
+msgid "Select"
+msgstr "Выбрать"
+
+#: src/gal-window.c
+msgid "Select all"
+msgstr "Выбрать все"
+
+#: src/gal-window.c
+msgid "No photos"
+msgstr "Нет фото"
+
+#: src/gal-window.c
+msgid "This folder has no photos or videos any more."
+msgstr "В этой папке больше нет фото и видео."
+
+#: src/gal-window.c
+msgid "No photos yet"
+msgstr "Пока нет фото"
+
+#: src/gal-window.c
+msgid "Photos and videos you take, save or download show here."
+msgstr "Здесь появятся фото и видео, которые вы снимете, сохраните или скачаете."
+
+#: src/gal-window.c
+msgid "Could not open the file"
+msgstr "Не удалось открыть файл"
+
+#: src/gal-window.c
+msgid "Could not put everything back"
+msgstr "Не удалось восстановить всё"
+
+#: src/gal-window.c
+msgid "Could not delete"
+msgstr "Не удалось удалить"
+
+#: src/gal-window.c
+msgid "Moved to the Recycle Bin"
+msgstr "Перемещено в корзину"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u item moved to the Recycle Bin"
+msgid_plural "%u items moved to the Recycle Bin"
+msgstr[0] "%u объект перемещён в корзину"
+msgstr[1] "%u объекта перемещены в корзину"
+msgstr[2] "%u объектов перемещены в корзину"
+
+#: src/gal-window.c
+msgid "Undo"
+msgstr "Отменить"
+
+#: src/gal-window.c
+msgid "Photos"
+msgstr "Фото"
+
+#: src/gal-window.c
+msgid "Albums"
+msgstr "Альбомы"
+
+#: src/gal-window.c
+msgid "No albums yet"
+msgstr "Пока нет альбомов"
+
+#: src/gal-window.c
+msgid "Each folder with photos or videos is an album."
+msgstr "Каждая папка с фото или видео — это альбом."

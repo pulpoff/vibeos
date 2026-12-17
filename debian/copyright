@@ -184,6 +184,13 @@ Comment:
  Software's glyphs (the tabs, stars, the account, the settings) are Material
  Symbols Rounded and Material Icons glyphs.
 
+Files: apps/gallery/data/icons/*
+Copyright: Google LLC (Material Symbols)
+License: Apache-2.0
+Comment:
+ The Gallery's glyphs (the tabs, the viewer's bars, the details) are Material
+ Symbols Outlined glyphs, unchanged.
+
 Files: apps/browser/data/vibeos.Browser.svg
        apps/calculator/data/vibeos.Calculator.svg
        apps/calendar/data/vibeos.Calendar.svg
@@ -192,6 +199,7 @@ Files: apps/browser/data/vibeos.Browser.svg
        apps/contacts/data/vibeos.Contacts.svg
        apps/dictate/data/vibeos.Dictate.svg
        apps/files/data/vibeos.Files.svg
+       apps/gallery/data/vibeos.Gallery.svg
        apps/settings/data/vibeos.Settings.svg
        apps/weather/data/vibeos.Weather.svg
 Copyright: Google LLC (Material Symbols)

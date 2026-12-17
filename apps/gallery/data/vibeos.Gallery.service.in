@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=vibeos.Gallery
+Exec=@bindir@/vibeos-gallery --gapplication-service
