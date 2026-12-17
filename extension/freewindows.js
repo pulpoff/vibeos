@@ -81,6 +81,19 @@ export function setWindowMode(on) {
     }
 }
 
+// The window of its own in front, on a tablet: the top of the stack that is one, shown. Back's (back.js), when the
+// touch that starts a back beside it, on the launcher behind it, gave the launcher the focus (the critic's I5).
+export function frontFreeWindow() {
+    const windows = global.display.sort_windows_by_stacking(global.display.list_all_windows());
+    for (let i = windows.length - 1; i >= 0; i--) {
+        const w = windows[i];
+        if (w.__vibeosFree && !w.minimized && w.showing_on_its_workspace() &&
+            w.get_window_type() === Meta.WindowType.NORMAL)
+            return w;
+    }
+    return null;
+}
+
 function appId(win) {
     const app = Shell.WindowTracker.get_default().get_window_app(win);
     return app?.get_id() ?? win.get_wm_class() ?? '';
