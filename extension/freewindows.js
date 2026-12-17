@@ -92,8 +92,43 @@ function freeArea(win) {
 }
 const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
+// The finger moving a window (a touch point), else the pointer: the one `sprite` if it is still down, else the one
+// nearest to the point (x, y). Stage coordinates, as the window's.
+function spriteNear(x, y, sprite = null) {
+    let found = null, best = Infinity, held = null;
+    global.stage.foreach_sprite?.((_stage, s) => {
+        if (s === sprite)
+            held = s;
+        const role = s.get_role();
+        if (role !== Clutter.SpriteRole.TOUCHPOINT && role !== Clutter.SpriteRole.POINTER)
+            return true;
+        const p = s.get_coords();
+        // a touch point before the pointer, which is always there
+        const d = Math.hypot(p.x - x, p.y - y) + (role === Clutter.SpriteRole.POINTER ? 1e6 : 0);
+        if (d < best) {
+            best = d;
+            found = s;
+        }
+        return true;
+    });
+    return sprite ? held : found;
+}
+
 // Mutter's word on where a window of its own may be, on every move and resize (mobile mutter's external constraints;
 // a stock mutter has none, and the place is put right as a move or resize ends instead)
+// `proposed` (a move's place, as mutter put it) where the finger holding the window is (win.__vibeosHold, taken as the
+// grab began): the point of the window it took, as mutter keeps it (meta-window-drag.c calculate_window_position: the
+// press's place, a share of the window's width and height, so a window out of full screen, smaller, keeps the same
+// share of itself under the finger)
+function held(win, proposed) {
+    const hold = win.__vibeosHold;
+    const sprite = hold && spriteNear(0, 0, hold.sprite);
+    if (!sprite)
+        return proposed;
+    const p = sprite.get_coords();
+    return {...proposed, x: Math.round(p.x - proposed.width * hold.rx), y: Math.round(p.y - proposed.height * hold.ry)};
+}
+
 const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
     Implements: [Meta.ExternalConstraint],
 }, class FreeConstraint extends GObject.Object {
@@ -123,6 +158,13 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
         const entering = win.__vibeosEntering;
         if (entering && !resize && GLib.get_monotonic_time() < entering.until)
             proposed = {...proposed, width: entering.width, height: entering.height};
+        // A move by the user's finger or pointer is where the finger is, the point of the window it took kept under
+        // it, never held back by mutter's edge resistance (a GNOME desktop's way to line windows up: a window held
+        // up to 32 px as one of its edges meets the screen's, or the work area's). On a tablet turned sideways a
+        // window of the phone's height has 51 dp to go down before its bottom meets the screen's, where it would
+        // stick at every move down (the critic's G8: the window under the finger within 2 dp).
+        if (move && win.__vibeosGrabbed && win.__vibeosHold)
+            proposed = held(win, proposed);
         const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity});
         if (!same(rect, rectOf(info.new_rect)))
             info.set_rect(new Mtk.Rectangle(rect));
@@ -400,6 +442,9 @@ export class FreeWindows {
                 // touch does not give it, a client's own request does
                 this._inputWin = this._windowAt(...event.get_coords());
                 this._input = GLib.get_monotonic_time();
+                // where it came down, where mutter takes hold of a window a client asks it to move (xdg_toplevel.move:
+                // the press's place, the grab's anchor), so the place the finger keeps (held())
+                this._press = event.get_coords();
                 break;
             case Clutter.EventType.TOUCH_END:
             case Clutter.EventType.BUTTON_RELEASE:
@@ -417,14 +462,38 @@ export class FreeWindows {
                     delete win.__vibeosWanted;
                     win.__vibeosGrabbed = true;
                     // the user's resize: theirs from the start
-                    if (![Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING].includes(op))
+                    const moving = [Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING]
+                        .includes(op);
+                    if (!moving)
                         delete win.__vibeosEntering;
+                    // the finger's (or the pointer's) hold on a window it moves (FreeConstraint, held())
+                    const frame = win.get_frame_rect();
+                    const sprite = this._press && spriteNear(...this._press);
+                    if ((op === Meta.GrabOp.MOVING || op === Meta.GrabOp.MOVING_UNCONSTRAINED) && sprite &&
+                        frame.width > 0 && frame.height > 0) {
+                        const share = (v, from, size) => Math.min(1, Math.max(0, (v - from) / size));
+                        win.__vibeosHold = {sprite, rx: share(this._press[0], frame.x, frame.width),
+                            ry: share(this._press[1], frame.y, frame.height)};
+                    }
+                    // A drag down out of full screen: the window is under the finger as mutter takes it out (its
+                    // unmaximize), not eased there from the full screen it was by the shell's size change effect
+                    // (250 ms, the finger's point of it up to 17 dp off; the critic's G8). What the effect skipped,
+                    // should the finger not take it out, is put back at the end.
+                    if (moving && win.is_maximized() && this.eligible(win) && win.get_compositor_private()) {
+                        win.__vibeosSkipped = win.get_compositor_private();
+                        Main.wm.skipNextEffect(win.__vibeosSkipped);
+                    }
                 }
             },
             'grab-op-end', (_d, win) => {
                 this._grab = null;
-                if (win)
+                if (win) {
                     delete win.__vibeosGrabbed;
+                    delete win.__vibeosHold;
+                    if (win.__vibeosSkipped)
+                        Main.wm._skippedActors?.delete(win.__vibeosSkipped);
+                    delete win.__vibeosSkipped;
+                }
                 this._settle(win);
             },
             'restacked', () => this._restackSoon(),
