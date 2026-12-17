@@ -525,6 +525,7 @@ export class FreeWindows {
         this._constraint = FreeConstraint ? new FreeConstraint() : null;
         this._handles = new Handles(this);
         this._restackId = 0;
+        this._holdTracker();
         // the user's hand: a touch, a click or a key (mutter's keys, Super+Down, are its own: below)
         global.stage.connectObject('captured-event', (_s, event) => {
             switch (event.type()) {
@@ -731,6 +732,29 @@ export class FreeWindows {
         if (!this._decor.has(win))
             this._decor.set(win, new Decor(win));
         this._restackSoon();
+    }
+
+    // The mobile shell's workspace tracker maximizes a window whenever it can be maximized again (its
+    // can-maximize-changed handler, _maximizeInSingleWindowWorkspace), which a window can as it leaves its app's own
+    // full screen (a video's, Dictate's full-screen button): a window of its own came back from that maximized, not
+    // to its rect (the critic's I12). The tracker leaves a window of its own alone; _fullscreen gives it its rect.
+    _holdTracker() {
+        const tracker = Main.wm.workspaceTracker;
+        const maximize = tracker?._maximizeInSingleWindowWorkspace;
+        if (typeof maximize !== 'function')
+            return;
+        const own = Object.getOwnPropertyDescriptor(tracker, '_maximizeInSingleWindowWorkspace');
+        tracker._maximizeInSingleWindowWorkspace = function (window) {
+            if (window?.__vibeosFree)
+                return undefined;
+            return maximize.call(this, window);
+        };
+        this._unholdTracker = () => {
+            if (own)
+                Object.defineProperty(tracker, '_maximizeInSingleWindowWorkspace', own);
+            else
+                delete tracker._maximizeInSingleWindowWorkspace;
+        };
     }
 
     _leave(win) {
@@ -949,6 +973,8 @@ export class FreeWindows {
 
     destroy() {
         setWindowMode(false);
+        this._unholdTracker?.();
+        this._unholdTracker = null;
         this._unorphan();
         this._handles.destroy();
         global.stage.disconnectObject(this);
