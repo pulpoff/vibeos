@@ -430,6 +430,7 @@ on_folder_scanned (GObject *source, GAsyncResult *result, gpointer data)
           g_ptr_array_sort (media, gal_media_compare);
         }
       gal_viewer_update_media (GAL_VIEWER (win->viewer), media);
+      g_debug ("%s: %u in its folder, shown at %d", file->path, media->len, gal_viewer_get_index (GAL_VIEWER (win->viewer)));
     }
   g_object_unref (win->window);
 }
