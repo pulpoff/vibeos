@@ -1757,6 +1757,9 @@ cal_window_new (GtkApplication *app, CalStore *store, GSettings *settings)
   gtk_overlay_set_child (GTK_OVERLAY (root), shell->pages);
   gtk_overlay_add_overlay (GTK_OVERLAY (root), make_toast (shell));
   vibeos_window_set_content (GTK_WINDOW (window), root);
+  /* at large text on a narrow window the title takes the whole header: a grip at the top's middle is the window's
+   * handle there (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
 
   /* Escape is Back (a keyboard's; the shell's gesture presses a page's "Back" button, or sends Escape over the
    * drawer, which is a dialog to it) */
