@@ -15,8 +15,17 @@ for Samsung phones.
 | `0006-video-a-32x64-console-font.patch` | video: `CONFIG_VIDEO_FONT_32X64`, Terminus 16x32 with every pixel doubled |
 | `0007-exynos9820-quiet-boot-of-Linux-from-the-linux-partit.patch` | the environment (quiet boot, Linux from the `linux` partition with booti, the Volume Down menu) and `exynos9820_defconfig` (beyond0lte in `CONFIG_OF_LIST`, no logo, no framebuffer clear) |
 | `0008-dts-exynos9820-beyond1lte-beyond2lte-the-Galaxy-S10-.patch` | dts: `exynos9820-beyond1lte.dts` and `exynos9820-beyond2lte.dts`, the Galaxy S10 and S10+ devicetrees (the S10e's, with the 1440x3040 framebuffer, their batteries, the S6E3HA9 panel and the cameras off), in place of the two 39-line stubs the base has; not in a release yet: the S10 and S10+ one-zip is a test build, not booted on either phone when this was written |
+| `0009-exynos-mobile-the-boot-menu-s-entries-say-VibeOS.patch` | the Volume Down menu's first two entries say "VibeOS" and "VibeOS, previous kernel" (they said "Mobian"); the labels only, the same length, what each entry runs unchanged |
 
 `series` lists them in order.
+
+The S10e's `uboot.img` of 0.1.9 to 0.2.4 (sha256 `6fc361a5...`) was built from this set's tree with the microSD and
+GPU thermal-trip changes of 2026-12-08 and 12-10 on top, which are not in this folder yet. The image with the
+VibeOS labels is that same tree with 0009 applied, built as below with its own pins (`.scmversion`, the version's
+`Dec 10 2026 - 15:16:57 +0100` and the FIT time stamp `1796912242`): its `u-boot.bin` (sha256 `ec35754c5bbbf2a1...`)
+differs from the shipped one in ten bytes, all in the two labels ("Mobian" and "VibeOS" share their third letter),
+and packed over the shipped `uboot.img` it makes `uboot.img` sha256 `c3761acd80f97d9d...` (`S10E_UBOOT` for
+build-device.sh). It reaches a phone only with a new device zip (a whole-phone install); no package writes U-Boot.
 
 ## What ships
 
