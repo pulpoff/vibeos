@@ -1,3 +1,15 @@
+vibeos (1:0.2.4+1) unstable; urgency=medium
+
+  * Phones turn their screen with the phone again. Since 0.2.2 the support
+    for a game controller on a TV made a hidden mouse as the phone started,
+    with no TV or controller there: the phone then took itself for a
+    computer with a mouse, so auto-rotate stopped working and a close
+    button (×) came into every app's title bar. The hidden mouse is now
+    made only while a controller works a TV, and goes with the TV or the
+    controller. Reported by a Galaxy S10e user.
+
+ -- pulpoff <pashkovsky@gmail.com>  Thu, 17 Dec 2026 20:06:30 +0100
+
 vibeos (1:0.2.4) unstable; urgency=medium
 
   * Vibe: Vision help, for using the phone without seeing the screen. Turned
