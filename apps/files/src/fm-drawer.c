@@ -980,7 +980,18 @@ build_rail (FmDrawer *drawer)
   gtk_widget_set_vexpand (rail, TRUE);
   g_signal_connect (rail, "selected", G_CALLBACK (on_rail_selected), drawer);
   g_signal_connect (rail, "reselected", G_CALLBACK (on_rail_selected), drawer);
-  gtk_box_append (GTK_BOX (drawer->rail_box), rail);
+  {
+    /* more places than the window is tall (a tablet's window of its own is as short as a phone's screen, and every
+     * card and stick has a place) scroll, rather than ask the window to be taller than it can be */
+    GtkWidget *scroller = gtk_scrolled_window_new ();
+
+    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_propagate_natural_width (GTK_SCROLLED_WINDOW (scroller), TRUE);
+    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), rail);
+    gtk_widget_set_vexpand (scroller, TRUE);
+    gtk_box_append (GTK_BOX (drawer->rail_box), scroller);
+    g_object_set_data (G_OBJECT (drawer->rail_box), "fm-rail", rail);
+  }
   fm_drawer_sync_rail (drawer);
 }
 
@@ -1001,7 +1012,7 @@ void
 fm_drawer_sync_rail (FmDrawer *drawer)
 {
   FmShell *shell = drawer->shell;
-  GtkWidget *rail = drawer->rail_box ? gtk_widget_get_first_child (drawer->rail_box) : NULL;
+  GtkWidget *rail = drawer->rail_box ? g_object_get_data (G_OBJECT (drawer->rail_box), "fm-rail") : NULL;
   int index = -1;
 
   if (!rail)
