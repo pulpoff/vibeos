@@ -25,9 +25,19 @@ core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg
 media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
                        dependencies: [gio, gst, cairo, m])
 
-executable('vibeos-car', 'src/car-main.c',
+executable('vibeos-car', 'src/car-main.c', 'src/car-bus.c',
            link_with: [core, media], install: true,
            dependencies: [core_deps, gst, cairo])
+
+# the car's screen: the home on the car's monitor (src/home), GTK 4
+gtk = dependency('gtk4', version: '>= 4.14')
+sqlite = dependency('sqlite3')
+gnome = import('gnome')
+home_resources = gnome.compile_resources('car-home-resources', 'data/car-home.gresource.xml',
+                                         source_dir: 'data', c_name: 'car_home')
+executable('vibeos-car-home', 'src/home/home-main.c', 'src/home/home-media.c', 'src/home/home-phone.c',
+           'src/home/home-messages.c', 'src/home/home-pages.c', home_resources,
+           install: true, dependencies: [gtk, gio, sqlite])
 
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=']
 foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session']

@@ -8,6 +8,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {AuthPrompts} from './authprompt.js';
 import {Bluetooth} from './bluetooth.js';
+import {CarScreen} from './car.js';
 import {ScreenshotChord} from './chord.js';
 import {CloseButton, defaultSeat} from './closebutton.js';
 import {CollectWhenStill} from './gc.js';
@@ -304,6 +305,12 @@ export default class VibeosExtension extends Extension {
         } catch (e) {
             logError(e, 'vibeos: the launcher on a display plugged in');
         }
+        // a car's screen, while Car projects to one: its home, its rail, the apps opened on it (car.js)
+        try {
+            this._car = new CarScreen();
+        } catch (e) {
+            logError(e, 'vibeos: the car\'s screen');
+        }
         // a game controller works that display as a mouse and a remote do (tvpad.js)
         try {
             this._tvPad = new TvPad(this._shade);
@@ -566,6 +573,8 @@ export default class VibeosExtension extends Extension {
         this._tvPad = null;
         this._external?.destroy();
         this._external = null;
+        this._car?.destroy();
+        this._car = null;
         this._keyguard?.setDisplays(null);
         this._power?.setDisplays?.(null);
         this._hold?.destroy();

@@ -1,0 +1,292 @@
+// The car's screen in the shell (apps/car). While Car projects to a car, the car's screen is a monitor of the
+// shell's: a virtual one, made by Car through mutter's screen cast (its connector is vibeos.Car's Monitor). On it:
+//
+//  - the car's home (vibeos-car-home, app id vibeos.CarHome): that monitor's desktop, fullscreen, under every window,
+//    on every workspace;
+//  - the rail's strip, down the home's left side (vibeos.Car's RailWidth), kept free: a strut there, so that an app
+//    maximized on the car's monitor takes the rest and the rail stays to be touched;
+//  - the apps the home opens (vibeos.CarShell's Open: Navi, a player), maximized right of the rail. Home puts them
+//    out of the way (minimized) for the home's own pages.
+//
+// The car's monitor is no TV: tvhome.js's launcher does not start on it (screens.js, externalMonitor). When it goes,
+// mutter moves its windows to the phone's screen. Works on the phone's shell and on a desk's (GNOME 48, for the
+// desk test: tools in RESEARCH.md 10).
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+const CAR_NAME = 'vibeos.Car';
+const CAR_PATH = '/vibeos/Car';
+const CAR_IFACE = 'vibeos.Car';
+const HOME_APP_ID = 'vibeos.CarHome';
+// an app opened for the car: its first window within this long goes to the car's monitor
+const OPEN_WAIT_US = 20 * 1000000;
+
+const IFACE = `<node>
+  <interface name="vibeos.CarShell">
+    <method name="Open"><arg type="s" name="desktop_id" direction="in"/></method>
+    <method name="Home"/>
+  </interface>
+</node>`;
+
+let carConnector = null;
+
+// the car's monitor's connector while there is one (screens.js: no TV launcher on it)
+export function carMonitorConnector() {
+    return carConnector;
+}
+
+function appIdOf(win) {
+    return win.get_gtk_application_id?.() || win.get_wm_class() || '';
+}
+
+export class CarScreen {
+    constructor() {
+        this._connector = '';
+        this._railWidth = 0;
+        this._index = -1;
+        this._strut = null;
+        this._home = null;
+        this._opening = null;           // {app, since}: an app opened for the car, its window still to come
+        this._placeLater = 0;
+        this._above = new Set();        // a desk's: the apps kept above the home
+
+        this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
+        this._impl.export(Gio.DBus.session, '/vibeos/CarShell');
+        this._nameId = Gio.bus_own_name(Gio.BusType.SESSION, 'vibeos.CarShell', Gio.BusNameOwnerFlags.NONE,
+            null, null, null);
+        this._signalId = Gio.DBus.session.signal_subscribe(CAR_NAME, 'org.freedesktop.DBus.Properties',
+            'PropertiesChanged', CAR_PATH, null, Gio.DBusSignalFlags.NONE,
+            (_c, _s, _p, _i, _n, params) => {
+                const [iface, changed] = params.deepUnpack();
+                if (iface === CAR_IFACE)
+                    this._take(changed);
+            });
+        this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, CAR_NAME, Gio.BusNameWatcherFlags.NONE,
+            () => this._readCar(), () => this._take({Monitor: new GLib.Variant('s', ''),
+                RailWidth: new GLib.Variant('i', 0)}));
+
+        global.display.connectObject('window-created', (_d, win) => this._windowCreated(win), this);
+        Main.layoutManager.connectObject('monitors-changed', () => this._sync(), this);
+    }
+
+    // ---- vibeos.Car
+
+    _readCar() {
+        Gio.DBus.session.call(CAR_NAME, CAR_PATH, 'org.freedesktop.DBus.Properties', 'GetAll',
+            new GLib.Variant('(s)', [CAR_IFACE]), new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, -1,
+            null, (bus, res) => {
+                try {
+                    const [props] = bus.call_finish(res).deepUnpack();
+                    this._take(props);
+                } catch (e) {
+                    logError(e, 'vibeos: car: its state');
+                }
+            });
+    }
+
+    _take(props) {
+        if (props.Monitor)
+            this._connector = props.Monitor.deepUnpack();
+        if (props.RailWidth)
+            this._railWidth = props.RailWidth.deepUnpack();
+        this._sync();
+    }
+
+    // ---- the car's monitor
+
+    _sync() {
+        const monitors = global.backend.get_monitor_manager();
+        const index = this._connector ? monitors.get_monitor_for_connector(this._connector) : -1;
+        if (index !== this._index)
+            console.log(`vibeos: car: monitor ${this._connector || 'none'} (${index})`);
+        this._index = index;
+        carConnector = index >= 0 ? this._connector : null;
+        if (index < 0) {
+            this._dropStrut();
+            this._dropAbove();
+            return;
+        }
+        this._placeStrut();
+        if (this._home)
+            this._place(this._home);
+        else
+            this._findHome();
+    }
+
+    _placeStrut() {
+        const width = this._railWidth;
+        if (width <= 0) {
+            this._dropStrut();
+            return;
+        }
+        const g = global.display.get_monitor_geometry(this._index);
+        if (!this._strut) {
+            // nothing to see and nothing to touch: the home's rail is under it
+            this._strut = new St.Widget({reactive: false, opacity: 0, name: 'vibeosCarRail'});
+            Main.layoutManager.addChrome(this._strut, {affectsStruts: true, affectsInputRegion: false,
+                trackFullscreen: false});
+        }
+        this._strut.set_position(g.x, g.y);
+        this._strut.set_size(width, g.height);
+    }
+
+    _dropAbove() {
+        for (const win of this._above) {
+            win.disconnectObject(this);
+            win.unmake_above();
+        }
+        this._above.clear();
+    }
+
+    _dropStrut() {
+        if (!this._strut)
+            return;
+        Main.layoutManager.removeChrome(this._strut);
+        this._strut.destroy();
+        this._strut = null;
+    }
+
+    // ---- the home: the car's monitor's desktop
+
+    _findHome() {
+        for (const actor of global.get_window_actors()) {
+            const win = actor.get_meta_window();
+            if (appIdOf(win) === HOME_APP_ID) {
+                this._takeHome(win);
+                return;
+            }
+        }
+    }
+
+    _takeHome(win) {
+        console.log(`vibeos: car: the home's window (monitor ${win.get_monitor()}, the car's ${this._index})`);
+        this._home = win;
+        // under every window: the phone's shell gives it the desktop type. A desk's (mutter 48 has no set_type)
+        // lowers it, and keeps the apps it opens above it (_toCar): lowering it again as a touch raises it would
+        // cancel that touch
+        if (win.set_type)
+            win.set_type(Meta.WindowType.DESKTOP);
+        else
+            win.lower();
+        win.stick();
+        win.connectObject('unmanaged', () => {
+            if (this._home === win)
+                this._home = null;
+        }, 'shown', () => this._place(win), 'notify::fullscreen', () => {
+            if (!win.is_fullscreen())
+                this._place(win);
+        }, this);
+        this._place(win);
+    }
+
+    // fullscreen on the car's monitor, once mutter is done with what it is doing to the window
+    _place(win) {
+        if (this._placeLater || this._index < 0)
+            return;
+        this._placeLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            this._placeLater = 0;
+            if (win !== this._home || this._index < 0)
+                return GLib.SOURCE_REMOVE;
+            if (win.get_monitor() !== this._index)
+                win.move_to_monitor(this._index);
+            if (!win.is_fullscreen())
+                win.make_fullscreen();
+            const r = win.get_frame_rect();
+            console.log(`vibeos: car: the home placed: ${r.width}x${r.height}+${r.x}+${r.y} on ${win.get_monitor()}`);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // ---- the apps on the car's monitor
+
+    _toCar(win) {
+        if (this._index < 0)
+            return;
+        if (win.minimized)
+            win.unminimize();
+        if (win.is_fullscreen())
+            win.unmake_fullscreen();
+        if (win.get_monitor() !== this._index)
+            win.move_to_monitor(this._index);
+        if (!win.is_maximized() && win.can_maximize())
+            win.maximize(Meta.MaximizeFlags.BOTH);
+        // a desk's shell: over the home, which is a normal window there (_takeHome)
+        if (!Meta.Window.prototype.set_type && !win.is_above()) {
+            win.make_above();
+            this._above.add(win);
+            win.connectObject('unmanaged', () => this._above.delete(win), this);
+        }
+    }
+
+    _windowCreated(win) {
+        if (appIdOf(win) === HOME_APP_ID) {
+            this._takeHome(win);
+            return;
+        }
+        const opening = this._opening;
+        if (!opening || win.get_window_type() !== Meta.WindowType.NORMAL)
+            return;
+        if (GLib.get_monotonic_time() - opening.since > OPEN_WAIT_US) {
+            this._opening = null;
+            return;
+        }
+        const app = Shell.WindowTracker.get_default().get_window_app(win);
+        if (app && app !== opening.app)
+            return;
+        this._opening = null;
+        this._toCar(win);
+        // mutter places a new window as it first shows: on the car's monitor again if it went elsewhere
+        const shownId = win.connect('shown', () => {
+            win.disconnect(shownId);
+            this._toCar(win);
+        });
+    }
+
+    Open(desktopId) {
+        const app = Shell.AppSystem.get_default().lookup_app(desktopId);
+        if (!app)
+            throw new Error(`no app ${desktopId}`);
+        const windows = app.get_windows().filter(w => w.get_window_type() === Meta.WindowType.NORMAL);
+        if (windows.length) {
+            this._toCar(windows[0]);
+            Main.activateWindow(windows[0]);
+            return;
+        }
+        this._opening = {app, since: GLib.get_monotonic_time()};
+        app.activate();
+    }
+
+    Home() {
+        if (this._index < 0)
+            return;
+        for (const actor of global.get_window_actors()) {
+            const win = actor.get_meta_window();
+            if (win !== this._home && win.get_monitor() === this._index &&
+                win.get_window_type() === Meta.WindowType.NORMAL && !win.minimized && win.can_minimize())
+                win.minimize();
+        }
+        if (this._home)
+            Main.activateWindow(this._home);
+    }
+
+    destroy() {
+        if (this._placeLater)
+            global.compositor.get_laters().remove(this._placeLater);
+        this._dropStrut();
+        this._dropAbove();
+        this._home?.disconnectObject(this);
+        this._home = null;
+        carConnector = null;
+        Gio.DBus.session.signal_unsubscribe(this._signalId);
+        Gio.bus_unwatch_name(this._watchId);
+        Gio.bus_unown_name(this._nameId);
+        this._impl.unexport();
+        global.display.disconnectObject(this);
+        Main.layoutManager.disconnectObject(this);
+    }
+}

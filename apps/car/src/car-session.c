@@ -916,6 +916,17 @@ car_session_get_state (CarSession *s)
     return s->state;
 }
 
+void
+car_session_show_native (CarSession *s)
+{
+    Channel *c = s->video;
+    if (s->state != CAR_STATE_RUNNING || !c)
+        return;
+    car_log_add (s->log, "the phone gives the screen back to the car");
+    send_msg (s, c->channel, CAR_MEDIA_VIDEO_FOCUS_REQUEST,
+              car_msg_video_focus_request (CAR_FOCUS_NATIVE, CAR_FOCUS_REASON_LAUNCH_NATIVE));
+}
+
 /* ---- video ---- */
 
 bool

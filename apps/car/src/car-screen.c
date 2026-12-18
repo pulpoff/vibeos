@@ -2,8 +2,9 @@
  *
  * The steps, each waiting for the one before: a RemoteDesktop session (for the touches), a ScreenCast session tied
  * to it, RecordVirtual with one mode at the visible size, then Start. Mutter makes the monitor and says which
- * PipeWire node has its pictures (PipeWireStreamAdded); pipewiresrc records it into an appsink that keeps only the
- * latest. Both sessions end with Stop, or when Car's bus connection goes. */
+ * PipeWire node has its pictures (PipeWireStreamAdded); pipewiresrc records it into an appsink, and each picture is
+ * copied out at once into one of three buffers of Car's own: mutter has only a few buffers for the stream, and one
+ * kept back stalls it. Both sessions end with Stop, or when Car's bus connection goes. */
 #include "car-screen.h"
 #include "car-proto.h"
 
@@ -47,17 +48,18 @@ struct _CarScreen {
     GstElement *pipeline;
     GstElement *sink;
 
-    GMutex lock;                          /* the streaming thread's: latest and notify */
-    GstSample *latest;
+    /* the pictures: the streaming thread copies into one that is neither the latest nor the one given out */
+    GMutex lock;                          /* latest, front, notify */
+    uint8_t *pics[3];                     /* view_width x view_height BGRx, rows of view_width * 4 */
+    int latest;                           /* the newest picture, -1 before the first */
+    int front;                            /* the one car_screen_take gave out, -1 for none */
     bool notify;                          /* a frame notification is on its way to the main context */
 
     bool dirty;
-    GstSample *taken;                     /* what the last car_screen_take gave out, mapped */
-    GstMapInfo taken_map;
-    GstVideoInfo *taken_info;
     uint8_t *padded;                      /* the picture with its margins, when it has margins */
 
     bool slot_down[SLOTS];
+    guint64 frames;                       /* pictures recorded, for the log */
 };
 
 static CarScreen *
@@ -67,15 +69,13 @@ screen_ref (CarScreen *s)
     return s;
 }
 
-static void release_taken (CarScreen *s);
-
 static void
 screen_unref (CarScreen *s)
 {
     if (!g_atomic_ref_count_dec (&s->refs))
         return;
-    g_clear_pointer (&s->latest, gst_sample_unref);
-    release_taken (s);
+    for (int i = 0; i < 3; i++)
+        g_free (s->pics[i]);
     g_mutex_clear (&s->lock);
     g_clear_object (&s->cancel);
     g_clear_object (&s->bus);
@@ -103,16 +103,6 @@ fail (CarScreen *s, const char *what, const GError *error)
 
 /* ---- the pictures ---- */
 
-static void
-release_taken (CarScreen *s)
-{
-    if (!s->taken)
-        return;
-    gst_buffer_unmap (gst_sample_get_buffer (s->taken), &s->taken_map);
-    g_clear_pointer (&s->taken, gst_sample_unref);
-    g_clear_pointer (&s->taken_info, gst_video_info_free);
-}
-
 static gboolean
 frame_arrived (gpointer data)
 {
@@ -122,6 +112,9 @@ frame_arrived (gpointer data)
     g_mutex_unlock (&s->lock);
     if (s->closed)
         return G_SOURCE_REMOVE;
+    s->frames++;
+    if (s->frames <= 3 || s->frames % 300 == 0)
+        car_log_add (s->log, "car screen: picture %" G_GUINT64_FORMAT, s->frames);
     s->dirty = true;
     if (s->callbacks.frame)
         s->callbacks.frame (s->user);
@@ -135,10 +128,31 @@ new_sample (GstAppSink *sink, gpointer data)
     GstSample *sample = gst_app_sink_pull_sample (sink);
     if (!sample)
         return GST_FLOW_EOS;
+    GstVideoInfo info;
+    GstBuffer *buf = gst_sample_get_buffer (sample);
+    GstCaps *caps = gst_sample_get_caps (sample);
+    GstMapInfo map;
+    if (!buf || !caps || !gst_video_info_from_caps (&info, caps) || GST_VIDEO_INFO_WIDTH (&info) != s->view_width ||
+        GST_VIDEO_INFO_HEIGHT (&info) != s->view_height || !gst_buffer_map (buf, &map, GST_MAP_READ)) {
+        gst_sample_unref (sample);
+        return GST_FLOW_OK;
+    }
     g_mutex_lock (&s->lock);
-    if (s->latest)
-        gst_sample_unref (s->latest);
-    s->latest = sample;
+    int i = 0;
+    while (i == s->latest || i == s->front)
+        i++;
+    g_mutex_unlock (&s->lock);
+    gsize row = (gsize) s->view_width * 4;
+    int stride = GST_VIDEO_INFO_PLANE_STRIDE (&info, 0);
+    if (!s->pics[i])
+        s->pics[i] = g_malloc (row * (gsize) s->view_height);
+    for (int y = 0; y < s->view_height; y++)
+        memcpy (s->pics[i] + (gsize) y * row, map.data + (gsize) y * (gsize) stride, row);
+    gst_buffer_unmap (buf, &map);
+    /* mutter's buffer goes back now */
+    gst_sample_unref (sample);
+    g_mutex_lock (&s->lock);
+    s->latest = i;
     bool send = !s->notify;
     s->notify = true;
     g_mutex_unlock (&s->lock);
@@ -167,10 +181,8 @@ record (CarScreen *s, guint32 node)
 {
     if (s->pipeline)
         return;
-    /* always-copy: a buffer of mutter's goes back to it at once, the latest picture is kept as long as the car
-     * needs it */
     g_autofree char *desc = g_strdup_printf (
-        "pipewiresrc path=%u always-copy=true do-timestamp=true client-name=vibeos-car ! "
+        "pipewiresrc path=%u do-timestamp=true client-name=vibeos-car ! "
         "videoconvert ! video/x-raw,format=BGRx,width=%d,height=%d ! "
         "appsink name=sink sync=false max-buffers=1 drop=true",
         node, s->view_width, s->view_height);
@@ -202,29 +214,15 @@ bool
 car_screen_take (CarScreen *s, const uint8_t **pixels, int *stride)
 {
     g_mutex_lock (&s->lock);
-    GstSample *sample = s->latest ? gst_sample_ref (s->latest) : NULL;
+    if (s->latest >= 0)
+        s->front = s->latest;
+    int front = s->front;
     g_mutex_unlock (&s->lock);
-    if (!sample)
+    if (front < 0)
         return false;
     s->dirty = false;
-    if (sample != s->taken) {
-        release_taken (s);
-        GstVideoInfo info;
-        GstCaps *caps = gst_sample_get_caps (sample);
-        GstBuffer *buf = gst_sample_get_buffer (sample);
-        if (!caps || !buf || !gst_video_info_from_caps (&info, caps) ||
-            GST_VIDEO_INFO_WIDTH (&info) != s->view_width || GST_VIDEO_INFO_HEIGHT (&info) != s->view_height ||
-            !gst_buffer_map (buf, &s->taken_map, GST_MAP_READ)) {
-            gst_sample_unref (sample);
-            return false;
-        }
-        s->taken = sample;
-        s->taken_info = gst_video_info_copy (&info);
-    } else {
-        gst_sample_unref (sample);
-    }
-    const uint8_t *data = s->taken_map.data;
-    int view_stride = GST_VIDEO_INFO_PLANE_STRIDE (s->taken_info, 0);
+    const uint8_t *data = s->pics[front];
+    int view_stride = s->view_width * 4;
     if (s->view_width == s->width && s->view_height == s->height) {
         *pixels = data;
         *stride = view_stride;
@@ -386,6 +384,13 @@ on_stream_added (GDBusConnection *bus, const char *sender, const char *path, con
     record (s, node);
     if (s->closed)
         return;
+    /* Mutter makes the session's touchscreen with its first touch, and a seat that had none (a desk's) tells its
+     * apps it has one only then: that first touch reaches no app. On a desk, one touch on the new, empty monitor's
+     * corner makes it before any app is there. A phone's seat has its own touchscreen: not needed there. */
+    if (g_getenv ("CAR_SCREEN_TOUCH_WARMUP")) {
+        notify (s, "NotifyTouchDown", g_variant_new ("(sudd)", s->stream_path, (guint32) SLOTS - 1, 0.0, 0.0));
+        notify (s, "NotifyTouchUp", g_variant_new ("(u)", (guint32) SLOTS - 1));
+    }
     g_dbus_connection_call (s->bus, DISPLAY_CONFIG, DISPLAY_CONFIG_PATH, DISPLAY_CONFIG, "GetCurrentState", NULL,
                             NULL, G_DBUS_CALL_FLAGS_NONE, 5000, s->cancel, found_connector, screen_ref (s));
 }
@@ -444,7 +449,9 @@ screen_cast_session (GObject *source, GAsyncResult *result, gpointer data)
         GVariantBuilder mode, modes, props;
         g_variant_builder_init (&mode, G_VARIANT_TYPE_VARDICT);
         g_variant_builder_add (&mode, "{sv}", "size", g_variant_new ("(uu)", s->view_width, s->view_height));
-        g_variant_builder_add (&mode, "{sv}", "refresh-rate", g_variant_new_double (s->fps));
+        /* twice the car's rate: the shell skips a paint that comes too soon after the last one recorded (the end of
+         * an animation, the last change), and Car keeps the newest picture and sends at the car's rate anyway */
+        g_variant_builder_add (&mode, "{sv}", "refresh-rate", g_variant_new_double (s->fps * 2));
         g_variant_builder_add (&mode, "{sv}", "is-preferred", g_variant_new_boolean (TRUE));
         g_variant_builder_init (&modes, G_VARIANT_TYPE ("aa{sv}"));
         g_variant_builder_add_value (&modes, g_variant_builder_end (&mode));
@@ -543,6 +550,7 @@ car_screen_new (const CarVideoSetup *setup, CarLog *log, const CarScreenCallback
     s->user = user;
     s->context = g_main_context_ref_thread_default ();
     s->cancel = g_cancellable_new ();
+    s->latest = s->front = -1;
     s->width = setup->width;
     s->height = setup->height;
     /* even sizes: the encoder's 4:2:0 */

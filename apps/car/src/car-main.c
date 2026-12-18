@@ -7,7 +7,9 @@
  *   vibeos-car --connect HOST:PORT */
 #include "car-assets.h"
 #include "car-log.h"
+#include "car-proto.h"
 #include "car-screen.h"
+#include "car-bus.h"
 #include "car-session.h"
 #include "car-testui.h"
 #include "car-tls.h"
@@ -22,9 +24,10 @@
 #include <stdio.h>
 
 #define FRAME_US (G_USEC_PER_SEC / 30)
-/* after a change, one more picture this long after the last: a head unit's decoder that keeps a frame back shows
- * the last change only when the next frame comes */
+/* after a change, more pictures this far apart: a head unit's decoder that keeps frames back shows the last change
+ * only when later frames come (OpenAuto's keeps two). They are the same picture again, a few bytes each. */
 #define TRAILING_US (G_USEC_PER_SEC / 10)
+#define TRAILING_FRAMES 3
 
 typedef struct {
     GMainLoop *loop;
@@ -32,12 +35,13 @@ typedef struct {
     CarSession *session;
     CarTestUi *ui;
     CarScreen *screen;
+    CarBus *bus;
     GSubprocess *home;             /* --home's process, on the car's monitor */
     CarVideo *video;
     CarVideoSetup setup;
     gint64 video_t0, last_frame;
     bool need_key;
-    bool trailing;                 /* a trailing picture is due (TRAILING_US) */
+    int trailing;                  /* trailing pictures still due (TRAILING_US apart) */
     int driving, night;            /* the car's last, for a test picture made after they came */
     guint tick_id;
     guint free_id;
@@ -59,6 +63,7 @@ static void
 stop_video (App *app)
 {
     g_clear_handle_id (&app->tick_id, g_source_remove);
+    car_bus_set_monitor (app->bus, NULL);
     stop_home (app);
     g_clear_pointer (&app->screen, car_screen_free);
     g_clear_pointer (&app->video, car_video_free);
@@ -73,7 +78,7 @@ maybe_frame (App *app)
         return;
     gint64 now = g_get_monotonic_time ();
     bool dirty = app->screen ? car_screen_dirty (app->screen) : car_testui_dirty (app->ui);
-    bool trail = app->trailing && now - app->last_frame >= TRAILING_US;
+    bool trail = app->trailing > 0 && now - app->last_frame >= TRAILING_US;
     if (!app->need_key && !trail && (!dirty || now - app->last_frame < FRAME_US))
         return;
     const uint8_t *pixels;
@@ -85,8 +90,10 @@ maybe_frame (App *app)
     } else {
         car_testui_render (app->ui, &pixels, &stride);
     }
-    app->trailing = dirty;
+    app->trailing = dirty ? TRAILING_FRAMES : MAX (app->trailing - 1, 0);
     app->last_frame = now;
+    if (g_getenv ("CAR_DEBUG_FRAMES"))
+        car_log_add (app->log, "push: dirty %d trail %d key %d", dirty, trail, app->need_key);
     car_video_push (app->video, pixels, stride, now - app->video_t0, app->need_key);
     app->need_key = false;
 }
@@ -102,6 +109,9 @@ static void
 on_au (void *user, const uint8_t *au, size_t len, int64_t time_us, bool key)
 {
     App *app = user;
+    if (g_getenv ("CAR_DEBUG_FRAMES"))
+        car_log_add (app->log, "au: %zu bytes, can send %d", len,
+                     app->session ? car_session_video_can_send (app->session) : -1);
     if (app->session)
         car_session_send_video (app->session, au, len, time_us);
     maybe_frame (app);
@@ -110,12 +120,37 @@ on_au (void *user, const uint8_t *au, size_t len, int64_t time_us, bool key)
 static void
 on_state (void *user, CarState state)
 {
+    App *app = user;
+    car_bus_set_state (app->bus, state == CAR_STATE_RUNNING ? "running" :
+                                         state == CAR_STATE_ENDED ? "waiting" : "connecting");
 }
+
+static void
+on_show_native (void *user)
+{
+    App *app = user;
+    if (app->session)
+        car_session_show_native (app->session);
+}
+
+static void
+on_assistant (void *user)
+{
+    App *app = user;
+    /* Vibe through the car's microphone: not yet (RESEARCH.md 10) */
+    car_log_add (app->log, "assistant asked for");
+}
+
+static const CarBusCallbacks bus_callbacks = {
+    .show_native = on_show_native,
+    .assistant = on_assistant,
+};
 
 static void
 on_screen_ready (void *user, const char *connector)
 {
     App *app = user;
+    car_bus_set_monitor (app->bus, connector);
     if (!app->home_cmd || app->home)
         return;
     g_autoptr (GError) error = NULL;
@@ -198,6 +233,37 @@ on_video_focus (void *user, bool projected)
         app->need_key = true;
 }
 
+/* the car's keys on the car's monitor: as the keys GTK apps know (XF86Back is VibeOS's back); the voice key to Vibe */
+static void
+screen_key (App *app, uint32_t keycode, bool down)
+{
+    static const struct {
+        uint32_t keycode, keysym;
+    } keys[] = {
+        { CAR_KEY_BACK, 0x1008ff26 },               /* XF86Back */
+        { CAR_KEY_DPAD_UP, 0xff52 },                /* Up */
+        { CAR_KEY_DPAD_DOWN, 0xff54 },
+        { CAR_KEY_DPAD_LEFT, 0xff51 },
+        { CAR_KEY_DPAD_RIGHT, 0xff53 },
+        { CAR_KEY_DPAD_CENTER, 0xff0d },            /* Return */
+        { CAR_KEY_ENTER, 0xff0d },
+        { CAR_KEY_MEDIA_PLAY_PAUSE, 0x1008ff14 },   /* XF86AudioPlay */
+        { CAR_KEY_MEDIA_PLAY, 0x1008ff14 },
+        { CAR_KEY_MEDIA_PAUSE, 0x1008ff31 },        /* XF86AudioPause */
+        { CAR_KEY_MEDIA_NEXT, 0x1008ff17 },         /* XF86AudioNext */
+        { CAR_KEY_MEDIA_PREVIOUS, 0x1008ff16 },     /* XF86AudioPrev */
+    };
+    car_log_add (app->log, "key %u %s", keycode, down ? "down" : "up");
+    if (keycode == CAR_KEY_SEARCH || keycode == CAR_KEY_VOICE_ASSIST) {
+        if (down)
+            on_assistant (app);
+        return;
+    }
+    for (size_t i = 0; i < G_N_ELEMENTS (keys); i++)
+        if (keys[i].keycode == keycode)
+            car_screen_keysym (app->screen, keys[i].keysym, down);
+}
+
 static void
 on_input (void *user, const CarInput *in)
 {
@@ -205,7 +271,7 @@ on_input (void *user, const CarInput *in)
     if (app->screen) {
         car_screen_touch (app->screen, in);
         for (int k = 0; k < in->n_keys; k++)
-            car_log_add (app->log, "key %u %s", in->keys[k].keycode, in->keys[k].down ? "down" : "up");
+            screen_key (app, in->keys[k].keycode, in->keys[k].down);
         return;
     }
     if (!app->ui)
@@ -236,6 +302,8 @@ on_driving (void *user, int driving, int night)
     App *app = user;
     app->driving = driving;
     app->night = night;
+    /* 0: no restrictions (parked); anything else limits what the screen may show */
+    car_bus_set_driving (app->bus, driving > 0, night == 1);
     if (app->ui)
         car_testui_set_driving (app->ui, driving, night);
 }
@@ -372,6 +440,8 @@ main (int argc, char **argv)
 
     app.loop = g_main_loop_new (NULL, FALSE);
     app.log = car_log_new ();
+    app.bus = car_bus_new (&bus_callbacks, &app);
+    car_bus_set_state (app.bus, "waiting");
     car_log_set_echo (app.log, true);
     g_unix_signal_add (SIGINT, on_signal, &app);
     g_unix_signal_add (SIGTERM, on_signal, &app);
@@ -399,6 +469,7 @@ main (int argc, char **argv)
     stop_video (&app);
     g_clear_handle_id (&app.free_id, g_source_remove);
     g_clear_pointer (&app.session, car_session_free);
+    car_bus_free (app.bus);
     car_log_free (app.log);
     g_main_loop_unref (app.loop);
     g_free (app.log_path);

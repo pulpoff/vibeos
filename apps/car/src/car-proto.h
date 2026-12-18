@@ -245,6 +245,7 @@ enum {
 enum {
     CAR_FOCUS_PROJECTED = 1,           /* the phone's picture is on the screen */
     CAR_FOCUS_NATIVE = 2,              /* the car's own screens are */
+    CAR_FOCUS_REASON_LAUNCH_NATIVE = 2,    /* a video focus request's reason: the phone's Exit */
 };
 
 /* ---- the input channel's messages ---- */

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The car screen's look and its icons: Font Awesome Free 7.0.0 solid glyphs (CC BY 4.0, data/fontawesome/LICENSE.txt), car-NAME-symbolic for fontawesome/NAME.svg -->
+<gresources>
+  <gresource prefix="/vibeos/car/home">
+    <file>car-home.css</file>
+    <file alias="icons/scalable/actions/car-arrow-left-symbolic.svg">fontawesome/arrow-left.svg</file>
+    <file alias="icons/scalable/actions/car-backward-step-symbolic.svg">fontawesome/backward-step.svg</file>
+    <file alias="icons/scalable/actions/car-circle-user-symbolic.svg">fontawesome/circle-user.svg</file>
+    <file alias="icons/scalable/actions/car-comment-symbolic.svg">fontawesome/comment.svg</file>
+    <file alias="icons/scalable/actions/car-delete-left-symbolic.svg">fontawesome/delete-left.svg</file>
+    <file alias="icons/scalable/actions/car-diamond-turn-right-symbolic.svg">fontawesome/diamond-turn-right.svg</file>
+    <file alias="icons/scalable/actions/car-forward-step-symbolic.svg">fontawesome/forward-step.svg</file>
+    <file alias="icons/scalable/actions/car-grip-symbolic.svg">fontawesome/grip.svg</file>
+    <file alias="icons/scalable/actions/car-headphones-symbolic.svg">fontawesome/headphones.svg</file>
+    <file alias="icons/scalable/actions/car-house-symbolic.svg">fontawesome/house.svg</file>
+    <file alias="icons/scalable/actions/car-microphone-symbolic.svg">fontawesome/microphone.svg</file>
+    <file alias="icons/scalable/actions/car-music-symbolic.svg">fontawesome/music.svg</file>
+    <file alias="icons/scalable/actions/car-pause-symbolic.svg">fontawesome/pause.svg</file>
+    <file alias="icons/scalable/actions/car-phone-slash-symbolic.svg">fontawesome/phone-slash.svg</file>
+    <file alias="icons/scalable/actions/car-phone-symbolic.svg">fontawesome/phone.svg</file>
+    <file alias="icons/scalable/actions/car-play-symbolic.svg">fontawesome/play.svg</file>
+    <file alias="icons/scalable/actions/car-right-from-bracket-symbolic.svg">fontawesome/right-from-bracket.svg</file>
+  </gresource>
+</gresources>

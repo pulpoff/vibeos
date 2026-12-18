@@ -77,6 +77,10 @@ void car_session_stop (CarSession *session);
 
 CarState car_session_get_state (CarSession *session);
 
+/* the car's own screens back on its display (the car screen's Exit); the car can project the phone again when it is
+ * asked to (its own icon for the phone) */
+void car_session_show_native (CarSession *session);
+
 /* ---- video ---- */
 
 /* the video channel is started, projected and has room for a frame */
