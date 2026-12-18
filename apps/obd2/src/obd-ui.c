@@ -7,6 +7,67 @@
 
 ObdApp *obd;
 
+/* the label's own capture-phase controller, which runs before its selection's gestures (bubble phase) see the event */
+static gboolean
+on_label_input (GtkEventControllerLegacy *legacy, GdkEvent *event, GtkWidget *label)
+{
+  GdkEventType type = gdk_event_get_event_type (event);
+
+  if (type == GDK_TOUCH_BEGIN && gtk_label_get_selectable (GTK_LABEL (label)))
+    gtk_label_set_selectable (GTK_LABEL (label), FALSE);
+  else if (type == GDK_BUTTON_PRESS && !gtk_label_get_selectable (GTK_LABEL (label)))
+    gtk_label_set_selectable (GTK_LABEL (label), TRUE);
+  return GDK_EVENT_PROPAGATE;
+}
+
+static void
+on_label_long_press (GtkGestureLongPress *press, double x, double y, GtkWidget *label)
+{
+  gdk_clipboard_set_text (gtk_widget_get_clipboard (label), gtk_label_get_text (GTK_LABEL (label)));
+  obd_toast (_("Copied"));
+}
+
+void
+obd_copyable_label (GtkWidget *label)
+{
+  GtkEventController *input = gtk_event_controller_legacy_new ();
+  GtkGesture *press = gtk_gesture_long_press_new ();
+
+  gtk_label_set_selectable (GTK_LABEL (label), FALSE);
+  gtk_event_controller_set_propagation_phase (input, GTK_PHASE_CAPTURE);
+  g_signal_connect (input, "event", G_CALLBACK (on_label_input), label);
+  gtk_widget_add_controller (label, input);
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (press), TRUE);
+  g_signal_connect (press, "pressed", G_CALLBACK (on_label_long_press), label);
+  gtk_widget_add_controller (label, GTK_EVENT_CONTROLLER (press));
+}
+
+static void
+on_log_long_press (GtkGestureLongPress *press, double x, double y, GtkWidget *view)
+{
+  GtkTextBuffer *buffer = gtk_text_view_get_buffer (GTK_TEXT_VIEW (view));
+  GtkTextIter start, end;
+  g_autofree char *text = NULL;
+
+  gtk_text_buffer_get_bounds (buffer, &start, &end);
+  text = gtk_text_buffer_get_text (buffer, &start, &end, FALSE);
+  if (!*text)
+    return;
+  gdk_clipboard_set_text (gtk_widget_get_clipboard (view), text);
+  obd_toast (_("Copied"));
+}
+
+void
+obd_copyable_log (GtkWidget *scroller, GtkWidget *view)
+{
+  GtkGesture *press = gtk_gesture_long_press_new ();
+
+  gtk_widget_set_can_target (view, FALSE);
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (press), TRUE);
+  g_signal_connect (press, "pressed", G_CALLBACK (on_log_long_press), view);
+  gtk_widget_add_controller (scroller, GTK_EVENT_CONTROLLER (press));
+}
+
 void
 obd_toast (const char *text)
 {

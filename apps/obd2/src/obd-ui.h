@@ -22,6 +22,13 @@ typedef struct {
 extern ObdApp *obd;
 
 void        obd_toast          (const char *text);
+/* text to read in a page that scrolls, for a finger: a touch never selects it (GTK's selectable label claims a touch as
+ * it lands, which cancels the page's scroll, so a swipe on it selected instead of scrolling); a long press copies it
+ * all ("Copied"); a mouse still selects it. For a GtkLabel. */
+void        obd_copyable_label (GtkWidget *label);
+/* the same for a log in a GtkScrolledWindow: `view` (a GtkTextView, not editable) takes no touch or click, so a swipe
+ * on it scrolls `scroller`; a long press on `scroller` copies the whole log ("Copied") */
+void        obd_copyable_log   (GtkWidget *scroller, GtkWidget *view);
 /* a page: a bar titled `title` with the back arrow, which closes it, and `content` under it (scrolled if `scroll`) */
 GtkWidget  *obd_page_new       (const char *title, GtkWidget *content, gboolean scroll, VibeosTopBar **bar);
 /* the scroller a page made by obd_page_new (`scroll`) has its content in */

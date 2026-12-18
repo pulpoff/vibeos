@@ -153,7 +153,7 @@ show_code (const ObdCode *c)
     GtkWidget *text = gtk_label_new (explanation);
     gtk_label_set_wrap (GTK_LABEL (text), TRUE);
     gtk_label_set_xalign (GTK_LABEL (text), 0);
-    gtk_label_set_selectable (GTK_LABEL (text), TRUE);
+    obd_copyable_label (text);
     gtk_widget_add_css_class (text, "obd-code-text");
     gtk_box_append (GTK_BOX (box), text);
   }

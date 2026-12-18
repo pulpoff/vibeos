@@ -683,6 +683,7 @@ obd_terminal_new (void)
   t->scroller = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (t->scroller), t->view);
   gtk_widget_set_vexpand (t->scroller, TRUE);
+  obd_copyable_log (t->scroller, t->view);
   gtk_box_append (GTK_BOX (box), t->scroller);
   t->entry = entry_new (NULL, _("A command, as ATRV or 0100"));
   /* the terminal's command line is part of the raw adapter traffic (as its log, 13sp monospace): not libvibeos's
