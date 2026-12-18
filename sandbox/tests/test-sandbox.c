@@ -700,6 +700,11 @@ test_proxy_rules (void)
   g_assert_true (has (r, "--call=org.gnome.Settings=org.gtk.Application.Open@/org/gnome/Settings"));
   g_assert_false (has (r, "--talk=vibeos.Settings"));
   g_assert_false (has (r, "--talk=org.gnome.Settings"));
+  /* "Choose from Gallery": the Gallery's pick mode, and no more of it */
+  g_assert_true (has (r, "--call=vibeos.Gallery=vibeos.Gallery.Picker1.Pick@/vibeos/Gallery"));
+  g_assert_true (has (r, "--call=vibeos.Gallery=vibeos.Gallery.Picker1.Cancel@/vibeos/Gallery"));
+  g_assert_false (has (r, "--talk=vibeos.Gallery"));
+  g_assert_false (has (r, "--call=vibeos.Gallery=org.gtk.Application.Open@/vibeos/Gallery"));
   /* nothing of the user's data by default */
   g_assert_false (has_prefix (r, "--talk=org.gnome.evolution"));
   g_assert_false (has_prefix (r, "--talk=vibeos."));
