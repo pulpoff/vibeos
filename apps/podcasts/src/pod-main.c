@@ -186,7 +186,21 @@ static int
 on_local_options (GApplication *app, GVariantDict *options, gpointer data)
 {
   g_autoptr (GError) error = NULL;
+  g_autofree char *why = NULL;
 
+  /* Its settings not there yet, or older than the app: the package is being installed or upgraded, and dpkg's trigger
+   * has not compiled the schemas yet. Reading them would abort the app (a timer's refresh did, at its install on the
+   * S10e, 2026-12-18): a refresh waits for the next time, quietly; the window says why it cannot open. */
+  if (!pod_settings_available (&why))
+    {
+      if (g_variant_dict_contains (options, "refresh"))
+        {
+          g_printerr ("vibeos-podcasts: no refresh now, %s: Podcasts is being installed or upgraded\n", why);
+          return 0;
+        }
+      g_printerr ("vibeos-podcasts: cannot start, %s\n", why);
+      return 1;
+    }
   if (!g_variant_dict_contains (options, "refresh"))
     return -1;
   /* set before registering, which starts the app up: no episode loaded for a refresh */
