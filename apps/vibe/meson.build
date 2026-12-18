@@ -242,5 +242,24 @@ test('stage', find_program('tests/test-stage.sh'),
                                       cc.find_library('m')])],
      timeout: 60)
 
+# Vibe and the volume keys (vibe-window.c sync_volume_keys ()): never taken with Vision help off or the window behind;
+# given back when the card's step starts, the card goes or a key reaches no card (tests/test-volume-keys.c, built
+# with vibe-window.c and the rest of Vibe's objects, on test-stage.sh's display and bus)
+test('volume-keys', find_program('tests/test-stage.sh'),
+     args: [executable('test-volume-keys', 'tests/test-volume-keys.c', resources,
+                       objects: vibeos_vibe.extract_objects(dictate / 'src/dictate-env.c', 'src/dictate-talk.c',
+                                                            'src/dictate-voicematch.c', 'src/dictate-fbank.c',
+                                                            brain_sources, 'src/dictate-access.c',
+                                                            'src/dictate-cues.c', 'src/dictate-handsfree.c',
+                                                            vibe_sources, tools_sources),
+                       link_with: text, include_directories: inc, c_args: args,
+                       dependencies: [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'),
+                                      dependency('spongy-gtk-1'), dependency('gstreamer-1.0'),
+                                      dependency('gstreamer-app-1.0'), dependency('json-glib-1.0'),
+                                      dependency('libpulse-mainloop-glib'), cc.find_library('m'),
+                                      cc.find_library('dl')]
+                                     + agent_deps + remote_deps + tools_deps)],
+     timeout: 60)
+
 # the translations, and their checks
 subdir('po')
