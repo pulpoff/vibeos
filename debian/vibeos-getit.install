@@ -1,0 +1,11 @@
+usr/bin/vibeos-getit
+usr/bin/vibeos-getit-daemon
+usr/lib/systemd/user/vibeos-getit-daemon.service
+usr/lib/systemd/user/vibeos-getit-login.service
+usr/share/applications/vibeos.Getit.desktop
+apps/getit/data/vibeos.Getit.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Getit.service
+usr/share/dbus-1/services/vibeos.Getit.Daemon.service
+usr/share/glib-2.0/schemas/vibeos.Getit.gschema.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.Getit.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-getit.mo

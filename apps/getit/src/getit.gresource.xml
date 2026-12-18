@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheet, the app's icon and its glyphs, where GtkApplication looks for icons: the resource base path +
+     /icons. data/fontawesome: Font Awesome Free 7.3.1 solid glyphs (Fonticons, Inc., CC BY 4.0,
+     data/fontawesome/LICENSE.txt), unchanged, named here as symbolic icons (gt-NAME-symbolic) -->
+<gresources>
+  <gresource prefix="/vibeos/Getit">
+    <file>getit.css</file>
+    <file alias="icons/scalable/apps/vibeos.Getit.svg">vibeos.Getit.svg</file>
+    <file alias="icons/scalable/actions/gt-add-symbolic.svg">fontawesome/plus.svg</file>
+    <file alias="icons/scalable/actions/gt-arrow-up-symbolic.svg">fontawesome/arrow-turn-up.svg</file>
+    <file alias="icons/scalable/actions/gt-battery-symbolic.svg">fontawesome/battery-half.svg</file>
+    <file alias="icons/scalable/actions/gt-check-symbolic.svg">fontawesome/check.svg</file>
+    <file alias="icons/scalable/actions/gt-copy-symbolic.svg">fontawesome/copy.svg</file>
+    <file alias="icons/scalable/actions/gt-download-symbolic.svg">fontawesome/download.svg</file>
+    <file alias="icons/scalable/actions/gt-empty-symbolic.svg">fontawesome/cloud-arrow-down.svg</file>
+    <file alias="icons/scalable/actions/gt-file-symbolic.svg">fontawesome/file.svg</file>
+    <file alias="icons/scalable/actions/gt-folder-symbolic.svg">fontawesome/folder.svg</file>
+    <file alias="icons/scalable/actions/gt-gauge-symbolic.svg">fontawesome/gauge-high.svg</file>
+    <file alias="icons/scalable/actions/gt-hard-drive-symbolic.svg">fontawesome/hard-drive.svg</file>
+    <file alias="icons/scalable/actions/gt-magnet-symbolic.svg">fontawesome/magnet.svg</file>
+    <file alias="icons/scalable/actions/gt-network-symbolic.svg">fontawesome/network-wired.svg</file>
+    <file alias="icons/scalable/actions/gt-palette-symbolic.svg">fontawesome/palette.svg</file>
+    <file alias="icons/scalable/actions/gt-pause-symbolic.svg">fontawesome/pause.svg</file>
+    <file alias="icons/scalable/actions/gt-play-symbolic.svg">fontawesome/play.svg</file>
+    <file alias="icons/scalable/actions/gt-queue-symbolic.svg">fontawesome/layer-group.svg</file>
+    <file alias="icons/scalable/actions/gt-select-all-symbolic.svg">fontawesome/check-double.svg</file>
+    <file alias="icons/scalable/actions/gt-share-symbolic.svg">fontawesome/share-nodes.svg</file>
+    <file alias="icons/scalable/actions/gt-sort-symbolic.svg">fontawesome/arrow-down-wide-short.svg</file>
+    <file alias="icons/scalable/actions/gt-trash-symbolic.svg">fontawesome/trash-can.svg</file>
+    <file alias="icons/scalable/actions/gt-users-symbolic.svg">fontawesome/users.svg</file>
+  </gresource>
+</gresources>

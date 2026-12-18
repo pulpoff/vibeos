@@ -132,6 +132,7 @@ shell; the device images do.
 | `vibeos-daemons` | The PIN check, alarm wake-ups, the touch GPU boost, and the system colours (`vibeos-theme`) |
 | `vibeos-launcher` | The home screen |
 | `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video` | The apps |
+| `vibeos-getit` | Getit, a torrent client (libtorrent) with downloads in the background: not in the metapackage, installed from Software |
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
