@@ -100,6 +100,16 @@ test_written_whole (void)
    * system's is added to them for that alone (GLib's own data folders, where the pack is looked for, stay isolated) */
   g_autofree char *data_dirs = g_strdup_printf ("%s:/usr/share", g_getenv ("XDG_DATA_DIRS"));
   g_setenv ("XDG_DATA_DIRS", data_dirs, TRUE);
+  /* gdk-pixbuf 2.44 (Debian sid, as on the phone) reads PNGs through glycin, which finds its loaders in GLib's system
+   * data folders (glycin-loaders/2+/conf.d), the isolated ones: the system's are linked into the first of them, else
+   * no PNG is read at all. gdk-pixbuf 2.42 reads PNGs itself and has no such folder */
+  const char *const *system_dirs = g_get_system_data_dirs ();
+  if (system_dirs[0] && g_file_test ("/usr/share/glycin-loaders", G_FILE_TEST_IS_DIR))
+    {
+      g_autofree char *link = g_build_filename (system_dirs[0], "glycin-loaders", NULL);
+      g_assert_cmpint (g_mkdir_with_parents (system_dirs[0], 0755), ==, 0);
+      g_assert_cmpint (symlink ("/usr/share/glycin-loaders", link), ==, 0);
+    }
   put_pack ();
   g_autoptr (GSettings) settings = settings_new ();
   Icons *icons = icons_new (settings);
