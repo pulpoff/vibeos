@@ -50,6 +50,16 @@ if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
   test('sounds', find_program('tests/sounds.sh'), args: [meson.current_source_dir()], timeout: 120)
 endif
 
+# the volume keys from mutter's bindings to the sink, through the volume dialog, its grabs and the chord: up and down
+# right after the extension is disabled and enabled again, gnome-settings-daemon's keys given back on a disable (through
+# dconf too, where it is installed), quick presses against a server that answers late (tests/volume-keys.sh); needs
+# gjs and a D-Bus daemon. Alone: a press must land while the panel slides out. About 20 s of waits, four times that
+# under emulation
+if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
+  test('volume-keys', find_program('tests/volume-keys.sh'), args: [meson.current_source_dir()], timeout: 300,
+    is_parallel: false)
+endif
+
 # the notifications' sounds (notifysound.js): what plays (the chosen sound, the default, an app's own file, None) and
 # when it is silent, on a stand-in message tray (tests/notify-sound.sh); needs gjs and a D-Bus daemon
 if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
