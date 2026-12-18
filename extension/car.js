@@ -213,8 +213,13 @@ export class CarScreen {
             win.unmake_fullscreen();
         if (win.get_monitor() !== this._index)
             win.move_to_monitor(this._index);
-        if (!win.is_maximized() && win.can_maximize())
+        // the phone's mutter (51) has is_maximized and a maximize of both ways; a desk's 48 has the flags still
+        if (win.is_maximized) {
+            if (!win.is_maximized() && win.can_maximize())
+                win.maximize();
+        } else if (win.get_maximized() !== Meta.MaximizeFlags.BOTH && win.can_maximize()) {
             win.maximize(Meta.MaximizeFlags.BOTH);
+        }
         // a desk's shell: over the home, which is a normal window there (_takeHome)
         if (!Meta.Window.prototype.set_type && !win.is_above()) {
             win.make_above();
