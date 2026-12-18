@@ -553,3 +553,8 @@ msgstr "Sluiten"
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
 msgstr "Alleen bestanden op deze telefoon kunnen worden geopend"
+
+#. a long press on the Text view's text: the page's text is on the clipboard
+#: src/pdf-reader.c
+msgid "Copied"
+msgstr "Gekopieerd"

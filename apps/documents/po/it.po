@@ -553,3 +553,8 @@ msgstr "Chiudi"
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
 msgstr "Si possono aprire solo i file di questo telefono"
+
+#. a long press on the Text view's text: the page's text is on the clipboard
+#: src/pdf-reader.c
+msgid "Copied"
+msgstr "Copiato"

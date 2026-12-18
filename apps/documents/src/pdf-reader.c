@@ -839,6 +839,7 @@ typedef struct {
   GtkWidget *label, *bar, *prev, *next;
   GCancellable *cancel;
   int page;
+  gboolean has_text;             /* the label shows the page's text, not the note that it has none */
 } TextPage;
 
 static void
@@ -860,7 +861,33 @@ on_page_text (PdfDoc *doc, int page, const char *text, gpointer data)
 
   if (page != t->page)
     return;
+  t->has_text = *spaced != '\0';
   gtk_label_set_text (GTK_LABEL (t->label), *spaced ? spaced : _("There is no text on this page. It may be a picture of one."));
+}
+
+/* A finger never selects the text: GTK's selectable label claims a touch as it lands, which cancels the scroll view's
+ * drag, so a swipe on the text selected it instead of scrolling. The label is selectable only once a mouse presses on
+ * it (made so before the label sees the press, from its parent in the capture phase), and a touch makes it plain
+ * again; a long press copies the page's text. */
+static gboolean
+on_text_input (GtkEventControllerLegacy *legacy, GdkEvent *event, GtkWidget *label)
+{
+  GdkEventType type = gdk_event_get_event_type (event);
+
+  if (type == GDK_TOUCH_BEGIN && gtk_label_get_selectable (GTK_LABEL (label)))
+    gtk_label_set_selectable (GTK_LABEL (label), FALSE);
+  else if (type == GDK_BUTTON_PRESS && !gtk_label_get_selectable (GTK_LABEL (label)))
+    gtk_label_set_selectable (GTK_LABEL (label), TRUE);
+  return GDK_EVENT_PROPAGATE;
+}
+
+static void
+on_text_long_press (GtkGestureLongPress *press, double x, double y, TextPage *t)
+{
+  if (!t->has_text)
+    return;
+  gdk_clipboard_set_text (gtk_widget_get_clipboard (t->label), gtk_label_get_text (GTK_LABEL (t->label)));
+  pdf_shell_snackbar (t->reader->shell, _("Copied"));
 }
 
 static void
@@ -909,6 +936,9 @@ open_text_view (PdfReader *self)
   TextPage *t = g_new0 (TextPage, 1);
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *scroller = spongy_scroll_view_new ();
+  GtkWidget *clamp;
+  GtkEventController *input;
+  GtkGesture *press;
 
   t->reader = self;
   t->doc = g_object_ref (self->doc);
@@ -927,11 +957,19 @@ open_text_view (PdfReader *self)
   t->label = gtk_label_new (NULL);
   gtk_label_set_wrap (GTK_LABEL (t->label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (t->label), PANGO_WRAP_WORD_CHAR);
-  gtk_label_set_selectable (GTK_LABEL (t->label), TRUE);
   gtk_label_set_xalign (GTK_LABEL (t->label), 0);
   gtk_label_set_yalign (GTK_LABEL (t->label), 0);
   gtk_widget_add_css_class (t->label, "pdf-text");
-  spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), vibeos_clamp_new (t->label, 720));
+  clamp = vibeos_clamp_new (t->label, 720);
+  input = gtk_event_controller_legacy_new ();
+  gtk_event_controller_set_propagation_phase (input, GTK_PHASE_CAPTURE);
+  g_signal_connect (input, "event", G_CALLBACK (on_text_input), t->label);
+  gtk_widget_add_controller (clamp, input);
+  press = gtk_gesture_long_press_new ();
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (press), TRUE);
+  g_signal_connect (press, "pressed", G_CALLBACK (on_text_long_press), t);
+  gtk_widget_add_controller (t->label, GTK_EVENT_CONTROLLER (press));
+  spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), clamp);
   gtk_widget_set_vexpand (scroller, TRUE);
   gtk_box_append (GTK_BOX (page), scroller);
   g_object_set_data_full (G_OBJECT (page), "pdf-text-page", t, (GDestroyNotify) text_page_free);

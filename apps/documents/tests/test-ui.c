@@ -407,6 +407,122 @@ test_comic (void)
   back_to_library ();
 }
 
+/* the pressable (a VibeosPressable, shown) under `root` that holds a label reading `what` or an icon named `what` */
+static GtkWidget *
+find_pressable (GtkWidget *root, const char *what)
+{
+  if (VIBEOS_IS_PRESSABLE (root) && gtk_widget_get_mapped (root))
+    for (GtkWidget *c = gtk_widget_get_first_child (root); c; c = gtk_widget_get_next_sibling (c))
+      if ((GTK_IS_LABEL (c) && !g_strcmp0 (gtk_label_get_text (GTK_LABEL (c)), what))
+          || (GTK_IS_IMAGE (c) && !g_strcmp0 (gtk_image_get_icon_name (GTK_IMAGE (c)), what)))
+        return root;
+  for (GtkWidget *child = gtk_widget_get_first_child (root); child; child = gtk_widget_get_next_sibling (child))
+    {
+      GtkWidget *found = find_pressable (child, what);
+
+      if (found)
+        return found;
+    }
+  return NULL;
+}
+
+static GtkWidget *
+find_class (GtkWidget *root, const char *css_class)
+{
+  if (gtk_widget_has_css_class (root, css_class) && gtk_widget_get_mapped (root))
+    return root;
+  for (GtkWidget *child = gtk_widget_get_first_child (root); child; child = gtk_widget_get_next_sibling (child))
+    {
+      GtkWidget *found = find_class (child, css_class);
+
+      if (found)
+        return found;
+    }
+  return NULL;
+}
+
+static gboolean
+menu_shown (gpointer data)
+{
+  return find (GTK_WIDGET (shell->window), VIBEOS_TYPE_MENU) != NULL;
+}
+
+static gboolean
+menu_gone (gpointer data)
+{
+  return !menu_shown (data) && !vibeos_page_stack_is_animating (shell->pages);
+}
+
+static gboolean
+pushed (gpointer data)
+{
+  return vibeos_page_stack_get_depth (shell->pages) == GPOINTER_TO_UINT (data)
+         && !vibeos_page_stack_is_animating (shell->pages);
+}
+
+static gboolean
+text_shown (gpointer data)
+{
+  GtkWidget *label = find_class (vibeos_page_stack_get_top (shell->pages), "pdf-text");
+
+  return label && *gtk_label_get_text (GTK_LABEL (label));
+}
+
+/* the ⋮ of the page on top pressed (as Space or Enter presses it), and its menu's row `item` */
+static void
+choose (const char *item)
+{
+  GtkWidget *more = find_pressable (vibeos_page_stack_get_top (shell->pages), "vibeos-more-symbolic"), *row;
+
+  g_assert_nonnull (more);
+  g_assert_true (gtk_widget_activate (more));
+  g_assert_true (wait_for (menu_shown, NULL, 3000));
+  row = find_pressable (find (GTK_WIDGET (shell->window), VIBEOS_TYPE_MENU), item);
+  if (!row)
+    g_error ("no row \"%s\" in the menu", item);
+  g_assert_true (gtk_widget_activate (row));
+  g_assert_true (wait_for (menu_gone, NULL, 3000));
+}
+
+/* the menus as a finger uses them: the library's ⋮ and Settings; a document's ⋮, Go to page, and Text view, its text
+ * there (no character a font cannot draw) and not selectable, so that a swipe on it scrolls (a selectable label takes
+ * a touch from the scroll view as it lands); back to the library */
+static void
+test_menus (void)
+{
+  g_autofree char *sample = fixture ("sample.pdf");
+  GtkWidget *dialog, *label;
+  guint depth = vibeos_page_stack_get_depth (shell->pages);
+
+  choose ("Settings");
+  g_assert_true (wait_for (pushed, GUINT_TO_POINTER (depth + 1), 3000));
+  vibeos_page_stack_pop (shell->pages);
+  g_assert_true (wait_for (library_shown, NULL, 3000));
+  open_path (sample);
+  g_assert_true (wait_for (reader_shown, NULL, 8000));
+  depth = vibeos_page_stack_get_depth (shell->pages);
+  choose ("Go to page");
+  g_assert_true (wait_for (dialog_shown, NULL, 3000));
+  dialog = find (GTK_WIDGET (shell->window), VIBEOS_TYPE_DIALOG);
+  vibeos_dialog_respond (VIBEOS_DIALOG (dialog), VIBEOS_RESPONSE_CANCEL);
+  pump (600);
+  choose ("Text view");
+  g_assert_true (wait_for (pushed, GUINT_TO_POINTER (depth + 1), 3000));
+  g_assert_true (wait_for (text_shown, NULL, 8000));
+  label = find_class (vibeos_page_stack_get_top (shell->pages), "pdf-text");
+  g_assert_false (gtk_label_get_selectable (GTK_LABEL (label)));
+  for (const char *p = gtk_label_get_text (GTK_LABEL (label)); *p; p = g_utf8_next_char (p))
+    {
+      gunichar c = g_utf8_get_char (p);
+
+      g_assert_true (c == '\n' || c == '\t' || (c >= 0x20 && !(c >= 0x7F && c <= 0x9F) && c != 0xFFFE));
+    }
+  shot ("text");
+  vibeos_page_stack_pop (shell->pages);
+  g_assert_true (wait_for (reader_shown, NULL, 3000));
+  back_to_library ();
+}
+
 int
 main (int argc, char **argv)
 {
@@ -444,5 +560,6 @@ main (int argc, char **argv)
   g_test_add_func ("/ui/read", test_read);
   g_test_add_func ("/ui/library", test_library);
   g_test_add_func ("/ui/comic", test_comic);
+  g_test_add_func ("/ui/menus", test_menus);
   return g_test_run ();
 }
