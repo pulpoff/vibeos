@@ -719,6 +719,12 @@ test_screens (void)
         while (strcmp (gtk_label_get_text (GTK_LABEL (label)), "Open podcast") && g_get_monotonic_time () < end)
           pump (100);
         g_assert_cmpstr (gtk_label_get_text (GTK_LABEL (label)), ==, "Open podcast");
+        /* all of it, beside the cover on a phone too: the button's sides 24 dp each, as a filled button's */
+        pump (300);
+        g_assert_false (pango_layout_is_ellipsized (gtk_label_get_layout (GTK_LABEL (label))));
+        g_assert_cmpint (gtk_widget_get_width (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE))
+                           - gtk_widget_get_width (label), <=, 48);
+        shot ("preview-subscribed");
         feed = pod_store_feed_by_url (pod_store_get_default (), url);
         g_assert_nonnull (feed);
         g_assert_cmpuint (feed->n_episodes, ==, 2000);

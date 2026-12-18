@@ -1,14 +1,14 @@
 /* Add podcast's styles: its search field and suggestions, the directories' results, Discover, a podcast's preview
  * and a podcast list's import (pod-add.c) */
 
-/* ---- buttons filled with the primary colour (Subscribe, Import): the fill is the pressable's own ---- */
+/* ---- buttons filled with the primary colour (Subscribe, Import): the fill is the pressable's own, and so are its
+ * 40 dp height and 24 dp sides (.pod-filled-button, lists.css); the label has no padding of its own, or a phone's
+ * preview had room only for "Open pod…" ---- */
 
 .pod-filled-button-label {
   color: @vibeos_on_primary;
   font-size: 14sp;
   font-weight: 500;
-  min-height: 40dp;
-  padding: 0 24dp;
 }
 
 /* ---- Add podcast ---- */
