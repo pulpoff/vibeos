@@ -37,6 +37,7 @@ ICONS = {
     "weather":    ("partly_cloudy_day", "#7DD3FC", "#0284C7"),
     "files":      ("folder",            "#FDE68A", "#F59E0B"),
     "terminal":   ("terminal",          "#404040", "#0A0A0A"),
+    "car":        ("fa/car",            "#FB923C", "#C2410C"),
     "gallery":    ("photo_library",     "#F9A8D4", "#DB2777"),
     "documents":  ("description",       "#BEF264", "#4D7C0F"),
     "video":      ("play_circle",       "#F0ABFC", "#A21CAF"),
@@ -80,6 +81,7 @@ MAP = {
     # no Material glyph for podcasts among the pack's glyphs: the nearest the pack has, music's note
     "vibeos.Podcasts.desktop": "music",
     "vibeos.Terminal.desktop": "terminal",
+    "vibeos.Car.desktop": "car",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",

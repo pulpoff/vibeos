@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Car's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Car</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
+  <name>Car</name>
+  <summary>The phone on a car's screen</summary>
+  <description>
+    <p>Car shows the phone on the screen of a car that takes phones: maps and directions with Navi, music, calls and messages, and Vibe by voice, on the car's own touchscreen, knobs and buttons, with the phone's sound on the car's speakers and the car's microphone for the phone.</p>
+    <p>A car connects over its Wi-Fi once it is paired with the phone by Bluetooth, or by USB once "Connect to car by USB" is turned on. Cars that accept only phones with Google's certificate cannot show Car: the cars known to work are listed in the app.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Car.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

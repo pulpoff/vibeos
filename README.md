@@ -81,7 +81,7 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/icons/podcasts.png" width="64" height="64" align="left" alt=""><b>Podcasts</b><br><code>vibeos-podcasts</code><br>Podcasts found on Apple Podcasts, fyyd or gpodder.net with no account, by a feed's address or from OPML: Home, the Queue, the Inbox and Subscriptions, downloads that resume, a player with chapters, speeds and a sleep timer that the shell's media controls and a headset work, and a refresh in the background; installed from Software</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="docs/icons/car.png" width="64" height="64" align="left" alt=""><b>Car</b><br><code>vibeos-car</code><br>The phone on a car's screen, for cars that take phones without Google's certificate: Navi, the music playing, calls, messages with short replies and Vibe by voice on the car's touchscreen, knobs and buttons, the phone's sound on the car's speakers with directions over the music, over the car's Wi-Fi once paired by Bluetooth, or by USB (from Software)</td>
 </tr>
 </table>
 
@@ -152,6 +152,7 @@ shell; the device images do.
 | `vibeos-podcasts` | Podcasts, the podcast player; not in the metapackage: installed from Software |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
 | `vibeos-info` | Info: the SoC, device, system, battery, temperatures and sensors, live, and a report of them; installed from Software, not by `vibeos` |
+| `vibeos-car` | Car: the phone on a car's screen, wireless or by USB; installed from Software, not by `vibeos`. Its H.264 encoder where the phone has none is OpenH264 (Cisco, BSD-2-Clause), Debian's own package, through GStreamer |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |
 | `vibeos-iconpack-gnome-free` | gnome-free (called Round before): white glyphs on gradient discs |

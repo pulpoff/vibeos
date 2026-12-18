@@ -6,6 +6,8 @@ import Meta from 'gi://Meta';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {carMonitorConnector} from './car.js';
+
 // The phone's own screen: its built-in panel, or (no built-in one on: a desk's virtual monitors) the primary monitor
 export function panelIndex() {
     const monitors = global.backend.get_monitor_manager();
@@ -25,7 +27,9 @@ export function externalMonitor() {
     const monitors = global.backend.get_monitor_manager();
     const panel = panelIndex();
     for (const monitor of monitors.get_monitors()) {
-        if (monitor.is_builtin())
+        // a car's screen is Car's (car.js), not a TV; nor is any virtual monitor (Car's is one, made before Car can
+        // say it is its)
+        if (monitor.is_builtin() || monitor.is_virtual?.() || monitor.get_connector() === carMonitorConnector())
             continue;
         const index = monitors.get_monitor_for_connector(monitor.get_connector());
         if (index >= 0 && index !== panel)

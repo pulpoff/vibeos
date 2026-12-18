@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Car's "Connect to car by USB": the phone's USB port is given to the car (its accessory mode) until the car goes
+     or the switch is turned off; the gadget bound there before (a developer image's USB network) comes back after -->
+<policyconfig>
+  <vendor>VibeOS</vendor>
+  <vendor_url>https://vibeos.top</vendor_url>
+  <action id="org.vibeos.car-usb">
+    <description>Connect to a car by USB</description>
+    <message>Car needs the phone's USB port for the car</message>
+    <icon_name>vibeos.Car</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@libexecdir@/vibeos-car-usbd</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">listen</annotate>
+  </action>
+</policyconfig>

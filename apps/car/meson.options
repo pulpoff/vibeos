@@ -1,0 +1,2 @@
+# Car's window on the phone needs libvibeos (vibeos-1); a desk test of the protocol and the car screen does not
+option('phone_app', type: 'feature', value: 'auto', description: 'Car\'s window on the phone (vibeos-car-app)')

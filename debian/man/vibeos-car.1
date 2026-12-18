@@ -1,0 +1,74 @@
+.TH VIBEOS-CAR 1 "2026-12-18" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-car, vibeos-car-home, vibeos-car-app \- the phone on a car's screen, for VibeOS
+.SH SYNOPSIS
+.B vibeos-car
+.RB [ \-\-service " [" \-\-no\-wireless ]]
+.RB [ \-\-listen
+.IR PORT " | "
+.B \-\-connect
+.IR HOST:PORT ]
+.RB [ \-\-screen ]
+.RB [ \-\-home
+.IR CMD ]
+.RB [ \-\-once ]
+.RB [ \-\-log
+.IR FILE ]
+.RB [ \-\-identity
+.IR DIR ]
+.RB [ \-\-encoder
+.IR NAME ]
+.br
+.B vibeos-car-home
+.RB [ \-\-monitor
+.IR CONNECTOR ]
+.br
+.B vibeos-car-app
+.SH DESCRIPTION
+Car shows the phone on the screen of a car that takes phones. The car's screen becomes a monitor of the phone's shell, encoded as H.264 (by the phone's own encoder through V4L2 where it has one, by OpenH264 otherwise) and sent to the car; the car's touches, knobs and buttons come back as the phone's input. The car's home (\fBvibeos-car-home\fR) runs on that monitor: Navi, the media playing, calls, messages with short replies (their texts hidden while the car moves) and Vibe by voice. The phone's sound plays on the car's media channel, and directions and Vibe (the streams whose media.role is Navigation or Assistant) on its guidance channel, with the media lowered under them; the car's microphone is the phone's.
+.PP
+\fBvibeos-car \-\-service\fR is the car service on the session bus (vibeos.Car.Link), started at the session's start by /etc/xdg/autostart/vibeos.Car-login.desktop and by its name. It waits for a wireless car: once the phone is paired with the car by Bluetooth, the car asks for the phone over RFCOMM, the phone joins the car's Wi-Fi for the drive (a connection that is not saved) and connects to it over TCP; the phone's previous Wi-Fi connection comes back when the session ends. By USB, when the user turns on "Connect to car by USB" in Car's window, Car starts \fB/usr/libexec/vibeos-car-usbd listen\fR through pkexec (the polkit action org.vibeos.car-usb): it sets the phone's own USB gadget aside, puts a gadget of its own on the port that a car switches to USB's accessory mode, and puts the phone's gadget back when the switch goes off, the cable comes out, or no car came within ten minutes.
+.PP
+\fBvibeos-car-app\fR is Car's window on the phone (D-Bus activatable as vibeos.Car): the connection's state, why the last connection ended, "Connect to car by USB", the connection log to save for a report, and the cars known to accept a phone without Google's certificate.
+.PP
+Car uses a certificate of its own, made on its first run. Cars that accept only phones with Google's certificate refuse it, and Car says so.
+.SH OPTIONS
+.TP
+.B \-\-service
+The phone's car service, as above.
+.TP
+.B \-\-no\-wireless
+With \-\-service: no wireless cars.
+.TP
+.BI \-\-listen " PORT"
+Wait for a head unit on this machine's TCP port (a test head unit).
+.TP
+.BI \-\-connect " HOST:PORT"
+Connect to a head unit over TCP.
+.TP
+.B \-\-screen
+The car's screen as a monitor of the shell's; without it a test picture is sent.
+.TP
+.BI \-\-home " CMD"
+With \-\-screen: the command run for the car's monitor, its connector in VIBEOS_CAR_MONITOR (vibeos-car-home with \-\-service).
+.TP
+.B \-\-once
+Quit when the first session ends.
+.TP
+.BI \-\-log " FILE"
+Save the connection log here when a session ends. It has no serial numbers, places or phone numbers in it.
+.TP
+.BI \-\-identity " DIR"
+The phone certificate's folder; ~/.local/share/vibeos-car by default.
+.TP
+.BI \-\-encoder " NAME"
+The GStreamer H.264 encoder to use, such as v4l2h264enc or openh264enc.
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-car
+The phone's certificate and key for cars.
+.TP
+.I /run/vibeos/car-usb-active
+Present while vibeos-car-usbd has the USB port.
+.SH SEE ALSO
+vibeos-vibe(1), vibeos-messaging(1), vibeos-dialer(1)

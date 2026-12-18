@@ -1,0 +1,11 @@
+# the files with translatable strings
+data/vibeos.Car.desktop.in
+src/app/car-app.c
+src/car-main.c
+src/car-session.c
+src/car-wireless.c
+src/home/home-main.c
+src/home/home-media.c
+src/home/home-messages.c
+src/home/home-pages.c
+src/home/home-phone.c
