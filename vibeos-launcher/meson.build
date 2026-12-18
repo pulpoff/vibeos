@@ -118,6 +118,16 @@ test('icon-theme', executable('test-icon-theme', 'tests/test-icon-theme.c', 'src
                                              dependency('gdk-pixbuf-2.0'), dependency('librsvg-2.0'),
                                              dependency('cairo'), libm]))
 
+# the icon cache's PNGs come whole, by a rename: a reader of one being written (the shell, through gdk-pixbuf's loader)
+# hung on half a PNG and froze the shell (12-18)
+test('icon-cache', executable('test-icon-cache', 'tests/test-icon-cache.c', 'src/icons.c', 'src/image.c',
+                              include_directories: include_directories('src'),
+                              c_args: ['-DG_LOG_DOMAIN="vibeos-launcher"',
+                                       '-DSRCDIR="@0@"'.format(meson.current_source_dir())],
+                              dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                             dependency('gdk-pixbuf-2.0'), dependency('librsvg-2.0'),
+                                             dependency('cairo'), dependency('json-glib-1.0'), libm]))
+
 # a tablet's drawer sheet blurs as the shade does: its verdict read as shadelook.js writes it, the blur without one
 test('shade-look', executable('test-look', 'tests/test-look.c', 'src/look.c',
                               include_directories: include_directories('src'),

@@ -5,9 +5,12 @@
 #include "image.h"
 
 #include <cairo.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <math.h>
+#include <unistd.h>
 
 #define LEGACY_FG 0.62   /* the "legacy treatment": the old icon sits at 62 % inside the shaped background */
 
@@ -753,6 +756,51 @@ reshape (cairo_t *cr, cairo_surface_t *surf, const char *shape, int px)
   cairo_restore (cr);
 }
 
+static cairo_status_t
+png_out (void *closure, const unsigned char *data, unsigned int length)
+{
+  int fd = GPOINTER_TO_INT (closure);
+  while (length > 0) {
+    ssize_t n = write (fd, data, length);
+    if (n < 0 && errno == EINTR)
+      continue;
+    if (n <= 0)
+      return CAIRO_STATUS_WRITE_ERROR;
+    data += n;
+    length -= (unsigned int) n;
+  }
+  return CAIRO_STATUS_SUCCESS;
+}
+
+/* The cache's PNG written whole or not at all: into a new file beside it (.<name>.XXXXXX, which no reader asks for),
+ * then renamed over it. Written in place, a reader saw half a PNG: the shell reads the file the launcher names for
+ * an app's splash, and on 12-18 gdk-pixbuf's loader (glycin's) spun at 100 % CPU for an hour on the icon of an app
+ * installed a moment before, read while it was being written, and the shell froze behind it. */
+static gboolean
+write_png (cairo_surface_t *surf, const char *png)
+{
+  g_autofree char *dir = g_path_get_dirname (png);
+  g_autofree char *base = g_path_get_basename (png);
+  g_autofree char *tmp = g_strdup_printf ("%s/.%s.XXXXXX", dir, base);
+  int fd = g_mkstemp_full (tmp, O_WRONLY | O_CLOEXEC, 0644);
+  if (fd < 0) {
+    g_warning ("icon cache: %s: %s", tmp, g_strerror (errno));
+    return FALSE;
+  }
+  cairo_status_t status = cairo_surface_write_to_png_stream (surf, png_out, GINT_TO_POINTER (fd));
+  gboolean ok = status == CAIRO_STATUS_SUCCESS;
+  if (close (fd) != 0)
+    ok = FALSE;
+  if (ok && g_rename (tmp, png) != 0)
+    ok = FALSE;
+  if (!ok) {
+    g_warning ("icon cache: %s not written: %s", png,
+               status != CAIRO_STATUS_SUCCESS ? cairo_status_to_string (status) : g_strerror (errno));
+    g_unlink (tmp);
+  }
+  return ok;
+}
+
 GdkPixbuf *
 icons_render (Icons *self, GAppInfo *info, int px)
 {
@@ -850,7 +898,7 @@ icons_render (Icons *self, GAppInfo *info, int px)
    * (icon-theme.cache is rebuilt at the end of the run), and the generic icon drawn then stayed for good. */
   if (drawn) {
     if (!missing)
-      cairo_surface_write_to_png (surf, png);
+      write_png (surf, png);
     out = surface_to_pixbuf (surf, px);
   } else if (!missing) {
     g_file_set_contents (none, "", 0, NULL);
