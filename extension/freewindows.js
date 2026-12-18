@@ -279,7 +279,7 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
             proposed = held(win, proposed);
         // (fitted above the on-screen keyboard: as low as the keys leave room for, until they go)
         const rect = G.constrain(proposed, area, dp(1), {resize, move, gravity,
-            minHeight: win.__vibeosKeys ? 1 : null});
+            minHeight: win.__vibeosKeys || win.__vibeosKeysMove ? 1 : null});
         if (!same(rect, rectOf(info.new_rect)))
             info.set_rect(new Mtk.Rectangle(rect));
         // what was last asked for, which the app may not have drawn yet as a grab ends: a move asks for a place only
@@ -582,12 +582,18 @@ export class FreeWindows {
                 if (win) {
                     this._unsettle(win);
                     delete win.__vibeosWanted;
-                    // fitted above the keys: the user's move or resize from where it is now, kept as the keys go
-                    delete win.__vibeosKeys;
-                    win.__vibeosGrabbed = true;
-                    // the user's resize: theirs from the start
                     const moving = [Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING]
                         .includes(op);
+                    // Fitted above the keys: the user's resize from where it is now, kept as the keys go. A move keeps
+                    // the window's size, the fitted one under the finger (never its least height, under the keys) and
+                    // its own one, which goes where the move takes it, to be fitted again from there (_settle)
+                    const keys = win.__vibeosKeys;
+                    delete win.__vibeosKeys;
+                    delete win.__vibeosKeysMove;
+                    if (keys && moving)
+                        win.__vibeosKeysMove = {rect: keys.rect, from: rectOf(win.get_frame_rect())};
+                    win.__vibeosGrabbed = true;
+                    // the user's resize: theirs from the start
                     if (!moving)
                         delete win.__vibeosEntering;
                     // the finger's (or the pointer's) hold on a window it moves (FreeConstraint, held())
@@ -798,6 +804,7 @@ export class FreeWindows {
     _leave(win) {
         win.__vibeosFree = false;
         delete win.__vibeosKeys;
+        delete win.__vibeosKeysMove;
         this._decor.get(win)?.destroy();
         this._decor.delete(win);
     }
@@ -824,6 +831,8 @@ export class FreeWindows {
     // side) is a window of its own of that half's size; then its place is put right where mutter has no constraint
     // of ours, and kept
     _settle(win) {
+        let keysMove = win?.__vibeosKeysMove;
+        delete win?.__vibeosKeysMove;
         if (!win?.__vibeosFree)
             return;
         if (win.maximized_vertically && !win.maximized_horizontally) {
@@ -840,12 +849,28 @@ export class FreeWindows {
                 Main.wm.skipNextEffect(actor);
             win.unmaximize();
             win.move_resize_frame(true, left ? area.x : area.x + area.width - width, area.y, width, area.height);
+            keysMove = null;
         }
         if (win.maximized_horizontally || win.maximized_vertically)
             return;
         // the last the grab asked for: the app may not have drawn it yet
         const frame = win.__vibeosWanted ?? rectOf(win.get_frame_rect());
         delete win.__vibeosWanted;
+        if (keysMove) {
+            // moved with the keys up: its own rect as far as it went, and fitted above the keys again from there (as
+            // they went meanwhile: given its own rect)
+            const own = G.constrain({...keysMove.rect, x: keysMove.rect.x + frame.x - keysMove.from.x,
+                y: keysMove.rect.y + frame.y - keysMove.from.y}, this._area(win), dp(1));
+            this._remember(win, own);
+            const keyboard = Main.keyboard?._keyboard;
+            if (keyboard?._keyboardVisible && keyboard._kbFree?.window === win && keyboard._kbFreeFit) {
+                keyboard._kbFreeFit(win);
+                return;
+            }
+            win.move_resize_frame(true, own.x, own.y, own.width, own.height);
+            this._reach(win, own);
+            return;
+        }
         const rect = G.constrain(frame, this._area(win), dp(1));
         if (!same(rect, frame))
             win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
