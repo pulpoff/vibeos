@@ -8,7 +8,14 @@
  *   a frontend it cannot make, and "outputs" that are not the head's, are refused;
  *   the CTC head reads both kinds of tokens.txt and joins SentencePiece's pieces.
  * With GIGAAM_TEST_MODEL (a model directory), GIGAAM_TEST_WAV (16 kHz mono 16-bit) and GIGAAM_TEST_TEXT, also a
- * whole utterance through the stream, as the engine gives it (64 ms pieces, 700 ms of quiet). */
+ * whole utterance through the stream, as the engine gives it (64 ms pieces, 700 ms of quiet).
+ * The golden values were made on a PC, whose compiler joins no a * b + c into one fused multiply-add (x86-64 has none
+ * by default); on arm64 GCC joins them, which moves the quietest bands' logs by up to 3e-3 (the 0.2.5 arm64 test run,
+ * 2026-12-18: 38 values past 1e-4; with them kept apart every value within it, the largest 8.4e-5). The frontend is
+ * compiled here with them kept apart, so the test compares the computation and not one CPU's rounding. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize ("fp-contract=off")
+#endif
 #include "dictate-gigaam.c"
 
 #include <glib/gstdio.h>
