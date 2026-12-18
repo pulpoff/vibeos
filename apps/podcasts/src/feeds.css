@@ -172,7 +172,7 @@ listview.pod-subs-list {
 }
 
 .pod-feed-author {
-  font-size: 15sp;
+  font-size: 14sp;
   color: alpha(white, 0.85);
 }
 
@@ -247,7 +247,7 @@ listview.pod-feed-list {
 }
 
 .pod-info-author {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -257,7 +257,7 @@ listview.pod-feed-list {
 
 .pod-info-description {
   margin: 0 24dp 8dp 24dp;
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -292,8 +292,8 @@ listview.pod-feed-list {
 }
 
 .pod-episode-page-title {
-  font-size: 20sp;
-  font-weight: 500;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
@@ -356,13 +356,13 @@ listview.pod-feed-list {
 }
 
 .pod-episode-heard-text {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
 .pod-episode-notes {
   margin: 24dp 8dp 0 8dp;
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -382,7 +382,7 @@ listview.pod-feed-list {
 }
 
 .pod-chapter-title {
-  font-size: 15sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 

@@ -22,12 +22,13 @@
   border-radius: 28dp;
   min-height: 56dp;
   margin: 8dp 16dp 0 16dp;
-  padding: 0 20dp;
+  padding: 0 16dp;
 }
 
+/* libvibeos's search bar's: its glyph 24 dp, 16 dp in */
 .pod-search-icon {
   color: @vibeos_on_surface_variant;
-  -gtk-icon-size: 20dp;
+  -gtk-icon-size: 24dp;
 }
 
 .pod-add-grid {
@@ -39,7 +40,7 @@
 }
 
 .pod-powered {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -55,7 +56,7 @@
 
 .pod-add-way-icon {
   color: @vibeos_on_surface;
-  -gtk-icon-size: 20dp;
+  -gtk-icon-size: 24dp;
   min-width: 24dp;
   margin-right: 16dp;
 }
@@ -97,7 +98,7 @@
 }
 
 .pod-grid-title {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -116,10 +117,6 @@ poddiscover .pod-powered {
 .pod-bar-search:dir(rtl) {
   margin-left: 64dp;
   margin-right: 80dp;
-}
-
-.pod-bar-search .vibeos-search-entry {
-  font-size: 18sp;
 }
 
 listview.pod-results,
@@ -149,7 +146,7 @@ listview.pod-results > row {
 }
 
 .pod-result-source {
-  font-size: 11sp;
+  font-size: 12sp;
   color: @vibeos_on_surface_variant;
   opacity: 0.8;
 }
@@ -199,26 +196,26 @@ listview.pod-results > row {
 }
 
 .pod-preview-title {
-  font-size: 26sp;
+  font-size: 22sp;
   font-weight: 400;
   color: @vibeos_white;
 }
 
 .pod-preview-author {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
   color: alpha(@vibeos_white, 0.9);
 }
 
 .pod-preview-header {
   font-size: 16sp;
-  font-weight: 700;
+  font-weight: 500;
   color: @vibeos_on_surface;
   margin: 20dp 24dp 6dp 24dp;
 }
 
 .pod-preview-description {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
   margin: 0 24dp;
 }
@@ -253,7 +250,7 @@ listview.pod-results > row {
 }
 
 .pod-add-notes-title {
-  font-size: 20sp;
+  font-size: 22sp;
   color: @vibeos_on_surface;
 }
 

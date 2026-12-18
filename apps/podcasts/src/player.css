@@ -29,7 +29,9 @@
 }
 
 /* ---- the full player ----
- * (its spacing that differs upright and turned, and a tablet's larger title and play button, are set in the code) */
+ * (its spacing that differs upright and turned, and a tablet's larger title and play button, are set in the code).
+ * Its text is libvibeos's sizes; the cover, the large controls under it (56 dp, the play button 72 dp, their labels),
+ * the scrubber with its times and the speed and sleep dialogs' big numbers are the player's own. */
 
 .pod-full-player {
   background-color: @vibeos_surface;
@@ -49,13 +51,13 @@
 }
 
 .pod-player-title {
-  font-size: 20sp;
-  font-weight: 500;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
 .pod-player-podcast {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -114,13 +116,13 @@
 }
 
 .pod-notes-title {
-  font-size: 18sp;
+  font-size: 16sp;
   font-weight: 500;
   color: @vibeos_on_surface;
 }
 
 .pod-notes {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -139,12 +141,12 @@
 }
 
 .pod-chapter-title {
-  font-size: 15sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 
 .pod-chapter-meta {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
   font-feature-settings: "tnum" 1;
 }
@@ -224,7 +226,7 @@
 }
 
 .pod-sheet-hint {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -280,9 +282,10 @@
   color: @vibeos_on_surface;
 }
 
+/* the filled buttons' size in the other apps: 40 dp, a pill */
 .pod-player-pill {
-  border-radius: 24dp;
-  min-height: 48dp;
+  border-radius: 20dp;
+  min-height: 40dp;
   padding: 0 24dp;
 }
 
