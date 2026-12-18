@@ -103,7 +103,7 @@ obd_connect (gboolean demo)
   spinner = gtk_spinner_new ();
   gtk_spinner_start (GTK_SPINNER (spinner));
   gtk_widget_set_size_request (spinner, 32, 32);
-  progress_label = obd_label_new (obd_session_get_status (obd->session), "obd-progress");
+  progress_label = obd_label_new (obd_session_get_status (obd->session), "vibeos-dialog-message");
   gtk_label_set_xalign (GTK_LABEL (progress_label), 0);
   gtk_widget_set_hexpand (progress_label, TRUE);
   gtk_box_append (GTK_BOX (box), spinner);
@@ -417,6 +417,7 @@ static GtkWidget *
 entry_new (const char *text, const char *hint)
 {
   GtkWidget *entry = gtk_entry_new ();
+  gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_editable_set_text (GTK_EDITABLE (entry), text ? text : "");
   gtk_entry_set_placeholder_text (GTK_ENTRY (entry), hint);
   gtk_accessible_update_property (GTK_ACCESSIBLE (entry), GTK_ACCESSIBLE_PROPERTY_LABEL, hint, -1);
@@ -438,7 +439,7 @@ on_adapter (GtkWidget *row, Conn *c)
     f->b = entry_new (port, _("Port"));
     gtk_entry_set_input_purpose (GTK_ENTRY (f->b), GTK_INPUT_PURPOSE_DIGITS);
     gtk_box_append (GTK_BOX (box), obd_label_new (_("Join the adapter's Wi-Fi network first. Most adapters are at "
-                                                    "192.168.0.10, port 35000."), "obd-dialog-note"));
+                                                    "192.168.0.10, port 35000."), "vibeos-dialog-message"));
     gtk_box_append (GTK_BOX (box), f->a);
     gtk_box_append (GTK_BOX (box), f->b);
     vibeos_dialog_set_content (d, box);
@@ -534,7 +535,7 @@ on_init (GtkWidget *row, Conn *c)
   f->what = 1;
   f->a = entry_new (c->car->connection.init, "ATSH7E0; ATCRA7E8");
   gtk_box_append (GTK_BOX (box), obd_label_new (_("Sent to the adapter after its usual setup, with ; between them. "
-                                                  "For those who know their adapter."), "obd-dialog-note"));
+                                                  "For those who know their adapter."), "vibeos-dialog-message"));
   gtk_box_append (GTK_BOX (box), f->a);
   vibeos_dialog_set_content (d, box);
   vibeos_dialog_add_button (d, _("Cancel"), VIBEOS_RESPONSE_CANCEL);

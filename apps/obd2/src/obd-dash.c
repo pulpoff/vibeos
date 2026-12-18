@@ -699,6 +699,8 @@ obd_dash_new (void)
   gtk_widget_add_css_class (d->strip, "obd-dash-strip");
   d->prev = vibeos_icon_button_new ("obd-fa-chevron-left-symbolic");
   d->next = vibeos_icon_button_new ("obd-fa-chevron-right-symbolic");
+  obd_fa_button (d->prev);
+  obd_fa_button (d->next);
   gtk_accessible_update_property (GTK_ACCESSIBLE (d->prev), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Previous page"), -1);
   gtk_accessible_update_property (GTK_ACCESSIBLE (d->next), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Next page"), -1);
   g_signal_connect (d->prev, "clicked", G_CALLBACK (on_prev), d);

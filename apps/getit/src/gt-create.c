@@ -359,7 +359,7 @@ gt_create_new (void)
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroll), vibeos_clamp_new (column, 720));
   c->page = gt_ui_page_new (_("Create torrent"), TRUE, scroll, &c->bar);
   g_object_set_data_full (G_OBJECT (c->page), "gt-create", c, (GDestroyNotify) create_free);
-  GtkWidget *create = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (c->bar), "gt-check-symbolic");
+  GtkWidget *create = gt_ui_fa_glyph (vibeos_top_bar_add_action (VIBEOS_TOP_BAR (c->bar), "gt-check-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (create), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Create"), -1);
   gtk_widget_set_tooltip_text (create, _("Create"));
   g_signal_connect (create, "clicked", G_CALLBACK (on_create), c);

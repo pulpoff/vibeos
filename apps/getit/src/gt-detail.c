@@ -1216,7 +1216,7 @@ menu_remove (gpointer data)
   gtk_widget_add_css_class (r->with_data, "gt-check");
   gtk_label_set_wrap (GTK_LABEL (text), TRUE);
   gtk_label_set_xalign (GTK_LABEL (text), 0);
-  gtk_widget_add_css_class (text, "gt-dialog-text");
+  gtk_widget_add_css_class (text, "vibeos-dialog-message");
   gtk_box_append (GTK_BOX (box), text);
   gtk_box_append (GTK_BOX (box), r->with_data);
   vibeos_dialog_set_content (dialog, box);
@@ -1267,7 +1267,7 @@ gt_detail_new (const char *id)
   build_pieces (d);
   d->page = gt_ui_page_new ("", TRUE, body, &d->bar);
   g_object_set_data_full (G_OBJECT (d->page), "gt-detail", d, (GDestroyNotify) detail_free);
-  d->pause = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (d->bar), "gt-pause-symbolic");
+  d->pause = gt_ui_fa_glyph (vibeos_top_bar_add_action (VIBEOS_TOP_BAR (d->bar), "gt-pause-symbolic"));
   g_signal_connect (d->pause, "clicked", G_CALLBACK (on_pause), d);
   more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (d->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);

@@ -77,7 +77,7 @@ tile_new (guint index)
   /* the icon in its circle: the image's own box, the circle's size (obd2.css) */
   gtk_widget_add_css_class (icon, "obd-tile-icon");
   gtk_widget_set_halign (icon, GTK_ALIGN_CENTER);
-  gtk_image_set_pixel_size (GTK_IMAGE (icon), 26);
+  gtk_image_set_pixel_size (GTK_IMAGE (icon), 24);
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
   gtk_label_set_max_width_chars (GTK_LABEL (label), 10);
@@ -85,6 +85,7 @@ tile_new (guint index)
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   gtk_label_set_justify (GTK_LABEL (label), GTK_JUSTIFY_CENTER);
   gtk_widget_add_css_class (label, "obd-tile-label");
+  gtk_widget_add_css_class (label, "vibeos-label-large");
   gtk_box_append (GTK_BOX (box), icon);
   gtk_box_append (GTK_BOX (box), label);
   tile = vibeos_pressable_new (box);

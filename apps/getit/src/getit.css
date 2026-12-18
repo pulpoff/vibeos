@@ -35,7 +35,8 @@ window.gt-window,
   opacity: 0;
 }
 
-/* ---- the list's rows ---- */
+/* ---- the list's rows: the name and the lines under it in libvibeos's list row's sizes (title 16 sp, summary 14 sp,
+ * vibeos.css) ---- */
 
 .gt-rows {
   padding: 4dp 0 96dp 0;
@@ -53,7 +54,7 @@ window.gt-window,
 
 .gt-row-name {
   font-size: 16sp;
-  font-weight: 500;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
@@ -94,8 +95,8 @@ window.gt-window,
 }
 
 .gt-row-state {
-  font-size: 13sp;
-  font-weight: 500;
+  font-size: 14sp;
+  font-weight: 400;
 }
 
 .gt-state-downloading {
@@ -116,7 +117,7 @@ window.gt-window,
 }
 
 .gt-row-detail {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -153,16 +154,11 @@ window.gt-window,
   margin: 16dp 24dp;
 }
 
-/* ---- nothing to show ---- */
+/* ---- nothing to show (the title is libvibeos's title-large, gt-ui.c) ---- */
 
 .gt-empty-icon {
   color: @vibeos_on_surface_variant;
   margin-bottom: 4dp;
-}
-
-.gt-empty-title {
-  font-size: 20sp;
-  color: @vibeos_on_surface;
 }
 
 .gt-empty-text {
@@ -170,28 +166,24 @@ window.gt-window,
   color: @vibeos_on_surface_variant;
 }
 
-/* ---- dialogs ---- */
+/* ---- dialogs (their text is libvibeos's dialog message; a one-line field libvibeos's, gt-ui.c) ---- */
 
-.gt-dialog-text {
-  font-size: 14sp;
-  color: @vibeos_on_surface_variant;
-}
-
+/* the field of many lines (magnet links, web addresses, trackers): libvibeos's field's 18 sp */
 .gt-text-area {
   padding: 8dp;
   border-radius: 4dp;
   background-color: @vibeos_surface_container_highest;
   color: @vibeos_on_surface;
-  font-size: 14sp;
+  font-size: 18sp;
 }
 
-/* ---- check boxes: Material's, square with a tick ---- */
+/* ---- check boxes: Material's, square with a tick; a label beside one in a dialog in the dialog's 14 sp ---- */
 
 checkbutton.gt-check {
   min-height: 48dp;
   min-width: 48dp;
   padding: 0;
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 

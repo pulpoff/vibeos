@@ -35,6 +35,12 @@ GtkWidget  *obd_add_menu       (VibeosTopBar *bar, ObdMenuFill fill, gpointer da
 /* an icon button on `bar`, named for screen readers */
 GtkWidget  *obd_add_action     (VibeosTopBar *bar, const char *icon, const char *label, GCallback callback,
                                 gpointer data);
+/* A Font Awesome glyph fills its whole box, a Material one (libvibeos's ⋮, refresh, back arrow) about two thirds of
+ * it: at this size an icon button's Font Awesome glyph is drawn as large as the other apps' Material glyphs at their
+ * 24 px (16 dp: refresh 16x16, ⋮ 16 high, add 14x14), in the button's usual 48 dp. */
+#define OBD_FA_BUTTON_SIZE 16
+/* `button` (vibeos_icon_button_new, vibeos_top_bar_add_action) with a Font Awesome glyph: drawn at that size */
+void        obd_fa_button      (GtkWidget *button);
 void        obd_show_about     (GtkWidget *from);
 
 /* the sensor `id` is read while `page` shows */

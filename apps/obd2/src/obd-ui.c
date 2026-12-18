@@ -124,11 +124,18 @@ obd_add_menu (VibeosTopBar *bar, ObdMenuFill fill, gpointer data)
   return button;
 }
 
+void
+obd_fa_button (GtkWidget *button)
+{
+  gtk_image_set_pixel_size (GTK_IMAGE (vibeos_pressable_get_child (VIBEOS_PRESSABLE (button))), OBD_FA_BUTTON_SIZE);
+}
+
 GtkWidget *
 obd_add_action (VibeosTopBar *bar, const char *icon, const char *label, GCallback callback, gpointer data)
 {
   GtkWidget *button = vibeos_top_bar_add_action (bar, icon);
 
+  obd_fa_button (button);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   gtk_widget_set_tooltip_text (button, label);
   g_signal_connect (button, "clicked", callback, data);
@@ -275,7 +282,7 @@ obd_empty_new (const char *icon, const char *title, const char *text)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
   GtkWidget *image = gtk_image_new_from_icon_name (icon);
-  GtkWidget *t = obd_label_new (title, "obd-empty-title"), *l = text ? obd_label_new (text, "obd-empty-text") : NULL;
+  GtkWidget *t = obd_label_new (title, "vibeos-title-large"), *l = text ? obd_label_new (text, "obd-empty-text") : NULL;
 
   gtk_widget_add_css_class (box, "obd-empty");
   gtk_image_set_pixel_size (GTK_IMAGE (image), 56);

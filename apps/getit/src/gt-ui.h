@@ -20,6 +20,13 @@ void        gt_ui_connect_back   (GtkWidget *bar);
 GtkWidget  *gt_ui_empty_state    (const char *icon, const char *title, const char *text);
 /* an icon button with a name for screen readers */
 GtkWidget  *gt_ui_icon_button    (const char *icon, const char *label);
+/* A Font Awesome glyph fills its whole box, a Material one (libvibeos's ⋮, refresh, back arrow) about two thirds of
+ * it: at this size a button's Font Awesome glyph is drawn as large as the other apps' Material glyphs at their 24 px
+ * (16 dp: refresh 16x16, ⋮ 16 high, add 14x14), in the button's usual size. */
+#define GT_UI_FA_SIZE 16
+/* `button` (vibeos_icon_button_new, vibeos_top_bar_add_action or _add_selection_action, a VibeosExtendedFab): its
+ * Font Awesome glyph at that size; returns `button` */
+GtkWidget  *gt_ui_fa_glyph       (GtkWidget *button);
 /* a row: a title, and its value under it (selectable text: a hash, a path) */
 GtkWidget  *gt_ui_value_row      (const char *title, const char *value);
 void        gt_ui_value_row_set  (GtkWidget *row, const char *value);

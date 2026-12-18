@@ -81,7 +81,7 @@ gt_ui_empty_state (const char *icon, const char *title, const char *text)
 
   gtk_image_set_pixel_size (GTK_IMAGE (image), 64);
   gtk_widget_add_css_class (image, "gt-empty-icon");
-  gtk_widget_add_css_class (heading, "gt-empty-title");
+  gtk_widget_add_css_class (heading, "vibeos-title-large");
   gtk_widget_add_css_class (body, "gt-empty-text");
   gtk_label_set_wrap (GTK_LABEL (heading), TRUE);
   gtk_label_set_justify (GTK_LABEL (heading), GTK_JUSTIFY_CENTER);
@@ -100,10 +100,34 @@ gt_ui_empty_state (const char *icon, const char *title, const char *text)
   return box;
 }
 
+static GtkWidget *
+first_image (GtkWidget *widget)
+{
+  if (GTK_IS_IMAGE (widget))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      GtkWidget *image = first_image (child);
+      if (image)
+        return image;
+    }
+  return NULL;
+}
+
+GtkWidget *
+gt_ui_fa_glyph (GtkWidget *button)
+{
+  GtkWidget *image = first_image (button);
+
+  if (image)
+    gtk_image_set_pixel_size (GTK_IMAGE (image), GT_UI_FA_SIZE);
+  return button;
+}
+
 GtkWidget *
 gt_ui_icon_button (const char *icon, const char *label)
 {
-  GtkWidget *button = vibeos_icon_button_new (icon);
+  GtkWidget *button = gt_ui_fa_glyph (vibeos_icon_button_new (icon));
 
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   gtk_widget_set_tooltip_text (button, label);
@@ -194,7 +218,7 @@ ask_field (GtkWidget *parent, const char *title, const char *message, const char
       GtkWidget *label = gtk_label_new (message);
       gtk_label_set_wrap (GTK_LABEL (label), TRUE);
       gtk_label_set_xalign (GTK_LABEL (label), 0);
-      gtk_widget_add_css_class (label, "gt-dialog-text");
+      gtk_widget_add_css_class (label, "vibeos-dialog-message");
       gtk_box_append (GTK_BOX (box), label);
     }
   if (multiline)
@@ -216,6 +240,7 @@ ask_field (GtkWidget *parent, const char *title, const char *message, const char
   else
     {
       ask->field = g_object_ref (gtk_entry_new ());
+      gtk_widget_add_css_class (ask->field, "vibeos-entry");
       gtk_editable_set_text (GTK_EDITABLE (ask->field), initial ? initial : "");
       if (placeholder)
         gtk_entry_set_placeholder_text (GTK_ENTRY (ask->field), placeholder);

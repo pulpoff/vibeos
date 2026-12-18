@@ -250,6 +250,7 @@ gt_row_new (const char *id, const GtRowFuncs *funcs, gpointer data)
   g_signal_connect (r->button, "clicked", G_CALLBACK (on_button), r);
   gtk_box_append (GTK_BOX (box), r->button);
   r->check = gtk_image_new_from_icon_name ("gt-check-symbolic");
+  gtk_image_set_pixel_size (GTK_IMAGE (r->check), GT_UI_FA_SIZE);
   gtk_widget_add_css_class (r->check, "gt-row-check");
   gtk_widget_set_valign (r->check, GTK_ALIGN_CENTER);
   gtk_widget_set_size_request (r->check, 48, 48);
