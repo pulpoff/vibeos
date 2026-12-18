@@ -29,6 +29,8 @@
 #include <netinet/tcp.h>
 #include <stdio.h>
 
+/* how long the car's monitor stays after the car went (stop_video) */
+#define SCREEN_LEAVE_MS 1000
 #define FRAME_US (G_USEC_PER_SEC / 30)
 /* after a change, more pictures this far apart: a head unit's decoder that keeps frames back shows the last change
  * only when later frames come (OpenAuto's keeps two). They are the same picture again, a few bytes each. */
@@ -54,6 +56,8 @@ typedef struct {
     guint free_id;
     char *log_path, *identity, *encoder, *home_cmd;
     bool once, quitting, use_screen;
+    CarScreen *leaving;            /* the screen of a car gone, kept a moment (stop_video) */
+    guint leaving_id;
     int sessions;
 } App;
 
@@ -66,13 +70,37 @@ stop_home (App *app)
     g_clear_object (&app->home);
 }
 
+static gboolean
+screen_left (gpointer data)
+{
+    App *app = data;
+    app->leaving_id = 0;
+    g_clear_pointer (&app->leaving, car_screen_free);
+    return G_SOURCE_REMOVE;
+}
+
+static void
+drop_leaving (App *app)
+{
+    g_clear_handle_id (&app->leaving_id, g_source_remove);
+    g_clear_pointer (&app->leaving, car_screen_free);
+}
+
 static void
 stop_video (App *app)
 {
     g_clear_handle_id (&app->tick_id, g_source_remove);
     car_bus_set_monitor (app->bus, NULL);
     stop_home (app);
-    g_clear_pointer (&app->screen, car_screen_free);
+    /* the car's monitor stays a moment after vibeos.Car says it went: the shell (extension/car.js) brings the apps on
+     * it back to the phone's screen first, and mutter, as the monitor goes, has none of them to put back where they
+     * were on it */
+    if (app->screen) {
+        drop_leaving (app);
+        app->leaving = g_steal_pointer (&app->screen);
+        car_screen_mute (app->leaving);
+        app->leaving_id = g_timeout_add (SCREEN_LEAVE_MS, screen_left, app);
+    }
     g_clear_pointer (&app->video, car_video_free);
     g_clear_pointer (&app->ui, car_testui_free);
 }
@@ -154,15 +182,24 @@ static void
 on_assistant (void *user)
 {
     App *app = user;
-    /* Vibe listens (its "dictate", a tap's listen and stop): the car's microphone is the session's default source while
-     * the car is there (car-audio.c), and what Vibe says goes to the car's speakers */
-    car_log_add (app->log, "the assistant: Vibe");
+    /* Vibe by voice alone: the car's screen shows no window of Vibe's (reading and typing are not for the road), and
+     * Vibe's window, open or not, stays on the phone. Vibe is asked as the shell asks it for the power key held and
+     * let go on a locked phone ("hold", pressed then released, "locked" for no window brought up): it listens until
+     * the driver pauses and answers aloud. What the phone is allowed while locked goes by its real lock (Vibe reads
+     * that itself). It hears the car's microphone, the session's default source while the car is there, and its voice
+     * (media.role Assistant) goes to the car's guidance channel, the car's other sound ducked under it (car-audio.c) */
+    car_log_add (app->log, "the assistant: Vibe, by voice");
     g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
     if (!bus)
         return;
-    g_dbus_connection_call (bus, "vibeos.Agent", "/vibeos/Agent", "org.gtk.Actions",
-                            "Activate", g_variant_new ("(sava{sv})", "dictate", NULL, NULL), NULL,
-                            G_DBUS_CALL_FLAGS_NONE, -1, NULL, assistant_done, app);
+    for (int pressed = 1; pressed >= 0; pressed--) {
+        GVariantBuilder params;
+        g_variant_builder_init (&params, G_VARIANT_TYPE ("av"));
+        g_variant_builder_add (&params, "v", g_variant_new ("(bb)", pressed, TRUE));
+        g_dbus_connection_call (bus, "vibeos.Agent", "/vibeos/Agent", "org.gtk.Actions", "Activate",
+                                g_variant_new ("(sava{sv})", "hold", &params, NULL), NULL, G_DBUS_CALL_FLAGS_NONE,
+                                -1, NULL, assistant_done, app);
+    }
 }
 
 static char *
@@ -366,11 +403,11 @@ free_session (gpointer data)
 /* ---- the car's sound and microphone ---- */
 
 static void
-audio_play (void *user, GBytes *pcm)
+audio_play (void *user, CarSink sink, GBytes *pcm)
 {
     App *app = user;
     if (app->session)
-        car_session_play_pcm (app->session, CAR_AUDIO_MEDIA, pcm);
+        car_session_play_pcm (app->session, sink == CAR_SINK_GUIDANCE ? CAR_AUDIO_GUIDANCE : CAR_AUDIO_MEDIA, pcm);
 }
 
 static void
@@ -399,8 +436,11 @@ on_audio_ready (void *user)
         return;
     }
     if (car_session_audio_format (app->session, CAR_AUDIO_MEDIA, &rate, &channels) &&
-        car_audio_add_sink (app->audio, rate, channels))
+        car_audio_add_sink (app->audio, CAR_SINK_MEDIA, rate, channels))
         car_log_add (app->log, "sound: the sink \"Car\", %d Hz, %d channels", rate, channels);
+    if (car_session_audio_format (app->session, CAR_AUDIO_GUIDANCE, &rate, &channels) &&
+        car_audio_add_sink (app->audio, CAR_SINK_GUIDANCE, rate, channels))
+        car_log_add (app->log, "sound: the sink \"Car (directions)\", %d Hz, %d channels", rate, channels);
     if (car_session_mic_format (app->session, &rate, &channels) && car_audio_add_mic (app->audio, rate, channels))
         car_log_add (app->log, "sound: the source \"Car microphone\", %d Hz, %d channels", rate, channels);
 }
@@ -583,6 +623,7 @@ main (int argc, char **argv)
     g_main_loop_run (app.loop);
 
     stop_video (&app);
+    drop_leaving (&app);
     g_clear_handle_id (&app.free_id, g_source_remove);
     g_clear_pointer (&app.session, car_session_free);
     car_bus_free (app.bus);

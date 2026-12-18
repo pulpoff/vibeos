@@ -9,8 +9,9 @@
 //    out of the way (minimized) for the home's own pages.
 //
 // The car's monitor is no TV: tvhome.js's launcher does not start on it (screens.js, externalMonitor). When it goes,
-// mutter moves its windows to the phone's screen. Works on the phone's shell and on a desk's (GNOME 48, for the
-// desk test: tools in RESEARCH.md 10).
+// the apps on it come back to the phone's screen, maximized there (mutter alone would leave a maximized window where
+// it was, off the phone's screen). Works on the phone's shell and on a desk's (GNOME 48, for the desk test: tools in
+// RESEARCH.md 10).
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -44,6 +45,25 @@ function appIdOf(win) {
     return win.get_gtk_application_id?.() || win.get_wm_class() || '';
 }
 
+// the phone's mutter (51) has is_maximized and a maximize and unmaximize of both ways; a desk's 48 has the flags still
+function isMaximized(win) {
+    return win.is_maximized ? win.is_maximized() : win.get_maximized() === Meta.MaximizeFlags.BOTH;
+}
+
+function maximize(win) {
+    if (win.is_maximized)
+        win.maximize();
+    else
+        win.maximize(Meta.MaximizeFlags.BOTH);
+}
+
+function unmaximize(win) {
+    if (win.is_maximized)
+        win.unmaximize();
+    else
+        win.unmaximize(Meta.MaximizeFlags.BOTH);
+}
+
 export class CarScreen {
     constructor() {
         this._connector = '';
@@ -54,6 +74,9 @@ export class CarScreen {
         this._opening = null;           // {app, id, since}: an app opened for the car, its window still to come
         this._placeLater = 0;
         this._above = new Set();        // a desk's: the apps kept above the home
+        this._onCar = new Set();        // the apps sent to the car's monitor, to come back when it goes
+        this._returning = new Set();    // those brought back, placed again as the monitors change (_backToPhone)
+        this._returnId = 0;
 
         this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._impl.export(Gio.DBus.session, '/vibeos/CarShell');
@@ -109,8 +132,10 @@ export class CarScreen {
         if (index < 0) {
             this._dropStrut();
             this._dropAbove();
+            this._backToPhone();
             return;
         }
+        this._returning.clear();
         this._placeStrut();
         if (this._home)
             this._place(this._home);
@@ -136,11 +161,45 @@ export class CarScreen {
     }
 
     _dropAbove() {
-        for (const win of this._above) {
-            win.disconnectObject(this);
+        for (const win of this._above)
             win.unmake_above();
-        }
         this._above.clear();
+    }
+
+    // the car went: its apps to the phone's screen, maximized there as the phone's apps are. Car keeps the car's
+    // monitor a moment after it says so, for this: moved while it is there, mutter has none of them to put back
+    // where they were on it as it goes. One mutter did put back is placed again as the monitors change, for a while
+    _backToPhone() {
+        const primary = Main.layoutManager.primaryIndex;
+        for (const win of this._onCar) {
+            this._returning.add(win);
+            if (win.get_monitor() !== primary) {
+                win.move_to_monitor(primary);
+                console.log(`vibeos: car: ${appIdOf(win)} back on the phone`);
+            }
+        }
+        this._onCar.clear();
+        for (const win of this._returning) {
+            const r = win.get_frame_rect();
+            const area = global.display.get_monitor_geometry(primary);
+            if (r.x >= area.x + area.width || r.y >= area.y + area.height || r.x + r.width <= area.x ||
+                r.y + r.height <= area.y) {
+                // off the phone's screen, where the car's monitor was
+                console.log(`vibeos: car: ${appIdOf(win)} placed on the phone again (${r.width}x${r.height}+${r.x}+${r.y})`);
+                if (isMaximized(win))
+                    unmaximize(win);
+                win.move_frame(true, area.x, area.y);
+                if (win.can_maximize())
+                    maximize(win);
+            }
+        }
+        if (!this._returning.size || this._returnId)
+            return;
+        this._returnId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 5, () => {
+            this._returnId = 0;
+            this._returning.clear();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _dropStrut() {
@@ -214,18 +273,21 @@ export class CarScreen {
             win.unmake_fullscreen();
         if (win.get_monitor() !== this._index)
             win.move_to_monitor(this._index);
-        // the phone's mutter (51) has is_maximized and a maximize of both ways; a desk's 48 has the flags still
-        if (win.is_maximized) {
-            if (!win.is_maximized() && win.can_maximize())
-                win.maximize();
-        } else if (win.get_maximized() !== Meta.MaximizeFlags.BOTH && win.can_maximize()) {
-            win.maximize(Meta.MaximizeFlags.BOTH);
+        if (!isMaximized(win) && win.can_maximize())
+            maximize(win);
+        if (!this._onCar.has(win)) {
+            this._onCar.add(win);
+            win.disconnectObject(this);
+            win.connectObject('unmanaged', () => {
+                this._onCar.delete(win);
+                this._above.delete(win);
+                this._returning.delete(win);
+            }, this);
         }
-        // a desk's shell: over the home, which is a normal window there (_takeHome)
-        if (!Meta.Window.prototype.set_type && !win.is_above()) {
+        // a desk's shell: over the home, which is a normal window there (_takeHome); once it is shown and stacked
+        if (!Meta.Window.prototype.set_type && !win.is_above() && win.get_compositor_private()?.visible) {
             win.make_above();
             this._above.add(win);
-            win.connectObject('unmanaged', () => this._above.delete(win), this);
         }
     }
 
@@ -326,6 +388,12 @@ export class CarScreen {
             global.compositor.get_laters().remove(this._placeLater);
         this._dropStrut();
         this._dropAbove();
+        if (this._returnId)
+            GLib.source_remove(this._returnId);
+        for (const win of [...this._onCar, ...this._returning])
+            win.disconnectObject(this);
+        this._onCar.clear();
+        this._returning.clear();
         this._home?.disconnectObject(this);
         this._home = null;
         carConnector = null;

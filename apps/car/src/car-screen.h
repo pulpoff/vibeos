@@ -29,6 +29,8 @@ typedef struct {
 CarScreen *car_screen_new (const CarVideoSetup *setup, CarLog *log, const CarScreenCallbacks *callbacks, void *user);
 /* the monitor goes; no more callbacks */
 void car_screen_free (CarScreen *screen);
+/* no more callbacks: the monitor kept a moment after the car went (car-main.c, stop_video) */
+void car_screen_mute (CarScreen *screen);
 
 /* a picture came since the last car_screen_take */
 bool car_screen_dirty (CarScreen *screen);

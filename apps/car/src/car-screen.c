@@ -566,6 +566,12 @@ car_screen_new (const CarVideoSetup *setup, CarLog *log, const CarScreenCallback
 }
 
 void
+car_screen_mute (CarScreen *s)
+{
+    memset (&s->callbacks, 0, sizeof s->callbacks);
+}
+
+void
 car_screen_free (CarScreen *s)
 {
     if (!s)

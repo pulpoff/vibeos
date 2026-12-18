@@ -1,6 +1,10 @@
-/* The car's sink and microphone in PipeWire (car-audio.h). Two streams of Car's own on a PipeWire thread loop, made as
+/* The car's sinks and microphone in PipeWire (car-audio.h). Streams of Car's own on a PipeWire thread loop, made as
  * devices (media.class Audio/Sink and Audio/Source) as pw-loopback makes its virtual ones. Their process callbacks
- * run on that loop's thread; what the main thread must know goes to it by an idle, which holds a reference. */
+ * run on that loop's thread; what the main thread must know goes to it by an idle, which holds a reference.
+ *
+ * The voices (a stream whose media.role is Navigation or Assistant) go to the guidance sink because it says it is
+ * meant for them (device.intended-roles): WirePlumber 0.5 links such a stream there, and back to the default when the
+ * sink goes. */
 #include "car-audio.h"
 
 #include <pipewire/pipewire.h>
@@ -11,12 +15,26 @@
 
 /* above a phone's own speaker and microphone (ALSA's nodes are about 1000-2000): the car's are the defaults */
 #define PRIORITY "3000"
+/* the guidance sink is never a default: only the voices go there */
+#define PRIORITY_GUIDANCE "1"
 /* the sound sent to the car in pieces of about this long */
 #define PIECE_MS 64
 /* the microphone's sound kept for PipeWire at most: older is dropped */
 #define MIC_KEEP_MS 500
 /* a sample this small or smaller is silence */
 #define SILENT 2
+
+static const char *const sink_names[] = { "vibeos-car", "vibeos-car-guidance" };
+static const char *const sink_descriptions[] = { "Car", "Car (directions)" };
+
+typedef struct {
+    CarAudio *audio;
+    CarSink kind;
+    struct pw_stream *stream;
+    struct spa_hook listener;
+    int rate, channels;
+    GByteArray *piece;             /* the loop's: the sound gathered for the next piece */
+} Sink;
 
 struct _CarAudio {
     gint refs;
@@ -26,10 +44,7 @@ struct _CarAudio {
     GMainContext *context;
     struct pw_thread_loop *loop;
 
-    struct pw_stream *sink;
-    struct spa_hook sink_listener;
-    int sink_rate, sink_channels;
-    GByteArray *piece;             /* the loop's: the sound gathered for the next piece */
+    Sink sinks[2];
 
     struct pw_stream *mic;
     struct spa_hook mic_listener;
@@ -51,7 +66,8 @@ audio_unref (CarAudio *a)
 {
     if (!g_atomic_int_dec_and_test (&a->refs))
         return;
-    g_byte_array_unref (a->piece);
+    for (int i = 0; i < 2; i++)
+        g_byte_array_unref (a->sinks[i].piece);
     g_byte_array_unref (a->mic_sound);
     g_mutex_clear (&a->mic_lock);
     g_main_context_unref (a->context);
@@ -62,6 +78,7 @@ audio_unref (CarAudio *a)
 
 typedef struct {
     CarAudio *audio;
+    CarSink sink;
     GBytes *pcm;                   /* play */
     int wanted;                    /* mic_wanted, or -1 */
 } Post;
@@ -73,7 +90,7 @@ post_run (gpointer data)
     CarAudio *a = p->audio;
     if (!a->dead) {
         if (p->pcm && a->cb.play)
-            a->cb.play (a->user, p->pcm);
+            a->cb.play (a->user, p->sink, p->pcm);
         if (p->wanted >= 0 && a->cb.mic_wanted)
             a->cb.mic_wanted (a->user, p->wanted);
     }
@@ -91,10 +108,11 @@ post_free (gpointer data)
 }
 
 static void
-post (CarAudio *a, GBytes *pcm, int wanted)
+post (CarAudio *a, CarSink sink, GBytes *pcm, int wanted)
 {
     Post *p = g_new0 (Post, 1);
     p->audio = audio_ref (a);
+    p->sink = sink;
     p->pcm = pcm;
     p->wanted = wanted;
     GSource *source = g_idle_source_new ();
@@ -123,28 +141,22 @@ format_pod (struct spa_pod_builder *b, int rate, int channels)
     return spa_format_audio_raw_build (b, SPA_PARAM_EnumFormat, &info);
 }
 
-/* ---- "Car": what the phone plays ---- */
-
-static size_t
-piece_bytes (CarAudio *a)
-{
-    return (size_t) a->sink_rate * a->sink_channels * 2 * PIECE_MS / 1000;
-}
+/* ---- the sinks: what the phone plays ---- */
 
 static void
-flush_piece (CarAudio *a)
+flush_piece (Sink *k)
 {
-    if (!a->piece->len)
+    if (!k->piece->len)
         return;
-    post (a, g_bytes_new (a->piece->data, a->piece->len), -1);
-    g_byte_array_set_size (a->piece, 0);
+    post (k->audio, k->kind, g_bytes_new (k->piece->data, k->piece->len), -1);
+    g_byte_array_set_size (k->piece, 0);
 }
 
 static void
 on_sink_process (void *data)
 {
-    CarAudio *a = data;
-    struct pw_buffer *b = pw_stream_dequeue_buffer (a->sink);
+    Sink *k = data;
+    struct pw_buffer *b = pw_stream_dequeue_buffer (k->stream);
     if (!b)
         return;
     struct spa_data *d = &b->buffer->datas[0];
@@ -157,24 +169,24 @@ on_sink_process (void *data)
             silent = abs (samples[i]) <= SILENT;
         if (silent) {
             /* what was gathered goes, and the silence does not */
-            flush_piece (a);
+            flush_piece (k);
         } else {
-            g_byte_array_append (a->piece, (const guint8 *) samples, size);
-            if (a->piece->len >= piece_bytes (a))
-                flush_piece (a);
+            g_byte_array_append (k->piece, (const guint8 *) samples, size);
+            if (k->piece->len >= (size_t) k->rate * k->channels * 2 * PIECE_MS / 1000)
+                flush_piece (k);
         }
     }
-    pw_stream_queue_buffer (a->sink, b);
+    pw_stream_queue_buffer (k->stream, b);
 }
 
 static void
 on_sink_state (void *data, enum pw_stream_state old, enum pw_stream_state state, const char *error)
 {
-    CarAudio *a = data;
+    Sink *k = data;
     if (state != PW_STREAM_STATE_STREAMING)
-        flush_piece (a);
+        flush_piece (k);
     if (state == PW_STREAM_STATE_ERROR)
-        g_warning ("car audio: the sink: %s", error ? error : "an error");
+        g_warning ("car audio: the sink %s: %s", sink_names[k->kind], error ? error : "an error");
 }
 
 static const struct pw_stream_events sink_events = {
@@ -222,7 +234,7 @@ on_mic_state (void *data, enum pw_stream_state old, enum pw_stream_state state, 
     if (streaming == a->mic_streaming)
         return;
     a->mic_streaming = streaming;
-    post (a, NULL, streaming);
+    post (a, CAR_SINK_MEDIA, NULL, streaming);
 }
 
 static const struct pw_stream_events mic_events = {
@@ -250,7 +262,11 @@ car_audio_new (const CarAudioCallbacks *callbacks, void *user)
     a->user = user;
     a->context = g_main_context_ref_thread_default ();
     a->loop = loop;
-    a->piece = g_byte_array_new ();
+    for (int i = 0; i < 2; i++) {
+        a->sinks[i].audio = a;
+        a->sinks[i].kind = (CarSink) i;
+        a->sinks[i].piece = g_byte_array_new ();
+    }
     a->mic_sound = g_byte_array_new ();
     g_mutex_init (&a->mic_lock);
     if (pw_thread_loop_start (loop) < 0) {
@@ -263,29 +279,37 @@ car_audio_new (const CarAudioCallbacks *callbacks, void *user)
 }
 
 bool
-car_audio_add_sink (CarAudio *a, int rate, int channels)
+car_audio_add_sink (CarAudio *a, CarSink kind, int rate, int channels)
 {
-    if (a->sink || rate <= 0 || channels <= 0)
+    Sink *k = &a->sinks[kind];
+    if (k->stream || rate <= 0 || channels <= 0)
         return false;
-    a->sink_rate = rate;
-    a->sink_channels = channels;
+    k->rate = rate;
+    k->channels = channels;
     pw_thread_loop_lock (a->loop);
-    a->sink = pw_stream_new_simple (pw_thread_loop_get_loop (a->loop), "vibeos-car",
-                                    pw_properties_new (PW_KEY_MEDIA_CLASS, "Audio/Sink",
-                                                       PW_KEY_NODE_NAME, "vibeos-car",
-                                                       PW_KEY_NODE_DESCRIPTION, "Car",
-                                                       PW_KEY_PRIORITY_SESSION, PRIORITY,
-                                                       PW_KEY_PRIORITY_DRIVER, PRIORITY,
-                                                       NULL),
-                                    &sink_events, a);
+    k->stream = pw_stream_new_simple (pw_thread_loop_get_loop (a->loop), sink_names[kind],
+                                      pw_properties_new (PW_KEY_MEDIA_CLASS, "Audio/Sink",
+                                                         PW_KEY_NODE_NAME, sink_names[kind],
+                                                         PW_KEY_NODE_DESCRIPTION, sink_descriptions[kind],
+                                                         PW_KEY_PRIORITY_SESSION,
+                                                         kind == CAR_SINK_MEDIA ? PRIORITY : PRIORITY_GUIDANCE,
+                                                         PW_KEY_PRIORITY_DRIVER, PRIORITY,
+                                                         PW_KEY_MEDIA_TYPE, "Audio",
+                                                         NULL),
+                                      &sink_events, k);
+    if (k->stream && kind == CAR_SINK_GUIDANCE) {
+        /* WirePlumber (0.5) sends a stream of these roles to the sink that says it is meant for them */
+        struct spa_dict_item item = SPA_DICT_ITEM_INIT ("device.intended-roles", "[ \"Navigation\", \"Assistant\" ]");
+        pw_stream_update_properties (k->stream, &SPA_DICT_INIT (&item, 1));
+    }
     uint8_t buffer[1024];
     struct spa_pod_builder b = SPA_POD_BUILDER_INIT (buffer, sizeof buffer);
     const struct spa_pod *params[1] = { format_pod (&b, rate, channels) };
-    if (!a->sink || pw_stream_connect (a->sink, PW_DIRECTION_INPUT, PW_ID_ANY, PW_STREAM_FLAG_MAP_BUFFERS,
-                                       params, 1) < 0)
-        g_warning ("car audio: no sink");
+    if (!k->stream || pw_stream_connect (k->stream, PW_DIRECTION_INPUT, PW_ID_ANY, PW_STREAM_FLAG_MAP_BUFFERS,
+                                         params, 1) < 0)
+        g_warning ("car audio: no sink %s", sink_names[kind]);
     pw_thread_loop_unlock (a->loop);
-    return a->sink != NULL;
+    return k->stream != NULL;
 }
 
 bool
@@ -337,11 +361,11 @@ car_audio_free (CarAudio *a)
         return;
     a->dead = true;
     pw_thread_loop_lock (a->loop);
-    if (a->sink)
-        pw_stream_destroy (a->sink);
+    for (int i = 0; i < 2; i++)
+        if (a->sinks[i].stream)
+            pw_stream_destroy (a->sinks[i].stream);
     if (a->mic)
         pw_stream_destroy (a->mic);
-    a->sink = a->mic = NULL;
     pw_thread_loop_unlock (a->loop);
     pw_thread_loop_stop (a->loop);
     pw_thread_loop_destroy (a->loop);

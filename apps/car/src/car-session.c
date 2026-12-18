@@ -76,6 +76,7 @@ struct _CarSession {
 
     /* audio focus */
     bool focus_requested;
+    int focus_type;                /* what was asked for: CAR_FOCUS_REQ_GAIN or _GAIN_TRANSIENT_MAY_DUCK */
     bool focus_held;
     guint focus_wait_id;
     guint audio_pump_id;
@@ -1261,12 +1262,19 @@ car_session_play_pcm (CarSession *s, int stream, GBytes *pcm)
         g_queue_push_tail (&c->chunks, g_bytes_new_from_bytes (pcm, off, MIN (chunk, n - off)));
     (void) d;
     g_clear_handle_id (&s->release_id, g_source_remove);
-    if (!s->focus_requested) {
-        int type = stream == CAR_AUDIO_MEDIA ? CAR_FOCUS_REQ_GAIN : CAR_FOCUS_REQ_GAIN_TRANSIENT_MAY_DUCK;
+    /* music asks for the car's speakers for good; directions and voices for a moment, the car's own sound ducked
+     * under them; music that starts while a moment's focus is held asks again */
+    int type = stream == CAR_AUDIO_MEDIA ? CAR_FOCUS_REQ_GAIN : CAR_FOCUS_REQ_GAIN_TRANSIENT_MAY_DUCK;
+    if (!s->focus_requested || (type == CAR_FOCUS_REQ_GAIN && s->focus_type != CAR_FOCUS_REQ_GAIN)) {
+        car_log_add (s->log, "audio focus asked: %s",
+                     type == CAR_FOCUS_REQ_GAIN ? "for good (music)" : "for a moment, the rest ducked (a voice)");
         send_msg (s, CAR_CHANNEL_CONTROL, CAR_MSG_AUDIO_FOCUS_REQUEST, car_msg_audio_focus_request (type));
-        s->focus_requested = true;
-        s->focus_wait_id = g_timeout_add (FOCUS_WAIT_MS, focus_wait_over, s);
-        return;
+        s->focus_type = type;
+        if (!s->focus_requested) {
+            s->focus_requested = true;
+            s->focus_wait_id = g_timeout_add (FOCUS_WAIT_MS, focus_wait_over, s);
+            return;
+        }
     }
     pump_audio (s);
 }
