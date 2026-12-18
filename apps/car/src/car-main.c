@@ -21,15 +21,20 @@
 #include "car-testui.h"
 #include "car-tls.h"
 #include "car-video.h"
+#include "car-usb.h"
 #include "car-wireless.h"
 
 #include <gio/gio.h>
+#include <gio/gunixfdmessage.h>
 #include <glib-unix.h>
 #include <glib/gi18n.h>
 #include <locale.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 /* how long the car's monitor stays after the car went (stop_video) */
 #define SCREEN_LEAVE_MS 1000
@@ -60,6 +65,13 @@ typedef struct {
     bool once, quitting, use_screen;
     CarScreen *leaving;            /* the screen of a car gone, kept a moment (stop_video) */
     CarWireless *wireless;
+    /* USB's accessory mode: its root helper (car-usb.h), while the switch is on */
+    GSubprocess *usbd;
+    GSocket *usbd_socket;
+    GSource *usbd_source;
+    GString *usbd_line;
+    int usbd_fd;                   /* the session's socket the helper handed over, until its line is read */
+    bool usb_session;
     bool wireless_session;         /* the session runs over a car's Wi-Fi: it is left when it ends */
     guint leaving_id;
     int sessions;
@@ -215,13 +227,169 @@ on_get_log (void *user)
 
 /* "Connect to car by USB": the USB accessory mode is not on the phones yet (RESEARCH.md 3.1), so UsbAvailable stays
  * false and the phone's window shows the switch off and why */
+static void begin (App *app, GSocketConnection *connection, const char *transport);
+
+/* ---- USB's accessory mode (car-usb.h): "Connect to car by USB", a switch of the user's ---- */
+
+#define USBD LIBEXECDIR "/vibeos-car-usbd"
+
+/* the helper, pkexec to start it as root, and a USB device controller */
+static bool
+usb_available (void)
+{
+    /* a desk's test: a stand-in for the helper (RESEARCH.md 10) */
+    if (g_getenv ("CAR_USBD_COMMAND"))
+        return true;
+    g_autofree char *pkexec = g_find_program_in_path ("pkexec");
+    g_autoptr (GDir) udc = g_dir_open ("/sys/class/udc", 0, NULL);
+    return pkexec && udc && g_dir_read_name (udc) && g_file_test (USBD, G_FILE_TEST_IS_EXECUTABLE);
+}
+
+/* the switch off: the helper's socket closed, and it puts the phone's own gadget back on the port as it ends */
+static void
+usb_stop (App *app)
+{
+    if (app->usbd_source) {
+        g_source_destroy (app->usbd_source);
+        g_clear_pointer (&app->usbd_source, g_source_unref);
+    }
+    if (app->usbd_socket)
+        g_socket_close (app->usbd_socket, NULL);
+    g_clear_object (&app->usbd_socket);
+    g_clear_object (&app->usbd);
+    if (app->usbd_fd >= 0)
+        close (app->usbd_fd);
+    app->usbd_fd = -1;
+    if (app->usbd_line)
+        g_string_truncate (app->usbd_line, 0);
+    car_bus_set_usb (app->bus, false, usb_available ());
+}
+
+static void
+usbd_said (App *app, const char *line)
+{
+    car_log_add (app->log, "USB: %s", line);
+    if (!strcmp (line, "listening")) {
+        car_bus_set_state (app->bus, "waiting");
+    } else if (!strcmp (line, "accessory") && app->usbd_fd >= 0) {
+        g_autoptr (GError) error = NULL;
+        g_autoptr (GSocket) socket = g_socket_new_from_fd (app->usbd_fd, &error);
+        if (!socket) {
+            car_log_add (app->log, "USB: the session's socket: %s", error->message);
+            return;
+        }
+        app->usbd_fd = -1;
+        if (app->session) {
+            car_log_add (app->log, "USB: a session is open already: the car by USB waits");
+            return;
+        }
+        g_autoptr (GSocketConnection) connection = g_socket_connection_factory_create_connection (socket);
+        app->usb_session = true;
+        begin (app, connection, "USB, accessory mode");
+    } else if (g_str_has_prefix (line, "error ")) {
+        car_bus_set_message (app->bus, _("The phone's USB port could not be switched for the car."));
+    } else if (!strcmp (line, "ended no-car")) {
+        car_bus_set_message (app->bus, _("No car came on the USB port: \"Connect to car by USB\" is off again."));
+    }
+}
+
+static gboolean
+usbd_readable (GSocket *socket, GIOCondition condition, gpointer data)
+{
+    App *app = data;
+    char buf[256];
+    GInputVector v = { buf, sizeof buf };
+    GSocketControlMessage **messages = NULL;
+    int n_messages = 0;
+    gssize n = g_socket_receive_message (socket, NULL, &v, 1, &messages, &n_messages, NULL, NULL, NULL);
+    for (int i = 0; i < n_messages; i++) {
+        if (G_IS_UNIX_FD_MESSAGE (messages[i])) {
+            int count;
+            g_autofree int *fds = g_unix_fd_message_steal_fds (G_UNIX_FD_MESSAGE (messages[i]), &count);
+            for (int k = 0; k < count; k++) {
+                if (app->usbd_fd < 0)
+                    app->usbd_fd = fds[k];
+                else
+                    close (fds[k]);
+            }
+        }
+        g_object_unref (messages[i]);
+    }
+    g_free (messages);
+    if (n <= 0) {
+        /* the helper ended: the port is the phone's own again */
+        car_log_add (app->log, "USB: the switch is off");
+        g_clear_pointer (&app->usbd_source, g_source_unref);
+        usb_stop (app);
+        if (!app->session)
+            car_bus_set_state (app->bus, app->wireless ? "waiting" : "off");
+        return G_SOURCE_REMOVE;
+    }
+    g_string_append_len (app->usbd_line, buf, n);
+    char *end;
+    while ((end = memchr (app->usbd_line->str, '\n', app->usbd_line->len))) {
+        g_autofree char *line = g_strndup (app->usbd_line->str, (gsize) (end - app->usbd_line->str));
+        g_string_erase (app->usbd_line, 0, end - app->usbd_line->str + 1);
+        usbd_said (app, line);
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static bool
+usb_start (App *app)
+{
+    int pair[2];
+    if (socketpair (AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair))
+        return false;
+    g_autoptr (GSubprocessLauncher) launcher = g_subprocess_launcher_new (G_SUBPROCESS_FLAGS_NONE);
+    g_subprocess_launcher_take_stdin_fd (launcher, pair[1]);
+    g_subprocess_launcher_take_stdout_fd (launcher, dup (pair[1]));
+    g_autoptr (GError) error = NULL;
+    /* polkit asks (org.vibeos.car-usb): the phone's USB port goes to the car until it is let go */
+    g_auto (GStrv) argv = NULL;
+    const char *stand_in = g_getenv ("CAR_USBD_COMMAND");
+    if (stand_in && !g_shell_parse_argv (stand_in, NULL, &argv, &error)) {
+        car_log_add (app->log, "USB: CAR_USBD_COMMAND: %s", error->message);
+        close (pair[0]);
+        return false;
+    }
+    if (argv)
+        app->usbd = g_subprocess_launcher_spawnv (launcher, (const char *const *) argv, &error);
+    else
+        app->usbd = g_subprocess_launcher_spawn (launcher, &error, "pkexec", USBD, "listen", NULL);
+    if (!app->usbd) {
+        car_log_add (app->log, "USB: the helper did not start: %s", error->message);
+        close (pair[0]);
+        return false;
+    }
+    app->usbd_socket = g_socket_new_from_fd (pair[0], NULL);
+    if (!app->usbd_line)
+        app->usbd_line = g_string_new (NULL);
+    app->usbd_source = g_socket_create_source (app->usbd_socket, G_IO_IN | G_IO_HUP | G_IO_ERR, NULL);
+    g_source_set_callback (app->usbd_source, G_SOURCE_FUNC (usbd_readable), app, NULL);
+    g_source_attach (app->usbd_source, NULL);
+    return true;
+}
+
 static bool
 on_set_usb (void *user, bool on)
 {
     App *app = user;
-    if (on)
-        car_log_add (app->log, "USB: asked for, but this phone has no USB accessory mode yet");
-    return false;
+    if (!on) {
+        if (app->usbd)
+            car_log_add (app->log, "USB: switched off");
+        usb_stop (app);
+        return true;
+    }
+    if (app->usbd)
+        return true;
+    if (!usb_available () || !usb_start (app)) {
+        car_log_add (app->log, "USB: asked for, but this phone has no USB accessory mode");
+        return false;
+    }
+    car_log_add (app->log, "USB: switched on");
+    car_bus_set_usb (app->bus, true, true);
+    return true;
 }
 
 static const CarBusCallbacks bus_callbacks = {
@@ -480,6 +648,11 @@ on_ended (void *user, CarEnd end, const char *detail)
         app->wireless_session = false;
         car_wireless_finish (app->wireless);
     }
+    if (app->usb_session) {
+        /* a drive by USB is over: the port goes back to the phone's own gadget */
+        app->usb_session = false;
+        usb_stop (app);
+    }
     printf ("%s\n", car_end_message (end));
     fflush (stdout);
     if (app->log_path) {
@@ -617,7 +790,7 @@ main (int argc, char **argv)
     bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
     textdomain (GETTEXT_PACKAGE);
 
-    App app = { .driving = -1, .night = -1 };
+    App app = { .driving = -1, .night = -1, .usbd_fd = -1 };
     int port = 0;
     gboolean service_mode = FALSE, no_wireless = FALSE;
     g_autofree char *connect = NULL;
@@ -663,6 +836,7 @@ main (int argc, char **argv)
     app.bus = car_bus_new (&bus_callbacks, &app);
     /* the phone's service has nothing to wait on until a transport is there (USB, wireless: RESEARCH.md 3) */
     car_bus_set_state (app.bus, port || connect ? "waiting" : "off");
+    car_bus_set_usb (app.bus, false, usb_available ());
     car_log_set_echo (app.log, true);
     if (service_mode && !no_wireless) {
         /* BlueZ and NetworkManager are the system's */
@@ -703,6 +877,9 @@ main (int argc, char **argv)
     g_clear_handle_id (&app.free_id, g_source_remove);
     g_clear_pointer (&app.session, car_session_free);
     g_clear_pointer (&app.wireless, car_wireless_free);
+    usb_stop (&app);
+    if (app.usbd_line)
+        g_string_free (app.usbd_line, TRUE);
     car_bus_free (app.bus);
     car_log_free (app.log);
     g_main_loop_unref (app.loop);

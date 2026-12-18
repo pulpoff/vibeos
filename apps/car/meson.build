@@ -3,6 +3,7 @@ project('vibeos-car', 'c', version: '0.1', meson_version: '>= 1.0',
 add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers',
                       '-DGETTEXT_PACKAGE="vibeos-car"', '-DG_LOG_DOMAIN="vibeos-car"',
                       '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
+                      '-DLIBEXECDIR="@0@"'.format(get_option('prefix') / get_option('libexecdir')),
                       '-DCAR_VERSION="@0@"'.format(meson.project_version()), language: 'c')
 
 # Car: the phone's side of a car's projection protocol (a car's screen showing the phone's car view, by USB or the
@@ -21,7 +22,7 @@ src = include_directories('src')
 # the protocol: framing, messages, TLS, the session and the log. No GTK and no GStreamer, so the tests link it alone
 core_deps = [gio, ssl, m]
 core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg.c', 'src/car-tls.c',
-                      'src/car-log.c', 'src/car-session.c', 'src/car-wireless.c',
+                      'src/car-log.c', 'src/car-session.c', 'src/car-wireless.c', 'src/car-usb.c',
                       dependencies: core_deps)
 
 media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
@@ -30,6 +31,14 @@ media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/
 executable('vibeos-car', 'src/car-main.c', 'src/car-bus.c',
            link_with: [core, media], install: true,
            dependencies: [core_deps, gst, cairo])
+
+# USB's accessory mode, as root: started by Car through pkexec when the user turns "Connect to car by USB" on
+# (src/usbd, car-usb.h); off until then
+executable('vibeos-car-usbd', 'src/usbd/car-usbd.c', include_directories: src, link_with: core,
+           dependencies: [gio, dependency('threads')], install: true, install_dir: get_option('libexecdir'))
+configure_file(input: 'data/org.vibeos.car-usb.policy.in', output: 'org.vibeos.car-usb.policy',
+               configuration: {'libexecdir': get_option('prefix') / get_option('libexecdir')},
+               install_dir: get_option('datadir') / 'polkit-1/actions')
 
 # the car's screen: the home on the car's monitor (src/home), GTK 4
 gtk = dependency('gtk4', version: '>= 4.14')
@@ -62,7 +71,7 @@ configure_file(input: 'data/vibeos.Car.Link.service.in', output: 'vibeos.Car.Lin
                install_dir: get_option('datadir') / 'dbus-1/services')
 
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=']
-foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session', 'car-wireless']
+foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session', 'car-wireless', 'car-usb']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src, link_with: core,
                         dependencies: core_deps),
        env: test_env)
