@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Info's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Info</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Info</name>
+  <summary>See what your device is made of, live</summary>
+  <description>
+    <p>VibeOS Info shows what the phone, tablet or computer it runs on is made of and how it is doing, on seven tabs a swipe apart. SoC: the processor's name, its cores and their clusters, each core's clock and load as they change, its architecture and process, and the GPU with its clock. Device: the model and its maker, the screen's size, resolution and density, the memory and the storage free. System: the VibeOS and Debian versions, the kernel, the firmware or bootloader, OpenGL and the uptime. Battery: its level, health, status, charger, temperature, voltage, current and capacity. Thermal: every temperature the system reads. Sensors: the accelerometer, light, proximity, compass and every other sensor, live. All of it can be saved or shared as a plain-text report.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Info.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

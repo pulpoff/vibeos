@@ -18,9 +18,9 @@ from PIL import Image, ImageFilter
 
 OUT, GLYPHS = sys.argv[1], sys.argv[2]
 FA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iconpack-vibeos", "fontawesome")
-FA_EM = 40 / 48   # a Font Awesome glyph fills its box: it spans what a 40-unit Material glyph does of its 48
 PX = 256          # icon size
 SS = 4            # supersampling for the disc's edge
+FA_EM = 40 / 48   # a Font Awesome glyph fills its box: it spans what a 40-unit Material glyph does of its 48
 
 # drawable: (glyph, top-left colour, bottom-right colour)
 ICONS = {
@@ -51,6 +51,7 @@ ICONS = {
     "download":   ("download",          "#A7F3D0", "#059669"),
     "installer":  ("package_2",         "#E7B98A", "#9A5B2E"),
     "memo":       ("fa/note-sticky",    "#FED7AA", "#F43F5E"),
+    "info":       ("fa/microchip",      "#F472B6", "#9D174D"),
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs)
@@ -71,6 +72,7 @@ MAP = {
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
     "vibeos.Documents.desktop": "documents",
+    "vibeos.Info.desktop": "info",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",
@@ -122,7 +124,7 @@ def glyph(name, size, colour):
     if name.startswith("fa/"):
         with open(os.path.join(FA, name[3:] + ".svg")) as f:
             svg = f.read().replace('fill="currentColor"', 'fill="%s"' % colour)
-        size = int(size * FA_EM)
+        size *= FA_EM
     else:
         with open(os.path.join(GLYPHS, name + "_fill1_48px.svg")) as f:
             svg = f.read().replace("<svg ", '<svg fill="%s" ' % colour, 1)

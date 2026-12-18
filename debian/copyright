@@ -293,6 +293,28 @@ Comment:
  (https://fontawesome.com/license/free); the PNG in docs/icons is it at
  96 px, for the README.
 
+Files: apps/info/data/fontawesome/*
+       apps/info/data/vibeos.Info.svg
+       docs/icons/info.png
+       vibeos-launcher/iconpacks/vibeos/icons/info.png
+       vibeos-launcher/iconpacks/gnome-free/icons/info.png
+       tools/iconpack-vibeos/fontawesome/microchip.svg
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
+ Info's tab, bar and menu icons are Font Awesome Free's solid "microchip",
+ "mobile-screen-button", "layer-group", "battery-three-quarters",
+ "temperature-half", "gauge-high", "circle-info", "share-nodes",
+ "ellipsis-vertical", "floppy-disk" and "gear" glyphs (svgs/solid of the npm
+ package @fortawesome/fontawesome-free 7.0.0), unchanged, used as symbolic
+ icons. Its app icon, in both icon packs, is the "microchip" glyph on the
+ VibeOS pack's squircle (tools/iconpack-vibeos/make-vibeos-pack.py, its apps
+ mode) and on the gnome-free pack's gradient disc
+ (tools/iconpack-gnome-free/make-gnome-free-pack.py). Font Awesome's licence
+ text: apps/info/data/fontawesome/LICENSE.txt.
+
 Files: apps/software/data/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0

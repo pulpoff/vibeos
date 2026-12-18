@@ -4,7 +4,11 @@ The gnome-free icon pack (vibeos-launcher/iconpacks/gnome-free; called Round bef
 
 Each icon is a white Material Symbols Rounded glyph (glyphs/, Google, Apache-2.0: glyphs/LICENSE; from
 github.com/google/material-design-icons, symbols/web/<name>/materialsymbolsrounded/<name>_fill1_48px.svg) on a round
-gradient in the app's colour; Notes' glyph is Font Awesome Free 7.0.0's "note-sticky" (CC BY 4.0), which the script
-reads from the VibeOS pack's folder (../iconpack-vibeos/fontawesome, with its LICENSE.txt). The script needs python3-gi
-with Rsvg 2.0, python3-cairo and python3-pil. To add an app: a line in ICONS (glyph and colours) and its desktop id in
-MAP.
+gradient in the app's colour. The script needs python3-gi with Rsvg 2.0, python3-cairo and python3-pil. To add an
+app: a line in ICONS (glyph and colours) and its desktop id in MAP.
+
+A glyph named "fa/<name>" in ICONS is a Font Awesome Free 7.0.0 one instead, solid style, unchanged, from the VibeOS
+pack's ../iconpack-vibeos/fontawesome (Fonticons, Inc., CC BY 4.0: its LICENSE.txt). It fills its 512-unit box, so it
+is drawn at 40/48 of a Material glyph's box, as the VibeOS pack does. Two apps have one, each on a gradient of our
+own: Notes' "note-sticky" (#FED7AA to #F43F5E) and Info's "microchip" (#F472B6 to #9D174D, Tailwind's pink 400 to
+800).

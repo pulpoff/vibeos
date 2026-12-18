@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheet, the app's icon and its glyphs, where GtkApplication looks for icons: the resource base path +
+     /icons. data/fontawesome: Font Awesome Free 7.0.0 solid glyphs (Fonticons, Inc., CC BY 4.0,
+     data/fontawesome/LICENSE.txt), unchanged, as symbolic icons: GTK draws them in the text's colour -->
+<gresources>
+  <gresource prefix="/vibeos/Info">
+    <file>info.css</file>
+    <file alias="icons/scalable/apps/vibeos.Info.svg">vibeos.Info.svg</file>
+    <file alias="icons/scalable/actions/info-battery-three-quarters-symbolic.svg">fontawesome/battery-three-quarters.svg</file>
+    <file alias="icons/scalable/actions/info-circle-info-symbolic.svg">fontawesome/circle-info.svg</file>
+    <file alias="icons/scalable/actions/info-ellipsis-vertical-symbolic.svg">fontawesome/ellipsis-vertical.svg</file>
+    <file alias="icons/scalable/actions/info-floppy-disk-symbolic.svg">fontawesome/floppy-disk.svg</file>
+    <file alias="icons/scalable/actions/info-gauge-high-symbolic.svg">fontawesome/gauge-high.svg</file>
+    <file alias="icons/scalable/actions/info-gear-symbolic.svg">fontawesome/gear.svg</file>
+    <file alias="icons/scalable/actions/info-layer-group-symbolic.svg">fontawesome/layer-group.svg</file>
+    <file alias="icons/scalable/actions/info-microchip-symbolic.svg">fontawesome/microchip.svg</file>
+    <file alias="icons/scalable/actions/info-mobile-screen-button-symbolic.svg">fontawesome/mobile-screen-button.svg</file>
+    <file alias="icons/scalable/actions/info-share-nodes-symbolic.svg">fontawesome/share-nodes.svg</file>
+    <file alias="icons/scalable/actions/info-temperature-half-symbolic.svg">fontawesome/temperature-half.svg</file>
+  </gresource>
+</gresources>
