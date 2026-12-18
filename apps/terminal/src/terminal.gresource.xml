@@ -5,7 +5,6 @@
 <gresources>
   <gresource prefix="/vibeos/Terminal">
     <file>terminal.css</file>
-    <file alias="icons/scalable/actions/term-more-symbolic.svg">icons/term-more-symbolic.svg</file>
     <file alias="icons/scalable/actions/term-fullscreen-symbolic.svg">icons/term-fullscreen-symbolic.svg</file>
   </gresource>
 </gresources>
