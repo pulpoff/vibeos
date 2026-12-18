@@ -89,4 +89,13 @@ GPtrArray *gal_media_filter_album (GPtrArray *media, const char *album);
 /* the photos only, or the videos only */
 GPtrArray *gal_media_filter_videos (GPtrArray *media, gboolean videos);
 
+/* ---- the kinds asked for (the pick mode, gal-picker.h) ---- */
+/* whether `type` ("image/jpeg") is one of `patterns`: types ("image/png"), a kind's every type ("image/" and a star),
+ * or every type (a star, or a star, a slash and a star); NULL or empty `patterns` mean pictures, every image/ type, so
+ * that a video is never picked unless it is asked for.
+ * A NULL `type` (not a photo or a video) matches nothing. */
+gboolean   gal_media_type_matches (const char *type, const char *const *patterns);
+/* the items whose type (from the name) is one of `patterns` */
+GPtrArray *gal_media_filter_types (GPtrArray *media, const char *const *patterns);
+
 G_END_DECLS

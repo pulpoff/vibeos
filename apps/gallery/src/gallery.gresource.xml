@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the stylesheet, the app's icon and its glyphs, where GtkApplication looks for icons: the resource base path +
-     /icons. data/icons: Material Symbols Outlined glyphs (Google, Apache-2.0), unchanged -->
+<!-- the stylesheet, the picker's D-Bus interface, the app's icon and its glyphs, where GtkApplication looks for icons:
+     the resource base path + /icons. data/icons: Material Symbols Outlined glyphs (Google, Apache-2.0), unchanged -->
 <gresources>
   <gresource prefix="/vibeos/Gallery">
     <file>gallery.css</file>
+    <file>vibeos.Gallery.Picker1.xml</file>
     <file alias="icons/scalable/apps/vibeos.Gallery.svg">vibeos.Gallery.svg</file>
     <file alias="icons/scalable/actions/gal-albums-symbolic.svg">icons/gal-albums-symbolic.svg</file>
     <file alias="icons/scalable/actions/gal-back-symbolic.svg">icons/gal-back-symbolic.svg</file>

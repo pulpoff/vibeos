@@ -146,6 +146,22 @@ test_scan (void)
   g_clear_pointer (&only, g_ptr_array_unref);
   only = gal_media_filter_videos (media, TRUE);
   g_assert_cmpuint (only->len, ==, 1);
+  g_clear_pointer (&only, g_ptr_array_unref);
+  /* the pick mode's kinds: pictures by default, newest first as the library has them */
+  only = gal_media_filter_types (media, NULL);
+  g_assert_cmpuint (only->len, ==, 3);
+  g_assert_cmpstr (((GalMedia *) only->pdata[0])->path, ==, a);
+  g_assert_cmpstr (((GalMedia *) only->pdata[2])->path, ==, c);
+  g_clear_pointer (&only, g_ptr_array_unref);
+  only = gal_media_filter_types (media, (const char *[]) { "image/png", NULL });
+  g_assert_cmpuint (only->len, ==, 1);
+  g_assert_cmpstr (((GalMedia *) only->pdata[0])->path, ==, c);
+  g_clear_pointer (&only, g_ptr_array_unref);
+  only = gal_media_filter_types (media, (const char *[]) { "image/*", "video/*", NULL });
+  g_assert_cmpuint (only->len, ==, 4);
+  g_clear_pointer (&only, g_ptr_array_unref);
+  only = gal_media_filter_types (media, (const char *[]) { "application/pdf", NULL });
+  g_assert_cmpuint (only->len, ==, 0);
 
   /* the cache: saved, then a new scan reads no file's EXIF again */
   g_assert_true (gal_cache_save (cache));
@@ -200,6 +216,34 @@ test_order_same_time (void)
   g_assert_cmpint (gal_media_compare (&py, &px), <, 0);
 }
 
+/* the pick mode's kinds (gal_media_type_matches) */
+static void
+test_types (void)
+{
+  const char *pictures[] = { "image/*", NULL }, *videos[] = { "video/*", NULL }, *any[] = { "*/*", NULL };
+  const char *jpeg[] = { "IMAGE/JPEG", NULL }, *both[] = { "image/png", "video/mp4", NULL };
+
+  /* no kinds asked for: pictures */
+  g_assert_true (gal_media_type_matches ("image/jpeg", NULL));
+  g_assert_true (gal_media_type_matches ("image/png", (const char *[]) { NULL }));
+  g_assert_false (gal_media_type_matches ("video/mp4", NULL));
+  g_assert_true (gal_media_type_matches ("image/webp", pictures));
+  g_assert_false (gal_media_type_matches ("video/webm", pictures));
+  g_assert_true (gal_media_type_matches ("video/webm", videos));
+  g_assert_true (gal_media_type_matches ("video/webm", any));
+  /* a whole type, its case aside */
+  g_assert_true (gal_media_type_matches ("image/jpeg", jpeg));
+  g_assert_false (gal_media_type_matches ("image/jpegx", jpeg));
+  g_assert_true (gal_media_type_matches ("video/mp4", both));
+  g_assert_false (gal_media_type_matches ("image/jpeg", both));
+  /* every type of a kind, not a longer kind: "imagery/x" is no picture */
+  g_assert_false (gal_media_type_matches ("imagery/x", pictures));
+  g_assert_false (gal_media_type_matches (NULL, pictures));
+  /* by the files' names */
+  g_assert_cmpstr (gal_media_type_for_name ("/p/IMG_1.JPG"), ==, "image/jpeg");
+  g_assert_true (gal_media_type_matches (gal_media_type_for_name ("/p/clip.mp4"), both));
+}
+
 int
 main (int argc, char **argv)
 {
@@ -208,5 +252,6 @@ main (int argc, char **argv)
   g_test_add_func ("/media/roots", test_roots);
   g_test_add_func ("/media/scan", test_scan);
   g_test_add_func ("/media/order-same-time", test_order_same_time);
+  g_test_add_func ("/media/types", test_types);
   return g_test_run ();
 }

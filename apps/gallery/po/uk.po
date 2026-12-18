@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-gallery\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 12:56+0100\n"
+"POT-Creation-Date: 2026-12-18 11:37+0100\n"
 "PO-Revision-Date: 2026-12-17 12:50+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -176,6 +176,10 @@ msgid "Select all"
 msgstr "Вибрати все"
 
 #: src/gal-window.c
+msgid "Done"
+msgstr "Готово"
+
+#: src/gal-window.c
 msgid "No photos"
 msgstr "Немає фото"
 
@@ -234,3 +238,11 @@ msgstr "Ще немає альбомів"
 #: src/gal-window.c
 msgid "Each folder with photos or videos is an album."
 msgstr "Кожна папка з фото чи відео — це альбом."
+
+#: src/gal-window.c
+msgid "Select pictures"
+msgstr "Виберіть зображення"
+
+#: src/gal-window.c
+msgid "Select a picture"
+msgstr "Виберіть зображення"

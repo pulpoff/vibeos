@@ -633,7 +633,9 @@ Description: photo gallery for VibeOS
  on, and goes with a swipe down. Share, Delete (to the Recycle Bin, with
  Undo), the details the camera wrote and Set as wallpaper are a tap away;
  videos play in the Video Player. It is the default application for
- pictures, in place of GNOME's Image Viewer (Loupe).
+ pictures, in place of GNOME's Image Viewer (Loupe). Other apps, sandboxed
+ ones too, ask it for pictures: the user picks them in its own grid and
+ albums, and the app gets only those.
 
 Package: vibeos-files
 Architecture: any
