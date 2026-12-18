@@ -18,6 +18,10 @@ press in the grid selects photos to share or delete together.
 Given a file, it shows that file with the other pictures of its folder a swipe away, and closing it closes the
 window. It is the desktop's default application for pictures.
 .PP
+Other apps ask it for pictures over D-Bus (vibeos.Gallery.Picker1): it opens a window of its own over the app, with
+the same photos and albums, to pick one picture or several from, and gives the app only what was picked. An app in
+the sandbox gets them through the document portal, read-only.
+.PP
 Left and Right (or Page Up and Page Down) go through the photos, + and \- zoom and 0 fits, Delete deletes, Escape
 closes.
 .SH FILES
@@ -30,5 +34,8 @@ The thumbnails, shared with every other app that uses the freedesktop.org thumbn
 .TP
 .I ~/.local/share/backgrounds
 The copy of a photo set as the wallpaper.
+.TP
+.I /usr/share/dbus-1/interfaces/vibeos.Gallery.Picker1.xml
+The pick mode's interface, for other apps.
 .SH SEE ALSO
 vibeos-video(1), vibeos-files(1)

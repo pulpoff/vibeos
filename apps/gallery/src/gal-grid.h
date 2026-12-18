@@ -28,6 +28,13 @@ void       gal_grid_set_target_size (GalGrid *self, double target);
 void       gal_grid_set_bottom_space (GalGrid *self, double space);
 
 void       gal_grid_set_selection_mode (GalGrid *self, gboolean selecting);
+/* the pick mode's selection (paths, a set of strings freed by it): shared by every grid of a pick window, kept when an
+ * item is not in this grid, and selecting from the start to the end, empty or not */
+void       gal_grid_set_pick_selection (GalGrid *self, GHashTable *selected);
+/* whether a long press (or Ctrl+Space) selects; without, it opens the item as a tap does (a pick of one picture) */
+void       gal_grid_set_selectable   (GalGrid *self, gboolean selectable);
+/* the tiles shown again after another grid changed the shared selection */
+void       gal_grid_sync_selection   (GalGrid *self);
 gboolean   gal_grid_get_selection_mode (GalGrid *self);
 /* the selected items, newest first (a new array) */
 GPtrArray *gal_grid_get_selected     (GalGrid *self);

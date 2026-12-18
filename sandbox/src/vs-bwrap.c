@@ -416,6 +416,10 @@ vs_proxy_rules (const VsSandbox *sb)
     add_fmt (a, "--call=%s=org.gtk.Application.Open@%s", settings[i][0], settings[i][1]);
     add_fmt (a, "--call=%s=org.gtk.Actions.Activate@%s", settings[i][0], settings[i][1]);
   }
+  /* "Choose from Gallery": the Gallery's pick mode (vibeos.Gallery.Picker1), the user picking pictures for the app,
+   * which gets them through the document portal; nothing else of the Gallery */
+  add (a, "--call=vibeos.Gallery=vibeos.Gallery.Picker1.Pick@/vibeos/Gallery");
+  add (a, "--call=vibeos.Gallery=vibeos.Gallery.Picker1.Cancel@/vibeos/Gallery");
   /* notifications: the shell's own notification policy applies */
   add (a, "--talk=org.freedesktop.Notifications");
   /* push messages: UnifiedPush distributors; each app only receives what is sent to its own registration, encrypted

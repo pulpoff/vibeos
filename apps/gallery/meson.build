@@ -35,9 +35,9 @@ core = static_library('gallery-core', 'src/gal-media.c', 'src/gal-exif.c', 'src/
 
 gtk = dependency('gtk4', version: '>= 4.14')
 resources = gnome.compile_resources('gallery-resources', 'src/gallery.gresource.xml', source_dir: ['src', 'data'])
-executable('vibeos-gallery', 'src/gal-main.c', 'src/gal-window.c', 'src/gal-thumbs.c', 'src/gal-grid.c',
+gallery = executable('vibeos-gallery', 'src/gal-main.c', 'src/gal-window.c', 'src/gal-thumbs.c', 'src/gal-grid.c',
            'src/gal-viewer.c', 'src/gal-albums.c', 'src/gal-details.c', 'src/gal-actions.c', 'src/gal-library.c',
-           resources,
+           'src/gal-picker.c', resources,
            link_with: core, install: true,
            include_directories: locale_inc,
            dependencies: [core_deps, gtk, dependency('vibeos-1'), dependency('spongy-gtk-1')])
@@ -48,6 +48,8 @@ configure_file(input: 'data/vibeos.Gallery.service.in', output: 'vibeos.Gallery.
 i18n.merge_file(input: 'data/vibeos.Gallery.desktop.in', output: 'vibeos.Gallery.desktop', type: 'desktop',
                 po_dir: 'po', install: true, install_dir: datadir / 'applications')
 install_data('data/vibeos.Gallery.svg', install_dir: datadir / 'icons/hicolor/scalable/apps')
+# the pick mode's interface, for other apps (in the resources too, where the app reads it)
+install_data('data/vibeos.Gallery.Picker1.xml', install_dir: datadir / 'dbus-1/interfaces')
 gnome.post_install(gtk_update_icon_cache: true, update_desktop_database: true)
 
 # the translations, and their checks
@@ -60,3 +62,8 @@ foreach name : ['gal-media', 'gal-dates', 'gal-exif', 'gal-trash', 'gal-thumb', 
                         dependencies: [core_deps, dependency('libjpeg')]),
        env: test_env)
 endforeach
+# the pick mode end to end: the Gallery on a bus and a headless weston of their own (skipped without weston)
+test('picker', executable('test-picker', 'tests/test-picker.c', 'tests/gal-test-images.c', locale_src,
+                          include_directories: [src, locale_inc], link_with: core,
+                          dependencies: [core_deps, dependency('libjpeg')]),
+     env: test_env + ['GAL_BINARY=' + gallery.full_path()], depends: gallery, is_parallel: false, timeout: 300)

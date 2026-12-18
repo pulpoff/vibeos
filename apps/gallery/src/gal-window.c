@@ -26,7 +26,7 @@ typedef struct _Win Win;
 /* a grid of photos with its bar: the Photos tab, or an album */
 typedef struct {
   Win       *win;
-  GtkWidget *box, *bar, *scroll, *grid, *empty, *more;
+  GtkWidget *box, *bar, *scroll, *grid, *empty, *more, *done;
   char      *album;        /* NULL: every item */
   char      *title;
 } Page;
@@ -44,6 +44,14 @@ struct _Win {
   VibeosAnim   *viewer_fade;
   gboolean      started;
   GPtrArray    *undo;          /* paths of the last deletion, for Undo */
+  /* the pick mode */
+  gboolean      picking, pick_multiple, pick_answered;
+  char        **pick_types;
+  char         *pick_title;
+  GHashTable   *pick_selected; /* paths */
+  GalPickFunc   pick_done;
+  gpointer      pick_data;
+  GtkWidget    *albums_done;
 };
 
 static Win *
@@ -65,21 +73,39 @@ toast (GtkWidget *from, const char *text)
 
 /* ---- pages ------------------------------------------------------------------------------------------------------- */
 
+/* every item, or a pick's kinds of them */
+static GPtrArray *
+library_media (Win *win)
+{
+  GPtrArray *all = gal_library_get_media (gal_library_get_default ());
+
+  if (!all)
+    return NULL;
+  return win->picking ? gal_media_filter_types (all, (const char *const *) win->pick_types) : g_ptr_array_ref (all);
+}
+
 static GPtrArray *
 page_media (Page *page)
 {
-  GPtrArray *all = gal_library_get_media (gal_library_get_default ());
+  g_autoptr(GPtrArray) all = library_media (page->win);
 
   if (!all)
     return g_ptr_array_new_with_free_func ((GDestroyNotify) gal_media_unref);
   return page->album ? gal_media_filter_album (all, page->album) : g_ptr_array_ref (all);
 }
 
+static void pick_update (Win *win);
+
 static void
 page_update_selection (Page *page)
 {
   GalGrid *grid = GAL_GRID (page->grid);
 
+  if (page->win->picking)
+    {
+      pick_update (page->win);
+      return;
+    }
   if (gal_grid_get_selection_mode (grid))
     {
       guint n = gal_grid_get_n_selected (grid);
@@ -103,10 +129,25 @@ page_refresh (Page *page)
 }
 
 static void open_viewer (Win *win, Page *page, int index);
+static void pick_finish (Win *win, GPtrArray *picked);
 
 static void
 on_grid_activate (GalGrid *grid, int index, Page *page)
 {
+  GPtrArray *media = gal_grid_get_media (grid);
+
+  /* picking one: the tap picks it */
+  if (page->win->picking)
+    {
+      g_autoptr(GPtrArray) one = g_ptr_array_new_with_free_func ((GDestroyNotify) gal_media_unref);
+
+      if (media && index >= 0 && index < (int) media->len)
+        {
+          g_ptr_array_add (one, gal_media_ref (media->pdata[index]));
+          pick_finish (page->win, one);
+        }
+      return;
+    }
   open_viewer (page->win, page, index);
 }
 
@@ -119,7 +160,10 @@ on_grid_selection_changed (GalGrid *grid, Page *page)
 static void
 on_selection_closed (VibeosTopBar *bar, Page *page)
 {
-  gal_grid_set_selection_mode (GAL_GRID (page->grid), FALSE);
+  if (page->win->picking)
+    pick_finish (page->win, NULL);
+  else
+    gal_grid_set_selection_mode (GAL_GRID (page->grid), FALSE);
 }
 
 static void
@@ -225,22 +269,12 @@ apply_layout_to_page (Win *win, Page *page)
   gal_grid_set_target_size (GAL_GRID (page->grid), vibeos_layout_is_tablet (win->layout) ? TILE_TABLET : TILE_PHONE);
 }
 
-static Page *
-page_new (Win *win, const char *title, const char *album, gboolean back)
+/* the bar's More, and Select all, Share and Delete for the selection */
+static void
+page_add_actions (Page *page)
 {
-  Page *page = g_new0 (Page, 1);
   GtkWidget *action;
 
-  page->win = win;
-  page->album = g_strdup (album);
-  page->title = g_strdup (title);
-  page->box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_add_css_class (page->box, "gal-page");
-  g_object_set_data_full (G_OBJECT (page->box), "gal-page", page, (GDestroyNotify) page_free);
-  page->bar = vibeos_top_bar_new (title);
-  vibeos_top_bar_set_back (VIBEOS_TOP_BAR (page->bar), back);
-  g_signal_connect (page->bar, "back", G_CALLBACK (on_page_back), page);
-  g_signal_connect (page->bar, "selection-closed", G_CALLBACK (on_selection_closed), page);
   page->more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (page->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (page->more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (page->more, "clicked", G_CALLBACK (on_more_clicked), page);
@@ -253,9 +287,44 @@ page_new (Win *win, const char *title, const char *album, gboolean back)
   action = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (page->bar), "gal-delete-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (action), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Delete"), -1);
   g_signal_connect (action, "clicked", G_CALLBACK (on_delete_selected), page);
-  gtk_box_append (GTK_BOX (page->box), page->bar);
+}
 
+static void pick_done_clicked (Win *win);
+
+static Page *
+page_new (Win *win, const char *title, const char *album, gboolean back)
+{
+  Page *page = g_new0 (Page, 1);
+
+  page->win = win;
+  page->album = g_strdup (album);
+  page->title = g_strdup (title);
+  page->box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class (page->box, "gal-page");
+  g_object_set_data_full (G_OBJECT (page->box), "gal-page", page, (GDestroyNotify) page_free);
+  page->bar = vibeos_top_bar_new (title);
+  vibeos_top_bar_set_back (VIBEOS_TOP_BAR (page->bar), back);
+  g_signal_connect (page->bar, "back", G_CALLBACK (on_page_back), page);
+  g_signal_connect (page->bar, "selection-closed", G_CALLBACK (on_selection_closed), page);
+  gtk_box_append (GTK_BOX (page->box), page->bar);
   page->grid = gal_grid_new ();
+  if (win->picking)
+    {
+      /* picking: the bar says what to do, ✕ cancels (an album's ← goes back to the albums); Done for several */
+      if (win->pick_multiple)
+        {
+          page->done = back ? vibeos_top_bar_add_action (VIBEOS_TOP_BAR (page->bar), "gal-check-symbolic")
+                            : vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (page->bar), "gal-check-symbolic");
+          gtk_accessible_update_property (GTK_ACCESSIBLE (page->done), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Done"), -1);
+          g_signal_connect_swapped (page->done, "clicked", G_CALLBACK (pick_done_clicked), win);
+          gtk_widget_set_visible (page->done, g_hash_table_size (win->pick_selected) > 0);
+          gal_grid_set_pick_selection (GAL_GRID (page->grid), win->pick_selected);
+        }
+      else
+        gal_grid_set_selectable (GAL_GRID (page->grid), FALSE);
+    }
+  else
+    page_add_actions (page);
   g_signal_connect (page->grid, "activate", G_CALLBACK (on_grid_activate), page);
   g_signal_connect (page->grid, "selection-changed", G_CALLBACK (on_grid_selection_changed), page);
   page->scroll = spongy_scroll_view_new ();
@@ -268,6 +337,8 @@ page_new (Win *win, const char *title, const char *album, gboolean back)
   gtk_box_append (GTK_BOX (page->box), page->empty);
   apply_layout_to_page (win, page);
   page_refresh (page);
+  if (win->picking)
+    pick_update (win);
   return page;
 }
 
@@ -276,7 +347,7 @@ page_new (Win *win, const char *title, const char *album, gboolean back)
 static void
 albums_refresh (Win *win)
 {
-  GPtrArray *all = gal_library_get_media (gal_library_get_default ());
+  g_autoptr(GPtrArray) all = library_media (win);
 
   g_clear_pointer (&win->album_list, g_ptr_array_unref);
   win->album_list = all ? gal_albums (all) : NULL;
@@ -544,6 +615,169 @@ delete_media (Win *win, GPtrArray *media)
   vibeos_snackbar_show (VIBEOS_SNACKBAR (win->snackbar), text, _("Undo"), on_undo, win, VIBEOS_SNACKBAR_LONG);
 }
 
+/* ---- the pick mode ----------------------------------------------------------------------------------------------- */
+
+static void
+pick_update (Win *win)
+{
+  guint n = win->pick_selected ? g_hash_table_size (win->pick_selected) : 0;
+  g_autofree char *count = n ? g_strdup_printf (ngettext ("%u selected", "%u selected", n), n) : NULL;
+  const char *title = count ? count : win->pick_title;
+  VibeosPageStack *stack = win->stack ? VIBEOS_PAGE_STACK (win->stack) : NULL;
+
+  if (win->photos)
+    {
+      vibeos_top_bar_set_selection (VIBEOS_TOP_BAR (win->photos->bar), title);
+      if (win->photos->done)
+        gtk_widget_set_visible (win->photos->done, n > 0);
+    }
+  if (win->albums_bar)
+    vibeos_top_bar_set_selection (VIBEOS_TOP_BAR (win->albums_bar), title);
+  if (win->albums_done)
+    gtk_widget_set_visible (win->albums_done, n > 0);
+  for (guint i = 1; stack && i < vibeos_page_stack_get_depth (stack); i++)
+    {
+      Page *page = g_object_get_data (G_OBJECT (vibeos_page_stack_get_page (stack, i)), "gal-page");
+
+      if (!page)
+        continue;
+      /* an album keeps its ← back to the albums: its title is the count while there is one */
+      if (page->done)
+        {
+          gtk_widget_set_visible (page->done, n > 0);
+          vibeos_top_bar_set_title (VIBEOS_TOP_BAR (page->bar), count ? count : page->title);
+        }
+      /* the same selection, every grid shows it */
+      gal_grid_sync_selection (GAL_GRID (page->grid));
+    }
+  if (win->photos && win->pick_multiple)
+    gal_grid_sync_selection (GAL_GRID (win->photos->grid));
+}
+
+/* the items picked: the selected ones, newest first */
+static GPtrArray *
+pick_selection (Win *win)
+{
+  g_autoptr(GPtrArray) all = library_media (win);
+  GPtrArray *out = g_ptr_array_new_with_free_func ((GDestroyNotify) gal_media_unref);
+
+  for (guint i = 0; all && i < all->len; i++)
+    if (g_hash_table_contains (win->pick_selected, ((GalMedia *) all->pdata[i])->path))
+      g_ptr_array_add (out, gal_media_ref (all->pdata[i]));
+  return out;
+}
+
+/* the answer, once; NULL: cancelled */
+static gboolean
+pick_answer (Win *win, GPtrArray *picked)
+{
+  if (!win->picking || win->pick_answered)
+    return FALSE;
+  win->pick_answered = TRUE;
+  g_debug ("pick: %s %u", picked ? "picked" : "cancelled", picked ? picked->len : 0);
+  if (win->pick_done)
+    win->pick_done (picked, win->pick_data);
+  return TRUE;
+}
+
+/* the answer, and the window closes */
+static void
+pick_finish (Win *win, GPtrArray *picked)
+{
+  if (pick_answer (win, picked))
+    gtk_window_close (GTK_WINDOW (win->window));
+}
+
+static void
+pick_done_clicked (Win *win)
+{
+  g_autoptr(GPtrArray) picked = pick_selection (win);
+
+  if (picked->len)
+    pick_finish (win, picked);
+}
+
+static gboolean
+on_close_request (GtkWindow *window, Win *win)
+{
+  /* closed from outside (the shell, the app quitting): cancelled */
+  pick_answer (win, NULL);
+  return FALSE;
+}
+
+/* a pick's selection keeps only what is still there */
+static void
+pick_prune (Win *win)
+{
+  g_autoptr(GPtrArray) all = library_media (win);
+  g_autoptr(GHashTable) present = g_hash_table_new (g_str_hash, g_str_equal);
+  GHashTableIter iter;
+  gpointer key;
+
+  if (!all || !win->pick_selected)
+    return;
+  for (guint i = 0; i < all->len; i++)
+    g_hash_table_add (present, ((GalMedia *) all->pdata[i])->path);
+  g_hash_table_iter_init (&iter, win->pick_selected);
+  while (g_hash_table_iter_next (&iter, &key, NULL))
+    if (!g_hash_table_contains (present, key))
+      g_hash_table_iter_remove (&iter);
+}
+
+static void select_tab (Win *win, int tab);
+
+/* GAL_PICK_AUTO (gal-window.h), for the tests */
+static gboolean
+pick_auto (gpointer window)
+{
+  Win *win = g_object_get_data (window, "gal-win");
+  const char *steps = g_getenv ("GAL_PICK_AUTO");
+  g_auto(GStrv) list = steps ? g_strsplit (steps, ";", -1) : NULL;
+
+  if (!win || win->pick_answered)
+    return G_SOURCE_REMOVE;
+
+  for (char **step = list; step && *step; step++)
+    {
+      VibeosPageStack *stack = VIBEOS_PAGE_STACK (win->stack);
+      GtkWidget *top = vibeos_page_stack_get_top (stack);
+      Page *page = top ? g_object_get_data (G_OBJECT (top), "gal-page") : NULL;
+
+      if (!page)
+        page = win->photos;
+      if (g_str_has_prefix (*step, "select:"))
+        {
+          g_auto(GStrv) items = g_strsplit (*step + 7, ",", -1);
+
+          for (char **item = items; *item; item++)
+            {
+              int n = atoi (*item);
+
+              if (win->pick_multiple)
+                gal_grid_set_selected (GAL_GRID (page->grid), n, TRUE);
+              else
+                on_grid_activate (GAL_GRID (page->grid), n, page);
+            }
+        }
+      else if (g_str_has_prefix (*step, "album:"))
+        {
+          int n = atoi (*step + 6);
+
+          if (win->album_list && n >= 0 && n < (int) win->album_list->len)
+            push_album (win, win->album_list->pdata[n], NULL);
+        }
+      else if (!strcmp (*step, "albums"))
+        select_tab (win, TAB_ALBUMS);
+      else if (!strcmp (*step, "done"))
+        pick_done_clicked (win);
+      else if (!strcmp (*step, "cancel"))
+        pick_finish (win, NULL);
+      if (win->pick_answered)
+        break;
+    }
+  return G_SOURCE_REMOVE;
+}
+
 /* ---- the library ------------------------------------------------------------------------------------------------- */
 
 static void start_state (Win *win);
@@ -562,6 +796,8 @@ on_first_paint (GdkFrameClock *clock, Win *win)
 static void
 on_library_changed (GalLibrary *library, Win *win)
 {
+  if (win->picking)
+    pick_prune (win);
   page_refresh (win->photos);
   albums_refresh (win);
   for (guint i = 1; i < vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (win->stack)); i++)
@@ -582,6 +818,8 @@ on_library_changed (GalLibrary *library, Win *win)
       else
         close_viewer (win, FALSE);
     }
+  if (win->picking)
+    pick_update (win);
   if (!win->started)
     {
       GdkFrameClock *clock = gtk_widget_get_frame_clock (win->window);
@@ -654,6 +892,15 @@ back (Win *win)
       close_viewer (win, FALSE);
       return TRUE;
     }
+  if (win->picking)
+    {
+      /* an album back to the albums; otherwise the pick is cancelled */
+      if (vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (win->stack)) > 1)
+        vibeos_page_stack_pop (VIBEOS_PAGE_STACK (win->stack));
+      else
+        pick_finish (win, NULL);
+      return TRUE;
+    }
   if (page && gal_grid_get_selection_mode (GAL_GRID (page->grid)))
     {
       gal_grid_set_selection_mode (GAL_GRID (page->grid), FALSE);
@@ -688,6 +935,13 @@ start_state (Win *win)
   int n;
 
   win->started = TRUE;
+  if (win->picking)
+    {
+      /* after the window is made and given to the caller's request */
+      if (g_getenv ("GAL_PICK_AUTO"))
+        g_idle_add_full (G_PRIORITY_LOW, pick_auto, g_object_ref (win->window), g_object_unref);
+      return;
+    }
   if (!start || !*start || !media)
     return;
   if (!strcmp (start, "albums"))
@@ -736,6 +990,12 @@ win_free (gpointer data)
   g_clear_pointer (&win->album_list, g_ptr_array_unref);
   g_clear_pointer (&win->undo, g_ptr_array_unref);
   g_clear_pointer (&win->viewer_file, gal_media_unref);
+  /* a pick window gone without an answer (the app quit): cancelled */
+  if (win->picking && !win->pick_answered && win->pick_done)
+    win->pick_done (NULL, win->pick_data);
+  g_clear_pointer (&win->pick_types, g_strfreev);
+  g_clear_pointer (&win->pick_title, g_free);
+  g_clear_pointer (&win->pick_selected, g_hash_table_unref);
   if (win->layout)
     {
       g_signal_handlers_disconnect_by_data (win->layout, win);
@@ -744,10 +1004,9 @@ win_free (gpointer data)
   g_free (win);
 }
 
-GtkWidget *
-gal_window_new (GtkApplication *app)
+static GtkWidget *
+window_new (GtkApplication *app, Win *win)
 {
-  Win *win = g_new0 (Win, 1);
   GtkWidget *window = vibeos_window_new (app), *root = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *tabs = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *content = gtk_overlay_new (), *albums_more;
@@ -758,7 +1017,7 @@ gal_window_new (GtkApplication *app)
 
   win->window = window;
   g_object_set_data_full (G_OBJECT (window), "gal-win", win, win_free);
-  gtk_window_set_title (GTK_WINDOW (window), _("Gallery"));
+  gtk_window_set_title (GTK_WINDOW (window), win->picking ? win->pick_title : _("Gallery"));
   gtk_widget_add_css_class (window, "gal-window");
   win->layout = g_object_ref (vibeos_layout_get_for_window (GTK_WINDOW (window)));
 
@@ -771,10 +1030,25 @@ gal_window_new (GtkApplication *app)
   win->albums_page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (win->albums_page, "gal-page");
   win->albums_bar = vibeos_top_bar_new (_("Albums"));
-  albums_more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->albums_bar), "vibeos-more-symbolic");
-  gtk_accessible_update_property (GTK_ACCESSIBLE (albums_more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"),
-                                  -1);
-  g_signal_connect (albums_more, "clicked", G_CALLBACK (on_albums_more), win);
+  if (win->picking)
+    {
+      g_signal_connect_swapped (win->albums_bar, "selection-closed", G_CALLBACK (back), win);
+      if (win->pick_multiple)
+        {
+          win->albums_done = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->albums_bar),
+                                                                  "gal-check-symbolic");
+          gtk_accessible_update_property (GTK_ACCESSIBLE (win->albums_done), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Done"),
+                                          -1);
+          g_signal_connect_swapped (win->albums_done, "clicked", G_CALLBACK (pick_done_clicked), win);
+        }
+    }
+  else
+    {
+      albums_more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->albums_bar), "vibeos-more-symbolic");
+      gtk_accessible_update_property (GTK_ACCESSIBLE (albums_more), GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                      _("More options"), -1);
+      g_signal_connect (albums_more, "clicked", G_CALLBACK (on_albums_more), win);
+    }
   gtk_box_append (GTK_BOX (win->albums_page), win->albums_bar);
   win->albums = gal_albums_new ();
   g_signal_connect (win->albums, "activate", G_CALLBACK (on_album_activate), win);
@@ -843,7 +1117,54 @@ gal_window_new (GtkApplication *app)
   select_tab (win, TAB_PHOTOS);
   update_layout (win);
   albums_refresh (win);
+  if (win->picking)
+    {
+      g_signal_connect (window, "close-request", G_CALLBACK (on_close_request), win);
+      pick_update (win);
+    }
   if (gal_library_get_media (gal_library_get_default ()))
     on_library_changed (gal_library_get_default (), win);
   return window;
+}
+
+GtkWidget *
+gal_window_new (GtkApplication *app)
+{
+  return window_new (app, g_new0 (Win, 1));
+}
+
+GtkWidget *
+gal_window_new_pick (GtkApplication *app, gboolean multiple, const char *const *types, const char *title,
+                     GalPickFunc done, gpointer data)
+{
+  Win *win = g_new0 (Win, 1);
+
+  win->picking = TRUE;
+  win->pick_multiple = multiple;
+  win->pick_types = g_strdupv ((char **) types);
+  win->pick_title = g_strdup (title && *title ? title : multiple ? _("Select pictures") : _("Select a picture"));
+  win->pick_selected = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  win->pick_done = done;
+  win->pick_data = data;
+  return window_new (app, win);
+}
+
+gboolean
+gal_window_is_pick (GtkWidget *window)
+{
+  Win *win = g_object_get_data (G_OBJECT (window), "gal-win");
+
+  return win && win->picking;
+}
+
+void
+gal_window_abandon_pick (GtkWidget *window)
+{
+  Win *win = g_object_get_data (G_OBJECT (window), "gal-win");
+
+  if (!win || !win->picking || win->pick_answered)
+    return;
+  win->pick_answered = TRUE;
+  g_debug ("pick: abandoned, unanswered (the app that asked has gone, or cancelled it)");
+  gtk_window_close (GTK_WINDOW (window));
 }

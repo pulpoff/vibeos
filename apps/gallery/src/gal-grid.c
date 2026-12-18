@@ -228,6 +228,8 @@ struct _GalGrid {
 
   gboolean       selecting;
   GHashTable    *selected;       /* paths */
+  gboolean       pick;           /* the pick mode's: shared with the other grids, and selecting even when empty */
+  gboolean       unselectable;   /* a long press opens, as a tap does (a pick of one) */
 
   GtkGesture    *click, *long_press;   /* click: a drag gesture, which keeps a press that slides a little */
   double         down_x, down_y;
@@ -358,6 +360,11 @@ on_tile_activate (GalTile *tile, GalGrid *self)
 static void
 on_tile_toggle (GalTile *tile, GalGrid *self)
 {
+  if (self->unselectable)
+    {
+      g_signal_emit (self, signals[SIG_ACTIVATE], 0, tile->index);
+      return;
+    }
   if (!self->selecting)
     gal_grid_set_selection_mode (self, TRUE);
   gal_grid_set_selected (self, tile->index, !tile->selected);
@@ -702,6 +709,11 @@ on_long_pressed (GtkGestureLongPress *gesture, double x, double y, GalGrid *self
   if (!tile)
     return;
   self->long_pressed = TRUE;
+  if (self->unselectable)
+    {
+      g_signal_emit (self, signals[SIG_ACTIVATE], 0, tile->index);
+      return;
+    }
   /* a long press starts selecting with that item, or adds to the selection */
   if (!self->selecting)
     gal_grid_set_selection_mode (self, TRUE);
@@ -720,11 +732,15 @@ gal_grid_focus (GtkWidget *widget, GtkDirectionType direction)
     return FALSE;
   if (!focus || !GAL_IS_TILE (focus))
     {
-      /* coming in: the first tile on screen */
-      int first = gal_grid_layout_item_at (&self->layout, self->layout.margin + 1,
-                                           g_array_index (self->layout.lines, GalLine,
-                                                          MIN (gal_grid_layout_line_at (&self->layout, offset (self)) + 1,
-                                                               self->layout.lines->len - 1)).y + 1);
+      /* coming in: the first tile on screen (the first of all before the grid is laid out: a window shown with the
+       * library already scanned, as a pick window often is) */
+      int first = self->layout.lines && self->layout.lines->len
+                    ? gal_grid_layout_item_at (&self->layout, self->layout.margin + 1,
+                                               g_array_index (self->layout.lines, GalLine,
+                                                              MIN (gal_grid_layout_line_at (&self->layout,
+                                                                                            offset (self)) + 1,
+                                                                   self->layout.lines->len - 1)).y + 1)
+                    : 0;
       GalTile *tile;
 
       if (direction == GTK_DIR_TAB_BACKWARD || direction == GTK_DIR_TAB_FORWARD || first < 0)
@@ -910,8 +926,9 @@ gal_grid_set_media (GalGrid *self, GPtrArray *media, gboolean headers)
       for (guint i = 0; i < self->media->len; i++)
         self->days[i] = gal_day_key (((GalMedia *) self->media->pdata[i])->taken);
     }
-  /* a selected item that is gone is no longer selected */
-  if (g_hash_table_size (self->selected))
+  /* a selected item that is gone is no longer selected (a pick's selection is the other grids' too: the window
+   * keeps it) */
+  if (!self->pick && g_hash_table_size (self->selected))
     {
       g_autoptr(GHashTable) present = g_hash_table_new (g_str_hash, g_str_equal);
       GHashTableIter iter;
@@ -999,9 +1016,35 @@ update_tiles_selection (GalGrid *self, gboolean animate)
 }
 
 void
+gal_grid_set_pick_selection (GalGrid *self, GHashTable *selected)
+{
+  g_return_if_fail (selected != NULL);
+  g_hash_table_ref (selected);
+  g_hash_table_unref (self->selected);
+  self->selected = selected;
+  self->pick = TRUE;
+  self->selecting = TRUE;
+  update_tiles_selection (self, FALSE);
+}
+
+void
+gal_grid_set_selectable (GalGrid *self, gboolean selectable)
+{
+  self->unselectable = !selectable;
+  if (!selectable)
+    gal_grid_set_selection_mode (self, FALSE);
+}
+
+void
+gal_grid_sync_selection (GalGrid *self)
+{
+  update_tiles_selection (self, FALSE);
+}
+
+void
 gal_grid_set_selection_mode (GalGrid *self, gboolean selecting)
 {
-  if (self->selecting == !!selecting)
+  if (self->pick || self->selecting == !!selecting)
     return;
   self->selecting = !!selecting;
   if (!selecting)
@@ -1058,8 +1101,8 @@ gal_grid_set_selected (GalGrid *self, int index, gboolean selected)
     g_hash_table_remove (self->selected, m->path);
   if ((tile = g_hash_table_lookup (self->tiles, GINT_TO_POINTER (index))))
     gal_tile_set_selected (tile, self->selecting, selected, TRUE);
-  /* the last one unselected ends selecting, as the reference gallery does */
-  if (self->selecting && !g_hash_table_size (self->selected))
+  /* the last one unselected ends selecting, as the reference gallery does (not while picking) */
+  if (self->selecting && !self->pick && !g_hash_table_size (self->selected))
     {
       self->selecting = FALSE;
       update_tiles_selection (self, TRUE);

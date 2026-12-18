@@ -524,3 +524,49 @@ gal_media_filter_videos (GPtrArray *media, gboolean videos)
       g_ptr_array_add (out, gal_media_ref (media->pdata[i]));
   return out;
 }
+
+/* ---- the kinds asked for ---- */
+
+static gboolean
+pattern_matches (const char *type, const char *pattern)
+{
+  size_t n = strlen (pattern);
+
+  if (!strcmp (pattern, "*/*") || !strcmp (pattern, "*"))
+    return TRUE;
+  /* a kind and a star ("image/" and "*"): every type of that kind */
+  if (n >= 2 && pattern[n - 1] == '*' && pattern[n - 2] == '/')
+    return !g_ascii_strncasecmp (type, pattern, n - 1);
+  return !g_ascii_strcasecmp (type, pattern);
+}
+
+gboolean
+gal_media_type_matches (const char *type, const char *const *patterns)
+{
+  static const char *const pictures[] = { "image/*", NULL };
+
+  if (!type)
+    return FALSE;
+  if (!patterns || !patterns[0])
+    patterns = pictures;
+  for (const char *const *p = patterns; *p; p++)
+    if (pattern_matches (type, *p))
+      return TRUE;
+  return FALSE;
+}
+
+GPtrArray *
+gal_media_filter_types (GPtrArray *media, const char *const *patterns)
+{
+  GPtrArray *out = g_ptr_array_new_with_free_func ((GDestroyNotify) gal_media_unref);
+
+  for (guint i = 0; media && i < media->len; i++)
+    {
+      GalMedia *m = media->pdata[i];
+      g_autofree char *base = g_path_get_basename (m->path);
+
+      if (gal_media_type_matches (gal_media_type_for_name (base), patterns))
+        g_ptr_array_add (out, gal_media_ref (m));
+    }
+  return out;
+}

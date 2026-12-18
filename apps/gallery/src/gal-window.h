@@ -20,4 +20,21 @@ GtkWidget *gal_window_new       (GtkApplication *app);
  * for it (closing the viewer then closes the window: back to the app that opened it) */
 void       gal_window_open_file (GtkWidget *window, GFile *file, gboolean only);
 
+/* The pick mode (gal-picker.h): a window of its own, over the app that asked, with the same tabs, grid and albums,
+ * only the items whose type is one of `types` (gal_media_type_matches: NULL for pictures). Its bar says what to do,
+ * with ✕ to cancel. Picking one, a tap picks; picking several, a tap selects or unselects, across the albums too, and
+ * Done (a check) picks what is selected. `done` gets the items picked (GalMedia, newest first), or NULL when the pick
+ * was cancelled (✕, Back, the window closed), once; the window then closes.
+ *
+ * GAL_PICK_AUTO, for the tests, once the first scan has ended: steps with ";" between them, "select:N,M,…" (the
+ * page on top's N-th item tapped, and so on), "albums" (the Albums tab), "album:N" (the N-th album opened), "done",
+ * "cancel". */
+typedef void (*GalPickFunc) (GPtrArray *picked, gpointer data);
+GtkWidget *gal_window_new_pick     (GtkApplication *app, gboolean multiple, const char *const *types,
+                                    const char *title, GalPickFunc done, gpointer data);
+/* whether `window` is a pick window, which is the caller's alone */
+gboolean   gal_window_is_pick      (GtkWidget *window);
+/* the pick ended without an answer (the app that asked has gone): the window closes, `done` is not called */
+void       gal_window_abandon_pick (GtkWidget *window);
+
 G_END_DECLS
