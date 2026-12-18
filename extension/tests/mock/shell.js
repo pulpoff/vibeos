@@ -1,6 +1,6 @@
 // What power-keys.js's modules take from GNOME Shell, as little as they use of it: none of it draws or grabs
-// anything. The test sets `apps` (desktop id -> app) and reads `launched`.
-export const state = {apps: new Map(), launched: []};
+// anything. The test sets `apps` (desktop id -> app) and `focusApp` (the app in front), and reads `launched`.
+export const state = {apps: new Map(), launched: [], focusApp: null};
 
 export const Clutter = {
     Actor: class {
@@ -18,7 +18,7 @@ export const Clutter = {
     EventFlags: {FLAG_REPEATED: 1},
 };
 
-// as much of the key bindings as volumegrabs.js uses; the grabs themselves are the test's (global.display)
+// as much of the key bindings as power.js's modules use
 export const Meta = {
     KeyBindingFlags: {NONE: 0, TRIGGER_RELEASE: 1 << 7},
     KeyBindingAction: {NONE: 0},
@@ -28,6 +28,9 @@ export const Meta = {
 export const Shell = {
     ActionMode: {NORMAL: 1, ALL: ~0},
     AppSystem: {get_default: () => ({lookup_app: id => state.apps.get(id) ?? null})},
+    WindowTracker: {get_default: () => ({get focus_app() {
+        return state.focusApp;
+    }})},
     Screenshot: class {},
 };
 
