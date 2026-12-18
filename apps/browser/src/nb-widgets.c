@@ -904,7 +904,9 @@ nb_toolbar_new (const char *title, double title_size, GCallback up, gpointer dat
 
   gtk_widget_add_css_class (bar, "nb-toolbar");
   gtk_widget_add_css_class (up_button, "nb-up");
-  gtk_widget_set_size_request (up_button, 56, 56);
+  /* every top bar's button: 48 dp, its glyph's centre 28 dp in as before (VibeosTopBar's back is too) */
+  gtk_widget_set_size_request (up_button, 48, 48);
+  gtk_widget_set_margin_start (up_button, 4);
   gtk_widget_set_valign (up_button, GTK_ALIGN_CENTER);
   /* the shell's back gesture clicks the showing button named "Back" */
   gtk_accessible_update_property (GTK_ACCESSIBLE (up_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
@@ -913,11 +915,16 @@ nb_toolbar_new (const char *title, double title_size, GCallback up, gpointer dat
   label = nb_label (title, title_size > 0 ? title_size : 22, "nb-toolbar-title", TRUE);
   gtk_widget_set_hexpand (label, TRUE);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_start (label, 4);
+  gtk_widget_set_margin_start (label, 8);
   gtk_box_append (GTK_BOX (bar), label);
   g_object_set_data (G_OBJECT (bar), "nb-title", label);
-  if (actions)
+  if (actions) {
+    /* the last action where every top bar has its last one (vibeos-top-bar.h) */
+    GtkWidget *last = GTK_IS_BOX (actions) ? gtk_widget_get_last_child (actions) : actions;
+    if (last)
+      gtk_widget_add_css_class (last, "vibeos-top-bar-end");
     gtk_box_append (GTK_BOX (bar), actions);
+  }
   return bar;
 }
 
