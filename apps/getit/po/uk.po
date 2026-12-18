@@ -1,0 +1,1432 @@
+# Ukrainian translations of vibeos-getit.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-getit\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"PO-Revision-Date: 2026-12-17 22:10+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Getit.desktop.in src/gt-daemon.c src/gt-main.c src/gt-window.c
+msgid "Getit"
+msgstr "Getit"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Download torrents"
+msgstr "Завантаження торентів"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Torrent;BitTorrent;Magnet;Download;P2P;Seed;"
+msgstr "Torrent;BitTorrent;Magnet;P2P;Торент;Торрент;Магнет;Завантажити;Завантаження;Сід;Роздача;"
+
+#: src/gt-add.c src/gt-settings.c
+msgid "Save to"
+msgstr "Зберегти в"
+
+#. TRANSLATORS: a torrent's size and how many files: "27.0 MB · 5 files"
+#: src/gt-add.c
+#, c-format
+msgid "%s · %zu file"
+msgid_plural "%s · %zu files"
+msgstr[0] "%s · %zu файл"
+msgstr[1] "%s · %zu файли"
+msgstr[2] "%s · %zu файлів"
+
+#: src/gt-add.c
+#, c-format
+msgid "%s · Private"
+msgstr "%s · Приватний"
+
+#. Files: every one ticked, and a row that ticks or clears them all
+#: src/gt-add.c src/gt-detail.c
+msgid "Files"
+msgstr "Файли"
+
+#: src/gt-add.c
+msgid "All files"
+msgstr "Усі файли"
+
+#: src/gt-add.c
+msgid "Torrent added"
+msgstr "Торент додано"
+
+#: src/gt-add.c
+msgid "Choose at least one file"
+msgstr "Виберіть хоча б один файл"
+
+#: src/gt-add.c src/gt-window.c
+msgid "Add torrent"
+msgstr "Додати торент"
+
+#: src/gt-add.c
+msgid "Add"
+msgstr "Додати"
+
+#: src/gt-add.c src/gt-ui.c
+msgid "Getting the torrent's details"
+msgstr "Отримання даних торента"
+
+#: src/gt-add.c
+msgid "Its name and files come from the peers sharing it. This can take a while."
+msgstr "Назва й список файлів надходять від пірів, які роздають торент. Це може тривати певний час."
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Comment"
+msgstr "Коментар"
+
+#: src/gt-add.c
+msgid "Folder"
+msgstr "Папка"
+
+#: src/gt-add.c
+msgid "Free space"
+msgstr "Вільне місце"
+
+#: src/gt-add.c src/gt-detail.c src/gt-ui.c
+msgid "Downloading"
+msgstr "Завантаження"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Download in order"
+msgstr "Завантажувати послідовно"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Pieces in their order, so a video can play while it downloads"
+msgstr "Частини по черзі, щоб відео можна було дивитися під час завантаження"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "First and last pieces first"
+msgstr "Спершу перші й останні частини"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "A file's start and end come first, for previews"
+msgstr "Початок і кінець файлу завантажуються першими, для перегляду"
+
+#: src/gt-add.c
+msgid "Don't start yet"
+msgstr "Не запускати одразу"
+
+#: src/gt-add.c
+msgid "Added paused, to start later"
+msgstr "Додається призупиненим, щоб запустити пізніше"
+
+#: src/gt-add.c src/gt-client.c
+msgid "This is not a torrent file"
+msgstr "Це не торент-файл"
+
+#: src/gt-add.c
+msgid "Could not read the file"
+msgstr "Не вдалося прочитати файл"
+
+#: src/gt-add.c
+msgid "Torrent files"
+msgstr "Торент-файли"
+
+#: src/gt-add.c
+msgid "Open a torrent file"
+msgstr "Відкрити торент-файл"
+
+#: src/gt-add.c
+msgid "Could not download the torrent file"
+msgstr "Не вдалося завантажити торент-файл"
+
+#: src/gt-add.c
+msgid "This is not a magnet link or a web address"
+msgstr "Це не magnet-посилання і не вебадреса"
+
+#: src/gt-add.c
+msgid "Downloading the torrent file…"
+msgstr "Завантаження торент-файлу…"
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Magnet link"
+msgstr "Magnet-посилання"
+
+#: src/gt-add.c
+msgid "Add a magnet link"
+msgstr "Додати magnet-посилання"
+
+#: src/gt-add.c
+msgid "A magnet link, or the web address of a .torrent file."
+msgstr "Magnet-посилання або вебадреса файлу .torrent."
+
+#: src/gt-client.c
+msgid "Getit's service is not running"
+msgstr "Служба Getit не запущена"
+
+#: src/gt-client.c
+msgid "This torrent is in the list already"
+msgstr "Цей торент уже є в списку"
+
+#: src/gt-client.c
+msgid "Getit's service is not answering"
+msgstr "Служба Getit не відповідає"
+
+#: src/gt-create.c
+msgid "v1 and v2 (hybrid)"
+msgstr "v1 і v2 (гібридний)"
+
+#: src/gt-create.c
+msgid "v1 only"
+msgstr "Лише v1"
+
+#: src/gt-create.c
+msgid "v2 only"
+msgstr "Лише v2"
+
+#: src/gt-create.c src/gt-settings.c
+#, c-format
+msgid "%u tracker"
+msgid_plural "%u trackers"
+msgstr[0] "%u трекер"
+msgstr[1] "%u трекери"
+msgstr[2] "%u трекерів"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "None"
+msgstr "Немає"
+
+#: src/gt-create.c
+#, c-format
+msgid "%u web seed"
+msgid_plural "%u web seeds"
+msgstr[0] "%u вебсід"
+msgstr[1] "%u вебсіди"
+msgstr[2] "%u вебсідів"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "Not chosen"
+msgstr "Не вибрано"
+
+#: src/gt-create.c
+msgid "Choose a folder"
+msgstr "Вибрати папку"
+
+#: src/gt-create.c
+msgid "Choose a file"
+msgstr "Вибрати файл"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Trackers"
+msgstr "Трекери"
+
+#: src/gt-create.c
+msgid "One tracker address a line. Without any, peers find it through the DHT."
+msgstr "Одна адреса трекера в рядку. Без трекерів піри знайдуть торент через DHT."
+
+#: src/gt-create.c
+msgid "Web seeds"
+msgstr "Вебсіди"
+
+#: src/gt-create.c
+msgid "Web addresses the same files can be downloaded from, one a line."
+msgstr "Вебадреси, з яких можна завантажити ті самі файли, по одній у рядку."
+
+#: src/gt-create.c
+msgid "Torrent version"
+msgstr "Версія торента"
+
+#: src/gt-create.c
+msgid "Choose a file or a folder first"
+msgstr "Спершу виберіть файл або папку"
+
+#: src/gt-create.c
+msgid "Could not create the torrent"
+msgstr "Не вдалося створити торент"
+
+#: src/gt-create.c
+msgid "Torrent created"
+msgstr "Торент створено"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Magnet link copied"
+msgstr "Magnet-посилання скопійовано"
+
+#: src/gt-create.c
+msgid "What to share"
+msgstr "Що роздавати"
+
+#: src/gt-create.c
+msgid "Chosen"
+msgstr "Вибрано"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Torrent"
+msgstr "Торент"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Private"
+msgstr "Приватний"
+
+#: src/gt-create.c
+msgid "Peers come from its trackers only"
+msgstr "Піри надходять лише з його трекерів"
+
+#: src/gt-create.c
+msgid "Start seeding"
+msgstr "Почати роздачу"
+
+#: src/gt-create.c
+msgid "Others can download it from you at once"
+msgstr "Інші зможуть одразу завантажувати його у вас"
+
+#: src/gt-create.c
+msgid "Creating"
+msgstr "Створення"
+
+#: src/gt-create.c
+msgid "Reading the files"
+msgstr "Читання файлів"
+
+#: src/gt-create.c src/gt-detail.c src/gt-ui.c src/gt-window.c
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/gt-create.c
+msgid "Created"
+msgstr "Створено"
+
+#: src/gt-create.c
+msgid "Saved as"
+msgstr "Збережено як"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Share magnet link"
+msgstr "Поділитися magnet-посиланням"
+
+#: src/gt-create.c src/gt-window.c
+msgid "Create torrent"
+msgstr "Створити торент"
+
+#: src/gt-create.c
+msgid "Create"
+msgstr "Створити"
+
+#: src/gt-daemon.c src/gt-window.c
+msgid "Pause all"
+msgstr "Призупинити всі"
+
+#: src/gt-daemon.c
+msgid "Quit"
+msgstr "Вийти"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for Wi-Fi"
+msgstr "Очікування Wi-Fi"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for the charger"
+msgstr "Очікування заряджання"
+
+#: src/gt-daemon.c src/gt-status.c src/gt-window.c
+msgid "Paused: the battery is low"
+msgstr "Призупинено: низький заряд акумулятора"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent waits"
+msgid_plural "%d torrents wait"
+msgstr[0] "%d торент чекає"
+msgstr[1] "%d торенти чекають"
+msgstr[2] "%d торентів чекають"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %s"
+msgstr "Завантаження: %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %d torrent"
+msgid_plural "Downloading %d torrents"
+msgstr[0] "Завантажується %d торент"
+msgstr[1] "Завантажуються %d торенти"
+msgstr[2] "Завантажується %d торентів"
+
+#. TRANSLATORS: the notification while downloading: "45% · ↓ 1.2 MB/s · ↑ 30 kB/s"
+#: src/gt-daemon.c
+#, c-format
+msgid "%s · ↓ %s · ↑ %s"
+msgstr "%s · ↓ %s · ↑ %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Seeding %d torrent"
+msgid_plural "Seeding %d torrents"
+msgstr[0] "Роздається %d торент"
+msgstr[1] "Роздаються %d торенти"
+msgstr[2] "Роздається %d торентів"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent queued"
+msgid_plural "%d torrents queued"
+msgstr[0] "%d торент у черзі"
+msgstr[1] "%d торенти в черзі"
+msgstr[2] "%d торентів у черзі"
+
+#: src/gt-daemon.c
+msgid "Show"
+msgstr "Показати"
+
+#: src/gt-daemon.c
+msgid "Download finished"
+msgstr "Завантаження завершено"
+
+#: src/gt-daemon.c
+msgid "Downloading torrents"
+msgstr "Завантаження торентів"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Pause"
+msgstr "Призупинити"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Resume"
+msgstr "Відновити"
+
+#. TRANSLATORS: "27.0 MB (12.0 MB chosen) · 5 files"
+#: src/gt-detail.c
+#, c-format
+msgid "%s (%s chosen) · %d file"
+msgid_plural "%s (%s chosen) · %d files"
+msgstr[0] "%s (вибрано %s) · %d файл"
+msgstr[1] "%s (вибрано %s) · %d файли"
+msgstr[2] "%s (вибрано %s) · %d файлів"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · %d file"
+msgid_plural "%s · %d files"
+msgstr[0] "%s · %d файл"
+msgstr[1] "%s · %d файли"
+msgstr[2] "%s · %d файлів"
+
+#. TRANSLATORS: "1,234 × 256 kB (have 1,000)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d × %s (have %d)"
+msgstr "%d × %s (є %d)"
+
+#: src/gt-detail.c
+msgid "Yes: no DHT, peer exchange or local discovery"
+msgstr "Так: без DHT, обміну пірами й локального пошуку"
+
+#: src/gt-detail.c
+msgid "No"
+msgstr "Ні"
+
+#. TRANSLATORS: connected, and how many the trackers know of: "3 (10)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d (%d)"
+msgstr "%d (%d)"
+
+#: src/gt-detail.c
+msgid "Never seen"
+msgstr "Не траплялася"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Download limit"
+msgstr "Ліміт завантаження"
+
+#: src/gt-detail.c
+msgid "In kB/s for this torrent; 0 for none."
+msgstr "У кБ/с для цього торента; 0 — без ліміту."
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Upload limit"
+msgstr "Ліміт відвантаження"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Name"
+msgstr "Назва"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Size"
+msgstr "Розмір"
+
+#: src/gt-detail.c
+msgid "Pieces"
+msgstr "Частини"
+
+#: src/gt-detail.c
+msgid "Saved in"
+msgstr "Збережено в"
+
+#: src/gt-detail.c
+msgid "Added"
+msgstr "Додано"
+
+#: src/gt-detail.c
+msgid "Completed"
+msgstr "Завершено"
+
+#: src/gt-detail.c
+msgid "Info-hash v1"
+msgstr "Інфо-хеш v1"
+
+#: src/gt-detail.c
+msgid "Info-hash v2"
+msgstr "Інфо-хеш v2"
+
+#: src/gt-detail.c
+msgid "Created by"
+msgstr "Створено в"
+
+#: src/gt-detail.c
+msgid "Created on"
+msgstr "Дата створення"
+
+#: src/gt-detail.c
+msgid "State"
+msgstr "Стан"
+
+#: src/gt-detail.c src/gt-ui.c
+msgid "Error"
+msgstr "Помилка"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Progress"
+msgstr "Прогрес"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Time left"
+msgstr "Залишок часу"
+
+#: src/gt-detail.c
+msgid "Transfer"
+msgstr "Передавання"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Download speed"
+msgstr "Швидкість завантаження"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Upload speed"
+msgstr "Швидкість відвантаження"
+
+#: src/gt-detail.c
+msgid "Downloaded"
+msgstr "Завантажено"
+
+#: src/gt-detail.c
+msgid "Uploaded"
+msgstr "Відвантажено"
+
+#: src/gt-detail.c
+msgid "Share ratio"
+msgstr "Рейтинг роздачі"
+
+#: src/gt-detail.c
+msgid "Wasted"
+msgstr "Втрачено"
+
+#: src/gt-detail.c
+msgid "Swarm"
+msgstr "Учасники"
+
+#: src/gt-detail.c
+msgid "Seeds"
+msgstr "Сіди"
+
+#: src/gt-detail.c
+msgid "Peers"
+msgstr "Піри"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Connections"
+msgstr "З’єднання"
+
+#: src/gt-detail.c
+msgid "Availability"
+msgstr "Доступність"
+
+#: src/gt-detail.c
+msgid "Last seen complete"
+msgstr "Остання повна копія"
+
+#: src/gt-detail.c
+msgid "Current tracker"
+msgstr "Поточний трекер"
+
+#: src/gt-detail.c
+msgid "Time"
+msgstr "Час"
+
+#: src/gt-detail.c
+msgid "Active for"
+msgstr "Час роботи"
+
+#: src/gt-detail.c
+msgid "Seeding for"
+msgstr "Час роздачі"
+
+#: src/gt-detail.c
+msgid "High priority"
+msgstr "Високий пріоритет"
+
+#: src/gt-detail.c
+msgid "Normal priority"
+msgstr "Звичайний пріоритет"
+
+#: src/gt-detail.c
+msgid "Low priority"
+msgstr "Низький пріоритет"
+
+#: src/gt-detail.c
+msgid "Don't download"
+msgstr "Не завантажувати"
+
+#: src/gt-detail.c
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/gt-detail.c
+msgid "Not downloaded"
+msgstr "Не завантажується"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%d file · %s"
+msgid_plural "%d files · %s"
+msgstr[0] "%d файл · %s"
+msgstr[1] "%d файли · %s"
+msgstr[2] "%d файлів · %s"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · Done · Tap to open"
+msgstr "%s · Готово · Торкніться, щоб відкрити"
+
+#: src/gt-detail.c
+msgid "Up a folder"
+msgstr "На рівень вище"
+
+#: src/gt-detail.c
+msgid "Add trackers"
+msgstr "Додати трекери"
+
+#: src/gt-detail.c
+msgid "One tracker address a line: http://, https:// or udp://"
+msgstr "Одна адреса трекера в рядку: http://, https:// або udp://"
+
+#: src/gt-detail.c
+msgid "Copy address"
+msgstr "Копіювати адресу"
+
+#: src/gt-detail.c
+msgid "Remove tracker"
+msgstr "Вилучити трекер"
+
+#: src/gt-detail.c
+msgid "Working"
+msgstr "Працює"
+
+#: src/gt-detail.c
+msgid "Updating"
+msgstr "Оновлення"
+
+#: src/gt-detail.c
+msgid "Not working"
+msgstr "Не працює"
+
+#: src/gt-detail.c
+msgid "Not contacted yet"
+msgstr "Ще не опитано"
+
+#. TRANSLATORS: what a tracker knows of: "Seeds 3 · Peers 10"
+#: src/gt-detail.c
+#, c-format
+msgid " · Seeds %d · Peers %d"
+msgstr " · Сіди %d · Піри %d"
+
+#: src/gt-detail.c
+#, c-format
+msgid " · Next in %s"
+msgstr " · Наступний через %s"
+
+#: src/gt-detail.c
+msgid "Off for a private torrent"
+msgstr "Вимкнено для приватного торента"
+
+#: src/gt-detail.c src/gt-status.c
+msgid "On"
+msgstr "Увімкнено"
+
+#: src/gt-detail.c
+msgid "Off in Settings"
+msgstr "Вимкнено в налаштуваннях"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Finding peers"
+msgstr "Пошук пірів"
+
+#: src/gt-detail.c src/gt-settings.c src/gt-status.c
+msgid "DHT"
+msgstr "DHT"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Peer exchange"
+msgstr "Обмін пірами"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Local discovery"
+msgstr "Пошук у локальній мережі"
+
+#: src/gt-detail.c
+msgid "Add a peer"
+msgstr "Додати пір"
+
+#: src/gt-detail.c
+msgid "Its IP address and port: 192.168.1.20:6881 or [2001:db8::1]:6881"
+msgstr "Його IP-адреса й порт: 192.168.1.20:6881 або [2001:db8::1]:6881"
+
+#: src/gt-detail.c
+msgid "Unknown client"
+msgstr "Невідомий клієнт"
+
+#: src/gt-detail.c
+msgid "Seed"
+msgstr "Сід"
+
+#: src/gt-detail.c
+msgid "Encrypted"
+msgstr "Зашифровано"
+
+#: src/gt-detail.c
+msgid "Incoming"
+msgstr "Вхідний"
+
+#: src/gt-detail.c
+msgid "Local"
+msgstr "Локальний"
+
+#: src/gt-detail.c
+msgid "No peers connected"
+msgstr "Немає підключених пірів"
+
+#: src/gt-detail.c
+msgid "Peers show here as they connect."
+msgstr "Піри з’являтимуться тут, коли підключаться."
+
+#: src/gt-detail.c
+msgid "Connected"
+msgstr "Підключені"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%zu piece of %s"
+msgid_plural "%zu pieces of %s"
+msgstr[0] "%zu частина по %s"
+msgstr[1] "%zu частини по %s"
+msgstr[2] "%zu частин по %s"
+
+#. TRANSLATORS: pieces had, and being downloaded: "Have 120 · Downloading 4"
+#: src/gt-detail.c
+#, c-format
+msgid "Have %zu · Downloading %zu"
+msgstr "Є %zu · Завантажується %zu"
+
+#: src/gt-detail.c
+msgid "Asking the trackers for peers"
+msgstr "Запит пірів у трекерів"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Move to"
+msgstr "Перемістити в"
+
+#: src/gt-detail.c
+msgid "Remove torrent?"
+msgstr "Вилучити торент?"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "It leaves the list. The files downloaded stay unless you delete them too."
+msgstr "Зі списку зникне лише торент: завантажені файли залишаться, якщо не видалити і їх."
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Also delete the downloaded files"
+msgstr "Також видалити завантажені файли"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Remove"
+msgstr "Вилучити"
+
+#: src/gt-detail.c
+msgid "Copy magnet link"
+msgstr "Копіювати magnet-посилання"
+
+#: src/gt-detail.c
+msgid "Open folder"
+msgstr "Відкрити папку"
+
+#: src/gt-detail.c
+msgid "Check the data again"
+msgstr "Перевірити дані ще раз"
+
+#: src/gt-detail.c
+msgid "Ask the trackers now"
+msgstr "Опитати трекери зараз"
+
+#: src/gt-detail.c
+msgid "Move to…"
+msgstr "Перемістити в…"
+
+#: src/gt-detail.c
+msgid "Remove torrent"
+msgstr "Вилучити торент"
+
+#: src/gt-detail.c
+msgid "Details"
+msgstr "Деталі"
+
+#: src/gt-detail.c
+msgid "Status"
+msgstr "Стан"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "More options"
+msgstr "Інші опції"
+
+#. TRANSLATORS: a slow speed, in bytes a second: "0 B/s", "512 B/s" (B as in kB and MB)
+#: src/gt-format.c
+#, c-format
+msgid "%u B/s"
+msgstr "%u Б/с"
+
+#. TRANSLATORS: a speed: "1.2 MB/s"
+#: src/gt-format.c
+#, c-format
+msgid "%s/s"
+msgstr "%s/с"
+
+#. TRANSLATORS: how much of a download is there: "12.0 MB of 27.0 MB"
+#: src/gt-format.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s з %s"
+
+#. TRANSLATORS: seconds, short: "45 s"
+#: src/gt-format.c
+#, c-format
+msgid "%d s"
+msgstr "%d с"
+
+#. TRANSLATORS: minutes, short: "12 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d min"
+msgstr "%d хв"
+
+#. TRANSLATORS: hours, short: "2 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d h"
+msgstr "%d год"
+
+#. TRANSLATORS: hours and minutes, short: "2 h 5 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d h %d min"
+msgstr "%d год %d хв"
+
+#. TRANSLATORS: days, short: "3 d"
+#: src/gt-format.c
+#, c-format
+msgid "%d d"
+msgstr "%d дн."
+
+#. TRANSLATORS: days and hours, short: "3 d 4 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d d %d h"
+msgstr "%d дн. %d год"
+
+#. TRANSLATORS: a percentage: "45%" (in French "45 %", with a no-break space)
+#: src/gt-format.c
+#, c-format
+msgid "%d%%"
+msgstr "%d%%"
+
+#. TRANSLATORS: a date and time, strftime's: "17 Dec 2026, 21:16"
+#: src/gt-format.c
+msgid "%e %b %Y, %H:%M"
+msgstr "%e %b %Y, %H:%M"
+
+#: src/gt-format.c
+msgid "Unlimited"
+msgstr "Без обмежень"
+
+#: src/gt-pieces.c
+msgid "The pieces"
+msgstr "Частини торента"
+
+#: src/gt-row.c
+msgid "Error: the storage is full"
+msgstr "Помилка: сховище заповнене"
+
+#: src/gt-row.c
+msgid "Error: the folder cannot be written"
+msgstr "Помилка: неможливо записати в папку"
+
+#: src/gt-row.c
+#, c-format
+msgid "Error: %s"
+msgstr "Помилка: %s"
+
+#. TRANSLATORS: a torrent's state and how far it is: "Downloading · 45%"
+#: src/gt-row.c
+#, c-format
+msgid "%s · %s"
+msgstr "%s · %s"
+
+#. TRANSLATORS: a seeding torrent: its upload speed and share ratio, "↑ 30 kB/s · Ratio 1.25"
+#: src/gt-row.c
+#, c-format
+msgid "↑ %s · Ratio %s"
+msgstr "↑ %s · Рейтинг %s"
+
+#. TRANSLATORS: the time left: "ETA 3 min"
+#: src/gt-row.c
+#, c-format
+msgid "ETA %s"
+msgstr "Залишилося %s"
+
+#: src/gt-row.c
+#, c-format
+msgid "Ratio %s"
+msgstr "Рейтинг %s"
+
+#. TRANSLATORS: connected (and known to the trackers): "Seeds 3 (10) · Peers 5 (20)"
+#: src/gt-row.c
+#, c-format
+msgid "Seeds %d (%d) · Peers %d (%d)"
+msgstr "Сіди %d (%d) · Піри %d (%d)"
+
+#: src/gt-settings.c
+msgid "Downloads"
+msgstr "Завантаження"
+
+#: src/gt-settings.c
+msgid "No limit"
+msgstr "Без обмежень"
+
+#: src/gt-settings.c
+msgid "Any free port, chosen at each start"
+msgstr "Будь-який вільний порт, вибирається під час кожного запуску"
+
+#: src/gt-settings.c
+msgid "Never"
+msgstr "Ніколи"
+
+#: src/gt-settings.c
+#, c-format
+msgid "At a ratio of %.2f"
+msgstr "Коли рейтинг сягне %.2f"
+
+#: src/gt-settings.c
+#, c-format
+msgid "After %s"
+msgstr "Через %s"
+
+#: src/gt-settings.c
+msgid "Preferred"
+msgstr "Бажано"
+
+#: src/gt-settings.c
+msgid "Required"
+msgstr "Обов’язково"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/gt-settings.c
+msgid "As the system"
+msgstr "Як у системі"
+
+#: src/gt-settings.c
+msgid "Light"
+msgstr "Світла"
+
+#: src/gt-settings.c
+msgid "Dark"
+msgstr "Темна"
+
+#: src/gt-settings.c
+msgid "Below 15%"
+msgstr "Нижче 15%"
+
+#: src/gt-settings.c
+msgid "Below 25%"
+msgstr "Нижче 25%"
+
+#: src/gt-settings.c
+msgid "Below 50%"
+msgstr "Нижче 50%"
+
+#: src/gt-settings.c
+#, c-format
+msgid "Below %d%%"
+msgstr "Нижче %d%%"
+
+#: src/gt-settings.c
+msgid "Folder to watch"
+msgstr "Папка для відстеження"
+
+#: src/gt-settings.c
+msgid "In kB/s; 0 for no limit."
+msgstr "У кБ/с; 0 — без обмеження."
+
+#: src/gt-settings.c
+msgid "From 1024 to 65535; 0 for any free one. Your router may need it forwarded for peers to reach you."
+msgstr "Від 1024 до 65535; 0 — будь-який вільний. Можливо, на роутері треба буде переадресувати порт, щоб піри могли до вас підключатися."
+
+#: src/gt-settings.c
+msgid "In minutes; 0 for never."
+msgstr "У хвилинах; 0 — ніколи."
+
+#: src/gt-settings.c
+msgid "Stop at share ratio"
+msgstr "Зупинка за рейтингом"
+
+#: src/gt-settings.c
+msgid "Uploaded divided by downloaded: 1.0 gives back as much as was taken. 0 for never."
+msgstr "Відвантажене, поділене на завантажене: 1,0 — віддати стільки ж, скільки отримано. 0 — ніколи."
+
+#: src/gt-settings.c
+msgid "Default trackers"
+msgstr "Типові трекери"
+
+#: src/gt-settings.c
+msgid "Added to every new torrent that is not private: one address a line."
+msgstr "Додаються до всіх нових торентів, крім приватних: одна адреса в рядку."
+
+#: src/gt-settings.c
+msgid "Encryption"
+msgstr "Шифрування"
+
+#: src/gt-settings.c
+msgid "Theme"
+msgstr "Тема"
+
+#: src/gt-settings.c
+msgid "Pause at low battery"
+msgstr "Пауза за низького заряду"
+
+#: src/gt-settings.c
+msgid "Storage"
+msgstr "Сховище"
+
+#: src/gt-settings.c
+msgid "When a download finishes"
+msgstr "Після завантаження"
+
+#: src/gt-settings.c
+msgid "Move it"
+msgstr "Переміщувати"
+
+#: src/gt-settings.c
+msgid "Its files go to another folder once complete"
+msgstr "Після завершення файли переносяться в іншу папку"
+
+#: src/gt-settings.c
+msgid "Watched folder"
+msgstr "Відстежувана папка"
+
+#: src/gt-settings.c
+msgid "Add the torrents put in a folder"
+msgstr "Додавати торенти з папки"
+
+#: src/gt-settings.c
+msgid "A .torrent file saved there is added, and renamed to .torrent.added"
+msgstr "Збережений туди файл .torrent додається й перейменовується на .torrent.added"
+
+#: src/gt-settings.c
+msgid "Bandwidth"
+msgstr "Швидкість"
+
+#: src/gt-settings.c
+msgid "Speed limits"
+msgstr "Обмеження швидкості"
+
+#: src/gt-settings.c
+msgid "Connections at most"
+msgstr "Максимум з’єднань"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Torrents"
+msgstr "Торенти"
+
+#: src/gt-settings.c
+msgid "Queue"
+msgstr "Черга"
+
+#: src/gt-settings.c
+msgid "Downloading at once"
+msgstr "Одночасних завантажень"
+
+#: src/gt-settings.c
+msgid "Seeding at once"
+msgstr "Одночасних роздач"
+
+#: src/gt-settings.c
+msgid "Active at once"
+msgstr "Одночасно активних"
+
+#: src/gt-settings.c
+msgid "New torrents first"
+msgstr "Нові торенти першими"
+
+#: src/gt-settings.c
+msgid "A torrent added goes to the front of the queue"
+msgstr "Доданий торент стає на початок черги"
+
+#: src/gt-settings.c src/gt-ui.c
+msgid "Seeding"
+msgstr "Роздача"
+
+#: src/gt-settings.c
+msgid "Seed when done"
+msgstr "Роздавати після завантаження"
+
+#: src/gt-settings.c
+msgid "Share what was downloaded with others afterwards"
+msgstr "Ділитися завантаженим з іншими після завершення"
+
+#: src/gt-settings.c
+msgid "Stop seeding after (minutes)"
+msgstr "Зупинка роздачі (хвилини)"
+
+#: src/gt-settings.c
+msgid "New torrents"
+msgstr "Нові торенти"
+
+#: src/gt-settings.c
+msgid "Network"
+msgstr "Мережа"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only"
+msgstr "Лише Wi-Fi"
+
+#: src/gt-settings.c
+msgid "Never on mobile data: transfers wait for Wi-Fi or a cable"
+msgstr "Без мобільного трафіку: передавання чекає на Wi-Fi або кабель"
+
+#: src/gt-settings.c
+msgid "Incoming port"
+msgstr "Вхідний порт"
+
+#: src/gt-settings.c
+msgid "Port forwarding"
+msgstr "Переадресація порту"
+
+#: src/gt-settings.c
+msgid "Ask the router to open the port (UPnP and NAT-PMP)"
+msgstr "Просити роутер відкрити порт (UPnP і NAT-PMP)"
+
+#: src/gt-settings.c
+msgid "µTP"
+msgstr "µTP"
+
+#: src/gt-settings.c
+msgid "Connections that give way to the rest of your traffic"
+msgstr "З’єднання, що поступаються іншому трафіку"
+
+#: src/gt-settings.c
+msgid "Peers found without a tracker"
+msgstr "Пошук пірів без трекера"
+
+#: src/gt-settings.c
+msgid "Peers learn of others from each other"
+msgstr "Піри дізнаються про інших одне від одного"
+
+#: src/gt-settings.c
+msgid "Peers on the same network"
+msgstr "Піри в тій самій мережі"
+
+#: src/gt-settings.c
+msgid "Private torrents use their trackers only, whatever is set here."
+msgstr "Приватні торенти використовують лише свої трекери, незалежно від цих налаштувань."
+
+#: src/gt-settings.c
+msgid "Power"
+msgstr "Живлення"
+
+#: src/gt-settings.c
+msgid "Only while charging"
+msgstr "Лише під час заряджання"
+
+#: src/gt-settings.c
+msgid "Transfers wait until the phone is on the charger"
+msgstr "Передавання почнеться, коли телефон заряджатиметься"
+
+#: src/gt-settings.c
+msgid "Keep awake while downloading"
+msgstr "Не засинати під час завантаження"
+
+#: src/gt-settings.c
+msgid "The phone does not sleep while a torrent downloads. It uses more battery."
+msgstr "Телефон не засинає, поки завантажується торент. Це витрачає більше заряду."
+
+#: src/gt-settings.c
+msgid "In the background"
+msgstr "У фоновому режимі"
+
+#: src/gt-settings.c
+msgid "Resume at start"
+msgstr "Відновлювати під час запуску"
+
+#: src/gt-settings.c
+msgid "Torrents left going go on when the phone starts"
+msgstr "Запущені торенти продовжаться після ввімкнення телефона"
+
+#: src/gt-settings.c
+msgid "Quit when downloads finish"
+msgstr "Виходити після завантаження"
+
+#: src/gt-settings.c
+msgid "Seeding stops then too"
+msgstr "Роздача теж зупиниться"
+
+#: src/gt-settings.c
+msgid "Downloads go on with Getit closed, while its notification shows. Shut down in the menu stops them."
+msgstr "Завантаження тривають і з закритим Getit, поки показано його сповіщення. Пункт «Завершити роботу» в меню зупиняє їх."
+
+#: src/gt-settings.c
+msgid "Interface"
+msgstr "Інтерфейс"
+
+#: src/gt-settings.c
+msgid "Notify when a download finishes"
+msgstr "Сповіщати про завершення завантаження"
+
+#: src/gt-settings.c src/gt-window.c
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/gt-settings.c
+msgid "Where downloads go, the watched folder"
+msgstr "Куди зберігати, відстежувана папка"
+
+#: src/gt-settings.c
+msgid "Speed limits, connections"
+msgstr "Обмеження швидкості, з’єднання"
+
+#: src/gt-settings.c
+msgid "Queue, seeding, defaults for new torrents"
+msgstr "Черга, роздача, параметри нових торентів"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only, port, encryption, DHT"
+msgstr "Лише Wi-Fi, порт, шифрування, DHT"
+
+#: src/gt-settings.c
+msgid "Charging, battery, sleep, the background"
+msgstr "Заряджання, акумулятор, сон, фоновий режим"
+
+#: src/gt-settings.c
+msgid "Theme, notifications"
+msgstr "Тема, сповіщення"
+
+#: src/gt-status.c
+msgid "Not listening"
+msgstr "Не приймаються"
+
+#: src/gt-status.c
+#, c-format
+msgid "Peers reach port %d"
+msgstr "Піри підключаються до порту %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "No incoming connections on port %d yet"
+msgstr "Поки немає вхідних з’єднань на порт %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "%d (%d downloading)"
+msgstr "%d (завантажуються: %d)"
+
+#: src/gt-status.c
+msgid "Running"
+msgstr "Працює"
+
+#: src/gt-status.c
+msgid "Session"
+msgstr "Сеанс"
+
+#: src/gt-status.c
+msgid "Total speed"
+msgstr "Загальна швидкість"
+
+#: src/gt-status.c
+msgid "Incoming connections"
+msgstr "Вхідні з’єднання"
+
+#: src/gt-status.c
+msgid "Active"
+msgstr "Активні"
+
+#: src/gt-status.c src/gt-ui.c src/gt-window.c
+msgid "Finished"
+msgstr "Завершено"
+
+#: src/gt-status.c
+msgid "Transferred"
+msgstr "Передано"
+
+#: src/gt-status.c
+msgid "This session"
+msgstr "За цей сеанс"
+
+#: src/gt-status.c src/gt-window.c
+msgid "Session status"
+msgstr "Стан сеансу"
+
+#: src/gt-ui.c
+msgid "OK"
+msgstr "OK"
+
+#: src/gt-ui.c
+msgid "Copied"
+msgstr "Скопійовано"
+
+#: src/gt-ui.c
+msgid "Sharing is not available"
+msgstr "Функція «Поділитися» недоступна"
+
+#: src/gt-ui.c
+msgid "Could not share"
+msgstr "Не вдалося поділитися"
+
+#: src/gt-ui.c
+msgid "No app opens this file"
+msgstr "Немає додатка для цього файлу"
+
+#: src/gt-ui.c
+msgid "Checking"
+msgstr "Перевірка"
+
+#: src/gt-ui.c
+msgid "Paused"
+msgstr "Призупинено"
+
+#: src/gt-ui.c src/gt-window.c
+msgid "Queued"
+msgstr "У черзі"
+
+#: src/gt-ui.c
+msgid "Moving"
+msgstr "Переміщення"
+
+#: src/gt-window.c
+#, c-format
+msgid "Remove %zu torrent?"
+msgid_plural "Remove %zu torrents?"
+msgstr[0] "Вилучити %zu торент?"
+msgstr[1] "Вилучити %zu торенти?"
+msgstr[2] "Вилучити %zu торентів?"
+
+#: src/gt-window.c
+msgid "Waiting for Wi-Fi: Wi-Fi only is on in Settings"
+msgstr "Очікування Wi-Fi: у налаштуваннях увімкнено «Лише Wi-Fi»"
+
+#: src/gt-window.c
+msgid "Waiting for the charger: Only while charging is on"
+msgstr "Очікування заряджання: увімкнено «Лише під час заряджання»"
+
+#: src/gt-window.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#: src/gt-window.c
+msgid "Date added"
+msgstr "Дата додавання"
+
+#: src/gt-window.c
+msgid "Queue order"
+msgstr "Порядок у черзі"
+
+#: src/gt-window.c
+msgid "libtorrent"
+msgstr "libtorrent"
+
+#: src/gt-window.c
+msgid "BitTorrent by libtorrent-rasterbar, © Arvid Norberg and its contributors, under the BSD 3-Clause licence: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+msgstr "BitTorrent: libtorrent-rasterbar, © Arvid Norberg і учасники проєкту, ліцензія BSD 3-Clause: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+
+#: src/gt-window.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/gt-window.c
+msgid "Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+msgstr "Значки: Font Awesome Free від Fonticons, Inc., ліцензія CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+
+#: src/gt-window.c
+msgid "What you download"
+msgstr "Що ви завантажуєте"
+
+#: src/gt-window.c
+msgid "Getit finds no torrents for you and links to no site that lists them. Download only what you have the right to: a torrent shares what you download with others as you download it."
+msgstr "Getit не шукає торенти й не посилається на сайти, де їх публікують. Завантажуйте лише те, на що маєте право: торент роздає іншим те, що ви завантажуєте, уже під час завантаження."
+
+#: src/gt-window.c
+msgid "Shut down Getit?"
+msgstr "Завершити роботу Getit?"
+
+#: src/gt-window.c
+msgid "Every download and upload stops until you open Getit again."
+msgstr "Усі завантаження й відвантаження зупиняться, доки ви знову не відкриєте Getit."
+
+#: src/gt-window.c
+msgid "Shut down"
+msgstr "Завершити роботу"
+
+#: src/gt-window.c
+msgid "Resume all"
+msgstr "Відновити всі"
+
+#: src/gt-window.c
+msgid "Add a magnet link or web address"
+msgstr "Додати magnet-посилання або вебадресу"
+
+#: src/gt-window.c
+msgid "Sort"
+msgstr "Сортування"
+
+#: src/gt-window.c
+msgid "Select all"
+msgstr "Вибрати всі"
+
+#: src/gt-window.c
+msgid "All"
+msgstr "Усі"
+
+#: src/gt-window.c
+msgid "No torrents yet"
+msgstr "Торентів поки немає"
+
+#: src/gt-window.c
+msgid "Tap Add torrent to open a .torrent file, or the magnet at the top to add a magnet link or a web address."
+msgstr "Торкніться «Додати торент», щоб відкрити файл .torrent, або магніту вгорі, щоб додати magnet-посилання чи вебадресу."
+
+#: src/gt-window.c
+msgid "No torrent chosen"
+msgstr "Торент не вибрано"
+
+#: src/gt-window.c
+msgid "Tap a torrent to see its details, files, trackers and peers here."
+msgstr "Торкніться торента, щоб побачити тут його деталі, файли, трекери й піри."

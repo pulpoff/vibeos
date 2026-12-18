@@ -23,7 +23,12 @@
 set -eu
 umask 022
 OUT=${1:?usage: build-deb.sh OUTDIR}
-VERSION=${VERSION:-1:0.1.8+2}
+# The next build's version must be above 1:0.1.8+2, the one published (2026-12-07) with an MIT copyright file: this
+# package's copyright is PolyForm Noncommercial's since 2026-12-17, so the same version would be a different package.
+# Give it, e.g. VERSION=1:0.2.5 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
+VERSION=${VERSION:-}
+dpkg --compare-versions "$VERSION" gt 1:0.1.8+2 ||
+	{ echo "build-deb.sh: VERSION must be above 1:0.1.8+2 (the last version under the MIT License)" >&2; exit 1; }
 MAINTAINER="pulpoff <pashkovsky@gmail.com>"
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
@@ -45,21 +50,16 @@ cat > "$D/copyright" <<-EOF
 
 	Files: *
 	Copyright: 2026 pulpoff <pashkovsky@gmail.com>
-	License: MIT
-	 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-	 documentation files (the "Software"), to deal in the Software without restriction, including without limitation
-	 the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
-	 to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-	 .
-	 The above copyright notice and this permission notice shall be included in all copies or substantial portions
-	 of the Software.
-	 .
-	 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
-	 THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-	 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
-	 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-	 DEALINGS IN THE SOFTWARE.
+	License: PolyForm-Noncommercial-1.0.0
+	Comment:
+	 Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10): the versions published before
+	 2026-12-10 (up to 1:0.1.8+2) stay under the MIT License.
+
 	EOF
+# the licence's text, the stand-alone paragraph of VibeOS's debian/copyright
+awk '/^License: PolyForm-Noncommercial-1.0.0$/ && prev == "" { p = 1 } p && /^$/ { exit } p { print } { prev = $0 }' \
+	"$here/../../debian/copyright" >> "$D/copyright"
+grep -q '^ ## Acceptance$' "$D/copyright" || { echo "no PolyForm text in debian/copyright" >&2; exit 1; }
 cat > "$D/changelog.Debian" <<-EOF
 	vibeos-fingerprint-qsee ($VERSION) unstable; urgency=medium
 

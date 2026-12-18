@@ -121,7 +121,13 @@ install_data('90_vibeos.gschema.override', install_dir: datadir / 'glib-2.0' / '
 # GNOME's own fingerprint login and unlock off: only the lock screen and Settings claim the sensor (see the file)
 test('fingerprint-login-screen', find_program('tests/fingerprint-login-screen.sh'),
      args: [meson.current_source_dir(), meson.current_build_dir()])
-# the session's default apps: App Installer for .deb files, Files for folders (see the file)
+# the session's default apps: App Installer for .deb files, Files for folders, the Gallery for pictures, Documents for
+# PDFs and comic books (see the file)
 install_data('gnome-mimeapps.list', install_dir: get_option('sysconfdir') / 'xdg')
+# pictures and documents open in the Gallery and Documents, over Debian's list, as GLib resolves them (gio)
+gio_tool = find_program('gio', required: false)
+if gio_tool.found()
+  test('default-viewers', find_program('tests/default-viewers.sh'), args: [meson.current_source_dir()], timeout: 120)
+endif
 # the file chooser of every app is Files' (apps/files/data/vibeos.Files.portal)
 install_data('gnome-portals.conf', install_dir: get_option('sysconfdir') / 'xdg-desktop-portal')

@@ -487,7 +487,8 @@ open_picker (FavoritesPage *self)
   self->picker = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (self->picker, "dialer-picker");
   gtk_widget_set_size_request (bar, -1, 64);
-  gtk_widget_set_margin_start (back, 8);
+  /* as the app's other bars: the arrow's centre 28 dp in, the title 72 */
+  gtk_widget_set_margin_start (back, 4);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (back, "dialer-icon");
   /* named "Back", the button the shell's back gesture clicks; "Navigate up" is its description */
@@ -496,7 +497,7 @@ open_picker (FavoritesPage *self)
   g_signal_connect_swapped (back, "clicked", G_CALLBACK (close_picker), self);
   gtk_box_append (GTK_BOX (bar), back);
   gtk_label_set_xalign (GTK_LABEL (title), 0);
-  gtk_widget_set_margin_start (title, 24);
+  gtk_widget_set_margin_start (title, 20);
   gtk_widget_add_css_class (title, "dialer-picker-title");
   gtk_box_append (GTK_BOX (bar), title);
   gtk_box_append (GTK_BOX (self->picker), bar);
@@ -538,7 +539,7 @@ make_header (FavoritesPage *self)
   gtk_widget_set_hexpand (title, TRUE);
   gtk_widget_set_valign (title, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (title, "favorites-header");
-  vibeos_label_set_font_padding_sp (title, 16);
+  vibeos_label_set_font_padding_sp (title, 14);
   gtk_box_append (GTK_BOX (row), title);
   gtk_widget_set_margin_start (add_label, 8);
   gtk_widget_set_margin_end (add_label, 8);

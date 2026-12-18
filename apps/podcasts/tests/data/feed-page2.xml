@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Paged Tones</title>
+    <atom:link rel="self" href="https://example.com/paged/feed.xml?page=2"/>
+    <atom:link rel="next" href="feed.xml?page=3"/>
+    <atom:link rel="first" href="feed.xml"/>
+    <item>
+      <title>Old tone</title>
+      <guid>paged-old</guid>
+      <enclosure url="old.mp3" type="audio/mpeg" length="10"/>
+    </item>
+  </channel>
+</rss>

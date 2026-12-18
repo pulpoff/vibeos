@@ -29,7 +29,7 @@ import {forgetClosing, HINT_SCRIM, PAGER_SNAP_MS, Recents, SETTLE_MS, warmUp} fr
 import {
     ACCELERATE, DECELERATE, DECELERATE_3, FRAME_MS, FloatingIcon, HOME_ICON_PX, LINEAR,
     OVERSHOOT_1_2, SCALE_REVEAL, SCREEN_H, SCREEN_W, SCROLL, SCROLL_CUBIC, Spring, TASK, TASK_CORNER_R, TASK_PIVOT,
-    TASK_W, animate, clamp, dropKeptViews, inHomeStrip, lerp, lerpRect, warmViews,
+    TASK_W, animate, clamp, dropKeptViews, inHomeStrip, lerp, lerpRect, plateColour, warmViews,
 } from './task.js';
 
 const TOUCH_SLOP = 34;                  // the touch slop × √2, on the hypotenuse
@@ -578,6 +578,11 @@ export class Navigation {
         this.launcherState('background');
         this.statusBarOverApp(false);
         this.taskbar?.unstash();
+        // the colour behind the app's icon, for a flight home this may end in: read now, in the background
+        const app = Shell.WindowTracker.get_default().get_window_app(win);
+        const iconPath = app ? this.icons.get(app.get_id())?.path : null;
+        if (iconPath)
+            plateColour(iconPath);
         const recents = this._newRecents(win);
         this._g = {win, recents, shift: 0, rect: [0, 0, SCREEN_W, SCREEN_H], r: 0, x: this._down.x};
         this._move();

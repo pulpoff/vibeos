@@ -1,0 +1,7 @@
+usr/bin/vibeos-gallery
+usr/share/applications/vibeos.Gallery.desktop
+apps/gallery/data/vibeos.Gallery.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Gallery.service
+usr/share/dbus-1/interfaces/vibeos.Gallery.Picker1.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.Gallery.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-gallery.mo

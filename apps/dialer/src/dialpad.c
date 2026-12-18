@@ -705,7 +705,7 @@ dialer_dialpad_new (DialpadMode mode)
       gtk_widget_set_parent (self->keys[i], GTK_WIDGET (self));
     }
   self->close = row_button (self, "dialer-close-symbolic", _("Close keypad"));
-  self->overflow = row_button (self, "dialer-more-symbolic", _("More options"));
+  self->overflow = row_button (self, "vibeos-more-symbolic", _("More options"));
   self->backspace = row_button (self, "dialer-backspace-symbolic", _("backspace"));
   g_signal_connect (self->close, "clicked", G_CALLBACK (on_close), self);
   g_signal_connect (self->overflow, "clicked", G_CALLBACK (on_overflow), self);

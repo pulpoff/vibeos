@@ -1,0 +1,47 @@
+.TH VIBEOS-NOTES 1 "2026-12-18" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-notes \- notes app for VibeOS
+.SH SYNOPSIS
+.B vibeos-notes
+.SH DESCRIPTION
+Keeps notes as cards in a grid or a list, the pinned ones first: text notes, checklists (an item can sit under the one
+above; ticked items go to the bottom under a fold), drawings with a pen, a marker, a highlighter and an eraser, photos
+from the Gallery, the Camera or a file (each copied into the note), and voice recordings written down as they are
+spoken when a speech model for the language is installed.
+.PP
+A note has a colour and a background, labels, a pin, and a reminder: at a time, once or every day, week, month or year.
+Reminders notify with the app closed (vibeos-notes-reminders(1)); Open opens the note and Snooze reminds again an hour
+later. The editor has Undo and Redo, Make a copy, and Send (by email, to the clipboard or as a text file), and shows
+when the note was last edited.
+.PP
+The drawer goes to Notes, Reminders, each label, Edit labels, Archive, Trash and Settings. Notes in the Trash are deleted
+for good after 7 days, or at once with Delete forever or Empty Trash. The search finds notes by their text and narrows
+by type (reminders, lists, images, drawings, recordings, links), by label and by colour. A long press selects notes to
+pin, colour, label, remind, archive, copy or delete together.
+.PP
+Settings: where new list items and ticked items go, the theme, and the times a quick reminder means by morning,
+afternoon and evening.
+.PP
+On a window 600 dp wide or more a rail of icons stands in for the drawer, more columns fit, and a note opens as a card
+over the others. Escape (or Alt+Left) goes back; Ctrl+Q quits. The launcher's long-press menu has New list, New drawing
+and New recording.
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-notes/notes
+One JSON file per note, each written to a temporary file and renamed over the old one; the note before its last write
+is kept beside it, and read back if the file is damaged.
+.TP
+.I ~/.local/share/vibeos-notes/attachments
+The notes' photos, drawings and recordings.
+.TP
+.I ~/.local/share/vibeos-notes/labels.json
+The labels.
+.TP
+.I ~/.local/share/vibeos-notes/damaged
+A note file that could not be read, set aside.
+.SH ENVIRONMENT
+.TP
+.B NT_DIR
+Keeps the notes in this folder instead.
+.SH SEE ALSO
+vibeos-notes-reminders(1), vibeos-camera(1)

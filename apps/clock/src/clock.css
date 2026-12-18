@@ -90,7 +90,7 @@ window.tablet clock-page .body {
   font-size: 18sp;
 }
 
-window.tablet .vibeos-app-bar-title {
+window.tablet .vibeos-app-bar > .vibeos-top-bar-title {
   font-size: 22dp;
 }
 
@@ -211,15 +211,15 @@ timer-setup {
 /* --- the Clock tab's cities */
 
 /* a city's name, and the line with its time or its hours ahead or behind */
-.primary-label {
-  font-size: 14sp;
-  font-weight: 500;
+.primary-label {                        /* a list row's title, as every list's (vibeos.css) */
+  font-size: 16sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
-.secondary-label {
+.secondary-label {                      /* and its secondary text */
   font-size: 14sp;
-  font-weight: 500;
+  font-weight: 400;
   color: @vibeos_secondary;
 }
 
@@ -252,12 +252,6 @@ timer-setup {
 /* --- second-level pages' bars (clock-bar.c): Up and the action icons, then the title */
 .clock-bar {
   background-color: @vibeos_surface;
-}
-
-.clock-bar-title {
-  font-size: 20sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
 }
 
 /* the cities picker's icons are dimmer than the other bars' */
@@ -317,9 +311,9 @@ timer-setup {
 }
 
 /* the "Selected Cities" header */
-.city-header {
-  font-size: 20sp;
-  font-weight: 400;
+.city-header {                          /* a section's header, as every list's (14 sp, medium) */
+  font-size: 14sp;
+  font-weight: 500;
   color: @vibeos_on_surface;
   min-height: 32dp;
   margin-top: 24dp;
@@ -405,9 +399,9 @@ timer-setup {
 /* --- the sound picker */
 
 /* a section's header, accented */
-.ringtone-header {
-  font-size: 15sp;
-  font-weight: 400;
+.ringtone-header {                      /* as every list's (14 sp, medium) */
+  font-size: 14sp;
+  font-weight: 500;
   color: @vibeos_secondary;
   padding: 16dp 15dp;
 }

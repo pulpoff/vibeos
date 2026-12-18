@@ -35,11 +35,6 @@ ct-page.translucent {
   color: @vibeos_on_secondary_container;
 }
 
-.ct-home .vibeos-nav-label.selected,
-.ct-rail .vibeos-nav-label.selected {
-  font-weight: 600;
-}
-
 .vibeos-nav-rail.ct-rail {
   background-color: @vibeos_surface_container;
 }
@@ -258,8 +253,8 @@ ct-page.translucent {
   margin-top: 8dp;
 }
 
-.ct-highlights-title {
-  font-size: 16sp;
+.ct-highlights-title {                 /* a section's header, as Recents' and every list's (14 sp, medium) */
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface;
 }
@@ -300,13 +295,13 @@ ct-page.translucent {
 /* ---- pages with a toolbar: Settings, the picker, the editor ---- */
 
 .ct-toolbar {
-  min-height: 56dp;
+  min-height: 64dp;
   background-color: @vibeos_surface_container;
 }
 
-.ct-toolbar-title {
-  margin-left: 16dp;                   /* after the navigation button */
-  font-size: 20sp;
+.ct-toolbar-title {                     /* every top bar's title (VibeosTopBar's) */
+  margin-left: 20dp;                   /* after the navigation button: 72 dp from the start */
+  font-size: 22sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -338,7 +333,7 @@ ct-page.translucent {
 
 .ct-editor-save,
 .ct-toolbar-text-action {
-  min-height: 54dp;
+  min-height: 48dp;                    /* every text button's (vibeos.css) */
   padding: 0 16dp;
 }
 
@@ -350,7 +345,7 @@ ct-page.translucent {
 /* ---- the picker's search and selection ---- */
 
 .ct-search-bar {
-  min-height: 56dp;
+  min-height: 64dp;
   background-color: @vibeos_surface_container_high;
 }
 
@@ -369,20 +364,20 @@ ct-page.translucent {
 }
 
 .ct-selection-bar {
-  min-height: 56dp;
+  min-height: 64dp;
   background-color: @vibeos_surface_container_high;
 }
 
 .ct-selection-count {
-  margin-left: 16dp;
-  font-size: 20sp;
+  margin-left: 20dp;
+  font-size: 22sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
 
-.ct-selection-add label {
+.ct-selection-add label {               /* every text button's (vibeos.css) */
   font-size: 14sp;
-  font-weight: 600;
+  font-weight: 500;
   color: @vibeos_primary;
 }
 
@@ -589,7 +584,7 @@ text.ct-ed-text {
 .ct-ed-legacy-title {
   margin-left: 16dp;
   margin-bottom: 24dp;
-  font-size: 11sp;
+  font-size: 12sp;                       /* a caption: no app's text is smaller */
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }
@@ -697,16 +692,16 @@ text.ct-ed-text {
   background-color: @vibeos_surface_container_high;
 }
 
-.ct-dialog-title {
+.ct-dialog-title {                      /* every dialog's title (vibeos.css) */
   padding: 18dp 24dp 0 24dp;
-  font-size: 20sp;
+  font-size: 24sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
 
-.ct-dialog-message {
+.ct-dialog-message {                    /* every dialog's message (vibeos.css) */
   padding: 8dp 24dp 0 24dp;
-  font-size: 16sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }
@@ -757,7 +752,7 @@ text.ct-ed-text {
 }
 
 .ct-dialog-button {
-  min-height: 54dp;
+  min-height: 48dp;                    /* every text button's (vibeos.css) */
 }
 
 .ct-dialog-field {
@@ -789,8 +784,8 @@ text.ct-ed-text {
   color: @vibeos_error;
 }
 
-.ct-date-include {
-  font-size: 22sp;
+.ct-date-include {                      /* a check box's label, as every app's (16 sp) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }

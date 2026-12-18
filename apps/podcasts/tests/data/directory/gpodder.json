@@ -1,0 +1,50 @@
+[
+ {
+  "url": "https://feeds.example.net/science-hour/rss",
+  "title": "The Science Hour",
+  "author": "Curious Minds Network",
+  "description": "An invented podcast for the tests.",
+  "subscribers": 812,
+  "subscribers_last_week": 809,
+  "logo_url": "https://example.com/directory/gpodder/1.png",
+  "scaled_logo_url": "https://example.com/directory/gpodder/1.png",
+  "website": "https://feeds.example.net/science-hour/",
+  "mygpo_link": "https://gpodder.example.net/podcast/5001"
+ },
+ {
+  "url": "https://open-science.example.org/feed.xml",
+  "title": "Open Science Talk",
+  "author": "Free Knowledge Society",
+  "description": "An invented podcast for the tests.",
+  "subscribers": 240,
+  "subscribers_last_week": 237,
+  "logo_url": "https://example.com/directory/gpodder/2.png",
+  "scaled_logo_url": "https://example.com/directory/gpodder/2.png",
+  "website": "https://open-science.example.org/",
+  "mygpo_link": "https://gpodder.example.net/podcast/5002"
+ },
+ {
+  "url": "https://pulp-shelf.example.org/rss",
+  "title": "Science Fiction Double Feature",
+  "author": "Pulp Shelf",
+  "description": "An invented podcast for the tests.",
+  "subscribers": 96,
+  "subscribers_last_week": 93,
+  "logo_url": "https://example.com/directory/gpodder/3.png",
+  "scaled_logo_url": "https://example.com/directory/gpodder/3.png",
+  "website": "https://pulp-shelf.example.org/",
+  "mygpo_link": "https://gpodder.example.net/podcast/5003"
+ },
+ {
+  "url": "https://backyard-data.example.org/podcast.xml",
+  "title": "Citizen Science Weekly",
+  "author": "Backyard Data",
+  "description": "An invented podcast for the tests.",
+  "subscribers": 33,
+  "subscribers_last_week": 30,
+  "logo_url": "https://example.com/directory/gpodder/4.png",
+  "scaled_logo_url": "https://example.com/directory/gpodder/4.png",
+  "website": "https://backyard-data.example.org/",
+  "mygpo_link": "https://gpodder.example.net/podcast/5004"
+ }
+]

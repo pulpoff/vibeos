@@ -1,0 +1,981 @@
+# Hebrew translations of vibeos-info.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-info\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 22:09+0100\n"
+"PO-Revision-Date: 2026-12-17 21:36+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Info.desktop.in src/info-main.c src/info-window.c
+msgid "Info"
+msgstr "מידע"
+
+#: data/vibeos.Info.desktop.in
+msgid "See what your device is made of, live"
+msgstr "לראות ממה בנוי המכשיר שלך, בזמן אמת"
+
+#: data/vibeos.Info.desktop.in
+msgid "Hardware;System;Processor;CPU;SoC;GPU;Memory;Battery;Temperature;Sensors;Device;Specifications;"
+msgstr ""
+"חומרה;מערכת;מעבד;CPU;SoC;GPU;מעבד "
+"גרפי;זיכרון;סוללה;טמפרטורה;חיישנים;מכשיר;מפרט;מפרט טכני;"
+
+#. TRANSLATORS: a processor's clock in megahertz
+#: src/info-format.c
+#, c-format
+msgid "%d MHz"
+msgstr "%d MHz"
+
+#. TRANSLATORS: a clock in gigahertz, to two decimals
+#: src/info-format.c
+#, c-format
+msgid "%.2f GHz"
+msgstr "%.2f GHz"
+
+#. TRANSLATORS: the lowest and the highest clock: "442 MHz - 2.73 GHz"
+#: src/info-format.c
+#, c-format
+msgid "%s - %s"
+msgstr "%s - %s"
+
+#. TRANSLATORS: a temperature in degrees Fahrenheit
+#: src/info-format.c
+#, c-format
+msgid "%.1f °F"
+msgstr "%.1f °F"
+
+#. TRANSLATORS: a temperature in degrees Celsius
+#: src/info-format.c
+#, c-format
+msgid "%.1f °C"
+msgstr "%.1f °C"
+
+#. TRANSLATORS: an amount of memory in megabytes
+#: src/info-format.c
+#, c-format
+msgid "%d MB"
+msgstr "%d MB"
+
+#. TRANSLATORS: an amount and its share of the whole: "884 MB (16%)"
+#: src/info-format.c
+#, c-format
+msgid "%s (%d%%)"
+msgstr "%s (%d%%)"
+
+#. TRANSLATORS: how long the system has been up: "3 days, 00:03:10"
+#: src/info-format.c
+#, c-format
+msgid "%d day, %s"
+msgid_plural "%d days, %s"
+msgstr[0] "%d יום, %s"
+msgstr[1] "%d ימים, %s"
+msgstr[2] "%d ימים, %s"
+
+#. TRANSLATORS: a time left, in hours and minutes
+#: src/info-format.c
+#, c-format
+msgid "%d h %d min"
+msgstr "%d שע‘ %d דק‘"
+
+#. TRANSLATORS: a time left, in minutes
+#: src/info-format.c
+#, c-format
+msgid "%d min"
+msgstr "%d דק‘"
+
+#: src/info-main.c
+msgid "Write the report to standard output and quit"
+msgstr "הדפסת הדוח לפלט הסטנדרטי ויציאה"
+
+#: src/info-tab-device.c
+msgid "Desktop"
+msgstr "מחשב שולחני"
+
+#: src/info-tab-device.c
+msgid "Laptop"
+msgstr "מחשב נייד"
+
+#: src/info-tab-device.c
+msgid "All-in-one"
+msgstr "מחשב הכול-באחד"
+
+#: src/info-tab-device.c
+msgid "Tablet"
+msgstr "טאבלט"
+
+#: src/info-tab-device.c
+msgid "Convertible"
+msgstr "מחשב 2 ב-1"
+
+#: src/info-tab-device.c
+msgid "Mini PC"
+msgstr "מחשב מיני"
+
+#: src/info-tab-device.c
+msgid "Server"
+msgstr "שרת"
+
+#: src/info-tab-device.c src/info-tab-power.c src/info-tabs.c
+msgid "Model"
+msgstr "דגם"
+
+#: src/info-tab-device.c
+msgid "Manufacturer"
+msgstr "יצרן"
+
+#: src/info-tab-device.c
+msgid "Board"
+msgstr "לוח אם"
+
+#: src/info-tab-device.c
+msgid "Hardware"
+msgstr "חומרה"
+
+#. TRANSLATORS: what kind of computer it is: Desktop, Laptop, Tablet
+#: src/info-tab-device.c
+msgid "Type"
+msgstr "סוג"
+
+#. TRANSLATORS: a screen's diagonal in inches
+#: src/info-tab-device.c
+msgid "Screen size"
+msgstr "גודל המסך"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%.2f inches"
+msgstr "%.2f אינץ'"
+
+#. TRANSLATORS: a screen's resolution: "1080 x 2280 pixels"
+#: src/info-tab-device.c
+msgid "Screen resolution"
+msgstr "רזולוציית המסך"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%d x %d pixels"
+msgstr "%d x %d פיקסלים"
+
+#. TRANSLATORS: a screen's density in dots per inch
+#: src/info-tab-device.c
+msgid "Screen density"
+msgstr "צפיפות פיקסלים"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%d dpi"
+msgstr "%d dpi"
+
+#. TRANSLATORS: the display size the system draws at, in percent
+#: src/info-tab-device.c
+msgid "Display scale"
+msgstr "קנה מידה של המסך"
+
+#. TRANSLATORS: a load in percent
+#: src/info-tab-device.c src/info-tab-power.c src/info-tabs.c
+#, c-format
+msgid "%d%%"
+msgstr "%d%%"
+
+#. TRANSLATORS: a screen's refresh rate in hertz
+#: src/info-tab-device.c
+msgid "Refresh rate"
+msgstr "קצב רענון"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%.0f Hz"
+msgstr "%.0f Hz"
+
+#: src/info-tab-device.c
+msgid "Total RAM"
+msgstr "זיכרון RAM כולל"
+
+#: src/info-tab-device.c
+msgid "Available RAM"
+msgstr "זיכרון RAM פנוי"
+
+#. TRANSLATORS: the swap space and how much of it is free: "3071 MB (1429 MB free)"
+#: src/info-tab-device.c
+msgid "Swap"
+msgstr "זיכרון החלפה"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%s (%s free)"
+msgstr "%s (%s פנויים)"
+
+#: src/info-tab-device.c
+msgid "Internal storage"
+msgstr "אחסון פנימי"
+
+#: src/info-tab-device.c
+msgid "Available storage"
+msgstr "אחסון פנוי"
+
+#: src/info-tab-device.c
+msgid "Home storage"
+msgstr "אחסון תיקיית הבית"
+
+#: src/info-tab-device.c
+msgid "Available in home"
+msgstr "פנוי בתיקיית הבית"
+
+#. TRANSLATORS: Administrator access: the app runs as root
+#: src/info-tab-device.c
+msgid "Yes (root)"
+msgstr "כן (root)"
+
+#. TRANSLATORS: Administrator access: the user may run commands as root with sudo
+#: src/info-tab-device.c
+#, c-format
+msgid "Yes (%s group)"
+msgstr "כן (קבוצת %s)"
+
+#: src/info-tab-device.c src/info-tabs.c
+msgid "No"
+msgstr "לא"
+
+#: src/info-tab-device.c
+msgid "VibeOS version"
+msgstr "גרסת VibeOS"
+
+#: src/info-tab-device.c
+msgid "Debian version"
+msgstr "גרסת Debian"
+
+#: src/info-tab-device.c
+msgid "Operating system"
+msgstr "מערכת הפעלה"
+
+#: src/info-tab-device.c
+msgid "Firmware"
+msgstr "קושחה"
+
+#: src/info-tab-device.c
+msgid "Bootloader"
+msgstr "מנהל אתחול"
+
+#: src/info-tab-device.c
+msgid "Kernel architecture"
+msgstr "ארכיטקטורת הליבה"
+
+#: src/info-tab-device.c
+msgid "Kernel version"
+msgstr "גרסת הליבה"
+
+#: src/info-tab-device.c
+msgid "GTK version"
+msgstr "גרסת GTK"
+
+#: src/info-tab-device.c
+msgid "OpenGL ES"
+msgstr "OpenGL ES"
+
+#: src/info-tab-device.c
+msgid "OpenGL"
+msgstr "OpenGL"
+
+#. TRANSLATORS: whether the user can act as root (sudo): the original's "Root access"
+#: src/info-tab-device.c
+msgid "Administrator access"
+msgstr "הרשאות מנהל"
+
+#: src/info-tab-device.c
+msgid "System uptime"
+msgstr "זמן פעולת המערכת"
+
+#: src/info-tab-power.c
+msgid "Good"
+msgstr "טובה"
+
+#: src/info-tab-power.c
+msgid "Overheat"
+msgstr "התחממות יתר"
+
+#: src/info-tab-power.c
+msgid "Dead"
+msgstr "מתה"
+
+#: src/info-tab-power.c
+msgid "Over voltage"
+msgstr "מתח יתר"
+
+#: src/info-tab-power.c
+msgid "Failure"
+msgstr "כשל"
+
+#: src/info-tab-power.c
+msgid "Cold"
+msgstr "קרה"
+
+#: src/info-tab-power.c
+msgid "Watchdog timer expired"
+msgstr "פג טיימר ה-watchdog"
+
+#: src/info-tab-power.c
+msgid "Safety timer expired"
+msgstr "פג טיימר הבטיחות"
+
+#: src/info-tab-power.c
+msgid "Over current"
+msgstr "זרם יתר"
+
+#: src/info-tab-power.c
+msgid "Calibration required"
+msgstr "נדרש כיול"
+
+#: src/info-tab-power.c
+msgid "Warm"
+msgstr "חמימה"
+
+#: src/info-tab-power.c
+msgid "Cool"
+msgstr "קרירה"
+
+#: src/info-tab-power.c
+msgid "Hot"
+msgstr "חמה"
+
+#. TRANSLATORS: a computer with no battery of its own
+#: src/info-tab-power.c
+msgid "No battery"
+msgstr "אין סוללה"
+
+#: src/info-tab-power.c
+msgid "Charging"
+msgstr "בטעינה"
+
+#: src/info-tab-power.c
+msgid "Discharging"
+msgstr "בפריקה"
+
+#. TRANSLATORS: the battery is fully charged
+#: src/info-tab-power.c
+msgid "Full"
+msgstr "מלאה"
+
+#: src/info-tab-power.c
+msgid "Not charging"
+msgstr "לא בטעינה"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "High"
+msgstr "גבוהה"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Normal"
+msgstr "רגילה"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Low"
+msgstr "נמוכה"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Critical"
+msgstr "קריטית"
+
+#: src/info-tab-power.c
+msgid "AC charger"
+msgstr "מתאם חשמל"
+
+#: src/info-tab-power.c
+msgid "USB"
+msgstr "USB"
+
+#: src/info-tab-power.c
+msgid "Wireless charger"
+msgstr "מטען אלחוטי"
+
+#: src/info-tab-power.c src/info-tabs.c
+msgid "Battery"
+msgstr "סוללה"
+
+#. TRANSLATORS: a battery's charge in milliampere-hours
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mAh"
+msgstr "%d mAh"
+
+#. TRANSLATORS: a battery's energy in watt-hours
+#: src/info-tab-power.c
+#, c-format
+msgid "%.1f Wh"
+msgstr "%.1f Wh"
+
+#. TRANSLATORS: what a computer without a battery runs on
+#: src/info-tab-power.c
+msgid "Power source"
+msgstr "מקור חשמל"
+
+#: src/info-tab-power.c
+msgid "Mains power"
+msgstr "רשת החשמל"
+
+#: src/info-tab-power.c
+msgid "Health"
+msgstr "תקינות"
+
+#. TRANSLATORS: the battery's charge in percent
+#: src/info-tab-power.c
+msgid "Level"
+msgstr "רמת טעינה"
+
+#: src/info-tab-power.c
+msgid "Status"
+msgstr "סטטוס"
+
+#: src/info-tab-power.c
+msgid "Technology"
+msgstr "טכנולוגיה"
+
+#: src/info-tab-power.c src/info-tab-sensors.c
+msgid "Temperature"
+msgstr "טמפרטורה"
+
+#. TRANSLATORS: a voltage in millivolts
+#: src/info-tab-power.c
+msgid "Voltage"
+msgstr "מתח"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mV"
+msgstr "%d mV"
+
+#. TRANSLATORS: a current in milliamperes, negative while discharging
+#: src/info-tab-power.c
+msgid "Current"
+msgstr "זרם"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mA"
+msgstr "%d mA"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%.2f W"
+msgstr "%.2f W"
+
+#. TRANSLATORS: the power the battery gives or takes, in watts
+#: src/info-tab-power.c
+msgid "Power"
+msgstr "הספק"
+
+#: src/info-tab-power.c
+msgid "Design capacity"
+msgstr "קיבולת מתוכננת"
+
+#: src/info-tab-power.c
+msgid "Full charge capacity"
+msgstr "קיבולת בטעינה מלאה"
+
+#: src/info-tab-power.c
+msgid "Remaining charge"
+msgstr "מטען שנותר"
+
+#: src/info-tab-power.c
+msgid "Charge cycles"
+msgstr "מחזורי טעינה"
+
+#: src/info-tab-power.c
+msgid "Time to full"
+msgstr "זמן עד לטעינה מלאה"
+
+#: src/info-tab-power.c
+msgid "Time left"
+msgstr "זמן שנותר"
+
+#: src/info-tab-power.c
+msgid "Other batteries"
+msgstr "סוללות נוספות"
+
+#: src/info-tab-power.c
+msgid "Hardware monitors"
+msgstr "ניטור חומרה"
+
+#. TRANSLATORS: a fan's speed in revolutions per minute
+#: src/info-tab-power.c
+#, c-format
+msgid "%d RPM"
+msgstr "%d RPM"
+
+#: src/info-tab-power.c
+msgid "No temperature sensors"
+msgstr "אין חיישני טמפרטורה"
+
+#: src/info-tab-sensors.c
+msgid "Accelerometer"
+msgstr "מד תאוצה"
+
+#: src/info-tab-sensors.c
+msgid "Gyroscope"
+msgstr "ג'ירוסקופ"
+
+#: src/info-tab-sensors.c
+msgid "Magnetometer"
+msgstr "מגנטומטר"
+
+#: src/info-tab-sensors.c
+msgid "Compass"
+msgstr "מצפן"
+
+#: src/info-tab-sensors.c
+msgid "Inclinometer"
+msgstr "מד שיפוע"
+
+#: src/info-tab-sensors.c
+msgid "Gravity sensor"
+msgstr "חיישן כבידה"
+
+#: src/info-tab-sensors.c
+msgid "Light sensor"
+msgstr "חיישן אור"
+
+#: src/info-tab-sensors.c
+msgid "Proximity sensor"
+msgstr "חיישן קרבה"
+
+#: src/info-tab-sensors.c
+msgid "Distance sensor"
+msgstr "חיישן מרחק"
+
+#: src/info-tab-sensors.c
+msgid "Barometer"
+msgstr "ברומטר"
+
+#: src/info-tab-sensors.c
+msgid "Humidity sensor"
+msgstr "חיישן לחות"
+
+#: src/info-tab-sensors.c
+msgid "Step counter"
+msgstr "מונה צעדים"
+
+#: src/info-tab-sensors.c
+msgid "Voltage sensor"
+msgstr "חיישן מתח"
+
+#: src/info-tab-sensors.c
+msgid "Current sensor"
+msgstr "חיישן זרם"
+
+#: src/info-tab-sensors.c
+msgid "Power sensor"
+msgstr "חיישן הספק"
+
+#: src/info-tab-sensors.c
+msgid "UV sensor"
+msgstr "חיישן UV"
+
+#: src/info-tab-sensors.c
+msgid "Red"
+msgstr "אדום"
+
+#: src/info-tab-sensors.c
+msgid "Green"
+msgstr "ירוק"
+
+#: src/info-tab-sensors.c
+msgid "Blue"
+msgstr "כחול"
+
+#. TRANSLATORS: a light sensor's channel without a colour filter
+#: src/info-tab-sensors.c
+msgid "Clear"
+msgstr "ללא מסנן"
+
+#. TRANSLATORS: a sensor's channel and its value: "X = 0.20 m/s²"
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s = %s"
+msgstr "%s = %s"
+
+#. TRANSLATORS: a sensor: what it is and its name in the kernel: "Accelerometer (bcm4775-accel)"
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s (%s)"
+msgstr "%s (%s)"
+
+#. TRANSLATORS: how the device is held, as iio-sensor-proxy says
+#: src/info-tab-sensors.c
+msgid "Portrait"
+msgstr "לאורך"
+
+#: src/info-tab-sensors.c
+msgid "Portrait, upside down"
+msgstr "לאורך, הפוך"
+
+#: src/info-tab-sensors.c
+msgid "Landscape, left side up"
+msgstr "לרוחב, צד שמאל למעלה"
+
+#: src/info-tab-sensors.c
+msgid "Landscape, right side up"
+msgstr "לרוחב, צד ימין למעלה"
+
+#. TRANSLATORS: the device lies flat, so it has no orientation
+#: src/info-tab-sensors.c
+msgid "Flat"
+msgstr "שטוח"
+
+#. TRANSLATORS: what iio-sensor-proxy, the system's sensor service, makes of the sensors
+#: src/info-tab-sensors.c
+msgid "Sensor service"
+msgstr "שירות החיישנים"
+
+#: src/info-tab-sensors.c
+msgid "Orientation"
+msgstr "כיוון המכשיר"
+
+#: src/info-tab-sensors.c
+msgid "Light level"
+msgstr "עוצמת אור"
+
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s%%"
+msgstr "%s%%"
+
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s lux"
+msgstr "%s lux"
+
+#: src/info-tab-sensors.c
+msgid "Proximity"
+msgstr "קרבה"
+
+#. TRANSLATORS: something is close to the proximity sensor (the ear in a call), or not
+#: src/info-tab-sensors.c
+msgid "Near"
+msgstr "קרוב"
+
+#: src/info-tab-sensors.c
+msgid "Far"
+msgstr "רחוק"
+
+#: src/info-tab-sensors.c
+msgid "Compass heading"
+msgstr "כיוון המצפן"
+
+#: src/info-tab-sensors.c
+msgid "Sensors are turned off in Settings"
+msgstr "החיישנים כבויים בהגדרות"
+
+#: src/info-tab-sensors.c
+msgid "No sensors"
+msgstr "אין חיישנים"
+
+#: src/info-table.c
+msgid "Not available"
+msgstr "לא זמין"
+
+#. TRANSLATORS: the tab of the system on a chip: the processor, its cores, the GPU
+#: src/info-tabs.c
+msgid "SoC"
+msgstr "SoC"
+
+#: src/info-tabs.c
+msgid "Device"
+msgstr "מכשיר"
+
+#: src/info-tabs.c
+msgid "System"
+msgstr "מערכת"
+
+#. TRANSLATORS: the tab of the temperatures
+#: src/info-tabs.c
+msgid "Thermal"
+msgstr "טמפרטורות"
+
+#: src/info-tabs.c src/info-window.c
+msgid "Sensors"
+msgstr "חיישנים"
+
+#: src/info-tabs.c
+msgid "About"
+msgstr "מידע על האפליקציה"
+
+#: src/info-tabs.c
+msgid "Core"
+msgstr "ליבה"
+
+#. TRANSLATORS: a cluster of cores: "4x Cortex-A55 @ 1.95 GHz"
+#: src/info-tabs.c
+#, c-format
+msgid "%dx %s @ %s"
+msgstr "%dx %s @ %s"
+
+#. TRANSLATORS: a cluster of cores, its clock not known: "4x Cortex-A55"
+#: src/info-tabs.c
+#, c-format
+msgid "%dx %s"
+msgstr "%dx %s"
+
+#: src/info-tabs.c src/info-window.c
+msgid "GPU"
+msgstr "GPU"
+
+#: src/info-tabs.c
+msgid "GPU vendor"
+msgstr "יצרן ה-GPU"
+
+#. TRANSLATORS: the GPU and its highest clock: "Mali-G76 (Panfrost) @ 702 MHz"
+#: src/info-tabs.c
+#, c-format
+msgid "%s @ %s"
+msgstr "%s @ %s"
+
+#: src/info-tabs.c
+msgid "GPU renderer"
+msgstr "רנדרר ה-GPU"
+
+#: src/info-tabs.c
+msgid "GPU clock"
+msgstr "תדר ה-GPU"
+
+#: src/info-tabs.c
+msgid "GPU load"
+msgstr "עומס ה-GPU"
+
+#: src/info-tabs.c
+msgid "GPU driver"
+msgstr "מנהל ההתקן של ה-GPU"
+
+#: src/info-tabs.c
+msgid "GPU governor"
+msgstr "מדיניות התדר של ה-GPU"
+
+#: src/info-tabs.c
+msgid "Unknown processor"
+msgstr "מעבד לא ידוע"
+
+#: src/info-tabs.c
+msgid "Cores"
+msgstr "ליבות"
+
+#: src/info-tabs.c
+msgid "Threads"
+msgstr "תהליכונים"
+
+#: src/info-tabs.c
+msgid "Vendor"
+msgstr "יצרן"
+
+#: src/info-tabs.c
+msgid "big.LITTLE"
+msgstr "big.LITTLE"
+
+#: src/info-tabs.c
+#, c-format
+msgid "Yes, %d cluster"
+msgid_plural "Yes, %d clusters"
+msgstr[0] "כן, %d אשכול"
+msgstr[1] "כן, %d אשכולות"
+msgstr[2] "כן, %d אשכולות"
+
+#: src/info-tabs.c
+msgid "Architecture"
+msgstr "ארכיטקטורה"
+
+#: src/info-tabs.c
+msgid "Topology"
+msgstr "טופולוגיה"
+
+#: src/info-tabs.c
+msgid "Instruction set"
+msgstr "ערכת פקודות"
+
+#: src/info-tabs.c
+msgid "Revision"
+msgstr "רוויזיה"
+
+#: src/info-tabs.c
+#, c-format
+msgid "Family %d, model %d, stepping %d"
+msgstr "משפחה %d, דגם %d, stepping %d"
+
+#. TRANSLATORS: the process node the chip is made in, in nanometres
+#: src/info-tabs.c
+msgid "Process"
+msgstr "תהליך ייצור"
+
+#: src/info-tabs.c
+#, c-format
+msgid "%d nm"
+msgstr "%d nm"
+
+#: src/info-tabs.c
+msgid "Clock speed"
+msgstr "מהירות שעון"
+
+#. TRANSLATORS: one core of the processor, by its number
+#: src/info-tabs.c
+#, c-format
+msgid "CPU %d"
+msgstr "CPU %d"
+
+#. TRANSLATORS: a core the system has turned off
+#: src/info-tabs.c
+msgid "Offline"
+msgstr "כבויה"
+
+#. TRANSLATORS: a core's clock and its load: "1300 MHz · 23%"
+#: src/info-tabs.c
+#, c-format
+msgid "%s · %d%%"
+msgstr "%s · %d%%"
+
+#: src/info-tabs.c src/info-window.c
+msgid "CPU load"
+msgstr "עומס ה-CPU"
+
+#: src/info-tabs.c
+msgid "Scaling governor"
+msgstr "מדיניות שינוי התדר"
+
+#: src/info-tabs.c
+msgid "Features"
+msgstr "תכונות"
+
+#. TRANSLATORS: the first line of the text report
+#: src/info-tabs.c src/info-window.c
+msgid "Info report"
+msgstr "דוח \"מידע\""
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/info-window.c
+msgid ""
+"The icons are <a href=\"https://fontawesome.com\">Font Awesome</a> Free's, "
+"under the Creative Commons Attribution 4.0 License."
+msgstr ""
+"הסמלים הם של <a href=\"https://fontawesome.com\">Font Awesome</a> Free, "
+"במסגרת הרישיון Creative Commons Attribution 4.0."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/info-window.c
+msgid ""
+"Font Awesome Free 7.0.0 by Fonticons, Inc., icons under <a href=\"https://"
+"creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr ""
+"Font Awesome Free 7.0.0 של Fonticons, Inc., הסמלים במסגרת <a href=\"https://"
+"creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+
+#. TRANSLATORS: the report's file name; %s is the date, 2026-12-17
+#: src/info-window.c
+#, c-format
+msgid "Info report %s.txt"
+msgstr "דוח מידע %s.txt"
+
+#: src/info-window.c
+msgid "Report saved"
+msgstr "הדוח נשמר"
+
+#: src/info-window.c
+msgid "Could not save the report"
+msgstr "לא ניתן היה לשמור את הדוח"
+
+#: src/info-window.c
+msgid "Save report"
+msgstr "שמירת הדוח"
+
+#: src/info-window.c
+msgid "Sharing is not available"
+msgstr "השיתוף לא זמין"
+
+#: src/info-window.c
+msgid "Could not share"
+msgstr "לא ניתן היה לשתף"
+
+#: src/info-window.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/info-window.c
+msgid "Celsius"
+msgstr "צלזיוס"
+
+#: src/info-window.c
+msgid "Fahrenheit"
+msgstr "פרנהייט"
+
+#. TRANSLATORS: the unit the temperatures are shown in
+#: src/info-window.c
+msgid "Temperature unit"
+msgstr "יחידת טמפרטורה"
+
+#. TRANSLATORS: what the tabs show; each can be turned off
+#: src/info-window.c
+msgid "Show"
+msgstr "הצגה"
+
+#: src/info-window.c
+msgid "The graphics processor on the SoC tab: its name, clock and load"
+msgstr "המעבד הגרפי בכרטיסייה SoC: השם, התדר והעומס שלו"
+
+#: src/info-window.c
+msgid "How busy each core is, beside its clock"
+msgstr "כמה עמוסה כל ליבה, לצד התדר שלה"
+
+#: src/info-window.c
+msgid "Read the sensors on the Sensors tab"
+msgstr "קריאת החיישנים בכרטיסייה \"חיישנים\""
+
+#: src/info-window.c
+msgid ""
+"Info reads what it shows from the system itself; nothing leaves the device "
+"unless you share a report."
+msgstr ""
+"\"מידע\" קורא את מה שהוא מציג ישירות מהמערכת; שום דבר לא יוצא מהמכשיר, אלא "
+"אם משתפים דוח."
+
+#. the report shared at once (where the original has its online validation), and the menu
+#: src/info-window.c
+msgid "Share report"
+msgstr "שיתוף הדוח"
+
+#. TRANSLATORS: the menu's last row, after About: quits the app
+#: src/info-window.c
+msgid "Close"
+msgstr "סגירה"
+
+#: src/info-window.c
+msgid "for VibeOS"
+msgstr "עבור VibeOS"
+
+#: src/info-window.c
+#, c-format
+msgid "Version %s"
+msgstr "גרסה %s"
+
+#: src/info-window.c
+msgid ""
+"Info shows what your device is made of and how it is doing: its processor "
+"and graphics, memory and storage, system, battery, temperatures and sensors."
+msgstr ""
+"\"מידע\" מציג ממה בנוי המכשיר שלך ובאיזה מצב הוא: המעבד והגרפיקה, הזיכרון "
+"והאחסון, המערכת, הסוללה, הטמפרטורות והחיישנים."
+
+#. TRANSLATORS: opens the About sheet: the licence, the credits, the website
+#: src/info-window.c
+msgid "About Info"
+msgstr "מידע על האפליקציה"
+
+#: src/info-window.c
+msgid "More options"
+msgstr "אפשרויות נוספות"

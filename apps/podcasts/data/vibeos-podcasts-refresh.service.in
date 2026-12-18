@@ -1,0 +1,15 @@
+# Podcasts' refresh without its window (vibeos-podcasts --refresh): when the update interval chosen in its Settings
+# has passed (vibeos.Podcasts update-interval; 0 is manual only), the podcasts are asked for new episodes, and those
+# the auto-download rules want are downloaded, on the networks Settings allows. With Podcasts open, its window's
+# process does it. Started by the timer.
+[Unit]
+Description=Look for new podcast episodes
+Documentation=man:vibeos-podcasts(1)
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=@bindir@/vibeos-podcasts --refresh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min

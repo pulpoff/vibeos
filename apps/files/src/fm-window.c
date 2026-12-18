@@ -1651,11 +1651,12 @@ shell_free (gpointer data)
 static GtkWidget *
 title_label (const char *text)
 {
-  GtkWidget *label = fm_label (text, "fm-title", 18, FALSE);
+  /* every top bar's title (VibeosTopBar's), 72 dp from the start */
+  GtkWidget *label = fm_label (text, "fm-title", 22, FALSE);
 
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (label, TRUE);
-  gtk_widget_set_margin_start (label, 16);
+  gtk_widget_set_margin_start (label, 20);
   return label;
 }
 
@@ -1672,29 +1673,35 @@ toolbar_new (Shell *s)
   gtk_widget_add_css_class (stack, "fm-toolbar");
   gtk_stack_set_hhomogeneous (GTK_STACK (stack), TRUE);
   gtk_stack_set_vhomogeneous (GTK_STACK (stack), TRUE);
+  /* the buttons 48 dp tall, centred on the 64 dp bar */
+  gtk_widget_set_valign (normal, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (search, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (select, GTK_ALIGN_CENTER);
 
-  /* normal: ☰, the title, the actions and the overflow */
-  shell->nav = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 56, 56, 24);
+  /* normal: ☰, the title, the actions and the overflow; every button a top bar's 48 dp, centred on the bar, the
+   * first one's glyph 28 dp from the start (Adwaita's glyphs at 20 px, as large as Material's at 24) */
+  shell->nav = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 48, 48, 24);
+  gtk_widget_set_margin_start (shell->nav, 4);
   g_signal_connect (shell->nav, "clicked", G_CALLBACK (on_nav), shell);
   gtk_box_append (GTK_BOX (normal), shell->nav);
   shell->title = title_label (_("Files"));
   gtk_box_append (GTK_BOX (normal), shell->title);
   shell->actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  s->search = fm_icon_button ("system-search-symbolic", _("Search"), 48, 56);
+  s->search = fm_icon_button ("system-search-symbolic", _("Search"), 48, 48);
   g_signal_connect (s->search, "clicked", G_CALLBACK (on_search), shell);
-  s->view = fm_icon_button ("view-list-symbolic", _("View"), 48, 56);
+  s->view = fm_icon_button ("view-list-symbolic", _("View"), 48, 48);
   g_signal_connect (s->view, "clicked", G_CALLBACK (on_view), shell);
-  s->empty = fm_icon_button ("edit-delete-symbolic", _("Empty Recycle Bin"), 48, 56);
+  s->empty = fm_icon_button ("edit-delete-symbolic", _("Empty Recycle Bin"), 48, 48);
   g_signal_connect (s->empty, "clicked", G_CALLBACK (on_empty), shell);
-  s->edit = fm_icon_button ("document-edit-symbolic", _("Edit"), 48, 56);
+  s->edit = fm_icon_button ("document-edit-symbolic", _("Edit"), 48, 48);
   g_signal_connect (s->edit, "clicked", G_CALLBACK (on_edit), shell);
   /* the theme's list-add drawn larger than the other glyphs, as its + fills less of its box */
-  s->add = fm_icon_button_sized ("list-add-symbolic", _("New location"), 48, 56, 20);
+  s->add = fm_icon_button_sized ("list-add-symbolic", _("New location"), 48, 48, 20);
   g_signal_connect (s->add, "clicked", G_CALLBACK (on_add), shell);
   /* ⋮ where every top bar has it (vibeos-top-bar.h) */
-  s->overflow = fm_icon_button_sized ("vibeos-more-symbolic", _("More options"), 48, 56, 24);
+  s->overflow = fm_icon_button_sized ("vibeos-more-symbolic", _("More options"), 48, 48, 24);
   gtk_widget_add_css_class (s->overflow, "vibeos-top-bar-end");
-  gtk_widget_set_size_request (s->overflow, -1, 56);
+  gtk_widget_set_size_request (s->overflow, -1, 48);
   g_signal_connect (s->overflow, "clicked", G_CALLBACK (on_overflow), shell);
   gtk_box_append (GTK_BOX (shell->actions), s->search);
   gtk_box_append (GTK_BOX (shell->actions), s->view);
@@ -1706,7 +1713,8 @@ toolbar_new (Shell *s)
   gtk_stack_add_named (GTK_STACK (stack), normal, "normal");
 
   /* search: ←, the field with its hint, the spinner while the folders are searched */
-  button = fm_icon_button ("go-previous-symbolic", _("Back"), 56, 56);
+  button = fm_icon_button ("go-previous-symbolic", _("Back"), 48, 48);
+  gtk_widget_set_margin_start (button, 4);
   g_signal_connect (button, "clicked", G_CALLBACK (on_back_button), shell);
   gtk_box_append (GTK_BOX (search), button);
   shell->search_entry = gtk_entry_new ();
@@ -1725,16 +1733,17 @@ toolbar_new (Shell *s)
   gtk_stack_add_named (GTK_STACK (stack), search, "search");
 
   /* selection: ✕, "N selected", Select All, Select a range */
-  button = fm_icon_button ("window-close-symbolic", _("Done"), 56, 56);
+  button = fm_icon_button ("window-close-symbolic", _("Done"), 48, 48);
+  gtk_widget_set_margin_start (button, 4);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_close), shell);
   gtk_box_append (GTK_BOX (select), button);
   shell->select_title = title_label (NULL);
   gtk_box_append (GTK_BOX (select), shell->select_title);
   shell->select_actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  button = fm_icon_button ("edit-select-all-symbolic", _("Select All"), 48, 56);
+  button = fm_icon_button ("edit-select-all-symbolic", _("Select All"), 48, 48);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_all), shell);
   gtk_box_append (GTK_BOX (shell->select_actions), button);
-  button = fm_icon_button ("selection-mode-symbolic", _("Select a range"), 48, 56);
+  button = fm_icon_button ("selection-mode-symbolic", _("Select a range"), 48, 48);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_range), shell);
   gtk_box_append (GTK_BOX (shell->select_actions), button);
   gtk_box_append (GTK_BOX (select), shell->select_actions);

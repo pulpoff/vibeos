@@ -393,7 +393,7 @@ history_row_new (History *h, const NbEntry *e)
   row->time = e->time;
   gtk_widget_add_css_class (box, "nb-history-row");
   gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
-  gtk_box_append (GTK_BOX (box), nb_label (title, 18, "nb-history-title", TRUE));
+  gtk_box_append (GTK_BOX (box), nb_label (title, 16, "nb-history-title", TRUE));
   gtk_box_append (GTK_BOX (box), nb_label (date, 14, "nb-history-summary", TRUE));
   GtkWidget *pressable = vibeos_pressable_new (box);
   gtk_widget_add_css_class (pressable, "nb-history-pressable");
@@ -1155,7 +1155,7 @@ shortcut_row (Shortcuts *s, NbShortcut *sc)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *mark = nb_mark_new (NB_MARK_CHECK);
-  GtkWidget *name = nb_label (sc->name, 18, "nb-shortcut-name", TRUE);
+  GtkWidget *name = nb_label (sc->name, 16, "nb-shortcut-name", TRUE);
 
   gtk_widget_add_css_class (box, "nb-shortcut-row");
   nb_mark_set_active (NB_MARK (mark), g_hash_table_contains (s->selected, sc->id));

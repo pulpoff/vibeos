@@ -1,0 +1,396 @@
+/* The subscriptions grid and list, a podcast's page with its info and settings, and an episode's page
+ * (pod-subscriptions.c, pod-feed-page.c, pod-episode-page.c). Colours are the theme's roles, text sizes sp, every
+ * other size dp. */
+
+/* ---- the lists: no list or grid look of GTK's own, the rows draw theirs ---- */
+
+gridview.pod-subs-grid,
+listview.pod-subs-list,
+listview.pod-feed-list {
+  background: none;
+  color: inherit;
+}
+
+gridview.pod-subs-grid > child,
+listview.pod-subs-list > row,
+listview.pod-feed-list > row {
+  padding: 0;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  border: none;
+}
+
+/* GTK's theme puts a margin and a spacing on every box in a grid's cell */
+gridview.pod-subs-grid > child box {
+  margin: 0;
+  border-spacing: 0;
+}
+
+gridview.pod-subs-grid > child:hover,
+gridview.pod-subs-grid > child:selected,
+listview.pod-subs-list > row:hover,
+listview.pod-subs-list > row:selected,
+listview.pod-feed-list > row:hover,
+listview.pod-feed-list > row:selected {
+  background: none;
+}
+
+/* ---- Subscriptions ---- */
+
+/* the grid's sides, the gap between tiles (twice the cell's padding), and room under the last row for the + */
+gridview.pod-subs-grid {
+  padding: 4dp 12dp 88dp 12dp;
+}
+
+gridview.pod-subs-grid > child {
+  padding: 4dp;
+}
+
+.pod-sub-cell .pod-tile-title {
+  margin: 2dp 2dp 6dp 2dp;
+}
+
+/* a tile selected: a ring in the accent round its cover */
+.pod-sub-cell.pod-selected podtile podcover {
+  outline: 3dp solid @vibeos_primary;
+  outline-offset: 2dp;
+  border-radius: 14dp;
+}
+
+listview.pod-subs-list {
+  padding-bottom: 88dp;
+}
+
+.pod-sub-row {
+  padding: 8dp 16dp;
+  min-height: 56dp;
+}
+
+.pod-sub-row podcover {
+  border-radius: 8dp;
+}
+
+.pod-sub-row-title {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-sub-row-author {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* selection mode: a circle on each, filled with a check mark when it is selected */
+.pod-sub-check {
+  min-width: 22dp;
+  min-height: 22dp;
+  margin: 6dp;
+  border-radius: 999px;
+  border: 2dp solid white;
+  background-color: alpha(black, 0.3);
+  color: white;
+  -gtk-icon-size: 14dp;
+}
+
+.pod-sub-row .pod-sub-check {
+  margin: 0;
+  border-color: @vibeos_on_surface_variant;
+  background: none;
+}
+
+.pod-selected .pod-sub-check {
+  border-color: @vibeos_primary;
+  background-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+}
+
+/* the + : Material's FAB, a rounded square in the primary container's colour */
+.pod-fab {
+  min-width: 56dp;
+  min-height: 56dp;
+  margin: 16dp;
+  color: @vibeos_on_primary_container;
+}
+
+/* a dialog of choices, with radio marks */
+.pod-feed-choices {
+  margin-top: 4dp;
+}
+
+.pod-feed-choice {
+  min-height: 48dp;
+  padding: 0 8dp;
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-radio {
+  min-width: 16dp;
+  min-height: 16dp;
+  border-radius: 999px;
+  border: 2dp solid @vibeos_on_surface_variant;
+}
+
+.pod-radio-dot {
+  min-width: 8dp;
+  min-height: 8dp;
+  border-radius: 999px;
+}
+
+.pod-chosen .pod-radio {
+  border-color: @vibeos_primary;
+}
+
+.pod-chosen .pod-radio-dot {
+  background-color: @vibeos_primary;
+}
+
+/* ---- a podcast's page ---- */
+
+/* the header: the cover's picture blurred behind it, its text white over it */
+.pod-feed-header-content {
+  padding-top: 72dp;
+}
+
+.pod-feed-header-content > vibeos-clamp > box {
+  margin: 0 4dp 0 16dp;
+}
+
+.pod-feed-cover {
+  margin-bottom: 16dp;
+}
+
+.pod-feed-header-text {
+  margin-bottom: 6dp;
+}
+
+.pod-feed-title {
+  font-size: 22sp;
+  font-weight: 400;
+  color: white;
+}
+
+.pod-feed-author {
+  font-size: 14sp;
+  color: alpha(white, 0.85);
+}
+
+/* the band's buttons */
+.pod-feed-header-buttons {
+  min-height: 56dp;
+}
+
+.pod-feed-header-buttons .vibeos-icon-button {
+  color: white;
+}
+
+/* the bar, clear over the header: white glyphs */
+.pod-feed-bar.pod-over-header .vibeos-icon-button,
+.pod-feed-bar.pod-over-header .vibeos-top-bar-title {
+  color: white;
+}
+
+/* a failed refresh and a filter, on lines under the header */
+.pod-feed-notice {
+  min-height: 48dp;
+  padding: 4dp 8dp 4dp 16dp;
+}
+
+.pod-feed-notice image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 18dp;
+}
+
+.pod-feed-notice-text {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-feed-error image,
+.pod-feed-error .pod-feed-notice-text {
+  color: @vibeos_error;
+}
+
+.pod-feed-empty {
+  margin: 48dp 32dp;
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
+}
+
+listview.pod-feed-list {
+  padding-bottom: 16dp;
+}
+
+/* the filter's chips */
+.pod-feed-filter-chips {
+  margin-top: 12dp;
+}
+
+.pod-feed-filter-chips > flowboxchild {
+  padding: 0;
+}
+
+/* ---- a podcast's info ---- */
+
+.pod-info-content {
+  padding-bottom: 24dp;
+}
+
+.pod-info-head {
+  margin: 8dp 24dp 8dp 24dp;
+}
+
+.pod-info-title {
+  font-size: 22sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-info-author {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-info-section {
+  margin: 20dp 24dp 8dp 24dp;
+}
+
+.pod-info-description {
+  margin: 0 24dp 8dp 24dp;
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-info-description link,
+.pod-episode-notes link {
+  color: @vibeos_primary;
+}
+
+.pod-info-content vibeos-card-list {
+  margin-top: 8dp;
+}
+
+.pod-info-error .vibeos-list-row-summary {
+  color: @vibeos_error;
+}
+
+/* ---- an episode's page ---- */
+
+.pod-episode-content {
+  padding: 8dp 16dp 32dp 16dp;
+}
+
+.pod-episode-head {
+  margin: 0 8dp;
+}
+
+.pod-episode-podcast-name {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_primary;
+  padding: 2dp 0;
+}
+
+.pod-episode-page-title {
+  font-size: 22sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-episode-meta-line {
+  margin: 12dp 8dp 0 8dp;
+}
+
+.pod-episode-page-meta {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-episode-star {
+  color: @vibeos_primary;
+  -gtk-icon-size: 14dp;
+}
+
+.pod-episode-buttons {
+  margin: 20dp 8dp 0 8dp;
+}
+
+/* a filled or tonal button with a glyph and a word */
+/* (its padding inside: the pressable fills its content box) */
+.pod-pill {
+  min-height: 40dp;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.pod-pill-content {
+  margin: 0 16dp;
+}
+
+.pod-pill image {
+  -gtk-icon-size: 18dp;
+}
+
+.pod-pill.pod-pill-icon {
+  min-width: 56dp;
+}
+
+.pod-pill.pod-pill-icon.pod-on {
+  color: @vibeos_on_primary_container;
+}
+
+.pod-pill.pod-filled {
+  color: @vibeos_on_primary;
+}
+
+.pod-pill.pod-tonal {
+  color: @vibeos_on_secondary_container;
+}
+
+.pod-episode-loading {
+  margin: 12dp 8dp 0 8dp;
+}
+
+.pod-episode-heard {
+  margin: 16dp 8dp 0 8dp;
+}
+
+.pod-episode-heard-text {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-episode-notes {
+  margin: 24dp 8dp 0 8dp;
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-episode-content .pod-episode-section {
+  margin: 28dp 8dp 4dp 8dp;
+}
+
+.pod-chapter {
+  min-height: 48dp;
+  padding: 4dp 8dp;
+}
+
+.pod-chapter-time {
+  min-width: 56dp;
+  font-size: 14sp;
+  color: @vibeos_primary;
+}
+
+.pod-chapter-title {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-chapters .pod-current .pod-chapter-title {
+  color: @vibeos_primary;
+  font-weight: 500;
+}
+
+.pod-episode-links {
+  margin-top: 20dp;
+}

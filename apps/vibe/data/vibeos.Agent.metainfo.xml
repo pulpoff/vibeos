@@ -3,7 +3,7 @@
 <component type="desktop-application">
   <id>vibeos.Agent</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
   <name>Vibe</name>
   <summary>Talk with your phone: an assistant that runs it by voice</summary>
   <description>

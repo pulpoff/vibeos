@@ -134,7 +134,7 @@ cam_location_dialog (GtkWidget *parent, CamLocationDone done, gpointer data)
   gtk_label_set_max_width_chars (GTK_LABEL (title), 1);
   gtk_label_set_justify (GTK_LABEL (title), GTK_JUSTIFY_CENTER);
   gtk_widget_add_css_class (title, "cam-location-title");
-  vibeos_label_set_font_padding_sp (title, 22);
+  vibeos_label_set_font_padding_sp (title, 24);
   gtk_box_append (GTK_BOX (texts), title);
   gtk_label_set_wrap (GTK_LABEL (body), TRUE);
   gtk_label_set_max_width_chars (GTK_LABEL (body), 1);

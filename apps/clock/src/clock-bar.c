@@ -5,8 +5,9 @@
 #include <vibeos.h>
 
 #define HEIGHT 64
-#define UP_WIDTH 56             /* the Up button, as tall as it is wide */
-#define TITLE_START 16          /* the title's gap after the Up button */
+#define BUTTON 48               /* every button's target, the Up arrow's too, as libvibeos's icon buttons */
+#define UP_START 4              /* the Up arrow's inset: its glyph's centre 28 dp from the start */
+#define TITLE_START 20          /* the title's gap after the Up button: it starts 72 dp in */
 
 static GtkWidget *
 icon_button (const char *icon, int width, int height, const char *label)
@@ -29,14 +30,14 @@ GtkWidget *
 clock_bar_new (const char *title)
 {
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *up = icon_button ("clock-back-symbolic", UP_WIDTH, UP_WIDTH, _("Back"));
+  GtkWidget *up = icon_button ("clock-back-symbolic", BUTTON, BUTTON, _("Back"));
   GtkWidget *end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *middle = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
   gtk_widget_add_css_class (bar, "clock-bar");
   gtk_widget_set_size_request (bar, -1, HEIGHT);
-  /* the button sits at the top of the bar, not centred in it */
-  gtk_widget_set_valign (up, GTK_ALIGN_START);
+  /* centred on the bar, as every top bar's buttons are */
+  gtk_widget_set_margin_start (up, UP_START);
   gtk_accessible_update_property (GTK_ACCESSIBLE (up), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION, _("Navigate up"), -1);
   gtk_box_append (GTK_BOX (bar), up);
   g_object_set_data (G_OBJECT (bar), "up", up);
@@ -51,8 +52,9 @@ clock_bar_new (const char *title)
       gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
       gtk_label_set_xalign (GTK_LABEL (label), 0);
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-      gtk_widget_add_css_class (label, "clock-bar-title");
-      vibeos_label_set_font_padding_sp (label, 20);
+      /* the title as every top bar has it (VibeosTopBar's: 22 sp, regular) */
+      gtk_widget_add_css_class (label, "vibeos-top-bar-title");
+      vibeos_label_set_font_padding_sp (label, 22);
       gtk_box_append (GTK_BOX (middle), label);
     }
   gtk_box_append (GTK_BOX (bar), middle);
@@ -71,7 +73,7 @@ clock_bar_get_up (GtkWidget *bar)
 GtkWidget *
 clock_bar_add_icon (GtkWidget *bar, const char *icon, int width, const char *label)
 {
-  GtkWidget *button = icon_button (icon, width, 48, label);
+  GtkWidget *button = icon_button (icon, width, BUTTON, label);
 
   gtk_box_append (GTK_BOX (g_object_get_data (G_OBJECT (bar), "end")), button);
   return button;

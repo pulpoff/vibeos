@@ -24,7 +24,6 @@
 #define ERROR_ICON 16
 #define ERROR_GAP 2
 #define ERROR_TOP 2             /* the error sign's inset from the snippet's top */
-#define BAR_END 8               /* the last button's inset from the end */
 #define FAB_MARGIN 24
 #define GO_TOP 44
 #define EMPTY_TEXT_TOP 20
@@ -869,13 +868,12 @@ conversation_list_init (ConversationList *self)
 static void
 add_home_buttons (ConversationList *self)
 {
-  GtkWidget *end = msg_action_bar_get_end (self->bar);
+  /* the ⋮ where every top bar has it (as the conversation's), the search beside it */
+  GtkWidget *menu = msg_action_bar_add_overflow (self->bar);
   GtkWidget *search = msg_action_bar_add_action (self->bar, "msg-search-symbolic", _("Search"));
-  GtkWidget *menu = msg_action_bar_add_action (self->bar, "msg-more-vert-symbolic", _("More options"));
 
   g_signal_connect_swapped (search, "clicked", G_CALLBACK (on_search), self);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_menu), self);
-  gtk_widget_set_margin_end (end, BAR_END);
 }
 
 static GtkWidget *

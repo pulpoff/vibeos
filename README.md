@@ -9,6 +9,9 @@ NetworkManager, ModemManager, PipeWire and evolution-data-server as on a desktop
 and every VibeOS app runs on any Mobian or Debian device with the stock services. It speaks ten languages, English,
 German, Spanish, French, Italian, Dutch, Russian, Polish, Ukrainian and Hebrew: the shell, the launcher and every app.
 
+**Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).** Free for private and other noncommercial
+use; commercial use needs a license ([License](#license)).
+
 <p align="center">
   <img src="docs/screenshots/home.png" width="19%" align="top" alt="Home screen">
   <img src="docs/screenshots/drawer.png" width="19%" align="top" alt="App drawer">
@@ -69,7 +72,23 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/icons/terminal.png" width="64" height="64" align="left" alt=""><b>Terminal</b><br><code>vibeos-terminal</code><br>The shell in GNOME's terminal widget (VTE), made for touch: the keyboard comes up over it with a row of Esc, Tab, Ctrl, Alt and the arrows; a long press selects, with handles and Copy and Paste; one finger or two scroll, as a mouse wheel would in less, vim or htop; a pinch zooms the text</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="docs/icons/gallery.png" width="64" height="64" align="left" alt=""><b>Gallery</b><br><code>vibeos-gallery</code><br>Every photo and video by day and by folder; full screen, the finger's swipe, pinch and double-tap zoom, Share, Delete with Undo, the camera's details and Set as wallpaper; the default app for pictures</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/documents.png" width="64" height="64" align="left" alt=""><b>Documents</b><br><code>vibeos-documents</code><br>PDFs, comic books (CBZ, CBR, CB7, CBT) and TIFF scans: continuous or page by page, pinch and double-tap zoom, two pages side by side on a wide screen, search, contents, bookmarks, links, password-protected files, dark and sepia pages, and where each file was left; PDF pages drawn by PDFium through Qt's PDF module; the default app for documents</td>
+<td width="50%" valign="top"><img src="docs/icons/notes.png" width="64" height="64" align="left" alt=""><b>Notes</b><br><code>vibeos-notes</code><br>Notes, checklists, drawings, photos and voice recordings written down as you speak, as cards in a grid or a list: pinned notes, colours and backgrounds, labels, the archive and the Trash, search by text, colour, label and type, and reminders that notify with the app closed. Kept on the device only</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/info.png" width="64" height="64" align="left" alt=""><b>Info</b><br><code>vibeos-info</code><br>What the device is made of and how it is doing, live: the SoC with each core's clock and the GPU, the device, the system, the battery, every temperature and every sensor, on tabs a swipe apart, and a report of it all to save or share</td>
+<td width="50%" valign="top"><img src="docs/icons/obd2.png" width="64" height="64" align="left" alt=""><b>OBD2</b><br><code>vibeos-obd2</code><br>A car's own diagnostics through an ELM327 adapter (Bluetooth, Bluetooth LE, Wi-Fi or USB): the engine's sensors live as a list, charts and a dashboard of gauges; the trouble codes with what they mean (OBDex's 9,533 generic codes, in English and German), and clearing them; the freeze frame, the emission readiness monitors, the VIN and the control units' calibration IDs; fuel used, trips, acceleration times and recordings as CSV; a demo car without an adapter. Installed from Software</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/podcasts.png" width="64" height="64" align="left" alt=""><b>Podcasts</b><br><code>vibeos-podcasts</code><br>Podcasts found on Apple Podcasts, fyyd or gpodder.net with no account, by a feed's address or from OPML: Home, the Queue, the Inbox and Subscriptions, downloads that resume, a player with chapters, speeds and a sleep timer that the shell's media controls and a headset work, and a refresh in the background; installed from Software</td>
+<td width="50%" valign="top"><img src="docs/icons/car.png" width="64" height="64" align="left" alt=""><b>Car</b><br><code>vibeos-car</code><br>The phone on a car's screen, for cars that take phones without Google's certificate: Navi, the music playing, calls, messages with short replies and Vibe by voice on the car's touchscreen, knobs and buttons, the phone's sound on the car's speakers with directions over the music, over the car's Wi-Fi once paired by Bluetooth, or by USB (from Software)</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/getit.png" width="64" height="64" align="left" alt=""><b>Getit</b><br><code>vibeos-getit</code><br>BitTorrent on libtorrent: a torrent from a .torrent file, a magnet link or a web address, with the folder and the files wanted; progress, speeds, seeds and peers, and each torrent's files, trackers, peers and pieces; downloads in the background with Pause all in a notification, waiting for Wi-Fi or the charger if asked; torrents made of a file or a folder; installed from Software</td>
+<td width="50%" valign="top"></td>
 </tr>
 </table>
 
@@ -131,10 +150,14 @@ shell; the device images do.
 | `vibeos-session` | The "VibeOS" session (GDM, or a systemd unit with no display manager) |
 | `vibeos-daemons` | The PIN check, alarm wake-ups, the touch GPU boost, and the system colours (`vibeos-theme`) |
 | `vibeos-launcher` | The home screen |
-| `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video` | The apps |
+| `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-gallery`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video`, `vibeos-documents`, `vibeos-notes`, `vibeos-info` | The apps (the Gallery, Documents, Notes and Info come with `vibeos` itself; the others are its recommendations) |
+| `vibeos-obd2` | OBD2, a car's sensors and trouble codes through an ELM327 adapter: installed from Software, not with `vibeos` |
+| `vibeos-getit` | Getit, a torrent client (libtorrent) with downloads in the background: not in the metapackage, installed from Software |
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
+| `vibeos-podcasts` | Podcasts, the podcast player; not in the metapackage: installed from Software |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
+| `vibeos-car` | Car: the phone on a car's screen, wireless or by USB; installed from Software, not by `vibeos`. Its H.264 encoder where the phone has none is OpenH264 (Cisco, BSD-2-Clause), Debian's own package, through GStreamer |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |
 | `vibeos-iconpack-gnome-free` | gnome-free (called Round before): white glyphs on gradient discs |
@@ -292,19 +315,27 @@ the tools in [`image/`](image/README.md). [`image/nura/`](image/nura/README.md) 
 
 ## License
 
-**Free for private users. Commercial use needs a license.**
+**Source-available, [PolyForm Noncommercial 1.0.0](LICENSE) (MIT before 2026-12-10).** Free for private users.
+Commercial use needs a license.
 
 - **Private and noncommercial use** is free: your own devices, study and hobby projects, charities, schools and public
   bodies ([PolyForm Noncommercial 1.0.0](LICENSE)).
 - **Commercial use or deployment**, including shipping VibeOS on devices that are sold, needs a **volume or yearly
   license** and attribution: see [COMMERCIAL.md](COMMERCIAL.md).
+- **Apps** under any license, commercial ones included, may use VibeOS's libraries (libvibeos, libvibeos-speech,
+  libspongy) and the SDK's templates, and ship those libraries inside their own bundle, a Flatpak for example:
+  see [LICENSE-EXCEPTION](LICENSE-EXCEPTION).
+- **What was published before 2026-12-10** stays under the [MIT License](LICENSE.MIT).
+- **Contributions** are signed off under the Developer Certificate of Origin: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The GNOME Shell extension (`extension/`) is GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock
-table converted from AOSP and LineageOS are Apache-2.0, as are the Material Symbols glyphs of both icon packs. The
-solar-system wallpaper's planets, Moon and Sun are NASA's public-domain images; its README credits each one. The
-calculator's constructive reals are under the SGI/HP CRCalc notice, and Roboto and Google Sans Flex are OFL-1.1
-("Google Sans Flex" is Google's trademark: [`fonts/sansflex/TRADEMARKS.txt`](fonts/sansflex/TRADEMARKS.txt)).
-[`debian/copyright`](debian/copyright) lists every file. The patches in [`patches/`](patches/README.md) are under the
-licences of what they change (the mutter patches are GPL-2.0-or-later, like mutter); each folder's README names its
-licence.
+OBD2's titles and descriptions of the generic trouble codes, in English and German, are
+[OBDex](https://github.com/foerbsnavi/OBDex)'s (commit 9ba1ffa0), dedicated to the public domain under CC0 1.0:
+[`apps/obd2/data/codes/README`](apps/obd2/data/codes/README). The GNOME Shell extension (`extension/`) is
+GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock table converted from AOSP and LineageOS are
+Apache-2.0, as are the Material Symbols glyphs of both icon packs. The solar-system wallpaper's planets, Moon and Sun
+are NASA's public-domain images; its README credits each one. The calculator's constructive reals are under the SGI/HP
+CRCalc notice, and Roboto and Google Sans Flex are OFL-1.1 ("Google Sans Flex" is Google's trademark:
+[`fonts/sansflex/TRADEMARKS.txt`](fonts/sansflex/TRADEMARKS.txt)). [`debian/copyright`](debian/copyright) lists every
+file. The patches in [`patches/`](patches/README.md) are under the licences of what they change (the mutter patches
+are GPL-2.0-or-later, like mutter); each folder's README names its licence.
 

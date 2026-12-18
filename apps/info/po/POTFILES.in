@@ -1,0 +1,10 @@
+# the files with translatable strings
+data/vibeos.Info.desktop.in
+src/info-format.c
+src/info-main.c
+src/info-tab-device.c
+src/info-tab-power.c
+src/info-tab-sensors.c
+src/info-table.c
+src/info-tabs.c
+src/info-window.c

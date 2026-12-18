@@ -27,9 +27,15 @@
 #     kept when gnome-core needs it, when it is held, once stamped; stamped when not installed;
 #   - Debian's mpv retired (retire-check FILE mpv): on a phone, mpv alone removed (libmpv2 and the Video Player stay);
 #     kept when another app needs it, when it is held, once stamped, and on a desktop (no device package, unstamped);
+#   - GNOME's Image Viewer retired (retire-check FILE loupe): on a phone with the Gallery, loupe alone removed (glycin's
+#     loaders stay); kept when gnome-core needs it, when it is held, once stamped, without the Gallery and on a desktop
+#     (both unstamped);
+#   - GNOME's Papers retired (retire-check FILE papers): on a phone with Documents, it and its libraries removed;
+#     kept when gnome-core needs it, without Documents (unstamped), on a desktop, once stamped;
 #   - run() itself, as root of a user namespace, installing for real into a root of its own (skipped where there is no
 #     user namespace): App Installer alone newer is installed first and its helper ends the update, no restart, and
-#     GNOME Software goes (a plain remove: its conffile stays; what it pulled in stays); App Installer and the device
+#     GNOME Software goes (a plain remove: its conffile stays; what it pulled in stays), and so do Debian's mpv, GNOME's
+#     Image Viewer and Papers (the Gallery, Documents and glycin's loaders stay); App Installer and the device
 #     package: App Installer first, then its helper installs the device package, a restart, and GNOME Software
 #     reinstalled by hand stays; with gnome-core it stays and the update is done; a removal that fails leaves the
 #     update done.
@@ -462,6 +468,100 @@ mphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
 cp "$t/dpkg/status" "$g/dpkg/status"
 [ "$(rcheck_mpv)" = "keep none" ] && ok "retire mpv: not installed, nothing to do" || no "retire mpv, none installed: $(rcheck_mpv)"
 
+# 10d. GNOME's Image Viewer retired (retire-check FILE loupe), on a phone with the Gallery: the images up to 0.2.4
+#      installed loupe, which gnome-core needs (gone from the images) and glycin's loaders serve (they stay)
+lphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st glycin-loaders 2.2.3+ds-1; st loupe 51.2-1 install glycin-loaders; st vibeos-gallery 1:0.2.5
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+}
+rcheck_loupe() { APT_CONFIG=$g/apt.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" loupe; cat "$g/out"; }
+lphone
+[ "$(rcheck_loupe)" = "remove loupe" ] && ok "retire loupe: a phone with the Gallery, loupe alone removed (its loaders stay)" ||
+	no "retire loupe, a phone: $(rcheck_loupe)"
+[ "$(rcheck_mpv)" = "keep none" ] && [ "$(rcheck_gs)" = "keep none" ] && ok "retire loupe: the other checks unchanged by it" ||
+	no "retire, mpv and gs beside loupe: $(rcheck_mpv), $(rcheck_gs)"
+lphone "Package: gnome-core
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1:51+2
+Depends: loupe
+Maintainer: t <t@example.org>
+Description: c"
+[ "$(rcheck_loupe)" = "keep needed gnome-core" ] && ok "retire loupe: gnome-core needs it, kept (named)" ||
+	no "retire loupe with gnome-core: $(rcheck_loupe)"
+lphone; sed -i '/^Package: loupe$/,/^$/ s/^Status: install ok installed$/Status: hold ok installed/' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep held loupe" ] && ok "retire loupe: held by the owner, kept" || no "retire loupe, held: $(rcheck_loupe)"
+lphone; : > "$g/lib/retired-loupe"
+[ "$(rcheck_loupe)" = "keep stamped" ] && ok "retire loupe: stamped (done once), kept" || no "retire loupe, stamped: $(rcheck_loupe)"
+rm -f "$g/lib/retired-loupe"
+lphone; sed -i '/^Package: vibeos-gallery$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep nogallery" ] && [ ! -e "$g/lib/retired-loupe" ] && ok "retire loupe: no Gallery yet, kept, not stamped" ||
+	no "retire loupe, no Gallery: $(rcheck_loupe)"
+lphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep desktop" ] && [ ! -e "$g/lib/retired-loupe" ] && ok "retire loupe: no device package (a desktop), kept, not stamped" ||
+	no "retire loupe, a desktop: $(rcheck_loupe)"
+cp "$t/dpkg/status" "$g/dpkg/status"; { st vibeos-gallery 1:0.2.5; } >> "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep none" ] && ok "retire loupe: not installed, nothing to do" || no "retire loupe, none installed: $(rcheck_loupe)"
+
+# 10e. GNOME's Papers retired (retire-check FILE papers), on a phone with Documents installed: Papers, -common and its
+#      two libraries; the GNOME print portal only recommends it
+pphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st libppsdocument-4.0-6 49.8-2; st libppsview-4.0-5 49.8-2 install libppsdocument-4.0-6; st papers-common 49.8-2
+	  st papers 49.8-2 install "libppsdocument-4.0-6 (= 49.8-2), libppsview-4.0-5 (= 49.8-2), papers-common (>= 49.8-2)"
+	  st vibeos-documents 1:0.2.5
+	  printf 'Package: xdg-desktop-portal-gnome\nStatus: install ok installed\nPriority: optional\nArchitecture: all\n'
+	  printf 'Version: 50.1-1\nRecommends: papers\nMaintainer: t <t@example.org>\nDescription: p\n\n'
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+}
+rcheck_pp() { APT_CONFIG=$g/apt.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" papers; cat "$g/out"; }
+PP4="libppsdocument-4.0-6 libppsview-4.0-5 papers papers-common"
+pphone
+[ "$(rcheck_pp)" = "remove $PP4" ] && ok "retire papers: a phone with Documents, Papers and its libraries removed" ||
+	no "retire papers, a phone: $(rcheck_pp)"
+[ "$(rcheck_mpv)" = "keep none" ] && ok "retire papers: mpv's check unchanged by it" || no "retire, mpv beside papers: $(rcheck_mpv)"
+pphone "Package: gnome-core
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1:51+2
+Depends: papers (>= 49)
+Maintainer: t <t@example.org>
+Description: c"
+[ "$(rcheck_pp)" = "keep needed gnome-core" ] && ok "retire papers: gnome-core needs it, kept (named)" ||
+	no "retire papers with gnome-core: $(rcheck_pp)"
+pphone; sed -i '/^Package: vibeos-documents$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep without vibeos-documents" ] && [ ! -e "$g/lib/retired-papers" ] &&
+	ok "retire papers: Documents not installed, kept, not stamped" || no "retire papers without Documents: $(rcheck_pp)"
+pphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep desktop" ] && ok "retire papers: no device package (a desktop), kept" ||
+	no "retire papers, a desktop: $(rcheck_pp)"
+pphone; : > "$g/lib/retired-papers"
+[ "$(rcheck_pp)" = "keep stamped" ] && ok "retire papers: stamped (done once), kept" || no "retire papers, stamped: $(rcheck_pp)"
+rm -f "$g/lib/retired-papers"
+cp "$t/dpkg/status" "$g/dpkg/status"
+[ "$(rcheck_pp)" = "keep without vibeos-documents" ] && ok "retire papers: nothing installed, Documents neither: kept" ||
+	no "retire papers, none installed: $(rcheck_pp)"
+
+# 10f. both viewers on one phone (the images up to 0.2.4 had both), with the Gallery and Documents: each goes on its own;
+#      one held keeps itself only
+bphone() {
+	pphone
+	{ st glycin-loaders 2.2.3+ds-1; st loupe 51.2-1 install glycin-loaders; st vibeos-gallery 1:0.2.5; } >> "$g/dpkg/status"
+}
+bphone
+[ "$(rcheck_loupe)" = "remove loupe" ] && [ "$(rcheck_pp)" = "remove $PP4" ] &&
+	ok "retire both: a phone with loupe and papers, each removed (with the Gallery and Documents)" ||
+	no "retire both viewers: $(rcheck_loupe), $(rcheck_pp)"
+bphone; sed -i '/^Package: papers$/,/^$/ s/^Status: install ok installed$/Status: hold ok installed/' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "remove loupe" ] && [ "$(rcheck_pp)" = "keep held papers" ] &&
+	ok "retire both: papers held, loupe still removed" || no "retire both, papers held: $(rcheck_loupe), $(rcheck_pp)"
+bphone; sed -i '/^Package: vibeos-gallery$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_loupe)" = "keep nogallery" ] && [ "$(rcheck_pp)" = "remove $PP4" ] &&
+	ok "retire both: no Gallery, loupe kept, papers still removed" || no "retire both, no Gallery: $(rcheck_loupe), $(rcheck_pp)"
+
 # 11. run() itself, end to end: root of a user namespace of its own (or root already), apt and dpkg installing into a
 #     root of the test's own (--root), a phone of 0.1.7 (main and system named). The helper is App Installer's own file
 #     in that root, each version's copy saying whose it is.
@@ -503,6 +603,10 @@ else
 	gdeb gnome-software-plugin-flatpak gnome-software "" 1
 	gdeb gnome-core gnome-software
 	gdeb libmpv2 ""; gdeb mpv libmpv2; gdeb vibeos-video libmpv2
+	# GNOME's viewers of the images up to 0.2.4, and the apps in their place
+	gdeb glycin-loaders ""; gdeb loupe glycin-loaders; gdeb vibeos-gallery ""
+	gdeb libppsdocument-4.0-6 ""; gdeb libppsview-4.0-5 libppsdocument-4.0-6; gdeb papers-common ""
+	gdeb papers "libppsdocument-4.0-6, libppsview-4.0-5, papers-common"; gdeb vibeos-documents ""
 	deb libv 1:0.1.7 "$W/pool/system"; deb vibeos-device-x 1:0.1.7 "$W/pool/system"; hdeb 1:0.1.7; reindex
 	printf 'Types: deb\nURIs: file:%s\nSuites: forky\nComponents: main system\nTrusted: yes\n' "$W" > "$E/etc/sources.list.d/vibeos.sources"
 	cat > "$E/apt.conf" <<CONF
@@ -531,7 +635,8 @@ CONF
 	}
 	if asroot apt-get -q update > "$E/setup.log" 2>&1 &&
 		asroot apt-get -q install -y libv=1:0.1.7 vibeos-installer=1:0.1.7 vibeos-device-x=1:0.1.7 gnome-software \
-			gnome-software-plugin-deb mpv vibeos-video >> "$E/setup.log" 2>&1 && [ "$(abbrev apt-config-icons)" = "ii " ] &&
+			gnome-software-plugin-deb mpv vibeos-video loupe vibeos-gallery papers vibeos-documents >> "$E/setup.log" 2>&1 &&
+		[ "$(abbrev apt-config-icons)" = "ii " ] && [ "$(abbrev loupe)" = "ii " ] && [ "$(abbrev papers)" = "ii " ] &&
 		[ "$(ver vibeos-installer)" = 1:0.1.7 ] && [ -x "$R/usr/libexec/vibeos-system-update" ]; then
 		# a. App Installer alone newer
 		hdeb 1:0.1.7+1; reindex
@@ -554,6 +659,17 @@ CONF
 			ok "run: a phone's Debian mpv removed once (libmpv2 and the Video Player stay), stamped"
 		else
 			no "run: Debian's mpv on a phone"; grep -i mpv "$E/a.log" || true
+		fi
+		if [ "$(abbrev loupe)" != "ii " ] && [ "$(abbrev glycin-loaders)" = "ii " ] && [ "$(abbrev vibeos-gallery)" = "ii " ] &&
+			[ "$(abbrev papers)" != "ii " ] && [ "$(abbrev papers-common)" != "ii " ] &&
+			[ "$(abbrev libppsdocument-4.0-6)" != "ii " ] && [ "$(abbrev libppsview-4.0-5)" != "ii " ] &&
+			[ "$(abbrev vibeos-documents)" = "ii " ] && [ -e "$E/lib/retired-loupe" ] && [ -e "$E/lib/retired-papers" ] &&
+			ordered "$E/a.log" "removing GNOME's Image Viewer: loupe" \
+				"removing GNOME's Papers: libppsdocument-4.0-6 libppsview-4.0-5 papers papers-common" \
+				"removed GNOME's Image Viewer; removed GNOME's Papers"; then
+			ok "run: a phone's Image Viewer and Papers removed once (glycin's loaders, the Gallery and Documents stay), stamped"
+		else
+			no "run: GNOME's viewers on a phone"; grep -iE "loupe|papers|viewer" "$E/a.log" || true
 		fi
 		# b. App Installer and the device package, GNOME Software reinstalled by hand before
 		asroot apt-get -q install -y gnome-software >> "$E/setup.log" 2>&1 || true

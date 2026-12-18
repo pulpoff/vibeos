@@ -1,0 +1,35 @@
+.TH VIBEOS-GETIT 1 "2026-12-18" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-getit \- BitTorrent client for VibeOS
+.SH SYNOPSIS
+.B vibeos-getit
+.RI [ FILE.torrent | MAGNET-LINK | URL ]
+.SH DESCRIPTION
+Downloads and shares files with BitTorrent. A torrent is added from a .torrent file (the button at the foot of the
+list), a magnet link or a web address of a .torrent file (the magnet button, which offers what is on the clipboard),
+or given on the command line or opened from another app. The add page shows its name, size and files: the folder it
+goes to (Downloads unless changed), the files wanted, and whether to download in order or the first and last pieces
+first. A magnet link's files show once its peers have sent them.
+.PP
+The list has three tabs, All, Queued (not finished) and Finished. Each row shows the torrent's progress, its state,
+the speeds down and up, the time left, and the seeds and peers it is connected to (of those known). Its button
+pauses or resumes it; a long press selects several, to pause, resume or remove together (with their files or
+without). The sort button orders the list by when they were added, name, size, progress, speed, time left or queue.
+.PP
+A tap opens a torrent's page, in six tabs: Details (its hashes, size, pieces, ratio, comment, the folder, the magnet
+link and per-torrent speed limits), Status, Files (each file's priority, and Open for a finished one), Trackers (add
+or remove them), Peers (add one by address) and Pieces. Its menu shares or copies the magnet link, opens the folder,
+checks the data again, asks the trackers now, moves the files and removes the torrent.
+.PP
+The menu at the top has Resume all, Pause all, Session status, Create torrent (from a file or a folder, with
+trackers, web seeds, a comment, private or not and v1, v2 or both; seeded at once if wanted, its magnet link shared),
+Settings and Shut down. Settings has where downloads go and where finished ones move to, a watched folder whose
+.torrent files are added, the speed limits and connections, how many download and seed at once, when seeding stops
+(a ratio or a time), the port, encryption, DHT, peer exchange, local peer discovery and UPnP, Wi-Fi only, Only while
+charging, Pause at low battery, Keep awake while downloading, Resume at start, and the theme.
+.PP
+The downloads run in vibeos-getit-daemon(1), which goes on with the window closed.
+.PP
+Getit has no search of its own: it downloads only what it is given.
+.SH SEE ALSO
+vibeos-getit-daemon(1)

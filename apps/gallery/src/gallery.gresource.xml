@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheet, the picker's D-Bus interface, the app's icon and its glyphs, where GtkApplication looks for icons:
+     the resource base path + /icons. data/icons: Material Symbols Outlined glyphs (Google, Apache-2.0), unchanged -->
+<gresources>
+  <gresource prefix="/vibeos/Gallery">
+    <file>gallery.css</file>
+    <file>vibeos.Gallery.Picker1.xml</file>
+    <file alias="icons/scalable/apps/vibeos.Gallery.svg">vibeos.Gallery.svg</file>
+    <file alias="icons/scalable/actions/gal-albums-symbolic.svg">icons/gal-albums-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-back-symbolic.svg">icons/gal-back-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-broken-symbolic.svg">icons/gal-broken-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-camera-symbolic.svg">icons/gal-camera-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-check-symbolic.svg">icons/gal-check-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-close-symbolic.svg">icons/gal-close-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-delete-symbolic.svg">icons/gal-delete-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-empty-symbolic.svg">icons/gal-empty-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-image-symbolic.svg">icons/gal-image-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-info-symbolic.svg">icons/gal-info-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-location-symbolic.svg">icons/gal-location-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-open-symbolic.svg">icons/gal-open-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-photos-symbolic.svg">icons/gal-photos-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-play-symbolic.svg">icons/gal-play-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-select-all-symbolic.svg">icons/gal-select-all-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-share-symbolic.svg">icons/gal-share-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-time-symbolic.svg">icons/gal-time-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-video-symbolic.svg">icons/gal-video-symbolic.svg</file>
+    <file alias="icons/scalable/actions/gal-wallpaper-symbolic.svg">icons/gal-wallpaper-symbolic.svg</file>
+  </gresource>
+</gresources>

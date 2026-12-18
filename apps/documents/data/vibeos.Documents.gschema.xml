@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Documents's settings (its Settings page, pdf-settings.c) -->
+<schemalist gettext-domain="vibeos-documents">
+  <schema id="vibeos.Documents" path="/vibeos/Documents/">
+    <key name="reading-mode" type="s">
+      <choices>
+        <choice value="continuous"/><choice value="paged"/>
+      </choices>
+      <default>'continuous'</default>
+      <summary>Scrolling</summary>
+      <description>The pages one under the other, scrolled up and down (continuous), or one at a time, swiped sideways (paged).</description>
+    </key>
+    <key name="page-colors" type="s">
+      <choices>
+        <choice value="system"/><choice value="original"/><choice value="dark"/><choice value="sepia"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Page colours</summary>
+      <description>The pages as they are (original), dark (their colours turned round, each keeping its hue), sepia, or dark while the system's theme is (system).</description>
+    </key>
+    <key name="spreads" type="b">
+      <default>true</default>
+      <summary>Two pages side by side</summary>
+      <description>On a wide window held sideways (a tablet's), two pages side by side, as a book lies open.</description>
+    </key>
+    <key name="keep-screen-on" type="b">
+      <default>true</default>
+      <summary>Keep the screen on</summary>
+      <description>The screen does not dim or lock while a document is open.</description>
+    </key>
+    <key name="remember-recent" type="b">
+      <default>true</default>
+      <summary>Remember recent files</summary>
+      <description>The files read lately are listed, with where each was left, its bookmarks and its first page as a cover. Off, nothing is kept.</description>
+    </key>
+    <key name="show-phone-pdfs" type="b">
+      <default>true</default>
+      <summary>Show the PDFs on this phone</summary>
+      <description>The library lists the PDFs found in Documents and Download.</description>
+    </key>
+  </schema>
+</schemalist>

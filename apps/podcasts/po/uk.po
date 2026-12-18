@@ -1,0 +1,2666 @@
+# Ukrainian translations of vibeos-podcasts.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-podcasts\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 17:56+0100\n"
+"PO-Revision-Date: 2026-12-18 09:23+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Podcasts.desktop.in src/pod-lists.c src/pod-window.c
+msgid "Podcasts"
+msgstr "Подкасти"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Subscribe to podcasts, download and listen to their episodes"
+msgstr "Підписуйтеся на подкасти, завантажуйте й слухайте їхні випуски"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Podcast;Episode;RSS;Feed;Subscribe;Listen;Audio;OPML;"
+msgstr "Podcast;Подкаст;Випуск;Епізод;RSS;Стрічка;Підписка;Слухати;Аудіо;OPML;"
+
+#: src/pod-actions.c
+msgid "Stream over mobile data?"
+msgstr "Слухати через мобільний інтернет?"
+
+#: src/pod-actions.c
+msgid "Download over mobile data?"
+msgstr "Завантажити через мобільний інтернет?"
+
+#: src/pod-actions.c
+msgid ""
+"Streaming over mobile data is off in Settings. This episode can stream this "
+"once, or streaming can be allowed from now on."
+msgstr ""
+"Потокове відтворення через мобільний інтернет вимкнено в налаштуваннях. Цей "
+"випуск можна прослухати онлайн один раз або дозволити це відтепер."
+
+#: src/pod-actions.c
+msgid ""
+"Downloading over mobile data is off in Settings. This episode can download "
+"this once, or downloads can be allowed from now on."
+msgstr ""
+"Завантаження через мобільний інтернет вимкнено в налаштуваннях. Цей випуск "
+"можна завантажити один раз або дозволити завантаження відтепер."
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+#: src/pod-lists.c src/pod-stats.c src/pod-subscriptions.c
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/pod-actions.c src/pod-feed-page.c
+msgid "Always"
+msgstr "Завжди"
+
+#: src/pod-actions.c
+msgid "Stream once"
+msgstr "Слухати один раз"
+
+#: src/pod-actions.c
+msgid "Download once"
+msgstr "Завантажити один раз"
+
+#: src/pod-actions.c
+msgid "Download deleted"
+msgstr "Завантаження видалено"
+
+#: src/pod-actions.c
+msgid "Removed from the queue"
+msgstr "Вилучено з черги"
+
+#: src/pod-actions.c
+msgid "Undo"
+msgstr "Скасувати"
+
+#: src/pod-actions.c
+msgid "Added to the queue"
+msgstr "Додано до черги"
+
+#: src/pod-actions.c
+msgid "Marked as played"
+msgstr "Позначено як прослухане"
+
+#: src/pod-actions.c
+msgid "Added to favorites"
+msgstr "Додано до вибраного"
+
+#: src/pod-actions.c
+msgid "Removed from favorites"
+msgstr "Вилучено з вибраного"
+
+#: src/pod-actions.c
+msgid "Removed from the inbox"
+msgstr "Вилучено з вхідних"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Pause"
+msgstr "Пауза"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Play"
+msgstr "Відтворити"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-widgets.c
+msgid "Stream"
+msgstr "Слухати онлайн"
+
+#: src/pod-actions.c src/pod-widgets.c
+msgid "Cancel download"
+msgstr "Скасувати завантаження"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c
+msgid "Delete download"
+msgstr "Видалити завантаження"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-widgets.c
+msgid "Download"
+msgstr "Завантажити"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from queue"
+msgstr "Вилучити з черги"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Add to queue"
+msgstr "Додати до черги"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from inbox"
+msgstr "Вилучити з вхідних"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as unplayed"
+msgstr "Позначити як непрослухане"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as played"
+msgstr "Позначити як прослухане"
+
+#: src/pod-actions.c src/pod-episode-page.c
+msgid "Reset playback position"
+msgstr "Скинути позицію відтворення"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Remove from favorites"
+msgstr "Вилучити з вибраного"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Add to favorites"
+msgstr "Додати до вибраного"
+
+#: src/pod-actions.c
+msgid "Episode details"
+msgstr "Про випуск"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c
+msgid "Open podcast"
+msgstr "Відкрити подкаст"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+msgid "Visit website"
+msgstr "Відкрити сайт"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode added to the queue"
+msgid_plural "%u episodes added to the queue"
+msgstr[0] "%u випуск додано до черги"
+msgstr[1] "%u випуски додано до черги"
+msgstr[2] "%u випусків додано до черги"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the queue"
+msgid_plural "%u episodes removed from the queue"
+msgstr[0] "%u випуск вилучено з черги"
+msgstr[1] "%u випуски вилучено з черги"
+msgstr[2] "%u випусків вилучено з черги"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as played"
+msgid_plural "%u episodes marked as played"
+msgstr[0] "%u випуск позначено як прослуханий"
+msgstr[1] "%u випуски позначено як прослухані"
+msgstr[2] "%u випусків позначено як прослухані"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as unplayed"
+msgid_plural "%u episodes marked as unplayed"
+msgstr[0] "%u випуск позначено як непрослуханий"
+msgstr[1] "%u випуски позначено як непрослухані"
+msgstr[2] "%u випусків позначено як непрослухані"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u download deleted"
+msgid_plural "%u downloads deleted"
+msgstr[0] "%u завантаження видалено"
+msgstr[1] "%u завантаження видалено"
+msgstr[2] "%u завантажень видалено"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the inbox"
+msgid_plural "%u episodes removed from the inbox"
+msgstr[0] "%u випуск вилучено з вхідних"
+msgstr[1] "%u випуски вилучено з вхідних"
+msgstr[2] "%u випусків вилучено з вхідних"
+
+#: src/pod-actions.c
+msgid "Podcast removed"
+msgstr "Подкаст вилучено"
+
+#: src/pod-actions.c
+msgid "Remove podcast?"
+msgstr "Вилучити подкаст?"
+
+#. TRANSLATORS: %s is the podcast's title
+#: src/pod-actions.c
+#, c-format
+msgid ""
+"“%s”, its episodes and their downloads will be removed from this device."
+msgstr ""
+"«%s», його випуски та їхні завантаження буде вилучено з цього пристрою."
+
+#: src/pod-actions.c src/pod-subscriptions.c
+msgid "Remove"
+msgstr "Вилучити"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u new episode"
+msgid_plural "%u new episodes"
+msgstr[0] "%u новий випуск"
+msgstr[1] "%u нові випуски"
+msgstr[2] "%u нових випусків"
+
+#: src/pod-actions.c
+msgid "No new episodes"
+msgstr "Нових випусків немає"
+
+#: src/pod-actions.c
+msgid "The episode could not be played"
+msgstr "Не вдалося відтворити випуск"
+
+#. TRANSLATORS: %s is the episode's title
+#: src/pod-actions.c
+#, c-format
+msgid "Download failed: %s"
+msgstr "Не вдалося завантажити: %s"
+
+#: src/pod-add.c
+msgid "Argentina"
+msgstr "Аргентина"
+
+#: src/pod-add.c
+msgid "Australia"
+msgstr "Австралія"
+
+#: src/pod-add.c
+msgid "Austria"
+msgstr "Австрія"
+
+#: src/pod-add.c
+msgid "Belgium"
+msgstr "Бельгія"
+
+#: src/pod-add.c
+msgid "Brazil"
+msgstr "Бразилія"
+
+#: src/pod-add.c
+msgid "Canada"
+msgstr "Канада"
+
+#: src/pod-add.c
+msgid "Chile"
+msgstr "Чилі"
+
+#: src/pod-add.c
+msgid "Czechia"
+msgstr "Чехія"
+
+#: src/pod-add.c
+msgid "Denmark"
+msgstr "Данія"
+
+#: src/pod-add.c
+msgid "Finland"
+msgstr "Фінляндія"
+
+#: src/pod-add.c
+msgid "France"
+msgstr "Франція"
+
+#: src/pod-add.c
+msgid "Germany"
+msgstr "Німеччина"
+
+#: src/pod-add.c
+msgid "Greece"
+msgstr "Греція"
+
+#: src/pod-add.c
+msgid "Hungary"
+msgstr "Угорщина"
+
+#: src/pod-add.c
+msgid "India"
+msgstr "Індія"
+
+#: src/pod-add.c
+msgid "Ireland"
+msgstr "Ірландія"
+
+#: src/pod-add.c
+msgid "Israel"
+msgstr "Ізраїль"
+
+#: src/pod-add.c
+msgid "Italy"
+msgstr "Італія"
+
+#: src/pod-add.c
+msgid "Japan"
+msgstr "Японія"
+
+#: src/pod-add.c
+msgid "Mexico"
+msgstr "Мексика"
+
+#: src/pod-add.c
+msgid "Netherlands"
+msgstr "Нідерланди"
+
+#: src/pod-add.c
+msgid "New Zealand"
+msgstr "Нова Зеландія"
+
+#: src/pod-add.c
+msgid "Norway"
+msgstr "Норвегія"
+
+#: src/pod-add.c
+msgid "Poland"
+msgstr "Польща"
+
+#: src/pod-add.c
+msgid "Portugal"
+msgstr "Португалія"
+
+#: src/pod-add.c
+msgid "Romania"
+msgstr "Румунія"
+
+#: src/pod-add.c
+msgid "South Africa"
+msgstr "Південна Африка"
+
+#: src/pod-add.c
+msgid "South Korea"
+msgstr "Південна Корея"
+
+#: src/pod-add.c
+msgid "Spain"
+msgstr "Іспанія"
+
+#: src/pod-add.c
+msgid "Sweden"
+msgstr "Швеція"
+
+#: src/pod-add.c
+msgid "Switzerland"
+msgstr "Швейцарія"
+
+#: src/pod-add.c
+msgid "Türkiye"
+msgstr "Туреччина"
+
+#: src/pod-add.c
+msgid "Ukraine"
+msgstr "Україна"
+
+#: src/pod-add.c
+msgid "United Kingdom"
+msgstr "Велика Британія"
+
+#: src/pod-add.c
+msgid "United States"
+msgstr "США"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded."
+msgstr "Не вдалося завантажити подкаст."
+
+#: src/pod-add.c
+msgid "The podcast's server sent back nothing. Try again later."
+msgstr "Сервер подкасту нічого не надіслав. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "Це вебсторінка, і на ній немає стрічки подкасту."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "За цією адресою не стрічка подкасту."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's feed is no longer at this address. The podcast may have moved "
+"or ended."
+msgstr ""
+"Стрічки подкасту вже немає за цією адресою. Можливо, подкаст переїхав або "
+"завершився."
+
+#: src/pod-add.c
+msgid "The podcast's server does not let this app read the feed."
+msgstr "Сервер подкасту не дає цьому застосунку читати стрічку."
+
+#: src/pod-add.c
+msgid "This is not a web address."
+msgstr "Це не вебадреса."
+
+#: src/pod-add.c
+msgid "The podcast's feed is too large for this app."
+msgstr "Стрічка подкасту завелика для цього застосунку."
+
+#: src/pod-add.c
+msgid "The podcast's server sends the app on to an address that leads nowhere."
+msgstr "Сервер подкасту відправляє застосунок на адресу, яка нікуди не веде."
+
+#: src/pod-add.c
+msgid "The podcast's server is busy. Try again later."
+msgstr "Сервер подкасту перевантажений. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "The podcast's server has a problem right now. Try again later."
+msgstr "У сервера подкасту зараз проблеми. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "There is no internet connection. Connect to a network and try again."
+msgstr ""
+"Немає з'єднання з інтернетом. Під'єднайтеся до мережі й спробуйте знову."
+
+#: src/pod-add.c
+msgid ""
+"There is no server at this podcast's address. Check the address, or try "
+"again later."
+msgstr ""
+"За адресою цього подкасту немає сервера. Перевірте адресу або спробуйте "
+"пізніше."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's server could not prove who it is, so the app did not trust it. "
+"Check that the phone's date and time are right."
+msgstr ""
+"Сервер подкасту не зміг підтвердити, хто він, тож застосунок йому не "
+"довірився. Перевірте, чи правильні дата й час на телефоні."
+
+#: src/pod-add.c
+msgid "The podcast's server did not answer in time. Try again later."
+msgstr "Сервер подкасту не відповів вчасно. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "The connection to the podcast's server broke off. Try again."
+msgstr "З'єднання із сервером подкасту обірвалося. Спробуйте знову."
+
+#: src/pod-add.c
+msgid "The podcast's server could not be reached. Try again later."
+msgstr "Не вдалося зв'язатися із сервером подкасту. Спробуйте пізніше."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "Не вдалося завантажити подкаст: %s"
+
+#: src/pod-add.c
+msgid "Subscribe"
+msgstr "Підписатися"
+
+#. TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%"
+#: src/pod-add.c
+#, c-format
+msgid "Subscribing… %u%%"
+msgstr "Підписка… %u%%"
+
+#: src/pod-add.c
+msgid "Subscribing to the podcast failed"
+msgstr "Не вдалося підписатися на подкаст"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "Повторити"
+
+#: src/pod-add.c
+msgid "Subscribing…"
+msgstr "Підписка…"
+
+#: src/pod-add.c
+msgid "The podcast's address is copied"
+msgstr "Адресу подкасту скопійовано"
+
+#: src/pod-add.c src/pod-episode-page.c
+msgid "Copy address"
+msgstr "Копіювати адресу"
+
+#: src/pod-add.c
+msgid "Untitled episode"
+msgstr "Випуск без назви"
+
+#: src/pod-add.c
+msgid "This podcast has no description."
+msgstr "У цього подкасту немає опису."
+
+#: src/pod-add.c
+msgid "This podcast has no episodes yet."
+msgstr "У цього подкасту ще немає випусків."
+
+#: src/pod-add.c
+msgid "This web page offers more than one feed. Choose the one to preview."
+msgstr ""
+"Ця вебсторінка пропонує кілька стрічок. Виберіть ту, яку хочете переглянути."
+
+#: src/pod-add.c
+msgid "Asking the podcast's server…"
+msgstr "Звернення до сервера подкасту…"
+
+#: src/pod-add.c
+msgid "Reading the episodes…"
+msgstr "Читання випусків…"
+
+#. TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…"
+#: src/pod-add.c
+#, c-format
+msgid "Loading more episodes (page %u)…"
+msgstr "Завантаження інших випусків (сторінка %u)…"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB"
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s of %s"
+msgstr "Завантаження стрічки… %s із %s"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known)
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s"
+msgstr "Завантаження стрічки… %s"
+
+#: src/pod-add.c
+msgid "Loading the feed…"
+msgstr "Завантаження стрічки…"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded"
+msgstr "Не вдалося завантажити подкаст"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "Тут немає подкасту"
+
+#: src/pod-add.c
+msgid "Apple Podcasts gives no feed for this podcast, and the other podcast directories did not answer. Try again later."
+msgstr "Apple Podcasts не надає стрічки цього подкасту, а інші каталоги подкастів не відповіли. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "Looking for the podcast's feed in other directories…"
+msgstr "Пошук стрічки подкасту в інших каталогах…"
+
+#: src/pod-add.c
+msgid "Only on Apple Podcasts"
+msgstr "Лише в Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it cannot be subscribed to here."
+msgstr "Apple Podcasts не розкриває стрічку цього подкасту, і жоден інший каталог її не містить, тож підписатися на нього тут не можна."
+
+#. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
+#: src/pod-add.c src/pod-lists.c
+msgid "Close"
+msgstr "Закрити"
+
+#: src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c src/pod-home.c
+#: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
+msgid "More options"
+msgstr "Інші дії"
+
+#: src/pod-add.c src/pod-feed-page.c
+msgid "Description"
+msgstr "Опис"
+
+#: src/pod-add.c
+msgid "Episode preview"
+msgstr "Попередній перегляд випусків"
+
+#. TRANSLATORS: "fyyd did not answer: Could not connect" (a directory's name, then the error)
+#: src/pod-add.c
+#, c-format
+msgid "%s did not answer: %s"
+msgstr "%s не відповів: %s"
+
+#. TRANSLATORS: %s lists the directories searched: "Apple Podcasts, fyyd, gpodder.net"
+#: src/pod-add.c
+#, c-format
+msgid "Results from %s"
+msgstr "Результати з %s"
+
+#: src/pod-add.c
+msgid "no answer"
+msgstr "немає відповіді"
+
+#. TRANSLATORS: the search field's hint, %s a directory's name: "Search fyyd…"
+#: src/pod-add.c
+msgid "Search podcasts…"
+msgstr "Пошук подкастів…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Search %s…"
+msgstr "Пошук у %s…"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-lists.c
+msgid "Clear"
+msgstr "Скинути"
+
+#: src/pod-add.c
+msgid "Find a podcast"
+msgstr "Знайдіть подкаст"
+
+#: src/pod-add.c
+msgid "Type its name, its author or what it is about, then search."
+msgstr "Введіть його назву, автора чи тему й запустіть пошук."
+
+#: src/pod-add.c
+msgid "No podcasts found"
+msgstr "Подкастів не знайдено"
+
+#: src/pod-add.c
+msgid "Try other words, or add the podcast by its address."
+msgstr "Спробуйте інші слова або додайте подкаст за його адресою."
+
+#: src/pod-add.c
+msgid "The search did not work"
+msgstr "Пошук не вдався"
+
+#: src/pod-add.c
+msgid "Searching…"
+msgstr "Пошук…"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no top podcasts for this country."
+msgstr "Apple Podcasts не має популярних подкастів для цієї країни."
+
+#: src/pod-add.c
+msgid "The top podcasts could not be loaded."
+msgstr "Не вдалося завантажити популярні подкасти."
+
+#: src/pod-add.c
+msgid "Country"
+msgstr "Країна"
+
+#: src/pod-add.c
+msgid "Discover"
+msgstr "Огляд"
+
+#: src/pod-add.c
+msgid "Top podcasts in"
+msgstr "Популярні подкасти, країна:"
+
+#: src/pod-add.c
+msgid "Suggestions from Apple Podcasts"
+msgstr "Рекомендації Apple Podcasts"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-home.c src/pod-lists.c
+msgid "Done"
+msgstr "Готово"
+
+#. TRANSLATORS: while importing: "Adding 3 of 12…"
+#: src/pod-add.c
+#, c-format
+msgid "Adding %u of %u…"
+msgstr "Додається %u з %u…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Import %u podcast"
+msgid_plural "Import %u podcasts"
+msgstr[0] "Імпортувати %u подкаст"
+msgstr[1] "Імпортувати %u подкасти"
+msgstr[2] "Імпортувати %u подкастів"
+
+#: src/pod-add.c
+msgid "Import"
+msgstr "Імпортувати"
+
+#: src/pod-add.c
+msgid "Added"
+msgstr "Додано"
+
+#: src/pod-add.c
+msgid "Not a web address"
+msgstr "Не вебадреса"
+
+#: src/pod-add.c
+msgid "Subscribed already"
+msgstr "Підписка вже є"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast added"
+msgid_plural "%u podcasts added"
+msgstr[0] "Додано %u подкаст"
+msgstr[1] "Додано %u подкасти"
+msgstr[2] "Додано %u подкастів"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u subscribed already"
+msgid_plural "%u subscribed already"
+msgstr[0] "%u вже в підписках"
+msgstr[1] "%u вже в підписках"
+msgstr[2] "%u вже в підписках"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u not added"
+msgid_plural "%u not added"
+msgstr[0] "%u не додано"
+msgstr[1] "%u не додано"
+msgstr[2] "%u не додано"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast in this list"
+msgid_plural "%u podcasts in this list"
+msgstr[0] "%u подкаст у цьому списку"
+msgstr[1] "%u подкасти в цьому списку"
+msgstr[2] "%u подкастів у цьому списку"
+
+#: src/pod-add.c
+msgid "Import podcasts"
+msgstr "Імпорт подкастів"
+
+#: src/pod-add.c
+msgid "All"
+msgstr "Усі"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-settings-ui.c
+msgid "None"
+msgstr "Нічого"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-add.c
+#, c-format
+msgid "The file could not be read: %s"
+msgstr "Не вдалося прочитати файл: %s"
+
+#: src/pod-add.c
+msgid "This file is not a podcast list (OPML)"
+msgstr "Цей файл не є списком подкастів (OPML)"
+
+#: src/pod-add.c
+msgid "This list has no podcasts in it"
+msgstr "У цьому списку немає подкастів"
+
+#: src/pod-add.c src/pod-settings-ui.c
+msgid "Import podcast list"
+msgstr "Імпортувати список подкастів"
+
+#: src/pod-add.c
+msgid "Podcast lists (OPML)"
+msgstr "Списки подкастів (OPML)"
+
+#: src/pod-add.c
+msgid "All files"
+msgstr "Усі файли"
+
+#: src/pod-add.c
+msgid "That is not a web address"
+msgstr "Це не вебадреса"
+
+#. the other ways in
+#: src/pod-add.c
+msgid "Add podcast by its address"
+msgstr "Додати подкаст за адресою"
+
+#: src/pod-add.c
+msgid "The address of the podcast's feed (RSS), or of its web page."
+msgstr "Адреса стрічки подкасту (RSS) або його вебсторінки."
+
+#: src/pod-add.c
+msgid "Add"
+msgstr "Додати"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no suggestions for this country."
+msgstr "Apple Podcasts не має рекомендацій для цієї країни."
+
+#: src/pod-add.c
+msgid "The suggestions could not be loaded."
+msgstr "Не вдалося завантажити рекомендації."
+
+#. a filled button: the pill and its padding are the CSS's
+#: src/pod-add.c src/pod-home.c src/pod-subscriptions.c src/pod-window.c
+msgid "Add podcast"
+msgstr "Додати подкаст"
+
+#: src/pod-add.c
+msgid "Discover more"
+msgstr "Більше подкастів"
+
+#: src/pod-add.c
+msgid "Search Apple Podcasts"
+msgstr "Пошук в Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Search fyyd"
+msgstr "Пошук у fyyd"
+
+#: src/pod-add.c
+msgid "Search gpodder.net"
+msgstr "Пошук у gpodder.net"
+
+#: src/pod-add.c
+msgid "Import podcast list (OPML)"
+msgstr "Імпортувати список подкастів (OPML)"
+
+#. TRANSLATORS: how far an episode was heard: "12:34 of 45:00"
+#. TRANSLATORS: the position slider's value to a screen reader: "12:34 of 45:00"
+#: src/pod-episode-page.c src/pod-player-ui.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s з %s"
+
+#. TRANSLATORS: an episode's line once it was heard to its end: "Played · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Played · %s"
+msgstr "Прослухано · %s"
+
+#. TRANSLATORS: a new episode's line: "New · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "New · %s"
+msgstr "Новий · %s"
+
+#. TRANSLATORS: the download button while it downloads: "Cancel · 40%"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Cancel · %d%%"
+msgstr "Скасувати · %d %%"
+
+#: src/pod-episode-page.c src/pod-lists.c
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/pod-episode-page.c
+msgid "Address copied"
+msgstr "Адресу скопійовано"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Show notes copied"
+msgstr "Опис випуску скопійовано"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Copy show notes"
+msgstr "Копіювати опис випуску"
+
+#: src/pod-episode-page.c
+msgid "Transcript"
+msgstr "Розшифровка"
+
+#: src/pod-episode-page.c src/pod-feed-page.c
+msgid "Support the podcast"
+msgstr "Підтримати подкаст"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "This episode has no show notes."
+msgstr "У цього випуску немає опису."
+
+#: src/pod-episode-page.c
+msgid "Favorite"
+msgstr "Вибране"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Chapters"
+msgstr "Розділи"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Unplayed"
+msgstr "Непрослухані"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Played"
+msgstr "Прослухані"
+
+#: src/pod-feed-page.c
+msgid "Started"
+msgstr "Розпочаті"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-widgets.c
+msgid "New"
+msgstr "Новий"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Downloaded"
+msgstr "Завантажені"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not downloaded"
+msgstr "Не завантажені"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "In the queue"
+msgstr "У черзі"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not in the queue"
+msgstr "Не в черзі"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-window.c
+msgid "Favorites"
+msgstr "Вибране"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Newest first"
+msgstr "Спочатку нові"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Oldest first"
+msgstr "Спочатку старі"
+
+#. the choice's index is the menu's, not the setting's
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, A to Z"
+msgstr "Назва, від А до Я"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, Z to A"
+msgstr "Назва, від Я до А"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Shortest first"
+msgstr "Спочатку короткі"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Longest first"
+msgstr "Спочатку довгі"
+
+#. TRANSLATORS: the line over a podcast's episodes when a filter is on; %s is "Unplayed, Downloaded"
+#. TRANSLATORS: over Episodes when a filter is set: "Filtered: Unplayed, Downloaded"
+#: src/pod-feed-page.c src/pod-lists.c
+#, c-format
+msgid "Filtered: %s"
+msgstr "З фільтром: %s"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "No episodes match the filter"
+msgstr "Немає випусків, що відповідають фільтру"
+
+#: src/pod-feed-page.c
+msgid "This podcast has no episodes yet"
+msgstr "У цього подкасту ще немає випусків"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Looking for new episodes…"
+msgstr "Пошук нових випусків…"
+
+#: src/pod-feed-page.c
+msgid "Podcast info"
+msgstr "Про подкаст"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Podcast settings"
+msgstr "Налаштування подкасту"
+
+#: src/pod-feed-page.c
+msgid "The last refresh failed"
+msgstr "Останнє оновлення не вдалося"
+
+#: src/pod-feed-page.c
+msgid "Retry"
+msgstr "Повторити"
+
+#. TRANSLATORS: selection mode's title: "3 selected"
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "Вибрано %u"
+msgstr[1] "Вибрано %u"
+msgstr[2] "Вибрано %u"
+
+#: src/pod-feed-page.c
+msgid "Delete downloads"
+msgstr "Видалити завантаження"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select all"
+msgstr "Вибрати всі"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Select none"
+msgstr "Зняти вибір"
+
+#: src/pod-feed-page.c
+msgid "Search this podcast"
+msgstr "Пошук у цьому подкасті"
+
+#: src/pod-feed-page.c
+msgid "Show episodes"
+msgstr "Показувати випуски"
+
+#: src/pod-feed-page.c
+msgid "Only episodes that match every choice are listed."
+msgstr "Показуються лише випуски, що відповідають кожному вибору."
+
+#: src/pod-feed-page.c
+msgid "Sort episodes"
+msgstr "Сортування випусків"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "All its episodes are marked as played"
+msgstr "Усі його випуски позначено як прослухані"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Its episodes are out of the inbox"
+msgstr "Його випуски прибрано з вхідних"
+
+#: src/pod-feed-page.c
+msgid "Feed address copied"
+msgstr "Адресу стрічки скопійовано"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Sort"
+msgstr "Сортування"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select"
+msgstr "Вибрати"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Mark all as played"
+msgstr "Позначити всі як прослухані"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Remove all from inbox"
+msgstr "Вилучити всі з вхідних"
+
+#: src/pod-feed-page.c
+msgid "Copy feed address"
+msgstr "Копіювати адресу стрічки"
+
+#: src/pod-feed-page.c
+msgid "Rename"
+msgstr "Перейменувати"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Remove podcast"
+msgstr "Вилучити подкаст"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Filter"
+msgstr "Фільтр"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-settings-ui.c
+#: src/pod-subscriptions.c
+msgid "Refresh"
+msgstr "Оновити"
+
+#: src/pod-feed-page.c
+msgid "Rename podcast"
+msgstr "Перейменувати подкаст"
+
+#: src/pod-feed-page.c
+msgid "The name shown for it in the app. Empty, it is the podcast's own."
+msgstr ""
+"Назва, під якою він показаний у застосунку. Якщо порожня, використовується "
+"власна назва подкасту."
+
+#: src/pod-feed-page.c
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Never"
+msgstr "Ніколи"
+
+#: src/pod-feed-page.c
+msgid "Support"
+msgstr "Підтримка"
+
+#: src/pod-feed-page.c src/pod-stats.c src/pod-window.c
+msgid "Statistics"
+msgstr "Статистика"
+
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u of %u episode"
+msgid_plural "%u of %u episodes"
+msgstr[0] "%u з %u випуску"
+msgstr[1] "%u з %u випусків"
+msgstr[2] "%u з %u випусків"
+
+#. TRANSLATORS: "3 episodes, 120 MB" downloaded
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u episode, %s"
+msgid_plural "%u episodes, %s"
+msgstr[0] "%u випуск, %s"
+msgstr[1] "%u випуски, %s"
+msgstr[2] "%u випусків, %s"
+
+#: src/pod-feed-page.c
+msgid "Time played"
+msgstr "Час прослуховування"
+
+#: src/pod-feed-page.c
+msgid "None yet"
+msgstr "Поки немає"
+
+#: src/pod-feed-page.c
+msgid "Episodes played"
+msgstr "Прослухані випуски"
+
+#: src/pod-feed-page.c
+msgid "Details"
+msgstr "Подробиці"
+
+#: src/pod-feed-page.c
+msgid "Feed address"
+msgstr "Адреса стрічки"
+
+#: src/pod-feed-page.c
+msgid "Website"
+msgstr "Сайт"
+
+#: src/pod-feed-page.c
+msgid "Language"
+msgstr "Мова"
+
+#: src/pod-feed-page.c
+msgid "Last refreshed"
+msgstr "Останнє оновлення"
+
+#: src/pod-feed-page.c
+msgid "Description copied"
+msgstr "Опис скопійовано"
+
+#: src/pod-feed-page.c
+msgid "Copy description"
+msgstr "Копіювати опис"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Off"
+msgstr "Вимкнено"
+
+#. TRANSLATORS: seconds skipped at an episode's start or end
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d секунда"
+msgstr[1] "%d секунди"
+msgstr[2] "%d секунд"
+
+#. TRANSLATORS: a playback speed: "1.25×"
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%s×"
+msgstr "%s×"
+
+#: src/pod-feed-page.c
+msgid "As in Settings: on"
+msgstr "Як у налаштуваннях: увімк."
+
+#: src/pod-feed-page.c
+msgid "As in Settings: off"
+msgstr "Як у налаштуваннях: вимк."
+
+#. TRANSLATORS: %s is the app's playback speed, "1×"
+#: src/pod-feed-page.c
+#, c-format
+msgid "As in Settings: %s"
+msgstr "Як у налаштуваннях: %s"
+
+#: src/pod-feed-page.c
+msgid "As in Settings"
+msgstr "Як у налаштуваннях"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Download new episodes"
+msgstr "Завантажувати нові випуски"
+
+#: src/pod-feed-page.c
+msgid "Always, once played"
+msgstr "Завжди, після прослуховування"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Delete played episodes"
+msgstr "Видаляти прослухані випуски"
+
+#: src/pod-feed-page.c src/pod-player-ui.c
+msgid "Playback speed"
+msgstr "Швидкість відтворення"
+
+#: src/pod-feed-page.c
+msgid "Skip at the end"
+msgstr "Пропускати в кінці"
+
+#: src/pod-feed-page.c
+msgid "Skip at the start"
+msgstr "Пропускати на початку"
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the end of every episode, such as an outro. 0 plays it "
+"to its end."
+msgstr ""
+"Скільки секунд пропускати в кінці кожного випуску, наприклад кінцівку. 0 — "
+"грати до кінця."
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the start of every episode, such as an intro. 0 plays it "
+"from its start."
+msgstr ""
+"Скільки секунд пропускати на початку кожного випуску, наприклад заставку. 0 "
+"— грати з початку."
+
+#: src/pod-feed-page.c
+msgid "Name"
+msgstr "Назва"
+
+#: src/pod-feed-page.c
+msgid "Keep updated"
+msgstr "Оновлювати"
+
+#: src/pod-feed-page.c
+msgid "Look for its new episodes when podcasts are refreshed"
+msgstr "Перевіряти його нові випуски під час оновлення подкастів"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "New episodes"
+msgstr "Нові випуски"
+
+#: src/pod-feed-page.c
+msgid "Put them in the inbox"
+msgstr "Додавати до вхідних"
+
+#: src/pod-feed-page.c
+msgid "Otherwise they are only listed here"
+msgstr "Інакше вони лише перелічені тут"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Playback"
+msgstr "Відтворення"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Continue listening"
+msgstr "Продовжити слухати"
+
+#: src/pod-home.c
+msgid "Episodes you started and have not finished"
+msgstr "Випуски, які ви почали й не дослухали"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-window.c
+msgid "Queue"
+msgstr "Черга"
+
+#: src/pod-home.c
+msgid "What plays next"
+msgstr "Що грає далі"
+
+#: src/pod-home.c
+msgid "The newest episodes in the inbox"
+msgstr "Найновіші випуски у вхідних"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Surprise"
+msgstr "Сюрприз"
+
+#: src/pod-home.c
+msgid "Unplayed episodes picked at random"
+msgstr "Непрослухані випуски, вибрані випадково"
+
+#: src/pod-home.c
+msgid "Rediscover"
+msgstr "Згадати"
+
+#: src/pod-home.c
+msgid "The podcasts you have played most"
+msgstr "Подкасти, які ви слухали найбільше"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-stats.c
+#: src/pod-window.c
+msgid "Downloads"
+msgstr "Завантаження"
+
+#: src/pod-home.c
+msgid "The episodes downloaded lately"
+msgstr "Нещодавно завантажені випуски"
+
+#. TRANSLATORS: under an episode started: "12 min left"
+#. TRANSLATORS: the time left of an episode heard in part: "12 min left"
+#: src/pod-home.c src/pod-widgets.c
+#, c-format
+msgid "%s left"
+msgstr "залишилося %s"
+
+#: src/pod-home.c
+msgid "Shuffle"
+msgstr "Перемішати"
+
+#: src/pod-home.c src/pod-window.c
+msgid "More"
+msgstr "Ще"
+
+#. TRANSLATORS: a Home section's link to its screen: "More: Queue"
+#: src/pod-home.c
+#, c-format
+msgid "More: %s"
+msgstr "Ще: %s"
+
+#: src/pod-home.c
+msgid "Customize Home"
+msgstr "Налаштувати головну"
+
+#: src/pod-home.c
+msgid "Welcome to Podcasts"
+msgstr "Вітаємо в Подкастах"
+
+#: src/pod-home.c
+msgid ""
+"You do not follow any podcast yet. Add one, and its new episodes will be "
+"waiting for you here."
+msgstr ""
+"Ви ще не підписані на жоден подкаст. Додайте подкаст, і його нові випуски "
+"чекатимуть на вас тут."
+
+#: src/pod-home.c src/pod-settings-ui.c src/pod-window.c
+msgid "Home"
+msgstr "Головна"
+
+#: src/pod-home.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Search"
+msgstr "Пошук"
+
+#: src/pod-lists.c
+msgid "By podcast"
+msgstr "За подкастом"
+
+#: src/pod-lists.c
+msgid "Random"
+msgstr "Випадково"
+
+#: src/pod-lists.c
+msgid "Smart shuffle"
+msgstr "Розумне перемішування"
+
+#: src/pod-lists.c
+msgid "Largest first"
+msgstr "Спочатку великі"
+
+#: src/pod-lists.c
+msgid "In progress"
+msgstr "Розпочаті"
+
+#: src/pod-lists.c
+msgid "0 min"
+msgstr "0 хв"
+
+#. TRANSLATORS: the queue's line: "4 episodes • 2 hr 5 min left"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s left"
+msgid_plural "%u episodes • %s left"
+msgstr[0] "%u випуск • залишилося %s"
+msgstr[1] "%u випуски • залишилося %s"
+msgstr[2] "%u випусків • залишилося %s"
+
+#. TRANSLATORS: the downloads' line: "12 episodes • 1.2 GB"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s"
+msgid_plural "%u episodes • %s"
+msgstr[0] "%u випуск • %s"
+msgstr[1] "%u випуски • %s"
+msgstr[2] "%u випусків • %s"
+
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode"
+msgid_plural "%u episodes"
+msgstr[0] "%u випуск"
+msgstr[1] "%u випуски"
+msgstr[2] "%u випусків"
+
+#: src/pod-lists.c
+msgid "No episodes in the queue"
+msgstr "У черзі немає випусків"
+
+#: src/pod-lists.c
+msgid ""
+"Episodes you add to the queue wait here, in the order you want to hear them. "
+"Downloaded episodes join it by themselves."
+msgstr ""
+"Випуски, додані до черги, чекають тут у тому порядку, у якому ви хочете їх "
+"слухати. Завантажені випуски потрапляють сюди самі."
+
+#: src/pod-lists.c
+msgid "The inbox is empty"
+msgstr "Вхідних немає"
+
+#: src/pod-lists.c
+msgid ""
+"New episodes of your podcasts arrive here, for you to keep for later or set "
+"aside."
+msgstr ""
+"Сюди надходять нові випуски ваших подкастів, щоб залишити їх на потім або "
+"відкласти."
+
+#: src/pod-lists.c
+msgid "No episodes"
+msgstr "Немає випусків"
+
+#: src/pod-lists.c
+msgid "Clear the filter to see every episode."
+msgstr "Скиньте фільтр, щоб побачити всі випуски."
+
+#: src/pod-lists.c
+msgid "The episodes of the podcasts you add are listed here, the newest first."
+msgstr "Тут перелічено випуски доданих подкастів, спочатку нові."
+
+#: src/pod-lists.c
+msgid "No downloads"
+msgstr "Немає завантажень"
+
+#: src/pod-lists.c
+msgid "Episodes you download are kept here, to play without a connection."
+msgstr "Завантажені випуски зберігаються тут, щоб слухати їх без з'єднання."
+
+#: src/pod-lists.c
+msgid "Nothing played yet"
+msgstr "Ще нічого не прослухано"
+
+#: src/pod-lists.c
+msgid "The episodes you listen to are listed here, the latest first."
+msgstr "Тут перелічено випуски, які ви слухаєте, спочатку останні."
+
+#: src/pod-lists.c
+msgid "No favorites"
+msgstr "Немає вибраного"
+
+#: src/pod-lists.c
+msgid "Star an episode from its page or its menu to keep it here."
+msgstr ""
+"Позначте випуск зірочкою на його сторінці або в меню, щоб він зберігався тут."
+
+#: src/pod-lists.c
+msgid "Nothing found"
+msgstr "Нічого не знайдено"
+
+#: src/pod-lists.c
+msgid "No podcast or episode has these words. Try fewer or other ones."
+msgstr ""
+"Жоден подкаст чи випуск не містить цих слів. Спробуйте менше слів або інші."
+
+#: src/pod-lists.c
+msgid "Search your podcasts"
+msgstr "Пошук у ваших подкастах"
+
+#: src/pod-lists.c
+msgid "Find podcasts and episodes by the words in their titles and show notes."
+msgstr "Шукайте подкасти й випуски за словами в назвах та описах."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Episodes"
+msgstr "Випуски"
+
+#: src/pod-lists.c
+msgid "Keep sorted"
+msgstr "Зберігати сортування"
+
+#: src/pod-lists.c
+msgid "Episodes added later take their place in the order"
+msgstr "Випуски, додані пізніше, стають на своє місце в порядку"
+
+#: src/pod-lists.c
+msgid "Filter episodes"
+msgstr "Фільтр випусків"
+
+#: src/pod-lists.c
+msgid "Queue cleared"
+msgstr "Чергу очищено"
+
+#: src/pod-lists.c
+msgid "Inbox emptied"
+msgstr "Вхідні очищено"
+
+#: src/pod-lists.c
+msgid "History cleared"
+msgstr "Історію очищено"
+
+#: src/pod-lists.c
+msgid "No played episodes are downloaded"
+msgstr "Серед завантажених немає прослуханих випусків"
+
+#: src/pod-lists.c
+msgid "Queue locked"
+msgstr "Чергу заблоковано"
+
+#: src/pod-lists.c
+msgid "Queue unlocked"
+msgstr "Чергу розблоковано"
+
+#: src/pod-lists.c
+msgid "Clear the queue?"
+msgstr "Очистити чергу?"
+
+#: src/pod-lists.c
+msgid "Every episode leaves the queue. The episodes and their downloads stay."
+msgstr ""
+"Усі випуски вийдуть із черги. Самі випуски та їхні завантаження залишаться."
+
+#: src/pod-lists.c
+msgid "Empty the inbox?"
+msgstr "Очистити вхідні?"
+
+#: src/pod-lists.c
+msgid ""
+"All new episodes leave the inbox. They stay in their podcasts, unplayed."
+msgstr ""
+"Усі нові випуски вийдуть із вхідних. Вони залишаться у своїх подкастах "
+"непрослуханими."
+
+#: src/pod-lists.c
+msgid "Remove all"
+msgstr "Вилучити всі"
+
+#: src/pod-lists.c
+msgid "Clear the playback history?"
+msgstr "Очистити історію прослуховування?"
+
+#: src/pod-lists.c
+msgid ""
+"The list of what was played is emptied. Where each episode was left, and the "
+"statistics, stay."
+msgstr ""
+"Список прослуханого буде очищено. Місця, де зупинився кожен випуск, і "
+"статистика збережуться."
+
+#: src/pod-lists.c
+#, c-format
+msgid "The %u episode listed will be marked as played."
+msgid_plural "All %u episodes listed will be marked as played."
+msgstr[0] "%u випуск у списку буде позначено як прослуханий."
+msgstr[1] "Усі %u випуски в списку буде позначено як прослухані."
+msgstr[2] "Усі %u випусків у списку буде позначено як прослухані."
+
+#: src/pod-lists.c
+msgid "Mark all as played?"
+msgstr "Позначити всі як прослухані?"
+
+#: src/pod-lists.c
+msgid "Mark played"
+msgstr "Позначити прослуханими"
+
+#: src/pod-lists.c
+msgid "Delete played downloads?"
+msgstr "Видалити прослухані завантаження?"
+
+#: src/pod-lists.c
+msgid "The files of the episodes already played are deleted from this device."
+msgstr "Файли вже прослуханих випусків буде видалено з цього пристрою."
+
+#: src/pod-lists.c
+msgid "Unlock queue"
+msgstr "Розблокувати чергу"
+
+#: src/pod-lists.c
+msgid "Lock queue"
+msgstr "Заблокувати чергу"
+
+#: src/pod-lists.c
+msgid "Clear queue"
+msgstr "Очистити чергу"
+
+#: src/pod-lists.c
+msgid "Delete played downloads"
+msgstr "Видалити прослухані завантаження"
+
+#: src/pod-lists.c
+msgid "Clear history"
+msgstr "Очистити історію"
+
+#: src/pod-lists.c
+msgid "Nothing is selected"
+msgstr "Нічого не вибрано"
+
+#: src/pod-lists.c
+msgid "None of them is downloaded"
+msgstr "Жоден із них не завантажено"
+
+#: src/pod-lists.c
+#, c-format
+msgid "The downloaded file of %u episode is deleted from this device."
+msgid_plural ""
+"The downloaded files of %u episodes are deleted from this device."
+msgstr[0] "Завантажений файл %u випуску буде видалено з цього пристрою."
+msgstr[1] "Завантажені файли %u випусків буде видалено з цього пристрою."
+msgstr[2] "Завантажені файли %u випусків буде видалено з цього пристрою."
+
+#: src/pod-lists.c
+msgid "Delete downloads?"
+msgstr "Видалити завантаження?"
+
+#: src/pod-lists.c
+msgid "Move to top"
+msgstr "Перемістити на початок"
+
+#: src/pod-lists.c
+msgid "Move to bottom"
+msgstr "Перемістити в кінець"
+
+#: src/pod-lists.c
+msgid "More actions"
+msgstr "Інші дії"
+
+#: src/pod-lists.c
+#, c-format
+msgid "Download failed (%s). Tap ↓ to try again."
+msgstr "Не вдалося завантажити (%s). Торкніться ↓, щоб повторити."
+
+#: src/pod-lists.c
+msgid "Download failed. Tap ↓ to try again."
+msgstr "Не вдалося завантажити. Торкніться ↓, щоб повторити."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Inbox"
+msgstr "Вхідні"
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Playback history"
+msgstr "Історія прослуховування"
+
+#: src/pod-lists.c
+msgid "Search podcasts and episodes"
+msgstr "Пошук подкастів і випусків"
+
+#. TRANSLATORS: a playback speed, as the player's button and the speed sheet show it: "1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%.2fx"
+msgstr "%.2fx"
+
+#: src/pod-player-ui.c
+msgid "Opens the player"
+msgstr "Відкриває плеєр"
+
+#. TRANSLATORS: the time left of an episode, under the player's slider: "−12:34"
+#: src/pod-player-ui.c
+#, c-format
+msgid "−%s"
+msgstr "−%s"
+
+#. TRANSLATORS: the speed button, to a screen reader: "Playback speed, 1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Playback speed, %s"
+msgstr "Швидкість відтворення, %s"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Back %u second"
+msgid_plural "Back %u seconds"
+msgstr[0] "Назад на %u секунду"
+msgstr[1] "Назад на %u секунди"
+msgstr[2] "Назад на %u секунд"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Forward %u second"
+msgid_plural "Forward %u seconds"
+msgstr[0] "Уперед на %u секунду"
+msgstr[1] "Уперед на %u секунди"
+msgstr[2] "Уперед на %u секунд"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer"
+msgstr "Таймер сну"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer: at the end of this episode"
+msgstr "Таймер сну: наприкінці цього випуску"
+
+#. TRANSLATORS: the sleep timer's button while it runs: "Sleep timer: 14 min left"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Sleep timer: %s left"
+msgstr "Таймер сну: залишилося %s"
+
+#: src/pod-player-ui.c
+msgid "Chapter"
+msgstr "Розділ"
+
+#. TRANSLATORS: a chapter to a screen reader: its title, then where it starts: "The question, at 2:15"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%s, at %s"
+msgstr "%s, з %s"
+
+#: src/pod-player-ui.c
+msgid "Show the whole length"
+msgstr "Показувати загальну тривалість"
+
+#: src/pod-player-ui.c
+msgid "Show the time left"
+msgstr "Показувати час, що залишився"
+
+#: src/pod-player-ui.c
+msgid "Link copied"
+msgstr "Посилання скопійовано"
+
+#: src/pod-player-ui.c
+msgid "Go to episode"
+msgstr "До випуску"
+
+#: src/pod-player-ui.c
+msgid "Go to podcast"
+msgstr "До подкасту"
+
+#: src/pod-player-ui.c
+msgid "Copy link"
+msgstr "Копіювати посилання"
+
+#: src/pod-player-ui.c
+msgid "Open website"
+msgstr "Відкрити сайт"
+
+#: src/pod-player-ui.c
+msgid "Playback settings"
+msgstr "Налаштування відтворення"
+
+#. TRANSLATORS: a speed chip to a screen reader; touching and holding it takes it out of the list
+#: src/pod-player-ui.c
+#, c-format
+msgid "Play at %s"
+msgstr "Відтворювати на %s"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold to remove it"
+msgstr "Натисніть і утримуйте, щоб вилучити"
+
+#. TRANSLATORS: the chip that adds the speed set now to the speeds offered: "Add 1.30x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Add %s"
+msgstr "Додати %s"
+
+#: src/pod-player-ui.c
+msgid "Slower"
+msgstr "Повільніше"
+
+#: src/pod-player-ui.c
+msgid "Faster"
+msgstr "Швидше"
+
+#: src/pod-player-ui.c src/pod-settings-ui.c
+msgid "Speeds"
+msgstr "Швидкості"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold a speed to remove it."
+msgstr "Натисніть і утримуйте швидкість, щоб вилучити її."
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u minute"
+msgid_plural "%u minutes"
+msgstr[0] "%u хвилина"
+msgstr[1] "%u хвилини"
+msgstr[2] "%u хвилин"
+
+#. TRANSLATORS: what the number of the sleep timer's minutes is, beside it
+#: src/pod-player-ui.c
+msgid "minute"
+msgid_plural "minutes"
+msgstr[0] "хвилина"
+msgstr[1] "хвилини"
+msgstr[2] "хвилин"
+
+#: src/pod-player-ui.c
+msgid "At the end of this episode"
+msgstr "Наприкінці цього випуску"
+
+#: src/pod-player-ui.c
+msgid "Playing pauses when this episode ends."
+msgstr "Відтворення призупиниться, коли цей випуск закінчиться."
+
+#: src/pod-player-ui.c
+msgid "Left until playing fades out and pauses"
+msgstr "Залишилося до згасання й паузи"
+
+#: src/pod-player-ui.c
+msgid "Left until playing pauses"
+msgstr "Залишилося до паузи"
+
+#: src/pod-player-ui.c
+msgid "Fewer minutes"
+msgstr "Менше хвилин"
+
+#: src/pod-player-ui.c
+msgid "More minutes"
+msgstr "Більше хвилин"
+
+#. TRANSLATORS: a sleep timer's choice, short: "15 min"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u min"
+msgstr "%u хв"
+
+#: src/pod-player-ui.c
+msgid "Set timer"
+msgstr "Установити таймер"
+
+#. TRANSLATORS: adds ten minutes to the sleep timer
+#: src/pod-player-ui.c
+msgid "+10 min"
+msgstr "+10 хв"
+
+#: src/pod-player-ui.c
+msgid "Ten minutes more"
+msgstr "Ще десять хвилин"
+
+#: src/pod-player-ui.c
+msgid "Turn off"
+msgstr "Вимкнути"
+
+#: src/pod-player-ui.c
+msgid "Fade out at the end"
+msgstr "Згасання наприкінці"
+
+#: src/pod-player-ui.c
+msgid "Minimize the player"
+msgstr "Згорнути плеєр"
+
+#: src/pod-player-ui.c
+msgid "Opens the podcast"
+msgstr "Відкриває подкаст"
+
+#: src/pod-player-ui.c
+msgid "Previous chapter"
+msgstr "Попередній розділ"
+
+#: src/pod-player-ui.c
+msgid "Next chapter"
+msgstr "Наступний розділ"
+
+#: src/pod-player-ui.c
+msgid "Shows the chapters"
+msgstr "Показує розділи"
+
+#: src/pod-player-ui.c
+msgid "Cover"
+msgstr "Обкладинка"
+
+#: src/pod-player-ui.c
+msgid "Show notes"
+msgstr "Опис випуску"
+
+#: src/pod-player-ui.c
+msgid "Position"
+msgstr "Позиція"
+
+#: src/pod-player-ui.c
+msgid "Skip to the next episode"
+msgstr "Перейти до наступного випуску"
+
+#: src/pod-player-ui.c
+msgid "Player"
+msgstr "Плеєр"
+
+#: src/pod-settings-ui.c
+msgid "Keep one speed at least"
+msgstr "Залиште хоча б одну швидкість"
+
+#: src/pod-settings-ui.c
+msgid "The speeds the player's speed dialog offers as buttons."
+msgstr "Швидкості, які вікно швидкості в плеєрі пропонує у вигляді кнопок."
+
+#: src/pod-settings-ui.c
+msgid "Episodes started and not finished"
+msgstr "Розпочаті й не дослухані випуски"
+
+#: src/pod-settings-ui.c
+msgid "What the Inbox holds"
+msgstr "Те, що лежить у вхідних"
+
+#: src/pod-settings-ui.c
+msgid "Episodes picked at random"
+msgstr "Випадково вибрані випуски"
+
+#: src/pod-settings-ui.c
+msgid "Classics"
+msgstr "Класика"
+
+#: src/pod-settings-ui.c
+msgid "The podcasts played most"
+msgstr "Подкасти, які слухали найбільше"
+
+#: src/pod-settings-ui.c
+msgid "Episodes downloaded"
+msgstr "Завантажені випуски"
+
+#: src/pod-settings-ui.c
+msgid "Home's sections"
+msgstr "Розділи головної"
+
+#: src/pod-settings-ui.c
+msgid "What the Home tab shows, from the top."
+msgstr "Що показує вкладка «Головна», згори вниз."
+
+#: src/pod-settings-ui.c
+msgid "Grid"
+msgstr "Сітка"
+
+#: src/pod-settings-ui.c
+msgid "List"
+msgstr "Список"
+
+#: src/pod-settings-ui.c
+msgid "By title"
+msgstr "За назвою"
+
+#: src/pod-settings-ui.c
+msgid "By newest episode"
+msgstr "За найновішим випуском"
+
+#: src/pod-settings-ui.c
+msgid "By unplayed episodes"
+msgstr "За непрослуханими випусками"
+
+#: src/pod-settings-ui.c
+msgid "By time played"
+msgstr "За часом прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "New episodes (Inbox)"
+msgstr "Нові випуски (вхідні)"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Unplayed episodes"
+msgstr "Непрослухані випуски"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Downloaded episodes"
+msgstr "Завантажені випуски"
+
+#: src/pod-settings-ui.c
+msgid "User interface"
+msgstr "Інтерфейс"
+
+#: src/pod-settings-ui.c src/pod-stats.c src/pod-subscriptions.c
+#: src/pod-window.c
+msgid "Subscriptions"
+msgstr "Підписки"
+
+#: src/pod-settings-ui.c
+msgid "Show as"
+msgstr "Показувати як"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d column"
+msgid_plural "%d columns"
+msgstr[0] "%d стовпець"
+msgstr[1] "%d стовпці"
+msgstr[2] "%d стовпців"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Columns on a phone"
+msgstr "Стовпців на телефоні"
+
+#: src/pod-settings-ui.c
+msgid "Titles under the covers"
+msgstr "Назви під обкладинками"
+
+#: src/pod-settings-ui.c
+msgid "Order"
+msgstr "Порядок"
+
+#: src/pod-settings-ui.c
+msgid "Number on each cover"
+msgstr "Число на кожній обкладинці"
+
+#: src/pod-settings-ui.c
+msgid "Sections"
+msgstr "Розділи"
+
+#: src/pod-settings-ui.c
+msgid "Which sections Home shows"
+msgstr "Які розділи показує головна"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward"
+msgstr "Перемотати вперед"
+
+#: src/pod-settings-ui.c
+msgid "Next episode"
+msgstr "Наступний випуск"
+
+#: src/pod-settings-ui.c
+msgid "Skip back"
+msgstr "Перемотати назад"
+
+#: src/pod-settings-ui.c
+msgid "Back to the episode's start"
+msgstr "На початок випуску"
+
+#: src/pod-settings-ui.c
+msgid "At the end"
+msgstr "У кінець"
+
+#: src/pod-settings-ui.c
+msgid "At the front"
+msgstr "На початок"
+
+#: src/pod-settings-ui.c
+msgid "After the episode playing"
+msgstr "Після поточного випуску"
+
+#: src/pod-settings-ui.c
+msgid "Skipping"
+msgstr "Перемотування"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward by"
+msgstr "Уперед на"
+
+#: src/pod-settings-ui.c
+msgid "Skip back by"
+msgstr "Назад на"
+
+#: src/pod-settings-ui.c
+msgid "Headset's next button"
+msgstr "Кнопка «далі» на гарнітурі"
+
+#: src/pod-settings-ui.c
+msgid "Headset's previous button"
+msgstr "Кнопка «назад» на гарнітурі"
+
+#: src/pod-settings-ui.c
+msgid "Playing"
+msgstr "Під час відтворення"
+
+#: src/pod-settings-ui.c
+msgid "The buttons of the speed dialog"
+msgstr "Кнопки вікна швидкості"
+
+#: src/pod-settings-ui.c
+msgid "Continuous playback"
+msgstr "Безперервне відтворення"
+
+#: src/pod-settings-ui.c
+msgid "When an episode ends, the next in the queue plays"
+msgstr "Коли випуск закінчується, грає наступний у черзі"
+
+#: src/pod-settings-ui.c
+msgid "Smart mark as played"
+msgstr "Розумна позначка про прослуховування"
+
+#: src/pod-settings-ui.c
+msgid ""
+"Smart mark as played: an episode stopped this close to its end counts as "
+"played."
+msgstr ""
+"Розумна позначка про прослуховування: випуск, зупинений так близько до "
+"кінця, вважається прослуханим."
+
+#: src/pod-settings-ui.c
+msgid "Prefer streaming"
+msgstr "Віддавати перевагу потоковому відтворенню"
+
+#: src/pod-settings-ui.c
+msgid "An episode's button plays it at once instead of downloading it"
+msgstr "Кнопка випуску одразу відтворює його, а не завантажує"
+
+#: src/pod-settings-ui.c
+msgid "Fade out at the sleep timer's end"
+msgstr "Згасання наприкінці таймера сну"
+
+#: src/pod-settings-ui.c
+msgid "Add episodes to the queue"
+msgstr "Додавати випуски до черги"
+
+#: src/pod-settings-ui.c
+msgid "Queue downloaded episodes"
+msgstr "Ставити завантажені випуски в чергу"
+
+#: src/pod-settings-ui.c
+msgid "An episode downloaded joins the queue"
+msgstr "Завантажений випуск потрапляє в чергу"
+
+#: src/pod-settings-ui.c
+msgid "Interruptions"
+msgstr "Переривання"
+
+#: src/pod-settings-ui.c
+msgid "Pause for calls and alarms"
+msgstr "Пауза під час дзвінків і будильників"
+
+#: src/pod-settings-ui.c
+msgid "Resume afterwards"
+msgstr "Продовжувати після"
+
+#: src/pod-settings-ui.c
+msgid "Playing carries on when the call or the alarm is over"
+msgstr "Відтворення продовжується, коли дзвінок або будильник закінчився"
+
+#: src/pod-settings-ui.c
+msgid "Folder for episodes"
+msgstr "Тека для випусків"
+
+#: src/pod-settings-ui.c
+msgid "nothing"
+msgstr "нічого"
+
+#. TRANSLATORS: "21.5 MB used · 12.0 GB free"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used · %s free"
+msgstr "Зайнято: %s · вільно: %s"
+
+#. TRANSLATORS: "21.5 MB used"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used"
+msgstr "Зайнято: %s"
+
+#: src/pod-settings-ui.c
+msgid "When it leaves the queue"
+msgstr "Коли він виходить із черги"
+
+#: src/pod-settings-ui.c
+msgid "Once played"
+msgstr "Після прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "12 hours after it was played"
+msgstr "Через 12 годин після прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "1 day after it was played"
+msgstr "Через 1 день після прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "3 days after it was played"
+msgstr "Через 3 дні після прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "7 days after it was played"
+msgstr "Через 7 днів після прослуховування"
+
+#: src/pod-settings-ui.c
+msgid "Only when I refresh"
+msgstr "Лише коли я оновлюю"
+
+#: src/pod-settings-ui.c
+msgid "Every day"
+msgstr "Щодня"
+
+#: src/pod-settings-ui.c
+msgid "Every week"
+msgstr "Щотижня"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "Every hour"
+msgid_plural "Every %d hours"
+msgstr[0] "Раз на %d годину"
+msgstr[1] "Раз на %d години"
+msgstr[2] "Раз на %d годин"
+
+#: src/pod-settings-ui.c
+msgid "Look for new episodes"
+msgstr "Перевіряти нові випуски"
+
+#: src/pod-settings-ui.c
+msgid "Mobile data"
+msgstr "Мобільні дані"
+
+#: src/pod-settings-ui.c
+msgid "Refresh podcasts"
+msgstr "Оновлювати подкасти"
+
+#: src/pod-settings-ui.c
+msgid "Download episodes"
+msgstr "Завантажувати випуски"
+
+#: src/pod-settings-ui.c
+msgid "Off: the app asks first"
+msgstr "Вимкнено: застосунок спершу питає"
+
+#: src/pod-settings-ui.c
+msgid "Download new episodes by themselves"
+msgstr "Завантажувати нові випуски автоматично"
+
+#: src/pod-settings-ui.c
+msgid "Stream episodes"
+msgstr "Слухати випуски потоком"
+
+#: src/pod-settings-ui.c
+msgid "Load pictures"
+msgstr "Завантажувати зображення"
+
+#: src/pod-settings-ui.c
+msgid "On a network that counts the data: mobile data, or a phone's hotspot."
+msgstr "У мережі, де дані рахуються: мобільні дані або точка доступу телефона."
+
+#: src/pod-settings-ui.c
+msgid "Automatic download"
+msgstr "Автоматичне завантаження"
+
+#: src/pod-settings-ui.c
+msgid "After each refresh, of the podcasts that allow it"
+msgstr "Після кожного оновлення, з подкастів, які це дозволяють"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d episode"
+msgid_plural "%d episodes"
+msgstr[0] "%d випуск"
+msgstr[1] "%d випуски"
+msgstr[2] "%d випусків"
+
+#: src/pod-settings-ui.c
+msgid "No limit"
+msgstr "Без обмеження"
+
+#: src/pod-settings-ui.c
+msgid "Episodes kept downloaded"
+msgstr "Скільки випусків тримати завантаженими"
+
+#: src/pod-settings-ui.c
+msgid "Automatic delete"
+msgstr "Автоматичне видалення"
+
+#: src/pod-settings-ui.c
+msgid "Keep favorites"
+msgstr "Зберігати вибране"
+
+#: src/pod-settings-ui.c
+msgid "Never deleted by themselves"
+msgstr "Ніколи не видаляються автоматично"
+
+#: src/pod-settings-ui.c
+msgid "Deleting takes it out of the queue"
+msgstr "Видалення прибирає випуск із черги"
+
+#: src/pod-settings-ui.c
+msgid "Storage"
+msgstr "Сховище"
+
+#: src/pod-settings-ui.c
+msgid "Use the app's own folder"
+msgstr "Використовувати теку застосунку"
+
+#: src/pod-settings-ui.c
+msgid "Space"
+msgstr "Місце"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-settings-ui.c
+#, c-format
+msgid "The list could not be saved: %s"
+msgstr "Не вдалося зберегти список: %s"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%u podcast saved to the list"
+msgid_plural "%u podcasts saved to the list"
+msgstr[0] "%u подкаст збережено в списку"
+msgstr[1] "%u подкасти збережено в списку"
+msgstr[2] "%u подкастів збережено в списку"
+
+#: src/pod-settings-ui.c
+msgid "Export podcast list"
+msgstr "Експортувати список подкастів"
+
+#: src/pod-settings-ui.c
+msgid "Import and export"
+msgstr "Імпорт і експорт"
+
+#: src/pod-settings-ui.c
+msgid "Podcast list (OPML)"
+msgstr "Список подкастів (OPML)"
+
+#: src/pod-settings-ui.c
+msgid "Save every podcast subscribed to in an OPML file"
+msgstr "Зберегти всі підписки у файл OPML"
+
+#: src/pod-settings-ui.c
+msgid "Subscribe to the podcasts of an OPML file"
+msgstr "Підписатися на подкасти з файлу OPML"
+
+#: src/pod-settings-ui.c
+msgid ""
+"OPML is the file podcast apps share their lists of podcasts in: export from "
+"one, import into another."
+msgstr ""
+"OPML — це файл, у якому застосунки для подкастів передають свої списки "
+"подкастів: експортуйте з одного й імпортуйте в інший."
+
+#: src/pod-settings-ui.c src/pod-window.c
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/pod-settings-ui.c
+msgid "Subscriptions' look and order, Home"
+msgstr "Вигляд і порядок підписок, головна"
+
+#: src/pod-settings-ui.c
+msgid "Skip times, headset buttons, speeds, the queue"
+msgstr "Кроки перемотування, кнопки гарнітури, швидкості, черга"
+
+#: src/pod-settings-ui.c
+msgid "Refresh, mobile data, automatic download and delete"
+msgstr "Оновлення, мобільні дані, автоматичне завантаження й видалення"
+
+#: src/pod-settings-ui.c
+msgid "Podcast lists as OPML files"
+msgstr "Списки подкастів у файлах OPML"
+
+#: src/pod-settings-ui.c
+msgid "About"
+msgstr "Про застосунок"
+
+#: src/pod-stats.c
+msgid "Everything"
+msgstr "Увесь час"
+
+#: src/pod-stats.c
+msgid "This year"
+msgstr "Цей рік"
+
+#. the last 12 months, this one last
+#: src/pod-stats.c
+msgid "The last 12 months"
+msgstr "Останні 12 місяців"
+
+#: src/pod-stats.c
+msgid "The last 30 days"
+msgstr "Останні 30 днів"
+
+#: src/pod-stats.c
+msgid "This month"
+msgstr "Цей місяць"
+
+#: src/pod-stats.c
+msgid "Since today"
+msgstr "Від сьогодні"
+
+#: src/pod-stats.c
+msgid "Since yesterday"
+msgstr "Від учора"
+
+#. TRANSLATORS: the statistics' period: "Since 3 Dec", "Since 3 Dec 2025"
+#: src/pod-stats.c
+#, c-format
+msgid "Since %s"
+msgstr "Від %s"
+
+#: src/pod-stats.c
+msgid "Nothing listened to yet"
+msgstr "Ще нічого не прослухано"
+
+#: src/pod-stats.c
+msgid "The time you listen to each podcast is counted here."
+msgstr "Тут рахується час, який ви слухаєте кожен подкаст."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode played"
+msgid_plural "%u episodes played"
+msgstr[0] "%u випуск прослухано"
+msgstr[1] "%u випуски прослухано"
+msgstr[2] "%u випусків прослухано"
+
+#: src/pod-stats.c
+msgid "listened"
+msgstr "прослухано"
+
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode played"
+msgid_plural "%s · %u episodes played"
+msgstr[0] "%s · %u випуск прослухано"
+msgstr[1] "%s · %u випуски прослухано"
+msgstr[2] "%s · %u випусків прослухано"
+
+#: src/pod-stats.c
+msgid "The time you listen is counted here, month by month."
+msgstr "Тут рахується час прослуховування, за місяцями."
+
+#: src/pod-stats.c
+msgid "Years"
+msgstr "Роки"
+
+#: src/pod-stats.c
+msgid "Nothing downloaded"
+msgstr "Нічого не завантажено"
+
+#: src/pod-stats.c
+msgid "The space the episodes you download take is shown here."
+msgstr "Тут показано місце, яке займають завантажені випуски."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode downloaded"
+msgid_plural "%u episodes downloaded"
+msgstr[0] "%u випуск завантажено"
+msgstr[1] "%u випуски завантажено"
+msgstr[2] "%u випусків завантажено"
+
+#: src/pod-stats.c
+msgid "on this device"
+msgstr "на цьому пристрої"
+
+#. TRANSLATORS: a podcast's downloads: "21.5 MB · 2 episodes"
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode"
+msgid_plural "%s · %u episodes"
+msgstr[0] "%s · %u випуск"
+msgstr[1] "%s · %u випуски"
+msgstr[2] "%s · %u випусків"
+
+#: src/pod-stats.c
+msgid "Count from"
+msgstr "Рахувати від"
+
+#: src/pod-stats.c
+msgid "OK"
+msgstr "OK"
+
+#: src/pod-stats.c
+msgid "Statistics reset"
+msgstr "Статистику скинуто"
+
+#: src/pod-stats.c
+msgid "Reset statistics?"
+msgstr "Скинути статистику?"
+
+#: src/pod-stats.c
+msgid ""
+"The time listened and the episodes played are counted again from now. Your "
+"podcasts and episodes stay as they are."
+msgstr ""
+"Час прослуховування й прослухані випуски рахуватимуться заново з цієї миті. "
+"Ваші подкасти й випуски залишаться як є."
+
+#: src/pod-stats.c
+msgid "Reset"
+msgstr "Скинути"
+
+#: src/pod-stats.c
+msgid "Count from…"
+msgstr "Рахувати від…"
+
+#: src/pod-stats.c
+msgid "Reset statistics"
+msgstr "Скинути статистику"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The episodes of %u podcast are marked as played"
+msgid_plural "The episodes of %u podcasts are marked as played"
+msgstr[0] "Випуски %u подкасту позначено як прослухані"
+msgstr[1] "Випуски %u подкастів позначено як прослухані"
+msgstr[2] "Випуски %u подкастів позначено як прослухані"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The new episodes of %u podcast are out of the inbox"
+msgid_plural "The new episodes of %u podcasts are out of the inbox"
+msgstr[0] "Нові випуски %u подкасту прибрано з вхідних"
+msgstr[1] "Нові випуски %u подкастів прибрано з вхідних"
+msgstr[2] "Нові випуски %u подкастів прибрано з вхідних"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "%u podcast removed"
+msgid_plural "%u podcasts removed"
+msgstr[0] "%u подкаст вилучено"
+msgstr[1] "%u подкасти вилучено"
+msgstr[2] "%u подкастів вилучено"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "Remove %u podcast?"
+msgid_plural "Remove %u podcasts?"
+msgstr[0] "Вилучити %u подкаст?"
+msgstr[1] "Вилучити %u подкасти?"
+msgstr[2] "Вилучити %u подкастів?"
+
+#: src/pod-subscriptions.c
+msgid "Their episodes and downloads will be removed from this device."
+msgstr "Їхні випуски й завантаження буде видалено з цього пристрою."
+
+#: src/pod-subscriptions.c
+msgid "Newest episode first"
+msgstr "Спочатку найновіший випуск"
+
+#: src/pod-subscriptions.c
+msgid "Most unplayed episodes first"
+msgstr "Спочатку більше непрослуханих"
+
+#: src/pod-subscriptions.c
+msgid "Most played first"
+msgstr "Спочатку найбільш прослухані"
+
+#: src/pod-subscriptions.c
+msgid "Sort podcasts"
+msgstr "Сортування подкастів"
+
+#: src/pod-subscriptions.c
+msgid "Episodes in the inbox"
+msgstr "Випуски у вхідних"
+
+#: src/pod-subscriptions.c
+msgid "No number"
+msgstr "Без числа"
+
+#: src/pod-subscriptions.c
+msgid "Number on each podcast"
+msgstr "Число на кожному подкасті"
+
+#: src/pod-subscriptions.c
+msgid "Show as a list"
+msgstr "Показувати списком"
+
+#: src/pod-subscriptions.c
+msgid "Show as a grid"
+msgstr "Показувати сіткою"
+
+#: src/pod-subscriptions.c
+msgid "Columns"
+msgstr "Стовпці"
+
+#: src/pod-subscriptions.c
+msgid "Hide titles"
+msgstr "Сховати назви"
+
+#: src/pod-subscriptions.c
+msgid "Show titles"
+msgstr "Показати назви"
+
+#: src/pod-subscriptions.c
+msgid "Number on covers"
+msgstr "Число на обкладинках"
+
+#: src/pod-subscriptions.c
+msgid "Remove podcasts"
+msgstr "Вилучити подкасти"
+
+#: src/pod-subscriptions.c
+msgid "No subscriptions"
+msgstr "Немає підписок"
+
+#: src/pod-subscriptions.c
+msgid "Podcasts you subscribe to show here. Tap + to find one."
+msgstr ""
+"Тут з'являться подкасти, на які ви підпишетеся. Торкніться +, щоб знайти "
+"подкаст."
+
+#. TRANSLATORS: a length in seconds, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d s"
+msgstr "%d с"
+
+#. TRANSLATORS: a length in minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d min"
+msgstr "%d хв"
+
+#. TRANSLATORS: a length in hours, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr"
+msgstr "%d год"
+
+#. TRANSLATORS: a length in hours and minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr %d min"
+msgstr "%d год %d хв"
+
+#: src/pod-widgets.c
+msgid "Today"
+msgstr "Сьогодні"
+
+#: src/pod-widgets.c
+msgid "Yesterday"
+msgstr "Учора"
+
+#. TRANSLATORS: an episode's date this year, as strftime has it: "3 Dec"
+#: src/pod-widgets.c
+#, c-format
+msgid "%-d %b"
+msgstr "%-d %b"
+
+#. TRANSLATORS: an episode's date in another year, as strftime has it: "3 Dec 2025"
+#: src/pod-widgets.c
+msgid "%-d %b %Y"
+msgstr "%-d %b %Y"
+
+#: src/pod-widgets.c
+msgid "Move"
+msgstr "Перемістити"
+
+#: src/pod-window.c
+msgid "Podcast directories"
+msgstr "Каталоги подкастів"
+
+#: src/pod-window.c
+msgid ""
+"Search and the top podcasts by <a href=\"https://podcasts.apple.com\">Apple "
+"Podcasts</a> (the iTunes Search API), <a href=\"https://fyyd.de\">fyyd</a> "
+"and <a href=\"https://gpodder.net\">gpodder.net</a>, none of them with an "
+"account"
+msgstr ""
+"Пошук і популярні подкасти: <a href=\"https://podcasts.apple.com\">Apple "
+"Podcasts</a> (iTunes Search API), <a href=\"https://fyyd.de\">fyyd</a> і <a "
+"href=\"https://gpodder.net\">gpodder.net</a>, усі без облікового запису"
+
+#: src/pod-window.c
+msgid "Icons"
+msgstr "Значки"
+
+#: src/pod-window.c
+msgid ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> by Fonticons, "
+"Inc., CC BY 4.0"
+msgstr ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> від Fonticons, "
+"Inc., CC BY 4.0"

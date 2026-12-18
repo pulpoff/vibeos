@@ -14,7 +14,11 @@
  *   vibeos-clamp.h        a column no wider than a maximum, centred (a page's content on a tablet)
  *   vibeos-fit-label.h    a label drawn smaller where its words do not fit, before any breaks
  *
- * Sizes are dp: on the phone (scale 3) one GTK pixel is one dp. */
+ * Sizes are dp: on the phone (scale 3) one GTK pixel is one dp.
+ *
+ * Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app exception
+ * (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use libvibeos and ship it in their own
+ * bundle. */
 #pragma once
 
 #include "vibeos-style.h"

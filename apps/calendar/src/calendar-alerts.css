@@ -37,7 +37,7 @@ vibeos-dialog-scrim.cal-alerts > .vibeos-dialog.flush {
 }
 
 .cal-alert-title {
-  font-size: 18sp;
+  font-size: 16sp;            /* a list row's title, as every list's */
   color: @vibeos_on_surface;
 }
 

@@ -1,0 +1,60 @@
+.TH VIBEOS-INFO 1 "2026-12-17" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-info \- system information for VibeOS
+.SH SYNOPSIS
+.B vibeos-info
+.RB [ \-\-report ]
+.SH DESCRIPTION
+Shows what the device is made of and how it is doing, live, on seven tabs a swipe apart (a strip under the bar on a
+phone, a rail at the side on a tablet or a computer):
+.TP
+.B SoC
+the processor's name (from the device tree's compatible strings and Info's own table of SoCs, or the CPU's model
+name), its cores, clusters and their cores' names, the instruction set, the revision, the process node, each core's
+clock and load, the governor and the CPU features; and the GPU: its vendor, its name (from OpenGL), its clock and load
+where the kernel tells them, its driver and governor.
+.TP
+.B Device
+the model and its maker, the board and hardware (from the device tree, or the firmware's DMI tables on a computer),
+the screen's size, resolution, density, scale and refresh rate, the memory and swap, and the storage.
+.TP
+.B System
+the VibeOS version (its packages'), the Debian version, the firmware or the bootloader, the kernel's architecture and
+version, GTK, OpenGL, whether the user can administer the system (root, or the sudo group) and the uptime.
+.TP
+.B Battery
+the level, health, power source, status, technology, temperature, voltage, current, power, design and full charge
+capacities, the charge, the cycles and the time to full or empty (from the kernel's power supplies and UPower), and
+the levels of other batteries, such as a mouse's.
+.TP
+.B Thermal
+every thermal zone and every hardware monitor's temperatures and fans.
+.TP
+.B Sensors
+every IIO sensor the kernel has, its channels scaled to their units, and what iio-sensor-proxy reads: the
+orientation, the light, the proximity and the compass.
+.PP
+Only the tab in front is read again, once a second (the sensors four times a second), and nothing while the window is
+hidden. Anything the device does not tell shows as Not available.
+.PP
+The share button and the menu's Share report hand a plain-text report of every tab to the share sheet; Save report
+writes it to a file. Settings choose Celsius or Fahrenheit, and turn off the GPU's details, the cores' load and the
+sensors.
+.SH OPTIONS
+.TP
+.B \-\-report
+Write the report to standard output and quit, without a window (and so without OpenGL's names or the sensor
+service's readings).
+.SH ENVIRONMENT
+.TP
+.B INFO_ROOT
+Read /proc and /sys under this directory instead, as the tests do with their fixtures.
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-info/settings.ini
+The settings.
+.TP
+.I ~/.cache/vibeos-info
+The last report shared.
+.SH SEE ALSO
+vibeos-settings(1)

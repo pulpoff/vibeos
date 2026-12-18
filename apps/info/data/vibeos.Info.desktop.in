@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Info
+Comment=See what your device is made of, live
+Exec=vibeos-info
+Icon=vibeos.Info
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=System;Monitor;GTK;
+Keywords=Hardware;System;Processor;CPU;SoC;GPU;Memory;Battery;Temperature;Sensors;Device;Specifications;
+X-Purism-FormFactor=Workstation;Mobile;

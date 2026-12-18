@@ -1,0 +1,560 @@
+# Italian translations of vibeos-documents.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-documents\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 12:37+0100\n"
+"PO-Revision-Date: 2026-12-17 12:37+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/vibeos.Documents.desktop.in src/pdf-library.c src/pdf-window.c
+#: src/pdf-main.c
+msgid "Documents"
+msgstr "Documenti"
+
+#: data/vibeos.Documents.desktop.in
+msgid "Read PDFs, comic books and scanned documents"
+msgstr "Leggi PDF, fumetti e documenti scansionati"
+
+#: data/vibeos.Documents.desktop.in
+msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
+msgstr "PDF;Documento;Lettore;Visualizzatore;Libro;Manuale;Leggere;Fumetto;CBZ;CBR;TIFF;Scansione;"
+
+#: src/pdf-library.c
+msgid "Today"
+msgstr "Oggi"
+
+#: src/pdf-library.c
+msgid "Yesterday"
+msgstr "Ieri"
+
+#. Translators: a day this year, as GDateTime formats it: "17 Dec"
+#: src/pdf-library.c
+#, c-format
+msgid "%e %b"
+msgstr "%e %b"
+
+#. Translators: a day in another year: "17 Dec 2025"
+#: src/pdf-library.c
+msgid "%e %b %Y"
+msgstr "%e %b %Y"
+
+#: src/pdf-library.c
+msgid "Protected"
+msgstr "Protetto"
+
+#. Translators: where a recent file was left: "Page 4 of 12"
+#: src/pdf-library.c src/pdf-view.c
+#, c-format
+msgid "Page %d of %d"
+msgstr "Pagina %d di %d"
+
+#. Translators: a recent file's place and day: "Page 4 of 12 · Today"
+#: src/pdf-library.c
+#, c-format
+msgid "%s · %s"
+msgstr "%s · %s"
+
+#. Translators: a file taken off the recent files: "“Report.pdf” removed from recent files"
+#: src/pdf-library.c
+#, c-format
+msgid "“%s” removed from recent files"
+msgstr "«%s» rimosso dai file recenti"
+
+#: src/pdf-library.c
+msgid "Undo"
+msgstr "Annulla"
+
+#: src/pdf-library.c
+#, c-format
+msgid "Remove “%s” from recent files"
+msgstr "Rimuovi «%s» dai file recenti"
+
+#: src/pdf-library.c
+msgid "Continue reading"
+msgstr "Continua a leggere"
+
+#: src/pdf-library.c
+msgid "No documents yet"
+msgstr "Ancora nessun documento"
+
+#: src/pdf-library.c
+msgid "Open one in Files, or with Open below. The ones you read come here."
+msgstr "Aprine uno in File o con Apri qui sotto. Quelli che leggi compaiono qui."
+
+#: src/pdf-library.c
+msgid "Recent"
+msgstr "Recenti"
+
+#: src/pdf-library.c
+msgid "On this phone"
+msgstr "Su questo telefono"
+
+#. Translators: the file chooser's filter: the kinds of file the app opens
+#: src/pdf-library.c
+msgid "Documents and comic books"
+msgstr "Documenti e fumetti"
+
+#: src/pdf-library.c
+msgid "Open a document"
+msgstr "Apri un documento"
+
+#: src/pdf-library.c src/pdf-settings.c
+msgid "Clear recent files?"
+msgstr "Cancellare i file recenti?"
+
+#: src/pdf-library.c src/pdf-settings.c
+msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
+msgstr "L'elenco viene svuotato, con il punto in cui eri in ogni file e i suoi segnalibri. I file restano dove sono."
+
+#: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
+msgid "Cancel"
+msgstr "Annulla"
+
+#: src/pdf-library.c src/pdf-settings.c
+msgid "Clear"
+msgstr "Cancella"
+
+#: src/pdf-library.c src/pdf-settings.c
+msgid "Clear recent files"
+msgstr "Cancella i file recenti"
+
+#: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: src/pdf-library.c src/pdf-reader.c
+msgid "More options"
+msgstr "Altre opzioni"
+
+#: src/pdf-library.c src/pdf-reader.c src/pdf-window.c
+msgid "Open"
+msgstr "Apri"
+
+#: src/pdf-reader.c
+msgid "Remove bookmark"
+msgstr "Rimuovi segnalibro"
+
+#: src/pdf-reader.c
+msgid "Bookmark this page"
+msgstr "Aggiungi un segnalibro a questa pagina"
+
+#. Translators: the page shown, with a label of its own (a book's "iv"), its number and how many there are
+#: src/pdf-reader.c
+#, c-format
+msgid "%s (%d / %d)"
+msgstr "%s (%d / %d)"
+
+#. Translators: the page shown and how many there are: "3 / 12"
+#: src/pdf-reader.c
+#, c-format
+msgid "%d / %d"
+msgstr "%d / %d"
+
+#. Translators: a button after a link was followed: back to where it was
+#: src/pdf-reader.c
+#, c-format
+msgid "Back to page %s"
+msgstr "Torna a pagina %s"
+
+#. to the web (or anywhere else): asked first, with the address in full
+#: src/pdf-reader.c
+msgid "Open this link?"
+msgstr "Aprire questo link?"
+
+#: src/pdf-reader.c
+msgid "No results"
+msgstr "Nessun risultato"
+
+#. Translators: the search's hit shown and how many there are: "3 of 15"
+#: src/pdf-reader.c
+#, c-format
+msgid "%d of %d"
+msgstr "%d di %d"
+
+#. Translators: a row of the contents, for screen readers: "page 12"
+#: src/pdf-reader.c
+#, c-format
+msgid "page %s"
+msgstr "pagina %s"
+
+#: src/pdf-reader.c
+msgid "Bookmarks"
+msgstr "Segnalibri"
+
+#: src/pdf-reader.c
+#, c-format
+msgid "Page %s"
+msgstr "Pagina %s"
+
+#. a header only to tell the contents from the bookmarks over them
+#: src/pdf-reader.c
+msgid "Contents"
+msgstr "Indice"
+
+#: src/pdf-reader.c
+msgid "This document has no contents"
+msgstr "Questo documento non ha un indice"
+
+#: src/pdf-reader.c
+msgid "Go to page, in the menu, takes you to any page"
+msgstr "Vai alla pagina, nel menu, porta a qualsiasi pagina"
+
+#: src/pdf-reader.c
+msgid "Untitled"
+msgstr "Senza titolo"
+
+#. Translators: the contents' row of the chapter the reader is in, for screen readers
+#: src/pdf-reader.c
+#, c-format
+msgid "page %s, the chapter you are in"
+msgstr "pagina %s, il capitolo in cui sei"
+
+#: src/pdf-reader.c
+msgid "Filter the contents"
+msgstr "Filtra l'indice"
+
+#. Translators: said when a page was bookmarked: "Page 4 bookmarked"
+#: src/pdf-reader.c
+#, c-format
+msgid "Page %s bookmarked"
+msgstr "Segnalibro aggiunto a pagina %s"
+
+#: src/pdf-reader.c
+#, c-format
+msgid "Bookmark on page %s removed"
+msgstr "Segnalibro di pagina %s rimosso"
+
+#: src/pdf-reader.c
+#, c-format
+msgid "There is no page “%s”"
+msgstr "Non c'è nessuna pagina «%s»"
+
+#: src/pdf-reader.c
+msgid "Go to page"
+msgstr "Vai alla pagina"
+
+#. Translators: under Go to page: the document's first page and its last, "1 to 12" (or "i to 240")
+#: src/pdf-reader.c
+#, c-format
+msgid "Pages %s to %s"
+msgstr "Pagine da %s a %s"
+
+#: src/pdf-reader.c
+msgid "Page"
+msgstr "Pagina"
+
+#: src/pdf-reader.c
+msgid "Go"
+msgstr "Vai"
+
+#: src/pdf-reader.c
+msgid "There is no text on this page. It may be a picture of one."
+msgstr "Questa pagina non contiene testo. Forse è l'immagine di un testo."
+
+#: src/pdf-reader.c
+msgid "Previous page"
+msgstr "Pagina precedente"
+
+#: src/pdf-reader.c
+msgid "Next page"
+msgstr "Pagina successiva"
+
+#. Translators: a date and time in a document's properties: see GDateTime's formats
+#: src/pdf-reader.c
+msgid "%e %B %Y, %H:%M"
+msgstr "%e %B %Y, %H:%M"
+
+#: src/pdf-reader.c
+msgid "Properties"
+msgstr "Proprietà"
+
+#. Translators: a page's size in millimetres, width by height
+#: src/pdf-reader.c
+#, c-format
+msgid "%.0f × %.0f mm"
+msgstr "%.0f × %.0f mm"
+
+#: src/pdf-reader.c
+msgid "File"
+msgstr "File"
+
+#: src/pdf-reader.c
+msgid "Name"
+msgstr "Nome"
+
+#: src/pdf-reader.c
+msgid "Folder"
+msgstr "Cartella"
+
+#: src/pdf-reader.c
+msgid "Size"
+msgstr "Dimensione"
+
+#: src/pdf-reader.c src/pdf-window.c
+msgid "Password"
+msgstr "Password"
+
+#: src/pdf-reader.c
+msgid "Protected with a password"
+msgstr "Protetto da password"
+
+#: src/pdf-reader.c
+msgid "Document"
+msgstr "Documento"
+
+#: src/pdf-reader.c
+msgid "Title"
+msgstr "Titolo"
+
+#: src/pdf-reader.c
+msgid "Author"
+msgstr "Autore"
+
+#: src/pdf-reader.c
+msgid "Subject"
+msgstr "Oggetto"
+
+#: src/pdf-reader.c
+msgid "Keywords"
+msgstr "Parole chiave"
+
+#: src/pdf-reader.c
+msgid "Pages"
+msgstr "Pagine"
+
+#: src/pdf-reader.c
+msgid "Page size"
+msgstr "Formato pagina"
+
+#: src/pdf-reader.c
+msgid "Created"
+msgstr "Creato"
+
+#: src/pdf-reader.c
+msgid "Modified"
+msgstr "Modificato"
+
+#: src/pdf-reader.c
+msgid "Made with"
+msgstr "Creato con"
+
+#: src/pdf-reader.c
+msgid "PDF made by"
+msgstr "PDF generato da"
+
+#: src/pdf-reader.c
+msgid "Contents and bookmarks"
+msgstr "Indice e segnalibri"
+
+#: src/pdf-reader.c
+msgid "Text view"
+msgstr "Vista testo"
+
+#: src/pdf-reader.c
+msgid "Original page colours"
+msgstr "Colori originali delle pagine"
+
+#: src/pdf-reader.c
+msgid "Dark pages"
+msgstr "Pagine scure"
+
+#: src/pdf-reader.c
+msgid "Scroll continuously"
+msgstr "Scorrimento continuo"
+
+#: src/pdf-reader.c src/pdf-settings.c
+msgid "Page by page"
+msgstr "Pagina per pagina"
+
+#: src/pdf-reader.c
+msgid "Reading a document"
+msgstr "Lettura di un documento"
+
+#: src/pdf-reader.c
+msgid "Close the search"
+msgstr "Chiudi la ricerca"
+
+#: src/pdf-reader.c
+msgid "Search in the document"
+msgstr "Cerca nel documento"
+
+#: src/pdf-reader.c
+msgid "Results"
+msgstr "Risultati"
+
+#: src/pdf-reader.c
+msgid "Previous result"
+msgstr "Risultato precedente"
+
+#: src/pdf-reader.c
+msgid "Next result"
+msgstr "Risultato successivo"
+
+#: src/pdf-reader.c
+msgid "Search"
+msgstr "Cerca"
+
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
+#: src/pdf-reader.c
+msgid "Back"
+msgstr "Indietro"
+
+#: src/pdf-reader.c
+msgid "Exit full screen"
+msgstr "Esci dallo schermo intero"
+
+#: src/pdf-settings.c
+msgid "Continuous"
+msgstr "Continuo"
+
+#: src/pdf-settings.c
+msgid "As the system's theme"
+msgstr "Come il tema di sistema"
+
+#: src/pdf-settings.c
+msgid "Original"
+msgstr "Originali"
+
+#: src/pdf-settings.c
+msgid "Dark"
+msgstr "Scure"
+
+#: src/pdf-settings.c
+msgid "Sepia"
+msgstr "Seppia"
+
+#: src/pdf-settings.c
+msgid "Recent files cleared"
+msgstr "File recenti cancellati"
+
+#: src/pdf-settings.c
+msgid "Reading"
+msgstr "Lettura"
+
+#: src/pdf-settings.c
+msgid "Scrolling"
+msgstr "Scorrimento"
+
+#: src/pdf-settings.c
+msgid "Page colours"
+msgstr "Colori delle pagine"
+
+#: src/pdf-settings.c
+msgid "Two pages side by side"
+msgstr "Due pagine affiancate"
+
+#: src/pdf-settings.c
+msgid "On a wide screen held sideways, as a book lies open"
+msgstr "Su uno schermo largo tenuto in orizzontale, come un libro aperto"
+
+#: src/pdf-settings.c
+msgid "Keep the screen on"
+msgstr "Mantieni lo schermo acceso"
+
+#: src/pdf-settings.c
+msgid "While a document is open"
+msgstr "Finché un documento è aperto"
+
+#: src/pdf-settings.c
+msgid "Library"
+msgstr "Libreria"
+
+#: src/pdf-settings.c
+msgid "Remember recent files"
+msgstr "Ricorda i file recenti"
+
+#: src/pdf-settings.c
+msgid "Where you left each file, its bookmarks and its first page"
+msgstr "Dove eri arrivato in ogni file, i suoi segnalibri e la sua prima pagina"
+
+#: src/pdf-settings.c
+msgid "Show the documents on this phone"
+msgstr "Mostra i documenti di questo telefono"
+
+#: src/pdf-settings.c
+msgid "From Documents and Download"
+msgstr "Da Documenti e Download"
+
+#: src/pdf-settings.c
+msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
+msgstr "Le password non vengono mai conservate. Un file protetto compare senza la sua prima pagina e chiede la password ogni volta che viene aperto."
+
+#. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
+#: src/pdf-view.c
+#, c-format
+msgid "Page %s (%d of %d)"
+msgstr "Pagina %s (%d di %d)"
+
+#: src/pdf-window.c
+msgid "PDFium"
+msgstr "PDFium"
+
+#: src/pdf-window.c
+msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
+msgstr "Le pagine sono disegnate da <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, con licenza BSD a 3 clausole, tramite il modulo Qt PDF di <a href=\"https://www.qt.io/\">Qt</a>, con licenza GNU LGPL versione 3."
+
+#: src/pdf-window.c
+msgid "Comic books and TIFF"
+msgstr "Fumetti e TIFF"
+
+#: src/pdf-window.c
+msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
+msgstr "Gli archivi di fumetti sono letti da <a href=\"https://libarchive.org/\">libarchive</a>, con licenza BSD a 2 clausole, e i file TIFF da <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, con la sua licenza permissiva."
+
+#: src/pdf-window.c
+msgid "Password needed"
+msgstr "Serve la password"
+
+#: src/pdf-window.c
+msgid "That password is not the right one. Try again."
+msgstr "Non è la password giusta. Riprova."
+
+#. Translators: a protected file opened: "“Report.pdf” is protected. Its password opens it."
+#: src/pdf-window.c
+#, c-format
+msgid "“%s” is protected. Its password opens it."
+msgstr "«%s» è protetto. Si apre con la sua password."
+
+#: src/pdf-window.c
+#, c-format
+msgid "“%s” cannot be opened"
+msgstr "Impossibile aprire «%s»"
+
+#: src/pdf-window.c
+msgid "It is no longer there, or it cannot be read."
+msgstr "Non c'è più, oppure non si può leggere."
+
+#: src/pdf-window.c
+msgid "It is protected in a way this app does not know."
+msgstr "È protetto in un modo che questa app non conosce."
+
+#: src/pdf-window.c
+msgid "It is not a kind of document this app reads, or it is damaged."
+msgstr "Non è un tipo di documento che questa app legge, oppure è danneggiato."
+
+#: src/pdf-window.c
+msgid "Remove from recent files"
+msgstr "Rimuovi dai file recenti"
+
+#: src/pdf-window.c
+msgid "Close"
+msgstr "Chiudi"
+
+#. Files gives local paths (its remote folders through FUSE); anything else is not opened
+#: src/pdf-window.c
+msgid "Only files on this phone can be opened"
+msgstr "Si possono aprire solo i file di questo telefono"
+
+#. a long press on the Text view's text: the page's text is on the clipboard
+#: src/pdf-reader.c
+msgid "Copied"
+msgstr "Copiato"

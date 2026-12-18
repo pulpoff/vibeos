@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheets and the glyphs, where GtkApplication looks for icons: the resource base path + /icons.
+     data/icons: Font Awesome Free 7.0.0 glyphs (and three of 7.3.1's regular set), CC BY 4.0, data/icons/LICENSE.txt -->
+<gresources>
+  <gresource prefix="/vibeos/Podcasts">
+    <file>podcasts.css</file>
+    <file>lists.css</file>
+    <file>add.css</file>
+    <file>player.css</file>
+    <file>feeds.css</file>
+    <file>settings.css</file>
+  </gresource>
+  <!-- the app's own icon, for its welcome; the icon theme's, when it has one, comes first -->
+  <gresource prefix="/vibeos/Podcasts/icons/scalable/apps">
+    <file>vibeos.Podcasts.svg</file>
+  </gresource>
+  <gresource prefix="/vibeos/Podcasts/icons/scalable/actions">
+    <file alias="pod-add-symbolic.svg">icons/pod-add-symbolic.svg</file>
+    <file alias="pod-archive-symbolic.svg">icons/pod-archive-symbolic.svg</file>
+    <file alias="pod-back-symbolic.svg">icons/pod-back-symbolic.svg</file>
+    <file alias="pod-bell-symbolic.svg">icons/pod-bell-symbolic.svg</file>
+    <file alias="pod-cancel-symbolic.svg">icons/pod-cancel-symbolic.svg</file>
+    <file alias="pod-chapters-symbolic.svg">icons/pod-chapters-symbolic.svg</file>
+    <file alias="pod-check-symbolic.svg">icons/pod-check-symbolic.svg</file>
+    <file alias="pod-clock-symbolic.svg">icons/pod-clock-symbolic.svg</file>
+    <file alias="pod-collapse-symbolic.svg">icons/pod-collapse-symbolic.svg</file>
+    <file alias="pod-delete-symbolic.svg">icons/pod-delete-symbolic.svg</file>
+    <file alias="pod-download-symbolic.svg">icons/pod-download-symbolic.svg</file>
+    <file alias="pod-drag-symbolic.svg">icons/pod-drag-symbolic.svg</file>
+    <file alias="pod-episodes-symbolic.svg">icons/pod-episodes-symbolic.svg</file>
+    <file alias="pod-error-symbolic.svg">icons/pod-error-symbolic.svg</file>
+    <file alias="pod-expand-symbolic.svg">icons/pod-expand-symbolic.svg</file>
+    <file alias="pod-export-symbolic.svg">icons/pod-export-symbolic.svg</file>
+    <file alias="pod-feed-symbolic.svg">icons/pod-feed-symbolic.svg</file>
+    <file alias="pod-filter-symbolic.svg">icons/pod-filter-symbolic.svg</file>
+    <file alias="pod-folder-symbolic.svg">icons/pod-folder-symbolic.svg</file>
+    <file alias="pod-forward-symbolic.svg">icons/pod-forward-symbolic.svg</file>
+    <file alias="pod-funding-symbolic.svg">icons/pod-funding-symbolic.svg</file>
+    <file alias="pod-grid-symbolic.svg">icons/pod-grid-symbolic.svg</file>
+    <file alias="pod-history-symbolic.svg">icons/pod-history-symbolic.svg</file>
+    <file alias="pod-home-symbolic.svg">icons/pod-home-symbolic.svg</file>
+    <file alias="pod-hourglass-symbolic.svg">icons/pod-hourglass-symbolic.svg</file>
+    <file alias="pod-import-symbolic.svg">icons/pod-import-symbolic.svg</file>
+    <file alias="pod-inbox-symbolic.svg">icons/pod-inbox-symbolic.svg</file>
+    <file alias="pod-info-symbolic.svg">icons/pod-info-symbolic.svg</file>
+    <file alias="pod-list-symbolic.svg">icons/pod-list-symbolic.svg</file>
+    <file alias="pod-lock-symbolic.svg">icons/pod-lock-symbolic.svg</file>
+    <file alias="pod-more-symbolic.svg">icons/pod-more-symbolic.svg</file>
+    <file alias="pod-notes-symbolic.svg">icons/pod-notes-symbolic.svg</file>
+    <file alias="pod-palette-symbolic.svg">icons/pod-palette-symbolic.svg</file>
+    <file alias="pod-pause-symbolic.svg">icons/pod-pause-symbolic.svg</file>
+    <file alias="pod-played-symbolic.svg">icons/pod-played-symbolic.svg</file>
+    <file alias="pod-play-symbolic.svg">icons/pod-play-symbolic.svg</file>
+    <file alias="pod-podcast-symbolic.svg">icons/pod-podcast-symbolic.svg</file>
+    <file alias="pod-queue-add-symbolic.svg">icons/pod-queue-add-symbolic.svg</file>
+    <file alias="pod-queue-symbolic.svg">icons/pod-queue-symbolic.svg</file>
+    <file alias="pod-remove-symbolic.svg">icons/pod-remove-symbolic.svg</file>
+    <file alias="pod-rewind-symbolic.svg">icons/pod-rewind-symbolic.svg</file>
+    <file alias="pod-search-symbolic.svg">icons/pod-search-symbolic.svg</file>
+    <file alias="pod-select-all-symbolic.svg">icons/pod-select-all-symbolic.svg</file>
+    <file alias="pod-settings-symbolic.svg">icons/pod-settings-symbolic.svg</file>
+    <file alias="pod-share-symbolic.svg">icons/pod-share-symbolic.svg</file>
+    <file alias="pod-shuffle-symbolic.svg">icons/pod-shuffle-symbolic.svg</file>
+    <file alias="pod-skip-back-symbolic.svg">icons/pod-skip-back-symbolic.svg</file>
+    <file alias="pod-skip-symbolic.svg">icons/pod-skip-symbolic.svg</file>
+    <file alias="pod-sleep-symbolic.svg">icons/pod-sleep-symbolic.svg</file>
+    <file alias="pod-sort-symbolic.svg">icons/pod-sort-symbolic.svg</file>
+    <file alias="pod-speed-symbolic.svg">icons/pod-speed-symbolic.svg</file>
+    <file alias="pod-star-outline-symbolic.svg">icons/pod-star-outline-symbolic.svg</file>
+    <file alias="pod-star-symbolic.svg">icons/pod-star-symbolic.svg</file>
+    <file alias="pod-stats-symbolic.svg">icons/pod-stats-symbolic.svg</file>
+    <file alias="pod-storage-symbolic.svg">icons/pod-storage-symbolic.svg</file>
+    <file alias="pod-stream-symbolic.svg">icons/pod-stream-symbolic.svg</file>
+    <file alias="pod-subscriptions-symbolic.svg">icons/pod-subscriptions-symbolic.svg</file>
+    <file alias="pod-transcript-symbolic.svg">icons/pod-transcript-symbolic.svg</file>
+    <file alias="pod-transfer-symbolic.svg">icons/pod-transfer-symbolic.svg</file>
+    <file alias="pod-unlock-symbolic.svg">icons/pod-unlock-symbolic.svg</file>
+    <file alias="pod-unplayed-symbolic.svg">icons/pod-unplayed-symbolic.svg</file>
+    <file alias="pod-video-symbolic.svg">icons/pod-video-symbolic.svg</file>
+    <file alias="pod-website-symbolic.svg">icons/pod-website-symbolic.svg</file>
+    <file alias="pod-wifi-symbolic.svg">icons/pod-wifi-symbolic.svg</file>
+  </gresource>
+</gresources>

@@ -440,8 +440,8 @@ scale.dictate-vm-scale slider {
   color: @vibeos_on_secondary_container;
 }
 
-.dictate-intro-choice-name {
-  font-size: 20sp;
+.dictate-intro-choice-name {             /* a list row's title, as every app's (16 sp) */
+  font-size: 16sp;
 }
 
 .dictate-intro-choice-state {
@@ -534,8 +534,8 @@ progressbar.dictate-stage-progress > trough > progress {
   margin: 0 -12dp;
 }
 
-.dictate-help-title {
-  font-size: 20sp;
+.dictate-help-title {                    /* a list row's title, as every app's (16 sp) */
+  font-size: 16sp;
 }
 
 .dictate-help-examples {

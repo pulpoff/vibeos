@@ -252,7 +252,7 @@ calc_display_new_full (gboolean one_line, gboolean tablet)
     gtk_widget_set_child_visible (self->result, FALSE);
   gtk_widget_set_parent (self->formula, GTK_WIDGET (self));
   gtk_widget_set_parent (self->result, GTK_WIDGET (self));
-  self->overflow = vibeos_icon_button_new ("calc-more-symbolic");
+  self->overflow = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_add_css_class (self->overflow, "calc-toolbar-icon");
   gtk_widget_set_tooltip_text (self->overflow, NULL);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->overflow), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);

@@ -279,6 +279,12 @@ function policies(top) {
     });
     return found;
 }
+// policies a build leaves out by a meson option that is off by default: their actions are on no phone, so Swipe has
+// nothing to answer for. The option is read here: turned on, its action must be decided in 45-vibeos-swipe.rules
+var leftOut = {
+    // "Connect to car by USB", not offered yet: vibeos-car-usbd and its policy are not installed
+    'org.vibeos.car-usb': ['apps/car/meson.options', /option\('usb', type: 'boolean', value: false,/],
+};
 if (root) {
     var seen = {};
     policies(root).forEach(function (file) {
@@ -292,6 +298,13 @@ if (root) {
             if (path)
                 path = path.replace('@libexecdir@', '/usr/libexec');
             seen[id] = true;
+            if (leftOut[id]) {
+                var off = leftOut[id][1].test(readFile(root + '/' + leftOut[id][0]));
+                check('policies: ' + id + ' (' + name + ') is left out of the packages (' + leftOut[id][0] +
+                    ': off by default)', off);
+                if (off)
+                    continue;
+            }
             if (id.indexOf('org.vibeos.') !== 0 || !/^auth_/.test(active || '')) {
                 out('INFO ' + name + ': ' + id + ' is ' + active + ' in the active session, polkit asks nothing');
                 continue;

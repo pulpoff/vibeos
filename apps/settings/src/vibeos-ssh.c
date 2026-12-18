@@ -24,7 +24,7 @@
  * installed); 3 a wrong call (not root, not on or off).
  * pkexec itself exits 126 or 127 when polkit refuses.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #include <dirent.h>
 #include <gio/gio.h>

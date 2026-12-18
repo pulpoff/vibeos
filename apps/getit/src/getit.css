@@ -1,0 +1,206 @@
+/* Getit's styles, over libvibeos's (vibeos.css): every colour a role of the theme, light or dark. Text sizes are sp
+ * and every other size dp (libvibeos converts them for Font size); Bold text draws each weight 300 heavier. */
+
+window.gt-window,
+.gt-page {
+  background-color: @vibeos_surface;
+}
+
+/* ---- tabs: the list's All, Queued, Finished and a torrent's six, the selected one underlined ---- */
+
+.gt-tabs {
+  border-bottom: 1dp solid @vibeos_outline_variant;
+}
+
+.gt-tab {
+  min-height: 48dp;
+  padding: 0 16dp;
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+  font-weight: 500;
+  box-shadow: inset 0 -3dp transparent;
+}
+
+/* tabs that share the width: room for "Queued" and "Finished" in a narrow list pane too */
+.gt-tabs-fixed .gt-tab {
+  padding: 0 4dp;
+}
+
+.gt-tab.gt-tab-selected {
+  color: @vibeos_primary;
+  box-shadow: inset 0 -3dp @vibeos_primary;
+}
+
+.gt-tabs-scroll scrollbar {
+  opacity: 0;
+}
+
+/* ---- the list's rows: the name and the lines under it in libvibeos's list row's sizes (title 16 sp, summary 14 sp,
+ * vibeos.css) ---- */
+
+.gt-rows {
+  padding: 4dp 0 96dp 0;
+}
+
+.gt-row {
+  padding: 12dp 8dp 12dp 16dp;
+  border-bottom: 1dp solid @vibeos_outline_variant;
+}
+
+.gt-row.gt-row-selected,
+.gt-row.gt-row-current {
+  background-color: @vibeos_secondary_container;
+}
+
+.gt-row-name {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.gt-row-bar {
+  margin: 6dp 0 4dp 0;
+}
+
+/* GTK's trough asks for 150 px: a narrow list pane (a tablet held upright, a small window) has less */
+.gt-row-bar trough,
+.gt-create-bar trough {
+  min-width: 0;
+  min-height: 4dp;
+  border-radius: 2dp;
+  background-color: @vibeos_surface_container_highest;
+}
+
+.gt-row-bar progress,
+.gt-create-bar progress {
+  min-height: 4dp;
+  border-radius: 2dp;
+  background-color: @vibeos_primary;
+}
+
+.gt-row-bar.gt-bar-done progress {
+  background-color: @vibeos_tertiary;
+}
+
+.gt-row-bar.gt-bar-paused progress {
+  background-color: @vibeos_outline;
+}
+
+.gt-row-bar.gt-bar-error progress {
+  background-color: @vibeos_error;
+}
+
+.gt-create-bar {
+  margin: 8dp 16dp 16dp 16dp;
+}
+
+.gt-row-state {
+  font-size: 14sp;
+  font-weight: 400;
+}
+
+.gt-state-downloading {
+  color: @vibeos_primary;
+}
+
+.gt-state-seeding,
+.gt-state-finished {
+  color: @vibeos_tertiary;
+}
+
+.gt-state-paused {
+  color: @vibeos_on_surface_variant;
+}
+
+.gt-state-error {
+  color: @vibeos_error;
+}
+
+.gt-row-detail {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.gt-row-button {
+  color: @vibeos_on_surface_variant;
+}
+
+.gt-row-check {
+  color: @vibeos_primary;
+}
+
+/* ---- the session waiting (Wi-Fi only, the charger, the battery) ---- */
+
+.gt-banner {
+  margin: 8dp 16dp 0 16dp;
+  padding: 12dp 16dp;
+  border-radius: 12dp;
+  background-color: @vibeos_tertiary_container;
+  color: @vibeos_on_tertiary_container;
+  font-size: 14sp;
+}
+
+.gt-fab {
+  margin: 16dp;
+}
+
+/* ---- pages of cards ---- */
+
+.gt-column {
+  padding: 8dp 0 32dp 0;
+}
+
+.gt-pieces {
+  margin: 16dp 24dp;
+}
+
+/* ---- nothing to show (the title is libvibeos's title-large, gt-ui.c) ---- */
+
+.gt-empty-icon {
+  color: @vibeos_on_surface_variant;
+  margin-bottom: 4dp;
+}
+
+.gt-empty-text {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* ---- dialogs (their text is libvibeos's dialog message; a one-line field libvibeos's, gt-ui.c) ---- */
+
+/* the field of many lines (magnet links, web addresses, trackers): libvibeos's field's 18 sp */
+.gt-text-area {
+  padding: 8dp;
+  border-radius: 4dp;
+  background-color: @vibeos_surface_container_highest;
+  color: @vibeos_on_surface;
+  font-size: 18sp;
+}
+
+/* ---- check boxes: Material's, square with a tick; a label beside one in a dialog in the dialog's 14 sp ---- */
+
+checkbutton.gt-check {
+  min-height: 48dp;
+  min-width: 48dp;
+  padding: 0;
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+checkbutton.gt-check check {
+  min-width: 18dp;
+  min-height: 18dp;
+  margin: 0 12dp;
+  border: 2dp solid @vibeos_on_surface_variant;
+  border-radius: 3dp;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: @vibeos_on_primary;
+}
+
+checkbutton.gt-check check:checked,
+checkbutton.gt-check check:indeterminate {
+  border-color: @vibeos_primary;
+  background-color: @vibeos_primary;
+}

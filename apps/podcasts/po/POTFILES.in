@@ -1,0 +1,15 @@
+# the files with translatable strings
+data/vibeos.Podcasts.desktop.in
+src/pod-actions.c
+src/pod-add.c
+src/pod-episode-page.c
+src/pod-feed-page.c
+src/pod-home.c
+src/pod-lists.c
+src/pod-main.c
+src/pod-player-ui.c
+src/pod-settings-ui.c
+src/pod-stats.c
+src/pod-subscriptions.c
+src/pod-widgets.c
+src/pod-window.c

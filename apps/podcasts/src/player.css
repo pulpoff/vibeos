@@ -1,0 +1,300 @@
+/* The mini player's and the full player's styles, and their sheets' (pod-player-ui.c). Colours are the theme's roles,
+ * text sizes sp, the rest dp. */
+
+/* ---- the mini player: a bar over the navigation ---- */
+
+.pod-mini-player {
+  background-color: @vibeos_surface_container;
+  min-height: 64dp;
+}
+
+.pod-mini-box {
+  min-height: 64dp;
+  padding: 0 4dp 0 12dp;
+}
+
+.pod-mini-title {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-mini-podcast {
+  font-size: 12sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-mini-play {
+  color: @vibeos_on_surface;
+}
+
+/* ---- the full player ----
+ * (its spacing that differs upright and turned, and a tablet's larger title and play button, are set in the code).
+ * Its text is libvibeos's sizes; the cover, the large controls under it (56 dp, the play button 72 dp, their labels),
+ * the scrubber with its times and the speed and sleep dialogs' big numbers are the player's own. */
+
+.pod-full-player {
+  background-color: @vibeos_surface;
+}
+
+.pod-player-bar {
+  min-height: 64dp;
+  padding: 0 0 0 4dp;
+}
+
+.pod-player-bar .vibeos-icon-button {
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-player-bar .vibeos-icon-button.pod-active {
+  color: @vibeos_primary;
+}
+
+.pod-player-title {
+  font-size: 22sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-player-podcast {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-player-podcast-press {
+  padding: 2dp 8dp;
+}
+
+.pod-player-chapter {
+  margin-top: 4dp;
+}
+
+.pod-player-chapter .vibeos-icon-button {
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-player-chapter .vibeos-icon-button:disabled {
+  opacity: 0.38;
+}
+
+.pod-player-chapter-press {
+  min-height: 40dp;
+  padding: 0 8dp;
+}
+
+.pod-player-chapter-title {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_primary;
+}
+
+/* which pane shows */
+.pod-dots {
+  margin: 4dp 0;
+}
+
+.pod-dot-press {
+  min-width: 24dp;
+  min-height: 24dp;
+}
+
+.pod-dot {
+  min-width: 8dp;
+  min-height: 8dp;
+  border-radius: 4dp;
+  background-color: @vibeos_outline_variant;
+}
+
+.pod-dot-press.pod-selected .pod-dot {
+  min-width: 18dp;
+  background-color: @vibeos_primary;
+}
+
+/* the show notes */
+.pod-notes-pane {
+  padding: 12dp 24dp 24dp 24dp;
+}
+
+.pod-notes-title {
+  font-size: 16sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-notes {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-notes link {
+  color: @vibeos_primary;
+}
+
+/* the chapters */
+.pod-chapters-pane {
+  padding: 4dp 0 24dp 0;
+}
+
+.pod-chapter-row {
+  padding: 10dp 24dp;
+  min-height: 56dp;
+}
+
+.pod-chapter-title {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-chapter-meta {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+  font-feature-settings: "tnum" 1;
+}
+
+.pod-chapter-row.pod-current {
+  background-color: alpha(@vibeos_primary, 0.12);
+}
+
+.pod-chapter-row.pod-current .pod-chapter-title {
+  color: @vibeos_primary;
+  font-weight: 500;
+}
+
+/* the controls */
+.pod-slider {
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.pod-slider:focus-visible {
+  outline: 2dp solid @vibeos_primary;
+  outline-offset: -2dp;
+  border-radius: 20dp;
+}
+
+.pod-player-times {
+  margin: 0 10dp;
+}
+
+.pod-player-time {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-player-time.pod-dragging {
+  color: @vibeos_primary;
+  font-weight: 500;
+}
+
+.pod-player-time-press {
+  padding: 4dp 6dp;
+  margin-right: -6dp;
+}
+
+.pod-player-buttons {
+  margin-top: 8dp;
+}
+
+.pod-control {
+  min-width: 56dp;
+  min-height: 56dp;
+  color: @vibeos_on_surface;
+}
+
+.pod-control-label {
+  font-size: 11sp;
+  font-weight: 500;
+  color: @vibeos_on_surface_variant;
+  margin-top: 1dp;
+}
+
+.pod-play-button {
+  min-width: 72dp;
+  min-height: 72dp;
+  color: @vibeos_on_primary;
+}
+
+/* ---- the sheets: speed and sleep timer ---- */
+
+.pod-sheet-box {
+  padding: 4dp 24dp 24dp 24dp;
+}
+
+.pod-sheet-caption {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-sheet-hint {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-sheet-row {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-sheet-switch-row {
+  margin-top: 12dp;
+  min-height: 48dp;
+}
+
+.pod-speed-value {
+  font-size: 40sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-round-tonal {
+  color: @vibeos_on_secondary_container;
+}
+
+.pod-speed-chip {
+  min-height: 32dp;
+}
+
+.pod-speed-chip.pod-selected {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+  border-color: transparent;
+}
+
+.pod-chip-add {
+  border-style: dashed;
+}
+
+.pod-sleep-minutes {
+  font-size: 44sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-sleep-left {
+  font-size: 48sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-sleep-end {
+  font-size: 22sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+/* the filled buttons' size in the other apps: 40 dp, a pill */
+.pod-player-pill {
+  border-radius: 20dp;
+  min-height: 40dp;
+  padding: 0 24dp;
+}
+
+.pod-player-pill.pod-filled {
+  background-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+}
+
+.pod-player-pill.pod-tonal {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}

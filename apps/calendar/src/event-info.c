@@ -772,7 +772,7 @@ update_actions (Info *info)
     }
   if (n > shown)
     {
-      GtkWidget *more = cal_page_action ("cal-more-symbolic", _("More options"));
+      GtkWidget *more = cal_page_action ("vibeos-more-symbolic", _("More options"));
 
       /* the overflow button, as the main toolbar's */
       gtk_widget_remove_css_class (more, "cal-action");

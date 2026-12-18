@@ -1,0 +1,16 @@
+.TH VIBEOS-NOTES-REMINDERS 1 "2026-12-18" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-notes-reminders \- reminder service of the VibeOS notes app
+.SH SYNOPSIS
+.B vibeos-notes-reminders
+.SH DESCRIPTION
+Notifies at each note's reminder with the notes app closed, and asks vibeos-wakeup to wake the phone for it. A
+notification's Open opens the note, Snooze notifies again an hour later and Done dismisses it; a repeating reminder
+then waits for its next time. It reads the notes and never writes them. It runs as the systemd user service
+vibeos-notes-reminders.service and owns vibeos.Notes.Reminders on the session bus.
+.SH FILES
+.TP
+.I ~/.local/state/vibeos-notes/reminders.ini
+Which reminders were notified and which are snoozed.
+.SH SEE ALSO
+vibeos-notes(1), vibeos-wakeup(8)

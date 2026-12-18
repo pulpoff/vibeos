@@ -81,6 +81,7 @@ struct _NaviPanels {
   GCancellable *shell_cancel;
   guint keyboard;          /* that: logical px from the window's bottom, 0 when the keyboard is down */
   GtkWidget *search_host;  /* a tablet's: the card over the map the search opens in */
+  GtkWidget *drive_search; /* Search beside the drive's times (not a tablet's: its rail has it) */
   GtkWidget *place_star;   /* the place card's Save: a star, filled once the place is saved */
   NaviPlace *saved_target; /* the saved place a row's menu was opened for */
   GObject *dictation;      /* the search's microphone (a DictateEngine), from the first search on */
@@ -123,6 +124,8 @@ struct _NaviPanels {
 
   int sheet_height;
 };
+
+static void apply_layout (NaviPanels *p);
 
 static const char *const CSS =
   /* the sheet */
@@ -532,7 +535,6 @@ place_row_full (NaviPanels *p, const NaviPlace *place, const char *icon, const c
 
 static void fill_saved (NaviPanels *p);
 static void update_floating (NaviPanels *p);
-static void apply_tablet (NaviPanels *p, gboolean tablet);
 
 static void
 saved_place_clicked (GtkWidget *row, NaviPanels *p)
@@ -659,7 +661,7 @@ saved_row (NaviPanels *p, const NaviSaved *saved)
   GtkWidget *star = image_new ("starred-symbolic", 24);
   gtk_widget_add_css_class (star, "navi-starred");
   vibeos_list_row_set_start_widget (VIBEOS_LIST_ROW (row), star);
-  GtkWidget *more = vibeos_icon_button_new ("view-more-symbolic");
+  GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   /* the rows are made again whenever the list changes, so the place itself is safe to point at */
   g_object_set_data (G_OBJECT (more), "navi-saved", (gpointer) saved);
@@ -2370,12 +2372,13 @@ build_drive (NaviPanels *p)
   gtk_widget_set_margin_start (p->drive_main, 16);
   gtk_widget_set_margin_end (p->drive_main, 16);
   gtk_widget_set_margin_bottom (p->drive_main, 14);
-  GtkWidget *search = pressable (image_new ("edit-find-symbolic", 22), "navi-tonal", NULL,
-                                 G_CALLBACK (where_clicked), p);
+  GtkWidget *search = p->drive_search = pressable (image_new ("edit-find-symbolic", 22), "navi-tonal", NULL,
+                                                   G_CALLBACK (where_clicked), p);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (search), VIBEOS_RIPPLE_CIRCLE, 24);
   gtk_widget_set_valign (search, GTK_ALIGN_CENTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (search), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Search"), -1);
-  gtk_widget_set_visible (search, !p->navi->tablet); /* a tablet has it in the rail */
+  /* a tablet has it in the rail; a car's screen has no rail of Navi's */
+  gtk_widget_set_visible (search, !p->navi->tablet || p->navi->car_screen);
   gtk_box_append (GTK_BOX (p->drive_main), search);
   GtkWidget *mid = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_hexpand (mid, TRUE);
@@ -2629,13 +2632,14 @@ navi_panels_new (Navi *n)
 
   /* over the map */
   GtkOverlay *ov = GTK_OVERLAY (n->map_overlay);
-  /* a phone's ☰ (a tablet's is the rail's) */
-  p->menu_button = round_button ("open-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
+  /* the menu over the map: a phone's and a car screen's (a tablet's is in its rail) */
+  p->menu_button = round_button ("vibeos-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
   gtk_widget_add_css_class (p->menu_button, "navi-square");
   gtk_widget_set_halign (p->menu_button, GTK_ALIGN_START);
   gtk_widget_set_valign (p->menu_button, GTK_ALIGN_START);
   gtk_widget_set_margin_start (p->menu_button, 14);
   gtk_widget_set_margin_top (p->menu_button, 14);
+  gtk_widget_set_visible (p->menu_button, !n->tablet || n->car_screen);
   gtk_overlay_add_overlay (ov, p->menu_button);
   GtkWidget *cross = navi_icon_new (NAVI_ICON_CROSSHAIR, 28);
   navi_icon_follow_ink (cross);
@@ -2752,7 +2756,32 @@ navi_panels_new (Navi *n)
   gtk_widget_set_visible (p->banner, FALSE);
   gtk_overlay_add_overlay (ov, p->banner);
   gtk_overlay_add_overlay (ov, p->sheet);
-  if (n->tablet) {
+  apply_layout (p);
+  return p;
+}
+
+/* What differs between a phone's layout and a tablet's or a car screen's (cards over the map): set at the start, and
+ * again when Navi's window goes to a car's screen or comes back (navi_panels_relayout) */
+static void
+apply_layout (NaviPanels *p)
+{
+  Navi *n = p->navi;
+  gboolean cards = n->tablet;
+  /* the sheet: a card at the map's bottom left, the map going on all round it; or the bottom sheet */
+  gtk_widget_set_halign (p->sheet, cards ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->sheet, cards ? TABLET_CARD_DP : -1, -1);
+  gtk_widget_set_margin_start (p->sheet, cards ? 16 : 0);
+  gtk_widget_set_margin_bottom (p->sheet, cards ? 16 : 0);
+  gtk_widget_set_halign (p->routes_header, cards ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->routes_header, cards ? 380 : -1, -1);
+  gtk_widget_set_halign (p->banner, cards ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_size_request (p->banner, cards ? 460 : -1, -1);
+  if (cards)
+    gtk_widget_add_css_class (n->win, "navi-tablet");
+  else
+    gtk_widget_remove_css_class (n->win, "navi-tablet");
+  gtk_widget_set_visible (p->drive_search, !n->tablet || n->car_screen);
+  if (cards && !p->search_host) {
     /* the search's card: as tall as the map, the card's width, at the left */
     p->search_host = gtk_overlay_new ();
     gtk_overlay_set_child (GTK_OVERLAY (p->search_host), gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
@@ -2763,56 +2792,37 @@ navi_panels_new (Navi *n)
     gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
     gtk_widget_set_visible (p->search_host, FALSE);
-    gtk_overlay_add_overlay (ov, p->search_host);
+    gtk_overlay_add_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
+  } else if (!cards && p->search_host) {
+    gtk_overlay_remove_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
+    p->search_host = NULL;
   }
-  apply_tablet (p, n->tablet);
-  return p;
 }
 
-/* The tablet's layout (cards over the map at its left) or the phone's (a sheet across the bottom, the ☰ over the
- * map): the sizes and places */
-static void
-apply_tablet (NaviPanels *p, gboolean tablet)
+void
+navi_panels_relayout (NaviPanels *p)
 {
-  Navi *n = p->navi;
-
-  n->tablet = tablet;
-  /* the panel: a card at the map's bottom left, the map going on all round it; or the bottom sheet */
-  gtk_widget_set_halign (p->sheet, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
-  gtk_widget_set_size_request (p->sheet, tablet ? TABLET_CARD_DP : -1, -1);
-  gtk_widget_set_margin_start (p->sheet, tablet ? 16 : 0);
-  gtk_widget_set_margin_bottom (p->sheet, tablet ? 16 : 0);
-  gtk_widget_set_halign (p->routes_header, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
-  gtk_widget_set_size_request (p->routes_header, tablet ? 380 : -1, -1);
-  gtk_widget_set_halign (p->banner, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
-  gtk_widget_set_size_request (p->banner, tablet ? 460 : -1, -1);
-  if (tablet)
-    gtk_widget_add_css_class (n->win, "navi-tablet");
-  else
-    gtk_widget_remove_css_class (n->win, "navi-tablet");
-  /* a search open in the tablet's card fills the map on a phone's */
-  if (p->search_host) {
-    gtk_widget_set_halign (p->search_host, tablet ? GTK_ALIGN_START : GTK_ALIGN_FILL);
-    gtk_widget_set_size_request (p->search_host, tablet ? TABLET_CARD_DP : -1, -1);
-    gtk_widget_set_margin_start (p->search_host, tablet ? 16 : 0);
-    gtk_widget_set_margin_top (p->search_host, tablet ? 16 : 0);
-    gtk_widget_set_margin_bottom (p->search_host, tablet ? 16 : 0);
-  }
-  /* the ☰ is the rail's on a tablet */
-  if (tablet)
-    gtk_widget_set_visible (p->menu_button, FALSE);
+  /* a search open in the old layout's place closes first */
+  if (p->search_view)
+    close_search (p);
+  apply_layout (p);
+  navi_panels_set_mode (p, p->navi->mode);
 }
 
 /* Again as a tablet's window of its own is made narrower than a tablet, or wider again (libvibeos's vibeos-layout.h
- * classes a window of its own by its own size): the other layout, the app going on as it was */
+ * classes a window of its own by its own size): the other layout (apply_layout), the app going on as it was. A search
+ * open in the tablet's card closes first, the card going with the tablet's layout (as navi_panels_relayout). */
 void
 navi_panels_set_tablet (NaviPanels *p, gboolean tablet)
 {
   if (p->navi->tablet == tablet)
     return;
-  apply_tablet (p, tablet);
+  if (p->search_view)
+    close_search (p);
+  p->navi->tablet = tablet;
+  apply_layout (p);
   /* a tablet's map is clean while browsing (Search is in the rail); a phone's has the "Where to?" sheet */
-  gtk_widget_set_visible (p->sheet, !(tablet && p->navi->mode == NAVI_MODE_BROWSE));
+  gtk_widget_set_visible (p->sheet, !(tablet && !p->navi->car_screen && p->navi->mode == NAVI_MODE_BROWSE));
   update_floating (p);
 }
 
@@ -2893,7 +2903,8 @@ update_floating (NaviPanels *p)
   gboolean drive = n->mode == NAVI_MODE_DRIVE, follow = n->cam == NAVI_CAM_FOLLOW;
   gboolean browse = n->mode == NAVI_MODE_BROWSE;
   int bottom = navi_panels_bottom_inset (p) + 14;
-  gtk_widget_set_visible (p->menu_button, browse && !n->tablet);
+  if (p->menu_button)
+    gtk_widget_set_visible (p->menu_button, browse && (!n->tablet || n->car_screen));
   gtk_widget_set_visible (p->recenter_button, browse && !follow);
   gtk_widget_set_margin_bottom (p->recenter_button, bottom);
   gtk_widget_set_visible (p->speed_column, follow && (drive || (browse && p->moving)));
@@ -2929,8 +2940,8 @@ navi_panels_set_mode (NaviPanels *p, NaviMode mode)
     stop_countdown (p);
   gtk_stack_set_visible_child_name (GTK_STACK (p->stack), pages[mode]);
   set_expanded (p, FALSE);
-  /* a tablet's map is clean while browsing: Search is in the rail */
-  gtk_widget_set_visible (p->sheet, !(p->navi->tablet && mode == NAVI_MODE_BROWSE));
+  /* a tablet's map is clean while browsing: Search is in the rail (not on a car's screen: the card has it) */
+  gtk_widget_set_visible (p->sheet, !(p->navi->tablet && !p->navi->car_screen && mode == NAVI_MODE_BROWSE));
   gtk_widget_set_visible (p->routes_header, mode == NAVI_MODE_ROUTES);
   gtk_widget_set_visible (p->banner, mode == NAVI_MODE_DRIVE);
   if (mode == NAVI_MODE_ROUTES && p->navi->dest)

@@ -70,11 +70,10 @@
 #define CT_FAVOURITE_COLUMNS_MAX         12
 
 /* ======== pages with a toolbar (Settings, the picker) and selection ======== */
-#define CT_TOOLBAR_H_DP                  56.0f
-#define CT_TOOLBAR_NAV_W_DP              56.0f
-#define CT_TOOLBAR_TITLE_SP              20.0f
-#define CT_SEARCH_ICON_DP                56.0f
-#define CT_SELECTION_CLOSE_DP            56.0f
+#define CT_TOOLBAR_H_DP                  64.0f       /* every top bar's height (vibeos-top-bar.h) */
+#define CT_TOOLBAR_BUTTON_DP             48.0f       /* every top bar's button */
+#define CT_TOOLBAR_START_DP               4.0f       /* the first one's inset: its glyph's centre 28 dp in */
+#define CT_TOOLBAR_TITLE_SP              22.0f       /* every top bar's title (VibeosTopBar's) */
 
 /* ======== QuickContact ======== */
 #define CT_QC_INTERMEDIATE_RATIO          0.6f
@@ -138,7 +137,7 @@
 #define CT_POPUP_SPINNER_PAD_DP           8.0f
 #define CT_POPUP_TEXT_SP                 16.0f
 #define CT_DIALOG_W_DP                  320.0f       /* CT_DIALOG_FRAMEWORK dialogs */
-#define CT_DIALOG_TITLE_SP               20.0f
+#define CT_DIALOG_TITLE_SP               24.0f       /* every dialog's title (VibeosDialog's) */
 #define CT_TOAST_SHORT_MS              2000
 
 /* ======== motion ======== */

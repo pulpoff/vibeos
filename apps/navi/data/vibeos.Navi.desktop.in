@@ -12,3 +12,4 @@ X-Purism-FormFactor=Workstation;Mobile;
 X-GNOME-UsesNotifications=true
 DBusActivatable=true
 X-Vibeos-Keyboard=overlay
+X-Vibeos-Car=true

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts from another app</title>
+    <dateCreated>Wed, 16 Dec 2026 18:00:00 +0000</dateCreated>
+  </head>
+  <body>
+    <outline text="Deep Sea Stories" title="Deep Sea Stories" type="rss" xmlUrl="https://feeds.example.com/deep-sea-stories.xml" htmlUrl="https://example.com/deep-sea/"/>
+    <outline text="Morning Science" title="Morning Science" type="rss" xmlUrl="https://example.org/podcast-0.xml"/>
+    <outline text="Learning">
+      <outline text="The Language Hour" type="rss" xmlUrl="https://feeds.example.com/the-language-hour.xml"/>
+      <outline text="History in Ten" type="rss" xmlUrl="https://feeds.example.com/history-in-ten.xml"/>
+    </outline>
+    <outline text="Quiet Mornings" type="rss" xmlUrl="https://feeds.example.com/quiet-mornings.xml"/>
+    <outline text="Bike Lanes" type="rss" xmlUrl="https://feeds.example.com/bike-lanes.xml"/>
+  </body>
+</opml>

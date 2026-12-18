@@ -49,6 +49,13 @@ typedef struct {
   GtkWidget *win;
   NaviSettings *settings;
   gboolean tablet;
+  /* on a car's screen (Car, apps/car: the shell asks for "app.car"): the tablet's map with its cards, but no rail of
+   * Navi's own (the car's screen has the car home's rail at its left) and the car's night (vibeos.Car's Night) */
+  gboolean car_screen;
+  gboolean own_tablet;      /* the layout of the screen Navi started on, for when it leaves a car's */
+  int car_night;            /* the car's: 1 night, 0 day, -1 not told */
+  char *car_monitor;        /* the car's monitor's connector (vibeos.Car.Link's Monitor), NULL while none */
+  guint car_watch, car_name_watch;
   char *data_dir;           /* the styles */
 
   /* the frame */
@@ -235,6 +242,8 @@ void navi_panels_rest_voice (NaviPanels *panels);
 void navi_panels_open_menu (NaviPanels *panels, GtkWidget *anchor);
 /* the search, opened with this text (for tests: --search) */
 void navi_panels_open_search (NaviPanels *panels, const char *text);
+/* n->tablet or n->car_screen changed: the cards over the map, or the bottom sheet, again */
+void navi_panels_relayout (NaviPanels *panels);
 /* the sound button, after the Spoken directions setting changed */
 void navi_panels_sync_sound (NaviPanels *panels);
 /* a road alert (a speed camera ahead): spoken unless the sound is off, also in "Alerts only" */

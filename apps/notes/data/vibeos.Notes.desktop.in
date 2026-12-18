@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Notes, lists, drawings and recordings, with reminders
+Exec=vibeos-notes
+Icon=vibeos.Notes
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=Utility;GTK;
+Keywords=Notes;Note;Memo;Lists;Checklist;To-do;Shopping list;Reminders;Labels;Drawing;Voice memo;
+Actions=new-list;new-drawing;new-recording;
+X-Purism-FormFactor=Workstation;Mobile;
+
+[Desktop Action new-list]
+Name=New list
+Exec=vibeos-notes --gapplication-service
+
+[Desktop Action new-drawing]
+Name=New drawing
+Exec=vibeos-notes --gapplication-service
+
+[Desktop Action new-recording]
+Name=New recording
+Exec=vibeos-notes --gapplication-service

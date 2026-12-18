@@ -30,8 +30,9 @@
 #include <string.h>
 #include <unistd.h>
 
-#define BAR_HEIGHT      56
-#define UP_SIZE         56
+#define BAR_HEIGHT      64      /* every top bar's height (vibeos-top-bar.h) */
+#define UP_SIZE         48      /* every top bar's button */
+#define UP_START        4       /* its inset: the glyph's centre 28 dp in */
 #define TITLE_START     72      /* the title's start, past the Up button */
 #define ROW_PAD_X       16
 #define ROW_PAD_Y       16      /* the text block's padding */
@@ -1056,6 +1057,7 @@ make_bar (DialerSettings *self)
   gtk_widget_add_css_class (bar, "dialer-history-bar");
   gtk_widget_set_size_request (bar, -1, BAR_HEIGHT);
   gtk_widget_set_size_request (up, UP_SIZE, UP_SIZE);
+  gtk_widget_set_margin_start (up, UP_START);
   gtk_widget_set_valign (up, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (up, "dialer-history-icon");
   gtk_accessible_update_property (GTK_ACCESSIBLE (up), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"),
@@ -1066,7 +1068,7 @@ make_bar (DialerSettings *self)
   gtk_label_set_xalign (GTK_LABEL (self->title), 0);
   gtk_label_set_ellipsize (GTK_LABEL (self->title), PANGO_ELLIPSIZE_END);
   gtk_widget_set_hexpand (self->title, TRUE);
-  gtk_widget_set_margin_start (self->title, TITLE_START - UP_SIZE);
+  gtk_widget_set_margin_start (self->title, TITLE_START - UP_START - UP_SIZE);
   gtk_widget_set_margin_end (self->title, ROW_PAD_X);
   gtk_widget_add_css_class (self->title, "dialer-history-title");
   gtk_box_append (GTK_BOX (bar), self->title);

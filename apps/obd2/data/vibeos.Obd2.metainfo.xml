@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OBD2's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Obd2</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
+  <name>OBD2</name>
+  <summary>Read a car's sensors and trouble codes</summary>
+  <description>
+    <p>OBD2 reads what a car tells its own diagnostics, through an ELM327 adapter in its OBD-II socket (Bluetooth, Bluetooth LE, Wi-Fi or USB): the engine's sensors live, as a list, charts and a dashboard of gauges; the trouble codes, stored, pending and permanent, with what they mean, and clearing them; the freeze frame; the emission readiness monitors; the VIN and the control units' names and calibration IDs; the onboard monitors' test results; fuel used, trips and their cost; acceleration times; and recordings of the sensors as CSV files. A demo car shows it all without an adapter.</p>
+    <p>It reads the standard OBD-II services (SAE J1979) that every petrol car since 2001 in Europe and 1996 in the US, and every diesel since 2004, answers; a maker's own sensors are not read.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Obd2.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

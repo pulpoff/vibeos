@@ -409,34 +409,111 @@ export class TaskView {
 }
 
 // The plate an icon file sits on: its edge colour, filling a window's footprint as an adaptive icon's background
-// would
-const plates = new Map();
+// would. Never read on the shell's main loop: GdkPixbuf hands the PNG to glycin's sandboxed loader and waits for it,
+// and on 12-18 a loader stuck at 100 % CPU on an icon the launcher was still writing held the whole shell for about
+// a minute. The file is opened and decoded on a worker thread (Gio's and GdkPixbuf's async calls); the plate shows
+// once its colour is known and none before (the fallback a file without a colour always had). A decode that fails is
+// kept as no colour; one that takes longer than PLATE_TIMEOUT_MS gives no colour to whoever waits (its colour is
+// still kept if it comes), and after PLATE_STUCK_MAX of those no file is read again. Each file is read once.
+const plates = new Map();               // path -> [r, g, b], or null (no colour): known
+const plateWaiters = new Map();         // path -> the callbacks waiting for it: being read
+const PLATE_TIMEOUT_MS = 2000;
+const PLATE_STUCK_MAX = 2;
+let platesStuck = 0;
 
-function plateColour(path) {
+function plateFromPixbuf(pb) {
+    const n = pb.get_n_channels(), stride = pb.get_rowstride(), px = pb.get_pixels();
+    const w = pb.get_width(), h = pb.get_height();
+    const sum = [0, 0, 0];
+    let count = 0;
+    for (const [fx, fy] of [[0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]]) {
+        const i = Math.round(fy * (h - 1)) * stride + Math.round(fx * (w - 1)) * n;
+        if (n === 4 && px[i + 3] < 200)
+            continue;
+        for (let c = 0; c < 3; c++)
+            sum[c] += px[i + c];
+        count++;
+    }
+    return count ? sum.map(v => Math.round(v / count)) : null;
+}
+
+function plateKnown(path, colour) {
+    plates.set(path, colour);
+    const waiters = plateWaiters.get(path) ?? [];
+    plateWaiters.delete(path);
+    for (const cb of waiters) {
+        try {
+            cb(colour);
+        } catch (e) {
+            logError(e, 'vibeos: a plate colour\'s callback');
+        }
+    }
+}
+
+// The plate colour of the icon file at @path: [r, g, b], or null for none, when it is known; otherwise undefined at
+// once, the file read in the background and @onKnown (if given) called with the colour (or null) when it is
+export function plateColour(path, onKnown = null) {
     if (plates.has(path))
         return plates.get(path);
-    let colour = null;
-    try {
-        const pb = GdkPixbuf.Pixbuf.new_from_file(path);
-        const n = pb.get_n_channels(), stride = pb.get_rowstride(), px = pb.get_pixels();
-        const w = pb.get_width(), h = pb.get_height();
-        const sum = [0, 0, 0];
-        let count = 0;
-        for (const [fx, fy] of [[0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]]) {
-            const i = Math.round(fy * (h - 1)) * stride + Math.round(fx * (w - 1)) * n;
-            if (n === 4 && px[i + 3] < 200)
-                continue;
-            for (let c = 0; c < 3; c++)
-                sum[c] += px[i + c];
-            count++;
-        }
-        if (count)
-            colour = sum.map(v => Math.round(v / count));
-    } catch (e) {
-        logError(e, `vibeos: no plate colour for ${path}`);
+    if (platesStuck >= PLATE_STUCK_MAX) {
+        // the loader stopped answering twice: no more decodes (each stuck one holds a thread and a loader process)
+        plates.set(path, null);
+        return null;
     }
-    plates.set(path, colour);
-    return colour;
+    if (plateWaiters.has(path)) {
+        if (onKnown)
+            plateWaiters.get(path).push(onKnown);
+        return undefined;
+    }
+    plateWaiters.set(path, onKnown ? [onKnown] : []);
+    const cancellable = new Gio.Cancellable();
+    let done = false;
+    const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PLATE_TIMEOUT_MS, () => {
+        if (!done) {
+            done = true;
+            platesStuck++;
+            console.warn(`vibeos: no plate colour for ${path}: not read in ${PLATE_TIMEOUT_MS} ms`);
+            cancellable.cancel();
+            plateKnown(path, null);
+        }
+        return GLib.SOURCE_REMOVE;
+    });
+    const finish = (colour, error) => {
+        if (error && !error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            console.warn(`vibeos: no plate colour for ${path}: ${error.message}`);
+        if (done) {
+            // late (after the time-out): kept for the next flight, if it is a colour
+            if (colour) {
+                platesStuck = Math.max(0, platesStuck - 1);
+                plates.set(path, colour);
+            }
+            return;
+        }
+        done = true;
+        GLib.source_remove(timeout);
+        plateKnown(path, colour);
+    };
+    const file = Gio.File.new_for_path(path);
+    file.read_async(GLib.PRIORITY_LOW, cancellable, (f, res) => {
+        let stream;
+        try {
+            stream = f.read_finish(res);
+        } catch (e) {
+            finish(null, e);
+            return;
+        }
+        GdkPixbuf.Pixbuf.new_from_stream_async(stream, cancellable, (_o, res2) => {
+            let colour = null, error = null;
+            try {
+                colour = plateFromPixbuf(GdkPixbuf.Pixbuf.new_from_stream_finish(res2));
+            } catch (e) {
+                error = e;
+            }
+            stream.close_async(GLib.PRIORITY_LOW, null, null);
+            finish(colour, error);
+        });
+    });
+    return undefined;
 }
 
 // An app's icon: the launcher's own picture of it (its icon theme, at SPLASH_ICON_DP) when it sent one, else the app's
@@ -456,7 +533,10 @@ export function appGicon(app, path) {
 export class FloatingIcon {
     constructor(app, path, scale, below) {
         this._scale = scale;
-        this._colour = path ? plateColour(path) : null;
+        // the plate's colour, or none until it is known (read in the background: plateColour)
+        this._colour = path ? plateColour(path, colour => {
+            this._colour = colour;
+        }) ?? null : null;
         // a kept screen-sized view, the footprint drawn through its crop: an actor resized every frame would have
         // its effect allocate a new buffer every frame (a 53 ms paint in the flight home)
         this._view = takeView();

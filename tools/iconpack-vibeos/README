@@ -24,18 +24,23 @@ along as a grey band at its foot. Run it again whenever ICONS or MAP changes.
 Provenance: the tile is the launcher's own squircle (icons.c superellipse (), exponent 4). Its size in the canvas
 (0.891), its drop shadow, the glyph's size against the tile (the glyph's 48-unit box at 0.73 of the tile) and each
 app's colours were measured from the H2O icon pack. H2O is a third-party pack that may not be redistributed. No H2O
-file, image or glyph is used here or shipped: the script holds only those numbers, as data. H2O has no icon for three
-apps, so their colours are our own: android (#3DDC84, Android's green), dictate (#7C4DFF, a violet) and installer
-(#A0673A, a cardboard brown). The store's (Software, and GNOME Software where it is installed) are our own too, not its
-H2O counterpart's: white on Software's teal (#4FD1A5 to #0F7A6B, the app's icon's gradient).
+file, image or glyph is used here or shipped: the script holds only those numbers, as data. H2O has no icon for five
+apps, so their colours are our own: android (#3DDC84, Android's green), dictate (#7C4DFF, a violet), installer
+(#A0673A, a cardboard brown), obd2 (#E64A19, a deep orange: OBD2's) and getit (#C2185B, a deep pink). The store's (Software, and GNOME Software where it is installed) are our own too, not its
+H2O counterpart's: white on Software's teal (#4FD1A5 to #0F7A6B, the app's icon's gradient). Notes' is our own: a white
+note on a pink tile (#F06292 to #C2185B), a colour no other app's icon has.
 The video icon's circle is dark blue (#0D47A1) rather than its H2O counterpart's red, and the console's tile is Compass's
 dark grey (#243048) rather than its counterpart's black. The camera's colours are our own: a white camera on a dark red
 tile (#B71C1C), its lens black. The lens is a hole in the glyph; the script draws a black disc over it, 1.5 times the
-hole's radius (ICONS' lens).
+hole's radius (ICONS' lens). Podcasts' are our own too: white on a deep purple (#8E24AA), a purple redder and darker
+than Dictate's violet.
 
-Five glyphs are Font Awesome Free 7.0.0's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
-"camera", "box-open" (App Installer) and "bag-shopping" (the store: Software), in fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
-@fortawesome/fontawesome-free 7.0.0, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
+Eleven glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
+"camera", "box-open" (App Installer), "bag-shopping" (the store: Software), "note-sticky" (Notes), "microchip" (Info, white on a deep pink
+of our own, #AD1457, as H2O has no icon for it), "car-on" (OBD2), "podcast" (Podcasts) and "car" (Car, white on a deep orange of our own,
+#D84315, as H2O has no icon for it), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
+fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
+@fortawesome/fontawesome-free, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
 40/48 of the Material glyphs' box, the share a Material glyph's 40 units take of its 48.
 
 The console's glyph, a prompt's chevron and a cursor's underscore, is drawn for VibeOS: own/terminal.svg ("own/<name>"

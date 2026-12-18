@@ -529,6 +529,8 @@ card_drop (Window *self, const char *why)
     }
   self->card = NULL;
   card_input_update (self);
+  /* the keys were the card's: back to the volume at once (tests/test-volume-keys.c) */
+  sync_volume_keys (self);
 }
 
 /* A6b: while a card takes what is typed (a sign-in code), its own field is the one to type in, focused: "Type to
@@ -1278,6 +1280,10 @@ on_card_do (VibeosPressable *button, GtkWidget *widget)
   g_message ("window: the card's button tapped");
   card_running (root ? g_object_get_data (G_OBJECT (root), "dictate-window") : NULL, widget);
   dictate_action_run (card->action, card->stop, on_card_done, g_object_ref (widget));
+  /* it runs, and waits for nothing more: the keys are the volume's again while it does (an install takes minutes),
+   * not swallowed by a card that no longer takes them (tests/test-volume-keys.c) */
+  if (self)
+    sync_volume_keys (self);
 }
 
 /* what was typed in the field, while the card runs: to the step, and nowhere else; the field is emptied, and the
@@ -1334,6 +1340,7 @@ card_go (Window *self)
   g_message ("window: the countdown ran out: the action goes ahead");
   card_running (self, widget);
   dictate_action_run_by (card->action, DICTATE_ACTION_BY_COUNTDOWN, NULL, on_card_done, g_object_ref (widget));
+  sync_volume_keys (self);
 }
 
 /* "send" said to it: run once the voice has passed its check (dictate_talk_confirm_async) */
@@ -1734,7 +1741,12 @@ vibe_window_volume_key (GtkWidget *window, int direction)
       return;
     }
   if (!card || !dictate_action_is_waiting (card->action))
-    return;
+    {
+      /* nothing here takes a key: they go back to the volume (the next press is the volume's) */
+      if (self)
+        sync_volume_keys (self);
+      return;
+    }
   if (direction < 0)
     {
       g_message ("window: volume down: the card is cancelled");

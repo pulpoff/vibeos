@@ -1,6 +1,6 @@
 /* "Set pattern" / "Set PIN": the new unlock pattern or PIN becomes the user's password (see ns-pattern.c).
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #pragma once
 

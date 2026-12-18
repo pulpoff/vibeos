@@ -1304,7 +1304,8 @@ dictate_content (Window *self)
   /* the app bar */
   title = gtk_label_new (_("Dictate"));
   gtk_widget_add_css_class (bar, "vibeos-app-bar");
-  gtk_widget_add_css_class (title, "vibeos-app-bar-title");
+  /* the title as every top bar has it (VibeosTopBar's: 22 sp, regular) */
+  gtk_widget_add_css_class (title, "vibeos-top-bar-title");
   gtk_label_set_xalign (GTK_LABEL (title), 0);
   gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
   vibeos_label_set_font_padding_sp (title, 22);
@@ -1329,8 +1330,8 @@ dictate_content (Window *self)
   gtk_box_append (GTK_BOX (bar), action ("dictate-fullscreen-symbolic", _("Full screen"),
                                          G_CALLBACK (on_fullscreen_button), self));
   {
-    /* Material's ⋮, as the other actions' glyphs (Adwaita's view-more is a size larger beside them) */
-    GtkWidget *more = action ("dictate-more-symbolic", _("More options"), G_CALLBACK (on_more), self);
+    /* libvibeos's ⋮, as every top bar has it (Adwaita's view-more is a size larger beside the other glyphs) */
+    GtkWidget *more = action ("vibeos-more-symbolic", _("More options"), G_CALLBACK (on_more), self);
 
     gtk_widget_add_css_class (more, "vibeos-top-bar-end");
     gtk_box_append (GTK_BOX (bar), more);

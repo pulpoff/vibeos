@@ -1,0 +1,7 @@
+{"status": 1, "msg": "ok", "meta": {"paging": {"count": 2, "page": 0}},
+ "data": [
+  {"id": 42, "title": "Fyyd Tones", "xmlURL": "https://example.com/fyyd.xml", "htmlURL": "https://example.com/",
+   "imgURL": "https://example.com/fyyd.png", "author": "Fy Example", "language": "de"},
+  {"id": 43, "title": "No Address", "author": null},
+  {"id": 44, "title": "Null Author", "xmlURL": "https://example.org/null.xml", "author": null, "imgURL": null}
+ ]}

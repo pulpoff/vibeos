@@ -1519,7 +1519,7 @@ legacy_section (Editor *editor)
   gboolean any = FALSE;
 
   gtk_widget_add_css_class (box, "ct-ed-legacy");
-  gtk_box_append (GTK_BOX (box), ct_label (title, "ct-ed-legacy-title", 11));
+  gtk_box_append (GTK_BOX (box), ct_label (title, "ct-ed-legacy-title", 12));
   for (guint k = 0; k < G_N_ELEMENTS (kinds); k++)
     {
       g_autoptr(GPtrArray) items = ct_contact_get_items (editor->original, kinds[k]);
