@@ -243,7 +243,9 @@ vibeos_top_bar_set_fill (VibeosTopBar *self, const GdkRGBA *fill)
 void
 vibeos_top_bar_set_large (VibeosTopBar *self, gboolean large)
 {
-  self->large = !!large;
+  /* one title in every app (the owner, 12-19): the bar keeps its own, 22 sp at its one start, from the top of the
+   * page; the large title (36 sp, in the content, collapsing into the bar) is not shown any more */
+  self->large = FALSE;
   sync_parts (self);
   sync_collapsed (self);
 }

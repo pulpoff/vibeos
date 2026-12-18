@@ -1,6 +1,6 @@
 /* An app's settings as VibeOS Settings shows its own, so that every app's settings look alike: a page with the small
- * top bar (a back arrow) and Android Settings' collapsing title (large at the top of the content, the bar's own once
- * scrolled under it), over a column of cards (VibeosCardList) with their titles in the accent, rows of a title and a
+ * top bar (a back arrow and the one title every app has; the large collapsing title is not shown any more, see
+ * vibeos-top-bar.h), over a column of cards (VibeosCardList) with their titles in the accent, rows of a title and a
  * summary (VibeosListRow) with a switch at the end or opening a picker page, and dim notes between the cards.
  *
  * The pages are plain widgets: the app pushes them where its pages go (a VibeosPageStack, a GtkStack) and closes
@@ -27,7 +27,7 @@ const char   *vibeos_settings_page_get_title (GtkWidget *page);
 /* how wide the content of a page that scrolls may be, in px: VIBEOS_CLAMP_SETTINGS by default (a column in the
  * middle of a tablet's screen), -1 for the whole width (Settings' own pages, beside its menu on a tablet) */
 void          vibeos_settings_page_set_width (GtkWidget *page, int maximum);
-/* a page that scrolls back at its top, its title large again (the app shows its settings anew) */
+/* a page that scrolls back at its top (the app shows its settings anew) */
 void          vibeos_settings_page_scroll_to_top (GtkWidget *page);
 
 /* `child` scrolled as the pages scroll (libspongy: a fling, and a stretch at the ends) */

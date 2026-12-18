@@ -132,10 +132,17 @@ test_title (void)
   int weight, app_weight;
 
   vibeos_top_bar_set_back (VIBEOS_TOP_BAR (sub), TRUE);
+  /* a settings page's bar asks for the large title, which goes first in its content: no second title style, the
+   * large one stays hidden and the bar's own shows from the top of the page */
+  vibeos_top_bar_set_large (VIBEOS_TOP_BAR (sub), TRUE);
   gtk_box_append (GTK_BOX (box), plain);
   gtk_box_append (GTK_BOX (box), sub);
+  gtk_box_append (GTK_BOX (box), vibeos_top_bar_get_large_title (VIBEOS_TOP_BAR (sub)));
   gtk_box_append (GTK_BOX (box), app_bar);
   window = window_with (box);
+  g_assert_false (gtk_widget_get_visible (vibeos_top_bar_get_large_title (VIBEOS_TOP_BAR (sub))));
+  g_assert_true (gtk_widget_get_child_visible (find_class (sub, "vibeos-top-bar-title")));
+  g_assert_cmpfloat (gtk_widget_get_opacity (find_class (sub, "vibeos-top-bar-title")), ==, 1);
 
   title = find_class (plain, "vibeos-top-bar-title");
   font_of (title, &px, &weight);
