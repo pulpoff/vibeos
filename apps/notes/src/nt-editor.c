@@ -3,6 +3,7 @@
 #include "nt-checklist.h"
 #include "nt-drawing.h"
 #include "nt-format.h"
+#include "nt-gallery.h"
 #include "nt-labels.h"
 #include "nt-palette.h"
 #include "nt-reminder-ui.h"
@@ -729,8 +730,9 @@ on_images_chosen (GObject *source, GAsyncResult *result, gpointer data)
   g_object_unref (self);
 }
 
+/* From files: the file dialog (Files, by the portal), several at once */
 static void
-add_image (gpointer data)
+add_image_files (gpointer data)
 {
   NtEditor *self = data;
   g_autoptr(GtkFileDialog) dialog = gtk_file_dialog_new ();
@@ -750,6 +752,57 @@ add_image (gpointer data)
   }
   gtk_file_dialog_open_multiple (dialog, GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (self))), NULL, on_images_chosen,
                                  g_object_ref (self));
+}
+
+/* Choose from Gallery: the Gallery's pick mode, several at once; each picture copied into the note, which never
+ * depends on the original */
+static gboolean
+gallery_installed (void)
+{
+  g_autoptr(GDesktopAppInfo) gallery = g_desktop_app_info_new ("vibeos.Gallery.desktop");
+
+  return gallery != NULL;
+}
+
+static void
+on_gallery_picked (GObject *source, GAsyncResult *result, gpointer data)
+{
+  NtEditor *self = data;
+  g_autoptr(GError) error = NULL;
+  g_autoptr(GPtrArray) paths = nt_gallery_pick_finish (result, &error);
+
+  if (!paths)
+    {
+      /* a Gallery without the pick mode, or none on the bus: the file dialog instead */
+      g_warning ("Could not ask the Gallery: %s", error->message);
+      add_image_files (self);
+    }
+  else
+    for (guint i = 0; i < paths->len; i++)
+      import_picture (self, paths->pdata[i]);
+  g_object_unref (self);
+}
+
+static void
+add_image_gallery (gpointer data)
+{
+  NtEditor *self = data;
+  GApplication *app = g_application_get_default ();
+  GDBusConnection *bus = app ? g_application_get_dbus_connection (app) : NULL;
+  g_autoptr(GDesktopAppInfo) gallery = g_desktop_app_info_new ("vibeos.Gallery.desktop");
+  g_autoptr(GdkAppLaunchContext) context = NULL;
+  g_autofree char *token = NULL;
+
+  if (!bus)
+    {
+      add_image_files (self);
+      return;
+    }
+  /* the token that brings the Gallery's window to the front (xdg-activation) */
+  context = gdk_display_get_app_launch_context (gtk_widget_get_display (GTK_WIDGET (self)));
+  if (gallery)
+    token = g_app_launch_context_get_startup_notify_id (G_APP_LAUNCH_CONTEXT (context), G_APP_INFO (gallery), NULL);
+  nt_gallery_pick (bus, TRUE, token, NULL, on_gallery_picked, g_object_ref (self));
 }
 
 /* The Camera saves its photos in Pictures/Camera; it takes no request to give one back. A photo for a note: the
@@ -875,9 +928,37 @@ add_photo_row (gpointer data)
 }
 
 static void
-add_image_row (gpointer data)
+add_gallery_row (gpointer data)
 {
   ensure_saved (data);
+  add_image_gallery (data);
+}
+
+static void
+add_files_row (gpointer data)
+{
+  ensure_saved (data);
+  add_image_files (data);
+}
+
+/* Add image: from the Gallery (when it is there), a new photo, or a file */
+static void
+add_image (gpointer data)
+{
+  NtEditor *self = data;
+  NtSheetRow rows[] = {
+    { "nt-fa-images-symbolic", _ ("Choose from Gallery"), add_gallery_row },
+    { "nt-fa-camera-symbolic", _ ("Take photo"), add_photo_row },
+    { "nt-fa-folder-open-symbolic", _ ("From files"), add_files_row },
+    { NULL },
+  };
+
+  nt_sheet_rows (GTK_WIDGET (self), _ ("Add image"), gallery_installed () ? rows : rows + 1, self);
+}
+
+static void
+add_image_row (gpointer data)
+{
   add_image (data);
 }
 
@@ -1349,6 +1430,10 @@ nt_editor_run_step (NtEditor *self, const char *step)
     on_palette (self);
   else if (!g_strcmp0 (step, "plus"))
     on_plus (self);
+  else if (!g_strcmp0 (step, "image"))
+    add_image (self);
+  else if (!g_strcmp0 (step, "gallery"))
+    add_gallery_row (self);
   else if (!g_strcmp0 (step, "more"))
     on_more (self);
   else if (!g_strcmp0 (step, "remind"))

@@ -34,12 +34,14 @@ nt_picture_measure (GtkWidget *widget, GtkOrientation orientation, int for_size,
       *minimum = 0;
       *natural = 160;
     }
-  else
+  else if (for_size < 0)
     {
-      int w = for_size > 0 ? for_size : 160;
-
-      *minimum = *natural = (int) ceil (w * MIN (self->ratio, self->max_ratio));
+      /* for no width in particular: any height (a row of pictures may be given less than a lone one asks) */
+      *minimum = 0;
+      *natural = (int) ceil (160 * MIN (self->ratio, self->max_ratio));
     }
+  else
+    *minimum = *natural = (int) ceil (for_size * MIN (self->ratio, self->max_ratio));
 }
 
 static GtkSizeRequestMode

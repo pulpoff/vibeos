@@ -39,6 +39,7 @@
     <file alias="icons/scalable/actions/nt-fa-eraser-symbolic.svg">fontawesome/eraser.svg</file>
     <file alias="icons/scalable/actions/nt-fa-film-symbolic.svg">fontawesome/film.svg</file>
     <file alias="icons/scalable/actions/nt-fa-floppy-disk-symbolic.svg">fontawesome/floppy-disk.svg</file>
+    <file alias="icons/scalable/actions/nt-fa-folder-open-symbolic.svg">fontawesome/folder-open.svg</file>
     <file alias="icons/scalable/actions/nt-fa-gear-symbolic.svg">fontawesome/gear.svg</file>
     <file alias="icons/scalable/actions/nt-fa-gift-symbolic.svg">fontawesome/gift.svg</file>
     <file alias="icons/scalable/actions/nt-fa-grip-vertical-symbolic.svg">fontawesome/grip-vertical.svg</file>
@@ -48,6 +49,7 @@
     <file alias="icons/scalable/actions/nt-fa-house-symbolic.svg">fontawesome/house.svg</file>
     <file alias="icons/scalable/actions/nt-fa-ice-cream-symbolic.svg">fontawesome/ice-cream.svg</file>
     <file alias="icons/scalable/actions/nt-fa-image-symbolic.svg">fontawesome/image.svg</file>
+    <file alias="icons/scalable/actions/nt-fa-images-symbolic.svg">fontawesome/images.svg</file>
     <file alias="icons/scalable/actions/nt-fa-lemon-symbolic.svg">fontawesome/lemon.svg</file>
     <file alias="icons/scalable/actions/nt-fa-lightbulb-symbolic.svg">fontawesome/lightbulb.svg</file>
     <file alias="icons/scalable/actions/nt-fa-link-symbolic.svg">fontawesome/link.svg</file>

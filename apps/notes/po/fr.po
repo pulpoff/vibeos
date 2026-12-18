@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-notes\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 09:41+0100\n"
+"POT-Creation-Date: 2026-12-18 11:50+0100\n"
 "PO-Revision-Date: 2026-12-18 09:48+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -198,8 +198,16 @@ msgid "Take a photo, then come back to add it"
 msgstr "Prenez une photo, puis revenez pour l'ajouter"
 
 #: src/nt-editor.c
+msgid "Choose from Gallery"
+msgstr "Choisir dans la Galerie"
+
+#: src/nt-editor.c
 msgid "Take photo"
 msgstr "Prendre une photo"
+
+#: src/nt-editor.c
+msgid "From files"
+msgstr "Depuis les fichiers"
 
 #: src/nt-editor.c
 msgid "Add image"

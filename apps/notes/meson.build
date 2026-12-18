@@ -19,7 +19,7 @@ build_app = get_option('app')
 # reminder service link them alone
 core_deps = [gio, json, m]
 core = static_library('notes-core', 'src/nt-note.c', 'src/nt-store.c', 'src/nt-query.c', 'src/nt-remind.c',
-                      'src/nt-undo.c', dependencies: core_deps)
+                      'src/nt-undo.c', 'src/nt-gallery.c', dependencies: core_deps)
 
 # dates in the user's language: libvibeos's vibeos-locale (GLib and ICU only), which the service and the app have
 icu = [dependency('icu-i18n'), dependency('icu-uc')]
@@ -40,3 +40,8 @@ foreach name : ['nt-note', 'nt-store', 'nt-query', 'nt-remind', 'nt-undo']
                         dependencies: core_deps),
        env: test_env, timeout: 120)
 endforeach
+# pictures from the Gallery's pick mode, against a stand-in with the Gallery's own interface, on a bus of the test's
+test('nt-gallery', executable('test-nt-gallery', 'tests/test-nt-gallery.c', include_directories: src,
+                              link_with: core, dependencies: core_deps),
+     env: test_env + ['NT_PICKER_XML=' + meson.current_source_dir() / '../gallery/data/vibeos.Gallery.Picker1.xml'],
+     timeout: 120)

@@ -38,7 +38,8 @@ void       nt_editor_close        (NtEditor *self);
 void       nt_editor_begin        (NtEditor *self, NtNewKind kind);
 /* the note was changed elsewhere (another program): shown again */
 void       nt_editor_reload       (NtEditor *self);
-/* for pictures of the screens: "colors", "plus", "more", "remind", "labels" open those */
+/* for pictures of the screens and the tests: "colors", "plus", "more", "remind", "labels" and "image" (Add image)
+ * open those; "gallery" asks the Gallery for pictures */
 void       nt_editor_run_step     (NtEditor *self, const char *step);
 
 G_END_DECLS

@@ -643,6 +643,7 @@ Depends: ${shlibs:Depends},
          ${misc:Depends},
 Recommends: vibeos-camera,
             vibeos-daemons,
+            vibeos-gallery,
 Description: notes app for VibeOS
  VibeOS Notes keeps notes, checklists, drawings and voice recordings with a
  transcript, as cards in a grid or a list: pinned ones first, colours and
