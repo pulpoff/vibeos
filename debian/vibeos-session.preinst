@@ -1,0 +1,43 @@
+#!/bin/sh
+# The 0.1.8 zips (the POCO X3 NFC's, the Tab S5e's and the Xiaomi Pad 5's one-zips, image/full-device.sh with
+# vibeos-zip-divert, and the 0.1.8 system zip's image, image/build-system.sh SYSDIVERT) put a copy of their own of the
+# internal storage rule in place of this package's: a local diversion (no rename) of the rule to
+# /etc/vibeos/zip-divert/PATH, where 1:0.1.8's rule stayed. With it, every upgrade since wrote this package's rule
+# there, and the zip's old copy stayed the active one (no USB drive mounted by itself). The rule is this package's own
+# again: the diversion goes before the unpack, and dpkg puts the rule at its path over the zip's copy, as for any other
+# upgrade (the rule is no conffile); the package's old copy at the divert target, which nothing reads, goes too.
+# vibeos-zip-divert gives every path of /etc/vibeos/zip-divert.list its diversion again at each boot that has none, so
+# the path's line goes from the list too. Nothing is done where there is no diversion of the rule, nor list, nor line.
+set -e
+
+F=/usr/lib/udev/rules.d/90-vibeos-internal-storage.rules
+LIST=/etc/vibeos/zip-divert.list
+
+case "$1" in
+install|upgrade)
+    if [ "$(dpkg-divert --listpackage "$F")" = LOCAL ]; then
+        to=$(dpkg-divert --truename "$F")
+        dpkg-divert --local --no-rename --remove "$F" > /dev/null
+        case "$to" in
+        /etc/vibeos/zip-divert/*)
+            rm -f "$to"
+            # its folders, once empty, up to the zip-divert folder (kept)
+            d=${to%/*}
+            while [ "$d" != /etc/vibeos/zip-divert ] && rmdir "$d" 2> /dev/null; do
+                d=${d%/*}
+            done
+            ;;
+        esac
+    fi
+    # its line: the path alone, or with where the package's copy went
+    RE="^$(echo "$F" | sed 's/[.]/\\./g')"
+    if [ -f "$LIST" ] && grep -q -e "$RE\$" -e "$RE[[:space:]]" "$LIST"; then
+        grep -v -e "$RE\$" -e "$RE[[:space:]]" "$LIST" > "$LIST.vibeos-session" || [ $? = 1 ]
+        mv "$LIST.vibeos-session" "$LIST"
+    fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0
