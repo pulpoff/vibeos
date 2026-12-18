@@ -19,7 +19,7 @@ fm_dialog_new (const char *title, GtkWidget **content)
   if (title)
     {
       /* the title, over the content */
-      GtkWidget *label = fm_label (title, "fm-dialog-title", 20, FALSE);
+      GtkWidget *label = fm_label (title, "fm-dialog-title", 24, FALSE);
 
       gtk_box_append (GTK_BOX (box), label);
     }
@@ -381,7 +381,7 @@ fm_confirm_dialog (GtkWidget *parent, const char *title, const char *message, Fm
 
   confirm->done = done;
   confirm->data = data;
-  gtk_box_append (GTK_BOX (content), fm_label (message, "fm-dialog-message", 16, TRUE));
+  gtk_box_append (GTK_BOX (content), fm_label (message, "fm-dialog-message", 14, TRUE));
   fm_dialog_add_button (dialog, _("Cancel"), VIBEOS_RESPONSE_CANCEL);
   fm_dialog_add_button (dialog, _("OK"), VIBEOS_RESPONSE_OK);
   g_object_set_data_full (G_OBJECT (dialog), "fm-confirm", confirm, g_free);
@@ -848,7 +848,7 @@ fm_delete_dialog (GtkWidget *parent, GPtrArray *items, gboolean can_trash, gbool
   del->items = g_ptr_array_ref (items);
   del->done = done;
   del->data = data;
-  del->message = fm_label (NULL, "fm-dialog-message", 16, TRUE);
+  del->message = fm_label (NULL, "fm-dialog-message", 14, TRUE);
   del->count = fm_label (NULL, "fm-dialog-count", 14, TRUE);
   gtk_widget_set_visible (del->count, FALSE);
   gtk_box_append (GTK_BOX (content), del->message);

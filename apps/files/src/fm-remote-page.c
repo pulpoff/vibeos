@@ -364,7 +364,7 @@ scan_row_add (Scan *scan, const char *name, const char *host)
   GtkWidget *row, *label;
 
   gtk_box_append (GTK_BOX (line), fm_icon_new (FM_GLYPH_SERVER, 40));
-  label = fm_label (name, "fm-scan-name", 18, FALSE);
+  label = fm_label (name, "fm-scan-name", 16, FALSE);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (label, TRUE);
   gtk_box_append (GTK_BOX (line), label);
@@ -770,7 +770,7 @@ fm_remote_page_refresh (FmRemotePage *page)
 
       gtk_widget_add_css_class (icon, "fm-row-icon");
       gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
-      gtk_box_append (GTK_BOX (text), fm_label (fm_remote_label (remote), "fm-row-name", 18, TRUE));
+      gtk_box_append (GTK_BOX (text), fm_label (fm_remote_label (remote), "fm-row-name", 16, TRUE));
       gtk_box_append (GTK_BOX (text), fm_label (shown, "fm-row-sub", 14, FALSE));
       gtk_widget_add_css_class (text, "fm-row-text");
       gtk_widget_set_valign (text, GTK_ALIGN_CENTER);
@@ -802,7 +802,7 @@ fm_remote_page_refresh (FmRemotePage *page)
   line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   {
     GtkWidget *plus = gtk_image_new_from_icon_name ("list-add-symbolic");
-    GtkWidget *label = fm_label (_("Add a remote location"), "fm-footer-text", 18, FALSE);
+    GtkWidget *label = fm_label (_("Add a remote location"), "fm-footer-text", 16, FALSE);
 
     gtk_image_set_pixel_size (GTK_IMAGE (plus), 16);
     gtk_widget_add_css_class (plus, "fm-footer-plus");
