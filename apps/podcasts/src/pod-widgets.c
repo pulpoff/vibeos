@@ -801,9 +801,10 @@ pod_episode_row_init (PodEpisodeRow *self)
   gtk_widget_set_hexpand (text, TRUE);
   gtk_box_append (GTK_BOX (self->box), text);
 
-  /* the end button with the download's ring round it */
+  /* the end button with the download's ring round it: an icon button's size, 48 dp round a 24 dp glyph */
   action_box = gtk_overlay_new ();
   self->action_icon = gtk_image_new_from_icon_name ("pod-download-symbolic");
+  gtk_image_set_pixel_size (GTK_IMAGE (self->action_icon), 24);
   gtk_overlay_set_child (GTK_OVERLAY (action_box), self->action_icon);
   self->ring = g_object_new (POD_TYPE_RING, NULL);
   gtk_overlay_add_overlay (GTK_OVERLAY (action_box), self->ring);

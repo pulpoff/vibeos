@@ -31,10 +31,12 @@ typedef struct {
     gboolean syncing;              /* the switch set from the service, not by a tap */
 } CarApp;
 
+/* the last connection's end on a card of libvibeos's list's shape (its corners 20 dp), its title libvibeos's heading
+ * (title-medium: 16 sp, medium), its text the body's 14 sp */
 static const char CSS[] =
     ".car-message { color: @vibeos_on_error_container; background-color: @vibeos_error_container; "
-    "  border-radius: 16dp; padding: 16dp; margin: 8dp 16dp 0 16dp; }"
-    ".car-message-title { font-weight: 600; }";
+    "  border-radius: 20dp; padding: 16dp; margin: 8dp 16dp 0 16dp; }"
+    ".car-message-title { font-size: 16sp; font-weight: 500; }";
 
 /* ---- what the service says ---- */
 

@@ -1353,7 +1353,7 @@ add_selection_actions (List *list)
       add_selection_action (list, "pod-queue-add-symbolic", _("Add to queue"), POD_BATCH_QUEUE);
       break;
     }
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (list->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (list->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More actions"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_selection_menu), list);
 }
@@ -1995,9 +1995,8 @@ list_new (Kind kind)
         bar_action (list, "pod-filter-symbolic", _("Filter"), G_CALLBACK (on_filter));
       bar_action (list, "pod-search-symbolic", _("Search"), G_CALLBACK (on_search));
       if (tab)
-        bar_action (list, "pod-refresh-symbolic", _("Refresh"), G_CALLBACK (on_refresh));
-      gtk_widget_add_css_class (bar_action (list, "pod-more-symbolic", _("More options"), G_CALLBACK (on_menu)),
-                                "vibeos-top-bar-end");
+        bar_action (list, "vibeos-refresh-symbolic", _("Refresh"), G_CALLBACK (on_refresh));
+      bar_action (list, "vibeos-more-symbolic", _("More options"), G_CALLBACK (on_menu));
       add_selection_actions (list);
     }
   gtk_box_append (GTK_BOX (list->page), list->bar);
@@ -2187,7 +2186,6 @@ pod_search_page_new (const char *text)
   gtk_widget_set_margin_end (list->entry, 56);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), list->entry);
   list->clear = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "pod-cancel-symbolic");
-  gtk_widget_add_css_class (list->clear, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (list->clear), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Clear"), -1);
   g_signal_connect (list->clear, "clicked", G_CALLBACK (on_search_clear), list);
   gtk_widget_set_visible (list->clear, FALSE);

@@ -2538,7 +2538,8 @@ GtkWidget *
 pod_add_page_new (void)
 {
   PodAddPage *self = g_object_new (POD_TYPE_ADD_PAGE, NULL);
-  GtkWidget *column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *pill = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 16);
+  /* the pill's glyph and text where libvibeos's search bar has them: the glyph 16 dp in, the text 12 dp after it */
+  GtkWidget *column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *pill = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
   GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8), *icon, *more, *retry;
 
   page_append (GTK_WIDGET (self), page_bar (GTK_WIDGET (self), _("Add podcast")));

@@ -1274,10 +1274,10 @@ pod_feed_page_new (gint64 feed_id)
   button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-filter-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Filter"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_filter), self);
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-refresh-symbolic");
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "vibeos-refresh-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Refresh"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_refresh), self);
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_more), self);
   button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-queue-add-symbolic");
@@ -1286,7 +1286,7 @@ pod_feed_page_new (gint64 feed_id)
   button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-download-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Download"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_download), self);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_more), self);
   g_signal_connect (self->bar, "selection-closed", G_CALLBACK (on_selection_closed), self);

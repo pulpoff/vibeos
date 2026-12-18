@@ -1,7 +1,11 @@
 /* Podcasts' base styles, over libvibeos's (vibeos.css): the window, covers, episode rows, tiles, empty states, the
  * badges. Every colour is a role of the theme (the @vibeos_ names), so light and dark follow the system's scheme.
  * Text sizes are sp and every other size dp. The lists' (lists.css), Add podcast's and Settings' (add.css) and the
- * player's (player.css) styles are in their own files. */
+ * player's (player.css) styles are in their own files.
+ *
+ * Sizes are libvibeos's (vibeos.css) for the same kind of thing, as in the other apps: a row's title 16 sp regular, its
+ * second line and other secondary text 14 sp, body text 14 sp, a heading 16 sp medium, a page's title 22 sp, an icon
+ * button 48 dp round a 24 dp glyph. Covers, the player's large controls and its scrubber are the app's own. */
 
 window.pod-window,
 .pod-page {
@@ -17,12 +21,12 @@ window.pod-window,
 }
 
 .pod-body {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
 .pod-caption {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -46,18 +50,18 @@ window.pod-window,
 }
 
 .pod-episode-row .pod-episode-title {
-  font-size: 15sp;
-  font-weight: 500;
+  font-size: 16sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
 .pod-episode-row .pod-episode-meta {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
 .pod-episode-row .pod-episode-podcast {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -117,7 +121,7 @@ progressbar.pod-progress progress {
 /* ---- a podcast's tile in the grid ---- */
 
 .pod-tile-title {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -125,7 +129,7 @@ progressbar.pod-progress progress {
   background-color: @vibeos_primary;
   color: @vibeos_on_primary;
   font-size: 11sp;
-  font-weight: 600;
+  font-weight: 500;
   border-radius: 10dp;
   padding: 1dp 6dp;
   min-width: 8dp;
@@ -144,7 +148,7 @@ progressbar.pod-progress progress {
 }
 
 .pod-empty .pod-empty-title {
-  font-size: 20sp;
+  font-size: 22sp;
   color: @vibeos_on_surface;
 }
 
@@ -157,7 +161,7 @@ progressbar.pod-progress progress {
 /* ---- the info bar over a list ("3 episodes · 2 hours left") ---- */
 
 .pod-info-bar {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
   padding: 4dp 24dp 8dp 24dp;
 }
@@ -165,6 +169,7 @@ progressbar.pod-progress progress {
 /* a line of filter chips */
 .pod-chip {
   font-size: 14sp;
+  font-weight: 500;
   border-radius: 8dp;
   padding: 6dp 12dp;
   border: 1dp solid @vibeos_outline;
