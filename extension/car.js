@@ -51,7 +51,7 @@ export class CarScreen {
         this._index = -1;
         this._strut = null;
         this._home = null;
-        this._opening = null;           // {app, since}: an app opened for the car, its window still to come
+        this._opening = null;           // {app, id, since}: an app opened for the car, its window still to come
         this._placeLater = 0;
         this._above = new Set();        // a desk's: the apps kept above the home
 
@@ -171,8 +171,6 @@ export class CarScreen {
         // cancel that touch
         if (win.set_type)
             win.set_type(Meta.WindowType.DESKTOP);
-        else
-            win.lower();
         win.stick();
         win.connectObject('unmanaged', () => {
             if (this._home === win)
@@ -196,6 +194,9 @@ export class CarScreen {
                 win.move_to_monitor(this._index);
             if (!win.is_fullscreen())
                 win.make_fullscreen();
+            // a desk's: lowered once it is placed and stacked (_takeHome)
+            if (!win.set_type)
+                win.lower();
             const r = win.get_frame_rect();
             console.log(`vibeos: car: the home placed: ${r.width}x${r.height}+${r.x}+${r.y} on ${win.get_monitor()}`);
             return GLib.SOURCE_REMOVE;
@@ -228,9 +229,32 @@ export class CarScreen {
         }
     }
 
+    // A Wayland window is made before it says its app id: the decision waits for the id, or for the window to show
     _windowCreated(win) {
+        if (appIdOf(win)) {
+            this._windowKnown(win);
+            return;
+        }
+        const ids = [];
+        const known = () => {
+            if (!ids.length || (!appIdOf(win) && !win.get_compositor_private()?.visible && ids.length))
+                return;
+            ids.splice(0).forEach(id => win.disconnect(id));
+            this._windowKnown(win);
+        };
+        ids.push(win.connect('notify::wm-class', known), win.connect('notify::gtk-application-id', known),
+            win.connect('shown', () => {
+                if (!ids.length)
+                    return;
+                ids.splice(0).forEach(id => win.disconnect(id));
+                this._windowKnown(win);
+            }));
+    }
+
+    _windowKnown(win) {
         if (appIdOf(win) === HOME_APP_ID) {
-            this._takeHome(win);
+            if (this._home !== win)
+                this._takeHome(win);
             return;
         }
         const opening = this._opening;
@@ -240,8 +264,9 @@ export class CarScreen {
             this._opening = null;
             return;
         }
-        const app = Shell.WindowTracker.get_default().get_window_app(win);
-        if (app && app !== opening.app)
+        // the app's id as the window says it, else the window tracker's
+        if (appIdOf(win) !== opening.id &&
+            Shell.WindowTracker.get_default().get_window_app(win) !== opening.app)
             return;
         this._opening = null;
         this._toCar(win);
@@ -262,7 +287,7 @@ export class CarScreen {
             Main.activateWindow(windows[0]);
             return;
         }
-        this._opening = {app, since: GLib.get_monotonic_time()};
+        this._opening = {app, id: desktopId.replace(/\.desktop$/, ''), since: GLib.get_monotonic_time()};
         // an app with a car's layout (X-Vibeos-Car, a D-Bus activatable one: Navi) is asked for it, "app.car"
         const info = app.get_app_info();
         if (info?.get_boolean('X-Vibeos-Car') && info.get_boolean('DBusActivatable')) {
