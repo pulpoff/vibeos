@@ -100,12 +100,13 @@ window.pdf-window { background-color: @vibeos_surface; color: @vibeos_on_surface
 .pdf-tile { border-radius: 16dp; padding: 8dp 4dp; }
 .pdf-tile-title { font-size: 14sp; font-weight: 500; color: @vibeos_on_surface; }
 .pdf-tile-summary { font-size: 12sp; color: @vibeos_on_surface_variant; }
+/* the ✕ over a tile's cover: the standard 48 dp touch size, as every icon button's */
 .pdf-tile-remove {
   background-color: alpha(@vibeos_surface_container_highest, 0.9);
   border-radius: 24dp;
   margin: 4dp;
-  min-width: 36dp;
-  min-height: 36dp;
+  min-width: 48dp;
+  min-height: 48dp;
 }
 .pdf-empty { margin: 96dp 40dp 0 40dp; color: @vibeos_on_surface_variant; }
 /* title large over body medium */

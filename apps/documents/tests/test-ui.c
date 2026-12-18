@@ -357,6 +357,18 @@ test_read (void)
   back_to_library ();
 }
 
+/* every shown widget under `root` with the class `css_class` */
+static void
+find_all_class (GtkWidget *root, const char *css_class, GPtrArray *found)
+{
+  if (!gtk_widget_get_mapped (root))
+    return;
+  if (gtk_widget_has_css_class (root, css_class))
+    g_ptr_array_add (found, root);
+  for (GtkWidget *child = gtk_widget_get_first_child (root); child; child = gtk_widget_get_next_sibling (child))
+    find_all_class (child, css_class, found);
+}
+
 static void
 test_library (void)
 {
@@ -372,6 +384,29 @@ test_library (void)
   /* the guide in Download */
   g_assert_cmpuint (pdf_library_count_found (PDF_LIBRARY (shell->library), &done), >=, 3);
   g_assert_true (done);
+  /* a wide window's tiles (the two read before the last): each ✕ over its cover the standard 48 dp touch size,
+   * and inside the cover */
+  {
+    g_autoptr (GPtrArray) removes = g_ptr_array_new ();
+    gboolean wide = vibeos_layout_get_width_class (shell->layout) != VIBEOS_WIDTH_COMPACT;
+
+    find_all_class (GTK_WIDGET (shell->window), "pdf-tile-remove", removes);
+    g_assert_cmpuint (removes->len, ==, wide ? 2 : 0);
+    for (guint i = 0; i < removes->len; i++)
+      {
+        GtkWidget *remove = removes->pdata[i], *cover = gtk_widget_get_parent (remove);
+        graphene_rect_t r;
+
+        g_assert_cmpint (gtk_widget_get_width (remove), >=, 48);
+        g_assert_cmpint (gtk_widget_get_height (remove), >=, 48);
+        g_assert_true (GTK_IS_OVERLAY (cover));
+        g_assert_true (gtk_widget_compute_bounds (remove, cover, &r));
+        g_assert_cmpfloat (r.origin.x, >=, 0);
+        g_assert_cmpfloat (r.origin.y, >=, 0);
+        g_assert_cmpfloat (r.origin.x + r.size.width, <=, gtk_widget_get_width (cover));
+        g_assert_cmpfloat (r.origin.y + r.size.height, <=, gtk_widget_get_height (cover));
+      }
+  }
   shot ("library");
 }
 
