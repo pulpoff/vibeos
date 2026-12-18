@@ -345,10 +345,16 @@ on_auth_complete (CarSession *s, const uint8_t *body, size_t len)
         send_discovery_request (s);
         return;
     }
-    g_autofree char *d = g_strdup_printf ("the head unit refused the phone in auth complete, status %d%s", status,
+    /* The statuses that are about the phone's certificate, and older head units' only failure (1). */
+    bool certificate = status == CAR_STATUS_FAIL || status == CAR_STATUS_CERTIFICATE_ERROR ||
+                       status == CAR_STATUS_AUTHENTICATION_FAILURE || status == CAR_STATUS_CERT_NOT_YET_VALID ||
+                       status == CAR_STATUS_CERT_EXPIRED;
+    g_autofree char *d = g_strdup_printf ("the head unit did not accept the phone in auth complete, status %d%s", status,
                                           status == CAR_STATUS_AUTHENTICATION_FAILURE ? " (authentication failure)" :
-                                          "");
-    end_session (s, status == CAR_STATUS_NO_COMPATIBLE_VERSION ? CAR_END_VERSION : CAR_END_CERT_REFUSED, d);
+                                          status == CAR_STATUS_CERT_NOT_YET_VALID ? " (certificate not yet valid)" :
+                                          status == CAR_STATUS_CERT_EXPIRED ? " (certificate expired)" : "");
+    end_session (s, status == CAR_STATUS_NO_COMPATIBLE_VERSION ? CAR_END_VERSION :
+                    certificate ? CAR_END_CERT_REFUSED : CAR_END_PROTOCOL, d);
 }
 
 static int
@@ -560,10 +566,11 @@ on_channel_open (CarSession *s, Channel *c, const uint8_t *body, size_t len)
                   car_msg_media_setup (c->audio_stream ? c->service->codec : CAR_CODEC_H264_BP));
         break;
     case CAR_SERVICE_INPUT: {
+        /* Always, even for a head unit with no keys: some start sending touches only once a binding came (OpenAuto
+         * among them, InputService::onBindingRequest). */
         GArray *keys = c->service->keycodes;
-        if (keys && keys->len)
-            send_msg (s, c->channel, CAR_INPUT_BIND_REQUEST,
-                      car_msg_key_binding ((const uint32_t *) (void *) keys->data, keys->len));
+        send_msg (s, c->channel, CAR_INPUT_BIND_REQUEST,
+                  car_msg_key_binding (keys ? (const uint32_t *) (void *) keys->data : NULL, keys ? keys->len : 0));
         break;
     }
     case CAR_SERVICE_SENSORS: {

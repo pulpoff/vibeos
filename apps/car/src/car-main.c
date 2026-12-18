@@ -21,6 +21,9 @@
 #include <stdio.h>
 
 #define FRAME_US (G_USEC_PER_SEC / 30)
+/* after a change, one more picture this long after the last: a head unit's decoder that keeps a frame back shows
+ * the last change only when the next frame comes */
+#define TRAILING_US (G_USEC_PER_SEC / 10)
 
 typedef struct {
     GMainLoop *loop;
@@ -31,6 +34,8 @@ typedef struct {
     CarVideoSetup setup;
     gint64 video_t0, last_frame;
     bool need_key;
+    bool trailing;                 /* a trailing picture is due (TRAILING_US) */
+    int driving, night;            /* the car's last, for a test picture made after they came */
     guint tick_id;
     guint free_id;
     char *log_path, *identity, *encoder;
@@ -53,8 +58,11 @@ maybe_frame (App *app)
         !car_session_video_can_send (app->session))
         return;
     gint64 now = g_get_monotonic_time ();
-    if (!app->need_key && (!car_testui_dirty (app->ui) || now - app->last_frame < FRAME_US))
+    bool dirty = car_testui_dirty (app->ui);
+    bool trail = app->trailing && now - app->last_frame >= TRAILING_US;
+    if (!app->need_key && !trail && (!dirty || now - app->last_frame < FRAME_US))
         return;
+    app->trailing = dirty;
     const uint8_t *pixels;
     int stride;
     car_testui_render (app->ui, &pixels, &stride);
@@ -99,6 +107,7 @@ on_video_start (void *user, const CarVideoSetup *setup)
     }
     car_log_add (app->log, "encoder: %s", car_video_encoder_name (app->video));
     app->ui = car_testui_new (setup);
+    car_testui_set_driving (app->ui, app->driving, app->night);
     app->video_t0 = g_get_monotonic_time ();
     app->need_key = true;
     app->tick_id = g_timeout_add (FRAME_US / 1000, tick, app);
@@ -148,6 +157,8 @@ static void
 on_driving (void *user, int driving, int night)
 {
     App *app = user;
+    app->driving = driving;
+    app->night = night;
     if (app->ui)
         car_testui_set_driving (app->ui, driving, night);
 }
@@ -199,6 +210,7 @@ begin (App *app, GSocketConnection *connection, const char *transport)
     g_autoptr (GBytes) i32 = car_icon_png (32), i64 = car_icon_png (64), i128 = car_icon_png (128);
     car_session_set_icons (app->session, i32, i64, i128);
     app->sessions++;
+    app->driving = app->night = -1;
     car_session_start (app->session);
 }
 
@@ -250,11 +262,11 @@ main (int argc, char **argv)
     bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
     textdomain (GETTEXT_PACKAGE);
 
-    App app = { 0 };
+    App app = { .driving = -1, .night = -1 };
     int port = 0;
     g_autofree char *connect = NULL;
     GOptionEntry entries[] = {
-        { "listen", 'l', 0, G_OPTION_ARG_INT, &port, "Wait for a head unit on this TCP port", "PORT" },
+        { "listen", 'l', 0, G_OPTION_ARG_INT, &port, "Wait for a head unit on this machine's TCP port", "PORT" },
         { "connect", 'c', 0, G_OPTION_ARG_STRING, &connect, "Connect to a head unit", "HOST:PORT" },
         { "log", 0, 0, G_OPTION_ARG_FILENAME, &app.log_path, "Save the connection log here when it ends", "FILE" },
         { "identity", 0, 0, G_OPTION_ARG_FILENAME, &app.identity, "The phone certificate's folder", "DIR" },
@@ -287,13 +299,17 @@ main (int argc, char **argv)
     g_autoptr (GSocketService) service = NULL;
     if (port) {
         service = g_socket_service_new ();
-        if (!g_socket_listener_add_inet_port (G_SOCKET_LISTENER (service), (guint16) port, NULL, &error)) {
+        /* this machine only: a test head unit runs beside the prototype, and nothing else should reach it */
+        g_autoptr (GInetAddress) loopback = g_inet_address_new_loopback (G_SOCKET_FAMILY_IPV4);
+        g_autoptr (GSocketAddress) address = g_inet_socket_address_new (loopback, (guint16) port);
+        if (!g_socket_listener_add_address (G_SOCKET_LISTENER (service), address, G_SOCKET_TYPE_STREAM,
+                                            G_SOCKET_PROTOCOL_TCP, NULL, NULL, &error)) {
             fprintf (stderr, "could not listen on %d: %s\n", port, error->message);
             return 1;
         }
         g_signal_connect (service, "incoming", G_CALLBACK (incoming), &app);
         g_socket_service_start (service);
-        fprintf (stderr, "car: waiting for a head unit on TCP port %d\n", port);
+        fprintf (stderr, "car: waiting for a head unit on 127.0.0.1:%d\n", port);
     } else {
         g_autoptr (GSocketClient) client = g_socket_client_new ();
         g_socket_client_connect_to_host_async (client, connect, 5288, NULL, connected, &app);
