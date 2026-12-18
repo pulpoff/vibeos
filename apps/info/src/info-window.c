@@ -39,7 +39,7 @@ typedef struct {
 } Page;
 
 struct _Win {
-  GtkWidget    *window, *stack, *bar, *strip, *rail, *pager, *snackbar, *more, *share;
+  GtkWidget    *window, *stack, *bar, *strip, *rail, *pager, *snackbar, *more;
   GtkWidget    *settings;
   Page          pages[INFO_N_TABS];
   int           current;
@@ -496,12 +496,6 @@ on_more (GtkWidget *button, Win *win)
 }
 
 static void
-on_share (GtkWidget *button, Win *win)
-{
-  share_report (win);
-}
-
-static void
 on_about_row (GtkWidget *row, Win *win)
 {
   const char *what = g_object_get_data (G_OBJECT (row), "info-action");
@@ -788,8 +782,7 @@ info_window_new (GtkApplication *app)
   win->current = -1;
 
   win->bar = vibeos_top_bar_new (_("Info"));
-  /* the report shared at once (where the original has its online validation), and the menu */
-  win->share = bar_action (win, "info-share-nodes-symbolic", _("Share report"), G_CALLBACK (on_share));
+  /* the menu (Share report is in it and on the About tab) */
   win->more = bar_action (win, "info-ellipsis-vertical-symbolic", _("More options"), G_CALLBACK (on_more));
   gtk_box_append (GTK_BOX (root), win->bar);
 
