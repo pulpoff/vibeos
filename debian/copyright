@@ -416,7 +416,9 @@ Comment:
  Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
  The car screen's and Car's window's icons are Font Awesome Free's solid
  glyphs (svgs/solid of the npm package @fortawesome/fontawesome-free 7.0.0),
- unchanged, used as symbolic icons. Its app icon, in both icon packs, is the
+ used as symbolic icons; unchanged but for four of the window's ("car",
+ "circle-check", "file-export" and "plug"), whose box is widened by a margin
+ all round (their viewBox) so they draw at the size of the other apps' icons. Its app icon, in both icon packs, is the
  "car" glyph on the VibeOS pack's squircle (white on #D84315,
  tools/iconpack-vibeos/make-vibeos-pack.py, its apps mode) and on the
  gnome-free pack's gradient disc (#FB923C to #C2410C,
