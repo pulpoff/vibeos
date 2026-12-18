@@ -390,7 +390,7 @@ dialer_search_bar_init (DialerSearchBar *self)
                            G_CONNECT_SWAPPED);
 
   self->mic = icon_button (self, "dialer-mic-symbolic", "search-bar-icon", _("Start voice search"));
-  self->menu = icon_button (self, "dialer-more-symbolic", "search-bar-icon", _("More options"));
+  self->menu = icon_button (self, "vibeos-more-symbolic", "search-bar-icon", _("More options"));
   /* named "Back", the button the shell's back gesture clicks; "stop searching" is its description */
   self->back = icon_button (self, "dialer-back-symbolic", "dialer-icon", _("Back"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->back), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,

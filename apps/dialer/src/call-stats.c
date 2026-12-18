@@ -27,8 +27,9 @@
 #define BAR             4       /* the row's bar of call types */
 #define BAR_MARGIN      6
 /* the detail page: the caller, as in Call details' header, then the cards */
-#define BAR_HEIGHT      56      /* the toolbar */
-#define NAV_SIZE        56
+#define BAR_HEIGHT      64      /* the toolbar: every top bar's height (vibeos-top-bar.h) */
+#define NAV_SIZE        48      /* every top bar's button */
+#define NAV_START       4       /* its inset: the glyph's centre 28 dp in */
 #define TITLE_START     72
 #define CALLER_TOP      6
 #define CALLER_PAD_TOP_START 12
@@ -717,6 +718,7 @@ make_detail_bar (StatsDetail *self)
   gtk_widget_add_css_class (bar, "dialer-history-bar");
   gtk_widget_set_size_request (bar, -1, BAR_HEIGHT);
   gtk_widget_set_size_request (close, NAV_SIZE, NAV_SIZE);
+  gtk_widget_set_margin_start (close, NAV_START);
   gtk_widget_set_valign (close, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (close, "dialer-icon");
   /* named "Back", the button the shell's back gesture clicks; "Close" is its description */
@@ -729,7 +731,7 @@ make_detail_bar (StatsDetail *self)
   gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
   gtk_label_set_single_line_mode (GTK_LABEL (title), TRUE);
   gtk_widget_set_hexpand (title, TRUE);
-  gtk_widget_set_margin_start (title, TITLE_START - NAV_SIZE);
+  gtk_widget_set_margin_start (title, TITLE_START - NAV_START - NAV_SIZE);
   gtk_widget_add_css_class (title, "dialer-toolbar-title");
   gtk_box_append (GTK_BOX (bar), title);
   return bar;
