@@ -946,18 +946,19 @@ draw_month (const char *id, float x, float y, float w, float h, float alpha)
   }
 }
 
-/* the browser's search: a pill with the browser's icon and "Search" */
+/* the browser's search: a pill with the browser's icon and "Search", every search bar's height (SEARCH_H_DP) and
+ * its hint's regular 16 sp */
 static void
 draw_search (float x, float y, float w, float h, float alpha)
 {
-  float ph = MIN (h, dp (48));
+  float ph = MIN (h, dp (SEARCH_H_DP));
   y += (h - ph) / 2;
   gfx_rect (x, y, w, ph, ph / 2, rgba (SEARCH_RGB, 0.96f * alpha));
   Tile *t = tiles_get ("vibeos.Browser.desktop");
   float isz = roundf (ph * 0.5f);
   if (t && t->icon)
     gfx_image (t->icon, x + ph / 2 - isz / 2 + dp (4), y + (ph - isz) / 2, isz, isz, 0, alpha);
-  TextFont *f = font (500, MIN (dp (16), ph * 0.36f), "opsz=16");
+  TextFont *f = font (400, MIN (dp (SEARCH_TEXT_SP), ph * 0.36f), "opsz=16");
   line (f, _("Search"), x + ph + dp (4), y + ph / 2 + text_ascent (f) * 0.36f, w - ph - dp (8), TEXT_LEFT,
         dim_c (alpha), false);
   float ss = roundf (ph * 0.46f);
