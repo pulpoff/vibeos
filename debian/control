@@ -867,10 +867,10 @@ Architecture: any
 Depends: glib-networking,
          gstreamer1.0-plugins-base,
          gstreamer1.0-plugins-good,
-         gstreamer1.0-pulseaudio,
          ${shlibs:Depends},
          ${misc:Depends},
 Recommends: gstreamer1.0-libav,
+            gstreamer1.0-pulseaudio,
 Description: podcast player for VibeOS
  VibeOS Podcasts subscribes to podcasts and plays them: found by a search of
  Apple Podcasts, fyyd and gpodder.net (none of which needs an account), added
