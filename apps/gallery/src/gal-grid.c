@@ -421,6 +421,7 @@ take_header (GalGrid *self, guint line_index, GalLine *line)
     {
       label = gtk_label_new (NULL);
       gtk_widget_add_css_class (label, "gal-day-header");
+      gtk_widget_add_css_class (label, "vibeos-title-medium");
       gtk_label_set_xalign (GTK_LABEL (label), 0);
       gtk_label_set_yalign (GTK_LABEL (label), 1);
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);

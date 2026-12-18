@@ -822,6 +822,7 @@ go_to_page (PdfReader *self)
   gtk_accessible_update_property (GTK_ACCESSIBLE (entry), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Page"), -1);
   /* a number; a book's labels ("iv") are letters, so the whole keyboard */
   gtk_entry_set_input_hints (GTK_ENTRY (entry), GTK_INPUT_HINT_NO_SPELLCHECK);
+  gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_widget_add_css_class (entry, "pdf-dialog-entry");
   vibeos_dialog_set_content (dialog, entry);
   vibeos_dialog_add_button (dialog, _("Cancel"), VIBEOS_RESPONSE_CANCEL);
@@ -1248,7 +1249,8 @@ search_bar_new (PdfReader *self)
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
   gtk_widget_add_css_class (box, "pdf-search-bar");
-  gtk_box_append (GTK_BOX (box), icon_button ("pdf-arrow-back-symbolic", _("Close the search"),
+  /* libvibeos's search view's back (vibeos-search.c), where it has it: 4 dp from the start */
+  gtk_box_append (GTK_BOX (box), icon_button ("go-previous-symbolic", _("Close the search"),
                                               G_CALLBACK (on_search_close), self));
   self->search_entry = gtk_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (self->search_entry), _("Search in the document"));

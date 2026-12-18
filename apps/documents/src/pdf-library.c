@@ -397,10 +397,12 @@ continue_card (PdfLibrary *self, PdfRecentItem *item)
   gtk_box_append (GTK_BOX (box), cover_new (self, item->locked ? NULL : item->uri, 72, 100));
   label = gtk_label_new (_("Continue reading"));
   gtk_widget_add_css_class (label, "pdf-continue-header");
+  gtk_widget_add_css_class (label, "vibeos-label-large");
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_box_append (GTK_BOX (text), label);
   label = gtk_label_new (item_title (item));
   gtk_widget_add_css_class (label, "pdf-continue-title");
+  gtk_widget_add_css_class (label, "vibeos-title-medium");
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
@@ -409,6 +411,7 @@ continue_card (PdfLibrary *self, PdfRecentItem *item)
   gtk_box_append (GTK_BOX (text), label);
   label = gtk_label_new (summary);
   gtk_widget_add_css_class (label, "pdf-continue-summary");
+  gtk_widget_add_css_class (label, "vibeos-body-medium");
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_box_append (GTK_BOX (text), label);
   if (item->n_pages > 1 && !item->locked)
@@ -473,6 +476,8 @@ recent_tile (PdfLibrary *self, PdfRecentItem *item)
   tile = vibeos_pressable_new (box);
   gtk_widget_add_css_class (tile, "pdf-tile");
   gtk_widget_set_size_request (tile, TILE_WIDTH, -1);
+  /* at the top of its row: a title on one line beside one on two keeps its cover in line with the others */
+  gtk_widget_set_valign (tile, GTK_ALIGN_START);
   g_object_set_data_full (G_OBJECT (tile), "pdf-uri", g_strdup (item->uri), g_free);
   g_signal_connect (tile, "clicked", G_CALLBACK (on_open_item), self);
   gtk_accessible_update_property (GTK_ACCESSIBLE (tile), GTK_ACCESSIBLE_PROPERTY_LABEL, item_title (item),
@@ -507,6 +512,7 @@ header (const char *text)
   GtkWidget *label = gtk_label_new (text);
 
   gtk_widget_add_css_class (label, "pdf-section");
+  gtk_widget_add_css_class (label, "vibeos-card-list-header");
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (label), GTK_ACCESSIBLE_PROPERTY_LEVEL, 2, -1);
   return label;
@@ -523,11 +529,13 @@ empty_state (void)
   gtk_box_append (GTK_BOX (box), icon);
   label = gtk_label_new (_("No documents yet"));
   gtk_widget_add_css_class (label, "pdf-empty-title");
+  gtk_widget_add_css_class (label, "vibeos-title-large");
   gtk_box_append (GTK_BOX (box), label);
   label = gtk_label_new (_("Open one in Files, or with Open below. The ones you read come here."));
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_justify (GTK_LABEL (label), GTK_JUSTIFY_CENTER);
   gtk_widget_add_css_class (label, "pdf-empty-text");
+  gtk_widget_add_css_class (label, "vibeos-body-medium");
   gtk_box_append (GTK_BOX (box), label);
   return box;
 }

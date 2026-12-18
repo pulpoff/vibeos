@@ -422,6 +422,7 @@ bar_button (const char *icon, const char *label, GCallback clicked, GalViewer *s
   gtk_image_set_pixel_size (GTK_IMAGE (image), 24);
   gtk_label_set_ellipsize (GTK_LABEL (text), PANGO_ELLIPSIZE_END);
   gtk_widget_add_css_class (text, "gal-viewer-button-label");
+  gtk_widget_add_css_class (text, "vibeos-label-medium");
   gtk_box_append (GTK_BOX (box), image);
   gtk_box_append (GTK_BOX (box), text);
   button = vibeos_pressable_new (box);
@@ -951,6 +952,8 @@ gal_viewer_init (GalViewer *self)
   self->top = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_widget_add_css_class (self->top, "gal-viewer-top");
   back = vibeos_icon_button_new ("gal-back-symbolic");
+  /* 48 dp square, in the middle of the bar's height, as a top bar's buttons */
+  gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (back, "clicked", G_CALLBACK (on_back_clicked), self);
   titles = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -959,7 +962,9 @@ gal_viewer_init (GalViewer *self)
   self->title = gtk_label_new (NULL);
   self->subtitle = gtk_label_new (NULL);
   gtk_widget_add_css_class (self->title, "gal-viewer-title");
+  gtk_widget_add_css_class (self->title, "vibeos-title-medium");
   gtk_widget_add_css_class (self->subtitle, "gal-viewer-subtitle");
+  gtk_widget_add_css_class (self->subtitle, "vibeos-body-medium");
   gtk_label_set_xalign (GTK_LABEL (self->title), 0);
   gtk_label_set_xalign (GTK_LABEL (self->subtitle), 0);
   gtk_label_set_ellipsize (GTK_LABEL (self->title), PANGO_ELLIPSIZE_END);
@@ -967,6 +972,7 @@ gal_viewer_init (GalViewer *self)
   gtk_box_append (GTK_BOX (titles), self->subtitle);
   self->more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_add_css_class (self->more, "vibeos-top-bar-end");
+  gtk_widget_set_valign (self->more, GTK_ALIGN_CENTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (self->more, "clicked", G_CALLBACK (on_more_clicked), self);
   gtk_box_append (GTK_BOX (self->top), back);

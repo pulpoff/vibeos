@@ -4,7 +4,6 @@
     <file>style.css</file>
   </gresource>
   <gresource prefix="/vibeos/Documents/icons/scalable/actions">
-    <file alias="pdf-arrow-back-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-arrow-back-symbolic.svg</file>
     <file alias="pdf-article-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-article-symbolic.svg</file>
     <file alias="pdf-bookmark-filled-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-bookmark-filled-symbolic.svg</file>
     <file alias="pdf-bookmark-symbolic.svg" preprocess="xml-stripblanks">../data/icons/pdf-bookmark-symbolic.svg</file>

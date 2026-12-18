@@ -34,7 +34,7 @@ die_with_test (gpointer data)
 typedef struct {
   GSubprocess *process;
   GString     *log;
-  gboolean     on_bus, exited;
+  gboolean     on_bus, exited, eof;   /* eof: its output read to the end */
   guint        watch;
 } Gallery;
 
@@ -54,7 +54,10 @@ on_line (GObject *source, GAsyncResult *result, gpointer data)
                                                                      NULL);
 
   if (!line)
-    return;
+    {
+      g->eof = TRUE;
+      return;
+    }
   g_string_append (g->log, line);
   g_string_append_c (g->log, '\n');
   if (g_test_verbose ())
@@ -149,6 +152,10 @@ gallery_stop (Gallery *g)
       iterate_until (has_exited, &g->exited, 10);
     }
   g_object_unref (g->process);
+  /* its last lines read before the log goes: a read still pending would write into it once freed (a crash now and
+   * then, after any test). Still pending after that (its output held open by another process), it is left. */
+  if (!iterate_until (has_exited, &g->eof, 10))
+    return;
   g_string_free (g->log, TRUE);
   g_free (g);
 }
