@@ -184,6 +184,12 @@ if gjs.found()
   test('tvpad', find_program('tests/tvpad.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# the colour behind the icon a window flies home into, read off the shell's main loop: read on it, a stuck image
+# loader froze the shell for a minute (tests/plate-colour.sh); needs gjs and mkfifo
+if gjs.found()
+  test('plate-colour', find_program('tests/plate-colour.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # a phone's turns as the panel's transforms, on a panel portrait or landscape in its natural orientation
 # (tests/rotation-turns.sh); needs gjs
 if gjs.found()
