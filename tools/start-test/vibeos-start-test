@@ -108,6 +108,7 @@ files|vibeos-files|vibeos.Files|window
 installer|vibeos-installer|vibeos.Installer|window
 messaging|vibeos-messaging|vibeos.Messaging|window
 navi|vibeos-navi|vibeos.Navi|window
+podcasts|vibeos-podcasts|vibeos.Podcasts|window
 settings|vibeos-settings|vibeos.Settings|window
 software|vibeos-software|vibeos.Software|window
 terminal|vibeos-terminal|vibeos.Terminal|window

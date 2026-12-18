@@ -1,0 +1,9 @@
+usr/bin/vibeos-podcasts
+usr/share/applications/vibeos.Podcasts.desktop
+apps/podcasts/data/vibeos.Podcasts.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Podcasts.service
+usr/share/glib-2.0/schemas/vibeos.Podcasts.gschema.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.Podcasts.svg
+usr/lib/systemd/user/vibeos-podcasts-refresh.service
+usr/lib/systemd/user/vibeos-podcasts-refresh.timer
+usr/share/locale/*/LC_MESSAGES/vibeos-podcasts.mo

@@ -207,17 +207,20 @@ Files: apps/dialer/data/vibeos.Dialer.svg
        apps/camera/data/vibeos.Camera.svg
        apps/installer/data/vibeos.Installer.svg
        apps/software/data/vibeos.Software.svg
+       apps/podcasts/data/vibeos.Podcasts.svg
        docs/icons/software.png
+       docs/icons/podcasts.png
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- Phone's, Messages', Camera's, App Installer's and Software's icons are the
- VibeOS icon pack's icons for them: Font Awesome Free's "phone", "comment",
- "camera", "box-open" and "bag-shopping" glyphs (solid style, unchanged;
- https://fontawesome.com) on the pack's squircle, made by
+ Phone's, Messages', Camera's, App Installer's, Software's and Podcasts' icons
+ are the VibeOS icon pack's icons for them: Font Awesome Free's "phone",
+ "comment", "camera", "box-open", "bag-shopping" and "podcast" glyphs (solid
+ style, unchanged; https://fontawesome.com) on the pack's squircle, made by
  tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
- docs/icons/software.png, for the README, is the pack's store icon.
+ docs/icons/software.png and docs/icons/podcasts.png, for the README, are the
+ pack's store and podcasts icons at 128 px.
 
 Files: apps/dialer/data/icons/dialer-call-recording-symbolic.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
@@ -227,6 +230,21 @@ Comment:
  button in Recents is Font Awesome Free's solid "voicemail" glyph (svgs/solid
  of the npm package @fortawesome/fontawesome-free 7.0.0), its path unchanged,
  centred in a square symbolic icon (https://fontawesome.com/license/free).
+
+Files: apps/podcasts/data/icons/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 Fonticons, Inc. (Font Awesome Free 7.3.1)
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0. Podcasts' icons (the
+ navigation, the player's controls, the episodes' actions and the menus) are
+ Font Awesome Free's glyphs, each named in its file's comment: solid style from
+ svgs/solid of the npm package @fortawesome/fontawesome-free 7.0.0, and the
+ outlined "star", "circle" and "clock" from svgs/regular of its 7.3.1 (the
+ 7.0.0 copy used here has the solid set only). Each path is unchanged, centred
+ in a square symbolic icon with Material's margin, as the Phone's
+ recorded-call button is (https://fontawesome.com/license/free). Font
+ Awesome's licence text: apps/podcasts/data/icons/LICENSE.txt.
 
 Files: apps/terminal/data/vibeos.Terminal.svg
        docs/icons/terminal.png
@@ -316,14 +334,15 @@ Files: vibeos-launcher/iconpacks/vibeos/icons/phone.png
        vibeos-launcher/iconpacks/vibeos/icons/camera.png
        vibeos-launcher/iconpacks/vibeos/icons/installer.png
        vibeos-launcher/iconpacks/vibeos/icons/store.png
+       vibeos-launcher/iconpacks/vibeos/icons/podcasts.png
        tools/iconpack-vibeos/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS pack's phone, messaging, camera, App Installer and store (Software)
- icons are Font Awesome Free's "phone", "comment", "camera", "box-open" and
- "bag-shopping" glyphs (solid style, unchanged;
+ The VibeOS pack's phone, messaging, camera, App Installer, store (Software)
+ and podcasts icons are Font Awesome Free's "phone", "comment", "camera",
+ "box-open", "bag-shopping" and "podcast" glyphs (solid style, unchanged;
  https://fontawesome.com) on squircles, made by tools/iconpack-vibeos/make-vibeos-pack.py. Font Awesome's
  licence text: tools/iconpack-vibeos/fontawesome/LICENSE.txt.
 

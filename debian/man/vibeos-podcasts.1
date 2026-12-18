@@ -1,0 +1,37 @@
+.TH VIBEOS-PODCASTS 1 "2026-12-17" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-podcasts \- podcast player for VibeOS
+.SH SYNOPSIS
+.B vibeos-podcasts
+.RB [ \-\-refresh ]
+.SH DESCRIPTION
+Subscribes to podcasts and plays them on a phone or a tablet. Podcasts are found by a search of Apple Podcasts, fyyd
+and gpodder.net, none of which needs an account, added by a feed's address, or imported from an OPML file; Settings
+exports them to one. Episodes stream or download, downloads resuming where they were cut off; on mobile data neither
+happens unless Settings allows it, or it is allowed once when asked. The player is MPRIS's
+org.mpris.MediaPlayer2.vibeos.Podcasts, for the shell's media controls, the lock screen and a headset's buttons, and
+pauses while a call rings or goes on and while an alarm or a timer rings. It is D-Bus activatable as vibeos.Podcasts,
+and stays while an episode plays with its window closed.
+.SH OPTIONS
+.TP
+.B \-\-refresh
+Looks for new episodes without a window, if the update interval set in Settings has passed since the last look, then
+downloads new episodes and deletes played ones as Settings says. An instance already running does it instead. The
+systemd user timer vibeos-podcasts-refresh.timer runs it every hour.
+.SH ENVIRONMENT
+.TP
+.B POD_STEPS
+Steps the window takes one after the other at its start, for screenshots (pod-window.h): for example
+.BR tab:queue;player .
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-podcasts/podcasts.db
+The podcasts, their episodes, the queue, what was played and where, and the statistics (SQLite).
+.TP
+.I ~/.local/share/vibeos-podcasts/episodes/
+The episodes downloaded, a folder for each podcast, unless Settings chose another folder.
+.TP
+.I ~/.cache/vibeos-podcasts/covers/
+The podcasts' and episodes' pictures.
+.SH SEE ALSO
+vibeos-video(1)

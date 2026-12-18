@@ -52,6 +52,7 @@ Build-Depends: debhelper-compat (= 13),
                libasound2-dev,
                libwebkitgtk-6.0-dev (>= 2.46),
                libsoup-3.0-dev,
+               libxml2-dev,
                libgnutls28-dev (>= 3.8.2),
                libappstream-dev (>= 1.0),
                libespeak-ng-dev,
@@ -860,6 +861,31 @@ Description: video player for VibeOS
  10 seconds, and where a film was left is remembered. Files on a share play
  through GVfs's FUSE path, the share mounted on demand. It is the default
  application for videos.
+
+Package: vibeos-podcasts
+Architecture: any
+Depends: glib-networking,
+         gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good,
+         gstreamer1.0-pulseaudio,
+         ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: gstreamer1.0-libav,
+Description: podcast player for VibeOS
+ VibeOS Podcasts subscribes to podcasts and plays them: found by a search of
+ Apple Podcasts, fyyd and gpodder.net (none of which needs an account), added
+ by a feed's address, or imported from an OPML file. Home, the Queue, the
+ Inbox of new episodes and the Subscriptions are its tabs, with Episodes,
+ Downloads, Playback history, Favorites and Statistics under More. Episodes
+ stream or download (resumed when cut off, on Wi-Fi only unless allowed),
+ and the queue is reordered by dragging.
+ .
+ The player has a mini player over the tabs and a full one with chapters and
+ show notes whose times seek, skips of the lengths set, speeds without a
+ change of pitch, and a sleep timer. The shell's media controls, the lock
+ screen and a headset's buttons work it, and it pauses for a call or an alarm
+ and goes on after. Podcasts are refreshed in the background by a systemd
+ user timer, new episodes downloaded and played ones deleted as set.
 
 Package: vibeos-terminal
 Architecture: any
