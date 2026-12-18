@@ -38,7 +38,7 @@ window.vibeos label {
 .vibeos-label-medium { font-size: 12sp; font-weight: 500; }
 .vibeos-tabular { font-feature-settings: "tnum" 1; }
 
-/* --- the top app bar, no shadow */
+/* --- the top app bar an app lays out itself, no shadow: its title is the top bar's (.vibeos-top-bar-title) */
 
 .vibeos-app-bar {
   min-height: 64dp;
@@ -51,12 +51,6 @@ window.vibeos label {
   padding-right: 24dp;
 }
 
-.vibeos-app-bar-title {
-  font-size: 22sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
 /* --- icon buttons: a thumb-sized touch target around the icon */
 
 .vibeos-icon-button {
@@ -66,8 +60,8 @@ window.vibeos label {
 }
 
 /* the last button of a bar an app lays out itself: 48 dp wide, its glyph's centre 22 dp from the end, as the top
- * bar's ⋮ (VIBEOS_TOP_BAR_END_CENTRE, 22.17, vibeos-top-bar.h: a box's margins are whole pixels). Its width is this
- * one's, not a size request's: a size request takes in the margin. */
+ * bar's ⋮ (VIBEOS_TOP_BAR_END_CENTRE, vibeos-top-bar.h). Its width is this one's, not a size request's: a size
+ * request takes in the margin. */
 .vibeos-top-bar-end { min-width: 48dp; }
 .vibeos-top-bar-end:dir(ltr) { margin-right: -2dp; }
 .vibeos-top-bar-end:dir(rtl) { margin-left: -2dp; }
@@ -163,7 +157,10 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
   border-radius: 16dp;
 }
 
-/* --- text buttons (dialogs, snackbars, "Delete") */
+/* --- buttons with a label: one set in every app. A text button (dialogs, snackbars, "Delete": vibeos_text_button_new,
+ * or a GtkButton with the class) is its 48 dp touch target, the dialog's one button; a filled, a tonal and an
+ * outlined button (GtkButtons with the class) are 40 dp pills. All have 14 sp medium labels and the one corner
+ * radius, 20 dp */
 
 .vibeos-text-button {
   color: @vibeos_primary;
@@ -171,6 +168,131 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
   font-weight: 500;
   min-height: 48dp;
   padding: 0 12dp;
+}
+
+button.vibeos-text-button,
+button.vibeos-filled-button,
+button.vibeos-tonal-button,
+button.vibeos-outlined-button {
+  background: none;
+  border: none;
+  border-radius: 20dp;
+  box-shadow: none;
+  outline: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+
+button.vibeos-filled-button,
+button.vibeos-tonal-button,
+button.vibeos-outlined-button {
+  min-height: 40dp;
+  padding: 0 24dp;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+button.vibeos-filled-button {
+  background-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+}
+
+button.vibeos-tonal-button {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+/* (the line inside the 40 dp, as a border would make it 42) */
+button.vibeos-outlined-button {
+  box-shadow: inset 0 0 0 1dp @vibeos_outline;
+  color: @vibeos_primary;
+}
+
+button.vibeos-text-button:active,
+button.vibeos-outlined-button:active {
+  background-color: alpha(@vibeos_primary, 0.10);
+}
+
+button.vibeos-filled-button:active {
+  background-image: linear-gradient(alpha(@vibeos_on_primary, 0.10), alpha(@vibeos_on_primary, 0.10));
+}
+
+button.vibeos-tonal-button:active {
+  background-image: linear-gradient(alpha(@vibeos_on_secondary_container, 0.10),
+                                    alpha(@vibeos_on_secondary_container, 0.10));
+}
+
+button.vibeos-filled-button:disabled,
+button.vibeos-tonal-button:disabled {
+  background-color: alpha(@vibeos_on_surface, 0.12);
+}
+
+button.vibeos-outlined-button:disabled {
+  box-shadow: inset 0 0 0 1dp alpha(@vibeos_on_surface, 0.12);
+}
+
+button.vibeos-text-button:disabled,
+button.vibeos-filled-button:disabled,
+button.vibeos-tonal-button:disabled,
+button.vibeos-outlined-button:disabled {
+  color: alpha(@vibeos_on_surface, 0.38);
+}
+
+/* --- chips: filter or suggestion, one style. A 32 dp pill of 8 dp corners, a line round it; picked (:checked, or
+ * .selected) it is filled in the secondary container instead */
+
+.vibeos-chip {
+  background: none;
+  border: none;
+  border-radius: 8dp;
+  box-shadow: inset 0 0 0 1dp @vibeos_outline_variant;
+  outline: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  min-height: 32dp;
+  padding: 0 16dp;
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.vibeos-chip:checked,
+.vibeos-chip.selected {
+  background-color: @vibeos_secondary_container;
+  box-shadow: none;
+  color: @vibeos_on_secondary_container;
+}
+
+.vibeos-chip:active {
+  background-image: linear-gradient(alpha(@vibeos_on_surface_variant, 0.10), alpha(@vibeos_on_surface_variant, 0.10));
+}
+
+/* --- tabs: one style for a strip of them. A tab is 48 dp tall, its label 14 sp medium, in the primary colour when it
+ * is the one shown (:checked, or .selected), with a 3 dp line in that colour under it (.vibeos-tab-indicator) */
+
+.vibeos-tab {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  text-shadow: none;
+  min-height: 48dp;
+  padding: 0 16dp;
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.vibeos-tab:checked,
+.vibeos-tab.selected {
+  color: @vibeos_primary;
+}
+
+.vibeos-tab-indicator {
+  background-color: @vibeos_primary;
+  border-radius: 3dp 3dp 0 0;
+  min-height: 3dp;
 }
 
 /* --- dialogs: a rounded card over a black scrim */
@@ -244,7 +366,7 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
   outline: none;
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
-  font-size: 18sp;
+  font-size: 16sp;
   min-height: 40dp;
   padding: 0 4dp;
 }
@@ -266,7 +388,7 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
 }
 
 .vibeos-list-row-title.selected {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .vibeos-list-row-summary,
@@ -324,9 +446,11 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
   margin-bottom: 12dp;
 }
 
-/* --- the top app bar (VibeosTopBar) */
+/* --- the top app bar (VibeosTopBar): its title is every bar's (vibeos-top-bar.h); .vibeos-app-bar-title, once a
+ * medium one, is the same */
 
-.vibeos-top-bar-title {
+.vibeos-top-bar-title,
+.vibeos-app-bar-title {
   font-size: 22sp;
   font-weight: 400;
   color: @vibeos_on_surface;
@@ -345,7 +469,21 @@ vibeos-list-row > vibeos-pressable:focus-visible { outline: none; }
   color: @vibeos_on_surface;
 }
 
-/* --- search: the bar at the top of a list and the view it opens */
+/* --- search: the bar at the top of a list and the view it opens. A search field an app makes itself (an entry in a
+ * pill of its own) is the bar's pill: .vibeos-search-field, VIBEOS_SEARCH_BAR_HEIGHT (52 dp) tall, its text 16 sp */
+
+.vibeos-search-field {
+  background-color: @vibeos_surface_container_high;
+  border: none;
+  border-radius: 26dp;
+  box-shadow: none;
+  outline: none;
+  min-height: 52dp;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  font-size: 16sp;
+  font-weight: 400;
+}
 
 .vibeos-search-hint {
   font-size: 16sp;

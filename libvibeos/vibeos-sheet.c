@@ -51,8 +51,6 @@
 #define DIM_DARK         0.5
 #define DIM_LIGHT        0.32
 #define PAGE_DIM         0.2     /* over the page a pushed page covers, as it covers it */
-#define CLOSE_RADIUS     16      /* the close button's circle, smaller than an icon button's (20), with a smaller */
-#define CLOSE_ICON       20      /* X: as light as libadwaita's close button on its sheets, in the same place */
 
 struct _VibeosSheet {
   GtkWidget     parent;
@@ -434,13 +432,9 @@ page_new (VibeosSheet *self, const char *title, gboolean back, GtkWidget *conten
   vibeos_top_bar_set_compact (VIBEOS_TOP_BAR (bar), TRUE);
   vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), back);
   g_signal_connect (bar, "back", G_CALLBACK (on_bar_back), self);
-  /* the X in a tonal circle; its touch target is still the bar's usual 48 px */
+  /* the X: every icon button's size, a 24 px glyph in a 48 px target, plain as the back arrow (it was a 20 px X in
+   * a tonal circle, libadwaita's) */
   close = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "window-close-symbolic");
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (close), VIBEOS_RIPPLE_CIRCLE, CLOSE_RADIUS);
-  gtk_image_set_pixel_size (GTK_IMAGE (vibeos_pressable_get_child (VIBEOS_PRESSABLE (close))), CLOSE_ICON);
-  /* the theme's colour as it is when it draws: taken once, a sheet open while an app turned dark kept the light
-   * circle (and a light one, the dark circle) under an X in the new theme's colour */
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (close), VIBEOS_SURFACE_CONTAINER_HIGHEST, FALSE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (close), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Close"), -1);
   g_signal_connect (close, "clicked", G_CALLBACK (on_close_clicked), self);
   gtk_box_append (GTK_BOX (page), bar);

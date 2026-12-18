@@ -1,8 +1,8 @@
 /* VibeosTopBar: Material 3's small top app bar, with its large and contextual forms.
  *
  * A title on one line, ellipsized, and icon buttons at the end. A page under another has a back button at the start:
- * an arrow in a tonal circle, a larger circle on a tablet; a tap on it emits "back". The bar has no shadow and no
- * fill of its own unless given one (vibeos_top_bar_set_fill), so it takes the page's colour.
+ * a plain arrow, an icon button as every app's; a tap on it emits "back". The bar has no shadow and no fill of its own
+ * unless given one (vibeos_top_bar_set_fill), so it takes the page's colour.
  *
  * Large: the title starts big, first in the page's content (vibeos_top_bar_get_large_title: the app puts it at the
  * top of what scrolls), and as the content scrolls (the adjustment given to vibeos_top_bar_set_scroll) it goes under
@@ -23,7 +23,14 @@ G_BEGIN_DECLS
  * bar's end: where Android puts the overflow ⋮, its target running past the edge. The top bar puts its actions so; a
  * bar an app lays out itself gives its last button the CSS class vibeos-top-bar-end, which does the same. */
 #define VIBEOS_TOP_BAR_HEIGHT     64
-#define VIBEOS_TOP_BAR_END_CENTRE (66.5 / 3)
+#define VIBEOS_TOP_BAR_END_CENTRE 22
+
+/* One title in every app: 22 sp regular (the CSS class vibeos-top-bar-title), VIBEOS_TOP_BAR_TITLE_X dp from the
+ * start, or after a back arrow (a 48 dp icon button, its glyph's centre VIBEOS_TOP_BAR_BACK_CENTRE dp from the start)
+ * VIBEOS_TOP_BAR_TITLE_BACK_X dp from it. A bar an app lays out itself puts its title so. */
+#define VIBEOS_TOP_BAR_TITLE_X      24
+#define VIBEOS_TOP_BAR_BACK_CENTRE  28
+#define VIBEOS_TOP_BAR_TITLE_BACK_X 72
 
 #define VIBEOS_TYPE_TOP_BAR (vibeos_top_bar_get_type ())
 G_DECLARE_FINAL_TYPE (VibeosTopBar, vibeos_top_bar, VIBEOS, TOP_BAR, GtkWidget)

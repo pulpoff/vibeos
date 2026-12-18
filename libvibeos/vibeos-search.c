@@ -8,13 +8,13 @@
 
 #include <math.h>
 
-#define BAR_H        56
+#define BAR_H        VIBEOS_SEARCH_BAR_HEIGHT
 #define BAR_SIDE     16
 #define BAR_ICON_X   16
 #define BAR_TEXT_X   52
 #define ICON         24
 #define END_PAD      8       /* the end widget's inset */
-#define VIEW_BAR_H   72      /* the view's row with the back button and the entry */
+#define VIEW_BAR_H   VIBEOS_SEARCH_BAR_HEIGHT   /* the view's row with the back button and the entry: the bar's height */
 #define VIEW_BACK_X  4
 #define BUTTON       48
 #define VIEW_TEXT_X  68
