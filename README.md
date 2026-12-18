@@ -83,6 +83,10 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 <td width="50%" valign="top"><img src="docs/icons/podcasts.png" width="64" height="64" align="left" alt=""><b>Podcasts</b><br><code>vibeos-podcasts</code><br>Podcasts found on Apple Podcasts, fyyd or gpodder.net with no account, by a feed's address or from OPML: Home, the Queue, the Inbox and Subscriptions, downloads that resume, a player with chapters, speeds and a sleep timer that the shell's media controls and a headset work, and a refresh in the background; installed from Software</td>
 <td width="50%" valign="top"><img src="docs/icons/car.png" width="64" height="64" align="left" alt=""><b>Car</b><br><code>vibeos-car</code><br>The phone on a car's screen, for cars that take phones without Google's certificate: Navi, the music playing, calls, messages with short replies and Vibe by voice on the car's touchscreen, knobs and buttons, the phone's sound on the car's speakers with directions over the music, over the car's Wi-Fi once paired by Bluetooth, or by USB (from Software)</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/icons/getit.png" width="64" height="64" align="left" alt=""><b>Getit</b><br><code>vibeos-getit</code><br>BitTorrent on libtorrent: a torrent from a .torrent file, a magnet link or a web address, with the folder and the files wanted; progress, speeds, seeds and peers, and each torrent's files, trackers, peers and pieces; downloads in the background with Pause all in a notification, waiting for Wi-Fi or the charger if asked; torrents made of a file or a folder; installed from Software</td>
+<td width="50%" valign="top"></td>
+</tr>
 </table>
 
 <p align="center">
