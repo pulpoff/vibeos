@@ -3,7 +3,8 @@
 # VibeOS), free to redistribute.
 #
 # Each icon is a white Material Symbols Rounded glyph (Google, Apache-2.0; fetched into GLYPHDIR as
-# <name>_fill1_48px.svg) on a round gradient in the app's own colour. Apps the pack does not draw are put on the
+# <name>_fill1_48px.svg), or a Font Awesome Free one ("fa/<name>": the VibeOS pack's,
+# ../iconpack-vibeos/fontawesome/<name>.svg, CC BY 4.0), on a round gradient in the app's own colour. Apps the pack does not draw are put on the
 # pack's backplate (a light disc) by VibeOS, at pack.json's scale.
 import json
 import os
@@ -16,8 +17,10 @@ from gi.repository import Rsvg
 from PIL import Image, ImageFilter
 
 OUT, GLYPHS = sys.argv[1], sys.argv[2]
+FA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iconpack-vibeos", "fontawesome")
 PX = 256          # icon size
 SS = 4            # supersampling for the disc's edge
+FA_EM = 40 / 48   # a Font Awesome glyph fills its box: it spans what a 40-unit Material glyph does of its 48
 
 # drawable: (glyph, top-left colour, bottom-right colour)
 ICONS = {
@@ -34,6 +37,7 @@ ICONS = {
     "weather":    ("partly_cloudy_day", "#7DD3FC", "#0284C7"),
     "files":      ("folder",            "#FDE68A", "#F59E0B"),
     "terminal":   ("terminal",          "#404040", "#0A0A0A"),
+    "car":        ("fa/car",            "#FB923C", "#C2410C"),
     "gallery":    ("photo_library",     "#F9A8D4", "#DB2777"),
     "documents":  ("description",       "#BEF264", "#4D7C0F"),
     "video":      ("play_circle",       "#F0ABFC", "#A21CAF"),
@@ -67,6 +71,7 @@ MAP = {
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
     "vibeos.Terminal.desktop": "terminal",
+    "vibeos.Car.desktop": "car",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",
@@ -113,8 +118,13 @@ def to_pil(s):
 
 
 def glyph(name, size, colour):
-    with open(os.path.join(GLYPHS, name + "_fill1_48px.svg")) as f:
-        svg = f.read().replace("<svg ", '<svg fill="%s" ' % colour, 1)
+    if name.startswith("fa/"):
+        with open(os.path.join(FA, name[3:] + ".svg")) as f:
+            svg = f.read().replace('fill="currentColor"', 'fill="%s"' % colour)
+        size *= FA_EM
+    else:
+        with open(os.path.join(GLYPHS, name + "_fill1_48px.svg")) as f:
+            svg = f.read().replace("<svg ", '<svg fill="%s" ' % colour, 1)
     h = Rsvg.Handle.new_from_data(svg.encode())
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, PX, PX)
     cr = cairo.Context(s)

@@ -60,7 +60,8 @@ ICONS = {
     "settings":   ("settings",          "#425D74",                           WHITE),      # settings
     "weather":    ("partly_cloudy_day", "#FCAD08",                           WHITE),      # weather
     "files":      ("folder",            ("#FFA823", "#FFB923"),              WHITE),      # file_manager
-    "terminal":   ("own/terminal",      "#243048",                           WHITE),      # termux (Compass's dark grey, not its black)
+    "terminal":   ("own/terminal",      "#243048",                           WHITE),
+    "car":        ("fa/car",            "#D84315",                           WHITE),      # no H2O: a deep orange      # termux (Compass's dark grey, not its black)
     "gallery":    ("photo_library",     ("#1FAFEB", "#2945CA"),              WHITE),      # gallery
     "documents":  ("description",       "#4385F3",                           WHITE),      # google_drive (its blue)
     "video":      ("play_circle",       WHITE,                               "#0D47A1"),  # google_play_movies (dark blue, not its red)
@@ -94,6 +95,7 @@ MAP = {
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
     "vibeos.Terminal.desktop": "terminal",
+    "vibeos.Car.desktop": "car",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",

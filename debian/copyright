@@ -263,6 +263,39 @@ Comment:
  (https://fontawesome.com/license/free); the PNG in docs/icons is it at
  96 px, for the README.
 
+Files: apps/car/*
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Car is VibeOS's own code: the projection protocol's messages, framing, TLS
+ handshake, Bluetooth and Wi-Fi set-up and USB accessory mode are written for
+ VibeOS from the protocol's publicly known facts (apps/car/src/car-proto.h); no
+ other project's code or protocol definition files are in it. The test head
+ units it was tried against on a desk are not part of VibeOS. At run time it
+ encodes the car's picture, where the phone has no H.264 encoder of its own,
+ with OpenH264 (Cisco Systems, BSD-2-Clause), Debian's libopenh264 package,
+ through GStreamer's openh264enc; it is credited in Car's About sheet.
+
+Files: apps/car/data/fontawesome/*
+       apps/car/data/vibeos.Car.svg
+       docs/icons/car.png
+       vibeos-launcher/iconpacks/vibeos/icons/car.png
+       vibeos-launcher/iconpacks/gnome-free/icons/car.png
+       tools/iconpack-vibeos/fontawesome/car.svg
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
+ The car screen's and Car's window's icons are Font Awesome Free's solid
+ glyphs (svgs/solid of the npm package @fortawesome/fontawesome-free 7.0.0),
+ unchanged, used as symbolic icons. Its app icon, in both icon packs, is the
+ "car" glyph on the VibeOS pack's squircle (white on #D84315,
+ tools/iconpack-vibeos/make-vibeos-pack.py, its apps mode) and on the
+ gnome-free pack's gradient disc (#FB923C to #C2410C,
+ tools/iconpack-gnome-free/make-gnome-free-pack.py). Font Awesome's licence
+ text: apps/car/data/fontawesome/LICENSE.txt.
+
 Files: apps/software/data/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0

@@ -44,6 +44,7 @@ configure_file(input: 'data/org.vibeos.car-usb.policy.in', output: 'org.vibeos.c
 gtk = dependency('gtk4', version: '>= 4.14')
 sqlite = dependency('sqlite3')
 gnome = import('gnome')
+i18n = import('i18n')
 home_resources = gnome.compile_resources('car-home-resources', 'data/car-home.gresource.xml',
                                          source_dir: 'data', c_name: 'car_home')
 executable('vibeos-car-home', 'src/home/home-main.c', 'src/home/home-media.c', 'src/home/home-phone.c',
@@ -57,8 +58,9 @@ if vibeos.found()
   app_resources = gnome.compile_resources('car-app-resources', 'data/car-app.gresource.xml', source_dir: 'data',
                                           c_name: 'car_app')
   executable('vibeos-car-app', 'src/app/car-app.c', app_resources, install: true, dependencies: [gtk, gio, vibeos])
-  install_data('data/vibeos.Car.desktop.in', rename: 'vibeos.Car.desktop',
-               install_dir: get_option('datadir') / 'applications')
+  i18n.merge_file(input: 'data/vibeos.Car.desktop.in', output: 'vibeos.Car.desktop', type: 'desktop', po_dir: 'po',
+                  install: true, install_dir: get_option('datadir') / 'applications')
+  install_data('data/vibeos.Car.svg', install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps')
   configure_file(input: 'data/vibeos.Car.service.in', output: 'vibeos.Car.service',
                  configuration: {'bindir': get_option('prefix') / get_option('bindir')},
                  install_dir: get_option('datadir') / 'dbus-1/services')
@@ -79,3 +81,5 @@ endforeach
 test('car-video', executable('test-car-video', 'tests/test-car-video.c', include_directories: src,
                              link_with: [core, media], dependencies: [core_deps, gst, cairo]),
      env: test_env, timeout: 60)
+
+subdir('po')

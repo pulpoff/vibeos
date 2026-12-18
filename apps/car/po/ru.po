@@ -1,0 +1,434 @@
+# Russian translations of vibeos-car.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-car\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 13:04+0100\n"
+"PO-Revision-Date: 2026-12-18 12:58+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Car.desktop.in src/app/car-app.c
+msgid "Car"
+msgstr "Авто"
+
+#: data/vibeos.Car.desktop.in
+msgid "The phone on a car's screen"
+msgstr "Телефон на экране автомобиля"
+
+#: data/vibeos.Car.desktop.in
+msgid "car;drive;head unit;projection;"
+msgstr "авто;автомобиль;машина;вождение;магнитола;мультимедиа;проекция;car;drive;head unit;projection;"
+
+#: src/app/car-app.c
+msgid "Car is not running"
+msgstr "Приложение «Авто» не запущено"
+
+#: src/app/car-app.c
+msgid "It starts by itself when the phone is connected to a car."
+msgstr "Оно запускается само, когда телефон подключен к автомобилю."
+
+#: src/app/car-app.c
+#, c-format
+msgid "Connected to %s"
+msgstr "Подключено к %s"
+
+#: src/app/car-app.c
+msgid "Connected to the car"
+msgstr "Подключено к автомобилю"
+
+#: src/app/car-app.c
+msgid "The car's screen shows VibeOS."
+msgstr "Экран автомобиля показывает VibeOS."
+
+#: src/app/car-app.c
+msgid "Connecting to the car…"
+msgstr "Подключение к автомобилю…"
+
+#: src/app/car-app.c
+msgid "Waiting for a car"
+msgstr "Ожидание автомобиля"
+
+#: src/app/car-app.c
+msgid "Connect the phone to the car."
+msgstr "Подключите телефон к автомобилю."
+
+#: src/app/car-app.c
+msgid "Not connected"
+msgstr "Не подключено"
+
+#: src/app/car-app.c
+msgid "No car is connected."
+msgstr "Автомобиль не подключен."
+
+#: src/app/car-app.c
+msgid ""
+"Turn this on, then plug the phone into the car's USB port. The phone stops "
+"being a USB device for a computer until the cable comes out."
+msgstr "Включите и подсоедините телефон к USB-порту автомобиля. Пока кабель не отсоединят, компьютер не будет видеть телефон как USB-устройство."
+
+#: src/app/car-app.c
+msgid "This device's USB port cannot connect to a car."
+msgstr "USB-порт этого устройства не может подключаться к автомобилю."
+
+#: src/app/car-app.c
+msgid "Connection log saved"
+msgstr "Журнал подключения сохранен"
+
+#: src/app/car-app.c
+msgid "Car has no connection log: it is not running"
+msgstr "Нет журнала подключения: приложение «Авто» не запущено"
+
+#: src/app/car-app.c
+msgid "Save connection log"
+msgstr "Сохранить журнал подключения"
+
+#: src/app/car-app.c
+msgid ""
+"Where the phone has no H.264 encoder of its own, the car's picture is "
+"encoded by <a href=\"https://www.openh264.org\">OpenH264</a> by Cisco (BSD 2-"
+"Clause License), Debian's own build of it, through GStreamer."
+msgstr "Если у телефона нет своего кодировщика H.264, изображение для автомобиля кодирует <a href=\"https://www.openh264.org\">OpenH264</a> от Cisco (лицензия BSD с двумя пунктами), в сборке Debian, через GStreamer."
+
+#: src/app/car-app.c
+msgid ""
+"The app's icon and the car screen's icons are Font Awesome Free's by "
+"Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/"
+"4.0/\">CC BY 4.0</a>."
+msgstr "Значок приложения и значки на экране автомобиля взяты из Font Awesome Free от Fonticons, Inc., по лицензии <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+
+#: src/app/car-app.c
+msgid "By USB"
+msgstr "По USB"
+
+#: src/app/car-app.c
+msgid "By USB; the hatchback also wireless"
+msgstr "По USB; хэтчбек — также без проводов"
+
+#: src/app/car-app.c
+msgid "By USB and wireless"
+msgstr "По USB и без проводов"
+
+#: src/app/car-app.c
+msgid "An aftermarket unit; wireless"
+msgstr "Сторонняя магнитола; без проводов"
+
+#: src/app/car-app.c
+msgid "Open-source head units: they accept any phone"
+msgstr "Магнитолы с открытым кодом: принимают любой телефон"
+
+#: src/app/car-app.c
+msgid "The last connection ended"
+msgstr "Последнее подключение завершилось"
+
+#: src/app/car-app.c
+msgid "More options"
+msgstr "Ещё"
+
+#: src/app/car-app.c
+msgid "Connect"
+msgstr "Подключение"
+
+#: src/app/car-app.c
+msgid "Connect to car by USB"
+msgstr "Подключение к автомобилю по USB"
+
+#: src/app/car-app.c
+msgid ""
+"A car that connects wirelessly: pair the phone with it once in Settings, "
+"Bluetooth. Car then connects by itself over the car's Wi-Fi whenever the "
+"phone is in the car, and the phone's own Wi-Fi comes back when it ends."
+msgstr "Автомобиль с беспроводным подключением: один раз подключите к нему телефон в настройках, в разделе «Bluetooth». После этого «Авто» будет само подключаться через Wi-Fi автомобиля, как только телефон окажется в салоне, а по окончании телефон снова подключится к своему Wi-Fi."
+
+#: src/app/car-app.c
+msgid "Help"
+msgstr "Справка"
+
+#: src/app/car-app.c
+msgid ""
+"For a report when a car does not work with Car. It has no serial numbers, "
+"places or phone numbers in it."
+msgstr "Для сообщения о проблеме, если автомобиль не работает с «Авто». В журнале нет серийных номеров, мест и номеров телефонов."
+
+#: src/app/car-app.c
+msgid "Cars known to work"
+msgstr "Проверенные автомобили"
+
+#: src/app/car-app.c
+msgid ""
+"Many cars only accept phones that have Google's certificate, which VibeOS "
+"phones cannot have: their screens cannot show Car. The cars above were "
+"reported to accept other phones, for some models and years. Please report "
+"yours, with its connection log."
+msgstr "Многие автомобили принимают только телефоны с сертификатом Google, а у телефонов с VibeOS его быть не может, поэтому их экраны не могут показать «Авто». По сообщениям пользователей, автомобили выше принимают и другие телефоны — для некоторых моделей и годов выпуска. Сообщите о своем автомобиле и приложите журнал подключения."
+
+#: src/car-main.c
+msgid "The phone's USB port could not be switched for the car."
+msgstr "Не удалось переключить USB-порт телефона для работы с автомобилем."
+
+#: src/car-main.c
+msgid "No car came on the USB port: \"Connect to car by USB\" is off again."
+msgstr "К USB-порту не подключился автомобиль: «Подключение к автомобилю по USB» снова отключено."
+
+#: src/car-main.c
+msgid "Could not connect to the car over its Wi-Fi."
+msgstr "Не удалось подключиться к автомобилю через его Wi-Fi."
+
+#: src/car-session.c
+msgid "Disconnected from the car."
+msgstr "Отключено от автомобиля."
+
+#: src/car-session.c
+msgid "The connection to the car was lost."
+msgstr "Связь с автомобилем потеряна."
+
+#: src/car-session.c
+msgid ""
+"This car only accepts phones that have Google's certificate. VibeOS phones "
+"cannot have it, so this car's screen cannot show Car. Some cars accept any "
+"phone: the list is in Car's help."
+msgstr "Этот автомобиль принимает только телефоны с сертификатом Google. У телефонов с VibeOS его быть не может, поэтому экран этого автомобиля не может показать «Авто». Некоторые автомобили принимают любой телефон: их список есть в справке приложения «Авто»."
+
+#: src/car-session.c
+msgid ""
+"This car uses a version of the connection that Car does not know yet. Please "
+"save the connection log and send it with a report."
+msgstr "Этот автомобиль использует версию подключения, которую «Авто» пока не знает. Сохраните журнал подключения и отправьте его вместе с сообщением о проблеме."
+
+#: src/car-session.c
+msgid ""
+"Car could not understand the car. Please save the connection log and send it "
+"with a report."
+msgstr "Приложение «Авто» не смогло понять автомобиль. Сохраните журнал подключения и отправьте его вместе с сообщением о проблеме."
+
+#: src/car-session.c
+msgid ""
+"The car did not offer a screen that Car can use. Please save the connection "
+"log and send it with a report."
+msgstr "Автомобиль не предложил экран, который может использовать «Авто». Сохраните журнал подключения и отправьте его вместе с сообщением о проблеме."
+
+#: src/car-session.c
+msgid ""
+"Something went wrong on the phone. Please save the connection log and send "
+"it with a report."
+msgstr "Что-то пошло не так на телефоне. Сохраните журнал подключения и отправьте его вместе с сообщением о проблеме."
+
+#: src/car-wireless.c
+msgid "Could not join the car's Wi-Fi."
+msgstr "Не удалось подключиться к сети Wi-Fi автомобиля."
+
+#: src/car-wireless.c
+msgid "The phone's Wi-Fi is not there."
+msgstr "Wi-Fi телефона не найден."
+
+#: src/car-wireless.c
+msgid "The phone's Wi-Fi could not be used."
+msgstr "Не удалось использовать Wi-Fi телефона."
+
+#: src/car-wireless.c
+msgid "The car did not say where to connect."
+msgstr "Автомобиль не сообщил, куда подключаться."
+
+#: src/car-wireless.c
+msgid "The car did not give its Wi-Fi."
+msgstr "Автомобиль не передал данные своей сети Wi-Fi."
+
+#: src/car-wireless.c
+msgid "The car's Wi-Fi security is not supported."
+msgstr "Тип защиты Wi-Fi автомобиля не поддерживается."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth link went before its Wi-Fi was joined."
+msgstr "Связь с автомобилем по Bluetooth прервалась до подключения к его Wi-Fi."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth messages were not understood."
+msgstr "Не удалось разобрать сообщения автомобиля по Bluetooth."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth link went."
+msgstr "Связь с автомобилем по Bluetooth прервалась."
+
+#: src/home/home-main.c
+msgid "Home"
+msgstr "Главная"
+
+#: src/home/home-main.c src/home/home-pages.c
+msgid "Navi"
+msgstr "Navi"
+
+#: src/home/home-main.c src/home/home-pages.c
+msgid "Media"
+msgstr "Медиа"
+
+#: src/home/home-main.c src/home/home-pages.c src/home/home-phone.c
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/home/home-main.c src/home/home-messages.c src/home/home-pages.c
+msgid "Messages"
+msgstr "Сообщения"
+
+#: src/home/home-main.c
+msgid "Apps"
+msgstr "Приложения"
+
+#: src/home/home-main.c src/home/home-pages.c src/home/home-phone.c
+msgid "Vibe"
+msgstr "Vibe"
+
+#: src/home/home-media.c
+msgid "Nothing playing"
+msgstr "Ничего не играет"
+
+#: src/home/home-media.c
+msgid "Start music or a podcast on the phone"
+msgstr "Включите музыку или подкаст на телефоне"
+
+#: src/home/home-media.c
+msgid "Previous"
+msgstr "Предыдущий трек"
+
+#: src/home/home-media.c
+msgid "Play or pause"
+msgstr "Воспроизвести или приостановить"
+
+#: src/home/home-media.c
+msgid "Next"
+msgstr "Следующий трек"
+
+#: src/home/home-messages.c
+msgid "New message"
+msgstr "Новое сообщение"
+
+#: src/home/home-messages.c
+msgid "No messages"
+msgstr "Нет сообщений"
+
+#: src/home/home-messages.c
+#, c-format
+msgid "%d new conversation"
+msgid_plural "%d new conversations"
+msgstr[0] "%d новый чат"
+msgstr[1] "%d новых чата"
+msgstr[2] "%d новых чатов"
+
+#: src/home/home-messages.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/home/home-messages.c
+msgid "Reply with Vibe"
+msgstr "Ответить через Vibe"
+
+#: src/home/home-messages.c
+msgid "Texts are not shown while driving."
+msgstr "Во время вождения сообщения не показываются."
+
+#: src/home/home-messages.c
+msgid "On my way"
+msgstr "Уже еду"
+
+#: src/home/home-messages.c
+msgid "I'm driving, I'll call you back"
+msgstr "Я за рулем, перезвоню"
+
+#: src/home/home-messages.c
+msgid "OK"
+msgstr "Хорошо"
+
+#: src/home/home-pages.c
+msgid "Where to?"
+msgstr "Куда едем?"
+
+#: src/home/home-pages.c
+msgid "Exit"
+msgstr "Выйти"
+
+#: src/home/home-phone.c
+msgid "Unknown number"
+msgstr "Неизвестный номер"
+
+#: src/home/home-phone.c
+msgid "Incoming call"
+msgstr "Входящий вызов"
+
+#: src/home/home-phone.c
+msgid "Calling…"
+msgstr "Вызов…"
+
+#: src/home/home-phone.c
+msgid "On hold"
+msgstr "На удержании"
+
+#: src/home/home-phone.c
+msgid "Call ended"
+msgstr "Вызов завершен"
+
+#: src/home/home-phone.c
+msgid "Mute"
+msgstr "Отключить звук"
+
+#: src/home/home-phone.c
+msgid "Decline"
+msgstr "Отклонить"
+
+#: src/home/home-phone.c
+msgid "Answer"
+msgstr "Ответить"
+
+#: src/home/home-phone.c
+msgid "Hang up"
+msgstr "Завершить разговор"
+
+#: src/home/home-phone.c
+msgid "Missed call"
+msgstr "Пропущенный вызов"
+
+#: src/home/home-phone.c
+msgid "Outgoing call"
+msgstr "Исходящий вызов"
+
+#: src/home/home-phone.c
+msgid "No recent calls"
+msgstr "Нет недавних вызовов"
+
+#: src/home/home-phone.c
+msgid "The Phone is not running"
+msgstr "Приложение «Телефон» не запущено"
+
+#: src/home/home-phone.c
+#, c-format
+msgid "%u missed call"
+msgid_plural "%u missed calls"
+msgstr[0] "%u пропущенный вызов"
+msgstr[1] "%u пропущенных вызова"
+msgstr[2] "%u пропущенных вызовов"
+
+#: src/home/home-phone.c
+msgid "Number"
+msgstr "Номер"
+
+#: src/home/home-phone.c
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/home/home-phone.c
+msgid "Call"
+msgstr "Позвонить"
+
+#: src/home/home-phone.c
+msgid "Recent calls"
+msgstr "Недавние вызовы"
+
+#: src/home/home-phone.c
+msgid "No dial pad while driving. Ask Vibe to call someone."
+msgstr "Во время вождения панель набора недоступна. Попросите Vibe позвонить."

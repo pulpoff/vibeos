@@ -33,8 +33,9 @@ dark grey (#243048) rather than its counterpart's black. The camera's colours ar
 tile (#B71C1C), its lens black. The lens is a hole in the glyph; the script draws a black disc over it, 1.5 times the
 hole's radius (ICONS' lens).
 
-Five glyphs are Font Awesome Free 7.0.0's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
-"camera", "box-open" (App Installer) and "bag-shopping" (the store: Software), in fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
+Six glyphs are Font Awesome Free 7.0.0's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
+"camera", "box-open" (App Installer), "bag-shopping" (the store: Software) and "car" (Car, white on a deep orange of
+our own, #D84315, as H2O has no icon for it), in fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
 @fortawesome/fontawesome-free 7.0.0, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
 40/48 of the Material glyphs' box, the share a Material glyph's 40 units take of its 48.
 

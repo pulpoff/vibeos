@@ -100,8 +100,7 @@ show_state (CarApp *c)
     vibeos_list_row_set_summary (VIBEOS_LIST_ROW (c->usb_row),
                                  available ? _("Turn this on, then plug the phone into the car's USB port. The phone "
                                                "stops being a USB device for a computer until the cable comes out.")
-                                           : _("Not on this phone yet: it needs the phone's USB accessory mode, which "
-                                               "comes in a later update."));
+                                           : _("This device's USB port cannot connect to a car."));
 }
 
 static void
@@ -212,6 +211,30 @@ save_log (GtkWidget *row, CarApp *c)
     g_dbus_proxy_call (c->link, "GetLog", NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, got_log, c);
 }
 
+/* ---- About ---- */
+
+/* Car's code is VibeOS's own; what it uses from others is credited here. The test head units it was tried against on
+ * the desk are not part of it and are not credited (RESEARCH.md 10) */
+static const VibeosAboutSection car_credits[] = {
+  { "OpenH264",
+    N_("Where the phone has no H.264 encoder of its own, the car's picture is encoded by "
+       "<a href=\"https://www.openh264.org\">OpenH264</a> by Cisco (BSD 2-Clause License), Debian's own build of it, "
+       "through GStreamer.") },
+  { "Font Awesome",
+    N_("The app's icon and the car screen's icons are Font Awesome Free's by Fonticons, Inc., under "
+       "<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.") },
+  { NULL }
+};
+static const VibeosAboutInfo car_about = { .name = N_("Car"), .icon_name = "vibeos.Car", .credits = car_credits };
+
+static void
+on_more (VibeosPressable *button, CarApp *c)
+{
+    VibeosMenu *menu = vibeos_menu_new ();
+    vibeos_menu_append_about (menu, &car_about);
+    vibeos_menu_present (menu, GTK_WIDGET (button));
+}
+
 /* ---- the window ---- */
 
 /* the cars reported to accept a phone without Google's certificate: RESEARCH.md 9, kept in step with it. Field
@@ -261,6 +284,9 @@ activate (GtkApplication *app, gpointer data)
     GtkWidget *content;
     GtkWidget *page = vibeos_settings_page_new (_("Car"), &content);
     vibeos_top_bar_set_back (vibeos_settings_page_get_bar (page), FALSE);
+    GtkWidget *more = vibeos_top_bar_add_action (vibeos_settings_page_get_bar (page), "vibeos-more-symbolic");
+    gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
+    g_signal_connect (more, "clicked", G_CALLBACK (on_more), c);
 
     GtkWidget *group = vibeos_settings_group (content, NULL);
     c->status_row = vibeos_list_row_new (_("Not connected"), NULL);
@@ -273,7 +299,9 @@ activate (GtkApplication *app, gpointer data)
                                              NULL);
     c->usb_switch = vibeos_settings_row_get_switch (c->usb_row);
     g_signal_connect (c->usb_switch, "notify::active", G_CALLBACK (usb_toggled), c);
-    vibeos_settings_note (content, _("Wireless connection comes in a later update."));
+    vibeos_settings_note (content, _("A car that connects wirelessly: pair the phone with it once in Settings, "
+                                     "Bluetooth. Car then connects by itself over the car's Wi-Fi whenever the phone "
+                                     "is in the car, and the phone's own Wi-Fi comes back when it ends."));
 
     group = vibeos_settings_group (content, _("Help"));
     GtkWidget *row = vibeos_list_row_new (_("Save connection log"),
