@@ -296,7 +296,7 @@ add_page_new (GtkWidget *from)
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroll), vibeos_clamp_new (a->column, 720));
   a->page = gt_ui_page_new (_("Add torrent"), TRUE, scroll, &a->bar);
   g_object_set_data_full (G_OBJECT (a->page), "gt-add", a, (GDestroyNotify) add_free);
-  GtkWidget *add = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (a->bar), "gt-download-symbolic");
+  GtkWidget *add = gt_ui_fa_glyph (vibeos_top_bar_add_action (VIBEOS_TOP_BAR (a->bar), "gt-download-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (add), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Add"), -1);
   gtk_widget_set_tooltip_text (add, _("Add"));
   g_signal_connect (add, "clicked", G_CALLBACK (on_add), a);

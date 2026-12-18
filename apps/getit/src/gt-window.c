@@ -294,7 +294,7 @@ ask_remove (Win *win, GVariant *ids, GtkWidget *parent)
   gtk_widget_add_css_class (r->with_data, "gt-check");
   gtk_label_set_wrap (GTK_LABEL (text), TRUE);
   gtk_label_set_xalign (GTK_LABEL (text), 0);
-  gtk_widget_add_css_class (text, "gt-dialog-text");
+  gtk_widget_add_css_class (text, "vibeos-dialog-message");
   gtk_box_append (GTK_BOX (box), text);
   gtk_box_append (GTK_BOX (box), r->with_data);
   vibeos_dialog_set_content (dialog, box);
@@ -741,28 +741,29 @@ list_page_new (Win *win)
   GtkWidget *page = gt_ui_page_new (_("Getit"), FALSE, overlay, &win->bar);
   GtkWidget *button;
 
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->bar), "gt-magnet-symbolic");
+  button = gt_ui_fa_glyph (vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->bar), "gt-magnet-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("Add a magnet link or web address"), -1);
   gtk_widget_set_tooltip_text (button, _("Add a magnet link or web address"));
   g_signal_connect (button, "clicked", G_CALLBACK (on_add_link), win);
-  button = win->sort_button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->bar), "gt-sort-symbolic");
+  button = win->sort_button = gt_ui_fa_glyph (vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->bar),
+                                                                              "gt-sort-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Sort"), -1);
   gtk_widget_set_tooltip_text (button, _("Sort"));
   g_signal_connect (button, "clicked", G_CALLBACK (on_sort), win);
   button = win->more_button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (win->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_more), win);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-play-symbolic");
+  button = gt_ui_fa_glyph (vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-play-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Resume"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_selection_resume), win);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-pause-symbolic");
+  button = gt_ui_fa_glyph (vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-pause-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Pause"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_selection_pause), win);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-trash-symbolic");
+  button = gt_ui_fa_glyph (vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-trash-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Remove"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_selection_remove), win);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-select-all-symbolic");
+  button = gt_ui_fa_glyph (vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (win->bar), "gt-select-all-symbolic"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Select all"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_selection_all), win);
   g_signal_connect (win->bar, "selection-closed", G_CALLBACK (on_selection_closed), win);
@@ -798,7 +799,7 @@ list_page_new (Win *win)
   gtk_widget_set_vexpand (column, TRUE);
   gtk_overlay_set_child (GTK_OVERLAY (overlay), body);
 
-  win->fab = vibeos_extended_fab_new ("gt-add-symbolic", _("Add torrent"));
+  win->fab = gt_ui_fa_glyph (vibeos_extended_fab_new ("gt-add-symbolic", _("Add torrent")));
   gtk_widget_set_halign (win->fab, GTK_ALIGN_END);
   gtk_widget_set_valign (win->fab, GTK_ALIGN_END);
   gtk_widget_add_css_class (win->fab, "gt-fab");
