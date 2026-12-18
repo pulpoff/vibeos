@@ -54,6 +54,9 @@ static const struct {
   { "vibeos.Compass.desktop", NULL,
     { "com.vincentlee.compass", "com.coloros.compass", "com.oneplus.compass", "com.google.android.apps.compass" } },
   { "vibeos.Terminal.desktop", "org.gnome.Console.desktop", { "com.termux" } },
+  { "vibeos.Podcasts.desktop", NULL,
+    { "com.google.android.apps.podcasts", "au.com.shiftyjelly.pocketcasts", "com.bambuna.podcastaddict", "fm.player",
+      "com.podcast.podcasts" } },
 };
 
 /* the pack's drawable for one of our apps, or NULL; filter: the pack's appfilter.json (Android package -> drawable) */

@@ -66,6 +66,8 @@ MAP = {
     "vibeos.Files.desktop": "files", "org.gnome.Nautilus.desktop": "files",
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
+    # no Material glyph for podcasts among the pack's glyphs: the nearest the pack has, music's note
+    "vibeos.Podcasts.desktop": "music",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "org.gnome.Loupe.desktop": "gallery",

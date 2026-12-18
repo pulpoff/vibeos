@@ -13,6 +13,7 @@
  "vibeos.Files.desktop": "files",
  "vibeos.Installer.desktop": "installer",
  "vibeos.Messaging.desktop": "messaging",
+ "vibeos.Podcasts.desktop": "music",
  "vibeos.Browser.desktop": "browser",
  "vibeos.Settings.desktop": "settings",
  "vibeos.Software.desktop": "store",
