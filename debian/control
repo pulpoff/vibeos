@@ -55,6 +55,7 @@ Build-Depends: debhelper-compat (= 13),
                libasound2-dev,
                libwebkitgtk-6.0-dev (>= 2.46),
                libsoup-3.0-dev,
+               libtorrent-rasterbar-dev (>= 2.0),
                libgnutls28-dev (>= 3.8.2),
                libappstream-dev (>= 1.0),
                libespeak-ng-dev,
@@ -969,6 +970,24 @@ Description: system information for VibeOS
  capacity), every thermal zone and hardware monitor, and every sensor, through
  iio-sensor-proxy and the kernel's IIO devices. Everything can be saved or
  shared as a plain-text report, and `vibeos-info --report` prints it.
+
+Package: vibeos-getit
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Description: BitTorrent client for VibeOS
+ VibeOS Getit downloads and shares files with BitTorrent (libtorrent). A
+ torrent is added from a .torrent file, a magnet link or a web address the
+ user gives, with the folder it goes to and the files wanted; the list shows
+ each one's progress, speeds, time left, seeds and peers, under All, Queued
+ and Finished. A torrent's page has its details, status, files (each with its
+ priority), trackers, peers and a map of its pieces. Downloads go on in the
+ background (vibeos-getit-daemon, a user service) with their progress and
+ Pause all in a notification, and can wait for Wi-Fi or the charger, stop
+ at a battery level and keep the phone awake. It also makes a torrent of a
+ file or a folder and shares its magnet link. It has no search of its own.
+ It is the desktop's default application for .torrent files and magnet
+ links.
 
 Package: vibeos-devd
 Architecture: any

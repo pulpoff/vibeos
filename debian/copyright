@@ -287,6 +287,25 @@ Comment:
  CC0 asks for no credit; it is given as OBDex asks for one: "OBD-II code
  data: obdex (CC0-1.0)".
 
+Files: apps/getit/data/vibeos.Getit.svg
+       apps/getit/data/fontawesome/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.3.1)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Getit's app icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "magnet" glyph (solid style, unchanged; https://fontawesome.com) on the
+ pack's squircle, made by tools/iconpack-vibeos/make-vibeos-pack.py (its
+ apps mode). Its other glyphs (pause, play, sort, the folders and files, the
+ settings' pages and the rest, apps/getit/data/fontawesome/) are Font
+ Awesome Free 7.3.1's solid glyphs, unchanged, named as symbolic icons in
+ apps/getit/src/getit.gresource.xml. Font Awesome's licence text:
+ apps/getit/data/fontawesome/LICENSE.txt.
+ .
+ Getit links libtorrent (libtorrent-rasterbar, Arvid Norberg and its
+ contributors, BSD-3-Clause), which is not shipped here: it is Debian's
+ package libtorrent-rasterbar2.0t64.
+
 Files: apps/dialer/data/icons/dialer-call-recording-symbolic.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0
@@ -434,15 +453,19 @@ Files: vibeos-launcher/iconpacks/vibeos/icons/phone.png
        vibeos-launcher/iconpacks/vibeos/icons/installer.png
        vibeos-launcher/iconpacks/vibeos/icons/store.png
        vibeos-launcher/iconpacks/vibeos/icons/obd2.png
+       vibeos-launcher/iconpacks/vibeos/icons/getit.png
+       vibeos-launcher/iconpacks/gnome-free/icons/getit.png
        tools/iconpack-vibeos/fontawesome/*
-Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0, and 7.3.1 for "magnet")
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS pack's phone, messaging, camera, App Installer, store (Software)
- and OBD2 icons are Font Awesome Free's "phone", "comment", "camera",
- "box-open", "bag-shopping" and "car-on" glyphs (solid style, unchanged;
- https://fontawesome.com) on squircles, made by tools/iconpack-vibeos/make-vibeos-pack.py. Font Awesome's
+ The VibeOS pack's phone, messaging, camera, App Installer, store (Software),
+ OBD2 and Getit icons are Font Awesome Free's "phone", "comment", "camera",
+ "box-open", "bag-shopping", "car-on" and "magnet" glyphs (solid style, unchanged;
+ https://fontawesome.com) on squircles, made by tools/iconpack-vibeos/make-vibeos-pack.py. The gnome-free
+ pack's Getit icon is the same "magnet" glyph on its gradient disc, made by
+ tools/iconpack-gnome-free/make-gnome-free-pack.py. Font Awesome's
  licence text: tools/iconpack-vibeos/fontawesome/LICENSE.txt.
 
 Files: vibeos-launcher/iconpacks/vibeos/icons/terminal.png

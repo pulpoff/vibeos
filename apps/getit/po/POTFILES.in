@@ -1,0 +1,15 @@
+# the files with translatable strings
+data/vibeos.Getit.desktop.in
+src/gt-add.c
+src/gt-client.c
+src/gt-create.c
+src/gt-daemon.c
+src/gt-detail.c
+src/gt-format.c
+src/gt-main.c
+src/gt-pieces.c
+src/gt-row.c
+src/gt-settings.c
+src/gt-status.c
+src/gt-ui.c
+src/gt-window.c

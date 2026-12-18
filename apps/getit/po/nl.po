@@ -1,0 +1,1419 @@
+# Dutch translations of vibeos-getit.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-getit\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"PO-Revision-Date: 2026-12-17 22:10+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Dutch\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/vibeos.Getit.desktop.in src/gt-daemon.c src/gt-main.c src/gt-window.c
+msgid "Getit"
+msgstr "Getit"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Download torrents"
+msgstr "Torrents downloaden"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Torrent;BitTorrent;Magnet;Download;P2P;Seed;"
+msgstr "Torrent;BitTorrent;Magnet;Magneet;Downloaden;Download;P2P;Seed;Seeden;"
+
+#: src/gt-add.c src/gt-settings.c
+msgid "Save to"
+msgstr "Opslaan in"
+
+#. TRANSLATORS: a torrent's size and how many files: "27.0 MB · 5 files"
+#: src/gt-add.c
+#, c-format
+msgid "%s · %zu file"
+msgid_plural "%s · %zu files"
+msgstr[0] "%s · %zu bestand"
+msgstr[1] "%s · %zu bestanden"
+
+#: src/gt-add.c
+#, c-format
+msgid "%s · Private"
+msgstr "%s · Privé"
+
+#. Files: every one ticked, and a row that ticks or clears them all
+#: src/gt-add.c src/gt-detail.c
+msgid "Files"
+msgstr "Bestanden"
+
+#: src/gt-add.c
+msgid "All files"
+msgstr "Alle bestanden"
+
+#: src/gt-add.c
+msgid "Torrent added"
+msgstr "Torrent toegevoegd"
+
+#: src/gt-add.c
+msgid "Choose at least one file"
+msgstr "Kies minstens één bestand"
+
+#: src/gt-add.c src/gt-window.c
+msgid "Add torrent"
+msgstr "Torrent toevoegen"
+
+#: src/gt-add.c
+msgid "Add"
+msgstr "Toevoegen"
+
+#: src/gt-add.c src/gt-ui.c
+msgid "Getting the torrent's details"
+msgstr "Gegevens van de torrent ophalen"
+
+#: src/gt-add.c
+msgid "Its name and files come from the peers sharing it. This can take a while."
+msgstr "De naam en bestanden komen van de peers die hem delen. Dit kan even duren."
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Comment"
+msgstr "Opmerking"
+
+#: src/gt-add.c
+msgid "Folder"
+msgstr "Map"
+
+#: src/gt-add.c
+msgid "Free space"
+msgstr "Vrije ruimte"
+
+#: src/gt-add.c src/gt-detail.c src/gt-ui.c
+msgid "Downloading"
+msgstr "Downloaden"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Download in order"
+msgstr "Op volgorde downloaden"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Pieces in their order, so a video can play while it downloads"
+msgstr "Deeltjes op volgorde, zodat een video al kan spelen tijdens het downloaden"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "First and last pieces first"
+msgstr "Eerste en laatste deeltjes eerst"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "A file's start and end come first, for previews"
+msgstr "Begin en eind van een bestand eerst, voor voorbeelden"
+
+#: src/gt-add.c
+msgid "Don't start yet"
+msgstr "Nog niet starten"
+
+#: src/gt-add.c
+msgid "Added paused, to start later"
+msgstr "Onderbroken toegevoegd, om later te starten"
+
+#: src/gt-add.c src/gt-client.c
+msgid "This is not a torrent file"
+msgstr "Dit is geen torrentbestand"
+
+#: src/gt-add.c
+msgid "Could not read the file"
+msgstr "Kan het bestand niet lezen"
+
+#: src/gt-add.c
+msgid "Torrent files"
+msgstr "Torrentbestanden"
+
+#: src/gt-add.c
+msgid "Open a torrent file"
+msgstr "Torrentbestand openen"
+
+#: src/gt-add.c
+msgid "Could not download the torrent file"
+msgstr "Kan het torrentbestand niet downloaden"
+
+#: src/gt-add.c
+msgid "This is not a magnet link or a web address"
+msgstr "Dit is geen magneetlink of webadres"
+
+#: src/gt-add.c
+msgid "Downloading the torrent file…"
+msgstr "Torrentbestand downloaden…"
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Magnet link"
+msgstr "Magneetlink"
+
+#: src/gt-add.c
+msgid "Add a magnet link"
+msgstr "Magneetlink toevoegen"
+
+#: src/gt-add.c
+msgid "A magnet link, or the web address of a .torrent file."
+msgstr "Een magneetlink, of het webadres van een .torrent-bestand."
+
+#: src/gt-client.c
+msgid "Getit's service is not running"
+msgstr "De service van Getit draait niet"
+
+#: src/gt-client.c
+msgid "This torrent is in the list already"
+msgstr "Deze torrent staat al in de lijst"
+
+#: src/gt-client.c
+msgid "Getit's service is not answering"
+msgstr "De service van Getit reageert niet"
+
+#: src/gt-create.c
+msgid "v1 and v2 (hybrid)"
+msgstr "v1 en v2 (hybride)"
+
+#: src/gt-create.c
+msgid "v1 only"
+msgstr "Alleen v1"
+
+#: src/gt-create.c
+msgid "v2 only"
+msgstr "Alleen v2"
+
+#: src/gt-create.c src/gt-settings.c
+#, c-format
+msgid "%u tracker"
+msgid_plural "%u trackers"
+msgstr[0] "%u tracker"
+msgstr[1] "%u trackers"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "None"
+msgstr "Geen"
+
+#: src/gt-create.c
+#, c-format
+msgid "%u web seed"
+msgid_plural "%u web seeds"
+msgstr[0] "%u webseed"
+msgstr[1] "%u webseeds"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "Not chosen"
+msgstr "Niet gekozen"
+
+#: src/gt-create.c
+msgid "Choose a folder"
+msgstr "Map kiezen"
+
+#: src/gt-create.c
+msgid "Choose a file"
+msgstr "Bestand kiezen"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Trackers"
+msgstr "Trackers"
+
+#: src/gt-create.c
+msgid "One tracker address a line. Without any, peers find it through the DHT."
+msgstr "Eén trackeradres per regel. Zonder trackers vinden peers hem via de DHT."
+
+#: src/gt-create.c
+msgid "Web seeds"
+msgstr "Webseeds"
+
+#: src/gt-create.c
+msgid "Web addresses the same files can be downloaded from, one a line."
+msgstr "Webadressen waar dezelfde bestanden te downloaden zijn, één per regel."
+
+#: src/gt-create.c
+msgid "Torrent version"
+msgstr "Torrentversie"
+
+#: src/gt-create.c
+msgid "Choose a file or a folder first"
+msgstr "Kies eerst een bestand of map"
+
+#: src/gt-create.c
+msgid "Could not create the torrent"
+msgstr "Kan de torrent niet maken"
+
+#: src/gt-create.c
+msgid "Torrent created"
+msgstr "Torrent gemaakt"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Magnet link copied"
+msgstr "Magneetlink gekopieerd"
+
+#: src/gt-create.c
+msgid "What to share"
+msgstr "Wat je deelt"
+
+#: src/gt-create.c
+msgid "Chosen"
+msgstr "Gekozen"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Torrent"
+msgstr "Torrent"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Private"
+msgstr "Privé"
+
+#: src/gt-create.c
+msgid "Peers come from its trackers only"
+msgstr "Peers komen alleen via de eigen trackers"
+
+#: src/gt-create.c
+msgid "Start seeding"
+msgstr "Meteen seeden"
+
+#: src/gt-create.c
+msgid "Others can download it from you at once"
+msgstr "Anderen kunnen het meteen bij je downloaden"
+
+#: src/gt-create.c
+msgid "Creating"
+msgstr "Bezig met maken"
+
+#: src/gt-create.c
+msgid "Reading the files"
+msgstr "Bestanden lezen"
+
+#: src/gt-create.c src/gt-detail.c src/gt-ui.c src/gt-window.c
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: src/gt-create.c
+msgid "Created"
+msgstr "Gemaakt"
+
+#: src/gt-create.c
+msgid "Saved as"
+msgstr "Opgeslagen als"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Share magnet link"
+msgstr "Magneetlink delen"
+
+#: src/gt-create.c src/gt-window.c
+msgid "Create torrent"
+msgstr "Torrent maken"
+
+#: src/gt-create.c
+msgid "Create"
+msgstr "Maken"
+
+#: src/gt-daemon.c src/gt-window.c
+msgid "Pause all"
+msgstr "Alles pauzeren"
+
+#: src/gt-daemon.c
+msgid "Quit"
+msgstr "Afsluiten"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for Wi-Fi"
+msgstr "Wachten op wifi"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for the charger"
+msgstr "Wachten op de lader"
+
+#: src/gt-daemon.c src/gt-status.c src/gt-window.c
+msgid "Paused: the battery is low"
+msgstr "Onderbroken: de batterij is bijna leeg"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent waits"
+msgid_plural "%d torrents wait"
+msgstr[0] "%d torrent wacht"
+msgstr[1] "%d torrents wachten"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %s"
+msgstr "Downloaden: %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %d torrent"
+msgid_plural "Downloading %d torrents"
+msgstr[0] "Downloaden: %d torrent"
+msgstr[1] "Downloaden: %d torrents"
+
+#. TRANSLATORS: the notification while downloading: "45% · ↓ 1.2 MB/s · ↑ 30 kB/s"
+#: src/gt-daemon.c
+#, c-format
+msgid "%s · ↓ %s · ↑ %s"
+msgstr "%s · ↓ %s · ↑ %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Seeding %d torrent"
+msgid_plural "Seeding %d torrents"
+msgstr[0] "Seeden: %d torrent"
+msgstr[1] "Seeden: %d torrents"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent queued"
+msgid_plural "%d torrents queued"
+msgstr[0] "%d torrent in de wachtrij"
+msgstr[1] "%d torrents in de wachtrij"
+
+#: src/gt-daemon.c
+msgid "Show"
+msgstr "Tonen"
+
+#: src/gt-daemon.c
+msgid "Download finished"
+msgstr "Download voltooid"
+
+#: src/gt-daemon.c
+msgid "Downloading torrents"
+msgstr "Torrents downloaden"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Pause"
+msgstr "Pauzeren"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Resume"
+msgstr "Hervatten"
+
+#. TRANSLATORS: "27.0 MB (12.0 MB chosen) · 5 files"
+#: src/gt-detail.c
+#, c-format
+msgid "%s (%s chosen) · %d file"
+msgid_plural "%s (%s chosen) · %d files"
+msgstr[0] "%s (%s gekozen) · %d bestand"
+msgstr[1] "%s (%s gekozen) · %d bestanden"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · %d file"
+msgid_plural "%s · %d files"
+msgstr[0] "%s · %d bestand"
+msgstr[1] "%s · %d bestanden"
+
+#. TRANSLATORS: "1,234 × 256 kB (have 1,000)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d × %s (have %d)"
+msgstr "%d × %s (%d binnen)"
+
+#: src/gt-detail.c
+msgid "Yes: no DHT, peer exchange or local discovery"
+msgstr "Ja: geen DHT, peer-uitwisseling of lokale ontdekking"
+
+#: src/gt-detail.c
+msgid "No"
+msgstr "Nee"
+
+#. TRANSLATORS: connected, and how many the trackers know of: "3 (10)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d (%d)"
+msgstr "%d (%d)"
+
+#: src/gt-detail.c
+msgid "Never seen"
+msgstr "Nooit gezien"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Download limit"
+msgstr "Downloadlimiet"
+
+#: src/gt-detail.c
+msgid "In kB/s for this torrent; 0 for none."
+msgstr "In kB/s voor deze torrent; 0 voor geen limiet."
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Upload limit"
+msgstr "Uploadlimiet"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Name"
+msgstr "Naam"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Size"
+msgstr "Grootte"
+
+#: src/gt-detail.c
+msgid "Pieces"
+msgstr "Deeltjes"
+
+#: src/gt-detail.c
+msgid "Saved in"
+msgstr "Opgeslagen in"
+
+#: src/gt-detail.c
+msgid "Added"
+msgstr "Toegevoegd"
+
+#: src/gt-detail.c
+msgid "Completed"
+msgstr "Voltooid"
+
+#: src/gt-detail.c
+msgid "Info-hash v1"
+msgstr "Info-hash v1"
+
+#: src/gt-detail.c
+msgid "Info-hash v2"
+msgstr "Info-hash v2"
+
+#: src/gt-detail.c
+msgid "Created by"
+msgstr "Gemaakt door"
+
+#: src/gt-detail.c
+msgid "Created on"
+msgstr "Gemaakt op"
+
+#: src/gt-detail.c
+msgid "State"
+msgstr "Toestand"
+
+#: src/gt-detail.c src/gt-ui.c
+msgid "Error"
+msgstr "Fout"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Progress"
+msgstr "Voortgang"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Time left"
+msgstr "Resterende tijd"
+
+#: src/gt-detail.c
+msgid "Transfer"
+msgstr "Overdracht"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Download speed"
+msgstr "Downloadsnelheid"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Upload speed"
+msgstr "Uploadsnelheid"
+
+#: src/gt-detail.c
+msgid "Downloaded"
+msgstr "Gedownload"
+
+#: src/gt-detail.c
+msgid "Uploaded"
+msgstr "Geüpload"
+
+#: src/gt-detail.c
+msgid "Share ratio"
+msgstr "Deelverhouding"
+
+#: src/gt-detail.c
+msgid "Wasted"
+msgstr "Verspild"
+
+#: src/gt-detail.c
+msgid "Swarm"
+msgstr "Zwerm"
+
+#: src/gt-detail.c
+msgid "Seeds"
+msgstr "Seeds"
+
+#: src/gt-detail.c
+msgid "Peers"
+msgstr "Peers"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Connections"
+msgstr "Verbindingen"
+
+#: src/gt-detail.c
+msgid "Availability"
+msgstr "Beschikbaarheid"
+
+#: src/gt-detail.c
+msgid "Last seen complete"
+msgstr "Laatst compleet gezien"
+
+#: src/gt-detail.c
+msgid "Current tracker"
+msgstr "Huidige tracker"
+
+#: src/gt-detail.c
+msgid "Time"
+msgstr "Tijd"
+
+#: src/gt-detail.c
+msgid "Active for"
+msgstr "Actieve tijd"
+
+#: src/gt-detail.c
+msgid "Seeding for"
+msgstr "Seedtijd"
+
+#: src/gt-detail.c
+msgid "High priority"
+msgstr "Hoge prioriteit"
+
+#: src/gt-detail.c
+msgid "Normal priority"
+msgstr "Normale prioriteit"
+
+#: src/gt-detail.c
+msgid "Low priority"
+msgstr "Lage prioriteit"
+
+#: src/gt-detail.c
+msgid "Don't download"
+msgstr "Niet downloaden"
+
+#: src/gt-detail.c
+msgid "Open"
+msgstr "Openen"
+
+#: src/gt-detail.c
+msgid "Not downloaded"
+msgstr "Wordt niet gedownload"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%d file · %s"
+msgid_plural "%d files · %s"
+msgstr[0] "%d bestand · %s"
+msgstr[1] "%d bestanden · %s"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · Done · Tap to open"
+msgstr "%s · Klaar · Tik om te openen"
+
+#: src/gt-detail.c
+msgid "Up a folder"
+msgstr "Map omhoog"
+
+#: src/gt-detail.c
+msgid "Add trackers"
+msgstr "Trackers toevoegen"
+
+#: src/gt-detail.c
+msgid "One tracker address a line: http://, https:// or udp://"
+msgstr "Eén trackeradres per regel: http://, https:// of udp://"
+
+#: src/gt-detail.c
+msgid "Copy address"
+msgstr "Adres kopiëren"
+
+#: src/gt-detail.c
+msgid "Remove tracker"
+msgstr "Tracker verwijderen"
+
+#: src/gt-detail.c
+msgid "Working"
+msgstr "Werkt"
+
+#: src/gt-detail.c
+msgid "Updating"
+msgstr "Bijwerken"
+
+#: src/gt-detail.c
+msgid "Not working"
+msgstr "Werkt niet"
+
+#: src/gt-detail.c
+msgid "Not contacted yet"
+msgstr "Nog niet benaderd"
+
+#. TRANSLATORS: what a tracker knows of: "Seeds 3 · Peers 10"
+#: src/gt-detail.c
+#, c-format
+msgid " · Seeds %d · Peers %d"
+msgstr " · Seeds %d · Peers %d"
+
+#: src/gt-detail.c
+#, c-format
+msgid " · Next in %s"
+msgstr " · Opnieuw over %s"
+
+#: src/gt-detail.c
+msgid "Off for a private torrent"
+msgstr "Uit voor een privétorrent"
+
+#: src/gt-detail.c src/gt-status.c
+msgid "On"
+msgstr "Aan"
+
+#: src/gt-detail.c
+msgid "Off in Settings"
+msgstr "Uit in Instellingen"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Finding peers"
+msgstr "Peers vinden"
+
+#: src/gt-detail.c src/gt-settings.c src/gt-status.c
+msgid "DHT"
+msgstr "DHT"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Peer exchange"
+msgstr "Peer-uitwisseling"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Local discovery"
+msgstr "Lokale ontdekking"
+
+#: src/gt-detail.c
+msgid "Add a peer"
+msgstr "Peer toevoegen"
+
+#: src/gt-detail.c
+msgid "Its IP address and port: 192.168.1.20:6881 or [2001:db8::1]:6881"
+msgstr "Het IP-adres en de poort: 192.168.1.20:6881 of [2001:db8::1]:6881"
+
+#: src/gt-detail.c
+msgid "Unknown client"
+msgstr "Onbekende client"
+
+#: src/gt-detail.c
+msgid "Seed"
+msgstr "Seed"
+
+#: src/gt-detail.c
+msgid "Encrypted"
+msgstr "Versleuteld"
+
+#: src/gt-detail.c
+msgid "Incoming"
+msgstr "Inkomend"
+
+#: src/gt-detail.c
+msgid "Local"
+msgstr "Lokaal"
+
+#: src/gt-detail.c
+msgid "No peers connected"
+msgstr "Geen peers verbonden"
+
+#: src/gt-detail.c
+msgid "Peers show here as they connect."
+msgstr "Peers verschijnen hier zodra ze verbinding maken."
+
+#: src/gt-detail.c
+msgid "Connected"
+msgstr "Verbonden"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%zu piece of %s"
+msgid_plural "%zu pieces of %s"
+msgstr[0] "%zu deeltje van %s"
+msgstr[1] "%zu deeltjes van %s"
+
+#. TRANSLATORS: pieces had, and being downloaded: "Have 120 · Downloading 4"
+#: src/gt-detail.c
+#, c-format
+msgid "Have %zu · Downloading %zu"
+msgstr "Binnen %zu · Downloaden %zu"
+
+#: src/gt-detail.c
+msgid "Asking the trackers for peers"
+msgstr "Trackers worden om peers gevraagd"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Move to"
+msgstr "Verplaatsen naar"
+
+#: src/gt-detail.c
+msgid "Remove torrent?"
+msgstr "Torrent verwijderen?"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "It leaves the list. The files downloaded stay unless you delete them too."
+msgstr "Hij verdwijnt uit de lijst. De gedownloade bestanden blijven, tenzij je ze ook verwijdert."
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Also delete the downloaded files"
+msgstr "Ook de gedownloade bestanden verwijderen"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Remove"
+msgstr "Verwijderen"
+
+#: src/gt-detail.c
+msgid "Copy magnet link"
+msgstr "Magneetlink kopiëren"
+
+#: src/gt-detail.c
+msgid "Open folder"
+msgstr "Map openen"
+
+#: src/gt-detail.c
+msgid "Check the data again"
+msgstr "Gegevens opnieuw controleren"
+
+#: src/gt-detail.c
+msgid "Ask the trackers now"
+msgstr "Trackers nu vragen"
+
+#: src/gt-detail.c
+msgid "Move to…"
+msgstr "Verplaatsen naar…"
+
+#: src/gt-detail.c
+msgid "Remove torrent"
+msgstr "Torrent verwijderen"
+
+#: src/gt-detail.c
+msgid "Details"
+msgstr "Details"
+
+#: src/gt-detail.c
+msgid "Status"
+msgstr "Status"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "More options"
+msgstr "Meer opties"
+
+#. TRANSLATORS: a slow speed, in bytes a second: "0 B/s", "512 B/s" (B as in kB and MB)
+#: src/gt-format.c
+#, c-format
+msgid "%u B/s"
+msgstr "%u B/s"
+
+#. TRANSLATORS: a speed: "1.2 MB/s"
+#: src/gt-format.c
+#, c-format
+msgid "%s/s"
+msgstr "%s/s"
+
+#. TRANSLATORS: how much of a download is there: "12.0 MB of 27.0 MB"
+#: src/gt-format.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s van %s"
+
+#. TRANSLATORS: seconds, short: "45 s"
+#: src/gt-format.c
+#, c-format
+msgid "%d s"
+msgstr "%d s"
+
+#. TRANSLATORS: minutes, short: "12 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d min"
+msgstr "%d min"
+
+#. TRANSLATORS: hours, short: "2 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d h"
+msgstr "%d u"
+
+#. TRANSLATORS: hours and minutes, short: "2 h 5 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d h %d min"
+msgstr "%d u %d min"
+
+#. TRANSLATORS: days, short: "3 d"
+#: src/gt-format.c
+#, c-format
+msgid "%d d"
+msgstr "%d d"
+
+#. TRANSLATORS: days and hours, short: "3 d 4 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d d %d h"
+msgstr "%d d %d u"
+
+#. TRANSLATORS: a percentage: "45%" (in French "45 %", with a no-break space)
+#: src/gt-format.c
+#, c-format
+msgid "%d%%"
+msgstr "%d%%"
+
+#. TRANSLATORS: a date and time, strftime's: "17 Dec 2026, 21:16"
+#: src/gt-format.c
+msgid "%e %b %Y, %H:%M"
+msgstr "%e %b %Y, %H:%M"
+
+#: src/gt-format.c
+msgid "Unlimited"
+msgstr "Onbeperkt"
+
+#: src/gt-pieces.c
+msgid "The pieces"
+msgstr "De deeltjes"
+
+#: src/gt-row.c
+msgid "Error: the storage is full"
+msgstr "Fout: de opslag is vol"
+
+#: src/gt-row.c
+msgid "Error: the folder cannot be written"
+msgstr "Fout: kan niet naar de map schrijven"
+
+#: src/gt-row.c
+#, c-format
+msgid "Error: %s"
+msgstr "Fout: %s"
+
+#. TRANSLATORS: a torrent's state and how far it is: "Downloading · 45%"
+#: src/gt-row.c
+#, c-format
+msgid "%s · %s"
+msgstr "%s · %s"
+
+#. TRANSLATORS: a seeding torrent: its upload speed and share ratio, "↑ 30 kB/s · Ratio 1.25"
+#: src/gt-row.c
+#, c-format
+msgid "↑ %s · Ratio %s"
+msgstr "↑ %s · Ratio %s"
+
+#. TRANSLATORS: the time left: "ETA 3 min"
+#: src/gt-row.c
+#, c-format
+msgid "ETA %s"
+msgstr "Nog %s"
+
+#: src/gt-row.c
+#, c-format
+msgid "Ratio %s"
+msgstr "Ratio %s"
+
+#. TRANSLATORS: connected (and known to the trackers): "Seeds 3 (10) · Peers 5 (20)"
+#: src/gt-row.c
+#, c-format
+msgid "Seeds %d (%d) · Peers %d (%d)"
+msgstr "Seeds %d (%d) · Peers %d (%d)"
+
+#: src/gt-settings.c
+msgid "Downloads"
+msgstr "Downloads"
+
+#: src/gt-settings.c
+msgid "No limit"
+msgstr "Geen limiet"
+
+#: src/gt-settings.c
+msgid "Any free port, chosen at each start"
+msgstr "Elke vrije poort, bij elke start gekozen"
+
+#: src/gt-settings.c
+msgid "Never"
+msgstr "Nooit"
+
+#: src/gt-settings.c
+#, c-format
+msgid "At a ratio of %.2f"
+msgstr "Bij een ratio van %.2f"
+
+#: src/gt-settings.c
+#, c-format
+msgid "After %s"
+msgstr "Na %s"
+
+#: src/gt-settings.c
+msgid "Preferred"
+msgstr "Voorkeur"
+
+#: src/gt-settings.c
+msgid "Required"
+msgstr "Vereist"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Off"
+msgstr "Uit"
+
+#: src/gt-settings.c
+msgid "As the system"
+msgstr "Systeemstandaard"
+
+#: src/gt-settings.c
+msgid "Light"
+msgstr "Licht"
+
+#: src/gt-settings.c
+msgid "Dark"
+msgstr "Donker"
+
+#: src/gt-settings.c
+msgid "Below 15%"
+msgstr "Onder 15%"
+
+#: src/gt-settings.c
+msgid "Below 25%"
+msgstr "Onder 25%"
+
+#: src/gt-settings.c
+msgid "Below 50%"
+msgstr "Onder 50%"
+
+#: src/gt-settings.c
+#, c-format
+msgid "Below %d%%"
+msgstr "Onder %d%%"
+
+#: src/gt-settings.c
+msgid "Folder to watch"
+msgstr "Map om te volgen"
+
+#: src/gt-settings.c
+msgid "In kB/s; 0 for no limit."
+msgstr "In kB/s; 0 voor geen limiet."
+
+#: src/gt-settings.c
+msgid "From 1024 to 65535; 0 for any free one. Your router may need it forwarded for peers to reach you."
+msgstr "Van 1024 tot 65535; 0 voor een willekeurige vrije poort. Misschien moet je router hem doorsturen zodat peers je kunnen bereiken."
+
+#: src/gt-settings.c
+msgid "In minutes; 0 for never."
+msgstr "In minuten; 0 voor nooit."
+
+#: src/gt-settings.c
+msgid "Stop at share ratio"
+msgstr "Stoppen bij deelverhouding"
+
+#: src/gt-settings.c
+msgid "Uploaded divided by downloaded: 1.0 gives back as much as was taken. 0 for never."
+msgstr "Geüpload gedeeld door gedownload: 1,0 geeft evenveel terug als er is ontvangen. 0 voor nooit."
+
+#: src/gt-settings.c
+msgid "Default trackers"
+msgstr "Standaardtrackers"
+
+#: src/gt-settings.c
+msgid "Added to every new torrent that is not private: one address a line."
+msgstr "Toegevoegd aan elke nieuwe torrent die niet privé is: één adres per regel."
+
+#: src/gt-settings.c
+msgid "Encryption"
+msgstr "Versleuteling"
+
+#: src/gt-settings.c
+msgid "Theme"
+msgstr "Thema"
+
+#: src/gt-settings.c
+msgid "Pause at low battery"
+msgstr "Pauzeren bij lage batterij"
+
+#: src/gt-settings.c
+msgid "Storage"
+msgstr "Opslag"
+
+#: src/gt-settings.c
+msgid "When a download finishes"
+msgstr "Als een download klaar is"
+
+#: src/gt-settings.c
+msgid "Move it"
+msgstr "Verplaatsen"
+
+#: src/gt-settings.c
+msgid "Its files go to another folder once complete"
+msgstr "De bestanden gaan na afloop naar een andere map"
+
+#: src/gt-settings.c
+msgid "Watched folder"
+msgstr "Gevolgde map"
+
+#: src/gt-settings.c
+msgid "Add the torrents put in a folder"
+msgstr "Torrents toevoegen die in een map worden gezet"
+
+#: src/gt-settings.c
+msgid "A .torrent file saved there is added, and renamed to .torrent.added"
+msgstr "Een .torrent-bestand dat daar wordt opgeslagen, wordt toegevoegd en hernoemd naar .torrent.added"
+
+#: src/gt-settings.c
+msgid "Bandwidth"
+msgstr "Bandbreedte"
+
+#: src/gt-settings.c
+msgid "Speed limits"
+msgstr "Snelheidslimieten"
+
+#: src/gt-settings.c
+msgid "Connections at most"
+msgstr "Max. aantal verbindingen"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Torrents"
+msgstr "Torrents"
+
+#: src/gt-settings.c
+msgid "Queue"
+msgstr "Wachtrij"
+
+#: src/gt-settings.c
+msgid "Downloading at once"
+msgstr "Tegelijk downloaden"
+
+#: src/gt-settings.c
+msgid "Seeding at once"
+msgstr "Tegelijk seeden"
+
+#: src/gt-settings.c
+msgid "Active at once"
+msgstr "Tegelijk actief"
+
+#: src/gt-settings.c
+msgid "New torrents first"
+msgstr "Nieuwe torrents eerst"
+
+#: src/gt-settings.c
+msgid "A torrent added goes to the front of the queue"
+msgstr "Een toegevoegde torrent gaat vooraan in de wachtrij"
+
+#: src/gt-settings.c src/gt-ui.c
+msgid "Seeding"
+msgstr "Seeden"
+
+#: src/gt-settings.c
+msgid "Seed when done"
+msgstr "Seeden na downloaden"
+
+#: src/gt-settings.c
+msgid "Share what was downloaded with others afterwards"
+msgstr "Het gedownloade daarna met anderen delen"
+
+#: src/gt-settings.c
+msgid "Stop seeding after (minutes)"
+msgstr "Stoppen met seeden na (minuten)"
+
+#: src/gt-settings.c
+msgid "New torrents"
+msgstr "Nieuwe torrents"
+
+#: src/gt-settings.c
+msgid "Network"
+msgstr "Netwerk"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only"
+msgstr "Alleen via wifi"
+
+#: src/gt-settings.c
+msgid "Never on mobile data: transfers wait for Wi-Fi or a cable"
+msgstr "Nooit via mobiele data: overdrachten wachten op wifi of een kabel"
+
+#: src/gt-settings.c
+msgid "Incoming port"
+msgstr "Inkomende poort"
+
+#: src/gt-settings.c
+msgid "Port forwarding"
+msgstr "Poort doorsturen"
+
+#: src/gt-settings.c
+msgid "Ask the router to open the port (UPnP and NAT-PMP)"
+msgstr "De router vragen de poort te openen (UPnP en NAT-PMP)"
+
+#: src/gt-settings.c
+msgid "µTP"
+msgstr "µTP"
+
+#: src/gt-settings.c
+msgid "Connections that give way to the rest of your traffic"
+msgstr "Verbindingen die voorrang geven aan de rest van je verkeer"
+
+#: src/gt-settings.c
+msgid "Peers found without a tracker"
+msgstr "Peers gevonden zonder tracker"
+
+#: src/gt-settings.c
+msgid "Peers learn of others from each other"
+msgstr "Peers vertellen elkaar over andere peers"
+
+#: src/gt-settings.c
+msgid "Peers on the same network"
+msgstr "Peers op hetzelfde netwerk"
+
+#: src/gt-settings.c
+msgid "Private torrents use their trackers only, whatever is set here."
+msgstr "Privétorrents gebruiken alleen hun trackers, wat hier ook is ingesteld."
+
+#: src/gt-settings.c
+msgid "Power"
+msgstr "Energie"
+
+#: src/gt-settings.c
+msgid "Only while charging"
+msgstr "Alleen tijdens opladen"
+
+#: src/gt-settings.c
+msgid "Transfers wait until the phone is on the charger"
+msgstr "Overdrachten wachten tot de telefoon aan de lader ligt"
+
+#: src/gt-settings.c
+msgid "Keep awake while downloading"
+msgstr "Wakker houden tijdens downloaden"
+
+#: src/gt-settings.c
+msgid "The phone does not sleep while a torrent downloads. It uses more battery."
+msgstr "De telefoon gaat niet slapen zolang een torrent downloadt. Dat kost meer batterij."
+
+#: src/gt-settings.c
+msgid "In the background"
+msgstr "Op de achtergrond"
+
+#: src/gt-settings.c
+msgid "Resume at start"
+msgstr "Hervatten bij opstarten"
+
+#: src/gt-settings.c
+msgid "Torrents left going go on when the phone starts"
+msgstr "Torrents die nog liepen, gaan verder als de telefoon opstart"
+
+#: src/gt-settings.c
+msgid "Quit when downloads finish"
+msgstr "Afsluiten als downloads klaar zijn"
+
+#: src/gt-settings.c
+msgid "Seeding stops then too"
+msgstr "Seeden stopt dan ook"
+
+#: src/gt-settings.c
+msgid "Downloads go on with Getit closed, while its notification shows. Shut down in the menu stops them."
+msgstr "Downloads gaan door als Getit gesloten is, zolang de melding zichtbaar is. “Stoppen” in het menu stopt ze."
+
+#: src/gt-settings.c
+msgid "Interface"
+msgstr "Interface"
+
+#: src/gt-settings.c
+msgid "Notify when a download finishes"
+msgstr "Melden als een download klaar is"
+
+#: src/gt-settings.c src/gt-window.c
+msgid "Settings"
+msgstr "Instellingen"
+
+#: src/gt-settings.c
+msgid "Where downloads go, the watched folder"
+msgstr "Waar downloads heen gaan, de gevolgde map"
+
+#: src/gt-settings.c
+msgid "Speed limits, connections"
+msgstr "Snelheidslimieten, verbindingen"
+
+#: src/gt-settings.c
+msgid "Queue, seeding, defaults for new torrents"
+msgstr "Wachtrij, seeden, standaarden voor nieuwe torrents"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only, port, encryption, DHT"
+msgstr "Alleen via wifi, poort, versleuteling, DHT"
+
+#: src/gt-settings.c
+msgid "Charging, battery, sleep, the background"
+msgstr "Opladen, batterij, slaapstand, achtergrond"
+
+#: src/gt-settings.c
+msgid "Theme, notifications"
+msgstr "Thema, meldingen"
+
+#: src/gt-status.c
+msgid "Not listening"
+msgstr "Luistert niet"
+
+#: src/gt-status.c
+#, c-format
+msgid "Peers reach port %d"
+msgstr "Peers bereiken poort %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "No incoming connections on port %d yet"
+msgstr "Nog geen inkomende verbindingen op poort %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "%d (%d downloading)"
+msgstr "%d (%d downloaden)"
+
+#: src/gt-status.c
+msgid "Running"
+msgstr "Draait"
+
+#: src/gt-status.c
+msgid "Session"
+msgstr "Sessie"
+
+#: src/gt-status.c
+msgid "Total speed"
+msgstr "Totale snelheid"
+
+#: src/gt-status.c
+msgid "Incoming connections"
+msgstr "Inkomende verbindingen"
+
+#: src/gt-status.c
+msgid "Active"
+msgstr "Actief"
+
+#: src/gt-status.c src/gt-ui.c src/gt-window.c
+msgid "Finished"
+msgstr "Voltooid"
+
+#: src/gt-status.c
+msgid "Transferred"
+msgstr "Overgedragen"
+
+#: src/gt-status.c
+msgid "This session"
+msgstr "Deze sessie"
+
+#: src/gt-status.c src/gt-window.c
+msgid "Session status"
+msgstr "Sessiestatus"
+
+#: src/gt-ui.c
+msgid "OK"
+msgstr "OK"
+
+#: src/gt-ui.c
+msgid "Copied"
+msgstr "Gekopieerd"
+
+#: src/gt-ui.c
+msgid "Sharing is not available"
+msgstr "Delen is niet beschikbaar"
+
+#: src/gt-ui.c
+msgid "Could not share"
+msgstr "Kan niet delen"
+
+#: src/gt-ui.c
+msgid "No app opens this file"
+msgstr "Geen app kan dit bestand openen"
+
+#: src/gt-ui.c
+msgid "Checking"
+msgstr "Controleren"
+
+#: src/gt-ui.c
+msgid "Paused"
+msgstr "Onderbroken"
+
+#: src/gt-ui.c src/gt-window.c
+msgid "Queued"
+msgstr "In de wachtrij"
+
+#: src/gt-ui.c
+msgid "Moving"
+msgstr "Verplaatsen"
+
+#: src/gt-window.c
+#, c-format
+msgid "Remove %zu torrent?"
+msgid_plural "Remove %zu torrents?"
+msgstr[0] "%zu torrent verwijderen?"
+msgstr[1] "%zu torrents verwijderen?"
+
+#: src/gt-window.c
+msgid "Waiting for Wi-Fi: Wi-Fi only is on in Settings"
+msgstr "Wachten op wifi: “Alleen via wifi” staat aan in Instellingen"
+
+#: src/gt-window.c
+msgid "Waiting for the charger: Only while charging is on"
+msgstr "Wachten op de lader: “Alleen tijdens opladen” staat aan"
+
+#: src/gt-window.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#: src/gt-window.c
+msgid "Date added"
+msgstr "Datum toegevoegd"
+
+#: src/gt-window.c
+msgid "Queue order"
+msgstr "Volgorde in wachtrij"
+
+#: src/gt-window.c
+msgid "libtorrent"
+msgstr "libtorrent"
+
+#: src/gt-window.c
+msgid "BitTorrent by libtorrent-rasterbar, © Arvid Norberg and its contributors, under the BSD 3-Clause licence: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+msgstr "BitTorrent via libtorrent-rasterbar, © Arvid Norberg en bijdragers, onder de BSD 3-Clause-licentie: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+
+#: src/gt-window.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/gt-window.c
+msgid "Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+msgstr "Pictogrammen uit Font Awesome Free van Fonticons, Inc., onder CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+
+#: src/gt-window.c
+msgid "What you download"
+msgstr "Wat je downloadt"
+
+#: src/gt-window.c
+msgid "Getit finds no torrents for you and links to no site that lists them. Download only what you have the right to: a torrent shares what you download with others as you download it."
+msgstr "Getit zoekt geen torrents voor je en linkt naar geen enkele site die ze aanbiedt. Download alleen waar je recht op hebt: een torrent deelt wat je downloadt al tijdens het downloaden met anderen."
+
+#: src/gt-window.c
+msgid "Shut down Getit?"
+msgstr "Getit stoppen?"
+
+#: src/gt-window.c
+msgid "Every download and upload stops until you open Getit again."
+msgstr "Alle downloads en uploads stoppen tot je Getit weer opent."
+
+#: src/gt-window.c
+msgid "Shut down"
+msgstr "Stoppen"
+
+#: src/gt-window.c
+msgid "Resume all"
+msgstr "Alles hervatten"
+
+#: src/gt-window.c
+msgid "Add a magnet link or web address"
+msgstr "Magneetlink of webadres toevoegen"
+
+#: src/gt-window.c
+msgid "Sort"
+msgstr "Sorteren"
+
+#: src/gt-window.c
+msgid "Select all"
+msgstr "Alles selecteren"
+
+#: src/gt-window.c
+msgid "All"
+msgstr "Alle"
+
+#: src/gt-window.c
+msgid "No torrents yet"
+msgstr "Nog geen torrents"
+
+#: src/gt-window.c
+msgid "Tap Add torrent to open a .torrent file, or the magnet at the top to add a magnet link or a web address."
+msgstr "Tik op “Torrent toevoegen” om een .torrent-bestand te openen, of op de magneet bovenaan om een magneetlink of webadres toe te voegen."
+
+#: src/gt-window.c
+msgid "No torrent chosen"
+msgstr "Geen torrent gekozen"
+
+#: src/gt-window.c
+msgid "Tap a torrent to see its details, files, trackers and peers here."
+msgstr "Tik op een torrent om hier de details, bestanden, trackers en peers te zien."

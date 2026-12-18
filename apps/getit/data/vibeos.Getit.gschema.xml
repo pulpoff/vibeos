@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Getit's settings: the app's Settings pages write them, the daemon (vibeos-getit-daemon) follows them as they
+     change. Speeds are KiB/s, 0 for no limit. -->
+<schemalist gettext-domain="vibeos-getit">
+  <schema id="vibeos.Getit" path="/vibeos/Getit/">
+    <!-- Storage -->
+    <key name="download-folder" type="s">
+      <default>''</default>
+      <summary>Where new downloads are saved; empty for the Downloads folder</summary>
+    </key>
+    <key name="move-finished" type="b">
+      <default>false</default>
+      <summary>Move finished downloads to move-finished-folder</summary>
+    </key>
+    <key name="move-finished-folder" type="s">
+      <default>''</default>
+      <summary>Where finished downloads are moved</summary>
+    </key>
+    <key name="watch-folder" type="b">
+      <default>false</default>
+      <summary>Add the .torrent files put in watch-folder-path</summary>
+    </key>
+    <key name="watch-folder-path" type="s">
+      <default>''</default>
+      <summary>The folder watched for .torrent files</summary>
+    </key>
+    <!-- Bandwidth -->
+    <key name="download-limit" type="i">
+      <default>0</default>
+      <summary>Download speed limit in KiB/s, 0 for none</summary>
+    </key>
+    <key name="upload-limit" type="i">
+      <default>0</default>
+      <summary>Upload speed limit in KiB/s, 0 for none</summary>
+    </key>
+    <key name="max-connections" type="i">
+      <default>200</default>
+      <summary>Connections at most, over every torrent</summary>
+    </key>
+    <!-- Torrents: the queue -->
+    <key name="max-downloads" type="i">
+      <default>3</default>
+      <summary>Torrents downloading at once</summary>
+    </key>
+    <key name="max-seeds" type="i">
+      <default>3</default>
+      <summary>Torrents seeding at once</summary>
+    </key>
+    <key name="max-active" type="i">
+      <default>5</default>
+      <summary>Torrents active at once, downloading and seeding</summary>
+    </key>
+    <key name="add-to-top" type="b">
+      <default>true</default>
+      <summary>New torrents go first in the queue</summary>
+    </key>
+    <key name="default-trackers" type="as">
+      <default>[]</default>
+      <summary>Trackers added to every new torrent that is not private</summary>
+    </key>
+    <key name="sequential" type="b">
+      <default>false</default>
+      <summary>New torrents download their pieces in order</summary>
+    </key>
+    <key name="first-last" type="b">
+      <default>false</default>
+      <summary>New torrents download each file's first and last pieces first</summary>
+    </key>
+    <!-- Seeding -->
+    <key name="seed" type="b">
+      <default>true</default>
+      <summary>Go on seeding a torrent once it is downloaded</summary>
+    </key>
+    <key name="ratio-limit" type="d">
+      <default>0</default>
+      <summary>Stop seeding at this share ratio, 0 for never</summary>
+    </key>
+    <key name="seed-time-limit" type="i">
+      <default>0</default>
+      <summary>Stop seeding after this many minutes, 0 for never</summary>
+    </key>
+    <!-- Network -->
+    <key name="wifi-only" type="b">
+      <default>false</default>
+      <summary>Transfer only on Wi-Fi (or a cable), never on mobile data</summary>
+    </key>
+    <key name="port" type="i">
+      <default>0</default>
+      <summary>The port peers connect to, 0 for any free one</summary>
+    </key>
+    <key name="encryption" type="s">
+      <choices>
+        <choice value="prefer"/>
+        <choice value="require"/>
+        <choice value="off"/>
+      </choices>
+      <default>'prefer'</default>
+      <summary>Encrypted connections: preferred, required, or off</summary>
+    </key>
+    <key name="dht" type="b">
+      <default>true</default>
+      <summary>Find peers through the DHT</summary>
+    </key>
+    <key name="pex" type="b">
+      <default>true</default>
+      <summary>Find peers through peer exchange</summary>
+    </key>
+    <key name="lsd" type="b">
+      <default>true</default>
+      <summary>Find peers on the local network (local service discovery)</summary>
+    </key>
+    <key name="upnp" type="b">
+      <default>true</default>
+      <summary>Open the port on the router (UPnP and NAT-PMP)</summary>
+    </key>
+    <key name="utp" type="b">
+      <default>true</default>
+      <summary>Use µTP connections as well as TCP</summary>
+    </key>
+    <!-- Power -->
+    <key name="only-charging" type="b">
+      <default>false</default>
+      <summary>Transfer only while the phone is charging</summary>
+    </key>
+    <key name="battery-limit" type="i">
+      <default>0</default>
+      <summary>Pause below this battery level in percent (on battery), 0 for never</summary>
+    </key>
+    <key name="keep-awake" type="b">
+      <default>false</default>
+      <summary>Keep the phone from sleeping while a torrent downloads (a logind sleep inhibitor)</summary>
+    </key>
+    <key name="quit-when-done" type="b">
+      <default>false</default>
+      <summary>Quit once every download has finished (seeding stops)</summary>
+    </key>
+    <key name="start-at-login" type="b">
+      <default>true</default>
+      <summary>Resume the torrents left going when the phone starts</summary>
+    </key>
+    <!-- Interface -->
+    <key name="theme" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Light or dark, or as the system is</summary>
+    </key>
+    <key name="notify-finished" type="b">
+      <default>true</default>
+      <summary>Notify when a download finishes</summary>
+    </key>
+    <key name="sort" type="s">
+      <choices>
+        <choice value="added"/>
+        <choice value="name"/>
+        <choice value="size"/>
+        <choice value="progress"/>
+        <choice value="down"/>
+        <choice value="up"/>
+        <choice value="eta"/>
+        <choice value="queue"/>
+      </choices>
+      <default>'added'</default>
+      <summary>How the list is sorted</summary>
+    </key>
+    <key name="sort-descending" type="b">
+      <default>true</default>
+      <summary>The list's order reversed (newest, largest first)</summary>
+    </key>
+  </schema>
+</schemalist>

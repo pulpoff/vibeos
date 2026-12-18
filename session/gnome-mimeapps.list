@@ -61,3 +61,7 @@ application/x-ext-cbt=vibeos.Documents.desktop;
 # Android apps (the store package vibeos-android-apps) installs an APK opened in Files with Android's own installer,
 # which asks first. Where it is not installed, the line is skipped: GLib ignores a default with no desktop file.
 application/vnd.android.package-archive=vibeos.AndroidApps.desktop
+# Getit (the store package vibeos-getit) opens .torrent files and magnet links, from Files, the browser or another
+# app. Where it is not installed, the lines are skipped and whatever else handles them stays the default.
+application/x-bittorrent=vibeos.Getit.desktop
+x-scheme-handler/magnet=vibeos.Getit.desktop

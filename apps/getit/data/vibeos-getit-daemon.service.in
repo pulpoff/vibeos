@@ -1,0 +1,16 @@
+# Getit's downloads with the app closed: started by the bus when the app (or the login check) first calls it, and
+# gone 30 s after nothing downloads or seeds and the app is closed
+[Unit]
+Description=Getit downloads
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=vibeos.Getit.Daemon
+ExecStart=@bindir@/vibeos-getit-daemon
+# a crash does not stop the downloads for long: they go on from their resume data
+Restart=on-failure
+RestartSec=5
+# the session's saving (resume data) takes up to 5 s
+TimeoutStopSec=15
