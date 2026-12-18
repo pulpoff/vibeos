@@ -10,7 +10,11 @@
  *
  * Distances (the slop, fling speeds) are in dp: one logical pixel, whatever scale the screen is set to (its display
  * size), so they follow a new scale by themselves. SPONGY_DENSITY in the environment overrides that with a dp in
- * screen pixels (3: three screen pixels whatever the scale). */
+ * screen pixels (3: three screen pixels whatever the scale).
+ *
+ * Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app exception
+ * (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use libspongy-gtk and ship it in their own
+ * bundle. */
 #pragma once
 
 #include <gtk/gtk.h>

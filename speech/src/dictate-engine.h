@@ -2,7 +2,11 @@
  *
  * The microphone is the user's default PipeWire/PulseAudio source, read through GStreamer at 16 kHz. The recogniser
  * is the one for the chosen language's model (dictate-recogniser.h, dictate-models.h), run on a thread of its own:
- * it hears the speech as it comes, and every UPDATE_MS reports what it has so far. */
+ * it hears the speech as it comes, and every UPDATE_MS reports what it has so far.
+ *
+ * libvibeos-speech: source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app
+ * exception (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use it and ship it in their
+ * own bundle. */
 #pragma once
 
 #include <glib-object.h>

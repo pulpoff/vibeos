@@ -2,7 +2,7 @@
  * pages (ns-fingerprint.c): which fprintd finger name a new fingerprint takes, its name in the list, where the
  * enrolment is and what it says, and what each of fprintd's enroll statuses means. The app's and the tests'.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #pragma once
 
