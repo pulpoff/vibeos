@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Podcasts app's settings. What it keeps besides: the podcasts, their episodes, the queue and what was played
+     in ~/.local/share/vibeos-podcasts/podcasts.db (SQLite), the episodes downloaded in
+     ~/.local/share/vibeos-podcasts/episodes/ (or the folder chosen below), the pictures in ~/.cache/vibeos-podcasts/. -->
+<schemalist>
+  <enum id="vibeos.Podcasts.EnqueuePosition">
+    <value nick="back" value="0"/>
+    <value nick="front" value="1"/>
+    <value nick="after-current" value="2"/>
+  </enum>
+  <enum id="vibeos.Podcasts.ForwardButton">
+    <value nick="fast-forward" value="0"/>
+    <value nick="skip-episode" value="1"/>
+  </enum>
+  <enum id="vibeos.Podcasts.PreviousButton">
+    <value nick="rewind" value="0"/>
+    <value nick="restart" value="1"/>
+  </enum>
+  <enum id="vibeos.Podcasts.SubscriptionsView">
+    <value nick="grid" value="0"/>
+    <value nick="list" value="1"/>
+  </enum>
+  <enum id="vibeos.Podcasts.SubscriptionsSort">
+    <value nick="title" value="0"/>
+    <value nick="newest-episode" value="1"/>
+    <value nick="unplayed" value="2"/>
+    <value nick="most-played" value="3"/>
+    <value nick="title-desc" value="4"/>
+  </enum>
+  <enum id="vibeos.Podcasts.Counter">
+    <value nick="inbox" value="0"/>
+    <value nick="unplayed" value="1"/>
+    <value nick="downloaded" value="2"/>
+    <value nick="none" value="3"/>
+  </enum>
+  <schema id="vibeos.Podcasts" path="/vibeos/Podcasts/">
+
+    <!-- playback -->
+    <key name="skip-forward" type="u">
+      <range min="5" max="300"/>
+      <default>30</default>
+      <summary>Seconds the forward button skips</summary>
+      <description>The player's forward button, a headset's or the lock screen's next button when it fast-forwards,
+        and the forward key.</description>
+    </key>
+    <key name="skip-back" type="u">
+      <range min="5" max="300"/>
+      <default>10</default>
+      <summary>Seconds the rewind button goes back</summary>
+      <description>The player's rewind button, and a headset's or the lock screen's previous button when it
+        rewinds.</description>
+    </key>
+    <key name="speed" type="d">
+      <range min="0.5" max="3.5"/>
+      <default>1.0</default>
+      <summary>Playback speed</summary>
+      <description>The speed episodes play at, their pitch kept, unless their podcast has its own.</description>
+    </key>
+    <key name="speeds" type="ad">
+      <default>[0.75, 1.0, 1.25, 1.5, 1.75, 2.0]</default>
+      <summary>The speeds offered as buttons</summary>
+      <description>The speed dialog's buttons, from the slowest.</description>
+    </key>
+    <key name="continuous" type="b">
+      <default>true</default>
+      <summary>Continuous playback</summary>
+      <description>When an episode ends, the next one in the queue plays.</description>
+    </key>
+    <key name="smart-mark-played" type="u">
+      <range min="0" max="300"/>
+      <default>30</default>
+      <summary>Smart mark as played</summary>
+      <description>An episode stopped with fewer than these seconds left is marked as played. 0: only one played to
+        its end.</description>
+    </key>
+    <key name="enqueue-position" enum="vibeos.Podcasts.EnqueuePosition">
+      <default>'back'</default>
+      <summary>Where episodes go in the queue</summary>
+      <description>Added to the queue: at its end ("back"), at its front, or after the episode playing.</description>
+    </key>
+    <key name="enqueue-downloaded" type="b">
+      <default>true</default>
+      <summary>Add downloaded episodes to the queue</summary>
+      <description>An episode downloaded goes into the queue.</description>
+    </key>
+    <key name="pause-for-interruptions" type="b">
+      <default>true</default>
+      <summary>Pause for calls and alarms</summary>
+      <description>Playing pauses while a call rings or is on, and while an alarm or a timer rings.</description>
+    </key>
+    <key name="resume-after-call" type="b">
+      <default>true</default>
+      <summary>Resume after a call</summary>
+      <description>Playing paused for a call or an alarm carries on once it is over.</description>
+    </key>
+    <key name="hardware-forward" enum="vibeos.Podcasts.ForwardButton">
+      <default>'fast-forward'</default>
+      <summary>What a headset's or the lock screen's next button does</summary>
+      <description>"fast-forward": skips forward by skip-forward seconds; "skip-episode": the next episode in the
+        queue.</description>
+    </key>
+    <key name="hardware-previous" enum="vibeos.Podcasts.PreviousButton">
+      <default>'rewind'</default>
+      <summary>What a headset's or the lock screen's previous button does</summary>
+      <description>"rewind": goes back by skip-back seconds; "restart": back to the episode's start.</description>
+    </key>
+    <key name="prefer-streaming" type="b">
+      <default>false</default>
+      <summary>Prefer streaming</summary>
+      <description>An episode's button streams it instead of downloading it.</description>
+    </key>
+    <key name="sleep-timer-minutes" type="u">
+      <range min="1" max="600"/>
+      <default>15</default>
+      <summary>The sleep timer's last time</summary>
+      <description>What the sleep timer dialog offers first.</description>
+    </key>
+    <key name="player-time-left" type="b">
+      <default>true</default>
+      <summary>Show the time left in the player</summary>
+      <description>The full player shows, right of its position slider, the time left of the episode rather than its whole length.</description>
+    </key>
+    <key name="sleep-timer-fade" type="b">
+      <default>true</default>
+      <summary>Fade out at the end of the sleep timer</summary>
+      <description>The sound fades out over the sleep timer's last ten seconds.</description>
+    </key>
+
+    <!-- downloads and refresh -->
+    <key name="update-interval" type="u">
+      <range min="0" max="168"/>
+      <default>12</default>
+      <summary>Refresh podcasts every so many hours</summary>
+      <description>Every so many hours the podcasts are refreshed, the app open or not (the user timer
+        vibeos-podcasts-refresh.timer). 0: only when asked.</description>
+    </key>
+    <key name="mobile-refresh" type="b">
+      <default>true</default>
+      <summary>Refresh over mobile data</summary>
+      <description>Podcasts are refreshed on a network that counts the data (mobile data, a hotspot).</description>
+    </key>
+    <key name="mobile-download" type="b">
+      <default>false</default>
+      <summary>Download over mobile data</summary>
+      <description>Episodes asked for are downloaded on a network that counts the data; when false the app asks
+        first.</description>
+    </key>
+    <key name="mobile-auto-download" type="b">
+      <default>false</default>
+      <summary>Auto download over mobile data</summary>
+      <description>Episodes are downloaded by themselves on a network that counts the data.</description>
+    </key>
+    <key name="mobile-streaming" type="b">
+      <default>false</default>
+      <summary>Stream over mobile data</summary>
+      <description>Episodes stream on a network that counts the data; when false the app asks first.</description>
+    </key>
+    <key name="mobile-images" type="b">
+      <default>true</default>
+      <summary>Load pictures over mobile data</summary>
+      <description>Podcasts' and episodes' pictures are loaded on a network that counts the data.</description>
+    </key>
+    <key name="auto-download" type="b">
+      <default>false</default>
+      <summary>Download new episodes by themselves</summary>
+      <description>New episodes of the podcasts that allow it are downloaded after a refresh, up to
+        auto-download-limit episodes downloaded at a time.</description>
+    </key>
+    <key name="auto-download-limit" type="u">
+      <range min="0" max="1000"/>
+      <default>25</default>
+      <summary>How many episodes are kept downloaded</summary>
+      <description>Auto download stops at this many episodes downloaded, making room by deleting played ones
+        first. 0: no limit.</description>
+    </key>
+    <key name="episode-cleanup" type="i">
+      <range min="-2" max="720"/>
+      <default>-1</default>
+      <summary>When played episodes are deleted</summary>
+      <description>-1: never; -2: when they are no longer in the queue; 0: once played; a number of hours: that long
+        after they were played. Favorites are kept when keep-favorites is true.</description>
+    </key>
+    <key name="keep-favorites" type="b">
+      <default>true</default>
+      <summary>Keep favorite episodes</summary>
+      <description>Episode cleanup and auto download never delete a favorite.</description>
+    </key>
+    <key name="delete-removes-from-queue" type="b">
+      <default>true</default>
+      <summary>Deleting an episode takes it out of the queue</summary>
+      <description>When a downloaded episode is deleted, it leaves the queue too.</description>
+    </key>
+    <key name="download-folder" type="s">
+      <default>''</default>
+      <summary>Where episodes are downloaded</summary>
+      <description>A folder; empty: the app's own, ~/.local/share/vibeos-podcasts/episodes.</description>
+    </key>
+
+    <!-- the lists -->
+    <key name="subscriptions-view" enum="vibeos.Podcasts.SubscriptionsView">
+      <default>'grid'</default>
+      <summary>Subscriptions as a grid or a list</summary>
+      <description>The Subscriptions tab: the podcasts' covers in a grid, or a list.</description>
+    </key>
+    <key name="subscriptions-columns" type="u">
+      <range min="2" max="5"/>
+      <default>3</default>
+      <summary>Columns of the subscriptions grid on a phone</summary>
+      <description>A wider window adds columns in proportion.</description>
+    </key>
+    <key name="subscriptions-titles" type="b">
+      <default>false</default>
+      <summary>Titles under the covers</summary>
+      <description>The subscriptions grid shows each podcast's title under its cover.</description>
+    </key>
+    <key name="subscriptions-sort" enum="vibeos.Podcasts.SubscriptionsSort">
+      <default>'title'</default>
+      <summary>The subscriptions' order</summary>
+      <description>By title (A to Z, or Z to A: "title-desc"), by the newest episode, by the most unplayed episodes or
+        by the most played.</description>
+    </key>
+    <key name="subscriptions-counter" enum="vibeos.Podcasts.Counter">
+      <default>'inbox'</default>
+      <summary>The number on each cover</summary>
+      <description>How many episodes are in the inbox, unplayed or downloaded, or no number.</description>
+    </key>
+    <key name="queue-locked" type="b">
+      <default>false</default>
+      <summary>The queue is locked</summary>
+      <description>The queue's episodes cannot be dragged into another order.</description>
+    </key>
+    <key name="queue-keep-sorted" type="i">
+      <range min="-1" max="9"/>
+      <default>-1</default>
+      <summary>The queue keeps an order</summary>
+      <description>-1: none, the order the episodes were added in and dragged to. Otherwise the sort the queue
+        keeps (the Sort menu's), episodes added later taking their place in it.</description>
+    </key>
+    <key name="inbox-sort" type="i">
+      <range min="0" max="9"/>
+      <default>0</default>
+      <summary>The inbox's order</summary>
+      <description>The Sort menu's choice for the inbox: 0 newest first.</description>
+    </key>
+    <key name="episodes-filter" type="u">
+      <default>0</default>
+      <summary>Episodes' filter</summary>
+      <description>The More menu's Episodes: which episodes it lists (bits of the filter's choices).</description>
+    </key>
+    <key name="home-sections" type="as">
+      <default>['continue', 'queue', 'inbox', 'surprise', 'classics', 'downloads']</default>
+      <summary>The home screen's sections, in order</summary>
+      <description>continue: episodes started; queue: the queue's first episodes; inbox: new episodes; surprise:
+        episodes picked at random; classics: the podcasts played most; downloads: episodes downloaded. A section left
+        out is hidden.</description>
+    </key>
+  </schema>
+</schemalist>

@@ -32,11 +32,12 @@ note on a pink tile (#F06292 to #C2185B), a colour no other app's icon has.
 The video icon's circle is dark blue (#0D47A1) rather than its H2O counterpart's red, and the console's tile is Compass's
 dark grey (#243048) rather than its counterpart's black. The camera's colours are our own: a white camera on a dark red
 tile (#B71C1C), its lens black. The lens is a hole in the glyph; the script draws a black disc over it, 1.5 times the
-hole's radius (ICONS' lens).
+hole's radius (ICONS' lens). Podcasts' are our own too: white on a deep purple (#8E24AA), a purple redder and darker
+than Dictate's violet.
 
-Nine glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
+Ten glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
 "camera", "box-open" (App Installer), "bag-shopping" (the store: Software), "note-sticky" (Notes), "microchip" (Info, white on a deep pink
-of our own, #AD1457, as H2O has no icon for it) and "car-on" (OBD2), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
+of our own, #AD1457, as H2O has no icon for it) "car-on" (OBD2) and "podcast" (Podcasts), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
 fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
 @fortawesome/fontawesome-free, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
 40/48 of the Material glyphs' box, the share a Material glyph's 40 units take of its 48.

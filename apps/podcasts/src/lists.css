@@ -1,0 +1,236 @@
+/* The lists' styles: Home, the Queue, the Inbox, the episodes, downloads, history and favorites lists and the search
+ * (pod-lists.c, pod-home.c). Text sizes are sp, every other size dp, every colour a role of the theme. */
+
+/* ---- the lists ---- */
+
+/* GtkListView's own row padding and focus off: the rows are the episodes', edge to edge */
+.pod-list-view,
+.pod-list-view > row {
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  min-height: 0;
+}
+
+/* the queue's handle: a finger's width, at the row's start */
+.pod-list-page .pod-drag-handle {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 18dp;
+  min-width: 32dp;
+  min-height: 48dp;
+  margin-left: -12dp;
+  margin-right: -4dp;
+}
+
+/* the row being dragged, raised over the list, and where it will land */
+.pod-drag-ghost {
+  background-color: @vibeos_surface_container_high;
+  border-radius: 12dp;
+  box-shadow: 0 4dp 12dp alpha(black, 0.3);
+}
+
+.pod-drop-line {
+  background-color: @vibeos_primary;
+  min-height: 2dp;
+  border-radius: 1dp;
+}
+
+/* Downloads: the delete button where the others have play or download; a failure under its row */
+.pod-row-delete {
+  margin-right: 8dp;
+}
+
+.pod-row-error {
+  font-size: 13sp;
+  margin: -6dp 16dp 8dp 84dp;
+}
+
+/* the filter's line over Episodes: "Filtered: Unplayed" and Clear */
+.pod-filter-line {
+  padding: 0 12dp 0 24dp;
+  min-height: 40dp;
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* ---- dialogs: sorts, the filter, Customize Home ---- */
+
+.pod-choices {
+  margin: 0 -24dp;
+}
+
+.pod-choice {
+  min-height: 48dp;
+  padding: 0 24dp;
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-choice image {
+  color: @vibeos_primary;
+  -gtk-icon-size: 18dp;
+}
+
+.pod-choice.pod-chosen {
+  color: @vibeos_primary;
+  font-weight: 500;
+}
+
+.pod-choice-switch {
+  min-height: 56dp;
+  padding: 4dp 24dp;
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-choice-switch .pod-caption {
+  font-size: 13sp;
+}
+
+.pod-filter-chips {
+  padding: 4dp 0;
+}
+
+.pod-chip:checked {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+  border-color: transparent;
+}
+
+/* ---- the search ---- */
+
+.pod-search-entry {
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  font-size: 20sp;
+  min-height: 48dp;
+  padding: 0 4dp;
+}
+
+.pod-search-entry > text > placeholder {
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-search-header .pod-section-header {
+  margin: 12dp 24dp 8dp 24dp;
+}
+
+.pod-search-podcasts {
+  padding: 0 24dp 8dp 24dp;
+}
+
+/* a podcast's card in a row that scrolls sideways (Home's Rediscover, the search's podcasts) */
+.pod-feed-card .pod-tile-title {
+  font-size: 13sp;
+  color: @vibeos_on_surface;
+}
+
+/* ---- Home ---- */
+
+.pod-home-column {
+  padding-bottom: 16dp;
+}
+
+.pod-home-header {
+  margin: 8dp 12dp 0 24dp;
+  min-height: 48dp;
+}
+
+.pod-home-title {
+  font-size: 18sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+/* "More ›" */
+.pod-home-more {
+  color: @vibeos_primary;
+  font-size: 14sp;
+  font-weight: 500;
+  min-height: 36dp;
+  padding: 0 8dp 0 12dp;
+}
+
+.pod-home-chevron {
+  -gtk-icon-size: 12dp;
+  -gtk-icon-transform: rotate(-90deg);
+  margin-left: 2dp;
+}
+
+.pod-home-shuffle {
+  color: @vibeos_primary;
+}
+
+/* a row of cards or covers scrolling sideways */
+.pod-strip {
+  padding: 4dp 24dp 8dp 24dp;
+}
+
+.pod-card {
+  border-radius: 12dp;
+}
+
+/* GTK's bars ask for 150 px at least: a card's is as wide as its cover, a row's as its text, and neither makes a
+ * page ask for more than window mode's smallest window */
+progressbar.pod-progress,
+progressbar.pod-progress trough,
+progressbar.pod-progress progress {
+  min-width: 0;
+}
+
+progressbar.pod-card-progress {
+  margin-top: 6dp;
+}
+
+.pod-card-title {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+  margin-top: 6dp;
+}
+
+.pod-card-caption {
+  font-size: 12sp;
+  color: @vibeos_on_surface_variant;
+  margin-top: 2dp;
+}
+
+/* the welcome, with no podcast yet */
+.pod-welcome {
+  margin: 40dp 24dp 32dp 24dp;
+}
+
+.pod-welcome-icon {
+  margin-bottom: 20dp;
+}
+
+.pod-welcome-title {
+  font-size: 22sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-welcome-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
+  margin: 10dp 0 28dp 0;
+}
+
+.pod-filled-button {
+  background-color: @vibeos_primary;
+  border-radius: 20dp;
+  min-height: 40dp;
+  padding: 0 24dp;
+}
+
+.pod-filled-button label {
+  color: @vibeos_on_primary;
+  font-size: 14sp;
+  font-weight: 500;
+}

@@ -77,6 +77,8 @@ MAP = {
     "vibeos.Info.desktop": "info",
     "vibeos.Obd2.desktop": "obd2",
     "vibeos.Getit.desktop": "getit",
+    # no Material glyph for podcasts among the pack's glyphs: the nearest the pack has, music's note
+    "vibeos.Podcasts.desktop": "music",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",

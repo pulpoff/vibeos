@@ -1,0 +1,133 @@
+{
+ "status": 1,
+ "msg": "ok",
+ "meta": {
+  "paging": {
+   "count": 4,
+   "page": 0,
+   "first_page": 0,
+   "last_page": 0,
+   "next_page": null,
+   "prev_page": null
+  },
+  "API_INFO": {
+   "API_VERSION": 0.2
+  },
+  "SERVER": "fyyd.example.de",
+  "duration": 41
+ },
+ "data": [
+  {
+   "title": "Science Between Friends",
+   "id": 8101,
+   "xmlURL": "http://feeds.example.com/between-friends.xml",
+   "htmlURL": "http://feeds.example.com/",
+   "imgURL": "https://example.com/directory/fyyd/1.png",
+   "status": 200,
+   "slug": "science-between-friends",
+   "layoutImageURL": "https://example.com/directory/fyyd/1.png",
+   "thumbImageURL": "https://example.com/directory/fyyd/1.png",
+   "smallImageURL": "https://example.com/directory/fyyd/1.png",
+   "microImageURL": "https://example.com/directory/fyyd/1.png",
+   "language": "en",
+   "lastpoll": "2026-12-17 20:11:04",
+   "generator": "Example Publisher 1.0",
+   "categories": [
+    6,
+    67
+   ],
+   "lastpub": "2026-12-15 06:00:00",
+   "rank": 6,
+   "url_fyyd": "https://fyyd.example.de/podcast/science-between-friends/0",
+   "description": "An invented podcast for the tests.",
+   "subtitle": "",
+   "author": "Two Lab Coats",
+   "type": "podcast",
+   "episode_count": 31
+  },
+  {
+   "title": "Wissenschaft am Abend",
+   "id": 8102,
+   "xmlURL": "https://nachtlicht.example.de/feed/mp3",
+   "htmlURL": "https://nachtlicht.example.de/feed/",
+   "imgURL": "https://example.com/directory/fyyd/2.png",
+   "status": 200,
+   "slug": "wissenschaft-am-abend",
+   "layoutImageURL": "https://example.com/directory/fyyd/2.png",
+   "thumbImageURL": "https://example.com/directory/fyyd/2.png",
+   "smallImageURL": "https://example.com/directory/fyyd/2.png",
+   "microImageURL": "https://example.com/directory/fyyd/2.png",
+   "language": "de",
+   "lastpoll": "2026-12-17 20:11:04",
+   "generator": "Example Publisher 1.0",
+   "categories": [
+    6,
+    67
+   ],
+   "lastpub": "2026-12-15 06:00:00",
+   "rank": 5,
+   "url_fyyd": "https://fyyd.example.de/podcast/wissenschaft-am-abend/0",
+   "description": "An invented podcast for the tests.",
+   "subtitle": "",
+   "author": "Nachtlicht Audio",
+   "type": "podcast",
+   "episode_count": 32
+  },
+  {
+   "title": "Science Slam Live",
+   "id": 8103,
+   "xmlURL": "https://slam.example.de/podcast.rss",
+   "htmlURL": "https://slam.example.de/",
+   "imgURL": "https://example.com/directory/fyyd/3.png",
+   "status": 200,
+   "slug": "science-slam-live",
+   "layoutImageURL": "https://example.com/directory/fyyd/3.png",
+   "thumbImageURL": "https://example.com/directory/fyyd/3.png",
+   "smallImageURL": "https://example.com/directory/fyyd/3.png",
+   "microImageURL": "https://example.com/directory/fyyd/3.png",
+   "language": "de",
+   "lastpoll": "2026-12-17 20:11:04",
+   "generator": "Example Publisher 1.0",
+   "categories": [
+    6,
+    67
+   ],
+   "lastpub": "2026-12-15 06:00:00",
+   "rank": 4,
+   "url_fyyd": "https://fyyd.example.de/podcast/science-slam-live/0",
+   "description": "An invented podcast for the tests.",
+   "subtitle": "",
+   "author": "Bühne frei",
+   "type": "podcast",
+   "episode_count": 33
+  },
+  {
+   "title": "Kleine Forscher",
+   "id": 8104,
+   "xmlURL": "https://lupe.example.de/forscher.xml",
+   "htmlURL": "https://lupe.example.de/",
+   "imgURL": "https://example.com/directory/fyyd/4.png",
+   "status": 200,
+   "slug": "kleine-forscher",
+   "layoutImageURL": "https://example.com/directory/fyyd/4.png",
+   "thumbImageURL": "https://example.com/directory/fyyd/4.png",
+   "smallImageURL": "https://example.com/directory/fyyd/4.png",
+   "microImageURL": "https://example.com/directory/fyyd/4.png",
+   "language": "de",
+   "lastpoll": "2026-12-17 20:11:04",
+   "generator": "Example Publisher 1.0",
+   "categories": [
+    6,
+    67
+   ],
+   "lastpub": "2026-12-15 06:00:00",
+   "rank": 3,
+   "url_fyyd": "https://fyyd.example.de/podcast/kleine-forscher/0",
+   "description": "An invented podcast for the tests.",
+   "subtitle": "",
+   "author": "Lupe Verein",
+   "type": "podcast",
+   "episode_count": 34
+  }
+ ]
+}

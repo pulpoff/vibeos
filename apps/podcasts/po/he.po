@@ -1,0 +1,2505 @@
+# Hebrew translations of vibeos-podcasts.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-podcasts\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:19+0100\n"
+"PO-Revision-Date: 2026-12-18 09:23+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Podcasts.desktop.in src/pod-lists.c src/pod-window.c
+msgid "Podcasts"
+msgstr "פודקאסטים"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Subscribe to podcasts, download and listen to their episodes"
+msgstr "הרשמה לפודקאסטים, הורדה והאזנה לפרקים שלהם"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Podcast;Episode;RSS;Feed;Subscribe;Listen;Audio;OPML;"
+msgstr "Podcast;פודקאסט;פרק;RSS;פיד;הרשמה;האזנה;אודיו;OPML;"
+
+#: src/pod-actions.c
+msgid "Stream over mobile data?"
+msgstr "להזרים דרך חבילת הגלישה?"
+
+#: src/pod-actions.c
+msgid "Download over mobile data?"
+msgstr "להוריד דרך חבילת הגלישה?"
+
+#: src/pod-actions.c
+msgid ""
+"Streaming over mobile data is off in Settings. This episode can stream this "
+"once, or streaming can be allowed from now on."
+msgstr ""
+"הזרמה דרך חבילת הגלישה כבויה בהגדרות. אפשר להזרים את הפרק הזה פעם אחת, או "
+"לאפשר הזרמה מעכשיו."
+
+#: src/pod-actions.c
+msgid ""
+"Downloading over mobile data is off in Settings. This episode can download "
+"this once, or downloads can be allowed from now on."
+msgstr ""
+"הורדה דרך חבילת הגלישה כבויה בהגדרות. אפשר להוריד את הפרק הזה פעם אחת, או "
+"לאפשר הורדות מעכשיו."
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+#: src/pod-lists.c src/pod-stats.c src/pod-subscriptions.c
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/pod-actions.c src/pod-feed-page.c
+msgid "Always"
+msgstr "תמיד"
+
+#: src/pod-actions.c
+msgid "Stream once"
+msgstr "להזרים פעם אחת"
+
+#: src/pod-actions.c
+msgid "Download once"
+msgstr "להוריד פעם אחת"
+
+#: src/pod-actions.c
+msgid "Download deleted"
+msgstr "ההורדה נמחקה"
+
+#: src/pod-actions.c
+msgid "Removed from the queue"
+msgstr "הוסר מהתור"
+
+#: src/pod-actions.c
+msgid "Undo"
+msgstr "ביטול פעולה"
+
+#: src/pod-actions.c
+msgid "Added to the queue"
+msgstr "נוסף לתור"
+
+#: src/pod-actions.c
+msgid "Marked as played"
+msgstr "סומן כהושמע"
+
+#: src/pod-actions.c
+msgid "Added to favorites"
+msgstr "נוסף למועדפים"
+
+#: src/pod-actions.c
+msgid "Removed from favorites"
+msgstr "הוסר מהמועדפים"
+
+#: src/pod-actions.c
+msgid "Removed from the inbox"
+msgstr "הוסר מהנכנסים"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Pause"
+msgstr "השהיה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Play"
+msgstr "הפעלה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-widgets.c
+msgid "Stream"
+msgstr "הזרמה"
+
+#: src/pod-actions.c src/pod-widgets.c
+msgid "Cancel download"
+msgstr "ביטול ההורדה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c
+msgid "Delete download"
+msgstr "מחיקת ההורדה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-widgets.c
+msgid "Download"
+msgstr "הורדה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from queue"
+msgstr "הסרה מהתור"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Add to queue"
+msgstr "הוספה לתור"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from inbox"
+msgstr "הסרה מהנכנסים"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as unplayed"
+msgstr "סימון כלא הושמע"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as played"
+msgstr "סימון כהושמע"
+
+#: src/pod-actions.c src/pod-episode-page.c
+msgid "Reset playback position"
+msgstr "איפוס מיקום ההשמעה"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Remove from favorites"
+msgstr "הסרה מהמועדפים"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Add to favorites"
+msgstr "הוספה למועדפים"
+
+#: src/pod-actions.c
+msgid "Episode details"
+msgstr "פרטי הפרק"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c
+msgid "Open podcast"
+msgstr "פתיחת הפודקאסט"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+msgid "Visit website"
+msgstr "מעבר לאתר"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode added to the queue"
+msgid_plural "%u episodes added to the queue"
+msgstr[0] "%u פרק נוסף לתור"
+msgstr[1] "%u פרקים נוספו לתור"
+msgstr[2] "%u פרקים נוספו לתור"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the queue"
+msgid_plural "%u episodes removed from the queue"
+msgstr[0] "%u פרק הוסר מהתור"
+msgstr[1] "%u פרקים הוסרו מהתור"
+msgstr[2] "%u פרקים הוסרו מהתור"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as played"
+msgid_plural "%u episodes marked as played"
+msgstr[0] "%u פרק סומן כהושמע"
+msgstr[1] "%u פרקים סומנו כהושמעו"
+msgstr[2] "%u פרקים סומנו כהושמעו"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as unplayed"
+msgid_plural "%u episodes marked as unplayed"
+msgstr[0] "%u פרק סומן כלא הושמע"
+msgstr[1] "%u פרקים סומנו כלא הושמעו"
+msgstr[2] "%u פרקים סומנו כלא הושמעו"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u download deleted"
+msgid_plural "%u downloads deleted"
+msgstr[0] "%u הורדה נמחקה"
+msgstr[1] "%u הורדות נמחקו"
+msgstr[2] "%u הורדות נמחקו"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the inbox"
+msgid_plural "%u episodes removed from the inbox"
+msgstr[0] "%u פרק הוסר מהנכנסים"
+msgstr[1] "%u פרקים הוסרו מהנכנסים"
+msgstr[2] "%u פרקים הוסרו מהנכנסים"
+
+#: src/pod-actions.c
+msgid "Podcast removed"
+msgstr "הפודקאסט הוסר"
+
+#: src/pod-actions.c
+msgid "Remove podcast?"
+msgstr "להסיר את הפודקאסט?"
+
+#. TRANSLATORS: %s is the podcast's title
+#: src/pod-actions.c
+#, c-format
+msgid ""
+"“%s”, its episodes and their downloads will be removed from this device."
+msgstr "“%s”, הפרקים שלו וההורדות שלהם יוסרו מהמכשיר הזה."
+
+#: src/pod-actions.c src/pod-subscriptions.c
+msgid "Remove"
+msgstr "הסרה"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u new episode"
+msgid_plural "%u new episodes"
+msgstr[0] "%u פרק חדש"
+msgstr[1] "%u פרקים חדשים"
+msgstr[2] "%u פרקים חדשים"
+
+#: src/pod-actions.c
+msgid "No new episodes"
+msgstr "אין פרקים חדשים"
+
+#: src/pod-actions.c
+msgid "The episode could not be played"
+msgstr "לא ניתן היה להשמיע את הפרק"
+
+#. TRANSLATORS: %s is the episode's title
+#: src/pod-actions.c
+#, c-format
+msgid "Download failed: %s"
+msgstr "ההורדה נכשלה: %s"
+
+#: src/pod-add.c
+msgid "Argentina"
+msgstr "ארגנטינה"
+
+#: src/pod-add.c
+msgid "Australia"
+msgstr "אוסטרליה"
+
+#: src/pod-add.c
+msgid "Austria"
+msgstr "אוסטריה"
+
+#: src/pod-add.c
+msgid "Belgium"
+msgstr "בלגיה"
+
+#: src/pod-add.c
+msgid "Brazil"
+msgstr "ברזיל"
+
+#: src/pod-add.c
+msgid "Canada"
+msgstr "קנדה"
+
+#: src/pod-add.c
+msgid "Chile"
+msgstr "צ׳ילה"
+
+#: src/pod-add.c
+msgid "Czechia"
+msgstr "צ׳כיה"
+
+#: src/pod-add.c
+msgid "Denmark"
+msgstr "דנמרק"
+
+#: src/pod-add.c
+msgid "Finland"
+msgstr "פינלנד"
+
+#: src/pod-add.c
+msgid "France"
+msgstr "צרפת"
+
+#: src/pod-add.c
+msgid "Germany"
+msgstr "גרמניה"
+
+#: src/pod-add.c
+msgid "Greece"
+msgstr "יוון"
+
+#: src/pod-add.c
+msgid "Hungary"
+msgstr "הונגריה"
+
+#: src/pod-add.c
+msgid "India"
+msgstr "הודו"
+
+#: src/pod-add.c
+msgid "Ireland"
+msgstr "אירלנד"
+
+#: src/pod-add.c
+msgid "Israel"
+msgstr "ישראל"
+
+#: src/pod-add.c
+msgid "Italy"
+msgstr "איטליה"
+
+#: src/pod-add.c
+msgid "Japan"
+msgstr "יפן"
+
+#: src/pod-add.c
+msgid "Mexico"
+msgstr "מקסיקו"
+
+#: src/pod-add.c
+msgid "Netherlands"
+msgstr "הולנד"
+
+#: src/pod-add.c
+msgid "New Zealand"
+msgstr "ניו זילנד"
+
+#: src/pod-add.c
+msgid "Norway"
+msgstr "נורווגיה"
+
+#: src/pod-add.c
+msgid "Poland"
+msgstr "פולין"
+
+#: src/pod-add.c
+msgid "Portugal"
+msgstr "פורטוגל"
+
+#: src/pod-add.c
+msgid "Romania"
+msgstr "רומניה"
+
+#: src/pod-add.c
+msgid "South Africa"
+msgstr "דרום אפריקה"
+
+#: src/pod-add.c
+msgid "South Korea"
+msgstr "דרום קוריאה"
+
+#: src/pod-add.c
+msgid "Spain"
+msgstr "ספרד"
+
+#: src/pod-add.c
+msgid "Sweden"
+msgstr "שוודיה"
+
+#: src/pod-add.c
+msgid "Switzerland"
+msgstr "שווייץ"
+
+#: src/pod-add.c
+msgid "Türkiye"
+msgstr "טורקיה"
+
+#: src/pod-add.c
+msgid "Ukraine"
+msgstr "אוקראינה"
+
+#: src/pod-add.c
+msgid "United Kingdom"
+msgstr "הממלכה המאוחדת"
+
+#: src/pod-add.c
+msgid "United States"
+msgstr "ארצות הברית"
+
+#: src/pod-add.c
+msgid "Subscribe"
+msgstr "הרשמה"
+
+#: src/pod-add.c
+msgid "The podcast's address is copied"
+msgstr "הכתובת של הפודקאסט הועתקה"
+
+#: src/pod-add.c src/pod-episode-page.c
+msgid "Copy address"
+msgstr "העתקת הכתובת"
+
+#: src/pod-add.c
+msgid "Untitled episode"
+msgstr "פרק ללא כותרת"
+
+#: src/pod-add.c
+msgid "This podcast has no description."
+msgstr "לפודקאסט הזה אין תיאור."
+
+#: src/pod-add.c
+msgid "This podcast has no episodes yet."
+msgstr "לפודקאסט הזה עוד אין פרקים."
+
+#: src/pod-add.c
+msgid "This web page offers more than one feed. Choose the one to preview."
+msgstr "דף האינטרנט הזה מציע יותר מערוץ אחד. יש לבחור את הערוץ לתצוגה מקדימה."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "זה דף אינטרנט, והוא לא מציין ערוץ פודקאסט."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "מה שנמצא בכתובת הזו אינו ערוץ פודקאסט."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "לא ניתן לטעון את הפודקאסט: %s"
+
+#. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
+#: src/pod-add.c src/pod-lists.c
+msgid "Close"
+msgstr "סגירה"
+
+#: src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c src/pod-home.c
+#: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "אין כאן פודקאסט"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "לנסות שוב"
+
+#: src/pod-add.c src/pod-feed-page.c
+msgid "Description"
+msgstr "תיאור"
+
+#: src/pod-add.c
+msgid "Episode preview"
+msgstr "תצוגה מקדימה של פרקים"
+
+#. TRANSLATORS: "fyyd did not answer: Could not connect" (a directory's name, then the error)
+#: src/pod-add.c
+#, c-format
+msgid "%s did not answer: %s"
+msgstr "%s לא ענה: %s"
+
+#. TRANSLATORS: %s lists the directories searched: "Apple Podcasts, fyyd, gpodder.net"
+#: src/pod-add.c
+#, c-format
+msgid "Results from %s"
+msgstr "תוצאות מ־%s"
+
+#: src/pod-add.c
+msgid "no answer"
+msgstr "אין תשובה"
+
+#. TRANSLATORS: the search field's hint, %s a directory's name: "Search fyyd…"
+#: src/pod-add.c
+msgid "Search podcasts…"
+msgstr "חיפוש פודקאסטים…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Search %s…"
+msgstr "חיפוש ב־%s…"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-lists.c
+msgid "Clear"
+msgstr "ניקוי"
+
+#: src/pod-add.c
+msgid "Find a podcast"
+msgstr "מציאת פודקאסט"
+
+#: src/pod-add.c
+msgid "Type its name, its author or what it is about, then search."
+msgstr "יש להקליד את השם, היוצר או הנושא, ואז לחפש."
+
+#: src/pod-add.c
+msgid "No podcasts found"
+msgstr "לא נמצאו פודקאסטים"
+
+#: src/pod-add.c
+msgid "Try other words, or add the podcast by its address."
+msgstr "כדאי לנסות מילים אחרות, או להוסיף את הפודקאסט לפי הכתובת שלו."
+
+#: src/pod-add.c
+msgid "The search did not work"
+msgstr "החיפוש לא הצליח"
+
+#: src/pod-add.c
+msgid "Searching…"
+msgstr "מחפש…"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no top podcasts for this country."
+msgstr "ל־Apple Podcasts אין פודקאסטים מובילים למדינה הזו."
+
+#: src/pod-add.c
+msgid "The top podcasts could not be loaded."
+msgstr "לא ניתן לטעון את הפודקאסטים המובילים."
+
+#: src/pod-add.c
+msgid "Country"
+msgstr "מדינה"
+
+#: src/pod-add.c
+msgid "Discover"
+msgstr "גילוי"
+
+#: src/pod-add.c
+msgid "Top podcasts in"
+msgstr "הפודקאסטים המובילים, מדינה:"
+
+#: src/pod-add.c
+msgid "Suggestions from Apple Podcasts"
+msgstr "הצעות מ־Apple Podcasts"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-home.c src/pod-lists.c
+msgid "Done"
+msgstr "סיום"
+
+#. TRANSLATORS: while importing: "Adding 3 of 12…"
+#: src/pod-add.c
+#, c-format
+msgid "Adding %u of %u…"
+msgstr "מוסיף %u מתוך %u…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Import %u podcast"
+msgid_plural "Import %u podcasts"
+msgstr[0] "ייבוא פודקאסט %u"
+msgstr[1] "ייבוא %u פודקאסטים"
+msgstr[2] "ייבוא %u פודקאסטים"
+
+#: src/pod-add.c
+msgid "Import"
+msgstr "ייבוא"
+
+#: src/pod-add.c
+msgid "Added"
+msgstr "נוסף"
+
+#: src/pod-add.c
+msgid "Not a podcast feed"
+msgstr "לא ערוץ פודקאסט"
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "Not added: %s"
+msgstr "לא נוסף: %s"
+
+#: src/pod-add.c
+msgid "Not a web address"
+msgstr "לא כתובת אינטרנט"
+
+#: src/pod-add.c
+msgid "Subscribed already"
+msgstr "כבר רשום"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast added"
+msgid_plural "%u podcasts added"
+msgstr[0] "פודקאסט %u נוסף"
+msgstr[1] "%u פודקאסטים נוספו"
+msgstr[2] "%u פודקאסטים נוספו"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u subscribed already"
+msgid_plural "%u subscribed already"
+msgstr[0] "%u כבר רשום"
+msgstr[1] "%u כבר רשומים"
+msgstr[2] "%u כבר רשומים"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u not added"
+msgid_plural "%u not added"
+msgstr[0] "%u לא נוסף"
+msgstr[1] "%u לא נוספו"
+msgstr[2] "%u לא נוספו"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast in this list"
+msgid_plural "%u podcasts in this list"
+msgstr[0] "פודקאסט %u ברשימה הזו"
+msgstr[1] "%u פודקאסטים ברשימה הזו"
+msgstr[2] "%u פודקאסטים ברשימה הזו"
+
+#: src/pod-add.c
+msgid "Import podcasts"
+msgstr "ייבוא פודקאסטים"
+
+#: src/pod-add.c
+msgid "All"
+msgstr "הכול"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-settings-ui.c
+msgid "None"
+msgstr "כלום"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-add.c
+#, c-format
+msgid "The file could not be read: %s"
+msgstr "לא ניתן לקרוא את הקובץ: %s"
+
+#: src/pod-add.c
+msgid "This file is not a podcast list (OPML)"
+msgstr "הקובץ הזה אינו רשימת פודקאסטים (OPML)"
+
+#: src/pod-add.c
+msgid "This list has no podcasts in it"
+msgstr "אין פודקאסטים ברשימה הזו"
+
+#: src/pod-add.c src/pod-settings-ui.c
+msgid "Import podcast list"
+msgstr "ייבוא רשימת פודקאסטים"
+
+#: src/pod-add.c
+msgid "Podcast lists (OPML)"
+msgstr "רשימות פודקאסטים (OPML)"
+
+#: src/pod-add.c
+msgid "All files"
+msgstr "כל הקבצים"
+
+#: src/pod-add.c
+msgid "That is not a web address"
+msgstr "זו אינה כתובת אינטרנט"
+
+#. the other ways in
+#: src/pod-add.c
+msgid "Add podcast by its address"
+msgstr "הוספת פודקאסט לפי הכתובת שלו"
+
+#: src/pod-add.c
+msgid "The address of the podcast's feed (RSS), or of its web page."
+msgstr "הכתובת של ערוץ הפודקאסט (RSS), או של דף האינטרנט שלו."
+
+#: src/pod-add.c
+msgid "Add"
+msgstr "הוספה"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no suggestions for this country."
+msgstr "ל־Apple Podcasts אין הצעות למדינה הזו."
+
+#: src/pod-add.c
+msgid "The suggestions could not be loaded."
+msgstr "לא ניתן לטעון את ההצעות."
+
+#. a filled button: the pill and its padding are the CSS's
+#: src/pod-add.c src/pod-home.c src/pod-subscriptions.c src/pod-window.c
+msgid "Add podcast"
+msgstr "הוספת פודקאסט"
+
+#: src/pod-add.c
+msgid "Discover more"
+msgstr "לגלות עוד"
+
+#: src/pod-add.c
+msgid "Search Apple Podcasts"
+msgstr "חיפוש ב־Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Search fyyd"
+msgstr "חיפוש ב־fyyd"
+
+#: src/pod-add.c
+msgid "Search gpodder.net"
+msgstr "חיפוש ב־gpodder.net"
+
+#: src/pod-add.c
+msgid "Import podcast list (OPML)"
+msgstr "ייבוא רשימת פודקאסטים (OPML)"
+
+#. TRANSLATORS: how far an episode was heard: "12:34 of 45:00"
+#. TRANSLATORS: the position slider's value to a screen reader: "12:34 of 45:00"
+#: src/pod-episode-page.c src/pod-player-ui.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s מתוך %s"
+
+#. TRANSLATORS: an episode's line once it was heard to its end: "Played · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Played · %s"
+msgstr "הושמע · %s"
+
+#. TRANSLATORS: a new episode's line: "New · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "New · %s"
+msgstr "חדש · %s"
+
+#. TRANSLATORS: the download button while it downloads: "Cancel · 40%"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Cancel · %d%%"
+msgstr "ביטול · %d%%"
+
+#: src/pod-episode-page.c src/pod-lists.c
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/pod-episode-page.c
+msgid "Address copied"
+msgstr "הכתובת הועתקה"
+
+#: src/pod-episode-page.c
+msgid "Transcript"
+msgstr "תמליל"
+
+#: src/pod-episode-page.c src/pod-feed-page.c
+msgid "Support the podcast"
+msgstr "תמיכה בפודקאסט"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "This episode has no show notes."
+msgstr "לפרק הזה אין תיאור."
+
+#: src/pod-episode-page.c
+msgid "Favorite"
+msgstr "מועדף"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Chapters"
+msgstr "פרקי משנה"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Unplayed"
+msgstr "לא הושמעו"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Played"
+msgstr "הושמעו"
+
+#: src/pod-feed-page.c
+msgid "Started"
+msgstr "התחילו"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-widgets.c
+msgid "New"
+msgstr "חדש"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Downloaded"
+msgstr "הורדו"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not downloaded"
+msgstr "לא הורדו"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "In the queue"
+msgstr "בתור"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not in the queue"
+msgstr "לא בתור"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-window.c
+msgid "Favorites"
+msgstr "מועדפים"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Newest first"
+msgstr "החדשים קודם"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Oldest first"
+msgstr "הישנים קודם"
+
+#. the choice's index is the menu's, not the setting's
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, A to Z"
+msgstr "כותרת, א עד ת"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, Z to A"
+msgstr "כותרת, ת עד א"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Shortest first"
+msgstr "הקצרים קודם"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Longest first"
+msgstr "הארוכים קודם"
+
+#. TRANSLATORS: the line over a podcast's episodes when a filter is on; %s is "Unplayed, Downloaded"
+#. TRANSLATORS: over Episodes when a filter is set: "Filtered: Unplayed, Downloaded"
+#: src/pod-feed-page.c src/pod-lists.c
+#, c-format
+msgid "Filtered: %s"
+msgstr "מסונן: %s"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "No episodes match the filter"
+msgstr "אין פרקים שתואמים למסנן"
+
+#: src/pod-feed-page.c
+msgid "This podcast has no episodes yet"
+msgstr "לפודקאסט הזה עוד אין פרקים"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Looking for new episodes…"
+msgstr "מחפש פרקים חדשים…"
+
+#: src/pod-feed-page.c
+msgid "Podcast info"
+msgstr "מידע על הפודקאסט"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Podcast settings"
+msgstr "הגדרות הפודקאסט"
+
+#: src/pod-feed-page.c
+msgid "The last refresh failed"
+msgstr "הרענון האחרון נכשל"
+
+#: src/pod-feed-page.c
+msgid "Retry"
+msgstr "לנסות שוב"
+
+#. TRANSLATORS: selection mode's title: "3 selected"
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "%u נבחר"
+msgstr[1] "%u נבחרו"
+msgstr[2] "%u נבחרו"
+
+#: src/pod-feed-page.c
+msgid "Delete downloads"
+msgstr "מחיקת ההורדות"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select all"
+msgstr "בחירת הכול"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Select none"
+msgstr "ביטול הבחירה"
+
+#: src/pod-feed-page.c
+msgid "Search this podcast"
+msgstr "חיפוש בפודקאסט הזה"
+
+#: src/pod-feed-page.c
+msgid "Show episodes"
+msgstr "הצגת פרקים"
+
+#: src/pod-feed-page.c
+msgid "Only episodes that match every choice are listed."
+msgstr "מוצגים רק פרקים שמתאימים לכל הבחירות."
+
+#: src/pod-feed-page.c
+msgid "Sort episodes"
+msgstr "מיון פרקים"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "All its episodes are marked as played"
+msgstr "כל הפרקים שלו סומנו כהושמעו"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Its episodes are out of the inbox"
+msgstr "הפרקים שלו יצאו מהנכנסים"
+
+#: src/pod-feed-page.c
+msgid "Feed address copied"
+msgstr "כתובת הערוץ הועתקה"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Sort"
+msgstr "מיון"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select"
+msgstr "בחירה"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Mark all as played"
+msgstr "סימון הכול כהושמע"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Remove all from inbox"
+msgstr "הסרת הכול מהנכנסים"
+
+#: src/pod-feed-page.c
+msgid "Copy feed address"
+msgstr "העתקת כתובת הערוץ"
+
+#: src/pod-feed-page.c
+msgid "Rename"
+msgstr "שינוי שם"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Remove podcast"
+msgstr "הסרת הפודקאסט"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Filter"
+msgstr "סינון"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-settings-ui.c
+#: src/pod-subscriptions.c
+msgid "Refresh"
+msgstr "רענון"
+
+#: src/pod-feed-page.c
+msgid "Rename podcast"
+msgstr "שינוי שם הפודקאסט"
+
+#: src/pod-feed-page.c
+msgid "The name shown for it in the app. Empty, it is the podcast's own."
+msgstr "השם שבו הוא מופיע באפליקציה. אם ריק, זה השם של הפודקאסט עצמו."
+
+#: src/pod-feed-page.c
+msgid "Save"
+msgstr "שמירה"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Never"
+msgstr "אף פעם"
+
+#: src/pod-feed-page.c
+msgid "Support"
+msgstr "תמיכה"
+
+#: src/pod-feed-page.c src/pod-stats.c src/pod-window.c
+msgid "Statistics"
+msgstr "סטטיסטיקה"
+
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u of %u episode"
+msgid_plural "%u of %u episodes"
+msgstr[0] "%u מתוך %u פרקים"
+msgstr[1] "%u מתוך %u פרקים"
+msgstr[2] "%u מתוך %u פרקים"
+
+#. TRANSLATORS: "3 episodes, 120 MB" downloaded
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u episode, %s"
+msgid_plural "%u episodes, %s"
+msgstr[0] "פרק %u, %s"
+msgstr[1] "%u פרקים, %s"
+msgstr[2] "%u פרקים, %s"
+
+#: src/pod-feed-page.c
+msgid "Time played"
+msgstr "זמן האזנה"
+
+#: src/pod-feed-page.c
+msgid "None yet"
+msgstr "עוד אין"
+
+#: src/pod-feed-page.c
+msgid "Episodes played"
+msgstr "פרקים שהושמעו"
+
+#: src/pod-feed-page.c
+msgid "Details"
+msgstr "פרטים"
+
+#: src/pod-feed-page.c
+msgid "Feed address"
+msgstr "כתובת הערוץ"
+
+#: src/pod-feed-page.c
+msgid "Website"
+msgstr "אתר"
+
+#: src/pod-feed-page.c
+msgid "Language"
+msgstr "שפה"
+
+#: src/pod-feed-page.c
+msgid "Last refreshed"
+msgstr "רענון אחרון"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Off"
+msgstr "כבוי"
+
+#. TRANSLATORS: seconds skipped at an episode's start or end
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d שנייה"
+msgstr[1] "%d שניות"
+msgstr[2] "%d שניות"
+
+#. TRANSLATORS: a playback speed: "1.25×"
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%s×"
+msgstr "%s×"
+
+#: src/pod-feed-page.c
+msgid "As in Settings: on"
+msgstr "כמו בהגדרות: פועל"
+
+#: src/pod-feed-page.c
+msgid "As in Settings: off"
+msgstr "כמו בהגדרות: כבוי"
+
+#. TRANSLATORS: %s is the app's playback speed, "1×"
+#: src/pod-feed-page.c
+#, c-format
+msgid "As in Settings: %s"
+msgstr "כמו בהגדרות: %s"
+
+#: src/pod-feed-page.c
+msgid "As in Settings"
+msgstr "כמו בהגדרות"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Download new episodes"
+msgstr "הורדת פרקים חדשים"
+
+#: src/pod-feed-page.c
+msgid "Always, once played"
+msgstr "תמיד, אחרי ההשמעה"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Delete played episodes"
+msgstr "מחיקת פרקים שהושמעו"
+
+#: src/pod-feed-page.c src/pod-player-ui.c
+msgid "Playback speed"
+msgstr "מהירות השמעה"
+
+#: src/pod-feed-page.c
+msgid "Skip at the end"
+msgstr "דילוג בסוף"
+
+#: src/pod-feed-page.c
+msgid "Skip at the start"
+msgstr "דילוג בהתחלה"
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the end of every episode, such as an outro. 0 plays it "
+"to its end."
+msgstr "שניות שמושמטות בסוף כל פרק, כמו סיום קבוע. 0 משמיע אותו עד סופו."
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the start of every episode, such as an intro. 0 plays it "
+"from its start."
+msgstr "שניות שמושמטות בתחילת כל פרק, כמו פתיח. 0 משמיע אותו מתחילתו."
+
+#: src/pod-feed-page.c
+msgid "Name"
+msgstr "שם"
+
+#: src/pod-feed-page.c
+msgid "Keep updated"
+msgstr "לעדכן"
+
+#: src/pod-feed-page.c
+msgid "Look for its new episodes when podcasts are refreshed"
+msgstr "לחפש את הפרקים החדשים שלו כשמרעננים את הפודקאסטים"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "New episodes"
+msgstr "פרקים חדשים"
+
+#: src/pod-feed-page.c
+msgid "Put them in the inbox"
+msgstr "להכניס לנכנסים"
+
+#: src/pod-feed-page.c
+msgid "Otherwise they are only listed here"
+msgstr "אחרת הם מופיעים רק כאן"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Playback"
+msgstr "השמעה"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Continue listening"
+msgstr "להמשיך להאזין"
+
+#: src/pod-home.c
+msgid "Episodes you started and have not finished"
+msgstr "פרקים שהתחלת ועוד לא סיימת"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-window.c
+msgid "Queue"
+msgstr "תור"
+
+#: src/pod-home.c
+msgid "What plays next"
+msgstr "מה מתנגן הבא"
+
+#: src/pod-home.c
+msgid "The newest episodes in the inbox"
+msgstr "הפרקים החדשים ביותר בנכנסים"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Surprise"
+msgstr "הפתעה"
+
+#: src/pod-home.c
+msgid "Unplayed episodes picked at random"
+msgstr "פרקים שלא הושמעו, שנבחרו באקראי"
+
+#: src/pod-home.c
+msgid "Rediscover"
+msgstr "לגלות מחדש"
+
+#: src/pod-home.c
+msgid "The podcasts you have played most"
+msgstr "הפודקאסטים שהאזנת להם הכי הרבה"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-stats.c
+#: src/pod-window.c
+msgid "Downloads"
+msgstr "הורדות"
+
+#: src/pod-home.c
+msgid "The episodes downloaded lately"
+msgstr "הפרקים שהורדו לאחרונה"
+
+#. TRANSLATORS: under an episode started: "12 min left"
+#. TRANSLATORS: the time left of an episode heard in part: "12 min left"
+#: src/pod-home.c src/pod-widgets.c
+#, c-format
+msgid "%s left"
+msgstr "נותרו %s"
+
+#: src/pod-home.c
+msgid "Shuffle"
+msgstr "ערבוב"
+
+#: src/pod-home.c src/pod-window.c
+msgid "More"
+msgstr "עוד"
+
+#. TRANSLATORS: a Home section's link to its screen: "More: Queue"
+#: src/pod-home.c
+#, c-format
+msgid "More: %s"
+msgstr "עוד: %s"
+
+#: src/pod-home.c
+msgid "Customize Home"
+msgstr "התאמת דף הבית"
+
+#: src/pod-home.c
+msgid "Welcome to Podcasts"
+msgstr "ברוכים הבאים לפודקאסטים"
+
+#: src/pod-home.c
+msgid ""
+"You do not follow any podcast yet. Add one, and its new episodes will be "
+"waiting for you here."
+msgstr ""
+"עדיין אינך עוקב אחרי אף פודקאסט. אפשר להוסיף אחד, והפרקים החדשים שלו יחכו לך "
+"כאן."
+
+#: src/pod-home.c src/pod-settings-ui.c src/pod-window.c
+msgid "Home"
+msgstr "בית"
+
+#: src/pod-home.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Search"
+msgstr "חיפוש"
+
+#: src/pod-lists.c
+msgid "By podcast"
+msgstr "לפי פודקאסט"
+
+#: src/pod-lists.c
+msgid "Random"
+msgstr "אקראי"
+
+#: src/pod-lists.c
+msgid "Smart shuffle"
+msgstr "ערבוב חכם"
+
+#: src/pod-lists.c
+msgid "Largest first"
+msgstr "הגדולים קודם"
+
+#: src/pod-lists.c
+msgid "In progress"
+msgstr "בהשמעה"
+
+#: src/pod-lists.c
+msgid "0 min"
+msgstr "0 דק׳"
+
+#. TRANSLATORS: the queue's line: "4 episodes • 2 hr 5 min left"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s left"
+msgid_plural "%u episodes • %s left"
+msgstr[0] "%u פרק • נותרו %s"
+msgstr[1] "%u פרקים • נותרו %s"
+msgstr[2] "%u פרקים • נותרו %s"
+
+#. TRANSLATORS: the downloads' line: "12 episodes • 1.2 GB"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s"
+msgid_plural "%u episodes • %s"
+msgstr[0] "%u פרק • %s"
+msgstr[1] "%u פרקים • %s"
+msgstr[2] "%u פרקים • %s"
+
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode"
+msgid_plural "%u episodes"
+msgstr[0] "%u פרק"
+msgstr[1] "%u פרקים"
+msgstr[2] "%u פרקים"
+
+#: src/pod-lists.c
+msgid "No episodes in the queue"
+msgstr "אין פרקים בתור"
+
+#: src/pod-lists.c
+msgid ""
+"Episodes you add to the queue wait here, in the order you want to hear them. "
+"Downloaded episodes join it by themselves."
+msgstr ""
+"פרקים שמוסיפים לתור מחכים כאן, בסדר שבו רוצים לשמוע אותם. פרקים שהורדו "
+"מצטרפים מעצמם."
+
+#: src/pod-lists.c
+msgid "The inbox is empty"
+msgstr "אין פרקים בנכנסים"
+
+#: src/pod-lists.c
+msgid ""
+"New episodes of your podcasts arrive here, for you to keep for later or set "
+"aside."
+msgstr ""
+"פרקים חדשים של הפודקאסטים שלך מגיעים לכאן, כדי לשמור אותם להמשך או להניח "
+"אותם בצד."
+
+#: src/pod-lists.c
+msgid "No episodes"
+msgstr "אין פרקים"
+
+#: src/pod-lists.c
+msgid "Clear the filter to see every episode."
+msgstr "יש לנקות את המסנן כדי לראות את כל הפרקים."
+
+#: src/pod-lists.c
+msgid "The episodes of the podcasts you add are listed here, the newest first."
+msgstr "כאן מופיעים הפרקים של הפודקאסטים שהוספת, החדשים קודם."
+
+#: src/pod-lists.c
+msgid "No downloads"
+msgstr "אין הורדות"
+
+#: src/pod-lists.c
+msgid "Episodes you download are kept here, to play without a connection."
+msgstr "פרקים שמורידים נשמרים כאן כדי להשמיע אותם בלי חיבור."
+
+#: src/pod-lists.c
+msgid "Nothing played yet"
+msgstr "עוד לא הושמע כלום"
+
+#: src/pod-lists.c
+msgid "The episodes you listen to are listed here, the latest first."
+msgstr "כאן מופיעים הפרקים שהאזנת להם, האחרונים קודם."
+
+#: src/pod-lists.c
+msgid "No favorites"
+msgstr "אין מועדפים"
+
+#: src/pod-lists.c
+msgid "Star an episode from its page or its menu to keep it here."
+msgstr "אפשר לסמן פרק בכוכב בדף שלו או בתפריט שלו כדי לשמור אותו כאן."
+
+#: src/pod-lists.c
+msgid "Nothing found"
+msgstr "לא נמצא דבר"
+
+#: src/pod-lists.c
+msgid "No podcast or episode has these words. Try fewer or other ones."
+msgstr ""
+"אין פודקאסט או פרק עם המילים האלה. כדאי לנסות פחות מילים או מילים אחרות."
+
+#: src/pod-lists.c
+msgid "Search your podcasts"
+msgstr "חיפוש בפודקאסטים שלך"
+
+#: src/pod-lists.c
+msgid "Find podcasts and episodes by the words in their titles and show notes."
+msgstr "אפשר למצוא פודקאסטים ופרקים לפי המילים בכותרות ובתיאורים שלהם."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Episodes"
+msgstr "פרקים"
+
+#: src/pod-lists.c
+msgid "Keep sorted"
+msgstr "לשמור על המיון"
+
+#: src/pod-lists.c
+msgid "Episodes added later take their place in the order"
+msgstr "פרקים שנוספים מאוחר יותר תופסים את מקומם בסדר"
+
+#: src/pod-lists.c
+msgid "Filter episodes"
+msgstr "סינון פרקים"
+
+#: src/pod-lists.c
+msgid "Queue cleared"
+msgstr "התור נוקה"
+
+#: src/pod-lists.c
+msgid "Inbox emptied"
+msgstr "הנכנסים רוקנו"
+
+#: src/pod-lists.c
+msgid "History cleared"
+msgstr "ההיסטוריה נוקתה"
+
+#: src/pod-lists.c
+msgid "No played episodes are downloaded"
+msgstr "אף פרק שהושמע לא הורד"
+
+#: src/pod-lists.c
+msgid "Queue locked"
+msgstr "התור ננעל"
+
+#: src/pod-lists.c
+msgid "Queue unlocked"
+msgstr "נעילת התור בוטלה"
+
+#: src/pod-lists.c
+msgid "Clear the queue?"
+msgstr "לנקות את התור?"
+
+#: src/pod-lists.c
+msgid "Every episode leaves the queue. The episodes and their downloads stay."
+msgstr "כל הפרקים יוצאים מהתור. הפרקים וההורדות שלהם נשארים."
+
+#: src/pod-lists.c
+msgid "Empty the inbox?"
+msgstr "לרוקן את הנכנסים?"
+
+#: src/pod-lists.c
+msgid ""
+"All new episodes leave the inbox. They stay in their podcasts, unplayed."
+msgstr ""
+"כל הפרקים החדשים יוצאים מהנכנסים. הם נשארים בפודקאסטים שלהם, כלא הושמעו."
+
+#: src/pod-lists.c
+msgid "Remove all"
+msgstr "הסרת הכול"
+
+#: src/pod-lists.c
+msgid "Clear the playback history?"
+msgstr "לנקות את היסטוריית ההשמעה?"
+
+#: src/pod-lists.c
+msgid ""
+"The list of what was played is emptied. Where each episode was left, and the "
+"statistics, stay."
+msgstr "רשימת מה שהושמע מתרוקנת. המקום שבו כל פרק נעצר והסטטיסטיקה נשארים."
+
+#: src/pod-lists.c
+#, c-format
+msgid "The %u episode listed will be marked as played."
+msgid_plural "All %u episodes listed will be marked as played."
+msgstr[0] "הפרק שברשימה (%u) יסומן כהושמע."
+msgstr[1] "כל %u הפרקים שברשימה יסומנו כהושמעו."
+msgstr[2] "כל %u הפרקים שברשימה יסומנו כהושמעו."
+
+#: src/pod-lists.c
+msgid "Mark all as played?"
+msgstr "לסמן הכול כהושמע?"
+
+#: src/pod-lists.c
+msgid "Mark played"
+msgstr "סימון כהושמעו"
+
+#: src/pod-lists.c
+msgid "Delete played downloads?"
+msgstr "למחוק הורדות שהושמעו?"
+
+#: src/pod-lists.c
+msgid "The files of the episodes already played are deleted from this device."
+msgstr "הקבצים של הפרקים שכבר הושמעו נמחקים מהמכשיר הזה."
+
+#: src/pod-lists.c
+msgid "Unlock queue"
+msgstr "ביטול נעילת התור"
+
+#: src/pod-lists.c
+msgid "Lock queue"
+msgstr "נעילת התור"
+
+#: src/pod-lists.c
+msgid "Clear queue"
+msgstr "ניקוי התור"
+
+#: src/pod-lists.c
+msgid "Delete played downloads"
+msgstr "מחיקת הורדות שהושמעו"
+
+#: src/pod-lists.c
+msgid "Clear history"
+msgstr "ניקוי ההיסטוריה"
+
+#: src/pod-lists.c
+msgid "Nothing is selected"
+msgstr "לא נבחר דבר"
+
+#: src/pod-lists.c
+msgid "None of them is downloaded"
+msgstr "אף אחד מהם לא הורד"
+
+#: src/pod-lists.c
+#, c-format
+msgid "The downloaded file of %u episode is deleted from this device."
+msgid_plural ""
+"The downloaded files of %u episodes are deleted from this device."
+msgstr[0] "הקובץ שהורד של פרק %u נמחק מהמכשיר הזה."
+msgstr[1] "הקבצים שהורדו של %u פרקים נמחקים מהמכשיר הזה."
+msgstr[2] "הקבצים שהורדו של %u פרקים נמחקים מהמכשיר הזה."
+
+#: src/pod-lists.c
+msgid "Delete downloads?"
+msgstr "למחוק את ההורדות?"
+
+#: src/pod-lists.c
+msgid "Move to top"
+msgstr "העברה לראש התור"
+
+#: src/pod-lists.c
+msgid "Move to bottom"
+msgstr "העברה לסוף התור"
+
+#: src/pod-lists.c
+msgid "More actions"
+msgstr "פעולות נוספות"
+
+#: src/pod-lists.c
+#, c-format
+msgid "Download failed (%s). Tap ↓ to try again."
+msgstr "ההורדה נכשלה (%s). יש להקיש על ↓ כדי לנסות שוב."
+
+#: src/pod-lists.c
+msgid "Download failed. Tap ↓ to try again."
+msgstr "ההורדה נכשלה. יש להקיש על ↓ כדי לנסות שוב."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Inbox"
+msgstr "נכנסים"
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Playback history"
+msgstr "היסטוריית השמעה"
+
+#: src/pod-lists.c
+msgid "Search podcasts and episodes"
+msgstr "חיפוש פודקאסטים ופרקים"
+
+#. TRANSLATORS: a playback speed, as the player's button and the speed sheet show it: "1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%.2fx"
+msgstr "%.2fx"
+
+#: src/pod-player-ui.c
+msgid "Opens the player"
+msgstr "פותח את הנגן"
+
+#. TRANSLATORS: the time left of an episode, under the player's slider: "−12:34"
+#: src/pod-player-ui.c
+#, c-format
+msgid "−%s"
+msgstr "−%s"
+
+#. TRANSLATORS: the speed button, to a screen reader: "Playback speed, 1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Playback speed, %s"
+msgstr "מהירות השמעה, %s"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Back %u second"
+msgid_plural "Back %u seconds"
+msgstr[0] "%u שנייה אחורה"
+msgstr[1] "%u שניות אחורה"
+msgstr[2] "%u שניות אחורה"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Forward %u second"
+msgid_plural "Forward %u seconds"
+msgstr[0] "%u שנייה קדימה"
+msgstr[1] "%u שניות קדימה"
+msgstr[2] "%u שניות קדימה"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer"
+msgstr "טיימר שינה"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer: at the end of this episode"
+msgstr "טיימר שינה: בסוף הפרק הזה"
+
+#. TRANSLATORS: the sleep timer's button while it runs: "Sleep timer: 14 min left"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Sleep timer: %s left"
+msgstr "טיימר שינה: נותרו %s"
+
+#: src/pod-player-ui.c
+msgid "Chapter"
+msgstr "פרק משנה"
+
+#. TRANSLATORS: a chapter to a screen reader: its title, then where it starts: "The question, at 2:15"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%s, at %s"
+msgstr "%s, ב־%s"
+
+#: src/pod-player-ui.c
+msgid "Show the whole length"
+msgstr "הצגת האורך המלא"
+
+#: src/pod-player-ui.c
+msgid "Show the time left"
+msgstr "הצגת הזמן שנותר"
+
+#: src/pod-player-ui.c
+msgid "Link copied"
+msgstr "הקישור הועתק"
+
+#: src/pod-player-ui.c
+msgid "Go to episode"
+msgstr "מעבר לפרק"
+
+#: src/pod-player-ui.c
+msgid "Go to podcast"
+msgstr "מעבר לפודקאסט"
+
+#: src/pod-player-ui.c
+msgid "Copy link"
+msgstr "העתקת הקישור"
+
+#: src/pod-player-ui.c
+msgid "Open website"
+msgstr "פתיחת האתר"
+
+#: src/pod-player-ui.c
+msgid "Playback settings"
+msgstr "הגדרות השמעה"
+
+#. TRANSLATORS: a speed chip to a screen reader; touching and holding it takes it out of the list
+#: src/pod-player-ui.c
+#, c-format
+msgid "Play at %s"
+msgstr "השמעה במהירות %s"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold to remove it"
+msgstr "יש ללחוץ לחיצה ארוכה כדי להסיר אותה"
+
+#. TRANSLATORS: the chip that adds the speed set now to the speeds offered: "Add 1.30x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Add %s"
+msgstr "הוספת %s"
+
+#: src/pod-player-ui.c
+msgid "Slower"
+msgstr "לאט יותר"
+
+#: src/pod-player-ui.c
+msgid "Faster"
+msgstr "מהר יותר"
+
+#: src/pod-player-ui.c src/pod-settings-ui.c
+msgid "Speeds"
+msgstr "מהירויות"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold a speed to remove it."
+msgstr "יש ללחוץ לחיצה ארוכה על מהירות כדי להסיר אותה."
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u minute"
+msgid_plural "%u minutes"
+msgstr[0] "%u דקה"
+msgstr[1] "%u דקות"
+msgstr[2] "%u דקות"
+
+#. TRANSLATORS: what the number of the sleep timer's minutes is, beside it
+#: src/pod-player-ui.c
+msgid "minute"
+msgid_plural "minutes"
+msgstr[0] "דקה"
+msgstr[1] "דקות"
+msgstr[2] "דקות"
+
+#: src/pod-player-ui.c
+msgid "At the end of this episode"
+msgstr "בסוף הפרק הזה"
+
+#: src/pod-player-ui.c
+msgid "Playing pauses when this episode ends."
+msgstr "ההשמעה תושהה כשהפרק הזה יסתיים."
+
+#: src/pod-player-ui.c
+msgid "Left until playing fades out and pauses"
+msgstr "נותר עד שההשמעה תדעך ותושהה"
+
+#: src/pod-player-ui.c
+msgid "Left until playing pauses"
+msgstr "נותר עד שההשמעה תושהה"
+
+#: src/pod-player-ui.c
+msgid "Fewer minutes"
+msgstr "פחות דקות"
+
+#: src/pod-player-ui.c
+msgid "More minutes"
+msgstr "יותר דקות"
+
+#. TRANSLATORS: a sleep timer's choice, short: "15 min"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u min"
+msgstr "%u דק׳"
+
+#: src/pod-player-ui.c
+msgid "Set timer"
+msgstr "הגדרת טיימר"
+
+#. TRANSLATORS: adds ten minutes to the sleep timer
+#: src/pod-player-ui.c
+msgid "+10 min"
+msgstr "+10 דק׳"
+
+#: src/pod-player-ui.c
+msgid "Ten minutes more"
+msgstr "עוד עשר דקות"
+
+#: src/pod-player-ui.c
+msgid "Turn off"
+msgstr "כיבוי"
+
+#: src/pod-player-ui.c
+msgid "Fade out at the end"
+msgstr "דעיכה בסוף"
+
+#: src/pod-player-ui.c
+msgid "Minimize the player"
+msgstr "מזעור הנגן"
+
+#: src/pod-player-ui.c
+msgid "Opens the podcast"
+msgstr "פותח את הפודקאסט"
+
+#: src/pod-player-ui.c
+msgid "Previous chapter"
+msgstr "פרק המשנה הקודם"
+
+#: src/pod-player-ui.c
+msgid "Next chapter"
+msgstr "פרק המשנה הבא"
+
+#: src/pod-player-ui.c
+msgid "Shows the chapters"
+msgstr "מציג את פרקי המשנה"
+
+#: src/pod-player-ui.c
+msgid "Cover"
+msgstr "עטיפה"
+
+#: src/pod-player-ui.c
+msgid "Show notes"
+msgstr "תיאור הפרק"
+
+#: src/pod-player-ui.c
+msgid "Position"
+msgstr "מיקום"
+
+#: src/pod-player-ui.c
+msgid "Skip to the next episode"
+msgstr "מעבר לפרק הבא"
+
+#: src/pod-player-ui.c
+msgid "Player"
+msgstr "נגן"
+
+#: src/pod-settings-ui.c
+msgid "Keep one speed at least"
+msgstr "יש להשאיר לפחות מהירות אחת"
+
+#: src/pod-settings-ui.c
+msgid "The speeds the player's speed dialog offers as buttons."
+msgstr "המהירויות שחלון המהירות של הנגן מציע ככפתורים."
+
+#: src/pod-settings-ui.c
+msgid "Episodes started and not finished"
+msgstr "פרקים שהתחילו ולא הסתיימו"
+
+#: src/pod-settings-ui.c
+msgid "What the Inbox holds"
+msgstr "מה שיש בנכנסים"
+
+#: src/pod-settings-ui.c
+msgid "Episodes picked at random"
+msgstr "פרקים שנבחרו באקראי"
+
+#: src/pod-settings-ui.c
+msgid "Classics"
+msgstr "קלאסיקות"
+
+#: src/pod-settings-ui.c
+msgid "The podcasts played most"
+msgstr "הפודקאסטים שהושמעו הכי הרבה"
+
+#: src/pod-settings-ui.c
+msgid "Episodes downloaded"
+msgstr "פרקים שהורדו"
+
+#: src/pod-settings-ui.c
+msgid "Home's sections"
+msgstr "המקטעים של דף הבית"
+
+#: src/pod-settings-ui.c
+msgid "What the Home tab shows, from the top."
+msgstr "מה שהכרטיסייה „בית” מציגה, מלמעלה."
+
+#: src/pod-settings-ui.c
+msgid "Grid"
+msgstr "רשת"
+
+#: src/pod-settings-ui.c
+msgid "List"
+msgstr "רשימה"
+
+#: src/pod-settings-ui.c
+msgid "By title"
+msgstr "לפי כותרת"
+
+#: src/pod-settings-ui.c
+msgid "By newest episode"
+msgstr "לפי הפרק החדש ביותר"
+
+#: src/pod-settings-ui.c
+msgid "By unplayed episodes"
+msgstr "לפי פרקים שלא הושמעו"
+
+#: src/pod-settings-ui.c
+msgid "By time played"
+msgstr "לפי זמן האזנה"
+
+#: src/pod-settings-ui.c
+msgid "New episodes (Inbox)"
+msgstr "פרקים חדשים (נכנסים)"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Unplayed episodes"
+msgstr "פרקים שלא הושמעו"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Downloaded episodes"
+msgstr "פרקים שהורדו"
+
+#: src/pod-settings-ui.c
+msgid "User interface"
+msgstr "ממשק"
+
+#: src/pod-settings-ui.c src/pod-stats.c src/pod-subscriptions.c
+#: src/pod-window.c
+msgid "Subscriptions"
+msgstr "מינויים"
+
+#: src/pod-settings-ui.c
+msgid "Show as"
+msgstr "תצוגה בתור"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d column"
+msgid_plural "%d columns"
+msgstr[0] "עמודה %d"
+msgstr[1] "%d עמודות"
+msgstr[2] "%d עמודות"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Columns on a phone"
+msgstr "עמודות בטלפון"
+
+#: src/pod-settings-ui.c
+msgid "Titles under the covers"
+msgstr "כותרות מתחת לעטיפות"
+
+#: src/pod-settings-ui.c
+msgid "Order"
+msgstr "סדר"
+
+#: src/pod-settings-ui.c
+msgid "Number on each cover"
+msgstr "מספר על כל עטיפה"
+
+#: src/pod-settings-ui.c
+msgid "Sections"
+msgstr "מקטעים"
+
+#: src/pod-settings-ui.c
+msgid "Which sections Home shows"
+msgstr "אילו מקטעים דף הבית מציג"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward"
+msgstr "דילוג קדימה"
+
+#: src/pod-settings-ui.c
+msgid "Next episode"
+msgstr "הפרק הבא"
+
+#: src/pod-settings-ui.c
+msgid "Skip back"
+msgstr "דילוג אחורה"
+
+#: src/pod-settings-ui.c
+msgid "Back to the episode's start"
+msgstr "חזרה לתחילת הפרק"
+
+#: src/pod-settings-ui.c
+msgid "At the end"
+msgstr "בסוף"
+
+#: src/pod-settings-ui.c
+msgid "At the front"
+msgstr "בהתחלה"
+
+#: src/pod-settings-ui.c
+msgid "After the episode playing"
+msgstr "אחרי הפרק שמתנגן"
+
+#: src/pod-settings-ui.c
+msgid "Skipping"
+msgstr "דילוג"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward by"
+msgstr "דילוג קדימה ב־"
+
+#: src/pod-settings-ui.c
+msgid "Skip back by"
+msgstr "דילוג אחורה ב־"
+
+#: src/pod-settings-ui.c
+msgid "Headset's next button"
+msgstr "כפתור „הבא” באוזניות"
+
+#: src/pod-settings-ui.c
+msgid "Headset's previous button"
+msgstr "כפתור „הקודם” באוזניות"
+
+#: src/pod-settings-ui.c
+msgid "Playing"
+msgstr "בזמן ההשמעה"
+
+#: src/pod-settings-ui.c
+msgid "The buttons of the speed dialog"
+msgstr "הכפתורים של חלון המהירות"
+
+#: src/pod-settings-ui.c
+msgid "Continuous playback"
+msgstr "השמעה רציפה"
+
+#: src/pod-settings-ui.c
+msgid "When an episode ends, the next in the queue plays"
+msgstr "כשפרק מסתיים, הפרק הבא בתור מתנגן"
+
+#: src/pod-settings-ui.c
+msgid "Smart mark as played"
+msgstr "סימון חכם כהושמע"
+
+#: src/pod-settings-ui.c
+msgid ""
+"Smart mark as played: an episode stopped this close to its end counts as "
+"played."
+msgstr "סימון חכם כהושמע: פרק שנעצר קרוב כל כך לסופו נחשב כהושמע."
+
+#: src/pod-settings-ui.c
+msgid "Prefer streaming"
+msgstr "העדפת הזרמה"
+
+#: src/pod-settings-ui.c
+msgid "An episode's button plays it at once instead of downloading it"
+msgstr "הכפתור של פרק משמיע אותו מיד במקום להוריד אותו"
+
+#: src/pod-settings-ui.c
+msgid "Fade out at the sleep timer's end"
+msgstr "דעיכה בסוף טיימר השינה"
+
+#: src/pod-settings-ui.c
+msgid "Add episodes to the queue"
+msgstr "הוספת פרקים לתור"
+
+#: src/pod-settings-ui.c
+msgid "Queue downloaded episodes"
+msgstr "הוספת פרקים שהורדו לתור"
+
+#: src/pod-settings-ui.c
+msgid "An episode downloaded joins the queue"
+msgstr "פרק שהורד מצטרף לתור"
+
+#: src/pod-settings-ui.c
+msgid "Interruptions"
+msgstr "הפרעות"
+
+#: src/pod-settings-ui.c
+msgid "Pause for calls and alarms"
+msgstr "השהיה בזמן שיחות והתראות"
+
+#: src/pod-settings-ui.c
+msgid "Resume afterwards"
+msgstr "המשך אחר כך"
+
+#: src/pod-settings-ui.c
+msgid "Playing carries on when the call or the alarm is over"
+msgstr "ההשמעה ממשיכה כשהשיחה או ההתראה מסתיימות"
+
+#: src/pod-settings-ui.c
+msgid "Folder for episodes"
+msgstr "תיקייה לפרקים"
+
+#: src/pod-settings-ui.c
+msgid "nothing"
+msgstr "כלום"
+
+#. TRANSLATORS: "21.5 MB used · 12.0 GB free"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used · %s free"
+msgstr "בשימוש: %s · פנוי: %s"
+
+#. TRANSLATORS: "21.5 MB used"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used"
+msgstr "בשימוש: %s"
+
+#: src/pod-settings-ui.c
+msgid "When it leaves the queue"
+msgstr "כשהוא יוצא מהתור"
+
+#: src/pod-settings-ui.c
+msgid "Once played"
+msgstr "אחרי שהושמע"
+
+#: src/pod-settings-ui.c
+msgid "12 hours after it was played"
+msgstr "12 שעות אחרי ההשמעה"
+
+#: src/pod-settings-ui.c
+msgid "1 day after it was played"
+msgstr "יום אחרי ההשמעה"
+
+#: src/pod-settings-ui.c
+msgid "3 days after it was played"
+msgstr "3 ימים אחרי ההשמעה"
+
+#: src/pod-settings-ui.c
+msgid "7 days after it was played"
+msgstr "7 ימים אחרי ההשמעה"
+
+#: src/pod-settings-ui.c
+msgid "Only when I refresh"
+msgstr "רק כשאני מרענן"
+
+#: src/pod-settings-ui.c
+msgid "Every day"
+msgstr "כל יום"
+
+#: src/pod-settings-ui.c
+msgid "Every week"
+msgstr "כל שבוע"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "Every hour"
+msgid_plural "Every %d hours"
+msgstr[0] "כל שעה"
+msgstr[1] "כל %d שעות"
+msgstr[2] "כל %d שעות"
+
+#: src/pod-settings-ui.c
+msgid "Look for new episodes"
+msgstr "חיפוש פרקים חדשים"
+
+#: src/pod-settings-ui.c
+msgid "Mobile data"
+msgstr "נתונים סלולריים"
+
+#: src/pod-settings-ui.c
+msgid "Refresh podcasts"
+msgstr "רענון פודקאסטים"
+
+#: src/pod-settings-ui.c
+msgid "Download episodes"
+msgstr "הורדת פרקים"
+
+#: src/pod-settings-ui.c
+msgid "Off: the app asks first"
+msgstr "כבוי: האפליקציה שואלת קודם"
+
+#: src/pod-settings-ui.c
+msgid "Download new episodes by themselves"
+msgstr "הורדה אוטומטית של פרקים חדשים"
+
+#: src/pod-settings-ui.c
+msgid "Stream episodes"
+msgstr "הזרמת פרקים"
+
+#: src/pod-settings-ui.c
+msgid "Load pictures"
+msgstr "טעינת תמונות"
+
+#: src/pod-settings-ui.c
+msgid "On a network that counts the data: mobile data, or a phone's hotspot."
+msgstr "ברשת שסופרת את הנתונים: נתונים סלולריים או נקודה חמה של טלפון."
+
+#: src/pod-settings-ui.c
+msgid "Automatic download"
+msgstr "הורדה אוטומטית"
+
+#: src/pod-settings-ui.c
+msgid "After each refresh, of the podcasts that allow it"
+msgstr "אחרי כל רענון, של הפודקאסטים שמאפשרים זאת"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d episode"
+msgid_plural "%d episodes"
+msgstr[0] "פרק %d"
+msgstr[1] "%d פרקים"
+msgstr[2] "%d פרקים"
+
+#: src/pod-settings-ui.c
+msgid "No limit"
+msgstr "ללא הגבלה"
+
+#: src/pod-settings-ui.c
+msgid "Episodes kept downloaded"
+msgstr "פרקים שנשמרים מורדים"
+
+#: src/pod-settings-ui.c
+msgid "Automatic delete"
+msgstr "מחיקה אוטומטית"
+
+#: src/pod-settings-ui.c
+msgid "Keep favorites"
+msgstr "שמירת מועדפים"
+
+#: src/pod-settings-ui.c
+msgid "Never deleted by themselves"
+msgstr "לא נמחקים מעצמם אף פעם"
+
+#: src/pod-settings-ui.c
+msgid "Deleting takes it out of the queue"
+msgstr "מחיקה מוציאה אותו מהתור"
+
+#: src/pod-settings-ui.c
+msgid "Storage"
+msgstr "אחסון"
+
+#: src/pod-settings-ui.c
+msgid "Use the app's own folder"
+msgstr "שימוש בתיקייה של האפליקציה"
+
+#: src/pod-settings-ui.c
+msgid "Space"
+msgstr "מקום"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-settings-ui.c
+#, c-format
+msgid "The list could not be saved: %s"
+msgstr "לא ניתן לשמור את הרשימה: %s"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%u podcast saved to the list"
+msgid_plural "%u podcasts saved to the list"
+msgstr[0] "פודקאסט %u נשמר ברשימה"
+msgstr[1] "%u פודקאסטים נשמרו ברשימה"
+msgstr[2] "%u פודקאסטים נשמרו ברשימה"
+
+#: src/pod-settings-ui.c
+msgid "Export podcast list"
+msgstr "ייצוא רשימת פודקאסטים"
+
+#: src/pod-settings-ui.c
+msgid "Import and export"
+msgstr "ייבוא וייצוא"
+
+#: src/pod-settings-ui.c
+msgid "Podcast list (OPML)"
+msgstr "רשימת פודקאסטים (OPML)"
+
+#: src/pod-settings-ui.c
+msgid "Save every podcast subscribed to in an OPML file"
+msgstr "שמירת כל הפודקאסטים שנרשמת אליהם בקובץ OPML"
+
+#: src/pod-settings-ui.c
+msgid "Subscribe to the podcasts of an OPML file"
+msgstr "הרשמה לפודקאסטים מקובץ OPML"
+
+#: src/pod-settings-ui.c
+msgid ""
+"OPML is the file podcast apps share their lists of podcasts in: export from "
+"one, import into another."
+msgstr ""
+"OPML הוא הקובץ שבו אפליקציות פודקאסטים משתפות את רשימות הפודקאסטים שלהן: "
+"מייצאים מאחת ומייבאים לאחרת."
+
+#: src/pod-settings-ui.c src/pod-window.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/pod-settings-ui.c
+msgid "Subscriptions' look and order, Home"
+msgstr "המראה והסדר של המינויים, דף הבית"
+
+#: src/pod-settings-ui.c
+msgid "Skip times, headset buttons, speeds, the queue"
+msgstr "זמני דילוג, כפתורי אוזניות, מהירויות, התור"
+
+#: src/pod-settings-ui.c
+msgid "Refresh, mobile data, automatic download and delete"
+msgstr "רענון, נתונים סלולריים, הורדה ומחיקה אוטומטיות"
+
+#: src/pod-settings-ui.c
+msgid "Podcast lists as OPML files"
+msgstr "רשימות פודקאסטים כקובצי OPML"
+
+#: src/pod-settings-ui.c
+msgid "About"
+msgstr "על אודות"
+
+#: src/pod-stats.c
+msgid "Everything"
+msgstr "הכול"
+
+#: src/pod-stats.c
+msgid "This year"
+msgstr "השנה"
+
+#. the last 12 months, this one last
+#: src/pod-stats.c
+msgid "The last 12 months"
+msgstr "12 החודשים האחרונים"
+
+#: src/pod-stats.c
+msgid "The last 30 days"
+msgstr "30 הימים האחרונים"
+
+#: src/pod-stats.c
+msgid "This month"
+msgstr "החודש"
+
+#: src/pod-stats.c
+msgid "Since today"
+msgstr "מהיום"
+
+#: src/pod-stats.c
+msgid "Since yesterday"
+msgstr "מאתמול"
+
+#. TRANSLATORS: the statistics' period: "Since 3 Dec", "Since 3 Dec 2025"
+#: src/pod-stats.c
+#, c-format
+msgid "Since %s"
+msgstr "מאז %s"
+
+#: src/pod-stats.c
+msgid "Nothing listened to yet"
+msgstr "עוד לא הואזן כלום"
+
+#: src/pod-stats.c
+msgid "The time you listen to each podcast is counted here."
+msgstr "כאן נספר הזמן שבו מאזינים לכל פודקאסט."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode played"
+msgid_plural "%u episodes played"
+msgstr[0] "פרק %u הושמע"
+msgstr[1] "%u פרקים הושמעו"
+msgstr[2] "%u פרקים הושמעו"
+
+#: src/pod-stats.c
+msgid "listened"
+msgstr "של האזנה"
+
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode played"
+msgid_plural "%s · %u episodes played"
+msgstr[0] "%s · פרק %u הושמע"
+msgstr[1] "%s · %u פרקים הושמעו"
+msgstr[2] "%s · %u פרקים הושמעו"
+
+#: src/pod-stats.c
+msgid "The time you listen is counted here, month by month."
+msgstr "כאן נספר זמן ההאזנה, חודש אחר חודש."
+
+#: src/pod-stats.c
+msgid "Years"
+msgstr "שנים"
+
+#: src/pod-stats.c
+msgid "Nothing downloaded"
+msgstr "לא הורד כלום"
+
+#: src/pod-stats.c
+msgid "The space the episodes you download take is shown here."
+msgstr "כאן מוצג המקום שתופסים הפרקים שהורדו."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode downloaded"
+msgid_plural "%u episodes downloaded"
+msgstr[0] "פרק %u הורד"
+msgstr[1] "%u פרקים הורדו"
+msgstr[2] "%u פרקים הורדו"
+
+#: src/pod-stats.c
+msgid "on this device"
+msgstr "במכשיר הזה"
+
+#. TRANSLATORS: a podcast's downloads: "21.5 MB · 2 episodes"
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode"
+msgid_plural "%s · %u episodes"
+msgstr[0] "%s · פרק %u"
+msgstr[1] "%s · %u פרקים"
+msgstr[2] "%s · %u פרקים"
+
+#: src/pod-stats.c
+msgid "Count from"
+msgstr "לספור מ־"
+
+#: src/pod-stats.c
+msgid "OK"
+msgstr "אישור"
+
+#: src/pod-stats.c
+msgid "Statistics reset"
+msgstr "הסטטיסטיקה אופסה"
+
+#: src/pod-stats.c
+msgid "Reset statistics?"
+msgstr "לאפס את הסטטיסטיקה?"
+
+#: src/pod-stats.c
+msgid ""
+"The time listened and the episodes played are counted again from now. Your "
+"podcasts and episodes stay as they are."
+msgstr ""
+"זמן ההאזנה והפרקים שהושמעו נספרים מחדש מעכשיו. הפודקאסטים והפרקים שלך נשארים "
+"כמו שהם."
+
+#: src/pod-stats.c
+msgid "Reset"
+msgstr "איפוס"
+
+#: src/pod-stats.c
+msgid "Count from…"
+msgstr "לספור מ…"
+
+#: src/pod-stats.c
+msgid "Reset statistics"
+msgstr "איפוס הסטטיסטיקה"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The episodes of %u podcast are marked as played"
+msgid_plural "The episodes of %u podcasts are marked as played"
+msgstr[0] "הפרקים של פודקאסט %u סומנו כהושמעו"
+msgstr[1] "הפרקים של %u פודקאסטים סומנו כהושמעו"
+msgstr[2] "הפרקים של %u פודקאסטים סומנו כהושמעו"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The new episodes of %u podcast are out of the inbox"
+msgid_plural "The new episodes of %u podcasts are out of the inbox"
+msgstr[0] "הפרקים החדשים של פודקאסט %u יצאו מהנכנסים"
+msgstr[1] "הפרקים החדשים של %u פודקאסטים יצאו מהנכנסים"
+msgstr[2] "הפרקים החדשים של %u פודקאסטים יצאו מהנכנסים"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "%u podcast removed"
+msgid_plural "%u podcasts removed"
+msgstr[0] "פודקאסט %u הוסר"
+msgstr[1] "%u פודקאסטים הוסרו"
+msgstr[2] "%u פודקאסטים הוסרו"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "Remove %u podcast?"
+msgid_plural "Remove %u podcasts?"
+msgstr[0] "להסיר פודקאסט %u?"
+msgstr[1] "להסיר %u פודקאסטים?"
+msgstr[2] "להסיר %u פודקאסטים?"
+
+#: src/pod-subscriptions.c
+msgid "Their episodes and downloads will be removed from this device."
+msgstr "הפרקים וההורדות שלהם יוסרו מהמכשיר הזה."
+
+#: src/pod-subscriptions.c
+msgid "Newest episode first"
+msgstr "הפרק החדש ביותר קודם"
+
+#: src/pod-subscriptions.c
+msgid "Most unplayed episodes first"
+msgstr "הכי הרבה פרקים שלא הושמעו קודם"
+
+#: src/pod-subscriptions.c
+msgid "Most played first"
+msgstr "המושמעים ביותר קודם"
+
+#: src/pod-subscriptions.c
+msgid "Sort podcasts"
+msgstr "מיון פודקאסטים"
+
+#: src/pod-subscriptions.c
+msgid "Episodes in the inbox"
+msgstr "פרקים בנכנסים"
+
+#: src/pod-subscriptions.c
+msgid "No number"
+msgstr "בלי מספר"
+
+#: src/pod-subscriptions.c
+msgid "Number on each podcast"
+msgstr "מספר על כל פודקאסט"
+
+#: src/pod-subscriptions.c
+msgid "Show as a list"
+msgstr "הצגה כרשימה"
+
+#: src/pod-subscriptions.c
+msgid "Show as a grid"
+msgstr "הצגה כרשת"
+
+#: src/pod-subscriptions.c
+msgid "Columns"
+msgstr "עמודות"
+
+#: src/pod-subscriptions.c
+msgid "Hide titles"
+msgstr "הסתרת הכותרות"
+
+#: src/pod-subscriptions.c
+msgid "Show titles"
+msgstr "הצגת הכותרות"
+
+#: src/pod-subscriptions.c
+msgid "Number on covers"
+msgstr "מספר על העטיפות"
+
+#: src/pod-subscriptions.c
+msgid "Remove podcasts"
+msgstr "הסרת הפודקאסטים"
+
+#: src/pod-subscriptions.c
+msgid "No subscriptions"
+msgstr "אין מינויים"
+
+#: src/pod-subscriptions.c
+msgid "Podcasts you subscribe to show here. Tap + to find one."
+msgstr "פודקאסטים שנרשמים אליהם מופיעים כאן. אפשר להקיש על + כדי למצוא אחד."
+
+#. TRANSLATORS: a length in seconds, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d s"
+msgstr "%d שנ׳"
+
+#. TRANSLATORS: a length in minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d min"
+msgstr "%d דק׳"
+
+#. TRANSLATORS: a length in hours, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr"
+msgstr "%d שע׳"
+
+#. TRANSLATORS: a length in hours and minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr %d min"
+msgstr "%d שע׳ %d דק׳"
+
+#: src/pod-widgets.c
+msgid "Today"
+msgstr "היום"
+
+#: src/pod-widgets.c
+msgid "Yesterday"
+msgstr "אתמול"
+
+#. TRANSLATORS: an episode's date this year, as strftime has it: "3 Dec"
+#: src/pod-widgets.c
+#, c-format
+msgid "%-d %b"
+msgstr "%-d ב%b"
+
+#. TRANSLATORS: an episode's date in another year, as strftime has it: "3 Dec 2025"
+#: src/pod-widgets.c
+msgid "%-d %b %Y"
+msgstr "%-d ב%b %Y"
+
+#: src/pod-widgets.c
+msgid "Move"
+msgstr "העברה"
+
+#: src/pod-window.c
+msgid "Podcast directories"
+msgstr "מדריכי פודקאסטים"
+
+#: src/pod-window.c
+msgid ""
+"Search and the top podcasts by <a href=\"https://podcasts.apple.com\">Apple "
+"Podcasts</a> (the iTunes Search API), <a href=\"https://fyyd.de\">fyyd</a> "
+"and <a href=\"https://gpodder.net\">gpodder.net</a>, none of them with an "
+"account"
+msgstr ""
+"חיפוש ופודקאסטים מובילים מ־<a href=\"https://podcasts.apple.com\">Apple "
+"Podcasts</a> (iTunes Search API), <a href=\"https://fyyd.de\">fyyd</a> ו־<a "
+"href=\"https://gpodder.net\">gpodder.net</a>, כולם בלי חשבון"
+
+#: src/pod-window.c
+msgid "Icons"
+msgstr "סמלים"
+
+#: src/pod-window.c
+msgid ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> by Fonticons, "
+"Inc., CC BY 4.0"
+msgstr ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> מאת Fonticons, "
+"Inc., CC BY 4.0"

@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    { "startTime": 125.5, "title": "Second", "url": "https://example.com/two", "img": "https://example.com/two.jpg" },
+    { "startTime": 0, "title": "  Intro  " },
+    { "startTime": 60, "title": "Only a picture", "img": "https://example.com/pic.jpg", "toc": false },
+    { "startTime": "300", "title": "Written as text" },
+    { "title": "No start" }
+  ]
+}

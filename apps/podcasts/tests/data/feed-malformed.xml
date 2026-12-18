@@ -1,0 +1,17 @@
+
+
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Broken & Bold Tones</title>
+    <description>Has&nbsp;a non-breaking space and <b>an unclosed tag</description>
+    <item>
+      <title>Still readable</title>
+      <itunes:duration>45:10</itunes:duration>
+      <pubDate>15 dec 25 08:30 pst</pubDate>
+      <enclosure url="https://example.com/broken/1.mp3?a=1&b=2" type="audio/mpeg" length="x"/>
+    </item>
+    <item>
+      <title>Second one
+      <enclosure url="https://example.com/broken/2.mp3" type="audio/mpeg"/>
+    </item>

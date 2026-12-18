@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Relative Tones</title>
+    <link>/relative/</link>
+    <itunes:image href="img/cover.png"/>
+    <item>
+      <title>Here</title>
+      <link>items/here.html</link>
+      <enclosure url="audio/here.mp3" type="audio/mpeg" length="1"/>
+    </item>
+    <item>
+      <title>Protocol relative</title>
+      <enclosure url="//cdn.example.net/there.mp3" type="audio/mpeg" length="1"/>
+    </item>
+    <item>
+      <title>Absolute, no type</title>
+      <enclosure url="https://other.example.org/x.opus?token=1"/>
+    </item>
+  </channel>
+</rss>
