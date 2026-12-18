@@ -9,6 +9,7 @@
 #include "car-log.h"
 #include "car-session.h"
 #include "car-testui.h"
+#include "car-tls.h"
 #include "car-video.h"
 
 #include <gio/gio.h>
@@ -270,6 +271,12 @@ main (int argc, char **argv)
     }
     if (!app.identity)
         app.identity = g_build_filename (g_get_user_data_dir (), "vibeos-car", NULL);
+    /* the phone's certificate is made before a car is there: making the key takes a while on a phone, and a head
+     * unit waits only so long for the handshake */
+    if (!car_tls_ensure_identity (app.identity, &error)) {
+        fprintf (stderr, "%s\n", error->message);
+        return 1;
+    }
 
     app.loop = g_main_loop_new (NULL, FALSE);
     app.log = car_log_new ();

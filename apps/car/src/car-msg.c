@@ -373,13 +373,14 @@ car_service_describe (const CarService *s)
     if (s->keycodes) {
         g_string_append_printf (d, ", touchscreen %s %dx%d, touchpad %s, keys", s->has_touchscreen ? "yes" : "no",
                                 s->touch_width, s->touch_height, s->has_touchpad ? "yes" : "no");
+        /* lists with commas: numbers joined by spaces would read as a phone number to the log's scrubber */
         for (guint i = 0; i < s->keycodes->len; i++)
-            g_string_append_printf (d, " %u", g_array_index (s->keycodes, uint32_t, i));
+            g_string_append_printf (d, "%s%u", i ? ", " : " ", g_array_index (s->keycodes, uint32_t, i));
     }
     if (s->sensors) {
         g_string_append (d, ", types");
         for (guint i = 0; i < s->sensors->len; i++)
-            g_string_append_printf (d, " %d", g_array_index (s->sensors, int, i));
+            g_string_append_printf (d, "%s%d", i ? ", " : " ", g_array_index (s->sensors, int, i));
     }
     return g_string_free (d, FALSE);
 }

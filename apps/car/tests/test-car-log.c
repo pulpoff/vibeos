@@ -26,7 +26,10 @@ test_scrub (void)
     check ("auth complete: status -3", "auth complete: status -3");
     check ("System: Linux 6.12.48+deb13-amd64 x86_64", "System: Linux 6.12.48+deb13-amd64 x86_64");
     check ("head unit at 192.168.100.20", "head unit at 192.168.100.20");
-    check ("keys 84 231 65536 65537", "keys 84 231 65536 65537");
+    /* lists are written with commas, which do not join numbers */
+    check ("keys 84, 231, 65536, 65537", "keys 84, 231, 65536, 65537");
+    /* numbers joined by spaces could be a phone number, and go */
+    check ("keys 84 231 65536 65537", "keys [number]");
     /* a long number inside a word is not a phone number's start */
     check ("build abc1234567890", "build abc1234567890");
 }
