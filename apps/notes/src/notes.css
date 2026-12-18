@@ -1,0 +1,673 @@
+/* The Notes styles, over libvibeos's (vibeos.css): every colour a role of the theme, light or dark, except the notes'
+ * own colours (nt-palette.c draws them). Text sizes are sp and every other size dp (libvibeos converts them for Font
+ * size). Most of the geometry is set in C: the grid's (nt-grid.c), the cards' (nt-card.c), the drawer's (nt-drawer.c). */
+
+window.nt-window,
+.nt-page,
+.nt-settings,
+.nt-viewer {
+  background-color: @vibeos_surface;
+}
+
+/* ---- the main screen's bars ---- */
+
+/* the search bar: a pill with the drawer's ☰, "Search your notes", the view and ⋮ */
+.nt-pill-wrap {
+  padding: 8dp 12dp 6dp 12dp;
+}
+
+.nt-pill {
+  min-height: 52dp;
+  border-radius: 26dp;
+  background-color: @vibeos_surface_container_high;
+  padding: 0 2dp;
+}
+
+.nt-pill-hint {
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
+  margin: 0 4dp;
+}
+
+.nt-pill-hint,
+.nt-pill-hint label {
+  min-height: 52dp;
+}
+
+.nt-title-bar {
+  min-height: 64dp;
+  padding-left: 4dp;
+}
+
+.nt-title-bar vibeos-top-bar,
+.nt-title-bar .vibeos-top-bar {
+  background: none;
+}
+
+/* the selection's bar */
+.nt-select-bar {
+  min-height: 64dp;
+  padding: 0 4dp;
+  background-color: @vibeos_surface_container;
+}
+
+.nt-select-count {
+  font-size: 20sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+  margin: 0 12dp;
+}
+
+.nt-section {
+  font-size: 12sp;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: @vibeos_on_surface_variant;
+  padding: 10dp 4dp 6dp 4dp;
+}
+
+.nt-banner {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+  padding: 12dp 24dp;
+}
+
+.nt-icon-button image,
+.vibeos-icon-button image {
+  -gtk-icon-size: 20dp;
+}
+
+/* the bar of new notes at the foot */
+.nt-bottom {
+  min-height: 80dp;
+  padding: 0 16dp 0 4dp;
+  background-color: @vibeos_surface_container;
+}
+
+.nt-bottom > .vibeos-icon-button {
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-fab {
+  min-width: 56dp;
+  min-height: 56dp;
+  color: @vibeos_on_primary_container;
+}
+
+/* nothing to show */
+.nt-empty {
+  margin: 24dp;
+}
+
+.nt-empty-icon {
+  color: alpha(@vibeos_on_surface_variant, 0.5);
+  -gtk-icon-size: 96dp;
+  margin-bottom: 20dp;
+}
+
+.nt-empty-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* ---- the cards ---- */
+
+.nt-card-content {
+  padding: 12dp 14dp 12dp 14dp;
+}
+
+/* room at the foot for the background's drawings */
+.nt-has-background .nt-card-content {
+  padding-bottom: 40dp;
+}
+
+.nt-card-title {
+  font-size: 16sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+  margin-bottom: 6dp;
+}
+
+.nt-card-body {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-card-item {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-card-item.nt-checked,
+.nt-checked {
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-card-more {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+  margin-top: 2dp;
+}
+
+.nt-card-chips {
+  margin-top: 8dp;
+}
+
+.nt-dim {
+  color: @vibeos_on_surface_variant;
+}
+
+/* a chip: a reminder, a label, a recording */
+.nt-chip {
+  min-height: 26dp;
+  border-radius: 8dp;
+  padding: 0 8dp;
+  background-color: alpha(@vibeos_on_surface, 0.08);
+  color: @vibeos_on_surface;
+  font-size: 12sp;
+}
+
+.nt-chip image {
+  -gtk-icon-size: 12dp;
+  margin-right: 6dp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* ---- the editor ---- */
+
+.nt-editor-scrim {
+  background-color: alpha(@vibeos_scrim, 0.45);
+}
+
+.nt-editor-card {
+  margin: 32dp 24dp;
+  border-radius: 16dp;
+  box-shadow: 0 6dp 24dp alpha(@vibeos_shadow, 0.3);
+}
+
+.nt-editor-top {
+  min-height: 56dp;
+  padding: 0 4dp;
+}
+
+.nt-editor-content {
+  padding: 0 0 16dp 0;
+}
+
+.nt-editor-media {
+  margin-bottom: 8dp;
+}
+
+textview.nt-title,
+textview.nt-title text,
+textview.nt-body,
+textview.nt-body text,
+textview.nt-item-text,
+textview.nt-item-text text {
+  background: none;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_on_surface;
+}
+
+textview.nt-title {
+  font-size: 22sp;
+  font-weight: 400;
+  margin: 8dp 20dp 4dp 20dp;
+}
+
+textview.nt-body {
+  font-size: 16sp;
+  margin: 4dp 20dp 8dp 20dp;
+}
+
+textview selection,
+textview text selection {
+  background-color: alpha(@vibeos_primary, 0.35);
+}
+
+.nt-hint {
+  color: @vibeos_on_surface_variant;
+}
+
+label.nt-hint.nt-title {
+  font-size: 22sp;
+  margin: 8dp 20dp 4dp 20dp;
+}
+
+label.nt-hint.nt-body {
+  font-size: 16sp;
+  margin: 4dp 20dp 8dp 20dp;
+}
+
+.nt-editor-chips {
+  margin: 8dp 18dp 0 18dp;
+}
+
+.nt-editor-audio {
+  margin: 4dp 12dp;
+}
+
+.nt-editor-bottom {
+  min-height: 52dp;
+  padding: 0 4dp;
+}
+
+.nt-edited {
+  font-size: 12sp;
+  color: @vibeos_on_surface_variant;
+  margin: 0 8dp;
+}
+
+/* ---- lists ---- */
+
+.nt-item {
+  min-height: 40dp;
+}
+
+textview.nt-item-text {
+  font-size: 16sp;
+  margin: 8dp 4dp 8dp 10dp;
+}
+
+.nt-item.checked textview.nt-item-text text {
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-handle {
+  color: alpha(@vibeos_on_surface_variant, 0.7);
+  min-width: 32dp;
+}
+
+.nt-handle image {
+  -gtk-icon-size: 14dp;
+}
+
+.nt-item.dragged {
+  background-color: alpha(@vibeos_on_surface, 0.08);
+  border-radius: 8dp;
+}
+
+.nt-drop-line {
+  min-height: 2dp;
+  background-color: @vibeos_primary;
+}
+
+.nt-add-row {
+  min-height: 48dp;
+  padding-left: 32dp;
+}
+
+.nt-add-row image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 16dp;
+  margin: 0 10dp 0 4dp;
+}
+
+.nt-add-item {
+  font-size: 16sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-fold {
+  min-height: 48dp;
+  padding-left: 24dp;
+  border-top: 1px solid alpha(@vibeos_on_surface, 0.12);
+  margin-top: 4dp;
+}
+
+.nt-fold image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 14dp;
+  margin: 0 12dp 0 8dp;
+}
+
+.nt-fold-text {
+  font-size: 15sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* ---- the drawer and the rail ---- */
+
+.nt-drawer-scrim {
+  background-color: alpha(@vibeos_scrim, 0.4);
+}
+
+.nt-drawer-panel {
+  background-color: @vibeos_surface_container_low;
+  border-radius: 0 16dp 16dp 0;
+}
+
+.nt-drawer-panel:dir(rtl) {
+  border-radius: 16dp 0 0 16dp;
+}
+
+.nt-drawer-list {
+  padding: 8dp 12dp 16dp 12dp;
+}
+
+.nt-drawer-title {
+  font-size: 22sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+  padding: 18dp 16dp 14dp 16dp;
+}
+
+.nt-drawer-row {
+  min-height: 52dp;
+  border-radius: 26dp;
+  padding: 0 16dp;
+}
+
+.nt-drawer-row.selected {
+  background-color: @vibeos_secondary_container;
+}
+
+.nt-drawer-icon {
+  -gtk-icon-size: 20dp;
+  color: @vibeos_on_surface_variant;
+  margin-right: 24dp;
+}
+
+.nt-drawer-icon:dir(rtl) {
+  margin-right: 0;
+  margin-left: 24dp;
+}
+
+.nt-drawer-text {
+  font-size: 15sp;
+  font-weight: 500;
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-drawer-row.selected .nt-drawer-icon,
+.nt-drawer-row.selected .nt-drawer-text {
+  color: @vibeos_on_secondary_container;
+}
+
+.nt-drawer-line {
+  min-height: 1px;
+  background-color: @vibeos_outline_variant;
+  margin: 8dp 16dp;
+}
+
+.nt-drawer-head {
+  min-height: 44dp;
+  padding: 0 4dp 0 16dp;
+}
+
+.nt-drawer-head-text {
+  font-size: 13sp;
+  font-weight: 500;
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-rail {
+  padding: 4dp 0;
+  background-color: @vibeos_surface;
+}
+
+.nt-rail-item {
+  min-width: 56dp;
+  min-height: 48dp;
+  border-radius: 24dp;
+  margin: 2dp 12dp;
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-rail-item image {
+  -gtk-icon-size: 20dp;
+}
+
+.nt-rail-item.selected {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+/* ---- sheets ---- */
+
+.nt-sheet-caption {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface_variant;
+  padding: 8dp 24dp 4dp 24dp;
+}
+
+.nt-swatches {
+  padding: 8dp 20dp 12dp 20dp;
+}
+
+.nt-sheet-rows {
+  padding: 4dp 0 12dp 0;
+}
+
+.nt-sheet-row {
+  min-height: 52dp;
+  padding: 0 24dp;
+}
+
+.nt-sheet-icon {
+  -gtk-icon-size: 18dp;
+  color: @vibeos_on_surface_variant;
+  margin-right: 24dp;
+}
+
+.nt-sheet-icon:dir(rtl) {
+  margin-right: 0;
+  margin-left: 24dp;
+}
+
+.nt-sheet-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+/* ---- labels ---- */
+
+.nt-label-row {
+  min-height: 52dp;
+  padding: 0 8dp;
+}
+
+.nt-label-row image {
+  color: @vibeos_on_surface_variant;
+}
+
+text.nt-label-field,
+.nt-label-field {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  background: none;
+  margin: 0 8dp;
+}
+
+.nt-pick-row {
+  min-height: 52dp;
+  padding: 0 16dp 0 24dp;
+}
+
+.nt-pick-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+  margin: 0 16dp;
+}
+
+.nt-pick-row image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 16dp;
+}
+
+/* ---- search ---- */
+
+.nt-search-categories {
+  padding: 8dp 12dp 24dp 12dp;
+}
+
+.nt-search-head {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+  padding: 20dp 8dp 10dp 8dp;
+}
+
+.nt-tile {
+  min-width: 76dp;
+  min-height: 88dp;
+  border-radius: 12dp;
+  background-color: @vibeos_surface_container_high;
+}
+
+.nt-tile image {
+  -gtk-icon-size: 24dp;
+  color: @vibeos_on_surface_variant;
+  margin-bottom: 8dp;
+}
+
+.nt-tile-text {
+  font-size: 13sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-filter-row {
+  padding: 8dp 16dp;
+}
+
+/* ---- reminders ---- */
+
+.nt-dialog-row {
+  min-height: 52dp;
+  border-bottom: 1px solid @vibeos_outline_variant;
+}
+
+.nt-dialog-row image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 16dp;
+  margin-right: 16dp;
+}
+
+.nt-dialog-row-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-month-title {
+  font-size: 16sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.nt-weekday {
+  font-size: 12sp;
+  color: @vibeos_on_surface_variant;
+  min-height: 32dp;
+}
+
+.nt-day {
+  min-width: 40dp;
+  min-height: 40dp;
+  border-radius: 20dp;
+}
+
+.nt-day-text {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-day.today .nt-day-text {
+  color: @vibeos_primary;
+  font-weight: 700;
+}
+
+.nt-day.picked {
+  background-color: @vibeos_primary;
+}
+
+.nt-day.picked .nt-day-text {
+  color: @vibeos_on_primary;
+}
+
+.nt-day.past .nt-day-text {
+  color: alpha(@vibeos_on_surface, 0.38);
+}
+
+/* ---- drawings ---- */
+
+.nt-drawing-page {
+  background-color: @vibeos_surface;
+}
+
+.nt-ink-tools {
+  min-height: 64dp;
+  padding: 0 8dp;
+  background-color: @vibeos_surface_container;
+}
+
+.nt-ink-tool {
+  border-radius: 24dp;
+  color: @vibeos_on_surface_variant;
+}
+
+.nt-ink-tool.selected {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+.nt-ink-options {
+  padding: 8dp 12dp;
+  background-color: @vibeos_surface_container;
+}
+
+.nt-ink-option {
+  min-width: 40dp;
+  min-height: 40dp;
+  border-radius: 20dp;
+}
+
+.nt-ink-option.selected {
+  box-shadow: inset 0 0 0 2dp @vibeos_primary;
+}
+
+/* ---- recordings ---- */
+
+.nt-recorder {
+  padding: 8dp 24dp 24dp 24dp;
+}
+
+.nt-recorder-mic {
+  min-width: 96dp;
+  min-height: 96dp;
+  border-radius: 48dp;
+  background-color: @vibeos_primary_container;
+  color: @vibeos_on_primary_container;
+  margin: 12dp 0;
+}
+
+.nt-recorder-mic image {
+  -gtk-icon-size: 40dp;
+}
+
+.nt-recorder-status {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.nt-recorder-heard {
+  font-size: 15sp;
+  color: @vibeos_on_surface_variant;
+  margin-top: 12dp;
+}
+
+.nt-audio {
+  min-height: 52dp;
+  border-radius: 12dp;
+  padding: 0 4dp 0 4dp;
+  background-color: alpha(@vibeos_on_surface, 0.06);
+  margin: 4dp 0;
+}
+
+.nt-audio-time {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+  font-feature-settings: "tnum";
+  margin: 0 8dp;
+}

@@ -74,6 +74,7 @@ ICONS = {
     "email":      ("mail",              ("#2AB7E1", "#2C92E3", "diagonal"),  WHITE),      # email
     "download":   ("download",          "#099DFF",                           WHITE),      # download
     "installer":  ("fa/box-open",       "#A0673A",                           WHITE),      # no H2O: cardboard brown
+    "memo":       ("fa/note-sticky",    ("#F06292", "#C2185B"),              WHITE),      # Notes' own: a pink
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs): gnome-free's map
@@ -104,6 +105,7 @@ MAP = {
     "org.gnome.Maps.desktop": "maps",
     "org.gnome.Music.desktop": "music", "com.github.neithern.g4music.desktop": "music",
     "org.gnome.TextEditor.desktop": "notes",
+    "vibeos.Notes.desktop": "memo",
     "org.gnome.SoundRecorder.desktop": "recorder",
     "org.gnome.Geary.desktop": "email", "org.gnome.Evolution.desktop": "email",
 }

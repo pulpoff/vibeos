@@ -43,6 +43,7 @@
  "vibeos.Gallery.desktop": "gallery",
  "vibeos.Installer.desktop": "installer",
  "vibeos.Messaging.desktop": "messaging",
+ "vibeos.Notes.desktop": "memo",
  "vibeos.Settings.desktop": "settings",
  "vibeos.Software.desktop": "store",
  "vibeos.Terminal.desktop": "terminal",

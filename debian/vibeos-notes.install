@@ -1,0 +1,10 @@
+usr/bin/vibeos-notes
+usr/bin/vibeos-notes-reminders
+usr/lib/systemd/user/vibeos-notes-reminders.service
+usr/share/applications/vibeos.Notes.desktop
+apps/notes/data/vibeos.Notes.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Notes.service
+usr/share/dbus-1/services/vibeos.Notes.Reminders.service
+usr/share/glib-2.0/schemas/vibeos.Notes.gschema.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.Notes.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-notes.mo

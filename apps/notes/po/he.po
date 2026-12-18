@@ -1,0 +1,849 @@
+# Hebrew translations of vibeos-notes.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-notes\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:50+0100\n"
+"PO-Revision-Date: 2026-12-18 09:48+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Notes.desktop.in src/nt-drawer.c src/nt-main.c src/nt-palette.c
+#: src/nt-reminders-main.c src/nt-window.c
+msgid "Notes"
+msgstr "פתקים"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes, lists, drawings and recordings, with reminders"
+msgstr "פתקים, רשימות, ציורים והקלטות, עם תזכורות"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes;Note;Memo;Lists;Checklist;To-do;Shopping list;Reminders;Labels;Drawing;Voice memo;"
+msgstr "פתקים;פתק;תזכיר;רשימות;רשימת משימות;מטלות;רשימת קניות;תזכורות;תוויות;ציור;הקלטה קולית;"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New list"
+msgstr "רשימה חדשה"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New drawing"
+msgstr "ציור חדש"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New recording"
+msgstr "הקלטה חדשה"
+
+#. TRANSLATORS: under a checklist on a card: how many of its items are ticked
+#: src/nt-card.c
+#, c-format
+msgid "+ %u checked item"
+msgid_plural "+ %u checked items"
+msgstr[0] "+ %u פריט מסומן"
+msgstr[1] "+ %u פריטים מסומנים"
+msgstr[2] "+ %u פריטים מסומנים"
+
+#: src/nt-card.c
+msgid "Empty note"
+msgstr "פתק ריק"
+
+#: src/nt-checklist.c
+msgid "Delete item"
+msgstr "מחיקת הפריט"
+
+#: src/nt-checklist.c
+msgid "Drag to move; right to put it under the item above"
+msgstr "גרירה להזזה; פנימה כדי לשים מתחת לפריט שמעל"
+
+#: src/nt-checklist.c
+msgid "List item"
+msgstr "פריט ברשימה"
+
+#: src/nt-checklist.c
+msgid "Add a list item"
+msgstr "הוספת פריט לרשימה"
+
+#: src/nt-checklist.c
+#, c-format
+msgid "%u ticked item"
+msgid_plural "%u ticked items"
+msgstr[0] "%u פריט מסומן"
+msgstr[1] "%u פריטים מסומנים"
+msgstr[2] "%u פריטים מסומנים"
+
+#: src/nt-drawer.c src/nt-search.c src/nt-window.c
+msgid "Reminders"
+msgstr "תזכורות"
+
+#: src/nt-drawer.c src/nt-editor.c src/nt-search.c src/nt-window.c
+msgid "Labels"
+msgstr "תוויות"
+
+#: src/nt-drawer.c
+msgid "Edit"
+msgstr "עריכה"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Edit labels"
+msgstr "עריכת תוויות"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Create new label"
+msgstr "יצירת תווית חדשה"
+
+#: src/nt-drawer.c src/nt-window.c
+msgctxt "the archived notes"
+msgid "Archive"
+msgstr "ארכיון"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Trash"
+msgstr "אשפה"
+
+#: src/nt-drawer.c src/nt-settings.c src/nt-window.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Open the drawer"
+msgstr "פתיחת התפריט"
+
+#: src/nt-drawing.c
+msgid "Could not save the drawing"
+msgstr "לא ניתן לשמור את הציור"
+
+#: src/nt-drawing.c
+#, c-format
+msgid "Size %d"
+msgstr "גודל %d"
+
+#: src/nt-drawing.c
+msgid "Pen"
+msgstr "עט"
+
+#: src/nt-drawing.c
+msgid "Marker"
+msgstr "טוש"
+
+#: src/nt-drawing.c
+msgid "Highlighter"
+msgstr "מרקר"
+
+#: src/nt-drawing.c
+msgid "Eraser"
+msgstr "מחק"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Drawing"
+msgstr "ציור"
+
+#: src/nt-drawing.c src/nt-editor.c src/nt-window.c
+msgid "Undo"
+msgstr "ביטול"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Redo"
+msgstr "ביצוע מחדש"
+
+#: src/nt-drawing.c
+msgid "Clear page"
+msgstr "ניקוי הדף"
+
+#: src/nt-editor.c
+msgid "Delete image"
+msgstr "מחיקת התמונה"
+
+#: src/nt-editor.c
+msgid "Image"
+msgstr "תמונה"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unpin"
+msgstr "ביטול הצמדה"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Pin"
+msgstr "הצמדה"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unarchive"
+msgstr "הוצאה מהארכיון"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Archive"
+msgstr "העברה לארכיון"
+
+#: src/nt-editor.c
+msgid "Could not add the image"
+msgstr "לא ניתן להוסיף את התמונה"
+
+#: src/nt-editor.c src/nt-search.c
+msgid "Images"
+msgstr "תמונות"
+
+#: src/nt-editor.c
+msgid "Choose image"
+msgstr "בחירת תמונה"
+
+#: src/nt-editor.c
+msgid "The Camera could not be opened"
+msgstr "לא ניתן לפתוח את המצלמה"
+
+#: src/nt-editor.c
+msgid "Take a photo, then come back to add it"
+msgstr "יש לצלם תמונה ולחזור כדי להוסיף אותה"
+
+#: src/nt-editor.c
+msgid "Choose from Gallery"
+msgstr "בחירה מהגלריה"
+
+#: src/nt-editor.c
+msgid "Take photo"
+msgstr "צילום תמונה"
+
+#: src/nt-editor.c
+msgid "From files"
+msgstr "מהקבצים"
+
+#: src/nt-editor.c
+msgid "Add image"
+msgstr "הוספת תמונה"
+
+#: src/nt-editor.c src/nt-voice.c
+msgid "Recording"
+msgstr "הקלטה"
+
+#: src/nt-editor.c
+msgid "Checkboxes"
+msgstr "הצגת תיבות סימון"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete this note forever?"
+msgid_plural "Delete these notes forever?"
+msgstr[0] "למחוק את הפתק לתמיד?"
+msgstr[1] "למחוק את הפתקים לתמיד?"
+msgstr[2] "למחוק את הפתקים לתמיד?"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Restore"
+msgstr "שחזור"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete forever"
+msgstr "מחיקה לתמיד"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Make a copy"
+msgstr "יצירת עותק"
+
+#: src/nt-editor.c src/nt-sheets.c src/nt-window.c
+msgid "Send"
+msgstr "שליחה"
+
+#: src/nt-editor.c
+msgid "Hide checkboxes"
+msgstr "הסתרת תיבות הסימון"
+
+#: src/nt-editor.c
+msgid "Untick all items"
+msgstr "ביטול הסימון בכל הפריטים"
+
+#: src/nt-editor.c
+msgid "Delete ticked items"
+msgstr "מחיקת הפריטים המסומנים"
+
+#: src/nt-editor.c
+msgid "Can't edit in Trash"
+msgstr "לא ניתן לערוך באשפה"
+
+#: src/nt-editor.c
+msgid "Back"
+msgstr "חזרה"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Remind me"
+msgstr "תזכורת"
+
+#: src/nt-editor.c
+msgid "Title"
+msgstr "כותרת"
+
+#. the title as the file's name, without what a name cannot have
+#: src/nt-editor.c src/nt-sheets.c
+msgid "Note"
+msgstr "פתק"
+
+#: src/nt-editor.c
+msgid "Add"
+msgstr "הוספה"
+
+#: src/nt-editor.c
+msgid "Colour and background"
+msgstr "צבע ורקע"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#: src/nt-editor.c
+msgid "Close"
+msgstr "סגירה"
+
+#. TRANSLATORS: the editor's foot, a note last changed today; %s is the time ("21:40")
+#. TRANSLATORS: the editor's foot, a note last changed on a day before yesterday; %s is the date ("3 Dec")
+#: src/nt-format.c
+#, c-format
+msgid "Edited %s"
+msgstr "נערך: %s"
+
+#. TRANSLATORS: the editor's foot, a note last changed yesterday; %s is the time ("21:40")
+#: src/nt-format.c
+#, c-format
+msgid "Edited yesterday, %s"
+msgstr "נערך: אתמול, %s"
+
+#: src/nt-format.c
+msgid "Today"
+msgstr "היום"
+
+#: src/nt-format.c
+msgid "Tomorrow"
+msgstr "מחר"
+
+#: src/nt-format.c
+msgid "Yesterday"
+msgstr "אתמול"
+
+#. TRANSLATORS: a reminder's time on a note: %1$s the day ("Today", "19 Dec"), %2$s the time ("18:00")
+#. TRANSLATORS: a quick reminder; %1$s the weekday ("Monday"), %2$s the time ("08:00")
+#: src/nt-format.c src/nt-reminder-ui.c
+#, c-format
+msgid "%1$s, %2$s"
+msgstr "%1$s, %2$s"
+
+#: src/nt-format.c
+msgid "Daily"
+msgstr "כל יום"
+
+#: src/nt-format.c
+msgid "Weekly"
+msgstr "כל שבוע"
+
+#: src/nt-format.c
+msgid "Monthly"
+msgstr "כל חודש"
+
+#: src/nt-format.c
+msgid "Yearly"
+msgstr "כל שנה"
+
+#: src/nt-format.c
+msgid "Does not repeat"
+msgstr "ללא חזרה"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "A label with that name already exists"
+msgstr "כבר יש תווית בשם הזה"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label"
+msgstr "מחיקת התווית"
+
+#: src/nt-labels.c
+msgid "Edit label"
+msgstr "עריכת התווית"
+
+#: src/nt-labels.c src/nt-reminders-main.c src/nt-voice.c
+msgid "Done"
+msgstr "סיום"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Rename label"
+msgstr "שינוי שם התווית"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label?"
+msgstr "למחוק את התווית?"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "The label is taken off all your notes and deleted. The notes stay."
+msgstr "התווית תוסר מכל הפתקים ותימחק. הפתקים יישארו."
+
+#: src/nt-labels.c
+msgid "Clear"
+msgstr "ניקוי"
+
+#: src/nt-labels.c
+msgid "Create label"
+msgstr "יצירת תווית"
+
+#: src/nt-labels.c
+msgid "Label name"
+msgstr "שם התווית"
+
+#. TRANSLATORS: the picker's row that makes a label of what was typed
+#: src/nt-labels.c
+#, c-format
+msgid "Create \"%s\""
+msgstr "יצירת \"%s\""
+
+#: src/nt-labels.c
+msgid "Label note"
+msgstr "תוויות הפתק"
+
+#: src/nt-labels.c
+msgid "Enter label name"
+msgstr "יש להזין שם תווית"
+
+#. TRANSLATORS: a note's colour: none, the page's own
+#: src/nt-palette.c
+msgid "Default"
+msgstr "ברירת מחדל"
+
+#: src/nt-palette.c
+msgid "Red"
+msgstr "אדום"
+
+#: src/nt-palette.c
+msgid "Orange"
+msgstr "כתום"
+
+#: src/nt-palette.c
+msgid "Yellow"
+msgstr "צהוב"
+
+#: src/nt-palette.c
+msgid "Green"
+msgstr "ירוק"
+
+#: src/nt-palette.c
+msgid "Teal"
+msgstr "טורקיז"
+
+#: src/nt-palette.c
+msgid "Blue"
+msgstr "תכלת"
+
+#: src/nt-palette.c
+msgid "Dark blue"
+msgstr "כחול כהה"
+
+#: src/nt-palette.c
+msgid "Purple"
+msgstr "סגול"
+
+#: src/nt-palette.c
+msgid "Pink"
+msgstr "ורוד"
+
+#: src/nt-palette.c
+msgid "Brown"
+msgstr "חום"
+
+#: src/nt-palette.c
+msgid "Grey"
+msgstr "אפור"
+
+#. TRANSLATORS: a note's background: none
+#: src/nt-palette.c
+msgid "No background"
+msgstr "ללא רקע"
+
+#: src/nt-palette.c
+msgid "Groceries"
+msgstr "מצרכים"
+
+#: src/nt-palette.c
+msgid "Food"
+msgstr "אוכל"
+
+#: src/nt-palette.c
+msgid "Music"
+msgstr "מוזיקה"
+
+#: src/nt-palette.c
+msgid "Recipes"
+msgstr "מתכונים"
+
+#: src/nt-palette.c
+msgid "Places"
+msgstr "מקומות"
+
+#: src/nt-palette.c
+msgid "Travel"
+msgstr "טיולים"
+
+#: src/nt-palette.c
+msgid "Video"
+msgstr "וידאו"
+
+#: src/nt-palette.c
+msgid "Celebration"
+msgstr "חגיגה"
+
+#: src/nt-reminders-main.c
+msgid "Reminder"
+msgstr "תזכורת"
+
+#: src/nt-reminders-main.c
+msgid "Open"
+msgstr "פתיחה"
+
+#: src/nt-reminders-main.c
+msgid "Snooze"
+msgstr "נודניק"
+
+#: src/nt-reminder-ui.c
+msgid "Previous month"
+msgstr "החודש הקודם"
+
+#: src/nt-reminder-ui.c
+msgid "Next month"
+msgstr "החודש הבא"
+
+#: src/nt-reminder-ui.c
+msgid "OK"
+msgstr "אישור"
+
+#: src/nt-reminder-ui.c
+msgid "This time has passed"
+msgstr "הזמן הזה כבר עבר"
+
+#: src/nt-reminder-ui.c
+msgid "Edit reminder"
+msgstr "עריכת התזכורת"
+
+#: src/nt-reminder-ui.c
+msgid "Choose date & time"
+msgstr "בחירת תאריך ושעה"
+
+#: src/nt-reminder-ui.c
+msgid "Save"
+msgstr "שמירה"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("18:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Later today, %s"
+msgstr "מאוחר יותר היום, %s"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("08:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Tomorrow, %s"
+msgstr "מחר, %s"
+
+#: src/nt-reminder-ui.c
+msgid "Choose a date & time"
+msgstr "בחירת תאריך ושעה"
+
+#: src/nt-reminder-ui.c
+msgid "Delete reminder"
+msgstr "מחיקת התזכורת"
+
+#: src/nt-reminder-ui.c
+msgid "Remind me later"
+msgstr "תזכורת במועד מאוחר יותר"
+
+#: src/nt-search.c
+msgid "Lists"
+msgstr "רשימות"
+
+#: src/nt-search.c
+msgid "Drawings"
+msgstr "ציורים"
+
+#: src/nt-search.c
+msgid "Recordings"
+msgstr "הקלטות"
+
+#: src/nt-search.c
+msgid "URLs"
+msgstr "קישורים"
+
+#. TRANSLATORS: the search's filter chip, to a screen reader; %s is what it keeps ("Lists", "Red")
+#: src/nt-search.c
+#, c-format
+msgid "Remove the filter %s"
+msgstr "הסרת המסנן \"%s\""
+
+#: src/nt-search.c
+msgid "Types"
+msgstr "סוגים"
+
+#: src/nt-search.c
+msgid "Colours"
+msgstr "צבעים"
+
+#: src/nt-search.c src/nt-window.c
+msgid "Search your notes"
+msgstr "חיפוש בפתקים"
+
+#: src/nt-search.c
+msgid "No matching results"
+msgstr "אין תוצאות תואמות"
+
+#: src/nt-settings.c
+msgid "System default"
+msgstr "ברירת המחדל של המערכת"
+
+#: src/nt-settings.c
+msgid "Light"
+msgstr "בהירה"
+
+#: src/nt-settings.c
+msgid "Dark"
+msgstr "כהה"
+
+#: src/nt-settings.c
+msgid "Theme"
+msgstr "ערכת נושא"
+
+#: src/nt-settings.c
+msgid "Morning"
+msgstr "בוקר"
+
+#: src/nt-settings.c
+msgid "Afternoon"
+msgstr "צהריים"
+
+#: src/nt-settings.c
+msgid "Evening"
+msgstr "ערב"
+
+#: src/nt-settings.c
+msgid "Display options"
+msgstr "אפשרויות תצוגה"
+
+#: src/nt-settings.c
+msgid "Add new items to bottom"
+msgstr "הוספת פריטים חדשים בתחתית"
+
+#: src/nt-settings.c
+msgid "Move ticked items to bottom"
+msgstr "העברת פריטים מסומנים לתחתית"
+
+#: src/nt-settings.c
+msgid "Reminder defaults"
+msgstr "שעות ברירת מחדל לתזכורות"
+
+#: src/nt-settings.c
+msgid "Your notes are kept on this device only, in your home folder."
+msgstr "הפתקים נשמרים רק במכשיר הזה, בתיקיית הבית."
+
+#: src/nt-sheets.c src/nt-window.c
+msgid "Colour"
+msgstr "צבע"
+
+#: src/nt-sheets.c
+msgid "Background"
+msgstr "רקע"
+
+#: src/nt-sheets.c
+msgid "Could not open the mail app"
+msgstr "לא ניתן לפתוח את אפליקציית הדואר"
+
+#: src/nt-sheets.c
+msgid "Copied to the clipboard"
+msgstr "הועתק ללוח"
+
+#: src/nt-sheets.c
+msgid "Saved"
+msgstr "נשמר"
+
+#: src/nt-sheets.c
+msgid "Could not save the file"
+msgstr "לא ניתן לשמור את הקובץ"
+
+#: src/nt-sheets.c
+msgid "Save as text"
+msgstr "שמירה כטקסט"
+
+#: src/nt-sheets.c
+msgid "Send by email"
+msgstr "שליחה בדוא״ל"
+
+#: src/nt-sheets.c
+msgid "Copy to clipboard"
+msgstr "העתקה ללוח"
+
+#: src/nt-sheets.c
+msgid "Save as text file"
+msgstr "שמירה כקובץ טקסט"
+
+#: src/nt-voice.c
+msgid "Could not record"
+msgstr "לא ניתן להקליט"
+
+#: src/nt-voice.c
+msgid "Saving…"
+msgstr "בשמירה…"
+
+#: src/nt-voice.c
+msgid "Speak now"
+msgstr "אפשר לדבר"
+
+#: src/nt-voice.c
+msgid "Recording…"
+msgstr "בהקלטה…"
+
+#: src/nt-voice.c
+msgid "Recording… what is said is not written down: no speech recognition for this language"
+msgstr "בהקלטה… הדיבור לא מתומלל: אין זיהוי דיבור לשפה הזו"
+
+#: src/nt-voice.c
+msgid "Getting the microphone ready…"
+msgstr "המיקרופון בהכנה…"
+
+#: src/nt-voice.c
+msgid "Play"
+msgstr "הפעלה"
+
+#: src/nt-voice.c
+msgid "Pause"
+msgstr "השהיה"
+
+#: src/nt-voice.c
+msgid "Delete recording"
+msgstr "מחיקת ההקלטה"
+
+#: src/nt-window.c
+msgid "Notes with upcoming reminders appear here"
+msgstr "פתקים עם תזכורות קרובות יופיעו כאן"
+
+#: src/nt-window.c
+msgid "No notes with this label yet"
+msgstr "אין עדיין פתקים עם התווית הזו"
+
+#: src/nt-window.c
+msgid "Your archived notes appear here"
+msgstr "פתקים בארכיון יופיעו כאן"
+
+#: src/nt-window.c
+msgid "No notes in Trash"
+msgstr "אין פתקים באשפה"
+
+#: src/nt-window.c
+msgid "Notes you add appear here"
+msgstr "פתקים שיתווספו יופיעו כאן"
+
+#: src/nt-window.c
+msgid "Pinned"
+msgstr "מוצמדים"
+
+#: src/nt-window.c
+msgid "Others"
+msgstr "אחרים"
+
+#: src/nt-window.c
+msgid "Sent"
+msgstr "נשלחו"
+
+#: src/nt-window.c
+msgid "Upcoming"
+msgstr "בקרוב"
+
+#: src/nt-window.c
+msgid "Note archived"
+msgid_plural "Notes archived"
+msgstr[0] "הפתק הועבר לארכיון"
+msgstr[1] "הפתקים הועברו לארכיון"
+msgstr[2] "הפתקים הועברו לארכיון"
+
+#: src/nt-window.c
+msgid "Note unarchived"
+msgid_plural "Notes unarchived"
+msgstr[0] "הפתק הוצא מהארכיון"
+msgstr[1] "הפתקים הוצאו מהארכיון"
+msgstr[2] "הפתקים הוצאו מהארכיון"
+
+#: src/nt-window.c
+msgid "Note moved to Trash"
+msgid_plural "Notes moved to Trash"
+msgstr[0] "הפתק הועבר לאשפה"
+msgstr[1] "הפתקים הועברו לאשפה"
+msgstr[2] "הפתקים הועברו לאשפה"
+
+#: src/nt-window.c
+msgid "Note restored"
+msgid_plural "Notes restored"
+msgstr[0] "הפתק שוחזר"
+msgstr[1] "הפתקים שוחזרו"
+msgstr[2] "הפתקים שוחזרו"
+
+#: src/nt-window.c
+msgid "Note deleted"
+msgid_plural "Notes deleted"
+msgstr[0] "הפתק נמחק"
+msgstr[1] "הפתקים נמחקו"
+msgstr[2] "הפתקים נמחקו"
+
+#: src/nt-window.c
+msgid "Empty note discarded"
+msgstr "פתק ריק נמחק"
+
+#: src/nt-window.c
+msgid "Grid view"
+msgstr "תצוגת רשת"
+
+#: src/nt-window.c
+msgid "List view"
+msgstr "תצוגת רשימה"
+
+#: src/nt-window.c
+msgid "Empty Trash? All notes in Trash will be deleted forever."
+msgstr "לרוקן את האשפה? כל הפתקים באשפה יימחקו לתמיד."
+
+#: src/nt-window.c
+msgid "Empty Trash"
+msgstr "ריקון האשפה"
+
+#: src/nt-window.c
+msgid "Rename"
+msgstr "שינוי שם"
+
+#: src/nt-window.c
+msgid "Icons"
+msgstr "סמלים"
+
+#: src/nt-window.c
+msgid "Font Awesome Free by Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr "Font Awesome Free מאת Fonticons, Inc., ברישיון <a href=\"https://creativecommons.org/licenses/by/4.0/deed.he\">CC BY 4.0</a>."
+
+#: src/nt-window.c
+msgid "Search"
+msgstr "חיפוש"
+
+#: src/nt-window.c
+msgid "Close the selection"
+msgstr "סגירת הבחירה"
+
+#: src/nt-window.c
+msgid "New note with image"
+msgstr "פתק חדש עם תמונה"
+
+#: src/nt-window.c
+msgid "New text note"
+msgstr "פתק טקסט חדש"
+
+#: src/nt-window.c
+#, c-format
+msgid "Notes in Trash are deleted after %d day."
+msgid_plural "Notes in Trash are deleted after %d days."
+msgstr[0] "פתקים באשפה נמחקים אחרי %d יום."
+msgstr[1] "פתקים באשפה נמחקים אחרי %d ימים."
+msgstr[2] "פתקים באשפה נמחקים אחרי %d ימים."

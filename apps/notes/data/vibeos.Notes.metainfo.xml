@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Notes's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Notes</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Notes</name>
+  <summary>Notes, lists, drawings and recordings, with reminders</summary>
+  <description>
+    <p>VibeOS Notes keeps notes on the phone: text, lists to tick off, photos and pictures, drawings and voice recordings written out as you speak, without the cloud. Notes show as cards in a grid or a list, pinned ones first; each can have a colour, a background, labels and a reminder that rings at its time, or every day, week, month or year, whether or not the app is open. Search finds notes by their words, their type, label or colour. Notes can be archived, and deleted ones wait in the Trash for seven days. Nothing leaves the phone: no account, no sync.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Notes.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

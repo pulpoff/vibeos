@@ -73,7 +73,7 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/icons/documents.png" width="64" height="64" align="left" alt=""><b>Documents</b><br><code>vibeos-documents</code><br>PDFs, comic books (CBZ, CBR, CB7, CBT) and TIFF scans: continuous or page by page, pinch and double-tap zoom, two pages side by side on a wide screen, search, contents, bookmarks, links, password-protected files, dark and sepia pages, and where each file was left; PDF pages drawn by PDFium through Qt's PDF module; the default app for documents</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="docs/icons/notes.png" width="64" height="64" align="left" alt=""><b>Notes</b><br><code>vibeos-notes</code><br>Notes, checklists, drawings, photos and voice recordings written down as you speak, as cards in a grid or a list: pinned notes, colours and backgrounds, labels, the archive and the Trash, search by text, colour, label and type, and reminders that notify with the app closed. Kept on the device only; installed from Software</td>
 </tr>
 </table>
 
@@ -138,6 +138,7 @@ shell; the device images do.
 | `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-gallery`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video`, `vibeos-documents` | The apps |
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
+| `vibeos-notes` | Notes; not in the metapackage, installed from Software |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |

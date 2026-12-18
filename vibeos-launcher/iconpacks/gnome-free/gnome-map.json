@@ -15,6 +15,7 @@
  "vibeos.Gallery.desktop": "gallery",
  "vibeos.Installer.desktop": "installer",
  "vibeos.Messaging.desktop": "messaging",
+ "vibeos.Notes.desktop": "memo",
  "vibeos.Browser.desktop": "browser",
  "vibeos.Settings.desktop": "settings",
  "vibeos.Software.desktop": "store",

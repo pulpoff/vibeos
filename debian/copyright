@@ -302,6 +302,23 @@ Comment:
  its Font Awesome name. Font Awesome's licence text:
  apps/software/data/fontawesome/LICENSE.txt.
 
+Files: apps/notes/data/fontawesome/*
+       apps/notes/data/vibeos.Notes.svg
+       vibeos-launcher/iconpacks/vibeos/icons/memo.png
+       vibeos-launcher/iconpacks/gnome-free/icons/memo.png
+       docs/icons/notes.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com> (the tiles)
+License: CC-BY-4.0
+Comment:
+ The Notes app's glyphs are Font Awesome Free's (solid style, unchanged;
+ https://fontawesome.com), as symbolic icons; Font Awesome's licence text:
+ apps/notes/data/fontawesome/LICENSE.txt. Its app icon, the packs' memo
+ icon, is Font Awesome Free's "note-sticky" on the VibeOS pack's squircle
+ (tools/iconpack-vibeos/make-vibeos-pack.py, its apps mode) and on the
+ gnome-free pack's disc (tools/iconpack-gnome-free/make-gnome-free-pack.py);
+ docs/icons/notes.png, for the README, is the VibeOS pack's at 128 px.
+
 Files: extension/faicondata.js
 Copyright: 2024 Fonticons, Inc. (Font Awesome Free 6.7.2)
 License: CC-BY-4.0

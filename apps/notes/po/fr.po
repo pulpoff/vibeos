@@ -1,0 +1,840 @@
+# French translations of vibeos-notes.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-notes\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:50+0100\n"
+"PO-Revision-Date: 2026-12-18 09:48+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/vibeos.Notes.desktop.in src/nt-drawer.c src/nt-main.c src/nt-palette.c
+#: src/nt-reminders-main.c src/nt-window.c
+msgid "Notes"
+msgstr "Notes"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes, lists, drawings and recordings, with reminders"
+msgstr "Notes, listes, dessins et enregistrements, avec des rappels"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes;Note;Memo;Lists;Checklist;To-do;Shopping list;Reminders;Labels;Drawing;Voice memo;"
+msgstr "Notes;Note;Mémo;Listes;Liste de contrôle;À faire;Liste de courses;Rappels;Libellés;Dessin;Mémo vocal;"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New list"
+msgstr "Nouvelle liste"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New drawing"
+msgstr "Nouveau dessin"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New recording"
+msgstr "Nouvel enregistrement"
+
+#. TRANSLATORS: under a checklist on a card: how many of its items are ticked
+#: src/nt-card.c
+#, c-format
+msgid "+ %u checked item"
+msgid_plural "+ %u checked items"
+msgstr[0] "+ %u élément coché"
+msgstr[1] "+ %u éléments cochés"
+
+#: src/nt-card.c
+msgid "Empty note"
+msgstr "Note vide"
+
+#: src/nt-checklist.c
+msgid "Delete item"
+msgstr "Supprimer l'élément"
+
+#: src/nt-checklist.c
+msgid "Drag to move; right to put it under the item above"
+msgstr "Faites glisser pour déplacer ; vers la droite pour le placer sous l'élément du dessus"
+
+#: src/nt-checklist.c
+msgid "List item"
+msgstr "Élément de liste"
+
+#: src/nt-checklist.c
+msgid "Add a list item"
+msgstr "Ajouter un élément"
+
+#: src/nt-checklist.c
+#, c-format
+msgid "%u ticked item"
+msgid_plural "%u ticked items"
+msgstr[0] "%u élément coché"
+msgstr[1] "%u éléments cochés"
+
+#: src/nt-drawer.c src/nt-search.c src/nt-window.c
+msgid "Reminders"
+msgstr "Rappels"
+
+#: src/nt-drawer.c src/nt-editor.c src/nt-search.c src/nt-window.c
+msgid "Labels"
+msgstr "Libellés"
+
+#: src/nt-drawer.c
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Edit labels"
+msgstr "Modifier les libellés"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Create new label"
+msgstr "Créer un nouveau libellé"
+
+#: src/nt-drawer.c src/nt-window.c
+msgctxt "the archived notes"
+msgid "Archive"
+msgstr "Archives"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Trash"
+msgstr "Corbeille"
+
+#: src/nt-drawer.c src/nt-settings.c src/nt-window.c
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Open the drawer"
+msgstr "Ouvrir le menu"
+
+#: src/nt-drawing.c
+msgid "Could not save the drawing"
+msgstr "Impossible d'enregistrer le dessin"
+
+#: src/nt-drawing.c
+#, c-format
+msgid "Size %d"
+msgstr "Taille %d"
+
+#: src/nt-drawing.c
+msgid "Pen"
+msgstr "Stylo"
+
+#: src/nt-drawing.c
+msgid "Marker"
+msgstr "Feutre"
+
+#: src/nt-drawing.c
+msgid "Highlighter"
+msgstr "Surligneur"
+
+#: src/nt-drawing.c
+msgid "Eraser"
+msgstr "Gomme"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Drawing"
+msgstr "Dessin"
+
+#: src/nt-drawing.c src/nt-editor.c src/nt-window.c
+msgid "Undo"
+msgstr "Annuler"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Redo"
+msgstr "Rétablir"
+
+#: src/nt-drawing.c
+msgid "Clear page"
+msgstr "Effacer la page"
+
+#: src/nt-editor.c
+msgid "Delete image"
+msgstr "Supprimer l'image"
+
+#: src/nt-editor.c
+msgid "Image"
+msgstr "Image"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unpin"
+msgstr "Désépingler"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Pin"
+msgstr "Épingler"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unarchive"
+msgstr "Désarchiver"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Archive"
+msgstr "Archiver"
+
+#: src/nt-editor.c
+msgid "Could not add the image"
+msgstr "Impossible d'ajouter l'image"
+
+#: src/nt-editor.c src/nt-search.c
+msgid "Images"
+msgstr "Images"
+
+#: src/nt-editor.c
+msgid "Choose image"
+msgstr "Choisir une image"
+
+#: src/nt-editor.c
+msgid "The Camera could not be opened"
+msgstr "Impossible d'ouvrir l'Appareil photo"
+
+#: src/nt-editor.c
+msgid "Take a photo, then come back to add it"
+msgstr "Prenez une photo, puis revenez pour l'ajouter"
+
+#: src/nt-editor.c
+msgid "Choose from Gallery"
+msgstr "Choisir dans la Galerie"
+
+#: src/nt-editor.c
+msgid "Take photo"
+msgstr "Prendre une photo"
+
+#: src/nt-editor.c
+msgid "From files"
+msgstr "Depuis les fichiers"
+
+#: src/nt-editor.c
+msgid "Add image"
+msgstr "Ajouter une image"
+
+#: src/nt-editor.c src/nt-voice.c
+msgid "Recording"
+msgstr "Enregistrement"
+
+#: src/nt-editor.c
+msgid "Checkboxes"
+msgstr "Afficher les cases à cocher"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete this note forever?"
+msgid_plural "Delete these notes forever?"
+msgstr[0] "Supprimer définitivement cette note ?"
+msgstr[1] "Supprimer définitivement ces notes ?"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Restore"
+msgstr "Restaurer"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete forever"
+msgstr "Supprimer définitivement"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Make a copy"
+msgstr "Créer une copie"
+
+#: src/nt-editor.c src/nt-sheets.c src/nt-window.c
+msgid "Send"
+msgstr "Envoyer"
+
+#: src/nt-editor.c
+msgid "Hide checkboxes"
+msgstr "Masquer les cases à cocher"
+
+#: src/nt-editor.c
+msgid "Untick all items"
+msgstr "Tout décocher"
+
+#: src/nt-editor.c
+msgid "Delete ticked items"
+msgstr "Supprimer les éléments cochés"
+
+#: src/nt-editor.c
+msgid "Can't edit in Trash"
+msgstr "Impossible de modifier dans la corbeille"
+
+#: src/nt-editor.c
+msgid "Back"
+msgstr "Retour"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Remind me"
+msgstr "Me le rappeler"
+
+#: src/nt-editor.c
+msgid "Title"
+msgstr "Titre"
+
+#. the title as the file's name, without what a name cannot have
+#: src/nt-editor.c src/nt-sheets.c
+msgid "Note"
+msgstr "Note"
+
+#: src/nt-editor.c
+msgid "Add"
+msgstr "Ajouter"
+
+#: src/nt-editor.c
+msgid "Colour and background"
+msgstr "Couleur et arrière-plan"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "More options"
+msgstr "Plus d'options"
+
+#: src/nt-editor.c
+msgid "Close"
+msgstr "Fermer"
+
+#. TRANSLATORS: the editor's foot, a note last changed today; %s is the time ("21:40")
+#. TRANSLATORS: the editor's foot, a note last changed on a day before yesterday; %s is the date ("3 Dec")
+#: src/nt-format.c
+#, c-format
+msgid "Edited %s"
+msgstr "Modifiée : %s"
+
+#. TRANSLATORS: the editor's foot, a note last changed yesterday; %s is the time ("21:40")
+#: src/nt-format.c
+#, c-format
+msgid "Edited yesterday, %s"
+msgstr "Modifiée : hier, %s"
+
+#: src/nt-format.c
+msgid "Today"
+msgstr "Aujourd’hui"
+
+#: src/nt-format.c
+msgid "Tomorrow"
+msgstr "Demain"
+
+#: src/nt-format.c
+msgid "Yesterday"
+msgstr "Hier"
+
+#. TRANSLATORS: a reminder's time on a note: %1$s the day ("Today", "19 Dec"), %2$s the time ("18:00")
+#. TRANSLATORS: a quick reminder; %1$s the weekday ("Monday"), %2$s the time ("08:00")
+#: src/nt-format.c src/nt-reminder-ui.c
+#, c-format
+msgid "%1$s, %2$s"
+msgstr "%1$s, %2$s"
+
+#: src/nt-format.c
+msgid "Daily"
+msgstr "Tous les jours"
+
+#: src/nt-format.c
+msgid "Weekly"
+msgstr "Toutes les semaines"
+
+#: src/nt-format.c
+msgid "Monthly"
+msgstr "Tous les mois"
+
+#: src/nt-format.c
+msgid "Yearly"
+msgstr "Tous les ans"
+
+#: src/nt-format.c
+msgid "Does not repeat"
+msgstr "Ne se répète pas"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "A label with that name already exists"
+msgstr "Un libellé portant ce nom existe déjà"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label"
+msgstr "Supprimer le libellé"
+
+#: src/nt-labels.c
+msgid "Edit label"
+msgstr "Modifier le libellé"
+
+#: src/nt-labels.c src/nt-reminders-main.c src/nt-voice.c
+msgid "Done"
+msgstr "OK"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Rename label"
+msgstr "Renommer le libellé"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label?"
+msgstr "Supprimer le libellé ?"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "The label is taken off all your notes and deleted. The notes stay."
+msgstr "Le libellé est retiré de toutes vos notes, puis supprimé. Les notes sont conservées."
+
+#: src/nt-labels.c
+msgid "Clear"
+msgstr "Effacer"
+
+#: src/nt-labels.c
+msgid "Create label"
+msgstr "Créer le libellé"
+
+#: src/nt-labels.c
+msgid "Label name"
+msgstr "Nom du libellé"
+
+#. TRANSLATORS: the picker's row that makes a label of what was typed
+#: src/nt-labels.c
+#, c-format
+msgid "Create \"%s\""
+msgstr "Créer « %s »"
+
+#: src/nt-labels.c
+msgid "Label note"
+msgstr "Libellés de la note"
+
+#: src/nt-labels.c
+msgid "Enter label name"
+msgstr "Saisissez le nom du libellé"
+
+#. TRANSLATORS: a note's colour: none, the page's own
+#: src/nt-palette.c
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/nt-palette.c
+msgid "Red"
+msgstr "Rouge"
+
+#: src/nt-palette.c
+msgid "Orange"
+msgstr "Orange"
+
+#: src/nt-palette.c
+msgid "Yellow"
+msgstr "Jaune"
+
+#: src/nt-palette.c
+msgid "Green"
+msgstr "Vert"
+
+#: src/nt-palette.c
+msgid "Teal"
+msgstr "Bleu-vert"
+
+#: src/nt-palette.c
+msgid "Blue"
+msgstr "Bleu"
+
+#: src/nt-palette.c
+msgid "Dark blue"
+msgstr "Bleu foncé"
+
+#: src/nt-palette.c
+msgid "Purple"
+msgstr "Violet"
+
+#: src/nt-palette.c
+msgid "Pink"
+msgstr "Rose"
+
+#: src/nt-palette.c
+msgid "Brown"
+msgstr "Marron"
+
+#: src/nt-palette.c
+msgid "Grey"
+msgstr "Gris"
+
+#. TRANSLATORS: a note's background: none
+#: src/nt-palette.c
+msgid "No background"
+msgstr "Aucun arrière-plan"
+
+#: src/nt-palette.c
+msgid "Groceries"
+msgstr "Courses"
+
+#: src/nt-palette.c
+msgid "Food"
+msgstr "Cuisine"
+
+#: src/nt-palette.c
+msgid "Music"
+msgstr "Musique"
+
+#: src/nt-palette.c
+msgid "Recipes"
+msgstr "Recettes"
+
+#: src/nt-palette.c
+msgid "Places"
+msgstr "Lieux"
+
+#: src/nt-palette.c
+msgid "Travel"
+msgstr "Voyage"
+
+#: src/nt-palette.c
+msgid "Video"
+msgstr "Vidéo"
+
+#: src/nt-palette.c
+msgid "Celebration"
+msgstr "Fête"
+
+#: src/nt-reminders-main.c
+msgid "Reminder"
+msgstr "Rappel"
+
+#: src/nt-reminders-main.c
+msgid "Open"
+msgstr "Ouvrir"
+
+#: src/nt-reminders-main.c
+msgid "Snooze"
+msgstr "Répéter"
+
+#: src/nt-reminder-ui.c
+msgid "Previous month"
+msgstr "Mois précédent"
+
+#: src/nt-reminder-ui.c
+msgid "Next month"
+msgstr "Mois suivant"
+
+#: src/nt-reminder-ui.c
+msgid "OK"
+msgstr "OK"
+
+#: src/nt-reminder-ui.c
+msgid "This time has passed"
+msgstr "Cette heure est déjà passée"
+
+#: src/nt-reminder-ui.c
+msgid "Edit reminder"
+msgstr "Modifier le rappel"
+
+#: src/nt-reminder-ui.c
+msgid "Choose date & time"
+msgstr "Choisir la date et l'heure"
+
+#: src/nt-reminder-ui.c
+msgid "Save"
+msgstr "Enregistrer"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("18:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Later today, %s"
+msgstr "Plus tard aujourd'hui, %s"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("08:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Tomorrow, %s"
+msgstr "Demain, %s"
+
+#: src/nt-reminder-ui.c
+msgid "Choose a date & time"
+msgstr "Choisir une date et une heure"
+
+#: src/nt-reminder-ui.c
+msgid "Delete reminder"
+msgstr "Supprimer le rappel"
+
+#: src/nt-reminder-ui.c
+msgid "Remind me later"
+msgstr "Me le rappeler plus tard"
+
+#: src/nt-search.c
+msgid "Lists"
+msgstr "Listes"
+
+#: src/nt-search.c
+msgid "Drawings"
+msgstr "Dessins"
+
+#: src/nt-search.c
+msgid "Recordings"
+msgstr "Enregistrements"
+
+#: src/nt-search.c
+msgid "URLs"
+msgstr "Liens"
+
+#. TRANSLATORS: the search's filter chip, to a screen reader; %s is what it keeps ("Lists", "Red")
+#: src/nt-search.c
+#, c-format
+msgid "Remove the filter %s"
+msgstr "Retirer le filtre « %s »"
+
+#: src/nt-search.c
+msgid "Types"
+msgstr "Types"
+
+#: src/nt-search.c
+msgid "Colours"
+msgstr "Couleurs"
+
+#: src/nt-search.c src/nt-window.c
+msgid "Search your notes"
+msgstr "Rechercher dans vos notes"
+
+#: src/nt-search.c
+msgid "No matching results"
+msgstr "Aucun résultat"
+
+#: src/nt-settings.c
+msgid "System default"
+msgstr "Paramètre système par défaut"
+
+#: src/nt-settings.c
+msgid "Light"
+msgstr "Clair"
+
+#: src/nt-settings.c
+msgid "Dark"
+msgstr "Sombre"
+
+#: src/nt-settings.c
+msgid "Theme"
+msgstr "Thème"
+
+#: src/nt-settings.c
+msgid "Morning"
+msgstr "Matin"
+
+#: src/nt-settings.c
+msgid "Afternoon"
+msgstr "Après-midi"
+
+#: src/nt-settings.c
+msgid "Evening"
+msgstr "Soir"
+
+#: src/nt-settings.c
+msgid "Display options"
+msgstr "Options d'affichage"
+
+#: src/nt-settings.c
+msgid "Add new items to bottom"
+msgstr "Ajouter les nouveaux éléments en bas"
+
+#: src/nt-settings.c
+msgid "Move ticked items to bottom"
+msgstr "Déplacer les éléments cochés en bas"
+
+#: src/nt-settings.c
+msgid "Reminder defaults"
+msgstr "Heures par défaut des rappels"
+
+#: src/nt-settings.c
+msgid "Your notes are kept on this device only, in your home folder."
+msgstr "Vos notes sont conservées uniquement sur cet appareil, dans votre dossier personnel."
+
+#: src/nt-sheets.c src/nt-window.c
+msgid "Colour"
+msgstr "Couleur"
+
+#: src/nt-sheets.c
+msgid "Background"
+msgstr "Arrière-plan"
+
+#: src/nt-sheets.c
+msgid "Could not open the mail app"
+msgstr "Impossible d'ouvrir l'application de messagerie"
+
+#: src/nt-sheets.c
+msgid "Copied to the clipboard"
+msgstr "Copié dans le presse-papiers"
+
+#: src/nt-sheets.c
+msgid "Saved"
+msgstr "Enregistré"
+
+#: src/nt-sheets.c
+msgid "Could not save the file"
+msgstr "Impossible d'enregistrer le fichier"
+
+#: src/nt-sheets.c
+msgid "Save as text"
+msgstr "Enregistrer en texte"
+
+#: src/nt-sheets.c
+msgid "Send by email"
+msgstr "Envoyer par e-mail"
+
+#: src/nt-sheets.c
+msgid "Copy to clipboard"
+msgstr "Copier dans le presse-papiers"
+
+#: src/nt-sheets.c
+msgid "Save as text file"
+msgstr "Enregistrer comme fichier texte"
+
+#: src/nt-voice.c
+msgid "Could not record"
+msgstr "Impossible d'enregistrer"
+
+#: src/nt-voice.c
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+#: src/nt-voice.c
+msgid "Speak now"
+msgstr "Parlez maintenant"
+
+#: src/nt-voice.c
+msgid "Recording…"
+msgstr "Enregistrement en cours…"
+
+#: src/nt-voice.c
+msgid "Recording… what is said is not written down: no speech recognition for this language"
+msgstr "Enregistrement en cours… la parole n'est pas transcrite : pas de reconnaissance vocale pour cette langue"
+
+#: src/nt-voice.c
+msgid "Getting the microphone ready…"
+msgstr "Préparation du micro…"
+
+#: src/nt-voice.c
+msgid "Play"
+msgstr "Lire"
+
+#: src/nt-voice.c
+msgid "Pause"
+msgstr "Pause"
+
+#: src/nt-voice.c
+msgid "Delete recording"
+msgstr "Supprimer l'enregistrement"
+
+#: src/nt-window.c
+msgid "Notes with upcoming reminders appear here"
+msgstr "Les notes avec des rappels à venir s'affichent ici"
+
+#: src/nt-window.c
+msgid "No notes with this label yet"
+msgstr "Aucune note avec ce libellé pour l'instant"
+
+#: src/nt-window.c
+msgid "Your archived notes appear here"
+msgstr "Vos notes archivées s'affichent ici"
+
+#: src/nt-window.c
+msgid "No notes in Trash"
+msgstr "Aucune note dans la corbeille"
+
+#: src/nt-window.c
+msgid "Notes you add appear here"
+msgstr "Les notes que vous ajoutez s'affichent ici"
+
+#: src/nt-window.c
+msgid "Pinned"
+msgstr "Épinglées"
+
+#: src/nt-window.c
+msgid "Others"
+msgstr "Autres"
+
+#: src/nt-window.c
+msgid "Sent"
+msgstr "Envoyés"
+
+#: src/nt-window.c
+msgid "Upcoming"
+msgstr "À venir"
+
+#: src/nt-window.c
+msgid "Note archived"
+msgid_plural "Notes archived"
+msgstr[0] "Note archivée"
+msgstr[1] "Notes archivées"
+
+#: src/nt-window.c
+msgid "Note unarchived"
+msgid_plural "Notes unarchived"
+msgstr[0] "Note désarchivée"
+msgstr[1] "Notes désarchivées"
+
+#: src/nt-window.c
+msgid "Note moved to Trash"
+msgid_plural "Notes moved to Trash"
+msgstr[0] "Note placée dans la corbeille"
+msgstr[1] "Notes placées dans la corbeille"
+
+#: src/nt-window.c
+msgid "Note restored"
+msgid_plural "Notes restored"
+msgstr[0] "Note restaurée"
+msgstr[1] "Notes restaurées"
+
+#: src/nt-window.c
+msgid "Note deleted"
+msgid_plural "Notes deleted"
+msgstr[0] "Note supprimée"
+msgstr[1] "Notes supprimées"
+
+#: src/nt-window.c
+msgid "Empty note discarded"
+msgstr "Note vide supprimée"
+
+#: src/nt-window.c
+msgid "Grid view"
+msgstr "Grille"
+
+#: src/nt-window.c
+msgid "List view"
+msgstr "Liste"
+
+#: src/nt-window.c
+msgid "Empty Trash? All notes in Trash will be deleted forever."
+msgstr "Vider la corbeille ? Toutes les notes de la corbeille seront supprimées définitivement."
+
+#: src/nt-window.c
+msgid "Empty Trash"
+msgstr "Vider la corbeille"
+
+#: src/nt-window.c
+msgid "Rename"
+msgstr "Renommer"
+
+#: src/nt-window.c
+msgid "Icons"
+msgstr "Icônes"
+
+#: src/nt-window.c
+msgid "Font Awesome Free by Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr "Font Awesome Free de Fonticons, Inc., sous licence <a href=\"https://creativecommons.org/licenses/by/4.0/deed.fr\">CC BY 4.0</a>."
+
+#: src/nt-window.c
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/nt-window.c
+msgid "Close the selection"
+msgstr "Fermer la sélection"
+
+#: src/nt-window.c
+msgid "New note with image"
+msgstr "Nouvelle note avec image"
+
+#: src/nt-window.c
+msgid "New text note"
+msgstr "Nouvelle note texte"
+
+#: src/nt-window.c
+#, c-format
+msgid "Notes in Trash are deleted after %d day."
+msgid_plural "Notes in Trash are deleted after %d days."
+msgstr[0] "Les notes de la corbeille sont supprimées après %d jour."
+msgstr[1] "Les notes de la corbeille sont supprimées après %d jours."

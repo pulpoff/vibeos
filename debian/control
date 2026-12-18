@@ -637,6 +637,23 @@ Description: photo gallery for VibeOS
  ones too, ask it for pictures: the user picks them in its own grid and
  albums, and the app gets only those.
 
+Package: vibeos-notes
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: vibeos-camera,
+            vibeos-daemons,
+            vibeos-gallery,
+Description: notes app for VibeOS
+ VibeOS Notes keeps notes, checklists, drawings and voice recordings with a
+ transcript, as cards in a grid or a list: pinned ones first, colours and
+ backgrounds, labels, the archive and the Trash (emptied after 7 days),
+ search by text, colour, label and type, and selecting several to colour,
+ label, archive or delete together. Reminders, once or repeating, notify
+ with the app closed (vibeos-notes-reminders, a user service); with
+ vibeos-wakeup (vibeos-daemons) they wake the phone from suspend. Each note
+ is a JSON file in ~/.local/share/vibeos-notes, on the device only.
+
 Package: vibeos-files
 Architecture: any
 Depends: ${shlibs:Depends},

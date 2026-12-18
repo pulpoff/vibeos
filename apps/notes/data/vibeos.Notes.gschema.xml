@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Notes' settings (its Settings page), and how its main screen was left -->
+<schemalist>
+  <schema id="vibeos.Notes" path="/vibeos/Notes/">
+    <key name="new-items-bottom" type="b">
+      <default>true</default>
+      <summary>Add new list items at the bottom</summary>
+      <description>A list's new item goes below the others; off, it goes at the top.</description>
+    </key>
+    <key name="checked-bottom" type="b">
+      <default>true</default>
+      <summary>Move ticked items to the bottom</summary>
+      <description>A ticked list item moves under the unticked ones, folded under a count.</description>
+    </key>
+    <key name="theme" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+      </choices>
+      <default>"system"</default>
+      <summary>Theme</summary>
+      <description>The app's colours: as the system's, light or dark.</description>
+    </key>
+    <key name="list-view" type="b">
+      <default>false</default>
+      <summary>Show notes as a list</summary>
+      <description>One column of notes instead of the grid.</description>
+    </key>
+    <key name="morning" type="s">
+      <default>"08:00"</default>
+      <summary>Morning</summary>
+      <description>The time (HH:MM) a "Tomorrow morning" reminder is set to.</description>
+    </key>
+    <key name="afternoon" type="s">
+      <default>"13:00"</default>
+      <summary>Afternoon</summary>
+      <description>The time (HH:MM) a "Later today" reminder is set to before then.</description>
+    </key>
+    <key name="evening" type="s">
+      <default>"18:00"</default>
+      <summary>Evening</summary>
+      <description>The time (HH:MM) a "Later today" reminder is set to after the afternoon.</description>
+    </key>
+  </schema>
+</schemalist>

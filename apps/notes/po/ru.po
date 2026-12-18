@@ -1,0 +1,849 @@
+# Russian translations of vibeos-notes.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-notes\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:50+0100\n"
+"PO-Revision-Date: 2026-12-18 09:48+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Notes.desktop.in src/nt-drawer.c src/nt-main.c src/nt-palette.c
+#: src/nt-reminders-main.c src/nt-window.c
+msgid "Notes"
+msgstr "Заметки"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes, lists, drawings and recordings, with reminders"
+msgstr "Заметки, списки, рисунки и записи с напоминаниями"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes;Note;Memo;Lists;Checklist;To-do;Shopping list;Reminders;Labels;Drawing;Voice memo;"
+msgstr "Заметки;Заметка;Памятка;Списки;Чек-лист;Дела;Список покупок;Напоминания;Ярлыки;Рисунок;Голосовая заметка;"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New list"
+msgstr "Новый список"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New drawing"
+msgstr "Новый рисунок"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New recording"
+msgstr "Новая запись"
+
+#. TRANSLATORS: under a checklist on a card: how many of its items are ticked
+#: src/nt-card.c
+#, c-format
+msgid "+ %u checked item"
+msgid_plural "+ %u checked items"
+msgstr[0] "+ %u отмеченный пункт"
+msgstr[1] "+ %u отмеченных пункта"
+msgstr[2] "+ %u отмеченных пунктов"
+
+#: src/nt-card.c
+msgid "Empty note"
+msgstr "Пустая заметка"
+
+#: src/nt-checklist.c
+msgid "Delete item"
+msgstr "Удалить пункт"
+
+#: src/nt-checklist.c
+msgid "Drag to move; right to put it under the item above"
+msgstr "Перетащите, чтобы переместить; вправо — чтобы вложить в пункт выше"
+
+#: src/nt-checklist.c
+msgid "List item"
+msgstr "Пункт списка"
+
+#: src/nt-checklist.c
+msgid "Add a list item"
+msgstr "Добавить пункт"
+
+#: src/nt-checklist.c
+#, c-format
+msgid "%u ticked item"
+msgid_plural "%u ticked items"
+msgstr[0] "%u отмеченный пункт"
+msgstr[1] "%u отмеченных пункта"
+msgstr[2] "%u отмеченных пунктов"
+
+#: src/nt-drawer.c src/nt-search.c src/nt-window.c
+msgid "Reminders"
+msgstr "Напоминания"
+
+#: src/nt-drawer.c src/nt-editor.c src/nt-search.c src/nt-window.c
+msgid "Labels"
+msgstr "Ярлыки"
+
+#: src/nt-drawer.c
+msgid "Edit"
+msgstr "Изменить"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Edit labels"
+msgstr "Изменить ярлыки"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Create new label"
+msgstr "Создать новый ярлык"
+
+#: src/nt-drawer.c src/nt-window.c
+msgctxt "the archived notes"
+msgid "Archive"
+msgstr "Архив"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Trash"
+msgstr "Корзина"
+
+#: src/nt-drawer.c src/nt-settings.c src/nt-window.c
+msgid "Settings"
+msgstr "Настройки"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Open the drawer"
+msgstr "Открыть меню"
+
+#: src/nt-drawing.c
+msgid "Could not save the drawing"
+msgstr "Не удалось сохранить рисунок"
+
+#: src/nt-drawing.c
+#, c-format
+msgid "Size %d"
+msgstr "Размер %d"
+
+#: src/nt-drawing.c
+msgid "Pen"
+msgstr "Ручка"
+
+#: src/nt-drawing.c
+msgid "Marker"
+msgstr "Маркер"
+
+#: src/nt-drawing.c
+msgid "Highlighter"
+msgstr "Выделитель"
+
+#: src/nt-drawing.c
+msgid "Eraser"
+msgstr "Ластик"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Drawing"
+msgstr "Рисунок"
+
+#: src/nt-drawing.c src/nt-editor.c src/nt-window.c
+msgid "Undo"
+msgstr "Отменить"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Redo"
+msgstr "Повторить"
+
+#: src/nt-drawing.c
+msgid "Clear page"
+msgstr "Очистить страницу"
+
+#: src/nt-editor.c
+msgid "Delete image"
+msgstr "Удалить изображение"
+
+#: src/nt-editor.c
+msgid "Image"
+msgstr "Изображение"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unpin"
+msgstr "Открепить"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Pin"
+msgstr "Закрепить"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unarchive"
+msgstr "Вернуть из архива"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Archive"
+msgstr "Архивировать"
+
+#: src/nt-editor.c
+msgid "Could not add the image"
+msgstr "Не удалось добавить изображение"
+
+#: src/nt-editor.c src/nt-search.c
+msgid "Images"
+msgstr "Изображения"
+
+#: src/nt-editor.c
+msgid "Choose image"
+msgstr "Выбрать изображение"
+
+#: src/nt-editor.c
+msgid "The Camera could not be opened"
+msgstr "Не удалось открыть Камеру"
+
+#: src/nt-editor.c
+msgid "Take a photo, then come back to add it"
+msgstr "Сделайте снимок и вернитесь, чтобы добавить его"
+
+#: src/nt-editor.c
+msgid "Choose from Gallery"
+msgstr "Выбрать в Галерее"
+
+#: src/nt-editor.c
+msgid "Take photo"
+msgstr "Сделать снимок"
+
+#: src/nt-editor.c
+msgid "From files"
+msgstr "Из файлов"
+
+#: src/nt-editor.c
+msgid "Add image"
+msgstr "Добавить изображение"
+
+#: src/nt-editor.c src/nt-voice.c
+msgid "Recording"
+msgstr "Запись"
+
+#: src/nt-editor.c
+msgid "Checkboxes"
+msgstr "Показать флажки"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete this note forever?"
+msgid_plural "Delete these notes forever?"
+msgstr[0] "Удалить эту заметку навсегда?"
+msgstr[1] "Удалить эти заметки навсегда?"
+msgstr[2] "Удалить эти заметки навсегда?"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Restore"
+msgstr "Восстановить"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete forever"
+msgstr "Удалить навсегда"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Make a copy"
+msgstr "Создать копию"
+
+#: src/nt-editor.c src/nt-sheets.c src/nt-window.c
+msgid "Send"
+msgstr "Отправить"
+
+#: src/nt-editor.c
+msgid "Hide checkboxes"
+msgstr "Скрыть флажки"
+
+#: src/nt-editor.c
+msgid "Untick all items"
+msgstr "Снять все отметки"
+
+#: src/nt-editor.c
+msgid "Delete ticked items"
+msgstr "Удалить отмеченные пункты"
+
+#: src/nt-editor.c
+msgid "Can't edit in Trash"
+msgstr "В корзине нельзя изменять"
+
+#: src/nt-editor.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Remind me"
+msgstr "Напомнить"
+
+#: src/nt-editor.c
+msgid "Title"
+msgstr "Заголовок"
+
+#. the title as the file's name, without what a name cannot have
+#: src/nt-editor.c src/nt-sheets.c
+msgid "Note"
+msgstr "Заметка"
+
+#: src/nt-editor.c
+msgid "Add"
+msgstr "Добавить"
+
+#: src/nt-editor.c
+msgid "Colour and background"
+msgstr "Цвет и фон"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "More options"
+msgstr "Ещё"
+
+#: src/nt-editor.c
+msgid "Close"
+msgstr "Закрыть"
+
+#. TRANSLATORS: the editor's foot, a note last changed today; %s is the time ("21:40")
+#. TRANSLATORS: the editor's foot, a note last changed on a day before yesterday; %s is the date ("3 Dec")
+#: src/nt-format.c
+#, c-format
+msgid "Edited %s"
+msgstr "Изменено: %s"
+
+#. TRANSLATORS: the editor's foot, a note last changed yesterday; %s is the time ("21:40")
+#: src/nt-format.c
+#, c-format
+msgid "Edited yesterday, %s"
+msgstr "Изменено: вчера, %s"
+
+#: src/nt-format.c
+msgid "Today"
+msgstr "Сегодня"
+
+#: src/nt-format.c
+msgid "Tomorrow"
+msgstr "Завтра"
+
+#: src/nt-format.c
+msgid "Yesterday"
+msgstr "Вчера"
+
+#. TRANSLATORS: a reminder's time on a note: %1$s the day ("Today", "19 Dec"), %2$s the time ("18:00")
+#. TRANSLATORS: a quick reminder; %1$s the weekday ("Monday"), %2$s the time ("08:00")
+#: src/nt-format.c src/nt-reminder-ui.c
+#, c-format
+msgid "%1$s, %2$s"
+msgstr "%1$s, %2$s"
+
+#: src/nt-format.c
+msgid "Daily"
+msgstr "Ежедневно"
+
+#: src/nt-format.c
+msgid "Weekly"
+msgstr "Еженедельно"
+
+#: src/nt-format.c
+msgid "Monthly"
+msgstr "Ежемесячно"
+
+#: src/nt-format.c
+msgid "Yearly"
+msgstr "Ежегодно"
+
+#: src/nt-format.c
+msgid "Does not repeat"
+msgstr "Не повторять"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "A label with that name already exists"
+msgstr "Ярлык с таким названием уже есть"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label"
+msgstr "Удалить ярлык"
+
+#: src/nt-labels.c
+msgid "Edit label"
+msgstr "Изменить ярлык"
+
+#: src/nt-labels.c src/nt-reminders-main.c src/nt-voice.c
+msgid "Done"
+msgstr "Готово"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Rename label"
+msgstr "Переименовать ярлык"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label?"
+msgstr "Удалить ярлык?"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "The label is taken off all your notes and deleted. The notes stay."
+msgstr "Ярлык будет снят со всех заметок и удалён. Сами заметки останутся."
+
+#: src/nt-labels.c
+msgid "Clear"
+msgstr "Очистить"
+
+#: src/nt-labels.c
+msgid "Create label"
+msgstr "Создать ярлык"
+
+#: src/nt-labels.c
+msgid "Label name"
+msgstr "Название ярлыка"
+
+#. TRANSLATORS: the picker's row that makes a label of what was typed
+#: src/nt-labels.c
+#, c-format
+msgid "Create \"%s\""
+msgstr "Создать «%s»"
+
+#: src/nt-labels.c
+msgid "Label note"
+msgstr "Ярлыки заметки"
+
+#: src/nt-labels.c
+msgid "Enter label name"
+msgstr "Введите название ярлыка"
+
+#. TRANSLATORS: a note's colour: none, the page's own
+#: src/nt-palette.c
+msgid "Default"
+msgstr "По умолчанию"
+
+#: src/nt-palette.c
+msgid "Red"
+msgstr "Красный"
+
+#: src/nt-palette.c
+msgid "Orange"
+msgstr "Оранжевый"
+
+#: src/nt-palette.c
+msgid "Yellow"
+msgstr "Жёлтый"
+
+#: src/nt-palette.c
+msgid "Green"
+msgstr "Зелёный"
+
+#: src/nt-palette.c
+msgid "Teal"
+msgstr "Бирюзовый"
+
+#: src/nt-palette.c
+msgid "Blue"
+msgstr "Голубой"
+
+#: src/nt-palette.c
+msgid "Dark blue"
+msgstr "Синий"
+
+#: src/nt-palette.c
+msgid "Purple"
+msgstr "Фиолетовый"
+
+#: src/nt-palette.c
+msgid "Pink"
+msgstr "Розовый"
+
+#: src/nt-palette.c
+msgid "Brown"
+msgstr "Коричневый"
+
+#: src/nt-palette.c
+msgid "Grey"
+msgstr "Серый"
+
+#. TRANSLATORS: a note's background: none
+#: src/nt-palette.c
+msgid "No background"
+msgstr "Без фона"
+
+#: src/nt-palette.c
+msgid "Groceries"
+msgstr "Продукты"
+
+#: src/nt-palette.c
+msgid "Food"
+msgstr "Еда"
+
+#: src/nt-palette.c
+msgid "Music"
+msgstr "Музыка"
+
+#: src/nt-palette.c
+msgid "Recipes"
+msgstr "Рецепты"
+
+#: src/nt-palette.c
+msgid "Places"
+msgstr "Места"
+
+#: src/nt-palette.c
+msgid "Travel"
+msgstr "Путешествия"
+
+#: src/nt-palette.c
+msgid "Video"
+msgstr "Видео"
+
+#: src/nt-palette.c
+msgid "Celebration"
+msgstr "Праздник"
+
+#: src/nt-reminders-main.c
+msgid "Reminder"
+msgstr "Напоминание"
+
+#: src/nt-reminders-main.c
+msgid "Open"
+msgstr "Открыть"
+
+#: src/nt-reminders-main.c
+msgid "Snooze"
+msgstr "Отложить"
+
+#: src/nt-reminder-ui.c
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+#: src/nt-reminder-ui.c
+msgid "Next month"
+msgstr "Следующий месяц"
+
+#: src/nt-reminder-ui.c
+msgid "OK"
+msgstr "ОК"
+
+#: src/nt-reminder-ui.c
+msgid "This time has passed"
+msgstr "Это время уже прошло"
+
+#: src/nt-reminder-ui.c
+msgid "Edit reminder"
+msgstr "Изменить напоминание"
+
+#: src/nt-reminder-ui.c
+msgid "Choose date & time"
+msgstr "Выбрать дату и время"
+
+#: src/nt-reminder-ui.c
+msgid "Save"
+msgstr "Сохранить"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("18:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Later today, %s"
+msgstr "Сегодня позже, %s"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("08:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Tomorrow, %s"
+msgstr "Завтра, %s"
+
+#: src/nt-reminder-ui.c
+msgid "Choose a date & time"
+msgstr "Выбрать дату и время"
+
+#: src/nt-reminder-ui.c
+msgid "Delete reminder"
+msgstr "Удалить напоминание"
+
+#: src/nt-reminder-ui.c
+msgid "Remind me later"
+msgstr "Напомнить позже"
+
+#: src/nt-search.c
+msgid "Lists"
+msgstr "Списки"
+
+#: src/nt-search.c
+msgid "Drawings"
+msgstr "Рисунки"
+
+#: src/nt-search.c
+msgid "Recordings"
+msgstr "Записи"
+
+#: src/nt-search.c
+msgid "URLs"
+msgstr "Ссылки"
+
+#. TRANSLATORS: the search's filter chip, to a screen reader; %s is what it keeps ("Lists", "Red")
+#: src/nt-search.c
+#, c-format
+msgid "Remove the filter %s"
+msgstr "Убрать фильтр «%s»"
+
+#: src/nt-search.c
+msgid "Types"
+msgstr "Типы"
+
+#: src/nt-search.c
+msgid "Colours"
+msgstr "Цвета"
+
+#: src/nt-search.c src/nt-window.c
+msgid "Search your notes"
+msgstr "Поиск по заметкам"
+
+#: src/nt-search.c
+msgid "No matching results"
+msgstr "Ничего не найдено"
+
+#: src/nt-settings.c
+msgid "System default"
+msgstr "Системная"
+
+#: src/nt-settings.c
+msgid "Light"
+msgstr "Светлая"
+
+#: src/nt-settings.c
+msgid "Dark"
+msgstr "Тёмная"
+
+#: src/nt-settings.c
+msgid "Theme"
+msgstr "Тема"
+
+#: src/nt-settings.c
+msgid "Morning"
+msgstr "Утро"
+
+#: src/nt-settings.c
+msgid "Afternoon"
+msgstr "День"
+
+#: src/nt-settings.c
+msgid "Evening"
+msgstr "Вечер"
+
+#: src/nt-settings.c
+msgid "Display options"
+msgstr "Параметры отображения"
+
+#: src/nt-settings.c
+msgid "Add new items to bottom"
+msgstr "Добавлять новые пункты в конец"
+
+#: src/nt-settings.c
+msgid "Move ticked items to bottom"
+msgstr "Перемещать отмеченные пункты в конец"
+
+#: src/nt-settings.c
+msgid "Reminder defaults"
+msgstr "Время напоминаний по умолчанию"
+
+#: src/nt-settings.c
+msgid "Your notes are kept on this device only, in your home folder."
+msgstr "Ваши заметки хранятся только на этом устройстве, в домашней папке."
+
+#: src/nt-sheets.c src/nt-window.c
+msgid "Colour"
+msgstr "Цвет"
+
+#: src/nt-sheets.c
+msgid "Background"
+msgstr "Фон"
+
+#: src/nt-sheets.c
+msgid "Could not open the mail app"
+msgstr "Не удалось открыть почтовое приложение"
+
+#: src/nt-sheets.c
+msgid "Copied to the clipboard"
+msgstr "Скопировано в буфер обмена"
+
+#: src/nt-sheets.c
+msgid "Saved"
+msgstr "Сохранено"
+
+#: src/nt-sheets.c
+msgid "Could not save the file"
+msgstr "Не удалось сохранить файл"
+
+#: src/nt-sheets.c
+msgid "Save as text"
+msgstr "Сохранить как текст"
+
+#: src/nt-sheets.c
+msgid "Send by email"
+msgstr "Отправить по почте"
+
+#: src/nt-sheets.c
+msgid "Copy to clipboard"
+msgstr "Скопировать в буфер обмена"
+
+#: src/nt-sheets.c
+msgid "Save as text file"
+msgstr "Сохранить как текстовый файл"
+
+#: src/nt-voice.c
+msgid "Could not record"
+msgstr "Не удалось записать"
+
+#: src/nt-voice.c
+msgid "Saving…"
+msgstr "Сохранение…"
+
+#: src/nt-voice.c
+msgid "Speak now"
+msgstr "Говорите"
+
+#: src/nt-voice.c
+msgid "Recording…"
+msgstr "Идёт запись…"
+
+#: src/nt-voice.c
+msgid "Recording… what is said is not written down: no speech recognition for this language"
+msgstr "Идёт запись… речь не расшифровывается: для этого языка нет распознавания речи"
+
+#: src/nt-voice.c
+msgid "Getting the microphone ready…"
+msgstr "Подготовка микрофона…"
+
+#: src/nt-voice.c
+msgid "Play"
+msgstr "Воспроизвести"
+
+#: src/nt-voice.c
+msgid "Pause"
+msgstr "Приостановить"
+
+#: src/nt-voice.c
+msgid "Delete recording"
+msgstr "Удалить запись"
+
+#: src/nt-window.c
+msgid "Notes with upcoming reminders appear here"
+msgstr "Здесь появятся заметки с предстоящими напоминаниями"
+
+#: src/nt-window.c
+msgid "No notes with this label yet"
+msgstr "Заметок с этим ярлыком пока нет"
+
+#: src/nt-window.c
+msgid "Your archived notes appear here"
+msgstr "Здесь появятся архивированные заметки"
+
+#: src/nt-window.c
+msgid "No notes in Trash"
+msgstr "В корзине нет заметок"
+
+#: src/nt-window.c
+msgid "Notes you add appear here"
+msgstr "Здесь появятся добавленные заметки"
+
+#: src/nt-window.c
+msgid "Pinned"
+msgstr "Закреплённые"
+
+#: src/nt-window.c
+msgid "Others"
+msgstr "Другие"
+
+#: src/nt-window.c
+msgid "Sent"
+msgstr "Отправленные"
+
+#: src/nt-window.c
+msgid "Upcoming"
+msgstr "Предстоящие"
+
+#: src/nt-window.c
+msgid "Note archived"
+msgid_plural "Notes archived"
+msgstr[0] "Заметка архивирована"
+msgstr[1] "Заметки архивированы"
+msgstr[2] "Заметки архивированы"
+
+#: src/nt-window.c
+msgid "Note unarchived"
+msgid_plural "Notes unarchived"
+msgstr[0] "Заметка возвращена из архива"
+msgstr[1] "Заметки возвращены из архива"
+msgstr[2] "Заметки возвращены из архива"
+
+#: src/nt-window.c
+msgid "Note moved to Trash"
+msgid_plural "Notes moved to Trash"
+msgstr[0] "Заметка перемещена в корзину"
+msgstr[1] "Заметки перемещены в корзину"
+msgstr[2] "Заметки перемещены в корзину"
+
+#: src/nt-window.c
+msgid "Note restored"
+msgid_plural "Notes restored"
+msgstr[0] "Заметка восстановлена"
+msgstr[1] "Заметки восстановлены"
+msgstr[2] "Заметки восстановлены"
+
+#: src/nt-window.c
+msgid "Note deleted"
+msgid_plural "Notes deleted"
+msgstr[0] "Заметка удалена"
+msgstr[1] "Заметки удалены"
+msgstr[2] "Заметки удалены"
+
+#: src/nt-window.c
+msgid "Empty note discarded"
+msgstr "Пустая заметка удалена"
+
+#: src/nt-window.c
+msgid "Grid view"
+msgstr "Сетка"
+
+#: src/nt-window.c
+msgid "List view"
+msgstr "Список"
+
+#: src/nt-window.c
+msgid "Empty Trash? All notes in Trash will be deleted forever."
+msgstr "Очистить корзину? Все заметки в корзине будут удалены навсегда."
+
+#: src/nt-window.c
+msgid "Empty Trash"
+msgstr "Очистить корзину"
+
+#: src/nt-window.c
+msgid "Rename"
+msgstr "Переименовать"
+
+#: src/nt-window.c
+msgid "Icons"
+msgstr "Значки"
+
+#: src/nt-window.c
+msgid "Font Awesome Free by Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr "Font Awesome Free от Fonticons, Inc., по лицензии <a href=\"https://creativecommons.org/licenses/by/4.0/deed.ru\">CC BY 4.0</a>."
+
+#: src/nt-window.c
+msgid "Search"
+msgstr "Поиск"
+
+#: src/nt-window.c
+msgid "Close the selection"
+msgstr "Закрыть выделение"
+
+#: src/nt-window.c
+msgid "New note with image"
+msgstr "Новая заметка с изображением"
+
+#: src/nt-window.c
+msgid "New text note"
+msgstr "Новая текстовая заметка"
+
+#: src/nt-window.c
+#, c-format
+msgid "Notes in Trash are deleted after %d day."
+msgid_plural "Notes in Trash are deleted after %d days."
+msgstr[0] "Заметки в корзине удаляются через %d день."
+msgstr[1] "Заметки в корзине удаляются через %d дня."
+msgstr[2] "Заметки в корзине удаляются через %d дней."
