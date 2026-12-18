@@ -360,7 +360,7 @@ picker_build (Picker *p)
       g_autofree char *text = g_strdup_printf (_ ("Create \"%s\""), name);
       GtkWidget *row;
 
-      gtk_image_set_pixel_size (GTK_IMAGE (icon), 18);
+      gtk_image_set_pixel_size (GTK_IMAGE (icon), NT_FA_GLYPH);
       gtk_widget_set_size_request (icon, 48, 48);
       gtk_box_append (GTK_BOX (box), icon);
       gtk_box_append (GTK_BOX (box), nt_label_new (text, "nt-pick-text", FALSE));
@@ -383,7 +383,7 @@ picker_build (Picker *p)
         on += nt_note_has_label (p->notes->pdata[k], label->id);
       box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       icon = gtk_image_new_from_icon_name ("nt-fa-tag-symbolic");
-      gtk_image_set_pixel_size (GTK_IMAGE (icon), 18);
+      gtk_image_set_pixel_size (GTK_IMAGE (icon), NT_FA_GLYPH);
       gtk_widget_set_size_request (icon, 48, 48);
       gtk_box_append (GTK_BOX (box), icon);
       gtk_box_append (GTK_BOX (box), nt_label_new (label->name, "nt-pick-text", FALSE));

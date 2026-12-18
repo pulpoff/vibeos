@@ -312,6 +312,7 @@ open_viewer (NtEditor *self, NtAttachment *a)
   if (!self->in_trash)
     {
       remove = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "nt-fa-trash-can-symbolic");
+      nt_icon_button_fit (remove);
       gtk_accessible_update_property (GTK_ACCESSIBLE (remove), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Delete image"), -1);
       g_signal_connect (remove, "clicked", G_CALLBACK (on_viewer_delete), page);
     }
@@ -1262,6 +1263,7 @@ nt_editor_new (NtApp *app, NtNote *note, gboolean fresh)
   self->pin = bar_button (self, "nt-fa-thumbtack-symbolic", _ ("Pin"), G_CALLBACK (on_pin));
   self->remind = bar_button (self, "nt-fa-bell-symbolic", _ ("Remind me"), G_CALLBACK (on_remind));
   self->archive = bar_button (self, "nt-fa-box-archive-symbolic", _ ("Archive"), G_CALLBACK (on_archive));
+  gtk_widget_add_css_class (self->archive, "vibeos-top-bar-end");
   gtk_box_append (GTK_BOX (top), self->back);
   gtk_box_append (GTK_BOX (top), spacer);
   gtk_box_append (GTK_BOX (top), self->pin);
@@ -1312,6 +1314,7 @@ nt_editor_new (NtApp *app, NtNote *note, gboolean fresh)
   self->undo = bar_button (self, "nt-fa-arrow-rotate-left-symbolic", _ ("Undo"), G_CALLBACK (on_undo));
   self->redo = bar_button (self, "nt-fa-arrow-rotate-right-symbolic", _ ("Redo"), G_CALLBACK (on_redo));
   self->more = bar_button (self, "vibeos-more-symbolic", _ ("More options"), G_CALLBACK (on_more));
+  gtk_widget_add_css_class (self->more, "vibeos-top-bar-end");
   self->close = vibeos_text_button_new (_ ("Close"));
   g_signal_connect_swapped (self->close, "clicked", G_CALLBACK (on_back), self);
   gtk_widget_set_valign (self->close, GTK_ALIGN_CENTER);

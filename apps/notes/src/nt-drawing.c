@@ -750,9 +750,11 @@ nt_drawing_page (NtApp *app, NtNote *note, NtAttachment *attachment, GCallback d
   vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
   g_signal_connect (bar, "back", G_CALLBACK (on_back), d);
   d->undo = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "nt-fa-arrow-rotate-left-symbolic");
+  nt_icon_button_fit (d->undo);
   gtk_accessible_update_property (GTK_ACCESSIBLE (d->undo), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Undo"), -1);
   g_signal_connect (d->undo, "clicked", G_CALLBACK (on_undo), d);
   d->redo = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "nt-fa-arrow-rotate-right-symbolic");
+  nt_icon_button_fit (d->redo);
   gtk_accessible_update_property (GTK_ACCESSIBLE (d->redo), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Redo"), -1);
   g_signal_connect (d->redo, "clicked", G_CALLBACK (on_redo), d);
   gtk_box_append (GTK_BOX (d->page), bar);
