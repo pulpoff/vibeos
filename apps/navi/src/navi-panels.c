@@ -658,7 +658,7 @@ saved_row (NaviPanels *p, const NaviSaved *saved)
   GtkWidget *star = image_new ("starred-symbolic", 24);
   gtk_widget_add_css_class (star, "navi-starred");
   vibeos_list_row_set_start_widget (VIBEOS_LIST_ROW (row), star);
-  GtkWidget *more = vibeos_icon_button_new ("view-more-symbolic");
+  GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   /* the rows are made again whenever the list changes, so the place itself is safe to point at */
   g_object_set_data (G_OBJECT (more), "navi-saved", (gpointer) saved);
@@ -2636,7 +2636,7 @@ navi_panels_new (Navi *n)
   /* over the map */
   GtkOverlay *ov = GTK_OVERLAY (n->map_overlay);
   if (!n->tablet) {
-    p->menu_button = round_button ("open-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
+    p->menu_button = round_button ("vibeos-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
     gtk_widget_add_css_class (p->menu_button, "navi-square");
     gtk_widget_set_halign (p->menu_button, GTK_ALIGN_START);
     gtk_widget_set_valign (p->menu_button, GTK_ALIGN_START);
