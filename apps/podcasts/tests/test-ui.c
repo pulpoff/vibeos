@@ -27,7 +27,7 @@
 static const char *name;
 static GtkWidget *window;
 static PodTestServer *server;
-/* the screens that asked for more than window mode's smallest window, 360 x 721 dp */
+/* the screens that asked for more than window mode's smallest window, 360 x 400 dp */
 static GString *too_big;
 /* the labels in a scrolled page that would take a touch from it (selectable, or with GtkLabel's own links) */
 static GString *grabbing;
@@ -136,12 +136,12 @@ shot (const char *what)
   pump (700);
   check_labels (window, what);
   /* nothing on it asks for more than the smallest window that has its layout. On a phone's layout that is the
-   * smallest window a tablet's window mode makes, 360 x 721 dp; a tablet's layout (its rail beside the page) is only
+   * smallest window a tablet's window mode makes, 360 x 400 dp; a tablet's layout (its rail beside the page) is only
    * ever in a window whose sides are both VIBEOS_TABLET_MIN_WIDTH at least, smaller ones going to the phone's */
   {
     GtkWidget *child = gtk_window_get_child (GTK_WINDOW (window));
     gboolean tablet = vibeos_layout_is_tablet (vibeos_layout_get_for_window (GTK_WINDOW (window)));
-    int most_width = tablet ? VIBEOS_TABLET_MIN_WIDTH : 360, most_height = tablet ? VIBEOS_TABLET_MIN_WIDTH : 721;
+    int most_width = tablet ? VIBEOS_TABLET_MIN_WIDTH : 360, most_height = tablet ? VIBEOS_TABLET_MIN_WIDTH : 400;
     int min_width, min_height;
 
     gtk_widget_measure (child, GTK_ORIENTATION_HORIZONTAL, -1, &min_width, NULL, NULL, NULL);
@@ -742,7 +742,7 @@ test_screens (void)
 }
 
 /* Window mode (POD_TEST_WINDOW, weston's desktop shell): each screen opened in the smallest window a tablet's window
- * mode makes, 360 x 721 dp, then the window made wider step by step to the whole screen and back, the screen
+ * mode makes, 360 x 400 dp, then the window made wider step by step to the whole screen and back, the screen
  * following live (not opened again), without a warning and within the window at each size */
 static void
 resize (int width, int height)
@@ -756,7 +756,7 @@ resize (int width, int height)
 static void
 test_window_mode (void)
 {
-  static const int sizes[][2] = { { 360, 721 }, { 600, 760 }, { 840, 760 }, { 1180, 760 }, { 480, 721 } };
+  static const int sizes[][2] = { { 360, 400 }, { 600, 760 }, { 840, 760 }, { 1180, 760 }, { 480, 400 } };
   static const struct {
     const char *what, *steps;
   } screens[] = {
@@ -828,7 +828,7 @@ main (int argc, char **argv)
   pod_test_server_free (server);
   if (too_big->len)
     {
-      g_printerr ("# larger than the smallest window with its layout (360 x 721, or %d x %d on a tablet's):%s\n",
+      g_printerr ("# larger than the smallest window with its layout (360 x 400, or %d x %d on a tablet's):%s\n",
                   VIBEOS_TABLET_MIN_WIDTH, VIBEOS_TABLET_MIN_WIDTH, too_big->str);
       return 1;
     }

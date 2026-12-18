@@ -114,7 +114,7 @@ executable('survey-subscribe', 'tests/survey-subscribe.c', include_directories: 
 # Skipped (77) without weston.
 test_ui = executable('test-ui', 'tests/test-ui.c', resources, link_with: [ui, core, test_server],
                      dependencies: [ui_deps, dependency('cairo')])
-# ui-window: a tablet's window mode, the window resized live from 360 x 721 dp to the whole screen and back
+# ui-window: a tablet's window mode, the window resized live from 360 x 400 dp to the whole screen and back
 foreach size : [['phone', '720', '1520'], ['phone-sideways', '1520', '720'], ['tablet', '1600', '2560'],
                 ['tablet-sideways', '2560', '1600'], ['window', '2560', '1600']]
   # the directories' answers for Add podcast, its search and its suggestions: tests/data/directory
