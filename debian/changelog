@@ -1,3 +1,39 @@
+vibeos (1:0.2.5) unstable; urgency=medium
+
+  * Four new apps come with the update on every phone. The Gallery shows
+    photos and videos by day and by album, and takes the place of GNOME's
+    Image Viewer. Documents reads PDFs, comic books and TIFF scans,
+    remembers where each one was left, and takes the place of GNOME's
+    Papers. Notes keeps notes, checklists, drawings and voice notes with a
+    transcript, with reminders, all on the phone only. Info shows what the
+    phone is made of and how it is doing: the chip and each of its cores,
+    the screen, memory and storage, the battery, temperatures and sensors.
+  * Pictures and documents open in the Gallery and Documents. On the home
+    screen they take the places of GNOME's viewers, and once they are
+    installed, System update removes GNOME's Image Viewer and Papers from
+    the phone, once (installed again by hand, they stay).
+  * New in Software, each installed only if wanted: OBD2 reads a car's own
+    diagnostics through an ELM327 adapter (live sensors and gauges, trouble
+    codes and what they mean, emission readiness, trips and fuel).
+    Podcasts finds, subscribes to and plays podcasts, with a queue,
+    downloads, chapters, playback speeds and a sleep timer. Getit downloads
+    and shares files with BitTorrent in the background, and can wait for
+    Wi-Fi or the charger. Car shows the phone on the screen of a car that
+    takes phones: maps with Navi, music, calls, messages and Vibe. It
+    connects over the car's Wi-Fi once the car is paired by Bluetooth;
+    cars that accept only phones with Google's certificate cannot show it.
+  * The phone no longer freezes for up to a minute after an app is
+    installed. The launcher wrote a new app's icon while the shell could
+    already be reading it, and the shell then waited on the half-written
+    picture. Icons are now written whole before anything can read them,
+    and the shell never waits on one.
+  * An app installed while the launcher is open gets its own icon at once,
+    not the generic one until the next restart.
+  * The new apps' text and buttons are the same sizes as in the other
+    apps, and their menu button (⋮) is in the same place.
+
+ -- pulpoff <pashkovsky@gmail.com>  Fri, 18 Dec 2026 16:16:02 +0100
+
 vibeos (1:0.2.4+1) unstable; urgency=medium
 
   * Phones turn their screen with the phone again. Since 0.2.2 the support
