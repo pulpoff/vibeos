@@ -767,7 +767,7 @@ push_search_page (GtkWidget *window, const char *query)
   gtk_accessible_update_property (GTK_ACCESSIBLE (today_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Today"), -1);
   g_signal_connect (today_button, "clicked", G_CALLBACK (on_page_today), search);
   gtk_box_append (GTK_BOX (actions), today_button);
-  more = vibeos_icon_button_new ("cal-more-symbolic");
+  more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_add_css_class (more, "cal-toolbar-more");
   gtk_widget_add_css_class (more, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);

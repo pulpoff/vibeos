@@ -22,7 +22,7 @@
 
 .cal-recur .cal-spinner-text {
   padding: 12dp;
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -46,7 +46,7 @@
 }
 
 .cal-recur-text {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -71,7 +71,7 @@
 .cal-recur-number text {
   padding: 0;
   background: none;
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
@@ -144,7 +144,7 @@
   min-width: 80dp;
   margin-top: 3dp;
   padding: 0 0 8dp 12dp;
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }

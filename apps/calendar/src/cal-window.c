@@ -1122,7 +1122,7 @@ make_toolbar (Shell *shell)
   g_signal_connect (today_button, "clicked", G_CALLBACK (on_today), shell);
   gtk_box_append (GTK_BOX (bar), today_button);
 
-  more = vibeos_icon_button_new ("cal-more-symbolic");
+  more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_add_css_class (more, "cal-toolbar-more");
   gtk_widget_add_css_class (more, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);

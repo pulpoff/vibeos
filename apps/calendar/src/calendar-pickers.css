@@ -35,8 +35,8 @@
   padding: 8dp 20dp;
 }
 
-.cal-tz-name {
-  font-size: 18sp;
+.cal-tz-name {                           /* a list row's title, as every app's (16 sp) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }
@@ -78,8 +78,8 @@
   padding: 8dp;
 }
 
-.cal-tz-suggestion label {
-  font-size: 18sp;
+.cal-tz-suggestion label {               /* as every search's suggestions (16 sp) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }
