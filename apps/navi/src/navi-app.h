@@ -49,6 +49,11 @@ typedef struct {
   GtkWidget *win;
   NaviSettings *settings;
   gboolean tablet;
+  /* on a car's screen (Car, apps/car: the shell asks for "app.car"): the tablet's map with its cards, but no rail of
+   * Navi's own (the car's screen has the car home's rail at its left) and the car's night (vibeos.Car's Night) */
+  gboolean car_screen;
+  int car_night;            /* the car's: 1 night, 0 day, -1 not told */
+  guint car_watch;
   char *data_dir;           /* the styles */
 
   /* the frame */

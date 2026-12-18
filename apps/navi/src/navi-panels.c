@@ -2374,7 +2374,8 @@ build_drive (NaviPanels *p)
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (search), VIBEOS_RIPPLE_CIRCLE, 24);
   gtk_widget_set_valign (search, GTK_ALIGN_CENTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (search), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Search"), -1);
-  gtk_widget_set_visible (search, !p->navi->tablet); /* a tablet has it in the rail */
+  /* a tablet has it in the rail; a car's screen has no rail of Navi's */
+  gtk_widget_set_visible (search, !p->navi->tablet || p->navi->car_screen);
   gtk_box_append (GTK_BOX (p->drive_main), search);
   GtkWidget *mid = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_hexpand (mid, TRUE);
@@ -2635,7 +2636,7 @@ navi_panels_new (Navi *n)
 
   /* over the map */
   GtkOverlay *ov = GTK_OVERLAY (n->map_overlay);
-  if (!n->tablet) {
+  if (!n->tablet || n->car_screen) {
     p->menu_button = round_button ("open-menu-symbolic", NULL, _("Menu"), G_CALLBACK (menu_clicked), p);
     gtk_widget_add_css_class (p->menu_button, "navi-square");
     gtk_widget_set_halign (p->menu_button, GTK_ALIGN_START);
@@ -2899,8 +2900,8 @@ navi_panels_set_mode (NaviPanels *p, NaviMode mode)
     stop_countdown (p);
   gtk_stack_set_visible_child_name (GTK_STACK (p->stack), pages[mode]);
   set_expanded (p, FALSE);
-  /* a tablet's map is clean while browsing: Search is in the rail */
-  gtk_widget_set_visible (p->sheet, !(p->navi->tablet && mode == NAVI_MODE_BROWSE));
+  /* a tablet's map is clean while browsing: Search is in the rail (not on a car's screen: the card has it) */
+  gtk_widget_set_visible (p->sheet, !(p->navi->tablet && !p->navi->car_screen && mode == NAVI_MODE_BROWSE));
   gtk_widget_set_visible (p->routes_header, mode == NAVI_MODE_ROUTES);
   gtk_widget_set_visible (p->banner, mode == NAVI_MODE_DRIVE);
   if (mode == NAVI_MODE_ROUTES && p->navi->dest)

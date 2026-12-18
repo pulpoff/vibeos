@@ -23,6 +23,7 @@
 
 typedef struct {
   gboolean simulate, sim_detour, go, free, have_from, have_to;
+  gboolean car;             /* the window is for a car's screen ("app.car", --car) */
   double sim_speed;
   double from_lat, from_lng, to_lat, to_lng;
   char *to_name, *search, *close_at;
@@ -282,6 +283,12 @@ close_navi (GtkApplication *app, GtkWindow *win, Navi *n)
   navi_window_stop_awake (n);
   navi_position_stop (n->position);
   navi_window_stop_compass (n);
+  if (n->car_watch) {
+    GDBusConnection *bus = g_application_get_dbus_connection (G_APPLICATION (app));
+    if (bus)
+      g_dbus_connection_signal_unsubscribe (bus, n->car_watch);
+    n->car_watch = 0;
+  }
   if (the_navi == n)
     the_navi = NULL;
   g_application_quit (G_APPLICATION (app));
@@ -304,6 +311,66 @@ planned_drive (GSimpleAction *action, GVariant *param, gpointer app)
   /* this was its time: the plan is done with */
   navi_plan_cancel ();
   navi_preview_routes (n, plan->place);
+}
+
+/* ---- a car's screen ---- */
+
+/* vibeos.Car (apps/car): its Night, the car's own light sensor or headlights, is the map's night on its screen */
+static void
+car_take (Navi *n, GVariant *props)
+{
+  gboolean night;
+  if (!g_variant_lookup (props, "Night", "b", &night) || n->car_night == (int) night)
+    return;
+  n->car_night = night;
+  navi_update_night (n);
+}
+
+static void
+car_changed (GDBusConnection *bus, const char *sender, const char *path, const char *iface, const char *signal,
+             GVariant *params, gpointer data)
+{
+  const char *of;
+  g_autoptr (GVariant) changed = NULL;
+  g_variant_get (params, "(&s@a{sv}as)", &of, &changed, NULL);
+  if (!strcmp (of, "vibeos.Car") && the_navi)
+    car_take (the_navi, changed);
+}
+
+static void
+car_got (GObject *bus, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GVariant) ret = g_dbus_connection_call_finish (G_DBUS_CONNECTION (bus), res, NULL);
+  g_autoptr (GVariant) props = NULL;
+  if (!ret || !the_navi)
+    return;
+  g_variant_get (ret, "(@a{sv})", &props);
+  car_take (the_navi, props);
+}
+
+static void
+car_watch (Navi *n)
+{
+  GDBusConnection *bus = g_application_get_dbus_connection (G_APPLICATION (n->app));
+  if (!bus)
+    return;
+  n->car_watch = g_dbus_connection_signal_subscribe (bus, "vibeos.Car", "org.freedesktop.DBus.Properties",
+                                                     "PropertiesChanged", "/vibeos/Car", NULL,
+                                                     G_DBUS_SIGNAL_FLAGS_NONE, car_changed, NULL, NULL);
+  g_dbus_connection_call (bus, "vibeos.Car", "/vibeos/Car", "org.freedesktop.DBus.Properties", "GetAll",
+                          g_variant_new ("(s)", "vibeos.Car"), G_VARIANT_TYPE ("(a{sv})"), G_DBUS_CALL_FLAGS_NONE,
+                          -1, NULL, car_got, NULL);
+}
+
+/* "app.car": the shell (extension/car.js) opens Navi on a car's screen. Started for it, Navi's window is the car's
+ * (no rail of its own, the car's night). Open already, on the phone, it stays as it is: the shell moves it to the
+ * car's screen. */
+static void
+car_action (GSimpleAction *action, GVariant *param, gpointer app)
+{
+  if (!the_navi)
+    opts.car = TRUE;
+  g_application_activate (G_APPLICATION (app));
 }
 
 /* ---- the window ---- */
@@ -333,12 +400,19 @@ activate (GtkApplication *app, gpointer data)
   gtk_window_set_title (GTK_WINDOW (n->win), "Navi");
   gtk_widget_add_css_class (n->win, "navi");
   n->tablet = vibeos_layout_is_tablet (vibeos_layout_get_for_window (GTK_WINDOW (n->win)));
+  n->car_night = -1;
+  if (opts.car) {
+    /* a car's screen is wide and low, whatever its smallest side: the tablet's cards over the map */
+    n->car_screen = n->tablet = TRUE;
+    gtk_widget_add_css_class (n->win, "navi-car");
+    car_watch (n);
+  }
   add_back (n);
 
   navi_window_build_map (n);
   n->panels = navi_panels_new (n);
   add_back_button (n);
-  if (n->tablet) {
+  if (n->tablet && !n->car_screen) {
     /* the rail and the map */
     GtkWidget *frame = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
     n->rail = vibeos_nav_rail_new ();
@@ -432,6 +506,8 @@ main (int argc, char **argv)
     }
     else if (!strcmp (a, "--stats"))
       g_setenv ("NAVI_STATS", "1", TRUE);
+    else if (!strcmp (a, "--car"))
+      opts.car = TRUE;
     else
       g_ptr_array_add (rest, argv[i]);
   }
@@ -445,6 +521,9 @@ main (int argc, char **argv)
   g_autoptr (GSimpleAction) planned = g_simple_action_new ("planned-drive", G_VARIANT_TYPE_INT64);
   g_signal_connect (planned, "activate", G_CALLBACK (planned_drive), app);
   g_action_map_add_action (G_ACTION_MAP (app), G_ACTION (planned));
+  g_autoptr (GSimpleAction) car = g_simple_action_new ("car", NULL);
+  g_signal_connect (car, "activate", G_CALLBACK (car_action), app);
+  g_action_map_add_action (G_ACTION_MAP (app), G_ACTION (car));
   int status = g_application_run (G_APPLICATION (app), rest->len, (char **) rest->pdata);
   g_ptr_array_free (rest, TRUE);
   return status;

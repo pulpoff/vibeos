@@ -258,6 +258,23 @@ export class CarScreen {
             return;
         }
         this._opening = {app, since: GLib.get_monotonic_time()};
+        // an app with a car's layout (X-Vibeos-Car, a D-Bus activatable one: Navi) is asked for it, "app.car"
+        const info = app.get_app_info();
+        if (info?.get_boolean('X-Vibeos-Car') && info.get_boolean('DBusActivatable')) {
+            const name = desktopId.replace(/\.desktop$/, '');
+            const platform = {'desktop-startup-id': new GLib.Variant('s', '')};
+            Gio.DBus.session.call(name, `/${name.replace(/\./g, '/')}`, 'org.freedesktop.Application',
+                'ActivateAction', new GLib.Variant('(sava{sv})', ['car', [], platform]), null,
+                Gio.DBusCallFlags.NONE, -1, null, (bus, res) => {
+                    try {
+                        bus.call_finish(res);
+                    } catch (e) {
+                        logError(e, `vibeos: car: ${desktopId} for the car`);
+                        app.activate();
+                    }
+                });
+            return;
+        }
         app.activate();
     }
 
