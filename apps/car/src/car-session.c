@@ -1,6 +1,7 @@
 /* One connection with a car's head unit (car-session.h). */
 #include "car-session.h"
 
+#include "car-pb.h"
 #include "car-proto.h"
 #include "car-tls.h"
 #include "car-wire.h"
@@ -61,6 +62,8 @@ struct _CarSession {
     CarHeadUnit *hu;
     Channel *channels[256];
     Channel *video;
+    Channel *mic;                  /* the car's microphone, a media source */
+    bool mic_wanted;               /* car_session_mic: open */
     int next_session_id;
     guint ping_id;
     gint64 last_ping_sent;
@@ -454,6 +457,16 @@ on_discovery (CarSession *s, const uint8_t *body, size_t len)
         case CAR_SERVICE_SENSORS:
             open_channel (s, service, 0);
             break;
+        case CAR_SERVICE_MEDIA_SOURCE:
+            /* the first microphone with 16-bit sound */
+            if (!s->mic && service->audio_configs && service->audio_configs->len &&
+                g_array_index (service->audio_configs, CarAudioConfig, 0).bits == 16) {
+                open_channel (s, service, 0);
+                s->mic = s->channels[service->channel];
+            } else {
+                car_log_add (s->log, "channel %u not used: a microphone Car does not use", service->channel);
+            }
+            break;
         default:
             car_log_add (s->log, "channel %u not used yet: %s", service->channel,
                          car_service_kind_name (service->kind));
@@ -565,6 +578,9 @@ on_channel_open (CarSession *s, Channel *c, const uint8_t *body, size_t len)
         send_msg (s, c->channel, CAR_MEDIA_SETUP,
                   car_msg_media_setup (c->audio_stream ? c->service->codec : CAR_CODEC_H264_BP));
         break;
+    case CAR_SERVICE_MEDIA_SOURCE:
+        send_msg (s, c->channel, CAR_MEDIA_SETUP, car_msg_media_setup (CAR_CODEC_PCM));
+        break;
     case CAR_SERVICE_INPUT: {
         /* Always, even for a head unit with no keys: some start sending touches only once a binding came (OpenAuto
          * among them, InputService::onBindingRequest). */
@@ -636,6 +652,8 @@ on_media (CarSession *s, Channel *c, uint16_t id, const uint8_t *body, size_t le
             c->ready = true;
             if (!c->audio_stream)
                 start_video (s, c, config.indices);
+            else if (s->cb.audio_ready)
+                s->cb.audio_ready (s->user);
         }
         car_media_config_clear (&config);
         return;
@@ -667,6 +685,79 @@ on_media (CarSession *s, Channel *c, uint16_t id, const uint8_t *body, size_t le
     default: {
         g_autofree char *shape = car_log_shape (body, len);
         car_log_add (s->log, "channel %u media message 0x%04x (%zu bytes) not handled: %s", c->channel, id, len,
+                     shape);
+        return;
+    }
+    }
+}
+
+static void
+send_mic_request (CarSession *s)
+{
+    Channel *c = s->mic;
+    if (!c || !c->ready || c->started == s->mic_wanted)
+        return;
+    car_log_add (s->log, "microphone: %s", s->mic_wanted ? "open" : "close");
+    send_msg (s, c->channel, CAR_MEDIA_MIC_REQUEST, car_msg_mic_request (s->mic_wanted, MAX (c->max_unacked, 1)));
+    /* what the car answers says if it opened; closing, it may say nothing */
+    c->started = s->mic_wanted;
+    if (!s->mic_wanted && s->cb.mic_state)
+        s->cb.mic_state (s->user, false);
+}
+
+/* the car's microphone: its configuration, its answer to an open, and its sound */
+static void
+on_mic (CarSession *s, Channel *c, uint16_t id, const uint8_t *body, size_t len)
+{
+    switch (id) {
+    case CAR_MEDIA_CONFIG: {
+        CarMediaConfig config;
+        car_msg_read_media_config (body, len, &config);
+        car_log_add (s->log, "channel %u (microphone) config: status %d, %d unacked", c->channel, config.status,
+                     config.max_unacked);
+        c->max_unacked = config.max_unacked;
+        /* OpenAuto says 0 here, which is its "OK"; others 2, the media "ready" */
+        bool was = c->ready;
+        if (config.status == CAR_MEDIA_READY || config.status == CAR_STATUS_OK)
+            c->ready = true;
+        car_media_config_clear (&config);
+        if (c->ready && !was && s->cb.audio_ready)
+            s->cb.audio_ready (s->user);
+        send_mic_request (s);
+        return;
+    }
+    case CAR_MEDIA_MIC_RESPONSE: {
+        CarPbReader r;
+        CarPbField f;
+        int session = 0, value = -1;
+        car_pb_reader_init (&r, body, len);
+        while (car_pb_next (&r, &f))
+            if (f.wire == CAR_PB_VARINT && f.number == 1)
+                session = (int) f.varint;
+            else if (f.wire == CAR_PB_VARINT && f.number == 2)
+                value = (int) f.varint;
+        c->session_id = session;
+        bool open = value == 0 && c->started;
+        car_log_add (s->log, "microphone: %s (session %d, %d)", open ? "open" : c->started ? "not opened" : "closed",
+                     session, value);
+        if (!open)
+            c->started = false;
+        if (s->cb.mic_state)
+            s->cb.mic_state (s->user, open);
+        return;
+    }
+    case CAR_MEDIA_DATA:
+    case CAR_MEDIA_CODEC_CONFIG: {
+        /* DATA has a timestamp first */
+        size_t skip = id == CAR_MEDIA_DATA ? 8 : 0;
+        if (len > skip && c->started && s->cb.mic_data)
+            s->cb.mic_data (s->user, body + skip, len - skip);
+        send_msg (s, c->channel, CAR_MEDIA_ACK, car_msg_media_ack (c->session_id, 1));
+        return;
+    }
+    default: {
+        g_autofree char *shape = car_log_shape (body, len);
+        car_log_add (s->log, "channel %u microphone message 0x%04x (%zu bytes) not handled: %s", c->channel, id, len,
                      shape);
         return;
     }
@@ -752,6 +843,7 @@ on_message (void *user, uint8_t channel, bool encrypted, bool control, const uin
     case CAR_SERVICE_MEDIA_SINK: on_media (s, c, id, body, body_len); break;
     case CAR_SERVICE_INPUT: on_input (s, c, id, body, body_len); break;
     case CAR_SERVICE_SENSORS: on_sensor (s, c, id, body, body_len); break;
+    case CAR_SERVICE_MEDIA_SOURCE: on_mic (s, c, id, body, body_len); break;
     default: car_log_add (s->log, "channel %u: message 0x%04x not handled", channel, id); break;
     }
 }
@@ -1031,6 +1123,25 @@ car_session_audio_format (CarSession *s, int stream, int *rate, int *channels)
     *rate = a->rate;
     *channels = a->channels;
     return a->bits == 16 && a->rate > 0 && a->channels > 0;
+}
+
+bool
+car_session_mic_format (CarSession *s, int *rate, int *channels)
+{
+    Channel *c = s->mic;
+    if (!c || !c->service->audio_configs->len)
+        return false;
+    const CarAudioConfig *a = &g_array_index (c->service->audio_configs, CarAudioConfig, 0);
+    *rate = a->rate;
+    *channels = a->channels;
+    return a->rate > 0 && a->channels > 0;
+}
+
+void
+car_session_mic (CarSession *s, bool open)
+{
+    s->mic_wanted = open;
+    send_mic_request (s);
 }
 
 static gboolean

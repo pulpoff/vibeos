@@ -13,6 +13,8 @@ ssl = [dependency('libssl', version: '>= 3.0'), dependency('libcrypto', version:
 # the H.264 encoder: the hardware's through V4L2, or OpenH264, both through GStreamer (car-video.c)
 gst = [dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'), dependency('gstreamer-video-1.0')]
 cairo = dependency('cairo')
+# the car's sink and microphone (car-audio.c)
+pipewire = dependency('libpipewire-0.3', version: '>= 0.3.40')
 m = meson.get_compiler('c').find_library('m')
 src = include_directories('src')
 
@@ -23,7 +25,7 @@ core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg
                       dependencies: core_deps)
 
 media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
-                       dependencies: [gio, gst, cairo, m])
+                       'src/car-audio.c', dependencies: [gio, gst, cairo, pipewire, m])
 
 executable('vibeos-car', 'src/car-main.c', 'src/car-bus.c',
            link_with: [core, media], install: true,

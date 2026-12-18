@@ -56,6 +56,12 @@ typedef struct {
     void (*video_focus) (void *user, bool projected);
     void (*input) (void *user, const CarInput *input);
     void (*driving) (void *user, int driving_status, int night);
+    /* the car's microphone: a piece of its sound (16-bit, at car_session_mic_format's rate); open says whether the
+     * car opened it (asked by car_session_mic) or closed it */
+    void (*mic_data) (void *user, const uint8_t *pcm, size_t len);
+    void (*mic_state) (void *user, bool open);
+    /* an audio channel or the microphone is ready: car_session_audio_format and car_session_mic_format answer */
+    void (*audio_ready) (void *user);
     /* the end, and why; detail is for the log (English) */
     void (*ended) (void *user, CarEnd end, const char *detail);
 } CarSessionCallbacks;
@@ -96,3 +102,8 @@ bool car_session_audio_format (CarSession *session, int stream, int *rate, int *
 /* Play 16-bit PCM in the stream's format: audio focus is asked for, the stream started, the sound sent at its pace,
  * then stopped and the focus given back. */
 void car_session_play_pcm (CarSession *session, int stream, GBytes *pcm);
+
+/* the car's microphone, if it has one ready: its rate and channels */
+bool car_session_mic_format (CarSession *session, int *rate, int *channels);
+/* the car's microphone opened (its sound comes by mic_data) or closed */
+void car_session_mic (CarSession *session, bool open);

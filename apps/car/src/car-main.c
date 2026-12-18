@@ -6,6 +6,7 @@
  *   vibeos-car --listen 5277 [--screen [--home CMD]] [--log FILE] [--once]
  *   vibeos-car --connect HOST:PORT */
 #include "car-assets.h"
+#include "car-audio.h"
 #include "car-log.h"
 #include "car-proto.h"
 #include "car-screen.h"
@@ -36,6 +37,7 @@ typedef struct {
     CarTestUi *ui;
     CarScreen *screen;
     CarBus *bus;
+    CarAudio *audio;               /* the car's sink and microphone in PipeWire (--screen: a session of the shell's) */
     GSubprocess *home;             /* --home's process, on the car's monitor */
     CarVideo *video;
     CarVideoSetup setup;
@@ -134,11 +136,28 @@ on_show_native (void *user)
 }
 
 static void
+assistant_done (GObject *bus, GAsyncResult *res, gpointer data)
+{
+    App *app = data;
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GVariant) ret = g_dbus_connection_call_finish (G_DBUS_CONNECTION (bus), res, &error);
+    if (!ret)
+        car_log_add (app->log, "the assistant: Vibe did not answer (%s)", error->message);
+}
+
+static void
 on_assistant (void *user)
 {
     App *app = user;
-    /* Vibe through the car's microphone: not yet (RESEARCH.md 10) */
-    car_log_add (app->log, "assistant asked for");
+    /* Vibe listens (its "dictate", a tap's listen and stop): the car's microphone is the session's default source while
+     * the car is there (car-audio.c), and what Vibe says goes to the car's speakers */
+    car_log_add (app->log, "the assistant: Vibe");
+    g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+    if (!bus)
+        return;
+    g_dbus_connection_call (bus, "vibeos.Agent", "/vibeos/Agent", "org.gtk.Actions",
+                            "Activate", g_variant_new ("(sava{sv})", "dictate", NULL, NULL), NULL,
+                            G_DBUS_CALL_FLAGS_NONE, -1, NULL, assistant_done, app);
 }
 
 static const CarBusCallbacks bus_callbacks = {
@@ -319,11 +338,62 @@ free_session (gpointer data)
     return G_SOURCE_REMOVE;
 }
 
+/* ---- the car's sound and microphone ---- */
+
+static void
+audio_play (void *user, GBytes *pcm)
+{
+    App *app = user;
+    if (app->session)
+        car_session_play_pcm (app->session, CAR_AUDIO_MEDIA, pcm);
+}
+
+static void
+audio_mic_wanted (void *user, bool wanted)
+{
+    App *app = user;
+    if (app->session)
+        car_session_mic (app->session, wanted);
+}
+
+static const CarAudioCallbacks audio_callbacks = {
+    .play = audio_play,
+    .mic_wanted = audio_mic_wanted,
+};
+
+static void
+on_audio_ready (void *user)
+{
+    App *app = user;
+    int rate, channels;
+    /* the test picture beeps by itself; the phone's sound is the shell session's */
+    if (!app->use_screen)
+        return;
+    if (!app->audio && !(app->audio = car_audio_new (&audio_callbacks, app))) {
+        car_log_add (app->log, "no PipeWire: the phone's sound stays on the phone");
+        return;
+    }
+    if (car_session_audio_format (app->session, CAR_AUDIO_MEDIA, &rate, &channels) &&
+        car_audio_add_sink (app->audio, rate, channels))
+        car_log_add (app->log, "sound: the sink \"Car\", %d Hz, %d channels", rate, channels);
+    if (car_session_mic_format (app->session, &rate, &channels) && car_audio_add_mic (app->audio, rate, channels))
+        car_log_add (app->log, "sound: the source \"Car microphone\", %d Hz, %d channels", rate, channels);
+}
+
+static void
+on_mic_data (void *user, const uint8_t *pcm, size_t len)
+{
+    App *app = user;
+    if (app->audio)
+        car_audio_mic_data (app->audio, pcm, len);
+}
+
 static void
 on_ended (void *user, CarEnd end, const char *detail)
 {
     App *app = user;
     stop_video (app);
+    g_clear_pointer (&app->audio, car_audio_free);
     printf ("%s\n", car_end_message (end));
     fflush (stdout);
     if (app->log_path) {
@@ -343,6 +413,8 @@ static const CarSessionCallbacks callbacks = {
     .video_focus = on_video_focus,
     .input = on_input,
     .driving = on_driving,
+    .mic_data = on_mic_data,
+    .audio_ready = on_audio_ready,
     .ended = on_ended,
 };
 
