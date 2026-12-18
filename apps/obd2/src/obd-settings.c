@@ -119,6 +119,7 @@ on_currency (GtkWidget *row, gpointer data)
   VibeosDialog *d = vibeos_dialog_new (_("Currency"));
   GtkWidget *entry = gtk_entry_new ();
 
+  gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_editable_set_text (GTK_EDITABLE (entry), obd_units_get ()->currency);
   gtk_entry_set_max_length (GTK_ENTRY (entry), 8);
   gtk_accessible_update_property (GTK_ACCESSIBLE (entry), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Currency"), -1);
@@ -482,6 +483,7 @@ obd_welcome_new (void)
   w->back = vibeos_text_button_new (_("Back"));
   g_signal_connect (w->back, "clicked", G_CALLBACK (on_back), w);
   w->dots = obd_label_new ("", "obd-welcome-dots");
+  gtk_label_set_wrap (GTK_LABEL (w->dots), FALSE);
   spacer = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_hexpand (spacer, TRUE);
   w->next = obd_filled_button_new (_("Next"));

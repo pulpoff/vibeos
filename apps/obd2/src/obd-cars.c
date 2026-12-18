@@ -130,13 +130,14 @@ ask (CarPage *c, int what, const char *title, const char *note, const char *valu
   f->c = c;
   f->what = what;
   f->entry = gtk_entry_new ();
+  gtk_widget_add_css_class (f->entry, "vibeos-entry");
   gtk_editable_set_text (GTK_EDITABLE (f->entry), value ? value : "");
   gtk_accessible_update_property (GTK_ACCESSIBLE (f->entry), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
   if (number)
     gtk_entry_set_input_purpose (GTK_ENTRY (f->entry), GTK_INPUT_PURPOSE_NUMBER);
   gtk_entry_set_activates_default (GTK_ENTRY (f->entry), TRUE);
   if (note)
-    gtk_box_append (GTK_BOX (box), obd_label_new (note, "obd-dialog-note"));
+    gtk_box_append (GTK_BOX (box), obd_label_new (note, "vibeos-dialog-message"));
   gtk_box_append (GTK_BOX (box), f->entry);
   vibeos_dialog_set_content (d, box);
   vibeos_dialog_add_button (d, _("Cancel"), VIBEOS_RESPONSE_CANCEL);
