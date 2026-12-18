@@ -141,7 +141,10 @@ function power(guard) {
         _idleWatch: 0, _idleMonitor: {remove_watch() {}}, _sessionManager: null, _keys: {destroy() {}},
         _coverCancellable: null, _upower: null, _panel: {hasLowPower: true, wakeGesture() {}, lowPower() {}},
         _aod: {destroy() {}}, _monitors: {power_save_blocked: false, disconnectObject() {}}, _vibeos: null,
-        _session: {disconnectObject() {}}, layer: {show() {}, hide() {}, destroy() {}, opacity: 0},
+        _session: {disconnectObject() {}}, layer: {show() {}, hide() {}, destroy() {}, disconnectObject() {},
+            opacity: 0},
+        // the charging animations (power.js's MiuiCharge and OneUiCharge), which destroy stops
+        _charge: {stop() {}}, _chargeBar: {stop() {}}, _chargeNow: null, _chargeOver: false,
         slept: [],
     });
     p.goToSleep = reason => p.slept.push(reason);

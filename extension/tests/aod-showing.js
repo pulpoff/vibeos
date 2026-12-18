@@ -321,6 +321,9 @@ function fakePower(P, {hasLowPower, plugged, aod = true, fade = 'now'}) {
         _aod: {visible: false, prepare: () => did.push('prepare'), shown: () => did.push('shown'),
             hidden: () => did.push('hidden')},
         _keyguard: {lock() {}}, _menu: null, doublePress: null,
+        // the charging animations (power.js's MiuiCharge and OneUiCharge), which going to sleep stops. A charger's
+        // animation (_playCharge, the charging theme's) is not the AOD's: here none plays, as with the theme "none"
+        _charge: {stop() {}}, _chargeBar: {stop() {}}, _chargeNow: null, _chargeOver: false, _playCharge() {},
         _fit() {}, _showLayer() {}, _syncTimeout() {}, _setActive() {},
         _outputsOff(off) {
             did.push(`outputs ${off ? 'off' : 'on'}`);
