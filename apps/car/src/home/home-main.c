@@ -6,7 +6,7 @@
 #include <glib/gi18n.h>
 #include <locale.h>
 
-#define CAR_NAME "vibeos.Car"
+#define CAR_NAME "vibeos.Car.Link"
 #define CAR_PATH "/vibeos/Car"
 #define CAR_IFACE "vibeos.Car"
 #define SHELL_NAME "vibeos.CarShell"

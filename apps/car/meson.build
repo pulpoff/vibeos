@@ -41,6 +41,24 @@ executable('vibeos-car-home', 'src/home/home-main.c', 'src/home/home-media.c', '
            'src/home/home-messages.c', 'src/home/home-pages.c', home_resources,
            install: true, dependencies: [gtk, gio, sqlite])
 
+# Car's window on the phone (app id vibeos.Car): the connection's state, "Connect to car by USB", the connection log.
+# libvibeos's look, as the other apps; without it (a desk with no libvibeos) it is not built
+vibeos = dependency('vibeos-1', required: get_option('phone_app'))
+if vibeos.found()
+  app_resources = gnome.compile_resources('car-app-resources', 'data/car-app.gresource.xml', source_dir: 'data',
+                                          c_name: 'car_app')
+  executable('vibeos-car-app', 'src/app/car-app.c', app_resources, install: true, dependencies: [gtk, gio, vibeos])
+  install_data('data/vibeos.Car.desktop.in', rename: 'vibeos.Car.desktop',
+               install_dir: get_option('datadir') / 'applications')
+  configure_file(input: 'data/vibeos.Car.service.in', output: 'vibeos.Car.service',
+                 configuration: {'bindir': get_option('prefix') / get_option('bindir')},
+                 install_dir: get_option('datadir') / 'dbus-1/services')
+endif
+# the car service, started by its name on the session bus (the phone's window, the car home, the shell ask it)
+configure_file(input: 'data/vibeos.Car.Link.service.in', output: 'vibeos.Car.Link.service',
+               configuration: {'bindir': get_option('prefix') / get_option('bindir')},
+               install_dir: get_option('datadir') / 'dbus-1/services')
+
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=']
 foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src, link_with: core,

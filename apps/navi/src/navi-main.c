@@ -315,7 +315,7 @@ planned_drive (GSimpleAction *action, GVariant *param, gpointer app)
 
 /* ---- a car's screen ---- */
 
-/* vibeos.Car (apps/car): its Night, the car's own light sensor or headlights, is the map's night on its screen */
+/* vibeos.Car.Link (apps/car): its Night, the car's own light sensor or headlights, is the map's night on its screen */
 static void
 car_take (Navi *n, GVariant *props)
 {
@@ -354,10 +354,10 @@ car_watch (Navi *n)
   GDBusConnection *bus = g_application_get_dbus_connection (G_APPLICATION (n->app));
   if (!bus)
     return;
-  n->car_watch = g_dbus_connection_signal_subscribe (bus, "vibeos.Car", "org.freedesktop.DBus.Properties",
+  n->car_watch = g_dbus_connection_signal_subscribe (bus, "vibeos.Car.Link", "org.freedesktop.DBus.Properties",
                                                      "PropertiesChanged", "/vibeos/Car", NULL,
                                                      G_DBUS_SIGNAL_FLAGS_NONE, car_changed, NULL, NULL);
-  g_dbus_connection_call (bus, "vibeos.Car", "/vibeos/Car", "org.freedesktop.DBus.Properties", "GetAll",
+  g_dbus_connection_call (bus, "vibeos.Car.Link", "/vibeos/Car", "org.freedesktop.DBus.Properties", "GetAll",
                           g_variant_new ("(s)", "vibeos.Car"), G_VARIANT_TYPE ("(a{sv})"), G_DBUS_CALL_FLAGS_NONE,
                           -1, NULL, car_got, NULL);
 }

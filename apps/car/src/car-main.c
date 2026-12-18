@@ -1,8 +1,13 @@
-/* vibeos-car: the phone's side of a car connection. This is the desk prototype: it waits for a head unit over TCP
- * (the head unit connects to the phone, as a test head unit does) or connects to one. The car's screen is a monitor of
- * the shell's (--screen, car-screen.c) with the car's touches put back into it, or the test picture (car-testui.c)
- * with touch and a beep. The phone app with its window, the USB accessory mode and wireless sessions come next.
+/* vibeos-car: the phone's side of a car connection, the car service (vibeos.Car.Link on the session bus, car-bus.h).
+ * The car's screen is a monitor of the shell's (--screen, car-screen.c) with the car's touches put back into it and the
+ * car home on it, or the test picture (car-testui.c) with touch and a beep. The phone's sound goes to the car and the
+ * car's microphone comes to the phone (car-audio.c). Its window on the phone is vibeos-car-app.
  *
+ * On the phone it is started by its bus name (--service) and waits for a car by the phone's transports: none yet
+ * (USB's accessory mode and wireless sessions come next). On a desk it waits for a test head unit over TCP (the head
+ * unit connects to the phone) or connects to one:
+ *
+ *   vibeos-car --service
  *   vibeos-car --listen 5277 [--screen [--home CMD]] [--log FILE] [--once]
  *   vibeos-car --connect HOST:PORT */
 #include "car-assets.h"
@@ -160,9 +165,29 @@ on_assistant (void *user)
                             G_DBUS_CALL_FLAGS_NONE, -1, NULL, assistant_done, app);
 }
 
+static char *
+on_get_log (void *user)
+{
+    App *app = user;
+    return car_log_text (app->log);
+}
+
+/* "Connect to car by USB": the USB accessory mode is not on the phones yet (RESEARCH.md 3.1), so UsbAvailable stays
+ * false and the phone's window shows the switch off and why */
+static bool
+on_set_usb (void *user, bool on)
+{
+    App *app = user;
+    if (on)
+        car_log_add (app->log, "USB: asked for, but this phone has no USB accessory mode yet");
+    return false;
+}
+
 static const CarBusCallbacks bus_callbacks = {
     .show_native = on_show_native,
     .assistant = on_assistant,
+    .get_log = on_get_log,
+    .set_usb = on_set_usb,
 };
 
 static void
@@ -388,11 +413,24 @@ on_mic_data (void *user, const uint8_t *pcm, size_t len)
         car_audio_mic_data (app->audio, pcm, len);
 }
 
+/* the car's name for the phone's window: its make and model as it says them, else the head unit's */
+static void
+on_head_unit (void *user, const CarHeadUnit *hu)
+{
+    App *app = user;
+    const char *make = hu->car_make && *hu->car_make ? hu->car_make : hu->hu_make;
+    const char *model = hu->car_make && *hu->car_make ? hu->car_model : hu->hu_model;
+    g_autofree char *name = g_strstrip (g_strdup_printf ("%s %s", make ? make : "", model ? model : ""));
+    car_bus_set_car_name (app->bus, name);
+}
+
 static void
 on_ended (void *user, CarEnd end, const char *detail)
 {
     App *app = user;
     stop_video (app);
+    car_bus_set_car_name (app->bus, NULL);
+    car_bus_set_message (app->bus, end == CAR_END_NONE || end == CAR_END_BYE ? NULL : car_end_message (end));
     g_clear_pointer (&app->audio, car_audio_free);
     printf ("%s\n", car_end_message (end));
     fflush (stdout);
@@ -408,6 +446,7 @@ on_ended (void *user, CarEnd end, const char *detail)
 
 static const CarSessionCallbacks callbacks = {
     .state_changed = on_state,
+    .head_unit = on_head_unit,
     .video_start = on_video_start,
     .video_ready = on_video_ready,
     .video_focus = on_video_focus,
@@ -428,6 +467,7 @@ begin (App *app, GSocketConnection *connection, const char *transport)
     car_session_set_icons (app->session, i32, i64, i128);
     app->sessions++;
     app->driving = app->night = -1;
+    car_bus_set_message (app->bus, NULL);
     car_session_start (app->session);
 }
 
@@ -481,6 +521,7 @@ main (int argc, char **argv)
 
     App app = { .driving = -1, .night = -1 };
     int port = 0;
+    gboolean service_mode = FALSE;
     g_autofree char *connect = NULL;
     GOptionEntry entries[] = {
         { "listen", 'l', 0, G_OPTION_ARG_INT, &port, "Wait for a head unit on this machine's TCP port", "PORT" },
@@ -492,13 +533,15 @@ main (int argc, char **argv)
         { "home", 0, 0, G_OPTION_ARG_STRING, &app.home_cmd, "With --screen: run this for the car's monitor (its "
           "connector in VIBEOS_CAR_MONITOR)", "CMD" },
         { "once", 0, 0, G_OPTION_ARG_NONE, &app.once, "Quit when the first session ends", NULL },
+        { "service", 0, 0, G_OPTION_ARG_NONE, &service_mode, "The phone's car service (vibeos.Car.Link), started "
+          "by the session bus: it waits for a car by the transports the phone has", NULL },
         { NULL },
     };
     g_autoptr (GOptionContext) options = g_option_context_new ("- the phone's side of a car connection");
     g_option_context_add_main_entries (options, entries, NULL);
     g_autoptr (GError) error = NULL;
-    if (!g_option_context_parse (options, &argc, &argv, &error) || (!port && !connect)) {
-        fprintf (stderr, "%s\n", error ? error->message : "--listen PORT or --connect HOST:PORT");
+    if (!g_option_context_parse (options, &argc, &argv, &error) || (!port && !connect && !service_mode)) {
+        fprintf (stderr, "%s\n", error ? error->message : "--service, --listen PORT or --connect HOST:PORT");
         return 2;
     }
     if (!app.identity)
@@ -513,7 +556,8 @@ main (int argc, char **argv)
     app.loop = g_main_loop_new (NULL, FALSE);
     app.log = car_log_new ();
     app.bus = car_bus_new (&bus_callbacks, &app);
-    car_bus_set_state (app.bus, "waiting");
+    /* the phone's service has nothing to wait on until a transport is there (USB, wireless: RESEARCH.md 3) */
+    car_bus_set_state (app.bus, port || connect ? "waiting" : "off");
     car_log_set_echo (app.log, true);
     g_unix_signal_add (SIGINT, on_signal, &app);
     g_unix_signal_add (SIGTERM, on_signal, &app);
@@ -532,7 +576,7 @@ main (int argc, char **argv)
         g_signal_connect (service, "incoming", G_CALLBACK (incoming), &app);
         g_socket_service_start (service);
         fprintf (stderr, "car: waiting for a head unit on 127.0.0.1:%d\n", port);
-    } else {
+    } else if (connect) {
         g_autoptr (GSocketClient) client = g_socket_client_new ();
         g_socket_client_connect_to_host_async (client, connect, 5288, NULL, connected, &app);
     }

@@ -385,10 +385,12 @@ on_stream_added (GDBusConnection *bus, const char *sender, const char *path, con
     if (s->closed)
         return;
     /* Mutter makes the session's touchscreen with its first touch, and a seat that had none (a desk's) tells its
-     * apps it has one only then: that first touch reaches no app. On a desk, one touch on the new, empty monitor's
-     * corner makes it before any app is there. A phone's seat has its own touchscreen: not needed there. */
+     * apps it has one only then: that first touch reaches no app. On a desk, one touch in the new, empty monitor's
+     * middle makes it before any app is there (its corner is next to the phone's top bar). A phone's seat has its own
+     * touchscreen: not needed there. */
     if (g_getenv ("CAR_SCREEN_TOUCH_WARMUP")) {
-        notify (s, "NotifyTouchDown", g_variant_new ("(sudd)", s->stream_path, (guint32) SLOTS - 1, 0.0, 0.0));
+        notify (s, "NotifyTouchDown", g_variant_new ("(sudd)", s->stream_path, (guint32) SLOTS - 1,
+                                                     s->view_width / 2.0, s->view_height / 2.0));
         notify (s, "NotifyTouchUp", g_variant_new ("(u)", (guint32) SLOTS - 1));
     }
     g_dbus_connection_call (s->bus, DISPLAY_CONFIG, DISPLAY_CONFIG_PATH, DISPLAY_CONFIG, "GetCurrentState", NULL,

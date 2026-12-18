@@ -19,7 +19,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const CAR_NAME = 'vibeos.Car';
+const CAR_NAME = 'vibeos.Car.Link';
 const CAR_PATH = '/vibeos/Car';
 const CAR_IFACE = 'vibeos.Car';
 const HOME_APP_ID = 'vibeos.CarHome';
