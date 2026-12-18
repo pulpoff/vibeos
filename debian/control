@@ -595,6 +595,25 @@ Description: weather app for VibeOS
  geocoding, the place otherwise GeoClue's (or GNOME Weather's first city),
  named by OpenStreetMap's Nominatim.
 
+Package: vibeos-obd2
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: bluez,
+Description: car diagnostics through an ELM327 adapter for VibeOS
+ OBD2 reads what a car tells its own diagnostics through an ELM327 adapter in
+ its OBD-II socket, over Bluetooth, Bluetooth LE, Wi-Fi or USB: the engine's
+ sensors live as a list, charts and a dashboard of gauges; the trouble codes
+ (stored, pending and permanent) with what they mean, and clearing them; the
+ freeze frame; the emission readiness monitors; the VIN and the control
+ units' names and calibration IDs; the onboard monitors' test results; fuel
+ used, trips and their cost; acceleration times; and recordings of the
+ sensors as CSV files. A demo car shows it all without an adapter.
+ .
+ It reads the standard OBD-II services (SAE J1979); a maker's own sensors
+ are not read. It is installed from Software: the vibeos metapackage does not
+ bring it.
+
 Package: vibeos-camera
 Architecture: any
 Depends: gstreamer1.0-libcamera,

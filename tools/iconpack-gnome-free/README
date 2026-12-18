@@ -9,6 +9,6 @@ app: a line in ICONS (glyph and colours) and its desktop id in MAP.
 
 A glyph named "fa/<name>" in ICONS is a Font Awesome Free 7.0.0 one instead, solid style, unchanged, from the VibeOS
 pack's ../iconpack-vibeos/fontawesome (Fonticons, Inc., CC BY 4.0: its LICENSE.txt). It fills its 512-unit box, so it
-is drawn at 40/48 of a Material glyph's box, as the VibeOS pack does. Two apps have one, each on a gradient of our
-own: Notes' "note-sticky" (#FED7AA to #F43F5E) and Info's "microchip" (#F472B6 to #9D174D, Tailwind's pink 400 to
-800).
+is drawn at 40/48 of a Material glyph's box, as the VibeOS pack does. Three apps have one, each on a gradient of our
+own: Notes' "note-sticky" (#FED7AA to #F43F5E), Info's "microchip" (#F472B6 to #9D174D, Tailwind's pink 400 to 800)
+and OBD2's "car-on" (#FB923C to #B91C1C).

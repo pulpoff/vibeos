@@ -76,6 +76,7 @@ ICONS = {
     "installer":  ("fa/box-open",       "#A0673A",                           WHITE),      # no H2O: cardboard brown
     "memo":       ("fa/note-sticky",    ("#F06292", "#C2185B"),              WHITE),      # Notes' own: a pink
     "info":       ("fa/microchip",      "#AD1457",                           WHITE),      # no H2O: a deep pink
+    "obd2":       ("fa/car-on",         "#E64A19",                           WHITE),      # no H2O: a deep orange
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs): gnome-free's map
@@ -97,6 +98,7 @@ MAP = {
     "vibeos.Installer.desktop": "installer",
     "vibeos.Documents.desktop": "documents",
     "vibeos.Info.desktop": "info",
+    "vibeos.Obd2.desktop": "obd2",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",

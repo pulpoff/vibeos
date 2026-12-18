@@ -1,0 +1,32 @@
+OBD2's trouble codes: each generic code's title and description, in English and German
+
+Made by apps/obd2/tools/import-obdex.py from OBDex, "the open database of generic OBD-II codes",
+https://github.com/foerbsnavi/OBDex at commit 9ba1ffa095f3140d9e21b985b322ddea3134bb60
+(its files data/generic/*.yaml; 9533 codes). Run it again on a newer checkout to bring the table up to date.
+
+OBDex's data is dedicated to the public domain under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/legalcode), as its LICENSE-DATA says; the dedication is
+copied below. CC0 asks for no credit; OBDex asks for one if it can be given ("OBD-II code data: obdex (CC0-1.0)"),
+and the app's About, the README and debian/copyright give it. The English titles here are put in sentence case;
+nothing else is changed.
+
+OBDex's LICENSE-DATA at that commit:
+
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+The person who associated a work with this deed has dedicated the work to
+the public domain by waiving all of his or her rights to the work worldwide
+under copyright law, including all related and neighboring rights, to the
+extent allowed by law.
+
+You can copy, modify, distribute and perform the work, even for commercial
+purposes, all without asking permission.
+
+Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+This dedication applies to the data files contained in this repository
+(YAML, JSON, schema files describing OBD-II codes and PIDs).
+The accompanying code is licensed separately under the MIT License,
+see LICENSE-CODE.

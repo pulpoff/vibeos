@@ -1,0 +1,2654 @@
+# French translations of vibeos-obd2.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-obd2\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 10:57+0100\n"
+"PO-Revision-Date: 2026-12-17 22:25+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/vibeos.Obd2.desktop.in src/obd-home.c src/obd-main.c src/obd-settings.c
+#: src/obd-ui.c src/obd-window.c
+msgid "OBD2"
+msgstr "OBD2"
+
+#: data/vibeos.Obd2.desktop.in
+msgid "Read a car's sensors and trouble codes through an ELM327 adapter"
+msgstr ""
+"Lit les capteurs et les codes défaut d'une voiture via un adaptateur ELM327"
+
+#: data/vibeos.Obd2.desktop.in
+msgid ""
+"car;obd;obd2;elm327;diagnostics;engine;check engine;dtc;trouble codes;fuel;"
+msgstr ""
+"voiture;obd;obd2;elm327;diagnostic;moteur;voyant moteur;dtc;codes "
+"défaut;carburant;"
+
+#: src/obd-cars.c
+msgid "Petrol"
+msgstr "Essence"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Diesel"
+msgstr "Diesel"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Electric"
+msgstr "Électrique"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Ethanol"
+msgstr "Éthanol"
+
+#: src/obd-cars.c src/obd-pid.c
+msgid "Methanol"
+msgstr "Méthanol"
+
+#: src/obd-cars.c
+msgid "LPG"
+msgstr "GPL"
+
+#: src/obd-cars.c
+msgid "CNG (methane)"
+msgstr "GNV (méthane)"
+
+#: src/obd-cars.c
+msgid "Flex fuel"
+msgstr "Flex-fuel"
+
+#: src/obd-cars.c
+msgid "Hybrid"
+msgstr "Hybride"
+
+#: src/obd-cars.c
+msgid "Any"
+msgstr "Quelconque"
+
+#: src/obd-cars.c
+msgid "Not set"
+msgstr "Non défini"
+
+#: src/obd-cars.c src/obd-codes.c src/obd-connect.c src/obd-perf.c
+#: src/obd-record.c src/obd-settings.c src/obd-ui.c
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/obd-cars.c
+msgid "Name"
+msgstr "Nom"
+
+#: src/obd-cars.c
+msgid "Engine size, litres"
+msgstr "Cylindrée, en litres"
+
+#: src/obd-cars.c
+msgid ""
+"Worked out from the air flow, the fuel used needs it when the car reports no "
+"mass air flow."
+msgstr ""
+"Calculé à partir du débit d'air ; le carburant consommé en a besoin quand la "
+"voiture ne signale pas de débit d'air massique."
+
+#: src/obd-cars.c
+msgid "Cylinders"
+msgstr "Cylindres"
+
+#: src/obd-cars.c
+msgid "Fuel price"
+msgstr "Prix du carburant"
+
+#: src/obd-cars.c
+msgid "For the trips' costs, in the currency of Settings."
+msgstr "Pour le coût des trajets, dans la devise des Paramètres."
+
+#: src/obd-cars.c
+msgid "Electricity price, per kWh"
+msgstr "Prix de l'électricité, par kWh"
+
+#: src/obd-cars.c
+msgid "Any (OBD-II / EOBD)"
+msgstr "Quelconque (OBD-II / EOBD)"
+
+#: src/obd-cars.c
+msgid "Make"
+msgstr "Marque"
+
+#: src/obd-cars.c
+msgid "Fuel"
+msgstr "Carburant"
+
+#: src/obd-cars.c
+msgid "This car is in use"
+msgstr "Cette voiture est utilisée"
+
+#: src/obd-cars.c
+msgid "Delete this car?"
+msgstr "Supprimer cette voiture ?"
+
+#: src/obd-cars.c
+msgid "Its settings, dashboard and trips are deleted."
+msgstr "Ses réglages, son tableau de bord et ses trajets sont supprimés."
+
+#: src/obd-cars.c src/obd-record.c
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-settings.c
+msgid "Car"
+msgstr "Voiture"
+
+#: src/obd-cars.c
+msgid "Engine size"
+msgstr "Cylindrée"
+
+#: src/obd-cars.c
+msgid "Costs"
+msgstr "Coûts"
+
+#: src/obd-cars.c
+msgid "Electricity price"
+msgstr "Prix de l'électricité"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-home.c src/obd-info.c
+#: src/obd-settings.c
+msgid "Adapter"
+msgstr "Adaptateur"
+
+#: src/obd-cars.c src/obd-connect.c src/obd-settings.c
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/obd-cars.c
+msgid "Use this car"
+msgstr "Utiliser cette voiture"
+
+#: src/obd-cars.c
+msgid "Delete this car"
+msgstr "Supprimer cette voiture"
+
+#: src/obd-cars.c
+msgid ""
+"The make names the car. Every car with OBD-II or EOBD answers the same "
+"standard questions, whatever its make; its maker's own sensors are not read."
+msgstr ""
+"La marque donne son nom à la voiture. Toute voiture OBD-II ou EOBD répond "
+"aux mêmes questions standard, quelle que soit sa marque ; les capteurs "
+"propres au constructeur ne sont pas lus."
+
+#: src/obd-cars.c
+msgid "Any make"
+msgstr "Toute marque"
+
+#: src/obd-cars.c
+msgid "In use"
+msgstr "Utilisée"
+
+#: src/obd-cars.c
+#, c-format
+msgid "Car %u"
+msgstr "Voiture %u"
+
+#: src/obd-cars.c src/obd-home.c src/obd-settings.c
+msgid "My cars"
+msgstr "Mes voitures"
+
+#: src/obd-cars.c
+msgid "Add a car"
+msgstr "Ajouter une voiture"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Reading…"
+msgstr "Lecture…"
+
+#: src/obd-codes.c src/obd-info.c src/obd-record.c
+msgid "Could not read it"
+msgstr "Lecture impossible"
+
+#: src/obd-codes.c
+msgid "Stored"
+msgstr "Enregistré"
+
+#: src/obd-codes.c
+msgid "Pending"
+msgstr "En attente"
+
+#: src/obd-codes.c
+msgid "Permanent"
+msgstr "Permanent"
+
+#: src/obd-codes.c
+msgid ""
+"Confirmed: the fault was seen on more than one drive, and the check engine "
+"light may be on."
+msgstr ""
+"Confirmé : le défaut a été vu sur plus d'un trajet, et le voyant moteur peut "
+"être allumé."
+
+#: src/obd-codes.c
+msgid ""
+"Seen once and not yet confirmed. It goes when the fault does not come again."
+msgstr ""
+"Vu une fois et pas encore confirmé. Il disparaît si le défaut ne revient pas."
+
+#: src/obd-codes.c
+msgid ""
+"Clearing does not remove it: it goes by itself once the monitor that set it "
+"has passed."
+msgstr ""
+"L'effacement ne le supprime pas : il disparaît tout seul une fois que le "
+"moniteur qui l'a posé a réussi."
+
+#: src/obd-codes.c
+msgid "System"
+msgstr "Système"
+
+#: src/obd-codes.c
+msgid "Kind"
+msgstr "Type"
+
+#: src/obd-codes.c src/obd-frames.c src/obd-ui.c
+msgid "Control unit"
+msgstr "Calculateur"
+
+#: src/obd-codes.c
+msgid "A standard code: it means the same in every car"
+msgstr "Un code standard : il signifie la même chose dans toutes les voitures"
+
+#: src/obd-codes.c
+msgid "The maker's own code: its meaning is the maker's"
+msgstr ""
+"Le code propre au constructeur : sa signification est celle du constructeur"
+
+#: src/obd-codes.c
+msgid "Search the web"
+msgstr "Rechercher sur le Web"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Check engine light"
+msgstr "Voyant moteur"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "On"
+msgstr "Allumé"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Off"
+msgstr "Éteint"
+
+#: src/obd-codes.c
+msgid "Codes the car counts"
+msgstr "Codes comptés par la voiture"
+
+#: src/obd-codes.c
+msgid "No trouble codes"
+msgstr "Aucun code défaut"
+
+#: src/obd-codes.c
+msgid "Neither stored, pending nor permanent ones"
+msgstr "Ni enregistrés, ni en attente, ni permanents"
+
+#: src/obd-codes.c
+msgid "Not cleared"
+msgstr "Non effacés"
+
+#: src/obd-codes.c src/obd-connect.c
+msgid "OK"
+msgstr "OK"
+
+#: src/obd-codes.c
+msgid "The trouble codes are cleared"
+msgstr "Les codes défaut sont effacés"
+
+#: src/obd-codes.c
+msgid "Clear the trouble codes?"
+msgstr "Effacer les codes défaut ?"
+
+#: src/obd-codes.c
+msgid ""
+"This turns the check engine light off and erases the freeze frame and the "
+"readiness monitors' results, which then take some driving to be ready again; "
+"a car is not ready for an emissions inspection until they are. A fault that "
+"is still there comes back. Switch the engine off and leave the ignition on."
+msgstr ""
+"Cela éteint le voyant moteur et efface les données figées ainsi que les "
+"résultats des moniteurs de préparation, qui demandent ensuite un peu de "
+"conduite pour être de nouveau prêts ; une voiture n'est pas prête pour un "
+"contrôle des émissions tant qu'ils ne le sont pas. Un défaut toujours "
+"présent revient. Coupez le moteur et laissez le contact mis."
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Clear"
+msgstr "Effacer"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Trouble codes"
+msgstr "Codes défaut"
+
+#: src/obd-codes.c src/obd-info.c
+msgid "Read again"
+msgstr "Relire"
+
+#. under the codes, as the step it is: it asks first
+#: src/obd-codes.c
+msgid "Clear trouble codes"
+msgstr "Effacer les codes défaut"
+
+#: src/obd-codes.c
+msgid "No freeze frame"
+msgstr "Aucune donnée figée"
+
+#: src/obd-codes.c
+msgid ""
+"The car keeps one when a fault sets a trouble code: what its sensors read "
+"then"
+msgstr ""
+"La voiture en garde quand un défaut pose un code défaut : ce que ses "
+"capteurs indiquaient alors"
+
+#: src/obd-codes.c
+msgid "What the sensors read then"
+msgstr "Ce que les capteurs indiquaient alors"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Freeze frame"
+msgstr "Données figées"
+
+#: src/obd-codes.c
+#, c-format
+msgid "%u test, %d out of its limits"
+msgid_plural "%u tests, %d out of their limits"
+msgstr[0] "%u test, %d hors limites"
+msgstr[1] "%u tests, %d hors limites"
+
+#: src/obd-codes.c
+msgid "No results"
+msgstr "Aucun résultat"
+
+#: src/obd-codes.c
+msgid ""
+"The car tests these systems now and then as it drives; each result has the "
+"limits it must be within"
+msgstr ""
+"La voiture teste ces systèmes de temps en temps en roulant ; chaque résultat "
+"a des limites à respecter"
+
+#: src/obd-codes.c
+msgid "Passed"
+msgstr "Réussi"
+
+#: src/obd-codes.c src/obd-perf.c
+msgid "Failed"
+msgstr "Échoué"
+
+#: src/obd-codes.c src/obd-home.c
+msgid "Monitor tests"
+msgstr "Tests des moniteurs"
+
+#: src/obd-connect.c
+msgid "Connected to the demo car"
+msgstr "Connecté à la voiture de démo"
+
+#: src/obd-connect.c src/obd-home.c
+msgid "Connected"
+msgstr "Connecté"
+
+#: src/obd-connect.c
+msgid "Could not connect"
+msgstr "Connexion impossible"
+
+#: src/obd-connect.c src/obd-link.c
+msgid "Choose the adapter first"
+msgstr "Choisissez d'abord l'adaptateur"
+
+#: src/obd-connect.c src/obd-home.c src/obd-link.c src/obd-ui.c
+msgid "Demo"
+msgstr "Démo"
+
+#: src/obd-connect.c
+msgid "Standard"
+msgstr "Standard"
+
+#: src/obd-connect.c
+msgid "Fast"
+msgstr "Rapide"
+
+#: src/obd-connect.c
+msgid "Compatible"
+msgstr "Compatible"
+
+#: src/obd-connect.c
+msgid "One sensor a request; the adapter adapts its waits"
+msgstr "Un capteur par requête ; l'adaptateur adapte ses attentes"
+
+#: src/obd-connect.c
+msgid ""
+"Several sensors a request and the shortest waits: for the original adapters "
+"and good copies"
+msgstr ""
+"Plusieurs capteurs par requête et les attentes les plus courtes : pour les "
+"adaptateurs d'origine et les bonnes copies"
+
+#: src/obd-connect.c
+msgid "Long waits and a pause between requests: for slow or picky copies"
+msgstr ""
+"Longues attentes et une pause entre les requêtes : pour les copies lentes ou "
+"capricieuses"
+
+#: src/obd-connect.c
+msgid "Address"
+msgstr "Adresse"
+
+#: src/obd-connect.c
+msgid "Port"
+msgstr "Port"
+
+#: src/obd-connect.c
+msgid "Not chosen"
+msgstr "Non choisi"
+
+#: src/obd-connect.c
+#, c-format
+msgid "%u baud"
+msgstr "%u bauds"
+
+#: src/obd-connect.c
+msgid "Automatic"
+msgstr "Automatique"
+
+#: src/obd-connect.c src/obd-pid.c
+msgid "None"
+msgstr "Aucun"
+
+#: src/obd-connect.c
+msgid "Connection type"
+msgstr "Type de connexion"
+
+#: src/obd-connect.c
+msgid "Searching…"
+msgstr "Recherche…"
+
+#: src/obd-connect.c
+msgid "Bluetooth is off"
+msgstr "Le Bluetooth est désactivé"
+
+#: src/obd-connect.c
+msgid "Switch the adapter on: plug it in, with the ignition on"
+msgstr "Allumez l'adaptateur : branchez-le, contact mis"
+
+#: src/obd-connect.c
+msgid "Switch Bluetooth on in Settings"
+msgstr "Activez le Bluetooth dans les Paramètres"
+
+#: src/obd-connect.c
+msgid "Paired"
+msgstr "Associé"
+
+#: src/obd-connect.c
+msgid "Found"
+msgstr "Trouvé"
+
+#: src/obd-connect.c
+msgid "Choose the adapter"
+msgstr "Choisir l'adaptateur"
+
+#: src/obd-connect.c
+msgid ""
+"Plug the adapter into the car's OBD-II socket (under the dashboard, by the "
+"driver's knees) and switch the ignition on. A Bluetooth adapter asks to be "
+"paired the first time, often with the PIN 1234 or 0000."
+msgstr ""
+"Branchez l'adaptateur sur la prise OBD-II de la voiture (sous le tableau de "
+"bord, près des genoux du conducteur) et mettez le contact. Un adaptateur "
+"Bluetooth demande à être associé la première fois, souvent avec le code PIN "
+"1234 ou 0000."
+
+#: src/obd-connect.c
+msgid ""
+"A USB adapter is a serial port. Reading it needs the user to be in the "
+"dialout group."
+msgstr ""
+"Un adaptateur USB est un port série. Pour le lire, l'utilisateur doit être "
+"dans le groupe dialout."
+
+#: src/obd-connect.c
+msgid "No serial port"
+msgstr "Aucun port série"
+
+#: src/obd-connect.c
+msgid "Plug the adapter in, then open this again"
+msgstr "Branchez l'adaptateur, puis rouvrez cet écran"
+
+#: src/obd-connect.c
+msgid "Wi-Fi adapter"
+msgstr "Adaptateur Wi-Fi"
+
+#: src/obd-connect.c
+msgid ""
+"Join the adapter's Wi-Fi network first. Most adapters are at 192.168.0.10, "
+"port 35000."
+msgstr ""
+"Rejoignez d'abord le réseau Wi-Fi de l'adaptateur. La plupart des "
+"adaptateurs sont à l'adresse 192.168.0.10, port 35000."
+
+#: src/obd-connect.c
+msgid "Baud rate"
+msgstr "Débit en bauds"
+
+#: src/obd-connect.c src/obd-info.c
+msgid "Protocol"
+msgstr "Protocole"
+
+#: src/obd-connect.c
+msgid "Adapter mode"
+msgstr "Mode de l'adaptateur"
+
+#: src/obd-connect.c
+msgid "Commands after connecting"
+msgstr "Commandes après la connexion"
+
+#: src/obd-connect.c
+msgid ""
+"Sent to the adapter after its usual setup, with ; between them. For those "
+"who know their adapter."
+msgstr ""
+"Envoyées à l'adaptateur après sa configuration habituelle, séparées par ;. "
+"Pour ceux qui connaissent leur adaptateur."
+
+#: src/obd-connect.c
+msgid "Terminal"
+msgstr "Terminal"
+
+#: src/obd-connect.c
+msgid ""
+"The protocol is the car's bus. Automatic finds it; a car set to the wrong "
+"one does not answer."
+msgstr ""
+"Le protocole est le bus de la voiture. Automatique le trouve ; une voiture "
+"réglée sur le mauvais ne répond pas."
+
+#: src/obd-connect.c src/obd-session.c src/obd-ui.c
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: src/obd-connect.c
+msgid "A command, as ATRV or 0100"
+msgstr "Une commande, comme ATRV ou 0100"
+
+#: src/obd-connect.c
+msgid "Send"
+msgstr "Envoyer"
+
+#. TRANSLATORS: the dashboard's page of all, under it: "1 / 3"
+#: src/obd-dash.c
+#, c-format
+msgid "%d / %u"
+msgstr "%d / %u"
+
+#: src/obd-dash.c
+#, c-format
+msgid "Page %d of %u"
+msgstr "Page %d sur %u"
+
+#: src/obd-dash.c
+msgid "View"
+msgstr "Vue"
+
+#: src/obd-dash.c
+msgid "Select sensor"
+msgstr "Sélectionner un capteur"
+
+#: src/obd-dash.c
+msgid "Change view"
+msgstr "Changer de vue"
+
+#: src/obd-dash.c
+msgid "Change sensor"
+msgstr "Changer de capteur"
+
+#: src/obd-dash.c
+msgid "Small"
+msgstr "Petit"
+
+#: src/obd-dash.c
+msgid "Wide"
+msgstr "Large"
+
+#: src/obd-dash.c
+msgid "Big"
+msgstr "Grand"
+
+#: src/obd-dash.c
+msgid "Remove"
+msgstr "Supprimer"
+
+#: src/obd-dash.c
+msgid "HUD: put the phone under the windscreen. A double tap leaves it."
+msgstr ""
+"HUD : posez le téléphone sous le pare-brise. Un double appui le quitte."
+
+#: src/obd-dash.c
+msgid "Add a gauge"
+msgstr "Ajouter un cadran"
+
+#: src/obd-dash.c
+msgid "Add a page"
+msgstr "Ajouter une page"
+
+#: src/obd-dash.c
+msgid "Remove this page"
+msgstr "Supprimer cette page"
+
+#: src/obd-dash.c
+msgid "Back to the usual gauges"
+msgstr "Retour aux cadrans habituels"
+
+#: src/obd-dash.c
+msgid "Double tap on an empty place to add a gauge"
+msgstr "Appuyez deux fois sur un emplacement vide pour ajouter un cadran"
+
+#: src/obd-dash.c
+msgid "Previous page"
+msgstr "Page précédente"
+
+#: src/obd-dash.c
+msgid "Next page"
+msgstr "Page suivante"
+
+#: src/obd-dash.c src/obd-home.c
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+#: src/obd-dash.c
+msgid "HUD"
+msgstr "HUD"
+
+#: src/obd-dtc.c
+msgid "Powertrain"
+msgstr "Groupe motopropulseur"
+
+#: src/obd-dtc.c
+msgid "Chassis"
+msgstr "Châssis"
+
+#: src/obd-dtc.c
+msgid "Body"
+msgstr "Carrosserie"
+
+#: src/obd-dtc.c
+msgid "Network"
+msgstr "Réseau"
+
+#: src/obd-frames.c src/obd-info.c src/obd-ui.c
+msgid "Engine"
+msgstr "Moteur"
+
+#: src/obd-frames.c src/obd-ui.c
+msgid "Transmission"
+msgstr "Boîte de vitesses"
+
+#: src/obd-gauge.c
+msgid "Digital"
+msgstr "Numérique"
+
+#: src/obd-gauge.c
+msgid "Inline"
+msgstr "En ligne"
+
+#: src/obd-gauge.c
+msgid "Line chart"
+msgstr "Graphique en courbe"
+
+#: src/obd-gauge.c
+msgid "Needle gauge"
+msgstr "Cadran à aiguille"
+
+#: src/obd-gauge.c
+msgid "Horizontal bar"
+msgstr "Barre horizontale"
+
+#: src/obd-gauge.c
+msgid "Vertical bar"
+msgstr "Barre verticale"
+
+#: src/obd-gauge.c
+msgid "Label only"
+msgstr "Libellé seul"
+
+#: src/obd-gauge.c
+msgid "Arc gauge"
+msgstr "Cadran en arc"
+
+#: src/obd-home.c src/obd-live.c
+msgid "Live data"
+msgstr "Données en direct"
+
+#: src/obd-home.c src/obd-live.c
+msgid "All sensors"
+msgstr "Tous les capteurs"
+
+#: src/obd-home.c src/obd-settings.c
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Statistics"
+msgstr "Statistiques"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU identifiers"
+msgstr "ID du calculateur"
+
+#: src/obd-home.c
+msgid "Data recording"
+msgstr "Relevé de données"
+
+#: src/obd-home.c src/obd-perf.c
+msgid "Acceleration tests"
+msgstr "Accélération"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Emission tests"
+msgstr "Tests d'émissions"
+
+#: src/obd-home.c
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: src/obd-home.c
+msgid "Disconnected"
+msgstr "Déconnecté"
+
+#: src/obd-home.c
+msgid "OBD2 protocol"
+msgstr "Protocole OBD2"
+
+#: src/obd-home.c src/obd-info.c
+msgid "VIN"
+msgstr "VIN"
+
+#: src/obd-home.c src/obd-info.c
+msgid "ECU name"
+msgstr "Nom du calculateur"
+
+#: src/obd-home.c src/obd-info.c
+msgid "Calibration ID"
+msgstr "ID d'étalonnage"
+
+#: src/obd-home.c src/obd-ui.c
+msgid "Connect"
+msgstr "Connecter"
+
+#: src/obd-home.c
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+#: src/obd-info.c
+msgid "Copied"
+msgstr "Copié"
+
+#. TRANSLATORS: what a VIN says: "Model year 2019 · made in Europe"
+#: src/obd-info.c
+#, c-format
+msgid "Model year %d · made in %s"
+msgstr "Année modèle %d · fabriquée en %s"
+
+#: src/obd-info.c
+msgid "The car does not report it"
+msgstr "La voiture ne le signale pas"
+
+#. the app's own
+#: src/obd-info.c src/obd-pid.c
+msgid "Adapter voltage"
+msgstr "Tension de l'adaptateur"
+
+#: src/obd-info.c
+msgid "Calibration verification number"
+msgstr "Numéro de vérification d'étalonnage"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "OBD standard"
+msgstr "Norme OBD"
+
+#: src/obd-info.c src/obd-pid.c
+msgid "Fuel type"
+msgstr "Type de carburant"
+
+#: src/obd-info.c
+msgid "Sensors it reports"
+msgstr "Capteurs signalés"
+
+#: src/obd-info.c
+msgid "Complete"
+msgstr "Terminé"
+
+#: src/obd-info.c
+msgid "Not complete"
+msgstr "Non terminé"
+
+#: src/obd-info.c
+msgid "Not supported"
+msgstr "Non pris en charge"
+
+#: src/obd-info.c
+msgid "The car does not report its monitors"
+msgstr "La voiture ne signale pas ses moniteurs"
+
+#: src/obd-info.c
+#, c-format
+msgid "%d monitor is not complete yet"
+msgid_plural "%d monitors are not complete yet"
+msgstr[0] "%d moniteur n'est pas encore terminé"
+msgstr[1] "%d moniteurs ne sont pas encore terminés"
+
+#: src/obd-info.c
+msgid "Every monitor is complete"
+msgstr "Tous les moniteurs sont terminés"
+
+#: src/obd-info.c
+msgid "Not ready"
+msgstr "Pas prêt"
+
+#: src/obd-info.c
+msgid "Ready"
+msgstr "Prêt"
+
+#: src/obd-info.c
+msgid "Codes stored"
+msgstr "Codes enregistrés"
+
+#: src/obd-info.c
+msgid "Compression ignition (diesel)"
+msgstr "Allumage par compression (diesel)"
+
+#: src/obd-info.c
+msgid "Spark ignition (petrol)"
+msgstr "Allumage commandé (essence)"
+
+#: src/obd-info.c
+msgid "Since the codes were cleared"
+msgstr "Depuis l'effacement des codes"
+
+#: src/obd-info.c
+msgid "This drive cycle"
+msgstr "Ce cycle de conduite"
+
+#: src/obd-info.c
+msgid ""
+"A monitor is complete once the car has tested that system on a drive. An "
+"inspection may allow one or two not complete, depending on the car's age and "
+"the country."
+msgstr ""
+"Un moniteur est terminé une fois que la voiture a testé ce système en "
+"roulant. Un contrôle peut en tolérer un ou deux non terminés, selon l'âge de "
+"la voiture et le pays."
+
+#: src/obd-link.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/obd-link.c
+msgid "Bluetooth LE"
+msgstr "Bluetooth LE"
+
+#: src/obd-link.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/obd-link.c
+msgid "USB"
+msgstr "USB"
+
+#: src/obd-link.c
+#, c-format
+msgid "Not allowed to open %s. The user has to be in the dialout group."
+msgstr ""
+"Ouverture de %s non autorisée. L'utilisateur doit être dans le groupe "
+"dialout."
+
+#: src/obd-link.c
+#, c-format
+msgid "Could not connect to %s: %s"
+msgstr "Connexion à %s impossible : %s"
+
+#: src/obd-link.c
+msgid "The adapter's services did not come"
+msgstr "Les services de l'adaptateur ne sont pas apparus"
+
+#: src/obd-link.c
+msgid "This device has no serial service an OBD adapter has"
+msgstr "Cet appareil n'a pas le service série d'un adaptateur OBD"
+
+#: src/obd-link.c
+#, c-format
+msgid "Bluetooth does not know %s. Search for it first."
+msgstr "Le Bluetooth ne connaît pas %s. Cherchez-le d'abord."
+
+#: src/obd-live.c
+msgid "Search sensors"
+msgstr "Rechercher des capteurs"
+
+#: src/obd-live.c
+msgid "Last 30 seconds"
+msgstr "30 dernières secondes"
+
+#: src/obd-live.c
+msgid "Last minute"
+msgstr "Dernière minute"
+
+#: src/obd-live.c
+msgid "Last 4 minutes"
+msgstr "4 dernières minutes"
+
+#: src/obd-live.c
+msgid "Now"
+msgstr "Maintenant"
+
+#: src/obd-live.c
+msgid "Minimum"
+msgstr "Minimum"
+
+#: src/obd-live.c
+msgid "Maximum"
+msgstr "Maximum"
+
+#: src/obd-live.c
+msgid "Average"
+msgstr "Moyenne"
+
+#. TRANSLATORS: where a sensor's value comes from: "Service 01, PID 0C"
+#: src/obd-live.c
+#, c-format
+msgid "Service 01, PID %02X"
+msgstr "Service 01, PID %02X"
+
+#: src/obd-live.c
+msgid "Worked out by the app"
+msgstr "Calculé par l'appli"
+
+#: src/obd-live.c
+msgid "Choose sensors"
+msgstr "Choisir des capteurs"
+
+#: src/obd-live.c
+msgid "No sensors"
+msgstr "Aucun capteur"
+
+#: src/obd-live.c
+msgid "The car reports none of the standard ones"
+msgstr "La voiture ne signale aucun capteur standard"
+
+#: src/obd-live.c
+msgid "Choose some with the pen above"
+msgstr "Choisissez-en avec le crayon ci-dessus"
+
+#: src/obd-live.c
+msgid "Show as a list"
+msgstr "Afficher en liste"
+
+#: src/obd-live.c
+msgid "Show as charts"
+msgstr "Afficher en graphiques"
+
+#: src/obd-perf.c
+msgid "A new trip started"
+msgstr "Un nouveau trajet a démarré"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Distance"
+msgstr "Distance"
+
+#: src/obd-perf.c
+msgid "Time"
+msgstr "Durée"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Average speed"
+msgstr "Vitesse moyenne"
+
+#: src/obd-perf.c
+msgid "Top speed"
+msgstr "Vitesse maximale"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel used"
+msgstr "Carburant consommé"
+
+#: src/obd-perf.c
+msgid "Average consumption"
+msgstr "Consommation moyenne"
+
+#: src/obd-perf.c src/obd-pid.c
+msgid "Fuel cost"
+msgstr "Coût du carburant"
+
+#: src/obd-perf.c
+msgid "This trip"
+msgstr "Ce trajet"
+
+#: src/obd-perf.c
+msgid "Start a new trip"
+msgstr "Démarrer un nouveau trajet"
+
+#: src/obd-perf.c
+msgid "Trips add up whenever the car is connected"
+msgstr "Les trajets s'additionnent dès que la voiture est connectée"
+
+#: src/obd-perf.c
+msgid "Trips add up while this or the dashboard shows"
+msgstr ""
+"Les trajets s'additionnent tant que cet écran ou le tableau de bord est "
+"affiché"
+
+#: src/obd-perf.c
+msgid "New trip"
+msgstr "Nouveau trajet"
+
+#: src/obd-perf.c
+msgid "All trips"
+msgstr "Tous les trajets"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Trips"
+msgstr "Trajets"
+
+#: src/obd-perf.c
+msgid "Clear the trips?"
+msgstr "Effacer les trajets ?"
+
+#: src/obd-perf.c
+msgid "The trips kept for this car are deleted."
+msgstr "Les trajets conservés pour cette voiture sont supprimés."
+
+#: src/obd-perf.c
+msgid "Clear the trips"
+msgstr "Effacer les trajets"
+
+#: src/obd-perf.c
+msgid "Speed up past 100 km/h"
+msgstr "Accélérez au-delà de 100 km/h"
+
+#: src/obd-perf.c
+msgid "Slow down below the start speed"
+msgstr "Ralentissez sous la vitesse de départ"
+
+#: src/obd-perf.c
+msgid "Stop the car"
+msgstr "Arrêtez la voiture"
+
+#: src/obd-perf.c
+msgid "Brake when ready"
+msgstr "Freinez quand vous êtes prêt"
+
+#: src/obd-perf.c
+msgid "Go when ready"
+msgstr "Partez quand vous êtes prêt"
+
+#: src/obd-perf.c
+msgid "Running…"
+msgstr "En cours…"
+
+#: src/obd-perf.c src/obd-settings.c
+msgid "Done"
+msgstr "Terminé"
+
+#: src/obd-perf.c
+msgid "Choose a test, then Start"
+msgstr "Choisissez un test, puis Démarrer"
+
+#: src/obd-perf.c
+msgid "Start"
+msgstr "Démarrer"
+
+#: src/obd-perf.c
+#, c-format
+msgid "%s: %.2f s"
+msgstr "%s : %.2f s"
+
+#: src/obd-perf.c
+msgid "Test"
+msgstr "Test"
+
+#: src/obd-perf.c
+msgid "Results"
+msgstr "Résultats"
+
+#: src/obd-perf.c
+#, c-format
+msgid "At the end: %s"
+msgstr "À la fin : %s"
+
+#: src/obd-perf.c
+msgid "Best"
+msgstr "Meilleur"
+
+#: src/obd-perf.c
+msgid ""
+"The car reports its speed a few times a second in whole km/h, so a time is "
+"good to about a tenth of a second. Only where it is safe and allowed."
+msgstr ""
+"La voiture signale sa vitesse quelques fois par seconde en km/h entiers ; un "
+"temps est donc précis à environ un dixième de seconde. Seulement là où c'est "
+"sûr et autorisé."
+
+#: src/obd-pid.c
+msgid "Monitor status since codes were cleared"
+msgstr "État des moniteurs depuis l'effacement des codes"
+
+#: src/obd-pid.c
+msgid "Monitors"
+msgstr "Moniteurs"
+
+#: src/obd-pid.c
+msgid "Fuel system status"
+msgstr "État du système d'alimentation"
+
+#: src/obd-pid.c
+msgid "Fuel system"
+msgstr "Alimentation"
+
+#: src/obd-pid.c
+msgid "Calculated engine load"
+msgstr "Charge moteur calculée"
+
+#: src/obd-pid.c
+msgid "Calc. load"
+msgstr "Charge calc."
+
+#: src/obd-pid.c
+msgid "Engine coolant temperature"
+msgstr "Température du liquide de refroidissement"
+
+#: src/obd-pid.c
+msgid "Coolant temp."
+msgstr "Temp. liquide"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term fuel trim, %s"
+msgstr "Correction carburant court terme, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STFT %s"
+msgstr "Corr. CT %s"
+
+#: src/obd-pid.c
+msgid "bank 1"
+msgstr "banc 1"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term fuel trim, %s"
+msgstr "Correction carburant long terme, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTFT %s"
+msgstr "Corr. LT %s"
+
+#: src/obd-pid.c
+msgid "bank 2"
+msgstr "banc 2"
+
+#: src/obd-pid.c
+msgid "Fuel pressure"
+msgstr "Pression de carburant"
+
+#: src/obd-pid.c
+msgid "Intake manifold absolute pressure"
+msgstr "Pression absolue du collecteur d'admission"
+
+#: src/obd-pid.c
+msgid "Intake pressure"
+msgstr "Pression admission"
+
+#: src/obd-pid.c
+msgid "Engine speed"
+msgstr "Régime moteur"
+
+#: src/obd-pid.c
+msgid "Engine RPM"
+msgstr "Régime"
+
+#: src/obd-pid.c
+msgid "Vehicle speed"
+msgstr "Vitesse du véhicule"
+
+#: src/obd-pid.c
+msgid "Speed"
+msgstr "Vitesse"
+
+#: src/obd-pid.c
+msgid "Timing advance"
+msgstr "Avance à l'allumage"
+
+#: src/obd-pid.c
+msgid "Timing adv."
+msgstr "Avance allum."
+
+#: src/obd-pid.c
+msgid "Intake air temperature"
+msgstr "Température de l'air d'admission"
+
+#: src/obd-pid.c
+msgid "Intake air temp."
+msgstr "Temp. air adm."
+
+#: src/obd-pid.c
+msgid "Mass air flow rate"
+msgstr "Débit d'air massique"
+
+#: src/obd-pid.c
+msgid "MAF"
+msgstr "Débitm. air"
+
+#: src/obd-pid.c
+msgid "Throttle position"
+msgstr "Position du papillon"
+
+#: src/obd-pid.c
+msgid "Throttle"
+msgstr "Papillon"
+
+#: src/obd-pid.c
+msgid "Commanded secondary air status"
+msgstr "État de l'air secondaire commandé"
+
+#: src/obd-pid.c
+msgid "Secondary air"
+msgstr "Air secondaire"
+
+#: src/obd-pid.c
+msgid "Oxygen sensors present"
+msgstr "Sondes lambda présentes"
+
+#: src/obd-pid.c
+msgid "O2 sensors"
+msgstr "Sondes O2"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s voltage"
+msgstr "Tension de la sonde lambda %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 %s"
+msgstr "O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s fuel trim"
+msgstr "Correction carburant de la sonde lambda %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 trim %s"
+msgstr "Corr. O2 %s"
+
+#: src/obd-pid.c
+msgid "OBD standard the vehicle conforms to"
+msgstr "Norme OBD à laquelle le véhicule est conforme"
+
+#: src/obd-pid.c
+msgid "Auxiliary input status"
+msgstr "État de l'entrée auxiliaire"
+
+#: src/obd-pid.c
+msgid "PTO"
+msgstr "PTO"
+
+#: src/obd-pid.c
+msgid "Run time since engine start"
+msgstr "Durée de fonctionnement depuis le démarrage du moteur"
+
+#: src/obd-pid.c
+msgid "Run time"
+msgstr "Durée fonct."
+
+#: src/obd-pid.c
+msgid "Distance traveled with the check engine light on"
+msgstr "Distance parcourue avec le voyant moteur allumé"
+
+#: src/obd-pid.c
+msgid "Dist. with MIL"
+msgstr "Dist. avec MIL"
+
+#: src/obd-pid.c
+msgid "Fuel rail pressure (relative to manifold vacuum)"
+msgstr "Pression de la rampe (relative au vide du collecteur)"
+
+#: src/obd-pid.c
+msgid "Fuel rail press."
+msgstr "Press. rampe"
+
+#: src/obd-pid.c
+msgid "Fuel rail gauge pressure"
+msgstr "Pression relative de la rampe"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s equivalence ratio"
+msgstr "Rapport d'équivalence de la sonde lambda %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Lambda %s"
+msgstr "Lambda %s"
+
+#: src/obd-pid.c
+msgid "Commanded EGR"
+msgstr "EGR commandée"
+
+#: src/obd-pid.c
+msgid "Cmd. EGR"
+msgstr "EGR cmd."
+
+#: src/obd-pid.c
+msgid "EGR error"
+msgstr "Erreur EGR"
+
+#: src/obd-pid.c
+msgid "Commanded evaporative purge"
+msgstr "Purge évaporative commandée"
+
+#: src/obd-pid.c
+msgid "Cmd. purge"
+msgstr "Purge cmd."
+
+#: src/obd-pid.c
+msgid "Fuel tank level"
+msgstr "Niveau du réservoir de carburant"
+
+#: src/obd-pid.c
+msgid "Fuel level"
+msgstr "Niveau carb."
+
+#: src/obd-pid.c
+msgid "Warm-ups since codes were cleared"
+msgstr "Cycles de chauffe depuis l'effacement des codes"
+
+#: src/obd-pid.c
+msgid "Warm-ups"
+msgstr "Cycles chauffe"
+
+#: src/obd-pid.c
+msgid "Distance traveled since codes were cleared"
+msgstr "Distance parcourue depuis l'effacement des codes"
+
+#: src/obd-pid.c
+msgid "Dist. since clear"
+msgstr "Dist. depuis effac."
+
+#: src/obd-pid.c
+msgid "Evaporative system vapor pressure"
+msgstr "Pression de vapeur du système d'évaporation"
+
+#: src/obd-pid.c
+msgid "Evap pressure"
+msgstr "Press. évap."
+
+#: src/obd-pid.c
+msgid "Absolute barometric pressure"
+msgstr "Pression barométrique absolue"
+
+#: src/obd-pid.c
+msgid "Baro pressure"
+msgstr "Pression baro."
+
+#: src/obd-pid.c
+#, c-format
+msgid "Oxygen sensor %s current"
+msgstr "Courant de la sonde lambda %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "O2 current %s"
+msgstr "Courant O2 %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Catalyst temperature %s"
+msgstr "Température du catalyseur %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cat. temp. %s"
+msgstr "Temp. cat. %s"
+
+#: src/obd-pid.c
+msgid "Monitor status this drive cycle"
+msgstr "État des moniteurs sur ce cycle de conduite"
+
+#: src/obd-pid.c
+msgid "Monitors (cycle)"
+msgstr "Moniteurs (cycle)"
+
+#: src/obd-pid.c
+msgid "Control module voltage"
+msgstr "Tension du module de commande"
+
+#: src/obd-pid.c
+msgid "Module voltage"
+msgstr "Tension module"
+
+#: src/obd-pid.c
+msgid "Absolute load value"
+msgstr "Valeur de charge absolue"
+
+#: src/obd-pid.c
+msgid "Abs. load"
+msgstr "Charge abs."
+
+#: src/obd-pid.c
+msgid "Commanded air-fuel equivalence ratio"
+msgstr "Rapport d'équivalence air-carburant commandé"
+
+#: src/obd-pid.c
+msgid "Cmd. lambda"
+msgstr "Lambda cmd."
+
+#: src/obd-pid.c
+msgid "Relative throttle position"
+msgstr "Position relative du papillon"
+
+#: src/obd-pid.c
+msgid "Rel. throttle"
+msgstr "Papillon rel."
+
+#: src/obd-pid.c
+msgid "Ambient air temperature"
+msgstr "Température de l'air ambiant"
+
+#: src/obd-pid.c
+msgid "Ambient temp."
+msgstr "Temp. ambiante"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Absolute throttle position %s"
+msgstr "Position absolue du papillon %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Throttle %s"
+msgstr "Papillon %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Accelerator pedal position %s"
+msgstr "Position de la pédale d'accélérateur %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Pedal %s"
+msgstr "Pédale %s"
+
+#: src/obd-pid.c
+msgid "Commanded throttle actuator"
+msgstr "Actionneur de papillon commandé"
+
+#: src/obd-pid.c
+msgid "Cmd. throttle"
+msgstr "Papillon cmd."
+
+#: src/obd-pid.c
+msgid "Time run with the check engine light on"
+msgstr "Durée de fonctionnement avec le voyant moteur allumé"
+
+#: src/obd-pid.c
+msgid "Time with MIL"
+msgstr "Durée avec MIL"
+
+#: src/obd-pid.c
+msgid "Time since codes were cleared"
+msgstr "Temps écoulé depuis l'effacement des codes"
+
+#: src/obd-pid.c
+msgid "Time since clear"
+msgstr "Temps depuis effac."
+
+#: src/obd-pid.c
+msgid "Ethanol fuel percentage"
+msgstr "Pourcentage d'éthanol dans le carburant"
+
+#: src/obd-pid.c
+msgid "Absolute evaporative system vapor pressure"
+msgstr "Pression de vapeur absolue du système d'évaporation"
+
+#: src/obd-pid.c
+msgid "Abs. evap press."
+msgstr "Press. évap. abs."
+
+#: src/obd-pid.c
+#, c-format
+msgid "Short term secondary oxygen sensor trim, %s"
+msgstr "Correction court terme de la sonde d'oxygène secondaire, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "STSOT %s"
+msgstr "STSOT %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Long term secondary oxygen sensor trim, %s"
+msgstr "Correction long terme de la sonde d'oxygène secondaire, %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "LTSOT %s"
+msgstr "LTSOT %s"
+
+#: src/obd-pid.c
+msgid "Fuel rail absolute pressure"
+msgstr "Pression absolue de la rampe"
+
+#: src/obd-pid.c
+msgid "Relative accelerator pedal position"
+msgstr "Position relative de la pédale d'accélérateur"
+
+#: src/obd-pid.c
+msgid "Rel. pedal"
+msgstr "Pédale rel."
+
+#: src/obd-pid.c
+msgid "Hybrid battery pack remaining life"
+msgstr "Durée de vie restante de la batterie hybride"
+
+#: src/obd-pid.c
+msgid "Hybrid battery"
+msgstr "Batterie hybride"
+
+#: src/obd-pid.c
+msgid "Engine oil temperature"
+msgstr "Température de l'huile moteur"
+
+#: src/obd-pid.c
+msgid "Oil temp."
+msgstr "Temp. huile"
+
+#: src/obd-pid.c
+msgid "Fuel injection timing"
+msgstr "Avance à l'injection"
+
+#: src/obd-pid.c
+msgid "Injection timing"
+msgstr "Avance inj."
+
+#: src/obd-pid.c
+msgid "Engine fuel rate"
+msgstr "Débit de carburant du moteur"
+
+#: src/obd-pid.c
+msgid "Fuel rate"
+msgstr "Débit carb."
+
+#: src/obd-pid.c
+msgid "Driver's demand engine torque"
+msgstr "Couple moteur demandé par le conducteur"
+
+#: src/obd-pid.c
+msgid "Demand torque"
+msgstr "Couple demandé"
+
+#: src/obd-pid.c
+msgid "Actual engine torque"
+msgstr "Couple moteur réel"
+
+#: src/obd-pid.c
+msgid "Actual torque"
+msgstr "Couple réel"
+
+#: src/obd-pid.c
+msgid "Engine reference torque"
+msgstr "Couple moteur de référence"
+
+#: src/obd-pid.c
+msgid "Ref. torque"
+msgstr "Couple réf."
+
+#: src/obd-pid.c
+msgid "Engine torque at idle"
+msgstr "Couple moteur au ralenti"
+
+#: src/obd-pid.c
+msgid "Idle torque"
+msgstr "Couple ralenti"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Mass air flow sensor %s"
+msgstr "Débitmètre d'air massique %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "MAF %s"
+msgstr "Débitm. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Engine coolant temperature %s"
+msgstr "Température du liquide de refroidissement %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Coolant temp. %s"
+msgstr "Temp. liquide %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temperature %s"
+msgstr "Température de l'air d'admission %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Intake air temp. %s"
+msgstr "Temp. air adm. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Commanded boost pressure %s"
+msgstr "Pression de suralimentation commandée %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Cmd. boost %s"
+msgstr "Suralim. cmd. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost pressure %s"
+msgstr "Pression de suralimentation %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Boost %s"
+msgstr "Suralim. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust pressure %s"
+msgstr "Pression d'échappement %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Exhaust press. %s"
+msgstr "Press. éch. %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbocharger speed %s"
+msgstr "Régime du turbocompresseur %s"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Turbo RPM %s"
+msgstr "Régime turbo %s"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 1"
+msgstr "Température des gaz d'échappement, banc 1 capteur 1"
+
+#: src/obd-pid.c
+msgid "EGT B1S1"
+msgstr "EGT B1S1"
+
+#: src/obd-pid.c
+msgid "Exhaust gas temperature, bank 1 sensor 2"
+msgstr "Température des gaz d'échappement, banc 1 capteur 2"
+
+#: src/obd-pid.c
+msgid "EGT B1S2"
+msgstr "EGT B1S2"
+
+#: src/obd-pid.c
+msgid "Diesel particulate filter temperature"
+msgstr "Température du filtre à particules diesel"
+
+#: src/obd-pid.c
+msgid "DPF temp."
+msgstr "Temp. FAP"
+
+#: src/obd-pid.c
+msgid "Total engine run time"
+msgstr "Durée totale de fonctionnement du moteur"
+
+#: src/obd-pid.c
+msgid "Engine run time"
+msgstr "Durée moteur"
+
+#: src/obd-pid.c
+msgid "Engine friction torque"
+msgstr "Couple de frottement du moteur"
+
+#: src/obd-pid.c
+msgid "Friction torque"
+msgstr "Couple frott."
+
+#: src/obd-pid.c
+msgid "Engine exhaust flow rate"
+msgstr "Débit des gaz d'échappement du moteur"
+
+#: src/obd-pid.c
+msgid "Exhaust flow"
+msgstr "Débit échap."
+
+#: src/obd-pid.c
+msgid "Cylinder fuel rate"
+msgstr "Débit de carburant par cylindre"
+
+#: src/obd-pid.c
+msgid "Cyl. fuel rate"
+msgstr "Débit carb. cyl."
+
+#: src/obd-pid.c
+msgid "Transmission gear"
+msgstr "Rapport de boîte engagé"
+
+#: src/obd-pid.c
+msgid "Gear"
+msgstr "Rapport"
+
+#: src/obd-pid.c
+msgid "Odometer"
+msgstr "Compteur kilométrique"
+
+#: src/obd-pid.c
+msgid "Voltage"
+msgstr "Tension"
+
+#: src/obd-pid.c
+msgid "Instant fuel rate"
+msgstr "Débit instantané de carburant"
+
+#: src/obd-pid.c
+msgid "Inst. fuel rate"
+msgstr "Débit carb. inst."
+
+#: src/obd-pid.c
+msgid "Instant fuel consumption"
+msgstr "Consommation instantanée"
+
+#: src/obd-pid.c
+msgid "Inst. fuel cons."
+msgstr "Conso. inst."
+
+#: src/obd-pid.c
+msgid "Average fuel consumption"
+msgstr "Consommation moyenne"
+
+#: src/obd-pid.c
+msgid "Avg. fuel cons."
+msgstr "Conso. moy."
+
+#: src/obd-pid.c
+msgid "Distance traveled"
+msgstr "Distance parcourue"
+
+#: src/obd-pid.c
+msgid "Trip time"
+msgstr "Durée du trajet"
+
+#: src/obd-pid.c
+msgid "Avg. speed"
+msgstr "Vit. moy."
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Acceleration"
+msgstr "Accélération"
+
+#: src/obd-pid.c
+msgid "Engine power"
+msgstr "Puissance du moteur"
+
+#: src/obd-pid.c src/obd-settings.c
+msgid "Power"
+msgstr "Puissance"
+
+#: src/obd-pid.c
+msgid "Open loop, engine not warm yet"
+msgstr "Boucle ouverte, moteur pas encore chaud"
+
+#: src/obd-pid.c
+msgid "Closed loop, oxygen sensors in use"
+msgstr "Boucle fermée, sondes lambda utilisées"
+
+#: src/obd-pid.c
+msgid "Open loop, load or deceleration"
+msgstr "Boucle ouverte, charge ou décélération"
+
+#: src/obd-pid.c
+msgid "Open loop, system fault"
+msgstr "Boucle ouverte, défaut du système"
+
+#: src/obd-pid.c
+msgid "Closed loop, a sensor fault"
+msgstr "Boucle fermée, défaut d'un capteur"
+
+#: src/obd-pid.c
+msgid "Not reported"
+msgstr "Non signalé"
+
+#: src/obd-pid.c
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: src/obd-pid.c
+msgid "Upstream"
+msgstr "En amont"
+
+#: src/obd-pid.c
+msgid "Downstream of the catalytic converter"
+msgstr "En aval du catalyseur"
+
+#: src/obd-pid.c
+msgid "From the outside or off"
+msgstr "De l'extérieur ou arrêté"
+
+#: src/obd-pid.c
+msgid "Pump on for diagnostics"
+msgstr "Pompe active pour le diagnostic"
+
+#: src/obd-pid.c
+msgid "Not OBD compliant"
+msgstr "Non conforme OBD"
+
+#: src/obd-pid.c
+msgid "Power take-off active"
+msgstr "Prise de force active"
+
+#: src/obd-pid.c
+msgid "Power take-off inactive"
+msgstr "Prise de force inactive"
+
+#: src/obd-pid.c
+msgid "Not available"
+msgstr "Non disponible"
+
+#: src/obd-pid.c
+msgid "Gasoline"
+msgstr "Essence"
+
+#: src/obd-pid.c
+msgid "Propane"
+msgstr "Propane"
+
+#: src/obd-pid.c
+msgid "Natural gas"
+msgstr "Gaz naturel"
+
+#: src/obd-pid.c
+msgid "Bifuel, gasoline"
+msgstr "Bicarburation, essence"
+
+#: src/obd-pid.c
+msgid "Bifuel, methanol"
+msgstr "Bicarburation, méthanol"
+
+#: src/obd-pid.c
+msgid "Bifuel, ethanol"
+msgstr "Bicarburation, éthanol"
+
+#: src/obd-pid.c
+msgid "Bifuel, propane"
+msgstr "Bicarburation, propane"
+
+#: src/obd-pid.c
+msgid "Bifuel, natural gas"
+msgstr "Bicarburation, gaz naturel"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric"
+msgstr "Bicarburation, électrique"
+
+#: src/obd-pid.c
+msgid "Bifuel, electric and combustion"
+msgstr "Bicarburation, électrique et thermique"
+
+#: src/obd-pid.c
+msgid "Hybrid, gasoline"
+msgstr "Hybride, essence"
+
+#: src/obd-pid.c
+msgid "Hybrid, ethanol"
+msgstr "Hybride, éthanol"
+
+#: src/obd-pid.c
+msgid "Hybrid, diesel"
+msgstr "Hybride, diesel"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric"
+msgstr "Hybride, électrique"
+
+#: src/obd-pid.c
+msgid "Hybrid, electric and combustion"
+msgstr "Hybride, électrique et thermique"
+
+#: src/obd-pid.c
+msgid "Hybrid, regenerative"
+msgstr "Hybride, régénératif"
+
+#: src/obd-pid.c
+msgid "Bifuel, diesel"
+msgstr "Bicarburation, diesel"
+
+#. ---- the monitors ----
+#: src/obd-pid.c
+msgid "Misfire"
+msgstr "Ratés d'allumage"
+
+#: src/obd-pid.c
+msgid "Components"
+msgstr "Composants"
+
+#: src/obd-pid.c
+msgid "Catalyst"
+msgstr "Catalyseur"
+
+#: src/obd-pid.c
+msgid "Heated catalyst"
+msgstr "Catalyseur chauffé"
+
+#: src/obd-pid.c
+msgid "Evaporative system"
+msgstr "Système d'évaporation"
+
+#: src/obd-pid.c
+msgid "Secondary air system"
+msgstr "Système d'air secondaire"
+
+#: src/obd-pid.c
+msgid "A/C refrigerant"
+msgstr "Fluide frigorigène de la climatisation"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor"
+msgstr "Sonde lambda"
+
+#: src/obd-pid.c
+msgid "Oxygen sensor heater"
+msgstr "Chauffage de la sonde lambda"
+
+#: src/obd-pid.c
+msgid "EGR and VVT system"
+msgstr "Système EGR et VVT"
+
+#: src/obd-pid.c
+msgid "NMHC catalyst"
+msgstr "Catalyseur NMHC"
+
+#: src/obd-pid.c
+msgid "NOx and SCR aftertreatment"
+msgstr "Post-traitement NOx et SCR"
+
+#: src/obd-pid.c
+msgid "Boost pressure"
+msgstr "Pression de suralimentation"
+
+#: src/obd-pid.c
+msgid "Exhaust gas sensor"
+msgstr "Capteur de gaz d'échappement"
+
+#: src/obd-pid.c
+msgid "Particulate filter"
+msgstr "Filtre à particules"
+
+#: src/obd-pid.c
+msgid "Check engine light: on"
+msgstr "Voyant moteur : allumé"
+
+#: src/obd-pid.c
+msgid "Check engine light: off"
+msgstr "Voyant moteur : éteint"
+
+#: src/obd-pid.c
+#, c-format
+msgid "Codes stored: %d"
+msgstr "Codes enregistrés : %d"
+
+#: src/obd-pid.c
+msgid "complete"
+msgstr "terminé"
+
+#: src/obd-pid.c
+msgid "not complete"
+msgstr "non terminé"
+
+#: src/obd-pid.c
+msgid "not available"
+msgstr "non disponible"
+
+#. TRANSLATORS: a monitor and its state: "Catalyst: complete"
+#: src/obd-pid.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s : %s"
+
+#: src/obd-record.c
+msgid "Choose the sensors to record first"
+msgstr "Choisissez d'abord les capteurs à enregistrer"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recorded %d row"
+msgid_plural "Recorded %d rows"
+msgstr[0] "%d ligne enregistrée"
+msgstr[1] "%d lignes enregistrées"
+
+#: src/obd-record.c
+msgid "Saved"
+msgstr "Enregistré"
+
+#: src/obd-record.c
+msgid "No app opens CSV files"
+msgstr "Aucune appli n'ouvre les fichiers CSV"
+
+#: src/obd-record.c
+msgid "Save a copy…"
+msgstr "Enregistrer une copie…"
+
+#: src/obd-record.c
+msgid "Open with another app"
+msgstr "Ouvrir avec une autre appli"
+
+#: src/obd-record.c
+msgid "Save a copy"
+msgstr "Enregistrer une copie"
+
+#: src/obd-record.c
+#, c-format
+msgid "%u sensor"
+msgid_plural "%u sensors"
+msgstr[0] "%u capteur"
+msgstr[1] "%u capteurs"
+
+#: src/obd-record.c
+#, c-format
+msgid "Recording · %d:%02d · %d rows"
+msgstr "Enregistrement · %d:%02d · %d lignes"
+
+#: src/obd-record.c
+msgid "Not recording"
+msgstr "Pas d'enregistrement"
+
+#: src/obd-record.c
+msgid "Connect to record"
+msgstr "Connectez-vous pour enregistrer"
+
+#: src/obd-record.c
+msgid "Stop"
+msgstr "Arrêter"
+
+#: src/obd-record.c
+msgid "Record"
+msgstr "Enregistrer"
+
+#: src/obd-record.c
+msgid "Sensors to record"
+msgstr "Capteurs à enregistrer"
+
+#: src/obd-record.c
+msgid "Stop the recording to change its sensors"
+msgstr "Arrêtez l'enregistrement pour changer ses capteurs"
+
+#: src/obd-record.c
+msgid "Delete this recording?"
+msgstr "Supprimer cet enregistrement ?"
+
+#: src/obd-record.c
+msgid "No recordings yet"
+msgstr "Aucun enregistrement pour l'instant"
+
+#: src/obd-record.c
+msgid "They are kept until you delete them"
+msgstr "Ils sont conservés jusqu'à ce que vous les supprimiez"
+
+#: src/obd-record.c
+msgid "Recordings"
+msgstr "Enregistrements"
+
+#: src/obd-record.c
+msgid "Open the folder"
+msgstr "Ouvrir le dossier"
+
+#: src/obd-record.c
+msgid "A row of the sensors' values twice a second, in a CSV file"
+msgstr ""
+"Une ligne des valeurs des capteurs deux fois par seconde, dans un fichier CSV"
+
+#: src/obd-record.c
+msgid "Recording"
+msgstr "Enregistrement"
+
+#: src/obd-session.c
+msgid "The connection to the adapter was lost"
+msgstr "La connexion à l'adaptateur a été perdue"
+
+#: src/obd-session.c
+msgid "The adapter does not answer"
+msgstr "L'adaptateur ne répond pas"
+
+#: src/obd-session.c
+msgid "Resetting the adapter"
+msgstr "Réinitialisation de l'adaptateur"
+
+#: src/obd-session.c
+msgid "Setting the adapter up"
+msgstr "Configuration de l'adaptateur"
+
+#: src/obd-session.c
+#, c-format
+msgid "Could not connect to the adapter: %s"
+msgstr "Connexion à l'adaptateur impossible : %s"
+
+#: src/obd-session.c
+msgid "Connecting to the adapter"
+msgstr "Connexion à l'adaptateur"
+
+#: src/obd-session.c
+#, c-format
+msgid "The adapter does not answer: %s"
+msgstr "L'adaptateur ne répond pas : %s"
+
+#: src/obd-session.c
+#, c-format
+msgid "The car does not answer (%s). Is the ignition on?"
+msgstr "La voiture ne répond pas (%s). Le contact est-il mis ?"
+
+#: src/obd-session.c
+msgid "The car does not answer. Is the ignition on?"
+msgstr "La voiture ne répond pas. Le contact est-il mis ?"
+
+#: src/obd-session.c
+msgid "Connecting to the car"
+msgstr "Connexion à la voiture"
+
+#: src/obd-session.c
+msgid "The adapter stopped answering"
+msgstr "L'adaptateur a cessé de répondre"
+
+#: src/obd-session.c
+msgid ""
+"The car refused. Switch the engine off, leave the ignition on and try again."
+msgstr ""
+"La voiture a refusé. Coupez le moteur, laissez le contact mis et réessayez."
+
+#: src/obd-session.c
+#, c-format
+msgid "The car did not answer%s%s"
+msgstr "La voiture n'a pas répondu%s%s"
+
+#: src/obd-session.c
+msgid "The car's bus is not CAN: its monitors' tests are its maker's own"
+msgstr ""
+"Le bus de la voiture n'est pas CAN : les tests de ses moniteurs sont propres "
+"au constructeur"
+
+#: src/obd-session.c
+msgid "Africa"
+msgstr "Afrique"
+
+#: src/obd-session.c
+msgid "Asia"
+msgstr "Asie"
+
+#: src/obd-session.c
+msgid "Europe"
+msgstr "Europe"
+
+#: src/obd-session.c
+msgid "North America"
+msgstr "Amérique du Nord"
+
+#: src/obd-session.c
+msgid "Oceania"
+msgstr "Océanie"
+
+#: src/obd-session.c
+msgid "South America"
+msgstr "Amérique du Sud"
+
+#: src/obd-settings.c
+msgid "Kilometres (km/h, km)"
+msgstr "Kilomètres (km/h, km)"
+
+#: src/obd-settings.c
+msgid "Miles (mph, mi)"
+msgstr "Miles (mph, mi)"
+
+#: src/obd-settings.c
+msgid "mpg (US)"
+msgstr "mpg (US)"
+
+#: src/obd-settings.c
+msgid "Litres"
+msgstr "Litres"
+
+#: src/obd-settings.c
+msgid "Gallons (US)"
+msgstr "Gallons (US)"
+
+#: src/obd-settings.c
+msgid "hp"
+msgstr "ch"
+
+#: src/obd-settings.c
+msgid "Speed and distance"
+msgstr "Vitesse et distance"
+
+#: src/obd-settings.c
+msgid "Fuel consumption"
+msgstr "Consommation de carburant"
+
+#: src/obd-settings.c
+msgid "Volume"
+msgstr "Volume"
+
+#: src/obd-settings.c
+msgid "Pressure"
+msgstr "Pression"
+
+#: src/obd-settings.c
+msgid "Temperature"
+msgstr "Température"
+
+#: src/obd-settings.c
+msgid "Air flow"
+msgstr "Débit d'air"
+
+#: src/obd-settings.c
+msgid "Torque"
+msgstr "Couple"
+
+#: src/obd-settings.c
+msgid "Currency"
+msgstr "Devise"
+
+#: src/obd-settings.c
+msgid "Units"
+msgstr "Unités"
+
+#: src/obd-settings.c
+msgid "Screen"
+msgstr "Écran"
+
+#: src/obd-settings.c
+msgid "Keep the screen on"
+msgstr "Garder l'écran allumé"
+
+#: src/obd-settings.c
+msgid "While connected to the car"
+msgstr "Tant que la voiture est connectée"
+
+#: src/obd-settings.c
+msgid "Move gauges smoothly"
+msgstr "Déplacer les cadrans en douceur"
+
+#: src/obd-settings.c
+msgid "Off: a needle jumps to each value"
+msgstr "Désactivé : une aiguille saute à chaque valeur"
+
+#: src/obd-settings.c
+msgid "Count every trip"
+msgstr "Compter chaque trajet"
+
+#: src/obd-settings.c
+msgid ""
+"Add up the distance and fuel whenever the car is connected, not only while a "
+"screen shows them"
+msgstr ""
+"Additionne la distance et le carburant dès que la voiture est connectée, pas "
+"seulement quand un écran les affiche"
+
+#: src/obd-settings.c
+msgid "About OBD2"
+msgstr "À propos d'OBD2"
+
+#: src/obd-settings.c
+msgid ""
+"The fuel used is worked out from the engine's air flow, unless the car "
+"reports its fuel rate; set the car's fuel and engine size in My cars for it "
+"to be right."
+msgstr ""
+"Le carburant consommé est calculé à partir du débit d'air du moteur, sauf si "
+"la voiture signale son débit de carburant ; réglez le carburant et la "
+"cylindrée de la voiture dans Mes voitures pour qu'il soit juste."
+
+#: src/obd-settings.c
+#, c-format
+msgid "Step %d of %d"
+msgstr "Étape %d sur %d"
+
+#: src/obd-settings.c
+msgid "Next"
+msgstr "Suivant"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, L/100 km, °C"
+msgstr "Métrique : km/h, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Metric: km/h, km/L, °C"
+msgstr "Métrique : km/h, km/L, °C"
+
+#: src/obd-settings.c
+msgid "US: mph, mpg, °F"
+msgstr "US : mph, mpg, °F"
+
+#: src/obd-settings.c
+msgid "UK: mph, L/100 km, °C"
+msgstr "UK : mph, L/100 km, °C"
+
+#: src/obd-settings.c
+msgid "Each can be changed later in Settings."
+msgstr "Chacun peut être changé plus tard dans les Paramètres."
+
+#: src/obd-settings.c
+msgid "Your car"
+msgstr "Votre voiture"
+
+#: src/obd-settings.c
+msgid ""
+"Its fuel and engine size are for the fuel used; the adapter is how it "
+"connects."
+msgstr ""
+"Son carburant et sa cylindrée servent au carburant consommé ; l'adaptateur "
+"est la façon de s'y connecter."
+
+#: src/obd-settings.c
+msgid "Name, make, fuel, engine"
+msgstr "Nom, marque, carburant, moteur"
+
+#: src/obd-settings.c
+msgid "Bluetooth, Bluetooth LE, Wi-Fi or USB"
+msgstr "Bluetooth, Bluetooth LE, Wi-Fi ou USB"
+
+#: src/obd-settings.c
+msgid ""
+"Reads what a car tells its own diagnostics: the engine's sensors live, as "
+"gauges and charts; the trouble codes behind the check engine light, and "
+"clearing them; whether the car is ready for an emissions test; fuel used and "
+"trips."
+msgstr ""
+"Lit ce qu'une voiture dit de son propre diagnostic : les capteurs du moteur "
+"en direct, en cadrans et en graphiques ; les codes défaut derrière le voyant "
+"moteur, et leur effacement ; si la voiture est prête pour un contrôle des "
+"émissions ; le carburant consommé et les trajets."
+
+#: src/obd-settings.c
+msgid ""
+"It needs an ELM327 adapter in the car's OBD-II socket, usually under the "
+"dashboard by the driver's knees: Bluetooth, Bluetooth LE, Wi-Fi or USB. "
+"Petrol cars from 2001 in Europe and 1996 in the US have the socket, diesels "
+"from 2004."
+msgstr ""
+"Il faut un adaptateur ELM327 sur la prise OBD-II de la voiture, en général "
+"sous le tableau de bord près des genoux du conducteur : Bluetooth, Bluetooth "
+"LE, Wi-Fi ou USB. Les voitures à essence depuis 2001 en Europe et 1996 aux "
+"États-Unis ont la prise, les diesels depuis 2004."
+
+#: src/obd-settings.c
+msgid "Try the demo car"
+msgstr "Essayer la voiture de démo"
+
+#: src/obd-settings.c
+msgid "Back"
+msgstr "Retour"
+
+#: src/obd-store.c
+msgid "My car"
+msgstr "Ma voiture"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor monitor %s"
+msgstr "Moniteur de la sonde lambda %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Catalyst monitor, bank %d"
+msgstr "Moniteur du catalyseur, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "EGR monitor, bank %d"
+msgstr "Moniteur EGR, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "VVT monitor, bank %d"
+msgstr "Moniteur VVT, banc %d"
+
+#: src/obd-tests.c
+msgid "Evaporative system monitor, cap off"
+msgstr "Moniteur du système d'évaporation, bouchon retiré"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Evaporative system monitor, %s leak"
+msgstr "Moniteur du système d'évaporation, fuite de %s"
+
+#: src/obd-tests.c
+msgid "Purge flow monitor"
+msgstr "Moniteur du débit de purge"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Oxygen sensor heater monitor %s"
+msgstr "Moniteur du chauffage de la sonde lambda %s"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Heated catalyst monitor, bank %d"
+msgstr "Moniteur du catalyseur chauffé, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Secondary air monitor %d"
+msgstr "Moniteur d'air secondaire %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Fuel system monitor, bank %d"
+msgstr "Moniteur du système d'alimentation, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Boost pressure control monitor, bank %d"
+msgstr "Moniteur de régulation de la suralimentation, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx adsorber monitor, bank %d"
+msgstr "Moniteur du piège à NOx, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "NOx catalyst monitor, bank %d"
+msgstr "Moniteur du catalyseur NOx, banc %d"
+
+#: src/obd-tests.c
+msgid "Misfire monitor, general data"
+msgstr "Moniteur de ratés d'allumage, données générales"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Misfire monitor, cylinder %d"
+msgstr "Moniteur de ratés d'allumage, cylindre %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Particulate filter monitor, bank %d"
+msgstr "Moniteur du filtre à particules, banc %d"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Monitor $%02X"
+msgstr "Moniteur $%02X"
+
+#: src/obd-tests.c
+msgid "Rich to lean sensor threshold voltage"
+msgstr "Tension seuil de la sonde, riche vers pauvre"
+
+#: src/obd-tests.c
+msgid "Lean to rich sensor threshold voltage"
+msgstr "Tension seuil de la sonde, pauvre vers riche"
+
+#: src/obd-tests.c
+msgid "Low sensor voltage for switch time"
+msgstr "Tension basse de la sonde pour le temps de bascule"
+
+#: src/obd-tests.c
+msgid "High sensor voltage for switch time"
+msgstr "Tension haute de la sonde pour le temps de bascule"
+
+#: src/obd-tests.c
+msgid "Rich to lean switch time"
+msgstr "Temps de bascule riche vers pauvre"
+
+#: src/obd-tests.c
+msgid "Lean to rich switch time"
+msgstr "Temps de bascule pauvre vers riche"
+
+#: src/obd-tests.c
+msgid "Minimum sensor voltage in the test"
+msgstr "Tension minimale de la sonde pendant le test"
+
+#: src/obd-tests.c
+msgid "Maximum sensor voltage in the test"
+msgstr "Tension maximale de la sonde pendant le test"
+
+#: src/obd-tests.c
+msgid "Time between sensor transitions"
+msgstr "Temps entre les transitions de la sonde"
+
+#: src/obd-tests.c
+msgid "Sensor period"
+msgstr "Période de la sonde"
+
+#: src/obd-tests.c
+msgid "Misfire counts, average of the last ten drive cycles"
+msgstr "Nombre de ratés, moyenne des dix derniers cycles de conduite"
+
+#: src/obd-tests.c
+msgid "Misfire counts, last or current drive cycle"
+msgstr "Nombre de ratés, dernier cycle de conduite ou cycle en cours"
+
+#: src/obd-tests.c
+#, c-format
+msgid "Test $%02X"
+msgstr "Test $%02X"
+
+#: src/obd-trip.c
+msgid "0-100 km/h"
+msgstr "0-100 km/h"
+
+#: src/obd-trip.c
+msgid "0-60 mph"
+msgstr "0-60 mph"
+
+#: src/obd-trip.c
+msgid "60-100 km/h"
+msgstr "60-100 km/h"
+
+#: src/obd-trip.c
+msgid "80-120 km/h"
+msgstr "80-120 km/h"
+
+#: src/obd-trip.c
+msgid "100-200 km/h"
+msgstr "100-200 km/h"
+
+#: src/obd-trip.c
+msgid "1/4 mile"
+msgstr "1/4 de mile"
+
+#: src/obd-trip.c
+msgid "1/8 mile"
+msgstr "1/8 de mile"
+
+#: src/obd-trip.c
+msgid "Braking 100-0 km/h"
+msgstr "Freinage 100-0 km/h"
+
+#: src/obd-trip.c
+msgid "The car sped up"
+msgstr "La voiture a accéléré"
+
+#: src/obd-trip.c
+msgid "The car slowed down"
+msgstr "La voiture a ralenti"
+
+#: src/obd-trip.c
+msgid "It took too long"
+msgstr "Cela a pris trop de temps"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The sensors' formulas, the trouble codes' structure and the tests' units "
+"follow the public descriptions of SAE J1979 (ISO 15031-5)."
+msgstr ""
+"Les formules des capteurs, la structure des codes défaut et les unités des "
+"tests suivent les descriptions publiques de SAE J1979 (ISO 15031-5)."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The generic trouble codes' titles and descriptions, in English and German, "
+"are from <a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (commit "
+"9ba1ffa0), the open database of generic OBD-II codes, dedicated to the "
+"public domain under CC0 1.0. The words for the other codes are the app's own."
+msgstr ""
+"Les titres et descriptions des codes défaut génériques, en anglais et en "
+"allemand, viennent d'<a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</"
+"a> (commit 9ba1ffa0), la base de données ouverte des codes OBD-II "
+"génériques, placée dans le domaine public sous CC0 1.0. Les textes des "
+"autres codes sont ceux de l'appli."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The icons are <a href=\"https://fontawesome.com\">Font Awesome Free</a> "
+"7.0.0 by Fonticons, Inc., under the Creative Commons Attribution 4.0 licence."
+msgstr ""
+"Les icônes sont <a href=\"https://fontawesome.com\">Font Awesome Free</a> "
+"7.0.0 de Fonticons, Inc., sous la licence Creative Commons Attribution 4.0."
+
+#: src/obd-ui.c
+msgid "More options"
+msgstr "Plus d'options"
+
+#: src/obd-ui.c
+#, c-format
+msgid "Control unit %X"
+msgstr "Calculateur %X"
+
+#: src/obd-ui.c
+msgid ""
+"This reads the car through the adapter. Connect to it first, or try the demo."
+msgstr ""
+"Ceci lit la voiture via l'adaptateur. Connectez-vous-y d'abord, ou essayez "
+"la démo."
+
+#: src/obd-ui.c
+msgid "Recording the car's data"
+msgstr "Enregistrement des données de la voiture"
+
+#: src/obd-ui.c
+msgid "Showing the car's data"
+msgstr "Affichage des données de la voiture"

@@ -52,6 +52,7 @@ ICONS = {
     "installer":  ("package_2",         "#E7B98A", "#9A5B2E"),
     "memo":       ("fa/note-sticky",    "#FED7AA", "#F43F5E"),
     "info":       ("fa/microchip",      "#F472B6", "#9D174D"),
+    "obd2":       ("fa/car-on",         "#FB923C", "#B91C1C"),
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs)
@@ -73,6 +74,7 @@ MAP = {
     "vibeos.Installer.desktop": "installer",
     "vibeos.Documents.desktop": "documents",
     "vibeos.Info.desktop": "info",
+    "vibeos.Obd2.desktop": "obd2",
     "vibeos.Terminal.desktop": "terminal",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",

@@ -249,6 +249,44 @@ Comment:
  tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
  docs/icons/software.png, for the README, is the pack's store icon.
 
+Files: apps/obd2/data/vibeos.Obd2.svg
+       docs/icons/obd2.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ OBD2's icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "car-on" glyph (solid style, unchanged; https://fontawesome.com) in white on
+ the pack's squircle in a deep orange, made by
+ tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
+ docs/icons/obd2.png, for the README, is the pack's icon at 128 px.
+
+Files: apps/obd2/data/fontawesome/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+License: CC-BY-4.0
+Comment:
+ OBD2's icons (its home screen's tiles, its bars' buttons, its rows) are Font
+ Awesome Free 7.0.0's glyphs, unchanged (https://fontawesome.com): the solid
+ style's, and the brands style's "bluetooth-b" and "usb", from the npm
+ package @fortawesome/fontawesome-free 7.0.0 (svgs/solid, svgs/brands), each
+ used as a symbolic icon. Font Awesome's licence text:
+ apps/obd2/data/fontawesome/LICENSE.txt.
+
+Files: apps/obd2/data/codes/*.tsv
+Copyright: obdex contributors
+License: CC0-1.0
+Comment:
+ OBD2's table of the generic trouble codes, each code's title and description
+ in English and German (9,533 codes), is OBDex's, "the open database of
+ generic OBD-II codes" (https://github.com/foerbsnavi/OBDex), at commit
+ 9ba1ffa095f3140d9e21b985b322ddea3134bb60: its data/generic/*.yaml, made into
+ these files by apps/obd2/tools/import-obdex.py, the English titles put in
+ sentence case and nothing else changed. OBDex dedicates its data to the
+ public domain under CC0 1.0 (its LICENSE-DATA, copied into
+ apps/obd2/data/codes/README); its tools, under the MIT licence, are not used.
+ CC0 asks for no credit; it is given as OBDex asks for one: "OBD-II code
+ data: obdex (CC0-1.0)".
+
 Files: apps/dialer/data/icons/dialer-call-recording-symbolic.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0
@@ -371,6 +409,16 @@ Comment:
  Symbols Rounded glyphs on gradient discs, made by
  tools/iconpack-gnome-free/make-gnome-free-pack.py.
 
+Files: vibeos-launcher/iconpacks/gnome-free/icons/obd2.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ The gnome-free pack's OBD2 icon is Font Awesome Free's "car-on" glyph (solid
+ style, unchanged; https://fontawesome.com; the VibeOS pack's copy,
+ tools/iconpack-vibeos/fontawesome/car-on.svg) in white on the pack's
+ gradient disc, made by tools/iconpack-gnome-free/make-gnome-free-pack.py.
+
 Files: vibeos-launcher/iconpacks/vibeos/icons/*
        tools/iconpack-vibeos/*
 Copyright: Google LLC (Material Symbols)
@@ -385,14 +433,15 @@ Files: vibeos-launcher/iconpacks/vibeos/icons/phone.png
        vibeos-launcher/iconpacks/vibeos/icons/camera.png
        vibeos-launcher/iconpacks/vibeos/icons/installer.png
        vibeos-launcher/iconpacks/vibeos/icons/store.png
+       vibeos-launcher/iconpacks/vibeos/icons/obd2.png
        tools/iconpack-vibeos/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS pack's phone, messaging, camera, App Installer and store (Software)
- icons are Font Awesome Free's "phone", "comment", "camera", "box-open" and
- "bag-shopping" glyphs (solid style, unchanged;
+ The VibeOS pack's phone, messaging, camera, App Installer, store (Software)
+ and OBD2 icons are Font Awesome Free's "phone", "comment", "camera",
+ "box-open", "bag-shopping" and "car-on" glyphs (solid style, unchanged;
  https://fontawesome.com) on squircles, made by tools/iconpack-vibeos/make-vibeos-pack.py. Font Awesome's
  licence text: tools/iconpack-vibeos/fontawesome/LICENSE.txt.
 

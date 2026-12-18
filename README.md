@@ -77,7 +77,7 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/icons/info.png" width="64" height="64" align="left" alt=""><b>Info</b><br><code>vibeos-info</code><br>What the device is made of and how it is doing, live: the SoC with each core's clock and the GPU, the device, the system, the battery, every temperature and every sensor, on tabs a swipe apart, and a report of it all to save or share (from Software)</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="docs/icons/obd2.png" width="64" height="64" align="left" alt=""><b>OBD2</b><br><code>vibeos-obd2</code><br>A car's own diagnostics through an ELM327 adapter (Bluetooth, Bluetooth LE, Wi-Fi or USB): the engine's sensors live as a list, charts and a dashboard of gauges; the trouble codes with what they mean (OBDex's 9,533 generic codes, in English and German), and clearing them; the freeze frame, the emission readiness monitors, the VIN and the control units' calibration IDs; fuel used, trips, acceleration times and recordings as CSV; a demo car without an adapter. Installed from Software</td>
 </tr>
 </table>
 
@@ -140,6 +140,7 @@ shell; the device images do.
 | `vibeos-daemons` | The PIN check, alarm wake-ups, the touch GPU boost, and the system colours (`vibeos-theme`) |
 | `vibeos-launcher` | The home screen |
 | `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-gallery`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video`, `vibeos-documents` | The apps |
+| `vibeos-obd2` | OBD2, a car's sensors and trouble codes through an ELM327 adapter: installed from Software, not with `vibeos` |
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
 | `vibeos-notes` | Notes; not in the metapackage, installed from Software |
@@ -309,12 +310,14 @@ the tools in [`image/`](image/README.md). [`image/nura/`](image/nura/README.md) 
 - **Commercial use or deployment**, including shipping VibeOS on devices that are sold, needs a **volume or yearly
   license** and attribution: see [COMMERCIAL.md](COMMERCIAL.md).
 
-The GNOME Shell extension (`extension/`) is GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock
-table converted from AOSP and LineageOS are Apache-2.0, as are the Material Symbols glyphs of both icon packs. The
-solar-system wallpaper's planets, Moon and Sun are NASA's public-domain images; its README credits each one. The
-calculator's constructive reals are under the SGI/HP CRCalc notice, and Roboto and Google Sans Flex are OFL-1.1
-("Google Sans Flex" is Google's trademark: [`fonts/sansflex/TRADEMARKS.txt`](fonts/sansflex/TRADEMARKS.txt)).
-[`debian/copyright`](debian/copyright) lists every file. The patches in [`patches/`](patches/README.md) are under the
-licences of what they change (the mutter patches are GPL-2.0-or-later, like mutter); each folder's README names its
-licence.
+OBD2's titles and descriptions of the generic trouble codes, in English and German, are
+[OBDex](https://github.com/foerbsnavi/OBDex)'s (commit 9ba1ffa0), dedicated to the public domain under CC0 1.0:
+[`apps/obd2/data/codes/README`](apps/obd2/data/codes/README). The GNOME Shell extension (`extension/`) is
+GPL-2.0-or-later, as GNOME Shell is. Icons, images and the world-clock table converted from AOSP and LineageOS are
+Apache-2.0, as are the Material Symbols glyphs of both icon packs. The solar-system wallpaper's planets, Moon and Sun
+are NASA's public-domain images; its README credits each one. The calculator's constructive reals are under the SGI/HP
+CRCalc notice, and Roboto and Google Sans Flex are OFL-1.1 ("Google Sans Flex" is Google's trademark:
+[`fonts/sansflex/TRADEMARKS.txt`](fonts/sansflex/TRADEMARKS.txt)). [`debian/copyright`](debian/copyright) lists every
+file. The patches in [`patches/`](patches/README.md) are under the licences of what they change (the mutter patches
+are GPL-2.0-or-later, like mutter); each folder's README names its licence.
 
