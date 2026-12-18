@@ -213,6 +213,13 @@ if gjs.found()
   test('plate-colour', find_program('tests/plate-colour.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a media player gone from the bus before the shell's two proxies for it are ready: the second's callback does nothing
+# instead of throwing in a promise (an "Unhandled promise rejection" at each of Podcasts' background refreshes), and the
+# shell's own callbacks come back on a disable (tests/mpris-guard.sh); needs gjs
+if gjs.found()
+  test('mpris-guard', find_program('tests/mpris-guard.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # a phone's turns as the panel's transforms, on a panel portrait or landscape in its natural orientation
 # (tests/rotation-turns.sh); needs gjs
 if gjs.found()

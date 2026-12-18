@@ -36,6 +36,7 @@ import {LanguageFollow} from './language.js';
 import {ChargingSounds} from './chargesound.js';
 import {LockSounds} from './locksound.js';
 import {MicrophonePrompts} from './micprompt.js';
+import {guardMprisPlayers} from './mprisguard.js';
 import {NoWindowMipmaps} from './mipmaps.js';
 import {NotifySound} from './notifysound.js';
 import {ModalWatch} from './modalwatch.js';
@@ -126,6 +127,14 @@ export default class VibeosExtension extends Extension {
         this._frameLog = new FrameLog();
 
         this._keepThroughLock();
+        // the shell's media players: one gone from the bus at once (Podcasts' background refresh) no longer leaves
+        // "Unhandled promise rejection" in the journal (mprisguard.js)
+        try {
+            this._unguardMpris = guardMprisPlayers();
+        } catch (e) {
+            logError(e, 'vibeos: the media players\' guard');
+            this._unguardMpris = null;
+        }
         // the keyring's dialog and the other components off while locked, as the mode has it (componentsync.js)
         this._componentSync = new ComponentSync(Main.componentManager, Main.sessionMode);
         // a new language from Settings: the shell's password prompt in it from the next one on (language.js)
@@ -507,6 +516,8 @@ export default class VibeosExtension extends Extension {
         if (this._keptThroughLock)
             delete Main.extensionManager._getModeExtensions;
         this._keptThroughLock = false;
+        this._unguardMpris?.();
+        this._unguardMpris = null;
         this._componentSync?.destroy();
         this._componentSync = null;
         this._languageFollow?.destroy();
