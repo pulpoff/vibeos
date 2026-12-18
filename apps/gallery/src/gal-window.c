@@ -248,7 +248,9 @@ empty_state (const char *title, const char *text)
   gtk_image_set_pixel_size (GTK_IMAGE (image), 64);
   gtk_widget_add_css_class (image, "gal-empty-icon");
   gtk_widget_add_css_class (heading, "gal-empty-title");
+  gtk_widget_add_css_class (heading, "vibeos-title-large");
   gtk_widget_add_css_class (body, "gal-empty-text");
+  gtk_widget_add_css_class (body, "vibeos-body-medium");
   gtk_label_set_wrap (GTK_LABEL (body), TRUE);
   gtk_label_set_justify (GTK_LABEL (body), GTK_JUSTIFY_CENTER);
   gtk_label_set_max_width_chars (GTK_LABEL (body), 30);

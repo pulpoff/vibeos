@@ -231,7 +231,9 @@ card_new (GalAlbums *self, GalAlbum *album)
 
   cover->media = gal_media_ref (album->items->pdata[0]);
   gtk_widget_add_css_class (name, "gal-album-name");
+  gtk_widget_add_css_class (name, "vibeos-title-medium");
   gtk_widget_add_css_class (number, "gal-album-count");
+  gtk_widget_add_css_class (number, "vibeos-body-medium");
   gtk_label_set_xalign (GTK_LABEL (name), 0);
   gtk_label_set_xalign (GTK_LABEL (number), 0);
   /* a long name on two lines, broken anywhere if it must be ("VibeOS-test-Ra|ndom") */

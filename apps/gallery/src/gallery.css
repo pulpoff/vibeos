@@ -1,6 +1,7 @@
 /* The Gallery's styles, over libvibeos's (vibeos.css): the theme's colours, light or dark, every one a role of the
- * theme, and the viewer's own black. Text sizes are sp and every other size dp (libvibeos converts them for Font
- * size); Bold text draws each weight 300 heavier. The grids' and the viewer's geometry is set in C. */
+ * theme, and the viewer's own black. Text sizes and weights are libvibeos's text roles (vibeos-title-medium, ...,
+ * given in C), as in every other app; sizes are dp (libvibeos converts them for Font size). The grids' and the
+ * viewer's geometry is set in C. */
 
 window.gal-window,
 .gal-page,
@@ -11,10 +12,8 @@ gal-albums {
 
 /* ---- the photo grid ---- */
 
-/* a day: "Today", "Yesterday", "3 days ago", "Mar 4, 2026" */
+/* a day: "Today", "Yesterday", "3 days ago", "Mar 4, 2026" (title medium) */
 .gal-day-header {
-  font-size: 15sp;
-  font-weight: 500;
   color: @vibeos_on_surface;
   padding-top: 8dp;
 }
@@ -27,14 +26,12 @@ gal-tile:focus-visible {
 
 /* ---- albums ---- */
 
+/* its name in title medium, its count in body medium, as a list row's two lines */
 .gal-album-name {
-  font-size: 15sp;
-  font-weight: 500;
   color: @vibeos_on_surface;
 }
 
 .gal-album-count {
-  font-size: 13sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -45,14 +42,12 @@ gal-tile:focus-visible {
   margin-bottom: 4dp;
 }
 
+/* title large over body medium */
 .gal-empty-title {
-  font-size: 20sp;
-  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
 .gal-empty-text {
-  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -62,10 +57,16 @@ gal-viewer {
   color: white;
 }
 
+/* the height of every top bar (VIBEOS_TOP_BAR_HEIGHT), and no padding at the end: its ⋮ is where every bar has it
+ * (vibeos-top-bar-end) */
 .gal-viewer-top {
-  min-height: 56dp;
-  padding: 0 4dp;
+  min-height: 64dp;
+  padding: 0 0 0 4dp;
   background-image: linear-gradient(to bottom, alpha(black, 0.55), alpha(black, 0.0));
+}
+
+.gal-viewer-top:dir(rtl) {
+  padding: 0 4dp 0 0;
 }
 
 .gal-viewer-bottom {
@@ -79,14 +80,12 @@ gal-viewer {
   color: white;
 }
 
+/* when it was taken: the day in title medium, the time under it in body medium */
 .gal-viewer-title {
-  font-size: 16sp;
-  font-weight: 500;
   color: white;
 }
 
 .gal-viewer-subtitle {
-  font-size: 13sp;
   color: alpha(white, 0.8);
 }
 
@@ -94,9 +93,8 @@ gal-viewer {
   padding: 8dp 0;
 }
 
+/* label medium */
 .gal-viewer-button-label {
-  font-size: 12sp;
-  font-weight: 500;
   color: white;
   margin-top: 4dp;
 }
