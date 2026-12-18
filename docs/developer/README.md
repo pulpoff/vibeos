@@ -5,6 +5,8 @@
 - [vibeos-app.yaml](manifest.md): the manifest every project has.
 - [Coding agents](agents.md): the MCP server (`vibeos-dev-mcp`), its tools, and how Claude Code, Codex and OpenCode
   register it.
+- [Asking other apps](app-interfaces.md): pictures from the Gallery, files, Settings, contacts: what an app can ask
+  VibeOS's apps for, from the sandbox too.
 - The daemon's D-Bus interface is documented in `devtools/vibeos-devd/dbus/vibeos.Devd1.xml`.
 
 ## Try the tools from a source checkout
