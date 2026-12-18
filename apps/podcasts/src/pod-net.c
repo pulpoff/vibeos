@@ -8,6 +8,7 @@
 #define MAX_REDIRECTS 10
 #define DEFAULT_MAX (64 * 1024 * 1024)
 #define IMAGE_MAX (16 * 1024 * 1024)
+#define TIMEOUT 30
 
 void
 pod_fetch_free (PodFetch *fetch)
@@ -18,6 +19,7 @@ pod_fetch_free (PodFetch *fetch)
   g_free (fetch->etag);
   g_free (fetch->last_modified);
   g_free (fetch->content_type);
+  g_free (fetch->charset);
   g_clear_pointer (&fetch->body, g_bytes_unref);
   g_free (fetch);
 }
@@ -25,7 +27,8 @@ pod_fetch_free (PodFetch *fetch)
 const char *
 pod_net_user_agent (void)
 {
-  return "VibeOS-Podcasts/" POD_VERSION " (+https://vibeos.top)";
+  /* no web address in it: with "(+https://...)" some firewalls (www.npr.org's) dropped the connection unanswered */
+  return "VibeOS-Podcasts/" POD_VERSION;
 }
 
 SoupSession *
@@ -34,8 +37,17 @@ pod_net_session (void)
   static SoupSession *session;
 
   if (!session)
-    session = soup_session_new_with_options ("user-agent", pod_net_user_agent (), "timeout", 60,
-                                             "idle-timeout", 30, "max-conns-per-host", 4, NULL);
+    {
+      const char *env = g_getenv ("POD_NET_TIMEOUT");
+      guint timeout = env && *env ? (guint) g_ascii_strtoull (env, NULL, 10) : 0;
+
+      session = soup_session_new_with_options ("user-agent", pod_net_user_agent (), "timeout",
+                                               timeout ? timeout : TIMEOUT, "idle-timeout", 30,
+                                               "max-conns-per-host", 4, NULL);
+      /* gzip, deflate (and brotli where libsoup has it): libsoup 3 has it from the start, made sure of here */
+      if (!soup_session_has_feature (session, SOUP_TYPE_CONTENT_DECODER))
+        soup_session_add_feature_by_type (session, SOUP_TYPE_CONTENT_DECODER);
+    }
   return session;
 }
 
@@ -46,9 +58,15 @@ typedef struct {
   gsize    max;
   guint    hops;
   gboolean all_permanent;
+  gboolean retried;             /* asked again once after a broken connection */
+  gboolean upgraded;            /* asked again over https */
+  GError  *http_error;          /* what the http:// address gave before that */
+  PodFetchProgress progress;
+  gpointer progress_data;
   SoupMessage *msg;
   GInputStream *stream;
   GByteArray *body;
+  goffset  total;
 } Fetch;
 
 static void
@@ -59,6 +77,7 @@ fetch_free (gpointer data)
   g_free (f->url);
   g_free (f->etag);
   g_free (f->last_modified);
+  g_clear_error (&f->http_error);
   g_clear_object (&f->msg);
   g_clear_object (&f->stream);
   if (f->body)
@@ -73,7 +92,9 @@ fetch_result (Fetch *f, guint status)
 {
   PodFetch *r = g_new0 (PodFetch, 1);
   SoupMessageHeaders *h = soup_message_get_response_headers (f->msg);
-  const char *type = soup_message_headers_get_content_type (h, NULL);
+  g_autoptr (GHashTable) params = NULL;
+  const char *type = soup_message_headers_get_content_type (h, &params);
+  const char *charset = params ? g_hash_table_lookup (params, "charset") : NULL;
 
   r->status = status;
   r->url = g_strdup (f->url);
@@ -81,7 +102,76 @@ fetch_result (Fetch *f, guint status)
   r->etag = g_strdup (soup_message_headers_get_one (h, "ETag"));
   r->last_modified = g_strdup (soup_message_headers_get_one (h, "Last-Modified"));
   r->content_type = g_strdup (type);
+  r->charset = charset && *charset ? g_ascii_strdown (charset, -1) : NULL;
   return r;
+}
+
+static void
+fetch_progress (GTask *task, Fetch *f)
+{
+  if (f->progress && !g_cancellable_is_cancelled (g_task_get_cancellable (task)))
+    f->progress (f->body ? f->body->len : 0, f->total, f->progress_data);
+}
+
+/* `error` returned, or the http:// address's when https:// was only tried in its place */
+static void
+fetch_fail (GTask *task, GError *error)
+{
+  Fetch *f = g_task_get_task_data (task);
+
+  if (f->http_error && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    {
+      g_error_free (error);
+      error = g_steal_pointer (&f->http_error);
+    }
+  g_task_return_error (task, error);
+  g_object_unref (task);
+}
+
+static gboolean
+broken_connection (const GError *error)
+{
+  return g_error_matches (error, G_IO_ERROR, G_IO_ERROR_PARTIAL_INPUT)
+         || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CONNECTION_CLOSED)
+         || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_BROKEN_PIPE);
+}
+
+/* the error of a request that may go better asked again: TRUE when it is asked again */
+static gboolean
+fetch_again (GTask *task, const GError *error, gboolean nowhere)
+{
+  Fetch *f = g_task_get_task_data (task);
+
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return FALSE;
+  /* a kept-alive connection the server had closed: once more, on a new one */
+  if (!nowhere && broken_connection (error) && !f->retried && !(f->body && f->body->len))
+    {
+      f->retried = TRUE;
+      send_one (task);
+      return TRUE;
+    }
+  /* plain http that went nowhere: the same address over https */
+  if (!f->upgraded && g_str_has_prefix (f->url, "http://")
+      && (nowhere || broken_connection (error) || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT)
+          || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CONNECTION_REFUSED)))
+    {
+      char *https = g_strconcat ("https://", f->url + strlen ("http://"), NULL);
+
+      g_debug ("%s: %s; asked over https", f->url, error->message);
+      f->upgraded = TRUE;
+      f->retried = FALSE;
+      f->http_error = g_error_copy (error);
+      g_free (f->url);
+      f->url = https;
+      /* found there: moved there, as a permanent redirect would have said */
+      f->hops++;
+      if (f->body)
+        g_byte_array_set_size (f->body, 0);
+      send_one (task);
+      return TRUE;
+    }
+  return FALSE;
 }
 
 static void
@@ -95,25 +185,26 @@ on_read (GObject *source, GAsyncResult *result, gpointer data)
 
   if (!chunk)
     {
-      g_task_return_error (task, g_steal_pointer (&error));
-      g_object_unref (task);
+      fetch_fail (task, g_steal_pointer (&error));
       return;
     }
   if (g_bytes_get_size (chunk))
     {
       if (f->body->len + g_bytes_get_size (chunk) > f->max)
         {
-          g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_MESSAGE_TOO_LARGE, "%s is too large", f->url);
-          g_object_unref (task);
+          fetch_fail (task, g_error_new (G_IO_ERROR, G_IO_ERROR_MESSAGE_TOO_LARGE, "%s is larger than %" G_GSIZE_FORMAT
+                                         " MB", f->url, f->max / (1024 * 1024)));
           return;
         }
       g_byte_array_append (f->body, g_bytes_get_data (chunk, NULL), g_bytes_get_size (chunk));
+      fetch_progress (task, f);
       g_input_stream_read_bytes_async (f->stream, 65536, G_PRIORITY_DEFAULT, g_task_get_cancellable (task), on_read,
                                        task);
       return;
     }
   r = fetch_result (f, soup_message_get_status (f->msg));
   r->body = g_byte_array_free_to_bytes (g_steal_pointer (&f->body));
+  g_clear_error (&f->http_error);
   g_task_return_pointer (task, r, (GDestroyNotify) pod_fetch_free);
   g_object_unref (task);
 }
@@ -125,38 +216,47 @@ on_sent (GObject *source, GAsyncResult *result, gpointer data)
   Fetch *f = g_task_get_task_data (task);
   g_autoptr (GError) error = NULL;
   g_autoptr (GInputStream) stream = soup_session_send_finish (SOUP_SESSION (source), result, &error);
+  SoupMessageHeaders *headers;
   guint status;
 
   if (!stream)
     {
-      g_task_return_error (task, g_steal_pointer (&error));
-      g_object_unref (task);
+      if (!fetch_again (task, error, FALSE))
+        fetch_fail (task, g_steal_pointer (&error));
       return;
     }
   status = soup_message_get_status (f->msg);
+  headers = soup_message_get_response_headers (f->msg);
   if (SOUP_STATUS_IS_REDIRECTION (status) && status != SOUP_STATUS_NOT_MODIFIED)
     {
-      const char *location = soup_message_headers_get_one (soup_message_get_response_headers (f->msg), "Location");
+      const char *location = soup_message_headers_get_one (headers, "Location");
       g_autoptr (GUri) base = g_uri_parse (f->url, G_URI_FLAGS_NONE, NULL);
       g_autoptr (GUri) next = base && location ? g_uri_parse_relative (base, location, G_URI_FLAGS_NONE, NULL) : NULL;
 
-      if (!next || ++f->hops > MAX_REDIRECTS)
+      g_input_stream_close (stream, NULL, NULL);
+      if (!next || f->hops + 1 > MAX_REDIRECTS)
         {
-          g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED, "%s: %s", f->url,
-                                   next ? "too many redirects" : "a redirect to nowhere");
-          g_object_unref (task);
+          g_autoptr (GError) nowhere = g_error_new (G_IO_ERROR, next ? G_IO_ERROR_TOO_MANY_LINKS
+                                                                     : G_IO_ERROR_INVALID_DATA, "%s: %s", f->url,
+                                                    next ? "too many redirects" : "a redirect to nowhere");
+
+          if (!next && fetch_again (task, nowhere, TRUE))
+            return;
+          fetch_fail (task, g_steal_pointer (&nowhere));
           return;
         }
+      f->hops++;
       if (status != SOUP_STATUS_MOVED_PERMANENTLY && status != SOUP_STATUS_PERMANENT_REDIRECT)
         f->all_permanent = FALSE;
       g_free (f->url);
       f->url = g_uri_to_string (next);
-      g_input_stream_close (stream, NULL, NULL);
+      f->retried = FALSE;
       send_one (task);
       return;
     }
   if (status == SOUP_STATUS_NOT_MODIFIED)
     {
+      g_clear_error (&f->http_error);
       g_task_return_pointer (task, fetch_result (f, status), (GDestroyNotify) pod_fetch_free);
       g_object_unref (task);
       return;
@@ -165,16 +265,28 @@ on_sent (GObject *source, GAsyncResult *result, gpointer data)
     {
       const char *reason = soup_message_get_reason_phrase (f->msg);
 
-      g_task_return_new_error (task, G_IO_ERROR,
-                               status == SOUP_STATUS_NOT_FOUND ? G_IO_ERROR_NOT_FOUND
-                               : status == SOUP_STATUS_UNAUTHORIZED || status == SOUP_STATUS_FORBIDDEN
-                                 ? G_IO_ERROR_PERMISSION_DENIED : G_IO_ERROR_FAILED,
-                               "HTTP %u %s", status, reason ? reason : "");
-      g_object_unref (task);
+      g_input_stream_close (stream, NULL, NULL);
+      /* an answer from the server, which says more than the http:// address's silence */
+      g_clear_error (&f->http_error);
+      fetch_fail (task, g_error_new (G_IO_ERROR,
+                                     status == SOUP_STATUS_NOT_FOUND || status == SOUP_STATUS_GONE
+                                       ? G_IO_ERROR_NOT_FOUND
+                                     : status == SOUP_STATUS_UNAUTHORIZED || status == SOUP_STATUS_FORBIDDEN
+                                       ? G_IO_ERROR_PERMISSION_DENIED
+                                       : G_IO_ERROR_FAILED,
+                                     "HTTP %u %s", status, reason ? reason : ""));
       return;
     }
+  /* the length when it is the body's own (a compressed answer's is not) */
+  f->total = soup_message_headers_get_one (headers, "Content-Encoding")
+               ? -1 : soup_message_headers_get_content_length (headers);
+  if (f->total <= 0)
+    f->total = -1;
   f->stream = g_steal_pointer (&stream);
+  if (f->body)
+    g_byte_array_unref (f->body);
   f->body = g_byte_array_new ();
+  fetch_progress (task, f);
   g_input_stream_read_bytes_async (f->stream, 65536, G_PRIORITY_DEFAULT, g_task_get_cancellable (task), on_read, task);
 }
 
@@ -188,11 +300,13 @@ send_one (GTask *task)
   f->msg = soup_message_new (SOUP_METHOD_GET, f->url);
   if (!f->msg)
     {
-      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "%s is no web address", f->url);
-      g_object_unref (task);
+      fetch_fail (task, g_error_new (G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "%s is no web address", f->url));
       return;
     }
   soup_message_add_flags (f->msg, SOUP_MESSAGE_NO_REDIRECT);
+  /* asked again after a broken connection: on a new one */
+  if (f->retried)
+    soup_message_add_flags (f->msg, SOUP_MESSAGE_NEW_CONNECTION);
   h = soup_message_get_request_headers (f->msg);
   /* the validators belong to the address asked for first: not sent on to another */
   if (!f->hops)
@@ -207,8 +321,9 @@ send_one (GTask *task)
 }
 
 void
-pod_net_fetch (const char *url, const char *etag, const char *last_modified, gsize max_bytes,
-               GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
+pod_net_fetch_full (const char *url, const char *etag, const char *last_modified, gsize max_bytes,
+                    PodFetchProgress progress, gpointer progress_data, GCancellable *cancellable,
+                    GAsyncReadyCallback callback, gpointer data)
 {
   GTask *task = g_task_new (NULL, cancellable, callback, data);
   Fetch *f = g_new0 (Fetch, 1);
@@ -218,9 +333,31 @@ pod_net_fetch (const char *url, const char *etag, const char *last_modified, gsi
   f->last_modified = g_strdup (last_modified);
   f->max = max_bytes ? max_bytes : DEFAULT_MAX;
   f->all_permanent = TRUE;
+  f->total = -1;
+  f->progress = progress;
+  f->progress_data = progress_data;
   g_task_set_task_data (task, f, fetch_free);
   g_task_set_source_tag (task, pod_net_fetch);
   send_one (task);
+}
+
+guint
+pod_net_error_status (const GError *error)
+{
+  guint64 status;
+  char *end;
+
+  if (!error || error->domain != G_IO_ERROR || !g_str_has_prefix (error->message, "HTTP "))
+    return 0;
+  status = g_ascii_strtoull (error->message + strlen ("HTTP "), &end, 10);
+  return end != error->message + strlen ("HTTP ") && status >= 100 && status < 1000 ? (guint) status : 0;
+}
+
+void
+pod_net_fetch (const char *url, const char *etag, const char *last_modified, gsize max_bytes,
+               GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
+{
+  pod_net_fetch_full (url, etag, last_modified, max_bytes, NULL, NULL, cancellable, callback, data);
 }
 
 PodFetch *

@@ -151,11 +151,27 @@ PodFeed    *pod_store_feed_by_url  (PodStore *self, const char *url);
 /* a podcast added from what its feed gave at `url`, its episodes with it: the newest in the inbox, the others
  * unplayed. Returns its id (the one there was, when the address is subscribed to already) */
 gint64      pod_store_add_feed     (PodStore *self, const char *url, PodParsed *parsed);
+/* the podcast at `url` alone, without its details or episodes (pod_store_merge_feed_async's first merge adds them):
+ * its id, the one there was when the address is subscribed to already, 0 when it could not be added */
+gint64      pod_store_add_feed_row (PodStore *self, const char *url);
 /* a refresh's result merged in: the podcast's details, the episodes known updated (found by guid, else by their
  * enclosure's address, else by title and date) and the new ones added, in the inbox when the podcast sends them
  * there. Episodes no longer in the feed stay. `new_ids` (may be NULL) gets the new episodes' ids. */
 void        pod_store_merge_feed   (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first,
                                     GArray *new_ids);
+/* the same a slice at a time (about 30 ms each, below the window's redrawing in the main loop but one at least
+ * every 100 ms, each slice its own transaction), for a feed of thousands of episodes: the window goes on meanwhile. The podcast's details are in at
+ * once; its "changed" and the store's signals come at the end. `parsed` is held (pod_parsed_ref) until then.
+ * `progress` (may be NULL) gets the items done after each slice. It fails with G_IO_ERROR_BUSY while another merge
+ * of the podcast goes on, and with G_IO_ERROR_NOT_FOUND when the podcast is removed meanwhile (it stops there). */
+typedef void (*PodMergeProgress) (guint done, guint total, gpointer data);
+void        pod_store_merge_feed_async (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first,
+                                        PodMergeProgress progress, gpointer progress_data,
+                                        GAsyncReadyCallback callback, gpointer data);
+/* `new_ids` (may be NULL): the new episodes' ids */
+gboolean    pod_store_merge_feed_finish (PodStore *self, GAsyncResult *result, GArray **new_ids, GError **error);
+/* a merge of the podcast's episodes goes on */
+gboolean    pod_store_feed_merging (PodStore *self, gint64 feed_id);
 /* the refresh's bookkeeping: when, how (an error, or NULL), the validators for the next conditional request */
 void        pod_store_feed_refreshed (PodStore *self, gint64 feed_id, const char *error, const char *etag,
                                       const char *last_modified);

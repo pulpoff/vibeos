@@ -99,11 +99,24 @@ pod_item_free (PodItem *item)
   g_free (item);
 }
 
+PodParsed *
+pod_parsed_ref (PodParsed *parsed)
+{
+  g_atomic_int_inc (&parsed->extra_refs);
+  return parsed;
+}
+
 void
 pod_parsed_free (PodParsed *parsed)
 {
   if (!parsed)
     return;
+  /* another holder still has it */
+  if (g_atomic_int_get (&parsed->extra_refs) > 0)
+    {
+      g_atomic_int_add (&parsed->extra_refs, -1);
+      return;
+    }
   g_free (parsed->title);
   g_free (parsed->author);
   g_free (parsed->description);
@@ -1602,7 +1615,13 @@ looks_like_html (const char *data, gsize length)
 PodParsed *
 pod_feed_parse (const char *data, gssize length, const char *base_url, GError **error)
 {
-  g_autofree char *converted = NULL, *encoding = NULL, *utf16 = NULL;
+  return pod_feed_parse_charset (data, length, base_url, NULL, error);
+}
+
+PodParsed *
+pod_feed_parse_charset (const char *data, gssize length, const char *base_url, const char *charset, GError **error)
+{
+  g_autofree char *converted = NULL, *encoding = NULL, *recoded = NULL;
   const char *start = data;
   gsize n;
   xmlDoc *doc;
@@ -1625,23 +1644,28 @@ pod_feed_parse (const char *data, gssize length, const char *base_url, GError **
   else if (n >= 2 && (((guchar) start[0] == 0xFF && (guchar) start[1] == 0xFE)
                       || ((guchar) start[0] == 0xFE && (guchar) start[1] == 0xFF)))
     {
-      utf16 = g_convert (start + 2, (n - 2) & ~(gsize) 1, "UTF-8",
+      recoded = g_convert (start + 2, (n - 2) & ~(gsize) 1, "UTF-8",
                          (guchar) start[0] == 0xFF ? "UTF-16LE" : "UTF-16BE", NULL, NULL, NULL);
-      if (!utf16)
+      if (!recoded)
         {
           g_set_error (error, POD_FEED_ERROR, POD_FEED_ERROR_NOT_XML, "Not a feed: no XML in it");
           return NULL;
         }
-      utf16 = redeclare_utf8 (utf16);
-      start = utf16;
-      n = strlen (utf16);
+      recoded = redeclare_utf8 (recoded);
+      start = recoded;
+      n = strlen (recoded);
     }
   while (n && g_ascii_isspace (*start))
     {
       start++;
       n--;
     }
-  if (!n || start[0] != '<')
+  if (!n)
+    {
+      g_set_error (error, POD_FEED_ERROR, POD_FEED_ERROR_EMPTY, "Not a feed: nothing in it");
+      return NULL;
+    }
+  if (start[0] != '<')
     {
       g_set_error (error, POD_FEED_ERROR, POD_FEED_ERROR_NOT_XML, "Not a feed: no XML in it");
       return NULL;
@@ -1652,6 +1676,29 @@ pod_feed_parse (const char *data, gssize length, const char *base_url, GError **
       return NULL;
     }
   encoding = declared_encoding (start, n);
+  /* no encoding declared: the one the server named (Content-Type's charset), for text that is not UTF-8 (a
+   * Windows-1251 or -1255 feed without a declaration). UTF-8 text stays UTF-8 whatever the server said */
+  if (!encoding && !recoded && charset && *charset && !g_utf8_validate (start, n, NULL))
+    {
+      g_autofree char *named = g_ascii_strdown (charset, -1);
+
+      static const char *const as_is[] = { "utf-8", "utf8", "iso-8859-1", "iso8859-1", "latin1", "latin-1",
+                                           "us-ascii", "ascii", "windows-1252", "cp1252", NULL };
+
+      /* (Latin-1 and its kin go on as below: read as Windows-1252, as feeds mean it) */
+      if (!g_strv_contains (as_is, named))
+        {
+          char *text = g_convert (start, n, "UTF-8", named, NULL, NULL, NULL);
+
+          /* (bytes that are not that encoding either go on as any text that is not UTF-8) */
+          if (text)
+            {
+              recoded = redeclare_utf8 (text);
+              start = recoded;
+              n = strlen (recoded);
+            }
+        }
+    }
   {
     static const char *const western[] = { "iso-8859-1", "iso8859-1", "latin1", "latin-1", "l1", "us-ascii",
                                            "ascii", "windows-1252", "cp1252", NULL };
@@ -1674,7 +1721,7 @@ pod_feed_parse (const char *data, gssize length, const char *base_url, GError **
       }
   }
   /* read as it is when it is well-formed; else mended first, and read in libxml2's recovery mode */
-  doc = xmlReadMemory (start, (int) MIN (n, G_MAXINT), base_url, (converted || utf16) ? "UTF-8" : NULL,
+  doc = xmlReadMemory (start, (int) MIN (n, G_MAXINT), base_url, (converted || recoded) ? "UTF-8" : NULL,
                        XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING | XML_PARSE_NOCDATA
                        | XML_PARSE_COMPACT);
   if (!doc)
@@ -1682,7 +1729,7 @@ pod_feed_parse (const char *data, gssize length, const char *base_url, GError **
       g_autofree char *mended = repair_xml (start, n);
 
       doc = xmlReadMemory (mended, (int) MIN (strlen (mended), G_MAXINT), base_url,
-                           (converted || utf16) ? "UTF-8" : NULL,
+                           (converted || recoded) ? "UTF-8" : NULL,
                            XML_PARSE_RECOVER | XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING
                            | XML_PARSE_NOCDATA | XML_PARSE_COMPACT);
     }

@@ -72,7 +72,7 @@ pod_refresher_due (PodRefresher *self)
 
 typedef struct {
   GBytes *body;
-  char   *url;
+  char   *url, *charset;
 } ParseJob;
 
 static void
@@ -82,6 +82,7 @@ parse_job_free (gpointer data)
 
   g_bytes_unref (job->body);
   g_free (job->url);
+  g_free (job->charset);
   g_free (job);
 }
 
@@ -92,7 +93,7 @@ parse_in_thread (GTask *task, gpointer source, gpointer data, GCancellable *canc
   GError *error = NULL;
   gsize size;
   const char *bytes = g_bytes_get_data (job->body, &size);
-  PodParsed *parsed = pod_feed_parse (bytes, size, job->url, &error);
+  PodParsed *parsed = pod_feed_parse_charset (bytes, size, job->url, job->charset, &error);
 
   if (parsed)
     g_task_return_pointer (task, parsed, (GDestroyNotify) pod_parsed_free);
@@ -100,14 +101,16 @@ parse_in_thread (GTask *task, gpointer source, gpointer data, GCancellable *canc
     g_task_return_error (task, error);
 }
 
+/* `fetch`'s body read, as the address it came from and in the encoding its server named */
 static void
-parse_async (GBytes *body, const char *url, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
+parse_async (PodFetch *fetch, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
 {
   GTask *task = g_task_new (NULL, cancellable, callback, data);
   ParseJob *job = g_new0 (ParseJob, 1);
 
-  job->body = g_bytes_ref (body);
-  job->url = g_strdup (url);
+  job->body = g_bytes_ref (fetch->body);
+  job->url = g_strdup (fetch->url);
+  job->charset = g_strdup (fetch->charset);
   g_task_set_task_data (task, job, parse_job_free);
   g_task_run_in_thread (task, parse_in_thread);
   g_object_unref (task);
@@ -118,7 +121,7 @@ parse_async (GBytes *body, const char *url, GCancellable *cancellable, GAsyncRea
 typedef struct {
   PodRefresher *owner;
   gint64        feed_id;
-  char         *url, *etag, *last_modified, *final_url;
+  char         *url, *etag, *last_modified, *final_url, *new_url;
   gboolean      moved;
 } Refresh;
 
@@ -129,6 +132,7 @@ refresh_free (Refresh *r)
   g_free (r->etag);
   g_free (r->last_modified);
   g_free (r->final_url);
+  g_free (r->new_url);
   g_free (r);
 }
 
@@ -146,36 +150,57 @@ refresh_done (Refresh *r, const char *error)
 }
 
 static void
+on_merged (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Refresh *r = data;
+  g_autoptr (GError) error = NULL;
+  g_autoptr (GArray) new_ids = NULL;
+  PodStore *store = pod_store_get_default ();
+  g_autoptr (PodFeed) feed = NULL;
+
+  if (!pod_store_merge_feed_finish (store, result, &new_ids, &error))
+    {
+      /* removed meanwhile */
+      refresh_done (r, NULL);
+      return;
+    }
+  feed = pod_store_feed (store, r->feed_id);
+  r->owner->new_episodes += new_ids->len;
+  /* moved for good: kept under the new address (unless another subscription has it) */
+  if (feed && r->moved && r->final_url && g_strcmp0 (r->final_url, feed->url))
+    pod_store_feed_set_url (store, r->feed_id, r->final_url);
+  else if (feed && r->new_url && g_str_has_prefix (r->new_url, "http") && g_strcmp0 (r->new_url, feed->url))
+    pod_store_feed_set_url (store, r->feed_id, r->new_url);
+  pod_store_feed_refreshed (store, r->feed_id, NULL, r->etag, r->last_modified);
+  refresh_done (r, NULL);
+}
+
+static void
 on_parsed (GObject *source, GAsyncResult *result, gpointer data)
 {
   Refresh *r = data;
   g_autoptr (GError) error = NULL;
   g_autoptr (PodParsed) parsed = g_task_propagate_pointer (G_TASK (result), &error);
   PodStore *store = pod_store_get_default ();
-  g_autoptr (GArray) new_ids = g_array_new (FALSE, FALSE, sizeof (gint64));
   g_autoptr (PodFeed) feed = pod_store_feed (store, r->feed_id);
 
-  if (!feed)
+  /* removed meanwhile, or its episodes still being added (it is being subscribed to) */
+  if (!feed || pod_store_feed_merging (store, r->feed_id))
     {
-      /* removed meanwhile */
       refresh_done (r, NULL);
       return;
     }
   if (!parsed)
     {
+      g_message ("Refreshing %s failed: %s", r->url, error->message);
       pod_store_feed_refreshed (store, r->feed_id, error->message, NULL, NULL);
       refresh_done (r, error->message);
       return;
     }
-  pod_store_merge_feed (store, r->feed_id, parsed, FALSE, new_ids);
-  r->owner->new_episodes += new_ids->len;
-  /* moved for good: kept under the new address (unless another subscription has it) */
-  if (r->moved && r->final_url && g_strcmp0 (r->final_url, feed->url))
-    pod_store_feed_set_url (store, r->feed_id, r->final_url);
-  else if (parsed->new_url && g_str_has_prefix (parsed->new_url, "http") && g_strcmp0 (parsed->new_url, feed->url))
-    pod_store_feed_set_url (store, r->feed_id, parsed->new_url);
-  pod_store_feed_refreshed (store, r->feed_id, NULL, r->etag, r->last_modified);
-  refresh_done (r, NULL);
+  r->new_url = g_strdup (parsed->new_url);
+  /* a subscription that was never finished (the app closed while its episodes went in) is finished as one: no
+   * inbox full of its old episodes */
+  pod_store_merge_feed_async (store, r->feed_id, parsed, feed->last_update == 0, NULL, NULL, on_merged, r);
 }
 
 static void
@@ -188,6 +213,7 @@ on_fetched (GObject *source, GAsyncResult *result, gpointer data)
 
   if (!fetch)
     {
+      g_message ("Refreshing %s failed: %s", r->url, error->message);
       pod_store_feed_refreshed (store, r->feed_id, error->message, NULL, NULL);
       refresh_done (r, error->message);
       return;
@@ -208,7 +234,7 @@ on_fetched (GObject *source, GAsyncResult *result, gpointer data)
     }
   r->final_url = g_strdup (fetch->url);
   r->moved = fetch->moved;
-  parse_async (fetch->body, fetch->url, NULL, on_parsed, r);
+  parse_async (fetch, NULL, on_parsed, r);
 }
 
 static void
@@ -315,6 +341,8 @@ typedef struct {
   GPtrArray *found;
   guint      pages;
   GHashTable *seen;             /* guids and addresses of the items read */
+  PodPreviewProgress progress;
+  gpointer   progress_data;
 } Preview;
 
 static void
@@ -348,6 +376,21 @@ preview_result_free (gpointer data)
 }
 
 static void
+preview_progress (GTask *task, PodPreviewStage stage, gsize bytes, goffset total)
+{
+  Preview *p = g_task_get_task_data (task);
+
+  if (p->progress && !g_cancellable_is_cancelled (g_task_get_cancellable (task)))
+    p->progress (stage, p->pages + 1, bytes, total, p->progress_data);
+}
+
+static void
+on_fetch_progress (gsize received, goffset total, gpointer data)
+{
+  preview_progress (data, POD_PREVIEW_LOADING, received, total);
+}
+
+static void
 preview_return (GTask *task)
 {
   Preview *p = g_task_get_task_data (task);
@@ -359,12 +402,34 @@ preview_return (GTask *task)
   g_object_unref (task);
 }
 
+/* the feed could not be read: said in the log, with its address, and returned */
+static void
+preview_fail (GTask *task, GError *error)
+{
+  Preview *p = g_task_get_task_data (task);
+
+  /* (a web page naming feeds is not a failure: the user chooses one of them) */
+  if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)
+      && !(g_error_matches (error, POD_FEED_ERROR, POD_FEED_ERROR_HTML) && p->found && p->found->len))
+    g_warning ("The podcast at %s could not be read: %s", p->url, error->message);
+  g_task_return_error (task, error);
+  g_object_unref (task);
+}
+
 static void on_preview_fetched (GObject *source, GAsyncResult *result, gpointer data);
 
 static const char *
 item_key (PodItem *item)
 {
   return item->guid && *item->guid ? item->guid : item->enclosure_url;
+}
+
+static void
+preview_fetch (GTask *task, const char *url)
+{
+  preview_progress (task, POD_PREVIEW_CONNECTING, 0, -1);
+  pod_net_fetch_full (url, NULL, NULL, 0, on_fetch_progress, task, g_task_get_cancellable (task), on_preview_fetched,
+                      task);
 }
 
 static void
@@ -384,8 +449,7 @@ on_preview_parsed (GObject *source, GAsyncResult *result, gpointer data)
           preview_return (task);
           return;
         }
-      g_task_return_error (task, error);
-      g_object_unref (task);
+      preview_fail (task, error);
       return;
     }
   if (!p->parsed)
@@ -429,7 +493,7 @@ on_preview_parsed (GObject *source, GAsyncResult *result, gpointer data)
       g_autofree char *next = g_strdup (p->parsed->next_url);
 
       g_clear_pointer (&p->parsed->next_url, g_free);
-      pod_net_fetch (next, NULL, NULL, 0, g_task_get_cancellable (task), on_preview_fetched, task);
+      preview_fetch (task, next);
       return;
     }
   preview_return (task);
@@ -451,10 +515,11 @@ on_preview_fetched (GObject *source, GAsyncResult *result, gpointer data)
           preview_return (task);
           return;
         }
-      g_task_return_error (task, error ? error : g_error_new_literal (G_IO_ERROR, G_IO_ERROR_FAILED, "empty"));
-      g_object_unref (task);
+      preview_fail (task, error ? error : g_error_new_literal (POD_FEED_ERROR, POD_FEED_ERROR_EMPTY,
+                                                               "Not a feed: nothing in it"));
       return;
     }
+  preview_progress (task, POD_PREVIEW_READING, g_bytes_get_size (fetch->body), g_bytes_get_size (fetch->body));
   if (!p->parsed)
     {
       gsize size;
@@ -465,22 +530,30 @@ on_preview_fetched (GObject *source, GAsyncResult *result, gpointer data)
       p->final_url = g_strdup (fetch->moved ? fetch->url : p->url);
       /* a web page: its feeds, for the user to choose */
       p->found = pod_feed_discover (bytes, size, fetch->url);
-      parse_async (fetch->body, fetch->url, g_task_get_cancellable (task), on_preview_parsed, task);
-      return;
     }
-  parse_async (fetch->body, fetch->url, g_task_get_cancellable (task), on_preview_parsed, task);
+  parse_async (fetch, g_task_get_cancellable (task), on_preview_parsed, task);
 }
 
 void
-pod_preview (const char *url, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
+pod_preview_full (const char *url, GCancellable *cancellable, PodPreviewProgress progress, gpointer progress_data,
+                  GAsyncReadyCallback callback, gpointer data)
 {
   GTask *task = g_task_new (NULL, cancellable, callback, data);
   Preview *p = g_new0 (Preview, 1);
 
   p->url = g_strdup (url);
   p->seen = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  p->progress = progress;
+  p->progress_data = progress_data;
   g_task_set_task_data (task, p, preview_free);
-  pod_net_fetch (url, NULL, NULL, 0, cancellable, on_preview_fetched, task);
+  g_task_set_source_tag (task, pod_preview);
+  preview_fetch (task, url);
+}
+
+void
+pod_preview (const char *url, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
+{
+  pod_preview_full (url, cancellable, NULL, NULL, callback, data);
 }
 
 PodParsed *
@@ -510,6 +583,86 @@ pod_subscribe (const char *url, PodParsed *parsed)
 
   pod_store_feed_refreshed (store, id, NULL, NULL, NULL);
   return id;
+}
+
+typedef struct {
+  gint64 id;
+  char  *url;
+} Subscribing;
+
+static void
+subscribing_free (gpointer data)
+{
+  Subscribing *sub = data;
+
+  g_free (sub->url);
+  g_free (sub);
+}
+
+static void
+on_subscribe_merged (GObject *source, GAsyncResult *result, gpointer data)
+{
+  GTask *task = data;
+  Subscribing *sub = g_task_get_task_data (task);
+  GError *error = NULL;
+
+  if (!pod_store_merge_feed_finish (POD_STORE (source), result, NULL, &error))
+    {
+      /* (removed meanwhile is the user's choice, not a failure) */
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+        g_message ("Subscribing to %s stopped: %s", sub->url, error->message);
+      else
+        g_warning ("Subscribing to %s failed: %s", sub->url, error->message);
+      g_task_return_error (task, error);
+    }
+  else
+    {
+      /* done: refreshed now, as far as the next refresh is concerned */
+      pod_store_feed_refreshed (POD_STORE (source), sub->id, NULL, NULL, NULL);
+      g_task_return_int (task, sub->id);
+    }
+  g_object_unref (task);
+}
+
+void
+pod_subscribe_async (const char *url, PodParsed *parsed, PodMergeProgress progress, gpointer progress_data,
+                     GAsyncReadyCallback callback, gpointer data)
+{
+  PodStore *store = pod_store_get_default ();
+  GTask *task = g_task_new (NULL, NULL, callback, data);
+  g_autoptr (PodFeed) known = pod_store_feed_by_url (store, url);
+  Subscribing *sub;
+
+  g_task_set_source_tag (task, pod_subscribe_async);
+  /* subscribed to already: that one (its episodes on their way, when another subscribe of it goes on) */
+  if (known && (known->last_update || pod_store_feed_merging (store, known->id)))
+    {
+      g_task_return_int (task, known->id);
+      g_object_unref (task);
+      return;
+    }
+  sub = g_new0 (Subscribing, 1);
+  sub->url = g_strdup (url);
+  /* the podcast at once (with no last refresh until its episodes are all in); its episodes a slice at a time. One
+   * whose subscribe did not finish (it failed, or the app was closed) is finished now */
+  sub->id = known ? known->id : pod_store_add_feed_row (store, url);
+  g_task_set_task_data (task, sub, subscribing_free);
+  if (sub->id <= 0)
+    {
+      g_warning ("Subscribing to %s failed: the podcast could not be added to the library", url);
+      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_FAILED, "The podcast could not be added to the library");
+      g_object_unref (task);
+      return;
+    }
+  pod_store_merge_feed_async (store, sub->id, parsed, TRUE, progress, progress_data, on_subscribe_merged, task);
+}
+
+gint64
+pod_subscribe_finish (GAsyncResult *result, GError **error)
+{
+  gssize id = g_task_propagate_int (G_TASK (result), error);
+
+  return id > 0 ? id : 0;
 }
 
 /* ---- auto download and cleanup ----------------------------------------------------------------------------- */

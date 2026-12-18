@@ -486,6 +486,57 @@ about (const char *what, const char *row)
   shot (what);
 }
 
+/* the preview of the test server's `path` (NULL: a podcast Apple has alone), which cannot be loaded: why, in the words
+ * `text`, with Try again or not, and in the log (`warning`, NULL for none) */
+static void
+preview_failing (const char *what, const char *path, const char *warning, const char *text, gboolean retry)
+{
+  g_autofree char *url = path ? pod_test_server_url (server, path) : g_strdup ("");
+  g_autofree char *steps = g_strdup_printf ("add;preview:%s", url);
+  GtkWidget *label, *button;
+
+  if (warning)
+    g_test_expect_message ("vibeos-podcasts", G_LOG_LEVEL_WARNING, warning);
+  screen (what, steps);
+  g_test_assert_expected_messages ();
+  if (!text)
+    return;
+  label = find_label (window, NULL, text);
+  if (!label)
+    g_error ("%s: no \"%s\" on the screen", what, text);
+  button = find_label (window, NULL, "Try again");
+  g_assert_true (!!button == retry);
+}
+
+/* the label saying `text`, once the window shows it (a few seconds at most), or NULL */
+static GtkWidget *
+wait_label (const char *text)
+{
+  gint64 end = g_get_monotonic_time () + 30 * G_USEC_PER_SEC;
+  GtkWidget *label;
+
+  while (!(label = find_label (window, NULL, text)) && g_get_monotonic_time () < end)
+    pump (100);
+  return label;
+}
+
+/* a directory's podcast, TITLE|AUTHOR|URL (no URL: Apple's, listed without its feed), previewed: the log says `logs`
+ * in order ("W:" a warning, "M:" a message, then the pattern), and `text` is shown at the end, its screen taken then */
+static void
+preview_result (const char *what, const char *result, const char *const *logs, const char *text)
+{
+  g_autofree char *steps = g_strdup_printf ("add;result:%s", result);
+
+  for (guint i = 0; logs && logs[i]; i++)
+    g_test_expect_message ("vibeos-podcasts", logs[i][0] == 'W' ? G_LOG_LEVEL_WARNING : G_LOG_LEVEL_MESSAGE,
+                           logs[i] + 2);
+  screen (what, steps);
+  if (!wait_label (text))
+    g_error ("%s: no \"%s\" on the screen", what, text);
+  g_test_assert_expected_messages ();
+  shot (what);
+}
+
 /* "feed:N;episode:M" for the episode in the mini player (one in progress), as the subscriptions and its podcast's
  * page list them */
 static char *
@@ -592,6 +643,88 @@ test_screens (void)
       about ("about", NULL);
       about ("about-credits", "Credits");
       about ("about-legal", "Legal");
+    }
+  /* a podcast that cannot be subscribed to says why, in plain words */
+  if (!only || g_strv_contains ((const char *const *) only, "preview-failing"))
+    {
+      preview_failing ("preview-gone", "/gone.xml", "The podcast at http://*/gone.xml could not be read: HTTP 410*",
+                       "The podcast's feed is no longer at this address. The podcast may have moved or ended.",
+                       FALSE);
+      preview_failing ("preview-unavailable", "/unavailable.xml",
+                       "The podcast at http://*/unavailable.xml could not be read: HTTP 503*",
+                       "The podcast's server has a problem right now. Try again later.", TRUE);
+      preview_failing ("preview-apple-only", NULL, NULL,
+                       "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it "
+                       "cannot be subscribed to here.", FALSE);
+      /* one Apple lists without its feed, found in the other directories by its title and author: the first address
+       * they give is gone, the next one's feed is previewed (not the one of that title by someone else, whose server
+       * fails: that would be a warning more) */
+      {
+        static const char *const logs[] = {
+          "M:\"" POD_TEST_ELSEWHERE "\": Apple Podcasts gives no feed; the podcast is listed at http://*/gone.xml too",
+          "W:The podcast at http://*/gone.xml could not be read: HTTP 410*", NULL
+        };
+
+        preview_result ("preview-elsewhere", POD_TEST_ELSEWHERE "|Test Author", logs,
+                        "A podcast of tones, for the tests.");
+      }
+      /* one they do not have */
+      {
+        static const char *const logs[] = {
+          "M:\"Nowhere Tones\" cannot be subscribed to: Apple Podcasts gives no feed, and no other directory lists it",
+          NULL
+        };
+
+        preview_result ("preview-nowhere", "Nowhere Tones|Nobody", logs,
+                        "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so "
+                        "it cannot be subscribed to here.");
+        g_assert_null (find_label (window, NULL, "Try again"));
+      }
+      /* a directory's podcast whose listed feed is gone (an old listing), found under its title, moved: its feed */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/notfound");
+        g_autofree char *gone = g_strdup_printf (POD_TEST_ELSEWHERE "|Test Author|%s", url);
+        static const char *const logs[] = {
+          "W:The podcast at http://*/notfound could not be read: HTTP 404*",
+          "M:\"" POD_TEST_ELSEWHERE "\": its listed feed failed; the podcast is listed at http://*/gone.xml too",
+          "W:The podcast at http://*/gone.xml could not be read: HTTP 410*", NULL
+        };
+
+        preview_result ("preview-moved", gone, logs, "A podcast of tones, for the tests.");
+      }
+      /* one whose listed feed is gone and that is nowhere else: why its own feed failed */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/notfound");
+        g_autofree char *gone = g_strdup_printf ("Nowhere Tones|Nobody|%s", url);
+        static const char *const logs[] = { "W:The podcast at http://*/notfound could not be read: HTTP 404*", NULL };
+
+        preview_result ("preview-moved-nowhere", gone, logs,
+                        "The podcast's feed is no longer at this address. The podcast may have moved or ended.");
+      }
+      /* Subscribe: the button says how far it is, and becomes Open podcast; the podcast is in the library */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/huge.xml");
+        g_autofree char *steps = g_strdup_printf ("add;preview:%s", url);
+        GtkWidget *label;
+        g_autoptr (PodFeed) feed = NULL;
+        gint64 end;
+
+        screen ("preview-big", steps);
+        label = find_label (window, NULL, "Subscribe");
+        g_assert_nonnull (label);
+        g_signal_emit_by_name (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE), "clicked");
+        g_assert_true (g_str_has_prefix (gtk_label_get_text (GTK_LABEL (label)), "Subscribing…"));
+        g_assert_false (gtk_widget_get_sensitive (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE)));
+        end = g_get_monotonic_time () + 60 * G_USEC_PER_SEC;
+        while (strcmp (gtk_label_get_text (GTK_LABEL (label)), "Open podcast") && g_get_monotonic_time () < end)
+          pump (100);
+        g_assert_cmpstr (gtk_label_get_text (GTK_LABEL (label)), ==, "Open podcast");
+        feed = pod_store_feed_by_url (pod_store_get_default (), url);
+        g_assert_nonnull (feed);
+        g_assert_cmpuint (feed->n_episodes, ==, 2000);
+      }
+      /* a server that has not answered yet: what the loading is doing (last: it never answers) */
+      preview_failing ("preview-loading", "/slow.xml", NULL, "Asking the podcast's server…", FALSE);
     }
   /* Back from a page and from the player */
   pod_window_step (window, "player");

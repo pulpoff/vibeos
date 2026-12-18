@@ -23,6 +23,7 @@ typedef enum {
   POD_FEED_ERROR_NOT_XML,     /* nothing readable as XML */
   POD_FEED_ERROR_HTML,        /* a web page, not a feed: pod_feed_discover () may find its feeds */
   POD_FEED_ERROR_NOT_FEED,    /* XML, but neither RSS nor Atom (an OPML file, say) */
+  POD_FEED_ERROR_EMPTY,       /* nothing at all, or only white space */
 } PodFeedError;
 
 /* a chapter: where it starts, its title, and a link and a picture of its own (NULL for none) */
@@ -66,15 +67,22 @@ typedef struct {
   gboolean   complete;          /* itunes:complete: no more episodes will come */
   GPtrArray *funding;           /* PodLink, podcast:funding */
   GPtrArray *items;             /* PodItem, in the feed's order */
+  int        extra_refs;        /* pod_parsed_ref's; pod_parsed_free frees it once none are left */
 } PodParsed;
 
 void       pod_item_free   (PodItem *item);
+/* one more holder of it, each freeing it with pod_parsed_free */
+PodParsed *pod_parsed_ref  (PodParsed *parsed);
 void       pod_parsed_free (PodParsed *parsed);
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (PodParsed, pod_parsed_free)
 
 /* `length` -1: up to the NUL. `base_url`: the address it came from, for relative ones (may be NULL). Items without a
  * title or an enclosure are kept (a feed's text-only posts); the caller decides what to list. */
 PodParsed *pod_feed_parse     (const char *data, gssize length, const char *base_url, GError **error);
+/* the same, `charset` the encoding the server named (its Content-Type's), for text that declares none and is not
+ * UTF-8 */
+PodParsed *pod_feed_parse_charset (const char *data, gssize length, const char *base_url, const char *charset,
+                                   GError **error);
 
 /* the feeds an HTML page links to (<link rel="alternate" type="application/rss+xml" or atom+xml>), absolute, as
  * PodLink with the link's title; empty when none */

@@ -43,7 +43,8 @@ test_itunes (void)
   PodSearchResult *r;
 
   g_assert_no_error (error);
-  g_assert_cmpuint (results->len, ==, 2);
+  /* one without a feed is kept by its id: Apple's alone */
+  g_assert_cmpuint (results->len, ==, 3);
   r = results->pdata[0];
   g_assert_cmpstr (r->title, ==, "The Tone Hour");
   g_assert_cmpstr (r->author, ==, "Ada Example");
@@ -51,9 +52,125 @@ test_itunes (void)
   g_assert_cmpstr (r->image, ==, "https://example.com/600.jpg");
   g_assert_cmpstr (r->itunes_id, ==, "1000001");
   r = results->pdata[1];
+  g_assert_cmpstr (r->title, ==, "No Feed Here");
+  g_assert_null (r->feed_url);
+  g_assert_nonnull (r->itunes_id);
+  r = results->pdata[2];
   g_assert_cmpstr (r->title, ==, "Only Track Name");
   g_assert_null (r->author);
   g_assert_cmpstr (r->image, ==, "https://example.org/100.jpg");
+}
+
+static PodSearchResult *
+result (const char *title, const char *feed, const char *id)
+{
+  PodSearchResult *r = g_new0 (PodSearchResult, 1);
+
+  r->title = g_strdup (title);
+  r->feed_url = g_strdup (feed);
+  r->itunes_id = g_strdup (id);
+  return r;
+}
+
+static PodSearchResult *
+result_by (const char *title, const char *author, const char *feed)
+{
+  PodSearchResult *r = result (title, feed, NULL);
+
+  r->author = g_strdup (author);
+  return r;
+}
+
+/* a podcast Apple lists without its feed, found in the other directories by its title and author */
+static void
+test_find (void)
+{
+  g_autoptr (GPtrArray) fyyd = g_ptr_array_new_with_free_func ((GDestroyNotify) pod_search_result_free);
+  g_autoptr (GPtrArray) gpodder = g_ptr_array_new_with_free_func ((GDestroyNotify) pod_search_result_free);
+  GPtrArray *lists[] = { fyyd, NULL, gpodder };
+  g_autoptr (GPtrArray) found = NULL;
+
+  g_ptr_array_add (fyyd, result_by ("Le Masque et la Plume", "France Inter",
+                                    "https://radiofrance-podcast.net/podcast09/a/podcast_c266.xml"));
+  /* not the same title */
+  g_ptr_array_add (fyyd, result_by ("Le masque et la plume dans le cul", "France Inter", "https://example.com/1.xml"));
+  /* the same title, someone else's */
+  g_ptr_array_add (fyyd, result_by ("Le masque et la plume", "Marguerite", "https://example.com/2.xml"));
+  /* without a feed */
+  g_ptr_array_add (fyyd, result_by ("Le masque et la plume", "France Inter", NULL));
+  /* the author as more words; the same feed again (another scheme); no author; a web address for one */
+  g_ptr_array_add (gpodder, result_by ("le masque et la plume !", "France Inter (podcast@radiofrance.com)",
+                                       "http://radiofrance-podcast.net/podcast09/rss_14007.xml"));
+  g_ptr_array_add (gpodder, result_by ("Le masque et la plume", NULL,
+                                       "https://radiofrance-podcast.net/podcast09/rss_14007.xml/"));
+  g_ptr_array_add (gpodder, result_by ("Le masque et la plume", NULL, "https://example.com/3.xml"));
+  g_ptr_array_add (gpodder, result_by ("Le masque et la plume", "https://www.radiofrance.fr/franceinter",
+                                       "https://example.com/4.xml"));
+
+  found = pod_search_find (lists, G_N_ELEMENTS (lists), "Le masque et la plume", "France Inter");
+  g_assert_cmpuint (found->len, ==, 4);
+  g_assert_true (found->pdata[0] == fyyd->pdata[0]);
+  g_assert_true (found->pdata[1] == gpodder->pdata[0]);
+  g_assert_true (found->pdata[2] == gpodder->pdata[2]);
+  g_assert_true (found->pdata[3] == gpodder->pdata[3]);
+  g_clear_pointer (&found, g_ptr_array_unref);
+  /* no author to compare: every one of that title */
+  found = pod_search_find (lists, G_N_ELEMENTS (lists), "LE MASQUE ET LA PLUME", NULL);
+  g_assert_cmpuint (found->len, ==, 5);
+  g_clear_pointer (&found, g_ptr_array_unref);
+  /* none of that title; no title */
+  found = pod_search_find (lists, G_N_ELEMENTS (lists), "Le journal de 08h00", "France Inter");
+  g_assert_cmpuint (found->len, ==, 0);
+  g_clear_pointer (&found, g_ptr_array_unref);
+  found = pod_search_find (lists, G_N_ELEMENTS (lists), "", "France Inter");
+  g_assert_cmpuint (found->len, ==, 0);
+}
+
+/* the directories' results as one list: each podcast once, as the first directory lists it */
+static void
+test_merge (void)
+{
+  g_autoptr (GPtrArray) apple = g_ptr_array_new_with_free_func ((GDestroyNotify) pod_search_result_free);
+  g_autoptr (GPtrArray) fyyd = g_ptr_array_new_with_free_func ((GDestroyNotify) pod_search_result_free);
+  g_autoptr (GPtrArray) gpodder = g_ptr_array_new_with_free_func ((GDestroyNotify) pod_search_result_free);
+  GPtrArray *lists[] = { apple, NULL, fyyd, gpodder };
+  g_autoptr (GArray) picks = NULL;
+  static const guint want[][2] = { { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 4 }, { 2, 0 }, { 2, 3 }, { 3, 2 } };
+
+  g_ptr_array_add (apple, result ("Radiolab", "https://feeds.example.com/radiolab", "1"));
+  /* two podcasts of one title in one directory: both */
+  g_ptr_array_add (apple, result ("The Daily", "https://feeds.example.com/daily", "2"));
+  g_ptr_array_add (apple, result ("The Daily", "https://other.example.com/daily.xml", "3"));
+  /* Apple's alone, which another directory has with a feed: that one */
+  g_ptr_array_add (apple, result ("Only Apple? No", NULL, "4"));
+  /* Apple's alone, and nobody else has it: kept, once */
+  g_ptr_array_add (apple, result ("Only Apple", NULL, "5"));
+  g_ptr_array_add (apple, result ("Only Apple", NULL, "5"));
+  g_ptr_array_add (fyyd, result ("Only Apple? No!", "https://fyyd.example.de/no.xml", NULL));
+  /* the same feed again, its scheme and case and slash aside */
+  g_ptr_array_add (fyyd, result ("Radiolab (fyyd)", "HTTP://feeds.example.com/radiolab/", NULL));
+  /* an older listing of an Apple podcast, its title in another case and punctuation */
+  g_ptr_array_add (fyyd, result ("radiolab!", "http://www.radiolab.example.org/feed", NULL));
+  g_ptr_array_add (fyyd, result ("Garden Talk", "https://garden.example.org/rss", NULL));
+  /* fyyd's listing of it comes before gpodder.net's */
+  g_ptr_array_add (gpodder, result ("Garden talk", "http://garden.example.org/old", NULL));
+  g_ptr_array_add (gpodder, result ("RADIOLAB", "http://radiolab.example.org/old.xml", NULL));
+  g_ptr_array_add (gpodder, result ("Night Sky", "http://sky.example.org/feed", NULL));
+  picks = pod_search_merge (lists, G_N_ELEMENTS (lists));
+  for (guint i = 0; i < picks->len; i++)
+    {
+      PodSearchPick *p = &g_array_index (picks, PodSearchPick, i);
+
+      g_test_message ("%u: %u %u", i, p->list, p->index);
+    }
+  g_assert_cmpuint (picks->len, ==, G_N_ELEMENTS (want));
+  for (guint i = 0; i < picks->len; i++)
+    {
+      PodSearchPick *p = &g_array_index (picks, PodSearchPick, i);
+
+      g_assert_cmpuint (p->list, ==, want[i][0]);
+      g_assert_cmpuint (p->index, ==, want[i][1]);
+    }
 }
 
 static void
@@ -194,6 +311,8 @@ main (int argc, char **argv)
   g_test_add_func ("/search/urls", test_urls);
   g_test_add_func ("/search/itunes", test_itunes);
   g_test_add_func ("/search/itunes-top", test_itunes_top);
+  g_test_add_func ("/search/merge", test_merge);
+  g_test_add_func ("/search/find", test_find);
   g_test_add_func ("/search/fyyd", test_fyyd);
   g_test_add_func ("/search/gpodder", test_gpodder);
   g_test_add_func ("/search/wrong", test_wrong);

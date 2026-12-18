@@ -3,7 +3,11 @@
  * Left out of what the original offers here: adding a local folder of audio files as a podcast (the app reads feeds
  * only), and the search of a directory that needs a key or an account (Podcast Index). The directories used are
  * Apple's iTunes Search API (its search, its lookup and its top charts), fyyd and gpodder.net, none of them with an
- * account; with POD_DIRECTORY_URL set (the tests), every request to them goes to POD_DIRECTORY_URL/KIND?QUERY. */
+ * account; with POD_DIRECTORY_URL set (the tests), every request to them goes to POD_DIRECTORY_URL/KIND?QUERY.
+ *
+ * A directory's podcast whose feed cannot be had where it is listed (Apple lists some without one, Radio France's;
+ * gpodder.net's and fyyd's listings are often years old) is looked for under its title and author in the directories
+ * before the preview gives up, and the feeds found are tried in turn. */
 #include "pod-add.h"
 #include "pod-actions.h"
 #include "pod-feed-page.h"
@@ -203,20 +207,6 @@ search_parse (Directory dir, GBytes *body, GError **error)
     default:
       return pod_search_parse_gpodder (data, size, error);
     }
-}
-
-/* the same feed whoever lists it: its address normalised, without the scheme, in lower case, no slash at the end */
-static char *
-feed_key (const char *url)
-{
-  g_autofree char *normal = pod_normalize_feed_url (url);
-  const char *s = normal ? normal : url, *rest = strstr (s, "://");
-  char *key = g_ascii_strdown (rest ? rest + 3 : s, -1);
-  gsize n = strlen (key);
-
-  while (n > 0 && key[n - 1] == '/')
-    key[--n] = '\0';
-  return key;
 }
 
 /* ---- the countries of Apple's charts ---- */
@@ -663,13 +653,15 @@ pod_add_grid_set_placeholders (PodAddGrid *self, gboolean placeholders)
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
+static GtkWidget *preview_page_new (const char *url, const char *title, const char *author, const char *image);
+
 /* the grid's covers: the chart's podcasts, a tap opening each one's preview */
 static void
 on_chart_item (GtkWidget *press, gpointer data)
 {
   PodSearchResult *r = g_object_get_data (G_OBJECT (press), "pod-result");
 
-  pod_window_push_from (press, pod_preview_page_new (r->feed_url, r->title, r->image), press);
+  pod_window_push_from (press, preview_page_new (r->feed_url, r->title, r->author, r->image), press);
 }
 
 static void
@@ -846,18 +838,29 @@ G_DECLARE_FINAL_TYPE (PodPreviewPage, pod_preview_page, POD, PREVIEW_PAGE, GtkWi
 
 struct _PodPreviewPage {
   GtkWidget     parent_instance;
-  char         *url, *final_url, *hint_title, *hint_image, *link;
+  char         *url, *final_url, *hint_title, *hint_author, *hint_image, *link;
   PodParsed    *parsed;
   gint64        feed_id;
   guint         hops;             /* web pages followed to their one feed: a few at most */
+  gboolean      subscribing;      /* its episodes going into the library */
+  /* a directory's podcast whose feed is not where it lists it (or Apple's, listed without its feed): the feeds the
+   * directories list under its title, by its author, tried in turn */
+  char         *listed_url;       /* where the directory listed it (NULL: nowhere) */
+  gboolean      looked;           /* looked for in them */
+  guint         looking;          /* their searches still to answer */
+  GPtrArray    *elsewhere;        /* char *: the next to try */
+  GPtrArray    *looked_in[N_DIRS];
+  GHashTable   *tried;            /* pod_search_feed_key ()s of the feeds tried */
+  GError       *listed_error;     /* why its listed feed failed: said if none of the others does better */
   GCancellable *cancellable;
   GtkWidget    *backdrop, *cover, *title, *author, *button, *button_label;
-  GtkWidget    *stack, *description, *episodes, *error_text, *choices;
+  GtkWidget    *stack, *description, *episodes, *error_title, *error_text, *retry, *choices, *progress;
 };
 
 G_DEFINE_FINAL_TYPE (PodPreviewPage, pod_preview_page, GTK_TYPE_WIDGET)
 
 static void preview_load (PodPreviewPage *self);
+static void preview_look_elsewhere (PodPreviewPage *self, gboolean apple);
 
 /* the podcast at its address subscribed to already: its id, or 0 */
 static gint64
@@ -868,12 +871,188 @@ subscribed_id (const char *url)
   return feed ? feed->id : 0;
 }
 
+/* feeds compared as pod_search_feed_key compares them (http and https, a slash at the end) */
+static guint
+pod_feed_key_hash (gconstpointer url)
+{
+  g_autofree char *key = pod_search_feed_key (url);
+
+  return g_str_hash (key);
+}
+
+static gboolean
+pod_feed_key_equal (gconstpointer a, gconstpointer b)
+{
+  g_autofree char *ka = pod_search_feed_key (a), *kb = pod_search_feed_key (b);
+
+  return !strcmp (ka, kb);
+}
+
+/* A directory's listing of a podcast that is out of date: its feed is not there (any more), the server will not give
+ * it, its host is gone, or what is there is no feed. Not a server's or the network's passing trouble */
+static gboolean
+listing_gone (const GError *error)
+{
+  if (!error)
+    return FALSE;
+  if (error->domain == POD_FEED_ERROR || error->domain == G_RESOLVER_ERROR)
+    return error->domain == POD_FEED_ERROR
+           || g_network_monitor_get_network_available (g_network_monitor_get_default ());
+  return g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)
+         || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED)
+         || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA)
+         || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_TOO_MANY_LINKS);
+}
+
+/* Why a podcast could not be loaded, in plain words: `retry` says whether trying again may help (the server or the
+ * network, not the address). The error's own message goes to the log (pod_preview). */
+static char *
+error_words (const GError *error, gboolean *retry)
+{
+  guint status = error ? pod_net_error_status (error) : 0;
+  GNetworkMonitor *monitor = g_network_monitor_get_default ();
+
+  *retry = TRUE;
+  if (!error)
+    return g_strdup (_("The podcast could not be loaded."));
+  if (g_error_matches (error, POD_FEED_ERROR, POD_FEED_ERROR_EMPTY))
+    return g_strdup (_("The podcast's server sent back nothing. Try again later."));
+  if (error->domain == POD_FEED_ERROR)
+    {
+      *retry = FALSE;
+      if (error->code == POD_FEED_ERROR_HTML)
+        return g_strdup (_("This is a web page, and it names no podcast feed."));
+      return g_strdup (_("What is at this address is not a podcast feed."));
+    }
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+    {
+      *retry = FALSE;
+      return g_strdup (_("The podcast's feed is no longer at this address. The podcast may have moved or ended."));
+    }
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED))
+    {
+      *retry = FALSE;
+      return g_strdup (_("The podcast's server does not let this app read the feed."));
+    }
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT))
+    {
+      *retry = FALSE;
+      return g_strdup (_("This is not a web address."));
+    }
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_MESSAGE_TOO_LARGE))
+    {
+      *retry = FALSE;
+      return g_strdup (_("The podcast's feed is too large for this app."));
+    }
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_TOO_MANY_LINKS)
+      || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA))
+    {
+      *retry = FALSE;
+      return g_strdup (_("The podcast's server sends the app on to an address that leads nowhere."));
+    }
+  if (status == 429)
+    return g_strdup (_("The podcast's server is busy. Try again later."));
+  if (status >= 500)
+    return g_strdup (_("The podcast's server has a problem right now. Try again later."));
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return g_strdup (_("The podcast could not be loaded."));
+  /* the network's fault, or the server's */
+  if (error->domain == G_RESOLVER_ERROR || error->domain == G_IO_ERROR || error->domain == G_TLS_ERROR)
+    {
+      if (!g_network_monitor_get_network_available (monitor))
+        return g_strdup (_("There is no internet connection. Connect to a network and try again."));
+      if (error->domain == G_RESOLVER_ERROR)
+        return g_strdup (_("There is no server at this podcast's address. Check the address, or try again later."));
+      if (error->domain == G_TLS_ERROR)
+        return g_strdup (_("The podcast's server could not prove who it is, so the app did not trust it. Check that "
+                           "the phone's date and time are right."));
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT))
+        return g_strdup (_("The podcast's server did not answer in time. Try again later."));
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_PARTIAL_INPUT)
+          || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CONNECTION_CLOSED)
+          || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_BROKEN_PIPE))
+        return g_strdup (_("The connection to the podcast's server broke off. Try again."));
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CONNECTION_REFUSED)
+          || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_HOST_UNREACHABLE)
+          || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NETWORK_UNREACHABLE))
+        return g_strdup (_("The podcast's server could not be reached. Try again later."));
+    }
+  /* TRANSLATORS: %s is the network's or the server's own message */
+  return g_strdup_printf (_("The podcast could not be loaded: %s"), error->message);
+}
+
 static void
 preview_update_button (PodPreviewPage *self)
 {
-  gtk_label_set_text (GTK_LABEL (self->button_label), self->feed_id ? _("Open podcast") : _("Subscribe"));
-  gtk_widget_set_sensitive (self->button, self->feed_id || self->parsed);
-  gtk_widget_set_visible (self->button, self->feed_id || self->parsed);
+  if (!self->subscribing)
+    gtk_label_set_text (GTK_LABEL (self->button_label), self->feed_id ? _("Open podcast") : _("Subscribe"));
+  gtk_widget_set_sensitive (self->button, !self->subscribing && (self->feed_id || self->parsed));
+  gtk_widget_set_visible (self->button, self->subscribing || self->feed_id || self->parsed);
+}
+
+/* a big podcast's episodes go in a slice at a time: how far */
+static void
+on_subscribe_progress (guint done, guint total, gpointer data)
+{
+  g_autoptr (PodPreviewPage) self = g_weak_ref_get (&((Weak *) data)->ref);
+  g_autofree char *text = NULL;
+
+  if (!self || !self->subscribing || !total)
+    return;
+  /* TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%" */
+  text = g_strdup_printf (_("Subscribing… %u%%"), (guint) ((guint64) done * 100 / total));
+  gtk_label_set_text (GTK_LABEL (self->button_label), text);
+}
+
+static void preview_subscribe (PodPreviewPage *self);
+
+static void
+on_subscribe_retry (gpointer data)
+{
+  g_autoptr (PodPreviewPage) self = g_weak_ref_get (&((Weak *) data)->ref);
+
+  if (self && !self->feed_id && !self->subscribing)
+    preview_subscribe (self);
+}
+
+static void
+weak_free (gpointer data)
+{
+  g_autoptr (GObject) object = weak_take (data, NULL);
+}
+
+static void
+on_subscribed (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gint64 id = pod_subscribe_finish (result, &error);
+  g_autoptr (PodPreviewPage) self = weak_take (data, NULL);
+
+  if (!self)
+    return;
+  self->subscribing = FALSE;
+  if (id)
+    self->feed_id = id;
+  else
+    pod_window_toast_action (GTK_WIDGET (self), _("Subscribing to the podcast failed"), _("Try again"),
+                             on_subscribe_retry, weak_new (self, 0), weak_free);
+  preview_update_button (self);
+}
+
+static void
+preview_subscribe (PodPreviewPage *self)
+{
+  Weak *weak;
+
+  if (!self->parsed)
+    return;
+  weak = weak_new (self, 0);
+  self->subscribing = TRUE;
+  gtk_label_set_text (GTK_LABEL (self->button_label), _("Subscribing…"));
+  preview_update_button (self);
+  /* the progress and the end come back to the page while it is there (the same Weak, freed at the end) */
+  pod_subscribe_async (self->final_url ? self->final_url : self->url, self->parsed, on_subscribe_progress, weak,
+                       on_subscribed, weak);
 }
 
 static void
@@ -885,10 +1064,8 @@ on_preview_button (GtkWidget *button, PodPreviewPage *self)
       pod_window_replace (GTK_WIDGET (self), pod_feed_page_new (self->feed_id));
       return;
     }
-  if (!self->parsed)
-    return;
-  self->feed_id = pod_subscribe (self->final_url ? self->final_url : self->url, self->parsed);
-  preview_update_button (self);
+  if (!self->subscribing)
+    preview_subscribe (self);
 }
 
 static void
@@ -896,6 +1073,8 @@ preview_copy_address (gpointer data)
 {
   PodPreviewPage *self = data;
 
+  if (!self->url)
+    return;
   gdk_clipboard_set_text (gtk_widget_get_clipboard (GTK_WIDGET (self)), self->final_url ? self->final_url : self->url);
   pod_window_toast (GTK_WIDGET (self), _("The podcast's address is copied"));
 }
@@ -916,7 +1095,8 @@ on_preview_more (GtkWidget *button, PodPreviewPage *self)
 
   if (self->link)
     vibeos_menu_append (menu, _("Visit website"), preview_open_website, self);
-  vibeos_menu_append (menu, _("Copy address"), preview_copy_address, self);
+  if (self->url)
+    vibeos_menu_append (menu, _("Copy address"), preview_copy_address, self);
   vibeos_menu_present (menu, button);
 }
 
@@ -1083,6 +1263,49 @@ preview_choose (PodPreviewPage *self, GPtrArray *found)
   gtk_stack_set_visible_child_name (GTK_STACK (self->stack), "choose");
 }
 
+/* the page's error: a title, why in plain words, and Try again where it may help */
+static void
+preview_error (PodPreviewPage *self, const char *title, const char *text, gboolean retry)
+{
+  gtk_label_set_text (GTK_LABEL (self->error_title), title);
+  gtk_label_set_text (GTK_LABEL (self->error_text), text);
+  gtk_widget_set_visible (self->retry, retry);
+  gtk_stack_set_visible_child_name (GTK_STACK (self->stack), "error");
+}
+
+/* what the loading is doing, under its spinner: a big feed takes a while */
+static void
+on_preview_progress (PodPreviewStage stage, guint page, gsize bytes, goffset total, gpointer data)
+{
+  PodPreviewPage *self = data;
+  g_autofree char *text = NULL;
+
+  if (stage == POD_PREVIEW_CONNECTING && page == 1)
+    text = g_strdup (_("Asking the podcast's server…"));
+  else if (stage == POD_PREVIEW_READING)
+    text = g_strdup (_("Reading the episodes…"));
+  else if (page > 1)
+    /* TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…" */
+    text = g_strdup_printf (_("Loading more episodes (page %u)…"), page);
+  else if (bytes && total > 0)
+    {
+      g_autofree char *got = g_format_size (bytes), *all = g_format_size (total);
+
+      /* TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB" */
+      text = g_strdup_printf (_("Loading the feed… %s of %s"), got, all);
+    }
+  else if (bytes)
+    {
+      g_autofree char *got = g_format_size (bytes);
+
+      /* TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known) */
+      text = g_strdup_printf (_("Loading the feed… %s"), got);
+    }
+  else
+    text = g_strdup (_("Loading the feed…"));
+  gtk_label_set_text (GTK_LABEL (self->progress), text);
+}
+
 static void
 on_preview_loaded (GObject *source, GAsyncResult *result, gpointer data)
 {
@@ -1108,19 +1331,30 @@ on_preview_loaded (GObject *source, GAsyncResult *result, gpointer data)
       preview_choose (self, found);
       return;
     }
+  if (!parsed && self->elsewhere && self->elsewhere->len)
+    {
+      /* found in another directory, but not there: the next it was found at */
+      g_free (self->url);
+      self->url = g_ptr_array_steal_index (self->elsewhere, 0);
+      self->hops = 0;
+      preview_load (self);
+      return;
+    }
+  if (!parsed && !self->looked && self->hint_title && *self->hint_title && listing_gone (error))
+    {
+      /* the directory's listing is out of date: the podcast looked for under its title, its feed maybe moved */
+      g_clear_error (&self->listed_error);
+      self->listed_error = g_error_copy (error);
+      preview_look_elsewhere (self, TRUE);
+      return;
+    }
   if (!parsed)
     {
-      g_autofree char *text = NULL;
+      gboolean retry;
+      /* (the listed feed's failure rather than the last of those found elsewhere, which may be another's) */
+      g_autofree char *text = error_words (self->listed_error ? self->listed_error : error, &retry);
 
-      if (g_error_matches (error, POD_FEED_ERROR, POD_FEED_ERROR_HTML))
-        text = g_strdup (_("This is a web page, and it names no podcast feed."));
-      else if (error && error->domain == POD_FEED_ERROR)
-        text = g_strdup (_("What is at this address is not a podcast feed."));
-      else
-        /* TRANSLATORS: %s is the network's or the server's own message */
-        text = g_strdup_printf (_("The podcast could not be loaded: %s"), error ? error->message : "?");
-      gtk_label_set_text (GTK_LABEL (self->error_text), text);
-      gtk_stack_set_visible_child_name (GTK_STACK (self->stack), "error");
+      preview_error (self, retry ? _("The podcast could not be loaded") : _("No podcast here"), text, retry);
       return;
     }
   g_clear_pointer (&self->parsed, pod_parsed_free);
@@ -1131,6 +1365,97 @@ on_preview_loaded (GObject *source, GAsyncResult *result, gpointer data)
 }
 
 static void
+on_looked_elsewhere (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  g_autoptr (PodFetch) fetch = pod_net_fetch_finish (result, &error);
+  int d;
+  g_autoptr (PodPreviewPage) self = weak_take (data, &d);
+  GPtrArray *found = NULL;
+  g_autoptr (GPtrArray) feeds = NULL;
+  gboolean answered = FALSE;
+
+  if (!self || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return;
+  if (fetch && fetch->body)
+    found = search_parse (d, fetch->body, &error);
+  if (found)
+    self->looked_in[d] = found;
+  else
+    g_warning ("Looking for \"%s\" in %s failed: %s", self->hint_title, dir_names[d],
+               error ? error->message : "no answer");
+  if (--self->looking)
+    return;
+  feeds = pod_search_find (self->looked_in, G_N_ELEMENTS (self->looked_in), self->hint_title, self->hint_author);
+  g_clear_pointer (&self->elsewhere, g_ptr_array_unref);
+  self->elsewhere = g_ptr_array_new_with_free_func (g_free);
+  for (guint i = 0; i < feeds->len; i++)
+    {
+      const char *url = ((PodSearchResult *) feeds->pdata[i])->feed_url;
+
+      /* (not the one that failed) */
+      if (!g_hash_table_contains (self->tried, url))
+        g_ptr_array_add (self->elsewhere, g_strdup (url));
+    }
+  for (guint i = 0; i < G_N_ELEMENTS (self->looked_in); i++)
+    {
+      answered |= self->looked_in[i] != NULL;
+      g_clear_pointer (&self->looked_in[i], g_ptr_array_unref);
+    }
+  if (self->elsewhere->len)
+    {
+      g_message ("\"%s\": %s; the podcast is listed at %s too", self->hint_title,
+                 self->listed_url ? "its listed feed failed" : "Apple Podcasts gives no feed",
+                 (char *) self->elsewhere->pdata[0]);
+      g_free (self->url);
+      self->url = g_ptr_array_steal_index (self->elsewhere, 0);
+      self->hops = 0;
+      preview_load (self);
+      return;
+    }
+  if (self->listed_error)
+    {
+      gboolean retry;
+      g_autofree char *text = error_words (self->listed_error, &retry);
+
+      /* found nowhere else: why its own feed failed */
+      preview_error (self, retry ? _("The podcast could not be loaded") : _("No podcast here"), text, retry);
+      return;
+    }
+  if (!answered)
+    {
+      /* neither could be asked: not known to be Apple's alone. Try again asks again */
+      self->looked = FALSE;
+      preview_error (self, _("The podcast could not be loaded"),
+                     g_network_monitor_get_network_available (g_network_monitor_get_default ())
+                       ? _("Apple Podcasts gives no feed for this podcast, and the other podcast directories did not "
+                           "answer. Try again later.")
+                       : _("There is no internet connection. Connect to a network and try again."),
+                     TRUE);
+      return;
+    }
+  preview_load (self);
+}
+
+/* The podcast looked for under its title in the directories: when Apple lists it without its feed, in the others
+ * (`apple` FALSE); when its listed feed is gone, in all of them. The feeds tried are not tried again. */
+static void
+preview_look_elsewhere (PodPreviewPage *self, gboolean apple)
+{
+  self->looked = TRUE;
+  self->looking = 0;
+  gtk_label_set_text (GTK_LABEL (self->progress), _("Looking for the podcast's feed in other directories…"));
+  gtk_stack_set_visible_child_name (GTK_STACK (self->stack), "loading");
+  for (Directory d = apple ? DIR_ITUNES : DIR_FYYD; d < N_DIRS; d++)
+    {
+      g_autofree char *url = search_url (d, self->hint_title);
+
+      self->looking++;
+      pod_net_fetch (url, NULL, NULL, DIRECTORY_MAX_BYTES, self->cancellable, on_looked_elsewhere, weak_new (self, d));
+    }
+}
+
+static void
 preview_load (PodPreviewPage *self)
 {
   g_cancellable_cancel (self->cancellable);
@@ -1138,17 +1463,45 @@ preview_load (PodPreviewPage *self)
   self->cancellable = g_cancellable_new ();
   g_clear_pointer (&self->parsed, pod_parsed_free);
   g_clear_pointer (&self->final_url, g_free);
+  if (!self->url && !self->looked && self->hint_title && *self->hint_title)
+    {
+      preview_update_button (self);
+      preview_look_elsewhere (self, FALSE);
+      return;
+    }
+  /* a podcast Apple lists without its feed, which no other directory has: there is no feed to load */
+  if (!self->url)
+    {
+      if (self->hint_title)
+        g_message ("\"%s\" cannot be subscribed to: Apple Podcasts gives no feed, and no other directory lists it",
+                   self->hint_title);
+      preview_update_button (self);
+      preview_error (self, _("Only on Apple Podcasts"),
+                     _("Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so "
+                       "it cannot be subscribed to here."), FALSE);
+      return;
+    }
   if (!self->feed_id)
     self->feed_id = subscribed_id (self->url);
   preview_update_button (self);
+  g_hash_table_add (self->tried, g_strdup (self->url));
+  gtk_label_set_text (GTK_LABEL (self->progress), "");
   gtk_stack_set_visible_child_name (GTK_STACK (self->stack), "loading");
-  pod_preview (self->url, self->cancellable, on_preview_loaded, weak_new (self, 0));
+  /* (the progress comes to the page only until its cancellable is cancelled, at the latest when it goes) */
+  pod_preview_full (self->url, self->cancellable, on_preview_progress, self, on_preview_loaded, weak_new (self, 0));
 }
 
 static void
 on_preview_retry (GtkWidget *button, PodPreviewPage *self)
 {
+  /* from the start: its listed feed first, then the others */
   self->hops = 0;
+  self->looked = FALSE;
+  g_clear_error (&self->listed_error);
+  g_clear_pointer (&self->elsewhere, g_ptr_array_unref);
+  g_hash_table_remove_all (self->tried);
+  g_free (self->url);
+  self->url = g_strdup (self->listed_url);
   preview_load (self);
 }
 
@@ -1172,8 +1525,15 @@ pod_preview_page_finalize (GObject *object)
   g_free (self->url);
   g_free (self->final_url);
   g_free (self->hint_title);
+  g_free (self->hint_author);
   g_free (self->hint_image);
   g_free (self->link);
+  g_free (self->listed_url);
+  g_clear_pointer (&self->elsewhere, g_ptr_array_unref);
+  for (guint i = 0; i < G_N_ELEMENTS (self->looked_in); i++)
+    g_clear_pointer (&self->looked_in[i], g_ptr_array_unref);
+  g_clear_pointer (&self->tried, g_hash_table_unref);
+  g_clear_error (&self->listed_error);
   G_OBJECT_CLASS (pod_preview_page_parent_class)->finalize (object);
 }
 
@@ -1205,8 +1565,9 @@ card_button (const char *icon_name, const char *label)
   return button;
 }
 
-GtkWidget *
-pod_preview_page_new (const char *url, const char *title, const char *image)
+/* (`author`: to find a podcast that Apple lists without its feed by, in the other directories) */
+static GtkWidget *
+preview_page_new (const char *url, const char *title, const char *author, const char *image)
 {
   PodPreviewPage *self = g_object_new (POD_TYPE_PREVIEW_PAGE, NULL);
   GtkWidget *column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -1214,7 +1575,10 @@ pod_preview_page_new (const char *url, const char *title, const char *image)
   GtkWidget *side = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2), *button, *box, *empty, *retry;
 
   self->url = g_strdup (url);
+  self->listed_url = g_strdup (url);
+  self->tried = g_hash_table_new_full (pod_feed_key_hash, pod_feed_key_equal, g_free, NULL);
   self->hint_title = g_strdup (title);
+  self->hint_author = g_strdup (author);
   self->hint_image = g_strdup (image);
 
   /* the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind */
@@ -1267,9 +1631,21 @@ pod_preview_page_new (const char *url, const char *title, const char *image)
   self->stack = gtk_stack_new ();
   gtk_stack_set_vhomogeneous (GTK_STACK (self->stack), FALSE);
   gtk_stack_set_interpolate_size (GTK_STACK (self->stack), FALSE);
-  gtk_stack_add_named (GTK_STACK (self->stack), spinner_new (), "loading");
+  /* loading: the spinner, and under it what it is doing */
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  button = spinner_new ();
+  gtk_widget_add_css_class (button, "pod-loading-progress");
+  gtk_box_append (GTK_BOX (box), button);
+  self->progress = label_new (NULL, "pod-caption", TRUE);
+  gtk_widget_add_css_class (self->progress, "pod-loading-text");
+  gtk_label_set_xalign (GTK_LABEL (self->progress), 0.5);
+  gtk_label_set_justify (GTK_LABEL (self->progress), GTK_JUSTIFY_CENTER);
+  gtk_box_append (GTK_BOX (box), self->progress);
+  gtk_stack_add_named (GTK_STACK (self->stack), box, "loading");
 
   empty = pod_empty_new ("pod-error-symbolic", _("No podcast here"), NULL);
+  /* (pod_empty_new's title: after its icon) */
+  self->error_title = gtk_widget_get_next_sibling (gtk_widget_get_first_child (empty));
   self->error_text = label_new (NULL, "pod-empty-text", TRUE);
   gtk_label_set_xalign (GTK_LABEL (self->error_text), 0.5);
   gtk_label_set_justify (GTK_LABEL (self->error_text), GTK_JUSTIFY_CENTER);
@@ -1279,6 +1655,7 @@ pod_preview_page_new (const char *url, const char *title, const char *image)
   gtk_widget_set_margin_top (retry, 8);
   g_signal_connect (retry, "clicked", G_CALLBACK (on_preview_retry), self);
   gtk_box_append (GTK_BOX (empty), retry);
+  self->retry = retry;
   gtk_stack_add_named (GTK_STACK (self->stack), empty, "error");
 
   self->choices = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -1308,6 +1685,12 @@ pod_preview_page_new (const char *url, const char *title, const char *image)
   page_append (GTK_WIDGET (self), pod_scroll_new (pod_clamp (column)));
   preview_load (self);
   return GTK_WIDGET (self);
+}
+
+GtkWidget *
+pod_preview_page_new (const char *url, const char *title, const char *image)
+{
+  return preview_page_new (url, title, NULL, image);
 }
 
 /* ---- the search ------------------------------------------------------------------------------------------------ */
@@ -1363,7 +1746,7 @@ G_DEFINE_FINAL_TYPE (PodSearchPage, pod_search_page, GTK_TYPE_WIDGET)
 static void
 search_update (PodSearchPage *self)
 {
-  g_autoptr (GHashTable) seen = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  g_autoptr (GArray) picks = NULL;
   g_autoptr (GPtrArray) items = g_ptr_array_new_with_free_func (g_object_unref);
   g_autoptr (GString) errors = g_string_new (NULL);
   g_autoptr (GString) sources = g_string_new (NULL);
@@ -1385,20 +1768,18 @@ search_update (PodSearchPage *self)
       any_ok = TRUE;
       if (self->found[d]->len)
         g_string_append_printf (sources, "%s%s", sources->len ? ", " : "", dir_names[d]);
-      for (guint i = 0; i < self->found[d]->len; i++)
-        {
-          PodSearchResult *r = self->found[d]->pdata[i];
-          g_autofree char *key = r->feed_url ? feed_key (r->feed_url) : NULL;
-          PodAddResult *item;
+    }
+  /* one list: each podcast once, as the first directory lists it (another's older listings of it, whose feeds
+   * are often gone, left out); one that Apple has alone is there too, and says so when it is opened */
+  picks = pod_search_merge (self->found, N_DIRS);
+  for (guint i = 0; i < picks->len; i++)
+    {
+      PodSearchPick *pick = &g_array_index (picks, PodSearchPick, i);
+      PodAddResult *item = g_object_new (POD_TYPE_ADD_RESULT, NULL);
 
-          if (!key || g_hash_table_contains (seen, key))
-            continue;
-          g_hash_table_add (seen, g_steal_pointer (&key));
-          item = g_object_new (POD_TYPE_ADD_RESULT, NULL);
-          item->r = result_copy (r);
-          item->from = d;
-          g_ptr_array_add (items, item);
-        }
+      item->r = result_copy (self->found[pick->list]->pdata[pick->index]);
+      item->from = pick->list;
+      g_ptr_array_add (items, item);
     }
   g_list_store_splice (self->model, 0, g_list_model_get_n_items (G_LIST_MODEL (self->model)), items->pdata,
                        items->len);
@@ -1518,7 +1899,9 @@ on_result_clicked (GtkWidget *press, GtkListItem *item)
   PodAddResult *result = gtk_list_item_get_item (item);
 
   if (result)
-    pod_window_push_from (press, pod_preview_page_new (result->r->feed_url, result->r->title, result->r->image),
+    pod_window_push_from (press,
+                          preview_page_new (result->r->feed_url, result->r->title, result->r->author,
+                                            result->r->image),
                           press);
 }
 
@@ -1970,6 +2353,32 @@ import_row_status (ImportRow *row, const char *icon, const char *detail, gboolea
 static void import_next (PodImportPage *self);
 
 static void
+on_import_subscribed (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gint64 id = pod_subscribe_finish (result, &error);
+  int index;
+  g_autoptr (PodImportPage) self = weak_take (data, &index);
+  ImportRow *row;
+
+  if (!self)
+    return;
+  row = &g_array_index (self->rows, ImportRow, index);
+  self->running--;
+  if (id)
+    {
+      self->added++;
+      import_row_status (row, "pod-check-symbolic", _("Added"), FALSE);
+    }
+  else
+    {
+      self->failed++;
+      import_row_status (row, "pod-error-symbolic", _("Subscribing to the podcast failed"), TRUE);
+    }
+  import_next (self);
+}
+
+static void
 on_import_previewed (GObject *source, GAsyncResult *result, gpointer data)
 {
   g_autoptr (GError) error = NULL;
@@ -1982,25 +2391,20 @@ on_import_previewed (GObject *source, GAsyncResult *result, gpointer data)
   if (!self || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     return;
   row = &g_array_index (self->rows, ImportRow, index);
-  self->running--;
   if (parsed)
     {
-      pod_subscribe (final, parsed);
-      self->added++;
-      import_row_status (row, "pod-check-symbolic", _("Added"), FALSE);
+      /* its episodes in a slice at a time, the window going on meanwhile; the next one asked for at the end */
+      pod_subscribe_async (final, parsed, NULL, NULL, on_import_subscribed, weak_new (self, index));
+      return;
     }
-  else
-    {
-      g_autofree char *text = NULL;
+  self->running--;
+  {
+    gboolean retry;
+    g_autofree char *text = error_words (error, &retry);
 
-      if (error && error->domain == POD_FEED_ERROR)
-        text = g_strdup (_("Not a podcast feed"));
-      else
-        /* TRANSLATORS: %s is the network's or the server's own message */
-        text = g_strdup_printf (_("Not added: %s"), error ? error->message : "?");
-      self->failed++;
-      import_row_status (row, "pod-error-symbolic", text, TRUE);
-    }
+    self->failed++;
+    import_row_status (row, "pod-error-symbolic", text, TRUE);
+  }
   import_next (self);
 }
 
@@ -2490,7 +2894,17 @@ add_step (GtkWidget *page, const char *step, const char *arg)
   if (!strcmp (step, "search"))
     pod_window_push (page, pod_add_search_new (arg));
   else if (!strcmp (step, "preview"))
-    pod_window_push (page, pod_preview_page_new (arg, NULL, NULL));
+    /* (no address: a podcast Apple lists without its feed, nothing to look for it by) */
+    pod_window_push (page, pod_preview_page_new (*arg ? arg : NULL, NULL, NULL));
+  else if (!strcmp (step, "result"))
+    {
+      /* a directory's podcast, "TITLE|AUTHOR|URL" (no URL: Apple's, listed without its feed) */
+      g_auto (GStrv) parts = g_strsplit (arg, "|", 3);
+      guint n = g_strv_length (parts);
+
+      pod_window_push (page, preview_page_new (n > 2 && *parts[2] ? parts[2] : NULL, n > 0 ? parts[0] : NULL,
+                                               n > 1 ? parts[1] : NULL, NULL));
+    }
   else if (!strcmp (step, "url"))
     address_dialog (page);
   else if (!strcmp (step, "discover"))

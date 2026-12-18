@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-podcasts\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 16:45+0100\n"
+"POT-Creation-Date: 2026-12-18 17:56+0100\n"
 "PO-Revision-Date: 2026-12-18 09:23+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -405,8 +405,113 @@ msgid "United States"
 msgstr "США"
 
 #: src/pod-add.c
+msgid "The podcast could not be loaded."
+msgstr "Не вдалося завантажити подкаст."
+
+#: src/pod-add.c
+msgid "The podcast's server sent back nothing. Try again later."
+msgstr "Сервер подкасту нічого не надіслав. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "Це вебсторінка, і на ній немає стрічки подкасту."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "За цією адресою не стрічка подкасту."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's feed is no longer at this address. The podcast may have moved "
+"or ended."
+msgstr ""
+"Стрічки подкасту вже немає за цією адресою. Можливо, подкаст переїхав або "
+"завершився."
+
+#: src/pod-add.c
+msgid "The podcast's server does not let this app read the feed."
+msgstr "Сервер подкасту не дає цьому застосунку читати стрічку."
+
+#: src/pod-add.c
+msgid "This is not a web address."
+msgstr "Це не вебадреса."
+
+#: src/pod-add.c
+msgid "The podcast's feed is too large for this app."
+msgstr "Стрічка подкасту завелика для цього застосунку."
+
+#: src/pod-add.c
+msgid "The podcast's server sends the app on to an address that leads nowhere."
+msgstr "Сервер подкасту відправляє застосунок на адресу, яка нікуди не веде."
+
+#: src/pod-add.c
+msgid "The podcast's server is busy. Try again later."
+msgstr "Сервер подкасту перевантажений. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "The podcast's server has a problem right now. Try again later."
+msgstr "У сервера подкасту зараз проблеми. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "There is no internet connection. Connect to a network and try again."
+msgstr ""
+"Немає з'єднання з інтернетом. Під'єднайтеся до мережі й спробуйте знову."
+
+#: src/pod-add.c
+msgid ""
+"There is no server at this podcast's address. Check the address, or try "
+"again later."
+msgstr ""
+"За адресою цього подкасту немає сервера. Перевірте адресу або спробуйте "
+"пізніше."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's server could not prove who it is, so the app did not trust it. "
+"Check that the phone's date and time are right."
+msgstr ""
+"Сервер подкасту не зміг підтвердити, хто він, тож застосунок йому не "
+"довірився. Перевірте, чи правильні дата й час на телефоні."
+
+#: src/pod-add.c
+msgid "The podcast's server did not answer in time. Try again later."
+msgstr "Сервер подкасту не відповів вчасно. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "The connection to the podcast's server broke off. Try again."
+msgstr "З'єднання із сервером подкасту обірвалося. Спробуйте знову."
+
+#: src/pod-add.c
+msgid "The podcast's server could not be reached. Try again later."
+msgstr "Не вдалося зв'язатися із сервером подкасту. Спробуйте пізніше."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "Не вдалося завантажити подкаст: %s"
+
+#: src/pod-add.c
 msgid "Subscribe"
 msgstr "Підписатися"
+
+#. TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%"
+#: src/pod-add.c
+#, c-format
+msgid "Subscribing… %u%%"
+msgstr "Підписка… %u%%"
+
+#: src/pod-add.c
+msgid "Subscribing to the podcast failed"
+msgstr "Не вдалося підписатися на подкаст"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "Повторити"
+
+#: src/pod-add.c
+msgid "Subscribing…"
+msgstr "Підписка…"
 
 #: src/pod-add.c
 msgid "The podcast's address is copied"
@@ -434,18 +539,58 @@ msgstr ""
 "Ця вебсторінка пропонує кілька стрічок. Виберіть ту, яку хочете переглянути."
 
 #: src/pod-add.c
-msgid "This is a web page, and it names no podcast feed."
-msgstr "Це вебсторінка, і на ній немає стрічки подкасту."
+msgid "Asking the podcast's server…"
+msgstr "Звернення до сервера подкасту…"
 
 #: src/pod-add.c
-msgid "What is at this address is not a podcast feed."
-msgstr "За цією адресою не стрічка подкасту."
+msgid "Reading the episodes…"
+msgstr "Читання випусків…"
 
-#. TRANSLATORS: %s is the network's or the server's own message
+#. TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…"
 #: src/pod-add.c
 #, c-format
-msgid "The podcast could not be loaded: %s"
-msgstr "Не вдалося завантажити подкаст: %s"
+msgid "Loading more episodes (page %u)…"
+msgstr "Завантаження інших випусків (сторінка %u)…"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB"
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s of %s"
+msgstr "Завантаження стрічки… %s із %s"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known)
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s"
+msgstr "Завантаження стрічки… %s"
+
+#: src/pod-add.c
+msgid "Loading the feed…"
+msgstr "Завантаження стрічки…"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded"
+msgstr "Не вдалося завантажити подкаст"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "Тут немає подкасту"
+
+#: src/pod-add.c
+msgid "Apple Podcasts gives no feed for this podcast, and the other podcast directories did not answer. Try again later."
+msgstr "Apple Podcasts не надає стрічки цього подкасту, а інші каталоги подкастів не відповіли. Спробуйте пізніше."
+
+#: src/pod-add.c
+msgid "Looking for the podcast's feed in other directories…"
+msgstr "Пошук стрічки подкасту в інших каталогах…"
+
+#: src/pod-add.c
+msgid "Only on Apple Podcasts"
+msgstr "Лише в Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it cannot be subscribed to here."
+msgstr "Apple Podcasts не розкриває стрічку цього подкасту, і жоден інший каталог її не містить, тож підписатися на нього тут не можна."
 
 #. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
 #: src/pod-add.c src/pod-lists.c
@@ -456,14 +601,6 @@ msgstr "Закрити"
 #: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
 msgid "More options"
 msgstr "Інші дії"
-
-#: src/pod-add.c
-msgid "No podcast here"
-msgstr "Тут немає подкасту"
-
-#: src/pod-add.c
-msgid "Try again"
-msgstr "Повторити"
 
 #: src/pod-add.c src/pod-feed-page.c
 msgid "Description"
@@ -576,16 +713,6 @@ msgstr "Імпортувати"
 #: src/pod-add.c
 msgid "Added"
 msgstr "Додано"
-
-#: src/pod-add.c
-msgid "Not a podcast feed"
-msgstr "Не стрічка подкасту"
-
-#. TRANSLATORS: %s is the network's or the server's own message
-#: src/pod-add.c
-#, c-format
-msgid "Not added: %s"
-msgstr "Не додано: %s"
 
 #: src/pod-add.c
 msgid "Not a web address"
