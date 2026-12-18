@@ -1,6 +1,7 @@
 /* Labels: Edit labels and the picker (nt-labels.h). */
 #include "nt-labels.h"
 #include "nt-query.h"
+#include "nt-touch.h"
 #include "nt-widgets.h"
 #include "nt-window.h"
 
@@ -212,6 +213,8 @@ edit_build (Edit *e)
   g_signal_connect (button, "clicked", G_CALLBACK (on_create_clear), e);
   gtk_box_append (GTK_BOX (row), button);
   e->create = field_new (_ ("Create new label"));
+  /* the fields are in a page that scrolls: a swipe that starts on one scrolls it, a tap places the cursor */
+  nt_touch_field (e->create, e->create);
   g_signal_connect (e->create, "activate", G_CALLBACK (on_create), e);
   gtk_box_append (GTK_BOX (row), e->create);
   button = nt_icon_button ("nt-fa-check-symbolic", _ ("Create label"));
@@ -228,6 +231,7 @@ edit_build (Edit *e)
       row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       gtk_widget_add_css_class (row, "nt-label-row");
       text = field_new (_ ("Label name"));
+      nt_touch_field (text, text);
       gtk_editable_set_text (GTK_EDITABLE (text), label->name);
       g_object_set_data_full (G_OBJECT (text), "nt-label", g_strdup (label->id), g_free);
       g_object_set_data (G_OBJECT (text), "nt-left", left);
