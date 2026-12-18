@@ -9,7 +9,9 @@
 
 #include <gio/gio.h>
 #include <glib/gstdio.h>
+#include <signal.h>
 #include <string.h>
+#include <sys/prctl.h>
 
 static char *home, *runtime, *gallery;
 static GSubprocess *weston;
@@ -19,6 +21,13 @@ static GDBusConnection *bus;
 #define WAYLAND_SOCKET "gal-pick-test"
 
 static char *a, *b, *c, *d, *clip;
+
+/* the test's weston and Galleries go when the test does, one that stopped at a failed check too */
+static void
+die_with_test (gpointer data)
+{
+  prctl (PR_SET_PDEATHSIG, SIGTERM);
+}
 
 /* ---- the Gallery ---- */
 
@@ -89,6 +98,7 @@ gallery_start (const char *steps)
   Gallery *g = g_new0 (Gallery, 1);
   const char *const unset[] = { "DISPLAY", "LANGUAGE", "AT_SPI_BUS_ADDRESS", "GAL_START", "VIBEOS_SHOT" };
 
+  g_subprocess_launcher_set_child_setup (launcher, die_with_test, NULL, NULL);
   for (guint i = 0; i < G_N_ELEMENTS (unset); i++)
     g_subprocess_launcher_unsetenv (launcher, unset[i]);
   g_subprocess_launcher_setenv (launcher, "HOME", home, TRUE);
@@ -449,6 +459,7 @@ start_weston (void)
   if (!program)
     return FALSE;
   launcher = g_subprocess_launcher_new (G_SUBPROCESS_FLAGS_STDOUT_SILENCE | G_SUBPROCESS_FLAGS_STDERR_SILENCE);
+  g_subprocess_launcher_set_child_setup (launcher, die_with_test, NULL, NULL);
   g_subprocess_launcher_setenv (launcher, "XDG_RUNTIME_DIR", runtime, TRUE);
   g_subprocess_launcher_setenv (launcher, "HOME", home, TRUE);
   g_subprocess_launcher_unsetenv (launcher, "WAYLAND_DISPLAY");
