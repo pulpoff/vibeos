@@ -111,6 +111,13 @@ test('accel-iio', executable('test-accel-iio', 'tests/test-accel-iio.c', 'src/ac
                              include_directories: include_directories('src'),
                              dependencies: [dependency('glib-2.0'), dependency('threads')]))
 
+# an app installed while the launcher runs has its own icon: the icon theme's folders are listed again after a reset
+test('icon-theme', executable('test-icon-theme', 'tests/test-icon-theme.c', 'src/image.c',
+                              include_directories: include_directories('src'),
+                              dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                             dependency('gdk-pixbuf-2.0'), dependency('librsvg-2.0'),
+                                             dependency('cairo'), libm]))
+
 # a tablet's drawer sheet blurs as the shade does: its verdict read as shadelook.js writes it, the blur without one
 test('shade-look', executable('test-look', 'tests/test-look.c', 'src/look.c',
                               include_directories: include_directories('src'),
