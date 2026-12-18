@@ -685,6 +685,9 @@ obd_terminal_new (void)
   gtk_widget_set_vexpand (t->scroller, TRUE);
   gtk_box_append (GTK_BOX (box), t->scroller);
   t->entry = entry_new (NULL, _("A command, as ATRV or 0100"));
+  /* the terminal's command line is part of the raw adapter traffic (as its log, 13sp monospace): not libvibeos's
+   * 18sp field, whose size cut the hint off on a phone beside Send */
+  gtk_widget_remove_css_class (t->entry, "vibeos-entry");
   gtk_widget_set_hexpand (t->entry, TRUE);
   send = obd_filled_button_new (_("Send"));
   gtk_widget_add_css_class (row, "obd-terminal-row");
