@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-obd2\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 09:50+0100\n"
+"POT-Creation-Date: 2026-12-18 10:57+0100\n"
 "PO-Revision-Date: 2026-12-17 22:25+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Italian\n"
@@ -2599,12 +2599,24 @@ msgstr "Ci ha messo troppo"
 #: src/obd-ui.c
 msgid ""
 "The sensors' formulas, the trouble codes' structure and the tests' units "
-"follow the public descriptions of SAE J1979 (ISO 15031-5). The trouble "
-"codes' descriptions are the app's own wording."
+"follow the public descriptions of SAE J1979 (ISO 15031-5)."
 msgstr ""
 "Le formule dei sensori, la struttura dei codici errore e le unità dei test "
-"seguono le descrizioni pubbliche di SAE J1979 (ISO 15031-5). Le descrizioni "
-"dei codici errore sono formulazioni proprie dell'app."
+"seguono le descrizioni pubbliche di SAE J1979 (ISO 15031-5)."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The generic trouble codes' titles and descriptions, in English and German, "
+"are from <a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (commit "
+"9ba1ffa0), the open database of generic OBD-II codes, dedicated to the "
+"public domain under CC0 1.0. The words for the other codes are the app's own."
+msgstr ""
+"I titoli e le descrizioni dei codici errore generici, in inglese e in "
+"tedesco, provengono da <a href=\"https://github.com/foerbsnavi/"
+"OBDex\">OBDex</a> (commit 9ba1ffa0), il database aperto dei codici OBD-II "
+"generici, dedicato al pubblico dominio con CC0 1.0. I testi degli altri "
+"codici sono propri dell'app."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/obd-ui.c

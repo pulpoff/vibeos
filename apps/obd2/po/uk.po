@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-obd2\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 09:50+0100\n"
+"POT-Creation-Date: 2026-12-18 10:57+0100\n"
 "PO-Revision-Date: 2026-12-17 22:25+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -2596,12 +2596,23 @@ msgstr "Забрало надто багато часу"
 #: src/obd-ui.c
 msgid ""
 "The sensors' formulas, the trouble codes' structure and the tests' units "
-"follow the public descriptions of SAE J1979 (ISO 15031-5). The trouble "
-"codes' descriptions are the app's own wording."
+"follow the public descriptions of SAE J1979 (ISO 15031-5)."
 msgstr ""
 "Формули датчиків, структура кодів помилок і одиниці тестів відповідають "
-"загальнодоступним описам SAE J1979 (ISO 15031-5). Описи кодів помилок "
-"написано самим додатком."
+"загальнодоступним описам SAE J1979 (ISO 15031-5)."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The generic trouble codes' titles and descriptions, in English and German, "
+"are from <a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (commit "
+"9ba1ffa0), the open database of generic OBD-II codes, dedicated to the "
+"public domain under CC0 1.0. The words for the other codes are the app's own."
+msgstr ""
+"Назви й описи загальних кодів помилок англійською та німецькою взято з <a "
+"href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (коміт 9ba1ffa0), "
+"відкритої бази загальних кодів OBD-II, переданої в суспільне надбання за CC0 "
+"1.0. Тексти для решти кодів написано самим додатком."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/obd-ui.c

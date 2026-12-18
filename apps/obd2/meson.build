@@ -17,9 +17,13 @@ src = include_directories('src')
 # what talks to the adapter and reads the car, and the adapter in software (the Demo, the tests): no GTK, so the tests
 # and the simulator link them alone
 core_deps = [gio, json, m]
+# the generic trouble codes' titles and descriptions, OBDex's (data/codes/README; tools/import-obdex.py makes them):
+# a file for each code's first three characters, compressed, read when the app first needs one of its codes
+dtc_data = gnome.compile_resources('obd-dtc-data', 'data/codes/codes.gresource.xml', source_dir: 'data/codes',
+                                   c_name: 'obd_dtc_data')
 core = static_library('obd2-core', 'src/obd-units.c', 'src/obd-pid.c', 'src/obd-dtc.c', 'src/obd-frames.c',
                       'src/obd-tests.c', 'src/obd-sim.c', 'src/obd-elm.c', 'src/obd-link.c', 'src/obd-session.c',
-                      'src/obd-trip.c', 'src/obd-store.c',
+                      'src/obd-trip.c', 'src/obd-store.c', dtc_data,
                       dependencies: core_deps)
 
 # the adapter in software, over TCP (as a Wi-Fi adapter is) or a pseudo-terminal (as a USB one): for trying the app

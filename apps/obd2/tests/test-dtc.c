@@ -25,31 +25,81 @@ test_format (void)
 static void
 test_descriptions (void)
 {
-  g_assert_cmpstr (obd_dtc_description ("P0301"), ==, "Misfire detected, cylinder 1");
-  g_assert_cmpstr (obd_dtc_description ("P0312"), ==, "Misfire detected, cylinder 12");
-  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Catalyst system efficiency below threshold, bank 1");
-  g_assert_cmpstr (obd_dtc_description ("P0102"), ==, "Mass air flow sensor A circuit low");
-  g_assert_cmpstr (obd_dtc_description ("P0118"), ==, "Engine coolant temperature sensor 1 circuit high");
-  g_assert_cmpstr (obd_dtc_description ("P0134"), ==, "Oxygen sensor circuit no activity, B1S1");
-  g_assert_cmpstr (obd_dtc_description ("P0161"), ==, "Oxygen sensor heater circuit, B2S2");
-  g_assert_cmpstr (obd_dtc_description ("P0032"), ==, "Oxygen sensor heater control circuit high, B1S1");
-  g_assert_cmpstr (obd_dtc_description ("P0264"), ==, "Injector circuit low, cylinder 2");
-  g_assert_cmpstr (obd_dtc_description ("P0296"), ==, "Cylinder 12 contribution or balance");
-  g_assert_cmpstr (obd_dtc_description ("P0753"), ==, "Shift solenoid A electrical");
-  g_assert_cmpstr (obd_dtc_description ("P2303"), ==, "Ignition coil B primary control circuit high");
-  g_assert_cmpstr (obd_dtc_description ("P0733"), ==, "Gear 3 incorrect ratio");
-  g_assert_cmpstr (obd_dtc_description ("U0100"), ==, "Lost communication with the engine control module");
+  /* OBDex's titles, in English (in sentence case) */
+  obd_dtc_set_language ("en_GB.UTF-8");
+  g_assert_cmpstr (obd_dtc_description ("P0300"), ==, "Random/multiple cylinder misfire detected");
+  g_assert_cmpstr (obd_dtc_description ("P0301"), ==, "Cylinder 1 misfire detected");
+  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Catalyst system efficiency below threshold bank 1");
+  g_assert_cmpstr (obd_dtc_description ("U0100"), ==, "Lost communication with ECM/PCM A");
+  g_assert_cmpstr (obd_dtc_description ("p0171"), ==, "System too lean bank 1");
+  g_assert_cmpstr (obd_dtc_description ("C0035"), ==, "Right front wheel speed sensor supply");
   g_assert_true (obd_dtc_is_known ("P0171"));
-  /* not in the list: its group, or a manufacturer's */
-  g_assert_false (obd_dtc_is_known ("P0399"));
-  g_assert_cmpstr (obd_dtc_description ("P0399"), ==, "Ignition system or misfire");
+  g_assert_true (g_str_has_prefix (obd_dtc_explanation ("P0300"), "The engine module detects misfire"));
+  g_assert_true (g_str_has_prefix (obd_dtc_explanation ("P0420"), "The engine module checks whether the catalyst"));
+  g_assert_true (g_str_has_prefix (obd_dtc_explanation ("U0100"), "U0100 is stored by a module"));
+
+  /* and in German */
+  obd_dtc_set_language ("de_DE.UTF-8");
+  g_assert_cmpstr (obd_dtc_description ("P0300"), ==, "Zufällige/mehrere Zylinder – Fehlzündung erkannt");
+  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Katalysatorsystem Wirkungsgrad unter Schwellwert Bank 1");
+  g_assert_cmpstr (obd_dtc_description ("U0100"), ==, "Kommunikation mit ECM/PCM A verloren");
+  g_assert_true (g_str_has_prefix (obd_dtc_explanation ("P0300"), "Das Motorsteuergerät"));
+  g_assert_nonnull (obd_dtc_explanation ("P0420"));
+  g_assert_nonnull (obd_dtc_explanation ("U0100"));
+  g_assert_cmpstr (obd_dtc_explanation ("P0420"), !=, obd_dtc_explanation ("U0100"));
+  obd_dtc_set_language ("de");
+  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Katalysatorsystem Wirkungsgrad unter Schwellwert Bank 1");
+  /* only German is not English */
+  obd_dtc_set_language ("fr_FR.UTF-8");
+  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Catalyst system efficiency below threshold bank 1");
+  obd_dtc_set_language ("deu");
+  g_assert_cmpstr (obd_dtc_description ("P0420"), ==, "Catalyst system efficiency below threshold bank 1");
+
+  /* a generic code OBDex does not have: its group, in the app's words */
+  obd_dtc_set_language ("C");
+  g_assert_false (obd_dtc_is_known ("P034D"));
+  g_assert_cmpstr (obd_dtc_description ("P034D"), ==, "Ignition system or misfire");
+  g_assert_null (obd_dtc_explanation ("P034D"));
+  g_assert_cmpstr (obd_dtc_description ("P340E"), ==, "Cylinder deactivation");
+  g_assert_cmpstr (obd_dtc_description ("P2F00"), ==, "Powertrain");
+  /* a manufacturer's own code */
+  g_assert_false (obd_dtc_is_known ("P1234"));
   g_assert_cmpstr (obd_dtc_description ("P1234"), ==, "Manufacturer-specific powertrain code");
   g_assert_cmpstr (obd_dtc_description ("B1234"), ==, "Manufacturer-specific body code");
-  g_assert_cmpstr (obd_dtc_description ("P3401"), ==, "Cylinder deactivation");
+  g_assert_cmpstr (obd_dtc_description ("P3001"), ==, "Manufacturer-specific powertrain code");
+  g_assert_null (obd_dtc_explanation ("P1234"));
+  g_assert_cmpstr (obd_dtc_description ("XYZ"), ==, "Not a trouble code");
+  g_assert_null (obd_dtc_explanation ("XYZ"));
+  obd_dtc_set_language ("de_AT");
+  g_assert_cmpstr (obd_dtc_description ("P034D"), ==, "Zündsystem oder Verbrennungsaussetzer");
+  g_assert_cmpstr (obd_dtc_description ("P1234"), ==, "Herstellerspezifischer Antriebscode");
+  obd_dtc_set_language ("C");
+
   g_assert_true (obd_dtc_is_generic ("P2135"));
   g_assert_false (obd_dtc_is_generic ("P3001"));
   g_assert_true (obd_dtc_is_generic ("P3401"));
 }
+
+/* every file of codes: each line's code in it, each code's English title and description there */
+static void
+test_table (void)
+{
+  guint n = 0;
+  char code[6];
+
+  obd_dtc_set_language ("C");
+  for (int sys = 0; sys < 4; sys++)
+    for (int v = 0; v < 0x4000; v++) {
+      obd_dtc_format ((sys << 6) | (v >> 8), v & 0xff, code);
+      if (obd_dtc_is_known (code)) {
+        n++;
+        g_assert_true (obd_dtc_is_generic (code));
+        g_assert_nonnull (obd_dtc_explanation (code));
+      }
+    }
+  g_assert_cmpuint (n, ==, 9533);
+}
+
 
 static void
 test_lists (void)
@@ -97,6 +147,7 @@ main (int argc, char **argv)
   g_test_init (&argc, &argv, NULL);
   g_test_add_func ("/dtc/format", test_format);
   g_test_add_func ("/dtc/descriptions", test_descriptions);
+  g_test_add_func ("/dtc/table", test_table);
   g_test_add_func ("/dtc/lists", test_lists);
   g_test_add_func ("/dtc/mode06", test_mode06);
   return g_test_run ();

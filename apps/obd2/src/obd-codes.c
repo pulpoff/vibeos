@@ -5,6 +5,7 @@
 #include "obd-dtc.h"
 
 #include <glib/gi18n.h>
+#include <spongy-gtk.h>
 #include <math.h>
 
 /* a page that reads something once it shows, again on Refresh, and shows a list of what came */
@@ -102,13 +103,32 @@ on_search_web (GtkWidget *button, const char *code)
   gtk_uri_launcher_launch (launcher, GTK_WINDOW (obd->window), NULL, NULL, NULL);
 }
 
+static void show_code (const ObdCode *c);
+
 static void
 on_code (GtkWidget *row, gpointer data)
 {
-  ObdCode *c = g_object_get_data (G_OBJECT (row), "obd-code");
+  show_code (g_object_get_data (G_OBJECT (row), "obd-code"));
+}
+
+/* for the tests' pictures (OBD2_SHOT_PAGE=code:P0420): a code's sheet, as the first control unit's stored code */
+void
+obd_show_code (const char *code)
+{
+  ObdCode c = { .kind = OBD_CODE_STORED, .ecu = 0x7e8 };
+
+  g_strlcpy (c.code, code, sizeof c.code);
+  show_code (&c);
+}
+
+static void
+show_code (const ObdCode *c)
+{
   GtkWidget *sheet = vibeos_sheet_new (c->code);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12), *list = vibeos_card_list_new (), *button;
+  GtkWidget *title = vibeos_card_list_new ();
   g_autofree char *ecu = obd_ecu_name (c->ecu);
+  const char *explanation = obd_dtc_explanation (c->code);
   GtkWidget *rows[] = {
     vibeos_list_row_new (obd_dtc_description (c->code), NULL),
     vibeos_list_row_new (_("System"), NULL),
@@ -122,9 +142,20 @@ on_code (GtkWidget *row, gpointer data)
                                                           : _("The maker's own code: its meaning is the maker's"));
   vibeos_list_row_set_value (VIBEOS_LIST_ROW (rows[2]), kind_name (c->kind));
   vibeos_list_row_set_value (VIBEOS_LIST_ROW (rows[3]), ecu);
+  /* the code's title; what it means at length (OBDex's: the sheet then as tall as the window, and scrolling); the
+   * rest */
   for (guint i = 0; i < G_N_ELEMENTS (rows); i++) {
     vibeos_list_row_set_activatable (VIBEOS_LIST_ROW (rows[i]), FALSE);
-    vibeos_card_list_append (VIBEOS_CARD_LIST (list), rows[i]);
+    vibeos_card_list_append (VIBEOS_CARD_LIST (i ? list : title), rows[i]);
+  }
+  gtk_box_append (GTK_BOX (box), title);
+  if (explanation) {
+    GtkWidget *text = gtk_label_new (explanation);
+    gtk_label_set_wrap (GTK_LABEL (text), TRUE);
+    gtk_label_set_xalign (GTK_LABEL (text), 0);
+    gtk_label_set_selectable (GTK_LABEL (text), TRUE);
+    gtk_widget_add_css_class (text, "obd-code-text");
+    gtk_box_append (GTK_BOX (box), text);
   }
   gtk_box_append (GTK_BOX (box), list);
   button = obd_tonal_button_new (_("Search the web"));
@@ -133,7 +164,15 @@ on_code (GtkWidget *row, gpointer data)
   gtk_widget_set_halign (button, GTK_ALIGN_END);
   gtk_widget_add_css_class (button, "obd-sheet-button");
   gtk_box_append (GTK_BOX (box), button);
-  vibeos_sheet_set_content (VIBEOS_SHEET (sheet), box);
+  if (explanation) {
+    GtkWidget *scroller = spongy_scroll_view_new ();
+    spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), box);
+    gtk_widget_set_vexpand (scroller, TRUE);
+    vibeos_sheet_set_full_height (VIBEOS_SHEET (sheet), TRUE);
+    vibeos_sheet_set_content (VIBEOS_SHEET (sheet), scroller);
+  } else {
+    vibeos_sheet_set_content (VIBEOS_SHEET (sheet), box);
+  }
   vibeos_sheet_present (VIBEOS_SHEET (sheet), obd->window);
 }
 

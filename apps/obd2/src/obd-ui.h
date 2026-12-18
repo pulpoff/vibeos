@@ -95,5 +95,7 @@ void        obd_update_inhibit (void);
 gboolean    obd_recording_on   (void);
 /* opens the page `key` names ("dash", "codes" ...) over Home, as its tile does */
 void        obd_open_page      (const char *key);
+/* a trouble code's sheet, as a stored code of the engine's control unit */
+void        obd_show_code      (const char *code);
 
 G_END_DECLS

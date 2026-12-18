@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-obd2\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 09:50+0100\n"
+"POT-Creation-Date: 2026-12-18 10:57+0100\n"
 "PO-Revision-Date: 2026-12-17 22:25+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -2599,12 +2599,24 @@ msgstr "Het duurde te lang"
 #: src/obd-ui.c
 msgid ""
 "The sensors' formulas, the trouble codes' structure and the tests' units "
-"follow the public descriptions of SAE J1979 (ISO 15031-5). The trouble "
-"codes' descriptions are the app's own wording."
+"follow the public descriptions of SAE J1979 (ISO 15031-5)."
 msgstr ""
 "De formules van de sensoren, de structuur van de foutcodes en de eenheden "
-"van de tests volgen de openbare beschrijvingen van SAE J1979 (ISO 15031-5). "
-"De beschrijvingen van de foutcodes zijn de eigen bewoordingen van de app."
+"van de tests volgen de openbare beschrijvingen van SAE J1979 (ISO 15031-5)."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/obd-ui.c
+msgid ""
+"The generic trouble codes' titles and descriptions, in English and German, "
+"are from <a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (commit "
+"9ba1ffa0), the open database of generic OBD-II codes, dedicated to the "
+"public domain under CC0 1.0. The words for the other codes are the app's own."
+msgstr ""
+"De titels en beschrijvingen van de generieke foutcodes, in het Engels en het "
+"Duits, komen uit <a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> "
+"(commit 9ba1ffa0), de open database van generieke OBD-II-codes, onder CC0 "
+"1.0 in het publieke domein gebracht. De teksten voor de overige codes zijn "
+"die van de app zelf."
 
 #. TRANSLATORS: keep the links' markup as it is
 #: src/obd-ui.c

@@ -41,6 +41,10 @@ obd_open_page (const char *key)
     obd_push (obd_connection_new (obd_store_car ()));
     return;
   }
+  if (key && g_str_has_prefix (key, "code:")) {
+    obd_show_code (key + 5);
+    return;
+  }
   if (!g_strcmp0 (key, "terminal")) {
     obd_push (obd_terminal_new ());
     return;

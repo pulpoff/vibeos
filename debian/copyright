@@ -242,6 +242,21 @@ Comment:
  used as a symbolic icon. Font Awesome's licence text:
  apps/obd2/data/fontawesome/LICENSE.txt.
 
+Files: apps/obd2/data/codes/*.tsv
+Copyright: obdex contributors
+License: CC0-1.0
+Comment:
+ OBD2's table of the generic trouble codes, each code's title and description
+ in English and German (9,533 codes), is OBDex's, "the open database of
+ generic OBD-II codes" (https://github.com/foerbsnavi/OBDex), at commit
+ 9ba1ffa095f3140d9e21b985b322ddea3134bb60: its data/generic/*.yaml, made into
+ these files by apps/obd2/tools/import-obdex.py, the English titles put in
+ sentence case and nothing else changed. OBDex dedicates its data to the
+ public domain under CC0 1.0 (its LICENSE-DATA, copied into
+ apps/obd2/data/codes/README); its tools, under the MIT licence, are not used.
+ CC0 asks for no credit; it is given as OBDex asks for one: "OBD-II code
+ data: obdex (CC0-1.0)".
+
 Files: apps/dialer/data/icons/dialer-call-recording-symbolic.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0

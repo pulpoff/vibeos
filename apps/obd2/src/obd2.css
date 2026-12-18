@@ -77,3 +77,4 @@ obd-gauge { color: @vibeos_on_surface; }
 .obd-dash-strip { padding: 0 8dp 4dp 8dp; }
 .obd-dash-count { font-size: 14sp; color: @vibeos_on_surface_variant; font-feature-settings: "tnum"; }
 .obd-clear { margin: 8dp 16dp 24dp 16dp; }
+.obd-code-text { font-size: 15sp; font-weight: 400; line-height: 1.4; padding: 0 24dp 4dp 24dp; color: @vibeos_on_surface; }

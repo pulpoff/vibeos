@@ -69,8 +69,12 @@ obd_page_scroller (GtkWidget *page)
 static const VibeosAboutSection about_credits[] = {
   /* TRANSLATORS: keep the links' markup as it is */
   { "SAE J1979", N_("The sensors' formulas, the trouble codes' structure and the tests' units follow the public "
-                    "descriptions of SAE J1979 (ISO 15031-5). The trouble codes' descriptions are the app's own "
-                    "wording.") },
+                    "descriptions of SAE J1979 (ISO 15031-5).") },
+  /* TRANSLATORS: keep the links' markup as it is */
+  { "OBDex", N_("The generic trouble codes' titles and descriptions, in English and German, are from "
+                "<a href=\"https://github.com/foerbsnavi/OBDex\">OBDex</a> (commit 9ba1ffa0), the open database of "
+                "generic OBD-II codes, dedicated to the public domain under CC0 1.0. The words for the other codes "
+                "are the app's own.") },
   { NULL }
 };
 
