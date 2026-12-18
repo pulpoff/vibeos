@@ -13,8 +13,9 @@
 #include <math.h>
 #include <spongy-gtk.h>
 
-#define BAR_HEIGHT      56
-#define NAV_SIZE        56      /* the toolbar's ✕ */
+#define BAR_HEIGHT      64      /* every top bar's height (vibeos-top-bar.h) */
+#define NAV_SIZE        48      /* the toolbar's ✕: every top bar's button */
+#define NAV_START       4       /* its inset: the glyph's centre 28 dp in */
 #define TITLE_START     72      /* the title's start, past the ✕ */
 /* the caller's header */
 #define HEADER_TOP      6
@@ -479,6 +480,7 @@ make_bar (CallDetails *self)
   gtk_widget_add_css_class (bar, "dialer-history-bar");
   gtk_widget_set_size_request (bar, -1, BAR_HEIGHT);
   gtk_widget_set_size_request (close, NAV_SIZE, NAV_SIZE);
+  gtk_widget_set_margin_start (close, NAV_START);
   gtk_widget_set_valign (close, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (close, "dialer-icon");
   /* named "Back", the button the shell's back gesture clicks; "Close" is its description */
@@ -491,7 +493,7 @@ make_bar (CallDetails *self)
   gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
   gtk_label_set_single_line_mode (GTK_LABEL (title), TRUE);
   gtk_widget_set_hexpand (title, TRUE);
-  gtk_widget_set_margin_start (title, TITLE_START - NAV_SIZE);
+  gtk_widget_set_margin_start (title, TITLE_START - NAV_START - NAV_SIZE);
   gtk_widget_add_css_class (title, "dialer-toolbar-title");
   gtk_box_append (GTK_BOX (bar), title);
   return bar;

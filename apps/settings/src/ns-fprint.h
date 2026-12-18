@@ -1,7 +1,7 @@
 /* fprintd (net.reactivated.Fprint on the system bus) as Fingerprint uses it: the default device, its calls and its
  * EnrollStatus signal (ns-fprint.c). The app's and the tests'.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #pragma once
 

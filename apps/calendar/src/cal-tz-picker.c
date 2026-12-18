@@ -1135,7 +1135,7 @@ static GtkWidget *
 zone_item (const char *name, const char *offset_markup, const char *country)
 {
   GtkWidget *item = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *label = row_label ("cal-tz-name", 18, TRUE, 2);
+  GtkWidget *label = row_label ("cal-tz-name", 16, TRUE, 2);
 
   gtk_widget_add_css_class (item, "cal-tz-item");
   gtk_label_set_label (GTK_LABEL (label), name);
@@ -1358,7 +1358,7 @@ show_dropdown (Picker *picker, GPtrArray *found)
       gtk_label_set_lines (GTK_LABEL (label), 2);
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
       gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-      vibeos_label_set_font_padding_sp (label, 18);
+      vibeos_label_set_font_padding_sp (label, 16);
       row = vibeos_pressable_new (label);
       gtk_widget_add_css_class (row, "cal-tz-suggestion");
       vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (row), VIBEOS_RIPPLE_BOUNDED, 0);

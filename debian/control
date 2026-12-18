@@ -24,6 +24,7 @@ Build-Depends: debhelper-compat (= 13),
                wayland-protocols (>= 1.32),
                libgdk-pixbuf-2.0-dev,
                libjpeg-dev,
+               libexif-dev,
                libgnome-desktop-4-dev,
                librsvg2-dev,
                libcairo2-dev,
@@ -47,11 +48,17 @@ Build-Depends: debhelper-compat (= 13),
                libgstreamer-plugins-base1.0-dev,
                libsecret-1-dev,
                libarchive-dev,
+               libtiff-dev,
+               qt6-pdf-dev (>= 6.5),
                libgcr-4-dev,
                libpulse-dev,
+               libpipewire-0.3-dev (>= 0.3.40),
+               libssl-dev (>= 3.0),
                libasound2-dev,
                libwebkitgtk-6.0-dev (>= 2.46),
                libsoup-3.0-dev,
+               libtorrent-rasterbar-dev (>= 2.0),
+               libxml2-dev,
                libgnutls28-dev (>= 3.8.2),
                libappstream-dev (>= 1.0),
                libespeak-ng-dev,
@@ -67,6 +74,7 @@ Build-Depends: debhelper-compat (= 13),
                gir1.2-glib-2.0 <!nocheck>,
                gir1.2-gsound-1.0 <!nocheck>,
                gstreamer1.0-plugins-base <!nocheck>,
+               gstreamer1.0-plugins-bad <!nocheck>,
                sound-theme-freedesktop <!nocheck>,
                tzdata <!nocheck>,
 Standards-Version: 4.7.2
@@ -81,6 +89,10 @@ Depends: gnome-shell-extension-vibeos (= ${source:Version}),
          vibeos-daemons (>= ${source:Version}),
          vibeos-archive-keyring,
          vibeos-sounds (>= ${source:Version}),
+         vibeos-gallery (>= ${source:Version}),
+         vibeos-documents (>= ${source:Version}),
+         vibeos-notes (>= ${source:Version}),
+         vibeos-info (>= ${source:Version}),
          ${misc:Depends},
 Recommends: vibeos-session (= ${source:Version}),
             sim-apn (= ${source:Version}),
@@ -116,7 +128,6 @@ Recommends: vibeos-session (= ${source:Version}),
             modemmanager,
             callaudiod,
             mesa-vulkan-drivers,
-            loupe,
 Description: GNOME-based system for touch devices (metapackage)
  VibeOS turns GNOME into a system for touch devices, phones first, then
  tablets and touch laptops: the VibeOS launcher as the home screen,
@@ -124,8 +135,9 @@ Description: GNOME-based system for touch devices (metapackage)
  shade with quick settings, the lock screen and the always-on display, and a
  set of apps.
  .
- This metapackage installs the shell extension, the launcher and the system
- helpers, and recommends the session and the apps.
+ This metapackage installs the shell extension, the launcher, the system
+ helpers and four apps every device has (the Gallery, Documents, Notes and
+ Info), and recommends the session and the other apps.
 
 Package: gnome-shell-extension-vibeos
 Architecture: all
@@ -591,6 +603,25 @@ Description: weather app for VibeOS
  geocoding, the place otherwise GeoClue's (or GNOME Weather's first city),
  named by OpenStreetMap's Nominatim.
 
+Package: vibeos-obd2
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: bluez,
+Description: car diagnostics through an ELM327 adapter for VibeOS
+ OBD2 reads what a car tells its own diagnostics through an ELM327 adapter in
+ its OBD-II socket, over Bluetooth, Bluetooth LE, Wi-Fi or USB: the engine's
+ sensors live as a list, charts and a dashboard of gauges; the trouble codes
+ (stored, pending and permanent) with what they mean, and clearing them; the
+ freeze frame; the emission readiness monitors; the VIN and the control
+ units' names and calibration IDs; the onboard monitors' test results; fuel
+ used, trips and their cost; acceleration times; and recordings of the
+ sensors as CSV files. A demo car shows it all without an adapter.
+ .
+ It reads the standard OBD-II services (SAE J1979); a maker's own sensors
+ are not read. It is installed from Software: the vibeos metapackage does not
+ bring it.
+
 Package: vibeos-camera
 Architecture: any
 Depends: gstreamer1.0-libcamera,
@@ -610,6 +641,45 @@ Description: camera app for VibeOS
  cameras, flash, timer, grid and level. It runs on any phone libcamera
  supports; the video encoder is the fastest one that works (V4L2, VA-API,
  openh264 or x264).
+
+Package: vibeos-gallery
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: ffmpegthumbnailer,
+            vibeos-video,
+            webp-pixbuf-loader,
+            heif-gdk-pixbuf,
+            libjxl-gdk-pixbuf,
+            librsvg2-common,
+Description: photo gallery for VibeOS
+ VibeOS Gallery shows every photo and video in Pictures, Videos and
+ Downloads, and on a card's DCIM folder, newest first under their days, and
+ by folder as albums. A photo opens full screen: it follows the finger to
+ the next one, zooms with two fingers or a double tap, pans to its edge and
+ on, and goes with a swipe down. Share, Delete (to the Recycle Bin, with
+ Undo), the details the camera wrote and Set as wallpaper are a tap away;
+ videos play in the Video Player. It is the default application for
+ pictures, in place of GNOME's Image Viewer (Loupe). Other apps, sandboxed
+ ones too, ask it for pictures: the user picks them in its own grid and
+ albums, and the app gets only those.
+
+Package: vibeos-notes
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: vibeos-camera,
+            vibeos-daemons,
+            vibeos-gallery,
+Description: notes app for VibeOS
+ VibeOS Notes keeps notes, checklists, drawings and voice recordings with a
+ transcript, as cards in a grid or a list: pinned ones first, colours and
+ backgrounds, labels, the archive and the Trash (emptied after 7 days),
+ search by text, colour, label and type, and selecting several to colour,
+ label, archive or delete together. Reminders, once or repeating, notify
+ with the app closed (vibeos-notes-reminders, a user service); with
+ vibeos-wakeup (vibeos-daemons) they wake the phone from suspend. Each note
+ is a JSON file in ~/.local/share/vibeos-notes, on the device only.
 
 Package: vibeos-files
 Architecture: any
@@ -861,6 +931,45 @@ Description: video player for VibeOS
  through GVfs's FUSE path, the share mounted on demand. It is the default
  application for videos.
 
+Package: vibeos-documents
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Provides: pdf-viewer
+Description: document viewer for VibeOS
+ VibeOS Documents reads PDFs, comic book archives (CBZ, CBR, CB7, CBT) and
+ TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
+ and double-tap zoom, two pages side by side on a wide screen held sideways,
+ search, contents, bookmarks, links, password-protected files, dark and sepia
+ pages, and a text view of a page. Where each file was left is remembered.
+ PDF pages are drawn by PDFium through Qt's PDF module. It is the default
+ application for these documents, in place of GNOME's Papers.
+
+Package: vibeos-podcasts
+Architecture: any
+Depends: glib-networking,
+         gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good,
+         ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: gstreamer1.0-libav,
+            gstreamer1.0-pulseaudio,
+Description: podcast player for VibeOS
+ VibeOS Podcasts subscribes to podcasts and plays them: found by a search of
+ Apple Podcasts, fyyd and gpodder.net (none of which needs an account), added
+ by a feed's address, or imported from an OPML file. Home, the Queue, the
+ Inbox of new episodes and the Subscriptions are its tabs, with Episodes,
+ Downloads, Playback history, Favorites and Statistics under More. Episodes
+ stream or download (resumed when cut off, on Wi-Fi only unless allowed),
+ and the queue is reordered by dragging.
+ .
+ The player has a mini player over the tabs and a full one with chapters and
+ show notes whose times seek, skips of the lengths set, speeds without a
+ change of pitch, and a sleep timer. The shell's media controls, the lock
+ screen and a headset's buttons work it, and it pauses for a call or an alarm
+ and goes on after. Podcasts are refreshed in the background by a systemd
+ user timer, new episodes downloaded and played ones deleted as set.
+
 Package: vibeos-terminal
 Architecture: any
 Depends: ${shlibs:Depends},
@@ -875,6 +984,69 @@ Description: terminal for VibeOS
  finger or two scrolls the history and flings it; and a pinch zooms the
  text. In less, man or vim scrolling sends the cursor keys, and to a program
  that takes the mouse, such as htop or mc, the mouse wheel, as a wheel would.
+
+Package: vibeos-info
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: iio-sensor-proxy,
+            upower,
+Description: system information for VibeOS
+ VibeOS Info shows what the device is made of and how it is doing, live, on
+ seven tabs a swipe apart: the SoC (its name, cores and clusters, each core's
+ clock and load, its architecture, instruction set and process, and the GPU
+ with its clock and load), the device (model, maker, screen, memory and
+ storage), the system (VibeOS, Debian, the kernel, the firmware or
+ bootloader, OpenGL, the uptime and whether the user can administer it), the
+ battery (level, health, status, charger, temperature, voltage, current and
+ capacity), every thermal zone and hardware monitor, and every sensor, through
+ iio-sensor-proxy and the kernel's IIO devices. Everything can be saved or
+ shared as a plain-text report, and `vibeos-info --report` prints it.
+
+Package: vibeos-getit
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Description: BitTorrent client for VibeOS
+ VibeOS Getit downloads and shares files with BitTorrent (libtorrent). A
+ torrent is added from a .torrent file, a magnet link or a web address the
+ user gives, with the folder it goes to and the files wanted; the list shows
+ each one's progress, speeds, time left, seeds and peers, under All, Queued
+ and Finished. A torrent's page has its details, status, files (each with its
+ priority), trackers, peers and a map of its pieces. Downloads go on in the
+ background (vibeos-getit-daemon, a user service) with their progress and
+ Pause all in a notification, and can wait for Wi-Fi or the charger, stop
+ at a battery level and keep the phone awake. It also makes a torrent of a
+ file or a folder and shares its magnet link. It has no search of its own.
+ It is the desktop's default application for .torrent files and magnet
+ links.
+
+Package: vibeos-car
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good,
+         gstreamer1.0-plugins-bad,
+         gstreamer1.0-pipewire,
+         pipewire,
+Recommends: bluez,
+            network-manager,
+            vibeos-navi,
+Description: the phone on a car's screen, for VibeOS
+ VibeOS Car shows the phone on the screen of a car that takes phones: a home of
+ its own with Navi for maps and directions, the music playing, calls, messages
+ with short replies and Vibe by voice, on the car's touchscreen, knobs and
+ buttons. The phone's sound plays on the car's speakers, directions and Vibe
+ on the car's guidance channel with the music lowered under them, and the
+ car's microphone is the phone's. The picture is encoded by the phone's own
+ H.264 encoder where it has one, and by OpenH264 otherwise.
+ .
+ A car connects over its Wi-Fi once it is paired with the phone by Bluetooth:
+ the phone joins the car's network for the drive and its own Wi-Fi comes back
+ when it ends. Connecting to a car by USB is not offered yet. Cars that
+ accept only phones with Google's certificate cannot show it; the app lists
+ the cars known to work, and keeps a connection log to send with a report.
 
 Package: vibeos-devd
 Architecture: any

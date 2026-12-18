@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheet, the app's icon and its glyphs, where GtkApplication looks for icons: the resource base path +
+     /icons. data/fontawesome: Font Awesome Free 7.0.0 glyphs, solid and two brands (bluetooth-b, usb) (CC BY 4.0,
+     data/fontawesome/LICENSE.txt): "gauge-high" is obd-fa-gauge-high-symbolic -->
+<gresources>
+  <gresource prefix="/vibeos/Obd2">
+    <file>obd2.css</file>
+    <file alias="icons/scalable/apps/vibeos.Obd2.svg">vibeos.Obd2.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-arrows-left-right-symbolic.svg">fontawesome/arrows-left-right.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-arrows-rotate-symbolic.svg">fontawesome/arrows-rotate.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-bluetooth-b-symbolic.svg">fontawesome/bluetooth-b.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-car-symbolic.svg">fontawesome/car.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-car-battery-symbolic.svg">fontawesome/car-battery.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-chart-column-symbolic.svg">fontawesome/chart-column.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-chart-line-symbolic.svg">fontawesome/chart-line.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-check-symbolic.svg">fontawesome/check.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-chevron-left-symbolic.svg">fontawesome/chevron-left.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-chevron-right-symbolic.svg">fontawesome/chevron-right.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-circle-check-symbolic.svg">fontawesome/circle-check.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-circle-info-symbolic.svg">fontawesome/circle-info.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-circle-minus-symbolic.svg">fontawesome/circle-minus.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-circle-xmark-symbolic.svg">fontawesome/circle-xmark.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-clock-rotate-left-symbolic.svg">fontawesome/clock-rotate-left.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-copy-symbolic.svg">fontawesome/copy.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-eraser-symbolic.svg">fontawesome/eraser.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-eye-symbolic.svg">fontawesome/eye.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-file-export-symbolic.svg">fontawesome/file-export.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-flask-symbolic.svg">fontawesome/flask.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-floppy-disk-symbolic.svg">fontawesome/floppy-disk.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-folder-open-symbolic.svg">fontawesome/folder-open.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-gas-pump-symbolic.svg">fontawesome/gas-pump.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-gauge-high-symbolic.svg">fontawesome/gauge-high.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-gear-symbolic.svg">fontawesome/gear.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-list-symbolic.svg">fontawesome/list.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-list-check-symbolic.svg">fontawesome/list-check.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-magnifying-glass-symbolic.svg">fontawesome/magnifying-glass.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-microchip-symbolic.svg">fontawesome/microchip.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-pen-symbolic.svg">fontawesome/pen.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-play-symbolic.svg">fontawesome/play.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-plug-symbolic.svg">fontawesome/plug.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-plus-symbolic.svg">fontawesome/plus.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-road-symbolic.svg">fontawesome/road.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-share-nodes-symbolic.svg">fontawesome/share-nodes.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-smog-symbolic.svg">fontawesome/smog.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-snowflake-symbolic.svg">fontawesome/snowflake.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-stop-symbolic.svg">fontawesome/stop.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-stopwatch-symbolic.svg">fontawesome/stopwatch.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-table-list-symbolic.svg">fontawesome/table-list.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-terminal-symbolic.svg">fontawesome/terminal.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-trash-can-symbolic.svg">fontawesome/trash-can.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-triangle-exclamation-symbolic.svg">fontawesome/triangle-exclamation.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-usb-symbolic.svg">fontawesome/usb.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-wifi-symbolic.svg">fontawesome/wifi.svg</file>
+    <file alias="icons/scalable/actions/obd-fa-xmark-symbolic.svg">fontawesome/xmark.svg</file>
+  </gresource>
+</gresources>

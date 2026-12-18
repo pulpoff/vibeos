@@ -1,0 +1,60 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  vibeos.Gallery.Picker1: the Gallery's pick mode, for other apps, on the session bus.
+
+  Bus name vibeos.Gallery, object /vibeos/Gallery. The Gallery is D-Bus activatable: the first call starts it.
+
+  An app asks for one picture, or several, and the Gallery opens a window of its own over the app: the same Photos
+  and Albums as always, only the kinds asked for, with a bar that says what to do ("Select a picture", "Select
+  pictures", then "2 selected") and ✕ to cancel. Picking one, a tap picks it. Picking several, a tap selects or
+  unselects (in the albums too, all one selection) and the bar's check (Done) picks them. Back, Escape and closing
+  the window cancel. The app never sees the rest of the user's pictures, only what was picked.
+
+  Pick blocks until the user is done, as the file chooser portal's OpenFile does: call it with no timeout
+  (G_MAXINT in GDBus). It answers once, with the portal's response codes:
+    0  picked: results has "uris"
+    1  cancelled by the user
+    2  ended otherwise: the caller's Cancel, or the Gallery quit
+  and with an error when the options are wrong (org.freedesktop.DBus.Error.InvalidArgs) or the same app already has
+  a pick open (org.freedesktop.DBus.Error.LimitsExceeded).
+
+  If the caller leaves the bus while its pick is open (it quit, or crashed), the pick window closes by itself.
+
+  Sandboxed apps (vibeos-sandbox, or Flatpak): the Gallery tells one by its /.flatpak-info, as the portals do, and
+  gives it each picture through the document portal, read-only, for that app only: its uris are file:// URIs under
+  /run/user/UID/doc/, which the app can open whatever its permissions. An app outside a sandbox gets the files'
+  own file:// URIs. vibeos-sandbox lets every sandboxed app call Pick and Cancel, and nothing else of the Gallery.
+
+  An app that wants the user's pictures in a GTK file dialog (GtkFileDialog) instead gets the file chooser portal
+  (Files on VibeOS). docs/developer/app-interfaces.md shows both.
+-->
+<node name="/vibeos/Gallery">
+  <interface name="vibeos.Gallery.Picker1">
+    <!--
+      Pick:
+      @options: all optional:
+        "multiple" (b): several pictures (default: one);
+        "mime-types" (as): the kinds to offer, as MIME types, a kind's every type as "image/*" (default: ["image/*"],
+          pictures only; videos only when asked for, "video/*" or one of their types);
+        "title" (s): the bar's text instead of "Select a picture" or "Select pictures";
+        "activation-token" (s): the caller's XDG activation token, so the window comes to the front on Wayland
+          (gdk_app_launch_context_get_startup_notify_id, or a GApplication's activation-token);
+        "handle_token" (s): a word of the caller's choosing, for Cancel.
+      @response: 0, 1 or 2, as above.
+      @results: with 0: "uris" (as), the items picked, newest first; one item when "multiple" was not asked for.
+    -->
+    <method name="Pick">
+      <arg type="a{sv}" name="options" direction="in"/>
+      <arg type="u" name="response" direction="out"/>
+      <arg type="a{sv}" name="results" direction="out"/>
+    </method>
+    <!--
+      Cancel: closes the caller's own pick that has this handle_token; its Pick then answers 2. A pick already
+      ended, or another app's, is left alone.
+    -->
+    <method name="Cancel">
+      <arg type="s" name="handle_token" direction="in"/>
+    </method>
+  </interface>
+</node>

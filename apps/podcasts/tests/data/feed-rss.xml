@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:podcast="https://podcastindex.org/namespace/1.0"
+     xmlns:psc="http://podlove.org/simple-chapters"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>The Tone Hour</title>
+    <link>https://example.com/tone-hour/</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://example.com/tone-hour/feed.xml"/>
+    <description><![CDATA[<p>A show about <b>sine waves</b> &amp; their friends.</p>]]></description>
+    <language>en-gb</language>
+    <managingEditor>editor@example.com (The Editor)</managingEditor>
+    <itunes:author>Ada Example</itunes:author>
+    <itunes:image href="https://example.com/tone-hour/cover.jpg"/>
+    <image><url>https://example.com/tone-hour/small.png</url><title>The Tone Hour</title></image>
+    <itunes:type>Serial</itunes:type>
+    <itunes:new-feed-url>https://example.org/tone-hour/rss</itunes:new-feed-url>
+    <itunes:complete>yes</itunes:complete>
+    <podcast:funding url="https://example.com/support">Support the show</podcast:funding>
+    <podcast:funding url="https://example.com/members">Become a member</podcast:funding>
+    <item>
+      <title>Episode 3: Square waves</title>
+      <link>https://example.com/tone-hour/3</link>
+      <guid isPermaLink="false">tone-hour-3</guid>
+      <pubDate>Mon, 15 Dec 2025 08:30:00 +0100</pubDate>
+      <description>Short text.</description>
+      <content:encoded><![CDATA[<p>Long notes. Chapters at 01:30 and 1:02:03.</p>]]></content:encoded>
+      <enclosure url="https://example.com/tone-hour/3.mp3" type="audio/mpeg" length="12345678"/>
+      <itunes:duration>1:02:03</itunes:duration>
+      <itunes:image href="https://example.com/tone-hour/3.jpg"/>
+      <itunes:episode>3</itunes:episode>
+      <itunes:season>2</itunes:season>
+      <itunes:episodeType>Full</itunes:episodeType>
+      <podcast:chapters url="https://example.com/tone-hour/3.chapters.json" type="application/json+chapters"/>
+      <podcast:transcript url="https://example.com/tone-hour/3.html" type="text/html"/>
+      <podcast:transcript url="https://example.com/tone-hour/3.vtt" type="text/vtt"/>
+      <podcast:transcript url="https://example.com/tone-hour/3.json" type="application/json"/>
+    </item>
+    <item>
+      <title>Episode 2: Triangles</title>
+      <guid></guid>
+      <pubDate>Sun, 7 Dec 2025 18:00 GMT</pubDate>
+      <itunes:summary>Summary only.</itunes:summary>
+      <enclosure url="https://example.com/tone-hour/2-cover.jpg" type="image/jpeg" length="1000"/>
+      <enclosure url="https://example.com/tone-hour/2.m4a" type="audio/x-m4a" length="2000"/>
+      <enclosure url="https://example.com/tone-hour/2-other.mp3" type="audio/mpeg" length="3000"/>
+      <itunes:duration>3723</itunes:duration>
+      <psc:chapters version="1.2">
+        <psc:chapter start="00:10:00.500" title="Second" href="https://example.com/second"/>
+        <psc:chapter start="0" title="Intro" image="https://example.com/intro.png"/>
+        <psc:chapter start="bad" title="Broken"/>
+      </psc:chapters>
+    </item>
+    <item>
+      <title>Episode 1: Media only</title>
+      <pubDate>Sat, 01 Nov 2025 00:00:00 EST</pubDate>
+      <media:group>
+        <media:content url="https://example.com/tone-hour/1.ogg" type="audio/ogg" fileSize="4000" duration="62"/>
+        <media:thumbnail url="https://example.com/tone-hour/1-thumb.jpg"/>
+      </media:group>
+    </item>
+    <item>
+      <title>A text-only post</title>
+      <description>No sound in this one.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=OBD2
+Comment=Read a car's sensors and trouble codes through an ELM327 adapter
+Keywords=car;obd;obd2;elm327;diagnostics;engine;check engine;dtc;trouble codes;fuel;
+Exec=vibeos-obd2
+Icon=vibeos.Obd2
+Terminal=false
+Type=Application
+Categories=Utility;GTK;
+StartupNotify=true
+DBusActivatable=true
+X-Purism-FormFactor=Workstation;Mobile;
+X-VibeOS-Permissions=network;bluetooth;usb;
+X-VibeOS-USB-Devices=0403:6001;0403:6015;1a86:7523;10c4:ea60;067b:2303;

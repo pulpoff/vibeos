@@ -12,4 +12,7 @@ vibe-sdk install     # App Installer installs it, once you confirm
 ```
 
 `vibeos-app.yaml` says what the app is and what it needs; `src/` is the program; `data/` is its desktop file, its
-AppStream entry and its icon. Add a LICENSE before you publish.
+AppStream entry and its icon. Add a LICENSE before you publish: any license will do, and `project_license` in
+the AppStream entry says which (MIT until you change it). VibeOS's libraries and this template may be used by an
+app under any license, and shipped inside its bundle: VibeOS's LICENSE-EXCEPTION
+(https://github.com/pulpoff/vibeos/blob/main/LICENSE-EXCEPTION).

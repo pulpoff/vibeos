@@ -1,0 +1,13 @@
+# Getit at login: the downloads left going start again, if Settings > Power > Resume at start is on. With nothing
+# left going it exits at once and the daemon is not started.
+[Unit]
+Description=Getit: resume downloads at login
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=@bindir@/vibeos-getit-daemon --login
+
+[Install]
+WantedBy=graphical-session.target

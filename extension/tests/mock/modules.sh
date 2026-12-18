@@ -1,4 +1,4 @@
-# modules.sh DIR: the stand-ins power.js, chord.js, keylaunch.js and volumegrabs.js import, written into DIR beside copies of them
+# modules.sh DIR: the stand-ins power.js, chord.js and keylaunch.js import, written into DIR beside copies of them
 # (power-keys.sh), each a small module re-exporting mock/shell.js or saying what the real one would
 d=$1
 for m in Clutter Meta Shell St; do

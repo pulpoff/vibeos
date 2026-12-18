@@ -106,6 +106,15 @@ test('text', executable('test-text', 'tests/test-text.c', 'src/text.c',
      env: ['FONTCONFIG_FILE=' + configure_file(input: 'tests/fonts.conf.in', output: 'test-text-fonts.conf',
                                                configuration: text_fonts).full_path()])
 
+# a saved home screen when VibeOS's own app comes for GNOME's (the Gallery for the Image Viewer, Documents for Papers),
+# and the shipped home screens naming ours; on a file from before widgets and on one with them
+test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model.c', 'src/apps.c', 'src/widgets.c',
+                            include_directories: include_directories('src'),
+                            c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
+                                     '-DSRCDIR="@0@"'.format(meson.project_source_root())],
+                            dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                           dependency('json-glib-1.0'), libm]))
+
 gnome = import('gnome')
 gnome.post_install(glib_compile_schemas: true)
 
@@ -116,6 +125,23 @@ subdir('po')
 test('accel-iio', executable('test-accel-iio', 'tests/test-accel-iio.c', 'src/accel-iio.c',
                              include_directories: include_directories('src'),
                              dependencies: [dependency('glib-2.0'), dependency('threads')]))
+
+# an app installed while the launcher runs has its own icon: the icon theme's folders are listed again after a reset
+test('icon-theme', executable('test-icon-theme', 'tests/test-icon-theme.c', 'src/image.c',
+                              include_directories: include_directories('src'),
+                              dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                             dependency('gdk-pixbuf-2.0'), dependency('librsvg-2.0'),
+                                             dependency('cairo'), libm]))
+
+# the icon cache's PNGs come whole, by a rename: a reader of one being written (the shell, through gdk-pixbuf's loader)
+# hung on half a PNG and froze the shell (12-18)
+test('icon-cache', executable('test-icon-cache', 'tests/test-icon-cache.c', 'src/icons.c', 'src/image.c',
+                              include_directories: include_directories('src'),
+                              c_args: ['-DG_LOG_DOMAIN="vibeos-launcher"',
+                                       '-DSRCDIR="@0@"'.format(meson.current_source_dir())],
+                              dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                             dependency('gdk-pixbuf-2.0'), dependency('librsvg-2.0'),
+                                             dependency('cairo'), dependency('json-glib-1.0'), libm]))
 
 # a tablet's drawer sheet blurs as the shade does: its verdict read as shadelook.js writes it, the blur without one
 test('shade-look', executable('test-look', 'tests/test-look.c', 'src/look.c',

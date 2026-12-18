@@ -103,8 +103,17 @@ export class TvPad {
         this._buttonDown = false;
         this._recents = null;
         const seat = global.stage.context.get_backend().get_default_seat();
-        this._pointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        // the virtual mouse is made only while a controller works a TV (_mouse): mutter counts every pointer device,
+        // a virtual one too, and with one there it leaves touch mode (meta-seat-impl.c update_touch_mode), which on
+        // a phone stops its panel turning (panel-orientation-managed off) and puts the × in every app's title bar
+        // (closebutton.js). Made at start, it did both on the S10e with no TV and no controller (2026-12-17)
+        this._pointer = null;
         this._keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        // the TV unplugged with the controller left alone: the virtual mouse goes as well (_releaseAll)
+        Main.layoutManager.connectObject('monitors-changed', () => {
+            if (this._pointer && this._tv < 0)
+                this._releaseAll();
+        }, this);
         import('gi://Manette?version=0.2').then(({default: Manette}) => {
             if (this._destroyed)
                 return;
@@ -321,7 +330,7 @@ export class TvPad {
         }
         x = Math.min(Math.max(x, g.x), g.x + g.width - 1);
         y = Math.min(Math.max(y, g.y), g.y + g.height - 1);
-        this._pointer.notify_absolute_motion(now(), x, y);
+        this._mouse().notify_absolute_motion(now(), x, y);
     }
 
     // one wheel step, up or down (or sideways) by the right stick's larger push; the next sooner the further it is
@@ -336,7 +345,7 @@ export class TvPad {
             direction = x < 0 ? Clutter.ScrollDirection.LEFT : Clutter.ScrollDirection.RIGHT;
             push = Math.abs(x);
         }
-        this._pointer.notify_discrete_scroll(now(), direction, Clutter.ScrollSource.WHEEL);
+        this._mouse().notify_discrete_scroll(now(), direction, Clutter.ScrollSource.WHEEL);
         const f = (Math.min(push, 1) - DEAD) / (1 - DEAD);
         this._scrollDue = t + (SCROLL_SLOW - (SCROLL_SLOW - SCROLL_FAST) * f) * 1000;
     }
@@ -348,11 +357,11 @@ export class TvPad {
         const g = global.display.get_monitor_geometry(tv);
         const [x, y] = global.get_pointer();
         if (pressed && (x < g.x || x >= g.x + g.width || y < g.y || y >= g.y + g.height)) {
-            this._pointer.notify_absolute_motion(now(), g.x + g.width / 2, g.y + g.height / 2);
+            this._mouse().notify_absolute_motion(now(), g.x + g.width / 2, g.y + g.height / 2);
             return;
         }
         this._buttonDown = pressed;
-        this._pointer.notify_button(now(), Clutter.BUTTON_PRIMARY,
+        this._mouse().notify_button(now(), Clutter.BUTTON_PRIMARY,
             pressed ? Clutter.ButtonState.PRESSED : Clutter.ButtonState.RELEASED);
     }
 
@@ -469,7 +478,7 @@ export class TvPad {
         this._held.clear();
         if (this._buttonDown) {
             this._buttonDown = false;
-            this._pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+            this._pointer?.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
         }
         this._left = {x: 0, y: 0};
         this._right = {x: 0, y: 0};
@@ -477,6 +486,21 @@ export class TvPad {
         if (this._tick)
             GLib.source_remove(this._tick);
         this._tick = 0;
+        // no TV or no controller left: the virtual mouse goes, and touch mode comes back
+        if (this._tv < 0 || !this._devices.size)
+            this._dropMouse();
+    }
+
+    // the virtual mouse, made at the first move, click or scroll on a TV
+    _mouse() {
+        this._pointer ??= global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        return this._pointer;
+    }
+
+    _dropMouse() {
+        this._pointer?.run_dispose();
+        this._pointer = null;
     }
 
     destroy() {
@@ -488,7 +512,8 @@ export class TvPad {
         this._devices.clear();
         this._monitor?.disconnectObject(this);
         this._monitor = null;
-        this._pointer.run_dispose();
+        Main.layoutManager.disconnectObject(this);
+        this._dropMouse();
         this._keyboard.run_dispose();
     }
 }

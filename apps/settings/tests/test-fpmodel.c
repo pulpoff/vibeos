@@ -2,7 +2,7 @@
  * POCO X3's 27 steps (26 samples and fprintd's duplicate check) and for a device of fewer, each enroll status as
  * Android takes it, and the names the list shows.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #include "../src/ns-fpmodel.h"
 

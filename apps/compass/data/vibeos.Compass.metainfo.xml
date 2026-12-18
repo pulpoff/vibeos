@@ -3,7 +3,7 @@
 <component type="desktop-application">
   <id>vibeos.Compass</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
   <name>Compass</name>
   <summary>Which way you are facing</summary>
   <description>

@@ -61,6 +61,7 @@ ICONS = {
     "weather":    ("partly_cloudy_day", "#FCAD08",                           WHITE),      # weather
     "files":      ("folder",            ("#FFA823", "#FFB923"),              WHITE),      # file_manager
     "terminal":   ("own/terminal",      "#243048",                           WHITE),      # termux (Compass's dark grey, not its black)
+    "car":        ("fa/car",            "#D84315",                           WHITE),      # no H2O: a deep orange
     "gallery":    ("photo_library",     ("#1FAFEB", "#2945CA"),              WHITE),      # gallery
     "documents":  ("description",       "#4385F3",                           WHITE),      # google_drive (its blue)
     "video":      ("play_circle",       WHITE,                               "#0D47A1"),  # google_play_movies (dark blue, not its red)
@@ -74,6 +75,11 @@ ICONS = {
     "email":      ("mail",              ("#2AB7E1", "#2C92E3", "diagonal"),  WHITE),      # email
     "download":   ("download",          "#099DFF",                           WHITE),      # download
     "installer":  ("fa/box-open",       "#A0673A",                           WHITE),      # no H2O: cardboard brown
+    "memo":       ("fa/note-sticky",    ("#F06292", "#C2185B"),              WHITE),      # Notes' own: a pink
+    "info":       ("fa/microchip",      "#AD1457",                           WHITE),      # no H2O: a deep pink
+    "obd2":       ("fa/car-on",         "#E64A19",                           WHITE),      # no H2O: a deep orange
+    "getit":      ("fa/magnet",         "#C2185B",                           WHITE),      # no H2O: a deep pink
+    "podcasts":   ("fa/podcast",        "#8E24AA",                           WHITE),      # our own: a deep purple
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs): gnome-free's map
@@ -93,9 +99,15 @@ MAP = {
     "vibeos.Files.desktop": "files", "org.gnome.Nautilus.desktop": "files",
     "vibeos.Dictate.desktop": "dictate",
     "vibeos.Installer.desktop": "installer",
+    "vibeos.Documents.desktop": "documents",
+    "vibeos.Info.desktop": "info",
+    "vibeos.Obd2.desktop": "obd2",
+    "vibeos.Getit.desktop": "getit",
+    "vibeos.Podcasts.desktop": "podcasts", "org.gnome.Podcasts.desktop": "podcasts",
     "vibeos.Terminal.desktop": "terminal",
+    "vibeos.Car.desktop": "car",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
-    "org.gnome.Loupe.desktop": "gallery",
+    "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",
     "org.gnome.Showtime.desktop": "video", "org.gnome.Totem.desktop": "video", "mpv.desktop": "video",
     "vibeos.Software.desktop": "store", "org.gnome.Software.desktop": "store",
@@ -103,6 +115,7 @@ MAP = {
     "org.gnome.Maps.desktop": "maps",
     "org.gnome.Music.desktop": "music", "com.github.neithern.g4music.desktop": "music",
     "org.gnome.TextEditor.desktop": "notes",
+    "vibeos.Notes.desktop": "memo",
     "org.gnome.SoundRecorder.desktop": "recorder",
     "org.gnome.Geary.desktop": "email", "org.gnome.Evolution.desktop": "email",
 }

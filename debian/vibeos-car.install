@@ -1,0 +1,10 @@
+usr/bin/vibeos-car
+usr/bin/vibeos-car-home
+usr/bin/vibeos-car-app
+usr/share/applications/vibeos.Car.desktop
+apps/car/data/vibeos.Car.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Car.service
+usr/share/dbus-1/services/vibeos.Car.Link.service
+usr/share/icons/hicolor/scalable/apps/vibeos.Car.svg
+etc/xdg/autostart/vibeos.Car-login.desktop
+usr/share/locale/*/LC_MESSAGES/vibeos-car.mo

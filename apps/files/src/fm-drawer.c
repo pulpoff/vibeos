@@ -576,8 +576,8 @@ build_locations (FmDrawer *drawer)
       GtkWidget *line_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       GtkWidget *text = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
       GtkWidget *icon = fm_icon_new (where->glyph, 32);
-      /* a smaller ⋮ than the toolbar's */
-      GtkWidget *more = fm_icon_button_sized ("view-more-symbolic", _("More options"), 48, 48, 12);
+      /* the ⋮ every top bar and list row has */
+      GtkWidget *more = fm_icon_button_sized ("vibeos-more-symbolic", _("More options"), 48, 48, 24);
       GtkWidget *name_line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       GtkWidget *name = fm_label (where->kind == FM_PLACE_REMOTE ? where->name : entry->name, "fm-nav-name", 16,
                                   FALSE);
@@ -948,9 +948,10 @@ build_rail (FmDrawer *drawer)
   while ((child = gtk_widget_get_first_child (drawer->rail_box)))
     gtk_box_remove (GTK_BOX (drawer->rail_box), child);
   g_ptr_array_set_size (drawer->rail_places, 0);
-  menu = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 56, 56, 24);
-  /* ☰ a little lower than the rail's own header: the places start under it where DocumentsUI's do */
-  gtk_widget_set_margin_top (menu, 16);
+  menu = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 48, 48, 24);
+  /* ☰ a little lower than the rail's own header: the places start under it where DocumentsUI's do (its glyph's
+   * centre 44 dp down, where the 56 dp button had it) */
+  gtk_widget_set_margin_top (menu, 20);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_rail_menu), drawer);
   vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), menu);
   vibeos_nav_rail_set_top_aligned (VIBEOS_NAV_RAIL (rail), TRUE);

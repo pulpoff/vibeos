@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Car
+Comment=Car's service at the session's start: it waits for a car that connects over Bluetooth and its Wi-Fi, with no window
+Exec=vibeos-car --service
+Icon=vibeos.Car
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications

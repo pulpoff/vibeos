@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=vibeos.Getit.Daemon
+Exec=@bindir@/vibeos-getit-daemon
+SystemdService=vibeos-getit-daemon.service

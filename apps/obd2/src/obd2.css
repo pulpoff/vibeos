@@ -1,0 +1,84 @@
+/* OBD2: the pages in the theme's colours, libvibeos's cards and rows; the gauges draw themselves (obd-gauge.c) in
+ * the same colours.
+ *
+ * Text sizes are sp and every other size dp (libvibeos converts them for Font size); weights are the usual ones, and
+ * Bold text draws each 300 heavier. */
+
+window.obd-window { color: @vibeos_on_surface; background-color: @vibeos_surface; }
+.obd-page { color: @vibeos_on_surface; }
+
+/* Home: the tiles, a circle in the secondary container over two lines of label */
+.obd-tiles { padding: 8dp 12dp 0 12dp; }
+.obd-tile { border-radius: 16dp; padding: 10dp 4dp 8dp 4dp; }
+.obd-tile-icon { min-width: 56dp; min-height: 56dp; border-radius: 28dp; color: @vibeos_on_secondary_container;
+                 background-color: @vibeos_secondary_container; }
+/* the label: libvibeos's label-large (a button's text), set in obd-home.c */
+.obd-tile-label { color: @vibeos_on_surface; }
+.obd-home-buttons { padding: 16dp 16dp 24dp 16dp; }
+/* the adapter's and the car's state: green-ish (the primary) when there, the error's colour when not */
+.obd-on .vibeos-list-row-value, .obd-on.vibeos-list-row-value { color: @vibeos_primary; }
+.obd-off .vibeos-list-row-value, .obd-off.vibeos-list-row-value { color: @vibeos_error; }
+
+/* buttons: Material 3's filled and tonal, 40 dp high */
+.obd-button { min-height: 40dp; border-radius: 20dp; padding: 0 24dp; font-size: 14sp; font-weight: 500; }
+.obd-filled { background-color: @vibeos_primary; color: @vibeos_on_primary; }
+.obd-tonal { background-color: @vibeos_secondary_container; color: @vibeos_on_secondary_container; }
+
+/* a card: a gauge, a chart */
+.obd-card { background-color: @vibeos_surface_container; border-radius: 20dp; }
+obd-gauge { color: @vibeos_on_surface; }
+.obd-dash-grid { padding: 4dp 8dp 16dp 8dp; }
+.obd-charts { padding: 8dp 16dp 24dp 16dp; }
+.obd-big-chart { margin: 8dp 16dp 0 16dp; }
+.obd-hint { font-size: 16sp; color: @vibeos_on_surface_variant; margin: 24dp; }
+/* HUD: black, the gauges brightest, for a windscreen to reflect */
+.obd-hud { background-color: black; }
+.obd-hud .obd-card { background-color: black; }
+.obd-hud obd-gauge { color: white; }
+
+/* the empty page; its title is libvibeos's title-large (obd-ui.c), and a dialog's notes are libvibeos's message */
+.obd-empty { padding: 48dp 32dp; }
+.obd-empty-icon { color: @vibeos_on_surface_variant; }
+.obd-empty-text, .obd-note { font-size: 14sp; color: @vibeos_on_surface_variant; }
+.obd-note { padding: 8dp 24dp; }
+
+/* the tests' and the monitors' marks */
+.obd-pass { color: @vibeos_primary; }
+.obd-fail { color: @vibeos_error; }
+.obd-pending { color: @vibeos_on_surface_variant; }
+
+/* All sensors' and the pickers' search: libvibeos's search bar's pill (vibeos-search.c: 56 dp, the 24 dp glyph 16 dp
+ * in, the text at 52 dp in 16 sp) */
+.obd-search { margin: 4dp 16dp 4dp 16dp; min-height: 56dp; border-radius: 28dp; padding: 0 16dp; font-size: 16sp;
+              border: none; box-shadow: none; outline: none; border-spacing: 0;
+              background-color: @vibeos_surface_container_high; }
+.obd-search > image { -gtk-icon-size: 24dp; }
+.obd-search > image:first-child { margin-right: 12dp; }
+
+/* the acceleration test */
+.obd-perf-panel { padding: 24dp 16dp 8dp 16dp; }
+.obd-perf-time { font-size: 64sp; font-weight: 300; font-feature-settings: "tnum"; }
+.obd-perf-state { font-size: 18sp; color: @vibeos_primary; }
+.obd-perf-speed { font-size: 16sp; color: @vibeos_on_surface_variant; }
+.obd-perf-button { margin-top: 16dp; min-width: 160dp; }
+
+/* the terminal */
+.obd-terminal { padding: 12dp 16dp; font-size: 13sp; background-color: @vibeos_surface; color: @vibeos_on_surface; }
+.obd-terminal text { background-color: @vibeos_surface; }
+.obd-terminal-row { padding: 8dp 12dp 12dp 12dp; }
+.obd-sheet-button { margin: 8dp 16dp 16dp 16dp; }
+
+/* the first run */
+.obd-welcome-step { padding: 24dp 24dp 16dp 24dp; }
+.obd-welcome-icon { color: @vibeos_primary; margin-bottom: 8dp; }
+.obd-welcome-title { font-size: 28sp; font-weight: 400; }
+.obd-welcome-text { font-size: 16sp; color: @vibeos_on_surface_variant; }
+.obd-welcome-buttons { padding: 12dp 16dp 24dp 16dp; }
+.obd-welcome-dots { font-size: 14sp; color: @vibeos_on_surface_variant; }
+
+/* the dashboard's pages, under them; the trouble codes' Clear */
+.obd-dash-strip { padding: 0 8dp 4dp 8dp; }
+.obd-dash-count { font-size: 14sp; color: @vibeos_on_surface_variant; font-feature-settings: "tnum"; }
+.obd-clear { margin: 8dp 16dp 24dp 16dp; }
+/* a code's explanation in its sheet: libvibeos's text in a sheet (.vibeos-sheet-text), 14 sp */
+.obd-code-text { font-size: 14sp; font-weight: 400; line-height: 1.4; padding: 0 24dp 4dp 24dp; color: @vibeos_on_surface; }

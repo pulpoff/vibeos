@@ -1,0 +1,978 @@
+# Italian translations of vibeos-info.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-info\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-17 22:09+0100\n"
+"PO-Revision-Date: 2026-12-17 21:36+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/vibeos.Info.desktop.in src/info-main.c src/info-window.c
+msgid "Info"
+msgstr "Info"
+
+#: data/vibeos.Info.desktop.in
+msgid "See what your device is made of, live"
+msgstr "Scopri di cosa è fatto il tuo dispositivo, in tempo reale"
+
+#: data/vibeos.Info.desktop.in
+msgid "Hardware;System;Processor;CPU;SoC;GPU;Memory;Battery;Temperature;Sensors;Device;Specifications;"
+msgstr "Hardware;Sistema;Processore;CPU;SoC;GPU;Memoria;RAM;Batteria;Temperatura;Sensori;Dispositivo;Specifiche;Caratteristiche;"
+
+#. TRANSLATORS: a processor's clock in megahertz
+#: src/info-format.c
+#, c-format
+msgid "%d MHz"
+msgstr "%d MHz"
+
+#. TRANSLATORS: a clock in gigahertz, to two decimals
+#: src/info-format.c
+#, c-format
+msgid "%.2f GHz"
+msgstr "%.2f GHz"
+
+#. TRANSLATORS: the lowest and the highest clock: "442 MHz - 2.73 GHz"
+#: src/info-format.c
+#, c-format
+msgid "%s - %s"
+msgstr "%s - %s"
+
+#. TRANSLATORS: a temperature in degrees Fahrenheit
+#: src/info-format.c
+#, c-format
+msgid "%.1f °F"
+msgstr "%.1f °F"
+
+#. TRANSLATORS: a temperature in degrees Celsius
+#: src/info-format.c
+#, c-format
+msgid "%.1f °C"
+msgstr "%.1f °C"
+
+#. TRANSLATORS: an amount of memory in megabytes
+#: src/info-format.c
+#, c-format
+msgid "%d MB"
+msgstr "%d MB"
+
+#. TRANSLATORS: an amount and its share of the whole: "884 MB (16%)"
+#: src/info-format.c
+#, c-format
+msgid "%s (%d%%)"
+msgstr "%s (%d%%)"
+
+#. TRANSLATORS: how long the system has been up: "3 days, 00:03:10"
+#: src/info-format.c
+#, c-format
+msgid "%d day, %s"
+msgid_plural "%d days, %s"
+msgstr[0] "%d giorno, %s"
+msgstr[1] "%d giorni, %s"
+
+#. TRANSLATORS: a time left, in hours and minutes
+#: src/info-format.c
+#, c-format
+msgid "%d h %d min"
+msgstr "%d h %d min"
+
+#. TRANSLATORS: a time left, in minutes
+#: src/info-format.c
+#, c-format
+msgid "%d min"
+msgstr "%d min"
+
+#: src/info-main.c
+msgid "Write the report to standard output and quit"
+msgstr "Scrivi il rapporto sullo standard output ed esci"
+
+#: src/info-tab-device.c
+msgid "Desktop"
+msgstr "Desktop"
+
+#: src/info-tab-device.c
+msgid "Laptop"
+msgstr "Portatile"
+
+#: src/info-tab-device.c
+msgid "All-in-one"
+msgstr "All-in-one"
+
+#: src/info-tab-device.c
+msgid "Tablet"
+msgstr "Tablet"
+
+#: src/info-tab-device.c
+msgid "Convertible"
+msgstr "Convertibile"
+
+#: src/info-tab-device.c
+msgid "Mini PC"
+msgstr "Mini PC"
+
+#: src/info-tab-device.c
+msgid "Server"
+msgstr "Server"
+
+#: src/info-tab-device.c src/info-tab-power.c src/info-tabs.c
+msgid "Model"
+msgstr "Modello"
+
+#: src/info-tab-device.c
+msgid "Manufacturer"
+msgstr "Produttore"
+
+#: src/info-tab-device.c
+msgid "Board"
+msgstr "Scheda madre"
+
+#: src/info-tab-device.c
+msgid "Hardware"
+msgstr "Hardware"
+
+#. TRANSLATORS: what kind of computer it is: Desktop, Laptop, Tablet
+#: src/info-tab-device.c
+msgid "Type"
+msgstr "Tipo"
+
+#. TRANSLATORS: a screen's diagonal in inches
+#: src/info-tab-device.c
+msgid "Screen size"
+msgstr "Dimensioni dello schermo"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%.2f inches"
+msgstr "%.2f pollici"
+
+#. TRANSLATORS: a screen's resolution: "1080 x 2280 pixels"
+#: src/info-tab-device.c
+msgid "Screen resolution"
+msgstr "Risoluzione dello schermo"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%d x %d pixels"
+msgstr "%d x %d pixel"
+
+#. TRANSLATORS: a screen's density in dots per inch
+#: src/info-tab-device.c
+msgid "Screen density"
+msgstr "Densità dello schermo"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%d dpi"
+msgstr "%d dpi"
+
+#. TRANSLATORS: the display size the system draws at, in percent
+#: src/info-tab-device.c
+msgid "Display scale"
+msgstr "Scala dello schermo"
+
+#. TRANSLATORS: a load in percent
+#: src/info-tab-device.c src/info-tab-power.c src/info-tabs.c
+#, c-format
+msgid "%d%%"
+msgstr "%d%%"
+
+#. TRANSLATORS: a screen's refresh rate in hertz
+#: src/info-tab-device.c
+msgid "Refresh rate"
+msgstr "Frequenza di aggiornamento"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%.0f Hz"
+msgstr "%.0f Hz"
+
+#: src/info-tab-device.c
+msgid "Total RAM"
+msgstr "RAM totale"
+
+#: src/info-tab-device.c
+msgid "Available RAM"
+msgstr "RAM disponibile"
+
+#. TRANSLATORS: the swap space and how much of it is free: "3071 MB (1429 MB free)"
+#: src/info-tab-device.c
+msgid "Swap"
+msgstr "Memoria di swap"
+
+#: src/info-tab-device.c
+#, c-format
+msgid "%s (%s free)"
+msgstr "%s (%s liberi)"
+
+#: src/info-tab-device.c
+msgid "Internal storage"
+msgstr "Memoria interna"
+
+#: src/info-tab-device.c
+msgid "Available storage"
+msgstr "Spazio disponibile"
+
+#: src/info-tab-device.c
+msgid "Home storage"
+msgstr "Cartella home"
+
+#: src/info-tab-device.c
+msgid "Available in home"
+msgstr "Disponibile nella cartella home"
+
+#. TRANSLATORS: Administrator access: the app runs as root
+#: src/info-tab-device.c
+msgid "Yes (root)"
+msgstr "Sì (root)"
+
+#. TRANSLATORS: Administrator access: the user may run commands as root with sudo
+#: src/info-tab-device.c
+#, c-format
+msgid "Yes (%s group)"
+msgstr "Sì (gruppo %s)"
+
+#: src/info-tab-device.c src/info-tabs.c
+msgid "No"
+msgstr "No"
+
+#: src/info-tab-device.c
+msgid "VibeOS version"
+msgstr "Versione di VibeOS"
+
+#: src/info-tab-device.c
+msgid "Debian version"
+msgstr "Versione di Debian"
+
+#: src/info-tab-device.c
+msgid "Operating system"
+msgstr "Sistema operativo"
+
+#: src/info-tab-device.c
+msgid "Firmware"
+msgstr "Firmware"
+
+#: src/info-tab-device.c
+msgid "Bootloader"
+msgstr "Bootloader"
+
+#: src/info-tab-device.c
+msgid "Kernel architecture"
+msgstr "Architettura del kernel"
+
+#: src/info-tab-device.c
+msgid "Kernel version"
+msgstr "Versione del kernel"
+
+#: src/info-tab-device.c
+msgid "GTK version"
+msgstr "Versione di GTK"
+
+#: src/info-tab-device.c
+msgid "OpenGL ES"
+msgstr "OpenGL ES"
+
+#: src/info-tab-device.c
+msgid "OpenGL"
+msgstr "OpenGL"
+
+#. TRANSLATORS: whether the user can act as root (sudo): the original's "Root access"
+#: src/info-tab-device.c
+msgid "Administrator access"
+msgstr "Accesso da amministratore"
+
+#: src/info-tab-device.c
+msgid "System uptime"
+msgstr "Tempo di attività"
+
+#: src/info-tab-power.c
+msgid "Good"
+msgstr "Buona"
+
+#: src/info-tab-power.c
+msgid "Overheat"
+msgstr "Surriscaldata"
+
+#: src/info-tab-power.c
+msgid "Dead"
+msgstr "Fuori uso"
+
+#: src/info-tab-power.c
+msgid "Over voltage"
+msgstr "Sovratensione"
+
+#: src/info-tab-power.c
+msgid "Failure"
+msgstr "Guasto"
+
+#: src/info-tab-power.c
+msgid "Cold"
+msgstr "Fredda"
+
+#: src/info-tab-power.c
+msgid "Watchdog timer expired"
+msgstr "Timer watchdog scaduto"
+
+#: src/info-tab-power.c
+msgid "Safety timer expired"
+msgstr "Timer di sicurezza scaduto"
+
+#: src/info-tab-power.c
+msgid "Over current"
+msgstr "Sovracorrente"
+
+#: src/info-tab-power.c
+msgid "Calibration required"
+msgstr "Calibrazione richiesta"
+
+#: src/info-tab-power.c
+msgid "Warm"
+msgstr "Tiepida"
+
+#: src/info-tab-power.c
+msgid "Cool"
+msgstr "Fresca"
+
+#: src/info-tab-power.c
+msgid "Hot"
+msgstr "Calda"
+
+#. TRANSLATORS: a computer with no battery of its own
+#: src/info-tab-power.c
+msgid "No battery"
+msgstr "Nessuna batteria"
+
+#: src/info-tab-power.c
+msgid "Charging"
+msgstr "In carica"
+
+#: src/info-tab-power.c
+msgid "Discharging"
+msgstr "In scarica"
+
+#. TRANSLATORS: the battery is fully charged
+#: src/info-tab-power.c
+msgid "Full"
+msgstr "Carica completa"
+
+#: src/info-tab-power.c
+msgid "Not charging"
+msgstr "Non in carica"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "High"
+msgstr "Alto"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Normal"
+msgstr "Normale"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Low"
+msgstr "Basso"
+
+#. TRANSLATORS: a battery's rough level
+#: src/info-tab-power.c
+msgid "Critical"
+msgstr "Critico"
+
+#: src/info-tab-power.c
+msgid "AC charger"
+msgstr "Caricatore CA"
+
+#: src/info-tab-power.c
+msgid "USB"
+msgstr "USB"
+
+#: src/info-tab-power.c
+msgid "Wireless charger"
+msgstr "Caricatore wireless"
+
+#: src/info-tab-power.c src/info-tabs.c
+msgid "Battery"
+msgstr "Batteria"
+
+#. TRANSLATORS: a battery's charge in milliampere-hours
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mAh"
+msgstr "%d mAh"
+
+#. TRANSLATORS: a battery's energy in watt-hours
+#: src/info-tab-power.c
+#, c-format
+msgid "%.1f Wh"
+msgstr "%.1f Wh"
+
+#. TRANSLATORS: what a computer without a battery runs on
+#: src/info-tab-power.c
+msgid "Power source"
+msgstr "Fonte di alimentazione"
+
+#: src/info-tab-power.c
+msgid "Mains power"
+msgstr "Rete elettrica"
+
+#: src/info-tab-power.c
+msgid "Health"
+msgstr "Salute"
+
+#. TRANSLATORS: the battery's charge in percent
+#: src/info-tab-power.c
+msgid "Level"
+msgstr "Livello"
+
+#: src/info-tab-power.c
+msgid "Status"
+msgstr "Stato"
+
+#: src/info-tab-power.c
+msgid "Technology"
+msgstr "Tecnologia"
+
+#: src/info-tab-power.c src/info-tab-sensors.c
+msgid "Temperature"
+msgstr "Temperatura"
+
+#. TRANSLATORS: a voltage in millivolts
+#: src/info-tab-power.c
+msgid "Voltage"
+msgstr "Tensione"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mV"
+msgstr "%d mV"
+
+#. TRANSLATORS: a current in milliamperes, negative while discharging
+#: src/info-tab-power.c
+msgid "Current"
+msgstr "Corrente"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%d mA"
+msgstr "%d mA"
+
+#: src/info-tab-power.c
+#, c-format
+msgid "%.2f W"
+msgstr "%.2f W"
+
+#. TRANSLATORS: the power the battery gives or takes, in watts
+#: src/info-tab-power.c
+msgid "Power"
+msgstr "Potenza"
+
+#: src/info-tab-power.c
+msgid "Design capacity"
+msgstr "Capacità nominale"
+
+#: src/info-tab-power.c
+msgid "Full charge capacity"
+msgstr "Capacità a piena carica"
+
+#: src/info-tab-power.c
+msgid "Remaining charge"
+msgstr "Carica residua"
+
+#: src/info-tab-power.c
+msgid "Charge cycles"
+msgstr "Cicli di carica"
+
+#: src/info-tab-power.c
+msgid "Time to full"
+msgstr "Tempo alla carica completa"
+
+#: src/info-tab-power.c
+msgid "Time left"
+msgstr "Tempo rimanente"
+
+#: src/info-tab-power.c
+msgid "Other batteries"
+msgstr "Altre batterie"
+
+#: src/info-tab-power.c
+msgid "Hardware monitors"
+msgstr "Monitor hardware"
+
+#. TRANSLATORS: a fan's speed in revolutions per minute
+#: src/info-tab-power.c
+#, c-format
+msgid "%d RPM"
+msgstr "%d RPM"
+
+#: src/info-tab-power.c
+msgid "No temperature sensors"
+msgstr "Nessun sensore di temperatura"
+
+#: src/info-tab-sensors.c
+msgid "Accelerometer"
+msgstr "Accelerometro"
+
+#: src/info-tab-sensors.c
+msgid "Gyroscope"
+msgstr "Giroscopio"
+
+#: src/info-tab-sensors.c
+msgid "Magnetometer"
+msgstr "Magnetometro"
+
+#: src/info-tab-sensors.c
+msgid "Compass"
+msgstr "Bussola"
+
+#: src/info-tab-sensors.c
+msgid "Inclinometer"
+msgstr "Inclinometro"
+
+#: src/info-tab-sensors.c
+msgid "Gravity sensor"
+msgstr "Sensore di gravità"
+
+#: src/info-tab-sensors.c
+msgid "Light sensor"
+msgstr "Sensore di luce"
+
+#: src/info-tab-sensors.c
+msgid "Proximity sensor"
+msgstr "Sensore di prossimità"
+
+#: src/info-tab-sensors.c
+msgid "Distance sensor"
+msgstr "Sensore di distanza"
+
+#: src/info-tab-sensors.c
+msgid "Barometer"
+msgstr "Barometro"
+
+#: src/info-tab-sensors.c
+msgid "Humidity sensor"
+msgstr "Sensore di umidità"
+
+#: src/info-tab-sensors.c
+msgid "Step counter"
+msgstr "Contapassi"
+
+#: src/info-tab-sensors.c
+msgid "Voltage sensor"
+msgstr "Sensore di tensione"
+
+#: src/info-tab-sensors.c
+msgid "Current sensor"
+msgstr "Sensore di corrente"
+
+#: src/info-tab-sensors.c
+msgid "Power sensor"
+msgstr "Sensore di potenza"
+
+#: src/info-tab-sensors.c
+msgid "UV sensor"
+msgstr "Sensore UV"
+
+#: src/info-tab-sensors.c
+msgid "Red"
+msgstr "Rosso"
+
+#: src/info-tab-sensors.c
+msgid "Green"
+msgstr "Verde"
+
+#: src/info-tab-sensors.c
+msgid "Blue"
+msgstr "Blu"
+
+#. TRANSLATORS: a light sensor's channel without a colour filter
+#: src/info-tab-sensors.c
+msgid "Clear"
+msgstr "Senza filtro"
+
+#. TRANSLATORS: a sensor's channel and its value: "X = 0.20 m/s²"
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s = %s"
+msgstr "%s = %s"
+
+#. TRANSLATORS: a sensor: what it is and its name in the kernel: "Accelerometer (bcm4775-accel)"
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s (%s)"
+msgstr "%s (%s)"
+
+#. TRANSLATORS: how the device is held, as iio-sensor-proxy says
+#: src/info-tab-sensors.c
+msgid "Portrait"
+msgstr "Verticale"
+
+#: src/info-tab-sensors.c
+msgid "Portrait, upside down"
+msgstr "Verticale, capovolto"
+
+#: src/info-tab-sensors.c
+msgid "Landscape, left side up"
+msgstr "Orizzontale, lato sinistro in alto"
+
+#: src/info-tab-sensors.c
+msgid "Landscape, right side up"
+msgstr "Orizzontale, lato destro in alto"
+
+#. TRANSLATORS: the device lies flat, so it has no orientation
+#: src/info-tab-sensors.c
+msgid "Flat"
+msgstr "In piano"
+
+#. TRANSLATORS: what iio-sensor-proxy, the system's sensor service, makes of the sensors
+#: src/info-tab-sensors.c
+msgid "Sensor service"
+msgstr "Servizio dei sensori"
+
+#: src/info-tab-sensors.c
+msgid "Orientation"
+msgstr "Orientamento"
+
+#: src/info-tab-sensors.c
+msgid "Light level"
+msgstr "Livello di luce"
+
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s%%"
+msgstr "%s%%"
+
+#: src/info-tab-sensors.c
+#, c-format
+msgid "%s lux"
+msgstr "%s lux"
+
+#: src/info-tab-sensors.c
+msgid "Proximity"
+msgstr "Prossimità"
+
+#. TRANSLATORS: something is close to the proximity sensor (the ear in a call), or not
+#: src/info-tab-sensors.c
+msgid "Near"
+msgstr "Vicino"
+
+#: src/info-tab-sensors.c
+msgid "Far"
+msgstr "Lontano"
+
+#: src/info-tab-sensors.c
+msgid "Compass heading"
+msgstr "Direzione della bussola"
+
+#: src/info-tab-sensors.c
+msgid "Sensors are turned off in Settings"
+msgstr "I sensori sono disattivati nelle Impostazioni"
+
+#: src/info-tab-sensors.c
+msgid "No sensors"
+msgstr "Nessun sensore"
+
+#: src/info-table.c
+msgid "Not available"
+msgstr "Non disponibile"
+
+#. TRANSLATORS: the tab of the system on a chip: the processor, its cores, the GPU
+#: src/info-tabs.c
+msgid "SoC"
+msgstr "SoC"
+
+#: src/info-tabs.c
+msgid "Device"
+msgstr "Dispositivo"
+
+#: src/info-tabs.c
+msgid "System"
+msgstr "Sistema"
+
+#. TRANSLATORS: the tab of the temperatures
+#: src/info-tabs.c
+msgid "Thermal"
+msgstr "Temperature"
+
+#: src/info-tabs.c src/info-window.c
+msgid "Sensors"
+msgstr "Sensori"
+
+#: src/info-tabs.c
+msgid "About"
+msgstr "Informazioni"
+
+#: src/info-tabs.c
+msgid "Core"
+msgstr "Core"
+
+#. TRANSLATORS: a cluster of cores: "4x Cortex-A55 @ 1.95 GHz"
+#: src/info-tabs.c
+#, c-format
+msgid "%dx %s @ %s"
+msgstr "%dx %s @ %s"
+
+#. TRANSLATORS: a cluster of cores, its clock not known: "4x Cortex-A55"
+#: src/info-tabs.c
+#, c-format
+msgid "%dx %s"
+msgstr "%dx %s"
+
+#: src/info-tabs.c src/info-window.c
+msgid "GPU"
+msgstr "GPU"
+
+#: src/info-tabs.c
+msgid "GPU vendor"
+msgstr "Produttore della GPU"
+
+#. TRANSLATORS: the GPU and its highest clock: "Mali-G76 (Panfrost) @ 702 MHz"
+#: src/info-tabs.c
+#, c-format
+msgid "%s @ %s"
+msgstr "%s @ %s"
+
+#: src/info-tabs.c
+msgid "GPU renderer"
+msgstr "Renderer della GPU"
+
+#: src/info-tabs.c
+msgid "GPU clock"
+msgstr "Frequenza della GPU"
+
+#: src/info-tabs.c
+msgid "GPU load"
+msgstr "Carico della GPU"
+
+#: src/info-tabs.c
+msgid "GPU driver"
+msgstr "Driver della GPU"
+
+#: src/info-tabs.c
+msgid "GPU governor"
+msgstr "Governor della GPU"
+
+#: src/info-tabs.c
+msgid "Unknown processor"
+msgstr "Processore sconosciuto"
+
+#: src/info-tabs.c
+msgid "Cores"
+msgstr "Core"
+
+#: src/info-tabs.c
+msgid "Threads"
+msgstr "Thread"
+
+#: src/info-tabs.c
+msgid "Vendor"
+msgstr "Produttore"
+
+#: src/info-tabs.c
+msgid "big.LITTLE"
+msgstr "big.LITTLE"
+
+#: src/info-tabs.c
+#, c-format
+msgid "Yes, %d cluster"
+msgid_plural "Yes, %d clusters"
+msgstr[0] "Sì, %d cluster"
+msgstr[1] "Sì, %d cluster"
+
+#: src/info-tabs.c
+msgid "Architecture"
+msgstr "Architettura"
+
+#: src/info-tabs.c
+msgid "Topology"
+msgstr "Topologia"
+
+#: src/info-tabs.c
+msgid "Instruction set"
+msgstr "Set di istruzioni"
+
+#: src/info-tabs.c
+msgid "Revision"
+msgstr "Revisione"
+
+#: src/info-tabs.c
+#, c-format
+msgid "Family %d, model %d, stepping %d"
+msgstr "Famiglia %d, modello %d, stepping %d"
+
+#. TRANSLATORS: the process node the chip is made in, in nanometres
+#: src/info-tabs.c
+msgid "Process"
+msgstr "Processo produttivo"
+
+#: src/info-tabs.c
+#, c-format
+msgid "%d nm"
+msgstr "%d nm"
+
+#: src/info-tabs.c
+msgid "Clock speed"
+msgstr "Frequenza di clock"
+
+#. TRANSLATORS: one core of the processor, by its number
+#: src/info-tabs.c
+#, c-format
+msgid "CPU %d"
+msgstr "CPU %d"
+
+#. TRANSLATORS: a core the system has turned off
+#: src/info-tabs.c
+msgid "Offline"
+msgstr "Spento"
+
+#. TRANSLATORS: a core's clock and its load: "1300 MHz · 23%"
+#: src/info-tabs.c
+#, c-format
+msgid "%s · %d%%"
+msgstr "%s · %d%%"
+
+#: src/info-tabs.c src/info-window.c
+msgid "CPU load"
+msgstr "Carico della CPU"
+
+#: src/info-tabs.c
+msgid "Scaling governor"
+msgstr "Governor di frequenza"
+
+#: src/info-tabs.c
+msgid "Features"
+msgstr "Funzionalità"
+
+#. TRANSLATORS: the first line of the text report
+#: src/info-tabs.c src/info-window.c
+msgid "Info report"
+msgstr "Rapporto di Info"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/info-window.c
+msgid ""
+"The icons are <a href=\"https://fontawesome.com\">Font Awesome</a> Free's, "
+"under the Creative Commons Attribution 4.0 License."
+msgstr ""
+"Le icone sono di <a href=\"https://fontawesome.com\">Font Awesome</a> Free, "
+"con licenza Creative Commons Attribution 4.0."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/info-window.c
+msgid ""
+"Font Awesome Free 7.0.0 by Fonticons, Inc., icons under <a href=\"https://"
+"creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr ""
+"Font Awesome Free 7.0.0 di Fonticons, Inc., icone con licenza <a "
+"href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+
+#. TRANSLATORS: the report's file name; %s is the date, 2026-12-17
+#: src/info-window.c
+#, c-format
+msgid "Info report %s.txt"
+msgstr "Rapporto di Info %s.txt"
+
+#: src/info-window.c
+msgid "Report saved"
+msgstr "Rapporto salvato"
+
+#: src/info-window.c
+msgid "Could not save the report"
+msgstr "Impossibile salvare il rapporto"
+
+#: src/info-window.c
+msgid "Save report"
+msgstr "Salva rapporto"
+
+#: src/info-window.c
+msgid "Sharing is not available"
+msgstr "La condivisione non è disponibile"
+
+#: src/info-window.c
+msgid "Could not share"
+msgstr "Impossibile condividere"
+
+#: src/info-window.c
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: src/info-window.c
+msgid "Celsius"
+msgstr "Celsius"
+
+#: src/info-window.c
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+#. TRANSLATORS: the unit the temperatures are shown in
+#: src/info-window.c
+msgid "Temperature unit"
+msgstr "Unità di temperatura"
+
+#. TRANSLATORS: what the tabs show; each can be turned off
+#: src/info-window.c
+msgid "Show"
+msgstr "Mostra"
+
+#: src/info-window.c
+msgid "The graphics processor on the SoC tab: its name, clock and load"
+msgstr "Il processore grafico nella scheda SoC: nome, frequenza e carico"
+
+#: src/info-window.c
+msgid "How busy each core is, beside its clock"
+msgstr "Quanto è occupato ogni core, accanto alla sua frequenza"
+
+#: src/info-window.c
+msgid "Read the sensors on the Sensors tab"
+msgstr "Leggere i sensori nella scheda Sensori"
+
+#: src/info-window.c
+msgid ""
+"Info reads what it shows from the system itself; nothing leaves the device "
+"unless you share a report."
+msgstr ""
+"Info legge ciò che mostra dal sistema stesso; nulla lascia il dispositivo, a "
+"meno che tu non condivida un rapporto."
+
+#. the report shared at once (where the original has its online validation), and the menu
+#: src/info-window.c
+msgid "Share report"
+msgstr "Condividi rapporto"
+
+#. TRANSLATORS: the menu's last row, after About: quits the app
+#: src/info-window.c
+msgid "Close"
+msgstr "Chiudi"
+
+#: src/info-window.c
+msgid "for VibeOS"
+msgstr "per VibeOS"
+
+#: src/info-window.c
+#, c-format
+msgid "Version %s"
+msgstr "Versione %s"
+
+#: src/info-window.c
+msgid ""
+"Info shows what your device is made of and how it is doing: its processor "
+"and graphics, memory and storage, system, battery, temperatures and sensors."
+msgstr ""
+"Info mostra di cosa è fatto il tuo dispositivo e come sta funzionando: "
+"processore e grafica, memoria e archiviazione, sistema, batteria, "
+"temperature e sensori."
+
+#. TRANSLATORS: opens the About sheet: the licence, the credits, the website
+#: src/info-window.c
+msgid "About Info"
+msgstr "Informazioni su Info"
+
+#: src/info-window.c
+msgid "More options"
+msgstr "Altre opzioni"

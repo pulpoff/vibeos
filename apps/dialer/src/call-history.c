@@ -8,8 +8,9 @@
 #include <glib/gi18n.h>
 #include <math.h>
 
-#define BAR_HEIGHT      56      /* the action bar */
-#define UP_SIZE         56      /* the Up button, at the start */
+#define BAR_HEIGHT      64      /* the action bar: every top bar's height (vibeos-top-bar.h) */
+#define UP_SIZE         48      /* the Up button, at the start: every top bar's button */
+#define UP_START        4       /* its inset: the glyph's centre 28 dp in */
 #define TITLE_START     72      /* the title's start, past Up */
 #define OVERFLOW_HEIGHT 48
 #define TAB_HEIGHT      48
@@ -334,6 +335,7 @@ make_bar (CallHistory *self)
   gtk_widget_add_css_class (bar, "dialer-history-bar");
   gtk_widget_set_size_request (bar, -1, BAR_HEIGHT);
   gtk_widget_set_size_request (up, UP_SIZE, UP_SIZE);
+  gtk_widget_set_margin_start (up, UP_START);
   gtk_widget_set_valign (up, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (up, "dialer-history-icon");
   /* named "Back", the button the shell's back gesture clicks; "Navigate up" is its description */
@@ -345,11 +347,11 @@ make_bar (CallHistory *self)
   gtk_label_set_xalign (GTK_LABEL (title), 0);
   gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
   gtk_widget_set_hexpand (title, TRUE);
-  gtk_widget_set_margin_start (title, TITLE_START - UP_SIZE);
+  gtk_widget_set_margin_start (title, TITLE_START - UP_START - UP_SIZE);
   gtk_widget_add_css_class (title, "dialer-history-title");
   gtk_box_append (GTK_BOX (bar), title);
 
-  self->overflow = vibeos_icon_button_new ("dialer-more-symbolic");
+  self->overflow = vibeos_icon_button_new ("vibeos-more-symbolic");
   /* the ⋮ where every top bar has it, the class's width (.vibeos-top-bar-end) */
   gtk_widget_set_size_request (self->overflow, -1, OVERFLOW_HEIGHT);
   gtk_widget_set_valign (self->overflow, GTK_ALIGN_CENTER);

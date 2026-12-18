@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  * Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
  *
  * sleepd: when a phone sleeps.  Built as s10e-sleepd for the Galaxy S10e and

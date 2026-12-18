@@ -1,0 +1,12 @@
+{"feed": {"author": {"name": {"label": "iTunes Store"}},
+ "entry": [
+  {"im:name": {"label": "Chart Tones"},
+   "im:image": [{"label": "https://example.com/55.png", "attributes": {"height": "55"}},
+                {"label": "https://example.com/60.png", "attributes": {"height": "60"}},
+                {"label": "https://example.com/170.png", "attributes": {"height": "170"}}],
+   "im:artist": {"label": "Chart Maker"},
+   "id": {"label": "https://podcasts.example.com/id2000001", "attributes": {"im:id": "2000001"}}},
+  {"im:name": {"label": "No Id"}},
+  {"im:name": {"label": "Second Chart"},
+   "id": {"label": "https://podcasts.example.com/id2000002", "attributes": {"im:id": "2000002"}}}
+ ]}}

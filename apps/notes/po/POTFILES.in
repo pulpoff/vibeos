@@ -1,0 +1,18 @@
+# the files with translatable strings
+data/vibeos.Notes.desktop.in
+src/nt-card.c
+src/nt-checklist.c
+src/nt-drawer.c
+src/nt-drawing.c
+src/nt-editor.c
+src/nt-format.c
+src/nt-labels.c
+src/nt-main.c
+src/nt-palette.c
+src/nt-reminders-main.c
+src/nt-reminder-ui.c
+src/nt-search.c
+src/nt-settings.c
+src/nt-sheets.c
+src/nt-voice.c
+src/nt-window.c

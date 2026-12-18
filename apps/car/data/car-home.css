@@ -1,0 +1,160 @@
+/* The car screen: dark always (a car's cabin), big targets, high contrast; darker still at night. */
+window.car-home {
+  background: #0c0e11;
+  color: #f2f4f7;
+  font-size: 19px;
+}
+window.car-home.night {
+  background: #000;
+  color: #c9ccd1;
+}
+
+/* ---- the rail ---- */
+.car-rail {
+  background: #000;
+  padding: 8px 8px 10px 8px;
+}
+.car-clock {
+  font-size: 21px;
+  font-weight: 700;
+  margin: 2px 0 6px 0;
+}
+.car-rail-button {
+  min-width: 76px;
+  min-height: 42px;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  border: none;
+}
+.car-rail-button:hover { background: rgba(255, 255, 255, 0.06); }
+.car-rail-button:active { background: rgba(255, 255, 255, 0.16); }
+.car-rail-button.selected {
+  background: rgba(124, 179, 255, 0.22);
+  color: #9cc6ff;
+}
+.car-rail-button.car-mic {
+  background: #7cb3ff;
+  color: #0c0e11;
+}
+
+/* ---- pages and cards ---- */
+.car-page {
+  padding: 18px 20px 18px 16px;
+}
+.car-card {
+  background: #1b1f25;
+  border-radius: 22px;
+  padding: 14px 18px;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+}
+window.car-home.night .car-card { background: #121418; }
+.car-card:active { background: #262b33; }
+.car-card-navi {
+  background: linear-gradient(160deg, #1d3557, #14233a);
+}
+window.car-home.night .car-card-navi { background: #0f1a2b; }
+
+.car-heading { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.car-title { font-size: 21px; font-weight: 700; }
+.car-title-big { font-size: 28px; font-weight: 700; }
+.car-row-title { font-size: 20px; }
+.car-dim { color: rgba(242, 244, 247, 0.62); font-size: 17px; }
+
+.car-art {
+  border-radius: 14px;
+  background: #262b33;
+}
+.car-art-none { background: #262b33; }
+
+/* ---- buttons ---- */
+.car-round {
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 28px;
+  padding: 0;
+  background: #262b33;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+}
+.car-round:active { background: #333a44; }
+.car-round-big { min-width: 68px; min-height: 68px; border-radius: 34px; }
+.car-round.selected { background: #f2f4f7; color: #0c0e11; }
+.car-accent { background: #7cb3ff; color: #0c0e11; }
+.car-accent:active { background: #a5cbff; }
+.car-green { background: #2fb36b; color: #fff; }
+.car-red { background: #e5484d; color: #fff; }
+.car-red-text { color: #ff6b6f; }
+.car-flat { background: none; border: none; box-shadow: none; color: inherit; min-width: 56px; min-height: 56px; }
+
+.car-chip {
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 28px;
+  background: #262b33;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+}
+.car-key {
+  min-height: 46px;
+  font-size: 24px;
+  border-radius: 14px;
+  background: #1b1f25;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+}
+.car-key:active { background: #333a44; }
+
+.car-tile {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  padding: 8px;
+}
+.car-tile-disc {
+  min-width: 84px;
+  min-height: 84px;
+  border-radius: 42px;
+  background: #1f2630;
+}
+.car-tile:active .car-tile-disc { background: #333a44; }
+
+/* ---- lists ---- */
+.car-list { background: none; }
+.car-list > row {
+  min-height: 64px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  margin-bottom: 4px;
+  background: #15181d;
+}
+.car-list > row:active { background: #262b33; }
+.car-dot {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 6px;
+  background: #7cb3ff;
+}
+.car-bubble {
+  background: #1b1f25;
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.car-progress progress { background: #7cb3ff; min-height: 6px; border-radius: 3px; }
+.car-progress trough { background: #262b33; min-height: 6px; border-radius: 3px; }
+
+/* ---- the call over everything ---- */
+.car-call {
+  margin: 12px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: #1f2630;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+}

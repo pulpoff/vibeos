@@ -1,8 +1,11 @@
+Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).
+
 VibeOS is free for private and other noncommercial use.
 
 Commercial use needs a commercial license from the author, bought by volume (per device) or by year, and attribution.
 That includes shipping VibeOS, or any part of it, on devices that are sold or leased, and deploying it in a business.
-See COMMERCIAL.md.
+See COMMERCIAL.md. Apps are the exception: apps under any license, commercial ones included, may use VibeOS's
+libraries and ship them in their own bundle (LICENSE-EXCEPTION).
 
 Required Notice: Copyright (c) 2026 pulpoff <pashkovsky@gmail.com> (https://vibeos.top)
 
@@ -13,7 +16,9 @@ These parts have licenses of their own, which this one does not change:
   arithmetic), fonts and pictures by others: Apache-2.0, SIL OFL 1.1 and the rest, file by file in debian/copyright.
 - Versions published before 10 December 2026: the MIT license (LICENSE.MIT).
 
-Everything else is under the PolyForm Noncommercial License 1.0.0, below.
+Everything else is under the PolyForm Noncommercial License 1.0.0, below. libvibeos/, speech/ (libvibeos-speech),
+libspongy/ and the SDK's app templates (devtools/vibeos-sdk/templates/) are under it with the VibeOS app exception,
+LICENSE-EXCEPTION: an additional permission for apps.
 
 --------------------------------------------------------------------------------
 

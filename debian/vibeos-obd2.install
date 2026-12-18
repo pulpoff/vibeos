@@ -1,0 +1,6 @@
+usr/bin/vibeos-obd2
+usr/share/applications/vibeos.Obd2.desktop
+apps/obd2/data/vibeos.Obd2.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Obd2.service
+usr/share/icons/hicolor/scalable/apps/vibeos.Obd2.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-obd2.mo

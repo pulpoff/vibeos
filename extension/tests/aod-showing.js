@@ -12,6 +12,9 @@
 //   motion    a slide of the keys (keyboard/motion.js) goes out as vibeos.Shell's KeyboardMotion, its values kept
 //   claim     HandleKeyboard: an app's claim of the keys (keyboard/claims.js) is told to the keyboard, made and ended
 //             once each, given back with false, and ends when its caller leaves the bus
+//   volume    TakeVolumeKeys (Vibe's for its card, the Camera's, the Clock's): a key reaches the app that took them only
+//             while that app is in front, as its "volume-key" action, at its path on the connection that took them;
+//             given back with false, when that caller leaves the bus (the app gone, or killed), and with the service
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
@@ -23,6 +26,7 @@ import {Service} from './p/service.js';
 import {KeyboardMotion} from './p/keyboard/motion.js';
 import {keyboardClaimed} from './p/keyboard/claims.js';
 import {claimsChanged} from './p/keyboard/keyboard.js';
+import {state as shellState} from './p/shell.js';
 
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
 
@@ -241,7 +245,54 @@ async function showing() {
     check('claim: given back with false', !keyboardClaimed('test.vibeos.Claim') && claimsChanged.length === 4, told());
     await handle(second, true);
 
+    // TakeVolumeKeys, as Vibe calls it (vibe-window.c sync_volume_keys) from its connection, where its GApplication
+    // takes the "volume-key" action at /vibeos/Agent; the app in front is Shell.WindowTracker's focus_app
+    const app = id => ({get_id: () => `${id}.desktop`});
+    const vibe = caller();
+    const actions = [];
+    const ACTION_XML = `<node><interface name="org.freedesktop.Application">
+<method name="ActivateAction"><arg type="s" direction="in"/><arg type="av" direction="in"/>
+<arg type="a{sv}" direction="in"/></method></interface></node>`;
+    const exported = Gio.DBusExportedObject.wrapJSObject(ACTION_XML, {
+        ActivateAction: (name, parameter) => actions.push(`${name} ${parameter.map(v => v.deepUnpack())}`),
+    });
+    exported.export(vibe, '/vibeos/Agent');
+    const take = (c, on, id = 'vibeos.Agent') => c.call('vibeos.Shell', '/vibeos/Shell', 'vibeos.Shell',
+        'TakeVolumeKeys', new GLib.Variant('(sb)', [id, on]), null, Gio.DBusCallFlags.NO_AUTO_START, 2000, null);
+    const press = async direction => {
+        const taker = service.volumeKeysTaker();
+        taker?.(direction);
+        await wait(100);
+        return !!taker;
+    };
+    shellState.focusApp = app('vibeos.Agent');
+    check('volume: none taken, Vibe in front: the volume\'s', !await press(1));
+    await take(vibe, true);
+    shellState.focusApp = app('vibeos.Camera');
+    check('volume: taken by Vibe, another app in front: the volume\'s', !await press(1));
+    shellState.focusApp = null;
+    check('volume: taken by Vibe, the home screen in front: the volume\'s', !await press(-1));
+    shellState.focusApp = app('vibeos.Agent');
+    check('volume: taken by Vibe, Vibe in front: Vibe\'s, up and down', await press(1) && await press(-1) &&
+        JSON.stringify(actions) === '["volume-key 1","volume-key -1"]', JSON.stringify(actions));
+    await take(vibe, false);
+    check('volume: given back with false: the volume\'s', !await press(1) && actions.length === 2,
+        JSON.stringify(actions));
+    await take(vibe, true);
+    await take(vibe, true);
+    await take(vibe, false);
+    check('volume: taken twice, given back once: the volume\'s', !await press(1));
+    await take(vibe, true);
+    exported.unexport();
+    vibe.close_sync(null);
+    await wait(200);
+    check('volume: Vibe gone from the bus (closed, killed): the volume\'s', !await press(1));
+    const again = caller();
+    await take(again, true);
     service.destroy();
+    check('volume: the service gone: no app has them', !service.volumeKeysTaker());
+    again.close_sync(null);
+    shellState.focusApp = null;
     check('the service gone: its handler too', power.handlerCount === 0, `${power.handlerCount}`);
     check('the service gone: no claim of the keys left', !keyboardClaimed('test.vibeos.Claim'));
     second.close_sync(null);
@@ -270,6 +321,9 @@ function fakePower(P, {hasLowPower, plugged, aod = true, fade = 'now'}) {
         _aod: {visible: false, prepare: () => did.push('prepare'), shown: () => did.push('shown'),
             hidden: () => did.push('hidden')},
         _keyguard: {lock() {}}, _menu: null, doublePress: null,
+        // the charging animations (power.js's MiuiCharge and OneUiCharge), which going to sleep stops. A charger's
+        // animation (_playCharge, the charging theme's) is not the AOD's: here none plays, as with the theme "none"
+        _charge: {stop() {}}, _chargeBar: {stop() {}}, _chargeNow: null, _chargeOver: false, _playCharge() {},
         _fit() {}, _showLayer() {}, _syncTimeout() {}, _setActive() {},
         _outputsOff(off) {
             did.push(`outputs ${off ? 'off' : 'on'}`);

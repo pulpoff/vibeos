@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Car
+Comment=The phone on a car's screen
+Exec=vibeos-car-app
+Icon=vibeos.Car
+Terminal=false
+Categories=Utility;
+Keywords=car;drive;head unit;projection;
+StartupNotify=false
+DBusActivatable=true
+X-Purism-FormFactor=Workstation;Mobile;
+X-GNOME-UsesNotifications=false

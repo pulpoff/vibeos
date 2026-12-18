@@ -1,0 +1,1963 @@
+{
+ "feed": {
+  "author": {
+   "name": {
+    "label": "iTunes Store"
+   },
+   "uri": {
+    "label": "http://www.apple.com/itunes/"
+   }
+  },
+  "entry": [
+   {
+    "im:name": {
+     "label": "Morning Brief Daily"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/1/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/1/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/1/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Morning Brief Daily."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Northwind Audio"
+    },
+    "title": {
+     "label": "Morning Brief Daily - Northwind Audio"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/morning-brief-daily/id3000001?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/morning-brief-daily/id3000001?uo=2",
+     "attributes": {
+      "im:id": "3000001"
+     }
+    },
+    "im:artist": {
+     "label": "Northwind Audio"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "News",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "News"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "The Long Walk Home"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/2/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/2/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/2/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: The Long Walk Home."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Maple & Finch"
+    },
+    "title": {
+     "label": "The Long Walk Home - Maple & Finch"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/the-long-walk-home/id3000002?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/the-long-walk-home/id3000002?uo=2",
+     "attributes": {
+      "im:id": "3000002"
+     }
+    },
+    "im:artist": {
+     "label": "Maple & Finch"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Society & Culture",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Society & Culture"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Kitchen Chemistry"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/3/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/3/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/3/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Kitchen Chemistry."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Ada Lindqvist"
+    },
+    "title": {
+     "label": "Kitchen Chemistry - Ada Lindqvist"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/kitchen-chemistry/id3000003?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/kitchen-chemistry/id3000003?uo=2",
+     "attributes": {
+      "im:id": "3000003"
+     }
+    },
+    "im:artist": {
+     "label": "Ada Lindqvist"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Science",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Science"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Two Friends, One Mic"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/4/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/4/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/4/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Two Friends, One Mic."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Lena and Omar"
+    },
+    "title": {
+     "label": "Two Friends, One Mic - Lena and Omar"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/two-friends-one-mic/id3000004?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/two-friends-one-mic/id3000004?uo=2",
+     "attributes": {
+      "im:id": "3000004"
+     }
+    },
+    "im:artist": {
+     "label": "Lena and Omar"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Comedy",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Comedy"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Deep Sea Stories"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/5/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/5/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/5/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Deep Sea Stories."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Blue Fathom Media"
+    },
+    "title": {
+     "label": "Deep Sea Stories - Blue Fathom Media"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/deep-sea-stories/id3000005?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/deep-sea-stories/id3000005?uo=2",
+     "attributes": {
+      "im:id": "3000005"
+     }
+    },
+    "im:artist": {
+     "label": "Blue Fathom Media"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Science",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Science"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Weekend Woodworking"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/6/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/6/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/6/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Weekend Woodworking."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Sawdust Collective"
+    },
+    "title": {
+     "label": "Weekend Woodworking - Sawdust Collective"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/weekend-woodworking/id3000006?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/weekend-woodworking/id3000006?uo=2",
+     "attributes": {
+      "im:id": "3000006"
+     }
+    },
+    "im:artist": {
+     "label": "Sawdust Collective"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Leisure",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Leisure"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Mysteries of the Map"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/7/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/7/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/7/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Mysteries of the Map."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Atlas Room"
+    },
+    "title": {
+     "label": "Mysteries of the Map - Atlas Room"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/mysteries-of-the-map/id3000007?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/mysteries-of-the-map/id3000007?uo=2",
+     "attributes": {
+      "im:id": "3000007"
+     }
+    },
+    "im:artist": {
+     "label": "Atlas Room"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "History",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "History"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Garage Ventures"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/8/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/8/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/8/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Garage Ventures."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Founders on Foot"
+    },
+    "title": {
+     "label": "Garage Ventures - Founders on Foot"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/garage-ventures/id3000008?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/garage-ventures/id3000008?uo=2",
+     "attributes": {
+      "im:id": "3000008"
+     }
+    },
+    "im:artist": {
+     "label": "Founders on Foot"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Business",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Business"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Mind the Garden"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/9/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/9/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/9/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Mind the Garden."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Petal Press"
+    },
+    "title": {
+     "label": "Mind the Garden - Petal Press"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/mind-the-garden/id3000009?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/mind-the-garden/id3000009?uo=2",
+     "attributes": {
+      "im:id": "3000009"
+     }
+    },
+    "im:artist": {
+     "label": "Petal Press"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Leisure",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Leisure"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Late Night Physics"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/10/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/10/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/10/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Late Night Physics."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Quark Street"
+    },
+    "title": {
+     "label": "Late Night Physics - Quark Street"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/late-night-physics/id3000010?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/late-night-physics/id3000010?uo=2",
+     "attributes": {
+      "im:id": "3000010"
+     }
+    },
+    "im:artist": {
+     "label": "Quark Street"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Science",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Science"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "The Language Hour"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/11/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/11/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/11/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: The Language Hour."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Polyglot Club"
+    },
+    "title": {
+     "label": "The Language Hour - Polyglot Club"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/the-language-hour/id3000011?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/the-language-hour/id3000011?uo=2",
+     "attributes": {
+      "im:id": "3000011"
+     }
+    },
+    "im:artist": {
+     "label": "Polyglot Club"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Education",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Education"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Small Town Cases"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/12/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/12/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/12/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Small Town Cases."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Main Street Audio"
+    },
+    "title": {
+     "label": "Small Town Cases - Main Street Audio"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/small-town-cases/id3000012?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/small-town-cases/id3000012?uo=2",
+     "attributes": {
+      "im:id": "3000012"
+     }
+    },
+    "im:artist": {
+     "label": "Main Street Audio"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "True Crime",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "True Crime"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Bike Lanes"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/13/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/13/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/13/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Bike Lanes."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Spokes Radio"
+    },
+    "title": {
+     "label": "Bike Lanes - Spokes Radio"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/bike-lanes/id3000013?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/bike-lanes/id3000013?uo=2",
+     "attributes": {
+      "im:id": "3000013"
+     }
+    },
+    "im:artist": {
+     "label": "Spokes Radio"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Sports",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Sports"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "History in Ten"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/14/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/14/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/14/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: History in Ten."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Clockwork Stories"
+    },
+    "title": {
+     "label": "History in Ten - Clockwork Stories"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/history-in-ten/id3000014?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/history-in-ten/id3000014?uo=2",
+     "attributes": {
+      "im:id": "3000014"
+     }
+    },
+    "im:artist": {
+     "label": "Clockwork Stories"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "History",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "History"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Money Made Plain"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/15/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/15/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/15/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Money Made Plain."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Penny Jar"
+    },
+    "title": {
+     "label": "Money Made Plain - Penny Jar"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/money-made-plain/id3000015?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/money-made-plain/id3000015?uo=2",
+     "attributes": {
+      "im:id": "3000015"
+     }
+    },
+    "im:artist": {
+     "label": "Penny Jar"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Business",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Business"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "The Comedy Basement"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/16/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/16/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/16/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: The Comedy Basement."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Open Mic Nights"
+    },
+    "title": {
+     "label": "The Comedy Basement - Open Mic Nights"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/the-comedy-basement/id3000016?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/the-comedy-basement/id3000016?uo=2",
+     "attributes": {
+      "im:id": "3000016"
+     }
+    },
+    "im:artist": {
+     "label": "Open Mic Nights"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Comedy",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Comedy"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Body and Breath"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/17/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/17/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/17/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Body and Breath."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Dr. Mira Osei"
+    },
+    "title": {
+     "label": "Body and Breath - Dr. Mira Osei"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/body-and-breath/id3000017?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/body-and-breath/id3000017?uo=2",
+     "attributes": {
+      "im:id": "3000017"
+     }
+    },
+    "im:artist": {
+     "label": "Dr. Mira Osei"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Health & Fitness",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Health & Fitness"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Pitchside Chat"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/18/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/18/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/18/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Pitchside Chat."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Touchline Media"
+    },
+    "title": {
+     "label": "Pitchside Chat - Touchline Media"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/pitchside-chat/id3000018?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/pitchside-chat/id3000018?uo=2",
+     "attributes": {
+      "im:id": "3000018"
+     }
+    },
+    "im:artist": {
+     "label": "Touchline Media"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Sports",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Sports"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Bedtime Lanterns"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/19/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/19/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/19/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Bedtime Lanterns."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Lantern Books"
+    },
+    "title": {
+     "label": "Bedtime Lanterns - Lantern Books"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/bedtime-lanterns/id3000019?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/bedtime-lanterns/id3000019?uo=2",
+     "attributes": {
+      "im:id": "3000019"
+     }
+    },
+    "im:artist": {
+     "label": "Lantern Books"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Kids & Family",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Kids & Family"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Circuit Weekly"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/20/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/20/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/20/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Circuit Weekly."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Circuit Board"
+    },
+    "title": {
+     "label": "Circuit Weekly - Circuit Board"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/circuit-weekly/id3000020?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/circuit-weekly/id3000020?uo=2",
+     "attributes": {
+      "im:id": "3000020"
+     }
+    },
+    "im:artist": {
+     "label": "Circuit Board"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Technology",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Technology"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Art Room"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/21/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/21/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/21/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Art Room."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Canvas & Co"
+    },
+    "title": {
+     "label": "Art Room - Canvas & Co"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/art-room/id3000021?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/art-room/id3000021?uo=2",
+     "attributes": {
+      "im:id": "3000021"
+     }
+    },
+    "im:artist": {
+     "label": "Canvas & Co"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Arts",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Arts"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Climate Notes"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/22/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/22/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/22/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Climate Notes."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Green Margin"
+    },
+    "title": {
+     "label": "Climate Notes - Green Margin"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/climate-notes/id3000022?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/climate-notes/id3000022?uo=2",
+     "attributes": {
+      "im:id": "3000022"
+     }
+    },
+    "im:artist": {
+     "label": "Green Margin"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Science",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Science"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Film Club Fridays"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/23/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/23/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/23/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Film Club Fridays."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Reel Friends"
+    },
+    "title": {
+     "label": "Film Club Fridays - Reel Friends"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/film-club-fridays/id3000023?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/film-club-fridays/id3000023?uo=2",
+     "attributes": {
+      "im:id": "3000023"
+     }
+    },
+    "im:artist": {
+     "label": "Reel Friends"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "TV & Film",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "TV & Film"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Quiet Mornings"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/24/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/24/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/24/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Quiet Mornings."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Slow Living Audio"
+    },
+    "title": {
+     "label": "Quiet Mornings - Slow Living Audio"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/quiet-mornings/id3000024?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/quiet-mornings/id3000024?uo=2",
+     "attributes": {
+      "im:id": "3000024"
+     }
+    },
+    "im:artist": {
+     "label": "Slow Living Audio"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Health & Fitness",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Health & Fitness"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Smoky Room Jazz"
+    },
+    "im:image": [
+     {
+      "label": "https://example.com/directory/chart/25/55.png",
+      "attributes": {
+       "height": "55"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/25/60.png",
+      "attributes": {
+       "height": "60"
+      }
+     },
+     {
+      "label": "https://example.com/directory/chart/25/170.png",
+      "attributes": {
+       "height": "170"
+      }
+     }
+    ],
+    "summary": {
+     "label": "An invented podcast for the tests: Smoky Room Jazz."
+    },
+    "im:price": {
+     "label": "Get",
+     "attributes": {
+      "amount": "0",
+      "currency": "USD"
+     }
+    },
+    "im:contentType": {
+     "attributes": {
+      "term": "Podcast",
+      "label": "Podcast"
+     }
+    },
+    "rights": {
+     "label": "© 2026 Late Set Radio"
+    },
+    "title": {
+     "label": "Smoky Room Jazz - Late Set Radio"
+    },
+    "link": {
+     "attributes": {
+      "rel": "alternate",
+      "type": "text/html",
+      "href": "https://podcasts.example.com/us/podcast/smoky-room-jazz/id3000025?uo=2"
+     }
+    },
+    "id": {
+     "label": "https://podcasts.example.com/us/podcast/smoky-room-jazz/id3000025?uo=2",
+     "attributes": {
+      "im:id": "3000025"
+     }
+    },
+    "im:artist": {
+     "label": "Late Set Radio"
+    },
+    "category": {
+     "attributes": {
+      "im:id": "1300",
+      "term": "Music",
+      "scheme": "https://podcasts.example.com/genre",
+      "label": "Music"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-12-17T05:00:00-07:00",
+     "attributes": {
+      "label": "December 17, 2026"
+     }
+    }
+   }
+  ],
+  "updated": {
+   "label": "2026-12-17T21:00:00-07:00"
+  },
+  "rights": {
+   "label": "Copyright 2026 Apple Inc."
+  },
+  "title": {
+   "label": "iTunes Store: Top Podcasts"
+  },
+  "icon": {
+   "label": "http://itunes.apple.com/favicon.ico"
+  },
+  "link": [
+   {
+    "attributes": {
+     "rel": "alternate",
+     "type": "text/html",
+     "href": "https://podcasts.example.com/"
+    }
+   }
+  ],
+  "id": {
+   "label": "https://itunes.apple.com/us/rss/toppodcasts/limit=25/explicit=true/json"
+  }
+ }
+}

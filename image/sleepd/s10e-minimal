@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 #
 # s10e-minimal off|on: while the screen is off, the S10e keeps only what calls, SMS, alarms and the power key need.

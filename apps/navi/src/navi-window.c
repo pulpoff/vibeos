@@ -1715,7 +1715,11 @@ navi_update_night (Navi *n)
   }
   gboolean night = force ? !strcmp (force, "1")
                          : navi_night_pick (mode, sun_night, system_dark, driving, n->settings->drive_dark);
-  if (force || mode != NAVI_DARK_SYSTEM || drive_dark)
+  /* on a car's screen the car says: its own sensor or its headlights (vibeos.Car, Night) */
+  gboolean car = !force && n->car_screen && n->car_night >= 0;
+  if (car)
+    night = n->car_night || drive_dark;
+  if (force || car || mode != NAVI_DARK_SYSTEM || drive_dark)
     vibeos_theme_set_scheme (theme, night ? VIBEOS_SCHEME_DARK : VIBEOS_SCHEME_LIGHT);
   n->night_updating = FALSE;
   n->night = night;

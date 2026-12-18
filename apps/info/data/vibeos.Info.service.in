@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=vibeos.Info
+Exec=@bindir@/vibeos-info --gapplication-service

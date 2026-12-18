@@ -20,7 +20,7 @@
  * vibeos-swipe group, or gpasswd failed (nothing changed); 3 a wrong call (not run by pkexec, root, no such user, the
  * input malformed). pkexec itself exits 126 or 127 when polkit refuses.
  *
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 #include <errno.h>
 #include <fcntl.h>

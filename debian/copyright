@@ -15,10 +15,30 @@ Comment:
 
 Files: *
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
 License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).
+ VibeOS's own code is under the PolyForm Noncommercial License 1.0.0 since
+ 2026-12-10; what was published before that date stays under the MIT
+ License (LICENSE.MIT), and commercial licenses are in COMMERCIAL.md.
+
+Files: libvibeos/*
+       speech/*
+       libspongy/*
+       devtools/vibeos-sdk/templates/*
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
+License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception
+Comment:
+ VibeOS's libraries for apps (libvibeos-1, libvibeos-speech-1, libspongy-1,
+ libspongy-gtk-1) and the SDK's app templates: apps under any license may use
+ them and ship the libraries in their own bundle (LICENSE-EXCEPTION). The
+ files below that have stanzas of their own keep their licenses.
 
 Files: extension/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
 License: GPL-2+
 
 Files: extension/sounds/key-tap.oga
@@ -104,16 +124,30 @@ Comment:
 
 Files: */po/*.po
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
            The Android Open Source Project
            The LineageOS Project
-License: Expat and Apache-2.0
+License: PolyForm-Noncommercial-1.0.0 and Expat and Apache-2.0
 Comment:
  The translations whose translator comment says "android: <app> <resource>"
  are that AOSP or LineageOS app's translations of the same English string
  (lineage-24.0, at the commits tools/i18n/android-sources.json pins), some of
  them adapted as the comment says; they are under the Apache License 2.0. The
- other translations are VibeOS's own, under the Expat licence.
- tools/i18n/NOTICE repeats the notice.
+ other translations are VibeOS's own: source-available, PolyForm
+ Noncommercial 1.0.0 (MIT before 2026-12-10, and what others contributed
+ before that date stays under the Expat licence). tools/i18n/NOTICE repeats
+ the notice.
+
+Files: libvibeos/po/*.po
+       speech/po/*.po
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           The Android Open Source Project
+           The LineageOS Project
+License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception and Apache-2.0
+Comment:
+ The libraries' translations: those of AOSP and LineageOS as the paragraph
+ above says, and VibeOS's own with the VibeOS app exception
+ (LICENSE-EXCEPTION).
 
 Files: apps/dialer/data/sounds/call-recording-en.opus
 Copyright: Bryce Beattie (Piper voice en_GB-cori-high, rhasspy/piper-voices)
@@ -177,12 +211,40 @@ Comment:
  App Installer's icons are Material Symbols Rounded glyphs (package_2,
  check_circle, error, info, shield).
 
+Files: apps/documents/data/icons/*
+Copyright: Google LLC (Material Symbols)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: Apache-2.0
+Comment:
+ Documents' glyphs are Material Symbols Rounded glyphs, as Files has them
+ (search, bookmark, article, close, folder, picture_as_pdf, more_vert), and
+ a few drawn for the app in the same style (the filled bookmark, up, down,
+ text, contents, dark pages).
+
+Files: apps/documents/src/pdf-qt.cpp
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Documents reads PDFs with PDFium (BSD-3-Clause) through Qt's PDF module
+ (libqt6pdf6, LGPL-3), linked dynamically; this file is the only one that
+ uses it. VibeOS's licence rules out linking poppler (GPL) or MuPDF (AGPL):
+ either would put the program under its licence's terms, which do not allow
+ the noncommercial condition. Debian has no PDFium of its own outside Qt.
+ Comic books are read with libarchive (BSD-2-Clause), TIFF with LibTIFF.
+
 Files: apps/software/data/icons/*
 Copyright: Google LLC (Material Symbols)
 License: Apache-2.0
 Comment:
  Software's glyphs (the tabs, stars, the account, the settings) are Material
  Symbols Rounded and Material Icons glyphs.
+
+Files: apps/gallery/data/icons/*
+Copyright: Google LLC (Material Symbols)
+License: Apache-2.0
+Comment:
+ The Gallery's glyphs (the tabs, the viewer's bars, the details) are Material
+ Symbols Outlined glyphs, unchanged.
 
 Files: apps/browser/data/vibeos.Browser.svg
        apps/calculator/data/vibeos.Calculator.svg
@@ -191,7 +253,9 @@ Files: apps/browser/data/vibeos.Browser.svg
        apps/compass/data/vibeos.Compass.svg
        apps/contacts/data/vibeos.Contacts.svg
        apps/dictate/data/vibeos.Dictate.svg
+       apps/documents/data/vibeos.Documents.svg
        apps/files/data/vibeos.Files.svg
+       apps/gallery/data/vibeos.Gallery.svg
        apps/settings/data/vibeos.Settings.svg
        apps/weather/data/vibeos.Weather.svg
 Copyright: Google LLC (Material Symbols)
@@ -207,17 +271,77 @@ Files: apps/dialer/data/vibeos.Dialer.svg
        apps/camera/data/vibeos.Camera.svg
        apps/installer/data/vibeos.Installer.svg
        apps/software/data/vibeos.Software.svg
+       apps/podcasts/data/vibeos.Podcasts.svg
        docs/icons/software.png
+       docs/icons/podcasts.png
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- Phone's, Messages', Camera's, App Installer's and Software's icons are the
- VibeOS icon pack's icons for them: Font Awesome Free's "phone", "comment",
- "camera", "box-open" and "bag-shopping" glyphs (solid style, unchanged;
- https://fontawesome.com) on the pack's squircle, made by
+ Phone's, Messages', Camera's, App Installer's, Software's and Podcasts' icons
+ are the VibeOS icon pack's icons for them: Font Awesome Free's "phone",
+ "comment", "camera", "box-open", "bag-shopping" and "podcast" glyphs (solid
+ style, unchanged; https://fontawesome.com) on the pack's squircle, made by
  tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
- docs/icons/software.png, for the README, is the pack's store icon.
+ docs/icons/software.png and docs/icons/podcasts.png, for the README, are the
+ pack's store and podcasts icons at 128 px.
+
+Files: apps/obd2/data/vibeos.Obd2.svg
+       docs/icons/obd2.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ OBD2's icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "car-on" glyph (solid style, unchanged; https://fontawesome.com) in white on
+ the pack's squircle in a deep orange, made by
+ tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
+ docs/icons/obd2.png, for the README, is the pack's icon at 128 px.
+
+Files: apps/obd2/data/fontawesome/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+License: CC-BY-4.0
+Comment:
+ OBD2's icons (its home screen's tiles, its bars' buttons, its rows) are Font
+ Awesome Free 7.0.0's glyphs, unchanged (https://fontawesome.com): the solid
+ style's, and the brands style's "bluetooth-b" and "usb", from the npm
+ package @fortawesome/fontawesome-free 7.0.0 (svgs/solid, svgs/brands), each
+ used as a symbolic icon. Font Awesome's licence text:
+ apps/obd2/data/fontawesome/LICENSE.txt.
+
+Files: apps/obd2/data/codes/*.tsv
+Copyright: obdex contributors
+License: CC0-1.0
+Comment:
+ OBD2's table of the generic trouble codes, each code's title and description
+ in English and German (9,533 codes), is OBDex's, "the open database of
+ generic OBD-II codes" (https://github.com/foerbsnavi/OBDex), at commit
+ 9ba1ffa095f3140d9e21b985b322ddea3134bb60: its data/generic/*.yaml, made into
+ these files by apps/obd2/tools/import-obdex.py, the English titles put in
+ sentence case and nothing else changed. OBDex dedicates its data to the
+ public domain under CC0 1.0 (its LICENSE-DATA, copied into
+ apps/obd2/data/codes/README); its tools, under the MIT licence, are not used.
+ CC0 asks for no credit; it is given as OBDex asks for one: "OBD-II code
+ data: obdex (CC0-1.0)".
+
+Files: apps/getit/data/vibeos.Getit.svg
+       apps/getit/data/fontawesome/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.3.1)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Getit's app icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "magnet" glyph (solid style, unchanged; https://fontawesome.com) on the
+ pack's squircle, made by tools/iconpack-vibeos/make-vibeos-pack.py (its
+ apps mode). Its other glyphs (pause, play, sort, the folders and files, the
+ settings' pages and the rest, apps/getit/data/fontawesome/) are Font
+ Awesome Free 7.3.1's solid glyphs, unchanged, named as symbolic icons in
+ apps/getit/src/getit.gresource.xml. Font Awesome's licence text:
+ apps/getit/data/fontawesome/LICENSE.txt.
+ .
+ Getit links libtorrent (libtorrent-rasterbar, Arvid Norberg and its
+ contributors, BSD-3-Clause), which is not shipped here: it is Debian's
+ package libtorrent-rasterbar2.0t64.
 
 Files: apps/dialer/data/icons/dialer-call-recording-symbolic.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
@@ -227,6 +351,21 @@ Comment:
  button in Recents is Font Awesome Free's solid "voicemail" glyph (svgs/solid
  of the npm package @fortawesome/fontawesome-free 7.0.0), its path unchanged,
  centred in a square symbolic icon (https://fontawesome.com/license/free).
+
+Files: apps/podcasts/data/icons/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 Fonticons, Inc. (Font Awesome Free 7.3.1)
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0. Podcasts' icons (the
+ navigation, the player's controls, the episodes' actions and the menus) are
+ Font Awesome Free's glyphs, each named in its file's comment: solid style from
+ svgs/solid of the npm package @fortawesome/fontawesome-free 7.0.0, and the
+ outlined "star", "circle" and "clock" from svgs/regular of its 7.3.1 (the
+ 7.0.0 copy used here has the solid set only). Each path is unchanged, centred
+ in a square symbolic icon with Material's margin, as the Phone's
+ recorded-call button is (https://fontawesome.com/license/free). Font
+ Awesome's licence text: apps/podcasts/data/icons/LICENSE.txt.
 
 Files: apps/terminal/data/vibeos.Terminal.svg
        docs/icons/terminal.png
@@ -263,6 +402,63 @@ Comment:
  (https://fontawesome.com/license/free); the PNG in docs/icons is it at
  96 px, for the README.
 
+Files: apps/info/data/fontawesome/*
+       apps/info/data/vibeos.Info.svg
+       docs/icons/info.png
+       vibeos-launcher/iconpacks/vibeos/icons/info.png
+       vibeos-launcher/iconpacks/gnome-free/icons/info.png
+       tools/iconpack-vibeos/fontawesome/microchip.svg
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
+ Info's tab, bar and menu icons are Font Awesome Free's solid "microchip",
+ "mobile-screen-button", "layer-group", "battery-three-quarters",
+ "temperature-half", "gauge-high", "circle-info", "share-nodes",
+ "floppy-disk" and "gear" glyphs (svgs/solid of the npm
+ package @fortawesome/fontawesome-free 7.0.0), unchanged, used as symbolic
+ icons. Its app icon, in both icon packs, is the "microchip" glyph on the
+ VibeOS pack's squircle (tools/iconpack-vibeos/make-vibeos-pack.py, its apps
+ mode) and on the gnome-free pack's gradient disc
+ (tools/iconpack-gnome-free/make-gnome-free-pack.py). Font Awesome's licence
+ text: apps/info/data/fontawesome/LICENSE.txt.
+
+Files: apps/car/*
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Car is VibeOS's own code: the projection protocol's messages, framing, TLS
+ handshake, Bluetooth and Wi-Fi set-up and USB accessory mode are written for
+ VibeOS from the protocol's publicly known facts (apps/car/src/car-proto.h); no
+ other project's code or protocol definition files are in it. The test head
+ units it was tried against on a desk are not part of VibeOS. At run time it
+ encodes the car's picture, where the phone has no H.264 encoder of its own,
+ with OpenH264 (Cisco Systems, BSD-2-Clause), Debian's libopenh264 package,
+ through GStreamer's openh264enc; it is credited in Car's About sheet.
+
+Files: apps/car/data/fontawesome/*
+       apps/car/data/vibeos.Car.svg
+       docs/icons/car.png
+       vibeos-launcher/iconpacks/vibeos/icons/car.png
+       vibeos-launcher/iconpacks/gnome-free/icons/car.png
+       tools/iconpack-vibeos/fontawesome/car.svg
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
+ The car screen's and Car's window's icons are Font Awesome Free's solid
+ glyphs (svgs/solid of the npm package @fortawesome/fontawesome-free 7.0.0),
+ used as symbolic icons; unchanged but for four of the window's ("car",
+ "circle-check", "file-export" and "plug"), whose box is widened by a margin
+ all round (their viewBox) so they draw at the size of the other apps' icons. Its app icon, in both icon packs, is the
+ "car" glyph on the VibeOS pack's squircle (white on #D84315,
+ tools/iconpack-vibeos/make-vibeos-pack.py, its apps mode) and on the
+ gnome-free pack's gradient disc (#FB923C to #C2410C,
+ tools/iconpack-gnome-free/make-gnome-free-pack.py). Font Awesome's licence
+ text: apps/car/data/fontawesome/LICENSE.txt.
+
 Files: apps/software/data/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0
@@ -271,6 +467,23 @@ Comment:
  unchanged; https://fontawesome.com): the store names each category's icon by
  its Font Awesome name. Font Awesome's licence text:
  apps/software/data/fontawesome/LICENSE.txt.
+
+Files: apps/notes/data/fontawesome/*
+       apps/notes/data/vibeos.Notes.svg
+       vibeos-launcher/iconpacks/vibeos/icons/memo.png
+       vibeos-launcher/iconpacks/gnome-free/icons/memo.png
+       docs/icons/notes.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com> (the tiles)
+License: CC-BY-4.0
+Comment:
+ The Notes app's glyphs are Font Awesome Free's (solid style, unchanged;
+ https://fontawesome.com), as symbolic icons; Font Awesome's licence text:
+ apps/notes/data/fontawesome/LICENSE.txt. Its app icon, the packs' memo
+ icon, is Font Awesome Free's "note-sticky" on the VibeOS pack's squircle
+ (tools/iconpack-vibeos/make-vibeos-pack.py, its apps mode) and on the
+ gnome-free pack's disc (tools/iconpack-gnome-free/make-gnome-free-pack.py);
+ docs/icons/notes.png, for the README, is the VibeOS pack's at 128 px.
 
 Files: extension/faicondata.js
 Copyright: 2024 Fonticons, Inc. (Font Awesome Free 6.7.2)
@@ -302,6 +515,16 @@ Comment:
  Symbols Rounded glyphs on gradient discs, made by
  tools/iconpack-gnome-free/make-gnome-free-pack.py.
 
+Files: vibeos-launcher/iconpacks/gnome-free/icons/obd2.png
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ The gnome-free pack's OBD2 icon is Font Awesome Free's "car-on" glyph (solid
+ style, unchanged; https://fontawesome.com; the VibeOS pack's copy,
+ tools/iconpack-vibeos/fontawesome/car-on.svg) in white on the pack's
+ gradient disc, made by tools/iconpack-gnome-free/make-gnome-free-pack.py.
+
 Files: vibeos-launcher/iconpacks/vibeos/icons/*
        tools/iconpack-vibeos/*
 Copyright: Google LLC (Material Symbols)
@@ -316,15 +539,22 @@ Files: vibeos-launcher/iconpacks/vibeos/icons/phone.png
        vibeos-launcher/iconpacks/vibeos/icons/camera.png
        vibeos-launcher/iconpacks/vibeos/icons/installer.png
        vibeos-launcher/iconpacks/vibeos/icons/store.png
+       vibeos-launcher/iconpacks/vibeos/icons/obd2.png
+       vibeos-launcher/iconpacks/vibeos/icons/getit.png
+       vibeos-launcher/iconpacks/gnome-free/icons/getit.png
+       vibeos-launcher/iconpacks/vibeos/icons/podcasts.png
        tools/iconpack-vibeos/fontawesome/*
-Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0, and 7.3.1 for "magnet")
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS pack's phone, messaging, camera, App Installer and store (Software)
- icons are Font Awesome Free's "phone", "comment", "camera", "box-open" and
- "bag-shopping" glyphs (solid style, unchanged;
- https://fontawesome.com) on squircles, made by tools/iconpack-vibeos/make-vibeos-pack.py. Font Awesome's
+ The VibeOS pack's phone, messaging, camera, App Installer, store (Software),
+ OBD2, Getit and podcasts icons are Font Awesome Free's "phone", "comment",
+ "camera", "box-open", "bag-shopping", "car-on", "magnet" and "podcast" glyphs
+ (solid style, unchanged; https://fontawesome.com) on squircles, made by
+ tools/iconpack-vibeos/make-vibeos-pack.py. The gnome-free pack's Getit icon
+ is the same "magnet" glyph on its gradient disc, made by
+ tools/iconpack-gnome-free/make-gnome-free-pack.py. Font Awesome's
  licence text: tools/iconpack-vibeos/fontawesome/LICENSE.txt.
 
 Files: vibeos-launcher/iconpacks/vibeos/icons/terminal.png
@@ -364,10 +594,10 @@ License: SGI-HP-CRCalc
  PURPOSE OR NON-INFRINGING. (The full notice, as the calculator shows it, is
  in apps/calculator/data/licenses.html.)
 
-Files: apps/vibe/src/dictate-ru.c
-       apps/vibe/src/dictate-ru.h
-       apps/vibe/src/dictate-ru-*.c
-       apps/vibe/src/dictate-ru-private.h
+Files: speech/src/dictate-ru.c
+       speech/src/dictate-ru.h
+       speech/src/dictate-ru-*.c
+       speech/src/dictate-ru-private.h
 Copyright: 2026 Evgeniy Chetvertkov (tiny-voca-ru)
            2026 Muhammed Nazeem (tiny-voca)
            2026 pulpoff <pashkovsky@gmail.com> (the port to C)
@@ -459,16 +689,20 @@ Comment:
 Files: patches/mutter/*.patch
        patches/gnome-shell/*.patch
        patches/modemmanager/*/*.patch
+       patches/network-manager/*/*.patch
        patches/libcamera/*/debian.diff
        patches/iio-sensor-proxy/*/debian.diff
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
 License: GPL-2+
 Comment:
- Changes to mutter, GNOME Shell, ModemManager, and to Debian's packaging of
- libcamera and iio-sensor-proxy: under the licence of what they change.
+ Changes to mutter, GNOME Shell, ModemManager, NetworkManager, and to
+ Debian's packaging of libcamera and iio-sensor-proxy: under the licence of
+ what they change.
 
 Files: patches/libcamera/*/*.patch
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+           2026 Pascal Garber <pascal@artandcode.studio>
 License: LGPL-2.1+ and BSD-2-clause
 Comment:
  Changes to libcamera: LGPL-2.1-or-later, as libcamera, except the changes to
@@ -772,6 +1006,49 @@ License: BSD-3-clause
  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  POSSIBILITY OF SUCH DAMAGE.
+
+License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception
+ The PolyForm Noncommercial License 1.0.0, whose text is in its own paragraph
+ (License: PolyForm-Noncommercial-1.0.0), with this exception (LICENSE-EXCEPTION):
+ .
+ VibeOS app exception
+ .
+ An additional permission to the PolyForm Noncommercial License 1.0.0 (LICENSE), given by VibeOS's licensor,
+ pulpoff <pashkovsky@gmail.com>.
+ .
+ The Libraries are libvibeos-1, libvibeos-speech-1, libspongy-1 and libspongy-gtk-1, as VibeOS publishes them (in its
+ source: libvibeos/, speech/ and libspongy/). The Interfaces are the Libraries' public headers, pkg-config files and
+ GObject introspection data (GIR files and typelibs), and the app templates of the VibeOS SDK
+ (devtools/vibeos-sdk/templates/).
+ .
+ An Application is a program that uses the Libraries only through the Interfaces: by linking to the Libraries' shared
+ libraries, through GObject introspection, or over D-Bus. It may contain what compiling against the headers puts in it
+ (declarations, macros, inline functions, and the types and constants defined there) and code that comes from the
+ SDK's templates. It contains no other part of the Libraries or of VibeOS.
+ .
+ As an exception to the PolyForm Noncommercial License 1.0.0, the licensor grants you these permissions, for any
+ purpose, commercial ones included:
+ .
+ 1. to use the Interfaces to make an Application;
+ 2. to use, copy, distribute, sell and license that Application under terms of your choice, free or proprietary, open
+    source or not, and to run it on any device. Those terms need not be the PolyForm Noncommercial License, and the
+    Application does not become subject to that license by using the Libraries as this exception describes;
+ 3. to distribute, with the Application and for its use alone, unmodified copies of the Libraries built from VibeOS's
+    published source: their shared libraries and the files installed with them (translations, settings schemas,
+    fonts and the like), for example in a Flatpak bundle or in an app package for another system, under the PolyForm
+    Noncommercial License 1.0.0 with this exception.
+ .
+ This exception does not grant:
+ - a license to distribute the Libraries changed, except under the PolyForm Noncommercial License 1.0.0;
+ - any license to the rest of VibeOS, or to its name and logo;
+ - the right to ship VibeOS, or the Libraries apart from an Application, on devices that are sold or leased, or to
+   deploy them in a business apart from an Application: that still needs a commercial license (COMMERCIAL.md).
+ .
+ The parts of the Libraries that debian/copyright puts under other licenses (the Roboto font, icons from the Android
+ Open Source Project, the Russian voice's text front end and the rest) stay under those licenses. Versions of the
+ Libraries published before 2026-12-10 are under the MIT License (LICENSE.MIT).
+ .
+ Whoever changes the Libraries may extend this exception to the changed version, and need not.
 
 License: PolyForm-Noncommercial-1.0.0
  Required Notice: Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>

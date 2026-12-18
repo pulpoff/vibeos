@@ -186,7 +186,7 @@ pathbar_build (FmBrowser *b)
       g_set_object (&at, next);
       uri = g_file_get_uri (at);
       name = g_hash_table_lookup (b->names, uri);
-      label = fm_label (name ? name : parts[i], "fm-crumb-text", 18, FALSE);
+      label = fm_label (name ? name : parts[i], "fm-crumb-text", 16, FALSE);
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_NONE);
       gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
       gtk_box_append (GTK_BOX (b->crumbs), chevron ());

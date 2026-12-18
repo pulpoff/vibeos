@@ -131,10 +131,10 @@ window.vibeos.dialer,
   color: @vibeos_on_surface_variant;
 }
 
-.favorites-header {
-  font-family: "Google Sans Flex", "VibeOS Roboto", sans-serif;
-  font-size: 16sp;
-  font-weight: 400;
+.favorites-header {                     /* a section's header, as every list's (14 sp, medium) */
+  font-family: "VibeOS Roboto", Roboto, sans-serif;
+  font-size: 14sp;
+  font-weight: 500;
   color: @vibeos_on_surface_variant;
 }
 
@@ -173,9 +173,9 @@ window.vibeos.dialer,
   background-color: @vibeos_surface_container;
 }
 
-.dialer-picker-title {
-  font-family: "Google Sans Flex", "VibeOS Roboto", sans-serif;
-  font-size: 20sp;
+.dialer-picker-title {                  /* every top bar's title (VibeosTopBar's) */
+  font-family: "VibeOS Roboto", Roboto, sans-serif;
+  font-size: 22sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -202,10 +202,10 @@ history-tabs {
   background-color: @vibeos_surface_container_high;
 }
 
-.dialer-history-title {
+.dialer-history-title {                /* every top bar's title (VibeosTopBar's) */
   font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 20sp;
-  font-weight: 500;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
@@ -215,10 +215,10 @@ history-tabs {
 }
 
 /* the tab labels; the selected one in the accent colour */
-.history-tab {
+.history-tab {                          /* a tab's label, as Software's tabs (14 sp, medium) */
   font-family: "VibeOS Roboto", Roboto, sans-serif;
   font-size: 14sp;
-  font-weight: 400;
+  font-weight: 500;
   color: @vibeos_on_surface;
 }
 
@@ -299,12 +299,8 @@ history-tabs {
   margin: 0 -15dp;
 }
 
+/* the title's size and the buttons' are every dialog's (vibeos.css) */
 .settings-dialog .vibeos-dialog-title {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 20sp;
-  font-weight: 500;
-  line-height: 27sp;
-  color: @vibeos_on_surface;
   margin: 1dp 24dp 7dp 24dp;     /* the extra pixel on top keeps the text just under the box's middle */
 }
 
@@ -312,27 +308,17 @@ history-tabs {
   margin: 4dp 12dp 4dp 12dp;
 }
 
-.settings-dialog .vibeos-text-button {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
-  min-height: 54dp;
-  padding: 0 12dp;
-}
-
-/* a choice in the dialog: larger than a settings row's, a pixel under the row's middle */
+/* a choice in the dialog: a settings row's size, a pixel under the row's middle */
 .settings-dialog .settings-choice {
-  font-size: 18sp;
   margin-top: 2dp;
 }
 
 /* Call details (call-details.c): the toolbar's title; the large call-type icons, each type in a colour of its own; a
  * missed call's time in the error red */
-.dialer-toolbar-title {
-  font-family: "Google Sans Flex", "VibeOS Roboto", sans-serif;
-  font-size: 20sp;
-  font-weight: 500;
+.dialer-toolbar-title {                /* every top bar's title (VibeosTopBar's) */
+  font-family: "VibeOS Roboto", Roboto, sans-serif;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
@@ -370,10 +356,10 @@ history-tabs {
   border-radius: 28dp;
 }
 
-.stats-card-title {
+.stats-card-title {                     /* a card's title, as every app's (16 sp, medium) */
   font-family: "Google Sans Flex", "VibeOS Roboto", sans-serif;
   font-size: 16sp;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.15sp;
   color: @vibeos_on_surface;
 }

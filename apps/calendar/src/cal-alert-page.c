@@ -217,7 +217,7 @@ alert_row (Page *self, const char *occurrence, GVariant *fields)
   gtk_drawing_area_set_draw_func (GTK_DRAWING_AREA (square), draw_square, GUINT_TO_POINTER (color), NULL);
   /* widget margins, not CSS ones: a size request in GTK 4 includes the CSS ones */
   gtk_widget_set_size_request (square, 12, 12);
-  gtk_widget_set_margin_top (square, 6);
+  gtk_widget_set_margin_top (square, 5);                /* beside the title's first line (16 sp) */
   gtk_widget_set_margin_start (square, 16);
   gtk_widget_set_margin_end (square, 16);
   gtk_widget_set_valign (square, GTK_ALIGN_START);

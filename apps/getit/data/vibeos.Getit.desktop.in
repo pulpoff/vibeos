@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Getit
+Comment=Download torrents
+Exec=vibeos-getit %U
+Icon=vibeos.Getit
+Terminal=false
+StartupNotify=false
+DBusActivatable=true
+Categories=Network;FileTransfer;P2P;GTK;
+Keywords=Torrent;BitTorrent;Magnet;Download;P2P;Seed;
+# a .torrent file or a magnet link opened with Getit shows its add page (vibeos-session's gnome-mimeapps.list makes it
+# the default for both)
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;
+X-Purism-FormFactor=Workstation;Mobile;
+# what the sandbox would give it (vs-registry.c); a vibeos-* package is the system's own and is not sandboxed
+X-VibeOS-Permissions=network;files;background;

@@ -264,7 +264,7 @@ term_window_new (GtkApplication *app)
   full = vibeos_top_bar_add_action (self->bar, "term-fullscreen-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
   g_signal_connect (full, "clicked", G_CALLBACK (toggle_fullscreen), self);
-  more = vibeos_top_bar_add_action (self->bar, "term-more-symbolic");
+  more = vibeos_top_bar_add_action (self->bar, "vibeos-more-symbolic");
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), self);
   self->bar_revealer = gtk_revealer_new ();
   gtk_revealer_set_transition_type (GTK_REVEALER (self->bar_revealer), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);

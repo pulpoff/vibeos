@@ -11,8 +11,8 @@ window.fm-window,
 
 /* ---- the toolbar ---- */
 
-.fm-toolbar {
-  min-height: 56dp;
+.fm-toolbar {                           /* every top bar's height (vibeos-top-bar.h) */
+  min-height: 64dp;
   background-color: @vibeos_surface_container;
 }
 
@@ -22,9 +22,9 @@ window.fm-window,
   box-shadow: inset 0 -2.67dp @vibeos_primary;
 }
 
-.fm-title {
-  font-size: 18sp;
-  font-weight: 500;
+.fm-title {                             /* every top bar's title (VibeosTopBar's) */
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
   margin-top: 1dp;
 }
@@ -45,7 +45,7 @@ window.fm-window,
   min-height: 40dp;
   padding: 0;
   margin-left: 16dp;
-  font-size: 18sp;
+  font-size: 16sp;                     /* every search field's (vibeos.css) */
   font-weight: 400;
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
@@ -89,8 +89,8 @@ window.fm-window,
   color: @vibeos_on_surface_variant;
 }
 
-.fm-crumb-text {
-  font-size: 18sp;
+.fm-crumb-text {                        /* as a list row's title (no app's text is 18 sp) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
 }
@@ -150,8 +150,8 @@ window.fm-window,
   margin: 1dp 4dp 0 4dp;
 }
 
-.fm-row-name {
-  font-size: 18sp;
+.fm-row-name {                          /* a list row's title, as every list's (vibeos.css) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -206,8 +206,8 @@ window.fm-window,
   margin: 0 2dp;
 }
 
-.fm-list-message {
-  font-size: 18sp;
+.fm-list-message {                      /* an empty list's line, as every app's (16 sp) */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
   margin: 0 24dp;
@@ -291,8 +291,8 @@ window.fm-window,
   border-bottom: 1dp solid @vibeos_outline_variant;     /* a line under it only */
 }
 
-.fm-footer-text {
-  font-size: 18sp;
+.fm-footer-text {                       /* a list row's title */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
 }
@@ -597,15 +597,15 @@ fm-drawer > .fm-drawer-scrim {
   padding-top: 24dp;
 }
 
-.fm-dialog-title {
-  font-size: 20sp;
-  font-weight: 500;
+.fm-dialog-title {                      /* every dialog's (vibeos.css) */
+  font-size: 24sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
   margin-bottom: 12dp;
 }
 
 .fm-dialog-message {
-  font-size: 16sp;
+  font-size: 14sp;
   font-weight: 400;
   color: @vibeos_on_surface_variant;
   margin-bottom: 8dp;
@@ -688,8 +688,8 @@ fm-drawer > .fm-drawer-scrim {
   box-shadow: inset 0 -1dp @vibeos_outline_variant;
 }
 
-.fm-scan-name {
-  font-size: 18sp;
+.fm-scan-name {                         /* a list row's title */
+  font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
   margin-left: 9dp;

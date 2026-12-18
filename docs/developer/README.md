@@ -5,6 +5,8 @@
 - [vibeos-app.yaml](manifest.md): the manifest every project has.
 - [Coding agents](agents.md): the MCP server (`vibeos-dev-mcp`), its tools, and how Claude Code, Codex and OpenCode
   register it.
+- [Asking other apps](app-interfaces.md): pictures from the Gallery, files, Settings, contacts: what an app can ask
+  VibeOS's apps for, from the sandbox too.
 - The daemon's D-Bus interface is documented in `devtools/vibeos-devd/dbus/vibeos.Devd1.xml`.
 
 ## Try the tools from a source checkout
@@ -64,3 +66,11 @@ read-only directories to a build's sandbox (a library prefix outside `/usr`, col
 `VIBEOS_DEVD_SANDBOX=off` and `VIBEOS_DEVD_CAPS=off` turn the sandbox and the caps off: only for your own code; each
 job's log says so at the top, and the audit trail records it. `VIBEOS_DEVD_MEMORY_MAX`, `VIBEOS_DEVD_SWAP_MAX`,
 `VIBEOS_DEVD_TASKS_MAX` and `VIBEOS_DEVD_CPU_WEIGHT` change the caps.
+
+## License of what an app uses
+
+libvibeos, libvibeos-speech, libspongy and the SDK's templates are source-available, PolyForm Noncommercial 1.0.0
+(MIT before 2026-12-10), with the VibeOS app exception ([`LICENSE-EXCEPTION`](../../LICENSE-EXCEPTION)): an app under
+any license, commercial ones included, may use them, be sold, and ship those libraries inside its own bundle (a
+Flatpak, say). The app's own license is its author's choice; the template's AppStream entry says MIT until it is
+changed.

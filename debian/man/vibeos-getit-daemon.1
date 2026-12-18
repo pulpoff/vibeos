@@ -1,0 +1,35 @@
+.TH VIBEOS-GETIT-DAEMON 1 "2026-12-18" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-getit-daemon \- the downloads of the VibeOS BitTorrent client
+.SH SYNOPSIS
+.B vibeos-getit-daemon
+.RB [ \-\-login ]
+.SH DESCRIPTION
+Runs Getit's BitTorrent session (libtorrent) with the app open or closed. It owns vibeos.Getit.Daemon on the session
+bus and is started by the bus when the app first calls it, as the systemd user service vibeos-getit-daemon.service.
+While something downloads or seeds it shows a notification with the overall progress and speeds, and Pause all and
+Quit; a finished download has a notification of its own, which opens it in the app. It leaves 30 seconds after
+nothing downloads or seeds and the app is closed.
+.PP
+With Wi-Fi only on it pauses everything on mobile data (or a VPN over it), with Only while charging on while on the
+battery, and below the battery level set; with Keep awake while downloading on it holds a logind sleep inhibitor
+while something downloads. A watched folder's new .torrent files are added and renamed to NAME.torrent.added.
+.SH OPTIONS
+.TP
+.B \-\-login
+Starts the daemon (through the bus) only if Resume at start is on and a torrent was left downloading or seeding, then
+exits; vibeos-getit-login.service runs it at login.
+.SH ENVIRONMENT
+.TP
+.B GETIT_STATE_DIR
+Where the session and the torrents' resume data are kept, in place of ~/.local/share/vibeos-getit (the tests).
+.TP
+.B GETIT_LISTEN_HOST
+Listens and connects on this address only, with DHT, local peer discovery, UPnP and NAT-PMP off (the tests, on one
+host).
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-getit
+The session (DHT nodes) and each torrent's resume data and metadata.
+.SH SEE ALSO
+vibeos-getit(1)

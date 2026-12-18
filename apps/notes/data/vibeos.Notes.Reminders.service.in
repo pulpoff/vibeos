@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=vibeos.Notes.Reminders
+Exec=@bindir@/vibeos-notes-reminders
+SystemdService=vibeos-notes-reminders.service

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Car's phone window's icons: Font Awesome Free 7.0.0 solid glyphs (CC BY 4.0, data/fontawesome/LICENSE.txt), car-NAME-symbolic for fontawesome/NAME.svg; these four centred in a square with Material's margin, as libvibeos's list rows' 24 px icons are (the car screen's are not) -->
+<gresources>
+  <gresource prefix="/vibeos/car/app">
+    <file alias="icons/scalable/actions/car-car-symbolic.svg">fontawesome/car.svg</file>
+    <file alias="icons/scalable/actions/car-circle-check-symbolic.svg">fontawesome/circle-check.svg</file>
+    <file alias="icons/scalable/actions/car-file-export-symbolic.svg">fontawesome/file-export.svg</file>
+    <file alias="icons/scalable/actions/car-plug-symbolic.svg">fontawesome/plug.svg</file>
+  </gresource>
+</gresources>

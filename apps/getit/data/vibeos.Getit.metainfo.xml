@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Getit's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Getit</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
+  <name>Getit</name>
+  <summary>Download torrents</summary>
+  <description>
+    <p>Getit downloads and shares files with BitTorrent. Add a torrent from a .torrent file, a magnet link or a web address, choose where it goes and which of its files you want, and follow it in the list: All, Queued and Finished, with each one's progress, speeds, time left, seeds and peers. Pause, resume and remove one or several, and sort them by name, size, progress, speed or when they were added.</p>
+    <p>A torrent's page shows its details, its status, its files (with each one's priority, and Open when it is done), its trackers (add or remove them), its peers and a map of its pieces. Downloads go on in the background, with their progress and Pause all in a notification; they can wait for Wi-Fi or a charger, stop below a battery level and keep the phone awake. Settings hold the speed limits, how many run at once, the port, encryption, DHT, peer exchange, local peers and UPnP, where downloads go and where finished ones move to, a folder watched for new .torrent files and when to stop seeding. Getit also makes a torrent of a file or a folder and shares its magnet link.</p>
+    <p>Getit has no search: it downloads only what you give it. The engine is libtorrent (rasterbar).</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Getit.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <provides>
+    <mediatype>application/x-bittorrent</mediatype>
+    <mediatype>x-scheme-handler/magnet</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,0 +1,2667 @@
+# Polish translations of vibeos-podcasts.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-podcasts\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 17:56+0100\n"
+"PO-Revision-Date: 2026-12-18 09:23+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
+"|| n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Podcasts.desktop.in src/pod-lists.c src/pod-window.c
+msgid "Podcasts"
+msgstr "Podcasty"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Subscribe to podcasts, download and listen to their episodes"
+msgstr "Subskrybuj podcasty, pobieraj i słuchaj ich odcinków"
+
+#: data/vibeos.Podcasts.desktop.in
+msgid "Podcast;Episode;RSS;Feed;Subscribe;Listen;Audio;OPML;"
+msgstr "Podcast;Odcinek;RSS;Kanał;Subskrybuj;Słuchaj;Audio;OPML;"
+
+#: src/pod-actions.c
+msgid "Stream over mobile data?"
+msgstr "Odtwarzać strumieniowo przez dane komórkowe?"
+
+#: src/pod-actions.c
+msgid "Download over mobile data?"
+msgstr "Pobrać przez dane komórkowe?"
+
+#: src/pod-actions.c
+msgid ""
+"Streaming over mobile data is off in Settings. This episode can stream this "
+"once, or streaming can be allowed from now on."
+msgstr ""
+"Odtwarzanie strumieniowe przez dane komórkowe jest wyłączone w Ustawieniach. "
+"Ten odcinek można odtworzyć strumieniowo jednorazowo albo zezwolić na to od "
+"teraz."
+
+#: src/pod-actions.c
+msgid ""
+"Downloading over mobile data is off in Settings. This episode can download "
+"this once, or downloads can be allowed from now on."
+msgstr ""
+"Pobieranie przez dane komórkowe jest wyłączone w Ustawieniach. Ten odcinek "
+"można pobrać jednorazowo albo zezwolić na pobieranie od teraz."
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+#: src/pod-lists.c src/pod-stats.c src/pod-subscriptions.c
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/pod-actions.c src/pod-feed-page.c
+msgid "Always"
+msgstr "Zawsze"
+
+#: src/pod-actions.c
+msgid "Stream once"
+msgstr "Odtwórz jednorazowo"
+
+#: src/pod-actions.c
+msgid "Download once"
+msgstr "Pobierz jednorazowo"
+
+#: src/pod-actions.c
+msgid "Download deleted"
+msgstr "Usunięto pobrany plik"
+
+#: src/pod-actions.c
+msgid "Removed from the queue"
+msgstr "Usunięto z kolejki"
+
+#: src/pod-actions.c
+msgid "Undo"
+msgstr "Cofnij"
+
+#: src/pod-actions.c
+msgid "Added to the queue"
+msgstr "Dodano do kolejki"
+
+#: src/pod-actions.c
+msgid "Marked as played"
+msgstr "Oznaczono jako odsłuchane"
+
+#: src/pod-actions.c
+msgid "Added to favorites"
+msgstr "Dodano do ulubionych"
+
+#: src/pod-actions.c
+msgid "Removed from favorites"
+msgstr "Usunięto z ulubionych"
+
+#: src/pod-actions.c
+msgid "Removed from the inbox"
+msgstr "Usunięto z odebranych"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Pause"
+msgstr "Wstrzymaj"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-player-ui.c
+#: src/pod-widgets.c
+msgid "Play"
+msgstr "Odtwórz"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-widgets.c
+msgid "Stream"
+msgstr "Odtwórz strumieniowo"
+
+#: src/pod-actions.c src/pod-widgets.c
+msgid "Cancel download"
+msgstr "Anuluj pobieranie"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c
+msgid "Delete download"
+msgstr "Usuń pobrany plik"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-widgets.c
+msgid "Download"
+msgstr "Pobierz"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from queue"
+msgstr "Usuń z kolejki"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Add to queue"
+msgstr "Dodaj do kolejki"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+msgid "Remove from inbox"
+msgstr "Usuń z odebranych"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as unplayed"
+msgstr "Oznacz jako nieodsłuchane"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-feed-page.c src/pod-lists.c
+#: src/pod-player-ui.c
+msgid "Mark as played"
+msgstr "Oznacz jako odsłuchane"
+
+#: src/pod-actions.c src/pod-episode-page.c
+msgid "Reset playback position"
+msgstr "Resetuj pozycję odtwarzania"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Remove from favorites"
+msgstr "Usuń z ulubionych"
+
+#: src/pod-actions.c src/pod-episode-page.c src/pod-lists.c src/pod-player-ui.c
+msgid "Add to favorites"
+msgstr "Dodaj do ulubionych"
+
+#: src/pod-actions.c
+msgid "Episode details"
+msgstr "Szczegóły odcinka"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c
+msgid "Open podcast"
+msgstr "Otwórz podcast"
+
+#: src/pod-actions.c src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c
+msgid "Visit website"
+msgstr "Odwiedź stronę"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode added to the queue"
+msgid_plural "%u episodes added to the queue"
+msgstr[0] "%u odcinek dodany do kolejki"
+msgstr[1] "%u odcinki dodane do kolejki"
+msgstr[2] "%u odcinków dodanych do kolejki"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the queue"
+msgid_plural "%u episodes removed from the queue"
+msgstr[0] "%u odcinek usunięty z kolejki"
+msgstr[1] "%u odcinki usunięte z kolejki"
+msgstr[2] "%u odcinków usuniętych z kolejki"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as played"
+msgid_plural "%u episodes marked as played"
+msgstr[0] "%u odcinek oznaczony jako odsłuchany"
+msgstr[1] "%u odcinki oznaczone jako odsłuchane"
+msgstr[2] "%u odcinków oznaczonych jako odsłuchane"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode marked as unplayed"
+msgid_plural "%u episodes marked as unplayed"
+msgstr[0] "%u odcinek oznaczony jako nieodsłuchany"
+msgstr[1] "%u odcinki oznaczone jako nieodsłuchane"
+msgstr[2] "%u odcinków oznaczonych jako nieodsłuchane"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u download deleted"
+msgid_plural "%u downloads deleted"
+msgstr[0] "%u pobrany plik usunięty"
+msgstr[1] "%u pobrane pliki usunięte"
+msgstr[2] "%u pobranych plików usuniętych"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u episode removed from the inbox"
+msgid_plural "%u episodes removed from the inbox"
+msgstr[0] "%u odcinek usunięty z odebranych"
+msgstr[1] "%u odcinki usunięte z odebranych"
+msgstr[2] "%u odcinków usuniętych z odebranych"
+
+#: src/pod-actions.c
+msgid "Podcast removed"
+msgstr "Usunięto podcast"
+
+#: src/pod-actions.c
+msgid "Remove podcast?"
+msgstr "Usunąć podcast?"
+
+#. TRANSLATORS: %s is the podcast's title
+#: src/pod-actions.c
+#, c-format
+msgid ""
+"“%s”, its episodes and their downloads will be removed from this device."
+msgstr ""
+"„%s”, jego odcinki i ich pobrane pliki zostaną usunięte z tego urządzenia."
+
+#: src/pod-actions.c src/pod-subscriptions.c
+msgid "Remove"
+msgstr "Usuń"
+
+#: src/pod-actions.c
+#, c-format
+msgid "%u new episode"
+msgid_plural "%u new episodes"
+msgstr[0] "%u nowy odcinek"
+msgstr[1] "%u nowe odcinki"
+msgstr[2] "%u nowych odcinków"
+
+#: src/pod-actions.c
+msgid "No new episodes"
+msgstr "Brak nowych odcinków"
+
+#: src/pod-actions.c
+msgid "The episode could not be played"
+msgstr "Nie udało się odtworzyć odcinka"
+
+#. TRANSLATORS: %s is the episode's title
+#: src/pod-actions.c
+#, c-format
+msgid "Download failed: %s"
+msgstr "Pobieranie nie powiodło się: %s"
+
+#: src/pod-add.c
+msgid "Argentina"
+msgstr "Argentyna"
+
+#: src/pod-add.c
+msgid "Australia"
+msgstr "Australia"
+
+#: src/pod-add.c
+msgid "Austria"
+msgstr "Austria"
+
+#: src/pod-add.c
+msgid "Belgium"
+msgstr "Belgia"
+
+#: src/pod-add.c
+msgid "Brazil"
+msgstr "Brazylia"
+
+#: src/pod-add.c
+msgid "Canada"
+msgstr "Kanada"
+
+#: src/pod-add.c
+msgid "Chile"
+msgstr "Chile"
+
+#: src/pod-add.c
+msgid "Czechia"
+msgstr "Czechy"
+
+#: src/pod-add.c
+msgid "Denmark"
+msgstr "Dania"
+
+#: src/pod-add.c
+msgid "Finland"
+msgstr "Finlandia"
+
+#: src/pod-add.c
+msgid "France"
+msgstr "Francja"
+
+#: src/pod-add.c
+msgid "Germany"
+msgstr "Niemcy"
+
+#: src/pod-add.c
+msgid "Greece"
+msgstr "Grecja"
+
+#: src/pod-add.c
+msgid "Hungary"
+msgstr "Węgry"
+
+#: src/pod-add.c
+msgid "India"
+msgstr "Indie"
+
+#: src/pod-add.c
+msgid "Ireland"
+msgstr "Irlandia"
+
+#: src/pod-add.c
+msgid "Israel"
+msgstr "Izrael"
+
+#: src/pod-add.c
+msgid "Italy"
+msgstr "Włochy"
+
+#: src/pod-add.c
+msgid "Japan"
+msgstr "Japonia"
+
+#: src/pod-add.c
+msgid "Mexico"
+msgstr "Meksyk"
+
+#: src/pod-add.c
+msgid "Netherlands"
+msgstr "Holandia"
+
+#: src/pod-add.c
+msgid "New Zealand"
+msgstr "Nowa Zelandia"
+
+#: src/pod-add.c
+msgid "Norway"
+msgstr "Norwegia"
+
+#: src/pod-add.c
+msgid "Poland"
+msgstr "Polska"
+
+#: src/pod-add.c
+msgid "Portugal"
+msgstr "Portugalia"
+
+#: src/pod-add.c
+msgid "Romania"
+msgstr "Rumunia"
+
+#: src/pod-add.c
+msgid "South Africa"
+msgstr "Republika Południowej Afryki"
+
+#: src/pod-add.c
+msgid "South Korea"
+msgstr "Korea Południowa"
+
+#: src/pod-add.c
+msgid "Spain"
+msgstr "Hiszpania"
+
+#: src/pod-add.c
+msgid "Sweden"
+msgstr "Szwecja"
+
+#: src/pod-add.c
+msgid "Switzerland"
+msgstr "Szwajcaria"
+
+#: src/pod-add.c
+msgid "Türkiye"
+msgstr "Turcja"
+
+#: src/pod-add.c
+msgid "Ukraine"
+msgstr "Ukraina"
+
+#: src/pod-add.c
+msgid "United Kingdom"
+msgstr "Wielka Brytania"
+
+#: src/pod-add.c
+msgid "United States"
+msgstr "Stany Zjednoczone"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded."
+msgstr "Nie udało się wczytać podcastu."
+
+#: src/pod-add.c
+msgid "The podcast's server sent back nothing. Try again later."
+msgstr "Serwer podcastu nic nie odesłał. Spróbuj ponownie później."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "To jest strona internetowa i nie wskazuje żadnego kanału podcastu."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "Pod tym adresem nie ma kanału podcastu."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's feed is no longer at this address. The podcast may have moved "
+"or ended."
+msgstr ""
+"Kanału podcastu nie ma już pod tym adresem. Podcast mógł się przenieść albo "
+"zakończyć."
+
+#: src/pod-add.c
+msgid "The podcast's server does not let this app read the feed."
+msgstr "Serwer podcastu nie pozwala tej aplikacji czytać kanału."
+
+#: src/pod-add.c
+msgid "This is not a web address."
+msgstr "To nie jest adres internetowy."
+
+#: src/pod-add.c
+msgid "The podcast's feed is too large for this app."
+msgstr "Kanał podcastu jest za duży dla tej aplikacji."
+
+#: src/pod-add.c
+msgid "The podcast's server sends the app on to an address that leads nowhere."
+msgstr "Serwer podcastu odsyła aplikację pod adres, który prowadzi donikąd."
+
+#: src/pod-add.c
+msgid "The podcast's server is busy. Try again later."
+msgstr "Serwer podcastu jest zajęty. Spróbuj ponownie później."
+
+#: src/pod-add.c
+msgid "The podcast's server has a problem right now. Try again later."
+msgstr "Serwer podcastu ma teraz problem. Spróbuj ponownie później."
+
+#: src/pod-add.c
+msgid "There is no internet connection. Connect to a network and try again."
+msgstr "Brak połączenia z internetem. Połącz się z siecią i spróbuj ponownie."
+
+#: src/pod-add.c
+msgid ""
+"There is no server at this podcast's address. Check the address, or try "
+"again later."
+msgstr ""
+"Pod adresem tego podcastu nie ma serwera. Sprawdź adres albo spróbuj "
+"ponownie później."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's server could not prove who it is, so the app did not trust it. "
+"Check that the phone's date and time are right."
+msgstr ""
+"Serwer podcastu nie mógł udowodnić, kim jest, więc aplikacja mu nie zaufała. "
+"Sprawdź, czy data i godzina w telefonie są prawidłowe."
+
+#: src/pod-add.c
+msgid "The podcast's server did not answer in time. Try again later."
+msgstr "Serwer podcastu nie odpowiedział na czas. Spróbuj ponownie później."
+
+#: src/pod-add.c
+msgid "The connection to the podcast's server broke off. Try again."
+msgstr "Połączenie z serwerem podcastu zostało przerwane. Spróbuj ponownie."
+
+#: src/pod-add.c
+msgid "The podcast's server could not be reached. Try again later."
+msgstr "Nie udało się połączyć z serwerem podcastu. Spróbuj ponownie później."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "Nie udało się wczytać podcastu: %s"
+
+#: src/pod-add.c
+msgid "Subscribe"
+msgstr "Subskrybuj"
+
+#. TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%"
+#: src/pod-add.c
+#, c-format
+msgid "Subscribing… %u%%"
+msgstr "Subskrybowanie… %u%%"
+
+#: src/pod-add.c
+msgid "Subscribing to the podcast failed"
+msgstr "Nie udało się zasubskrybować podcastu"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "Spróbuj ponownie"
+
+#: src/pod-add.c
+msgid "Subscribing…"
+msgstr "Subskrybowanie…"
+
+#: src/pod-add.c
+msgid "The podcast's address is copied"
+msgstr "Skopiowano adres podcastu"
+
+#: src/pod-add.c src/pod-episode-page.c
+msgid "Copy address"
+msgstr "Kopiuj adres"
+
+#: src/pod-add.c
+msgid "Untitled episode"
+msgstr "Odcinek bez tytułu"
+
+#: src/pod-add.c
+msgid "This podcast has no description."
+msgstr "Ten podcast nie ma opisu."
+
+#: src/pod-add.c
+msgid "This podcast has no episodes yet."
+msgstr "Ten podcast nie ma jeszcze odcinków."
+
+#: src/pod-add.c
+msgid "This web page offers more than one feed. Choose the one to preview."
+msgstr ""
+"Ta strona internetowa oferuje więcej niż jeden kanał. Wybierz ten, który "
+"chcesz zobaczyć."
+
+#: src/pod-add.c
+msgid "Asking the podcast's server…"
+msgstr "Pytanie serwera podcastu…"
+
+#: src/pod-add.c
+msgid "Reading the episodes…"
+msgstr "Czytanie odcinków…"
+
+#. TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…"
+#: src/pod-add.c
+#, c-format
+msgid "Loading more episodes (page %u)…"
+msgstr "Wczytywanie kolejnych odcinków (strona %u)…"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB"
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s of %s"
+msgstr "Wczytywanie kanału… %s z %s"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known)
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s"
+msgstr "Wczytywanie kanału… %s"
+
+#: src/pod-add.c
+msgid "Loading the feed…"
+msgstr "Wczytywanie kanału…"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded"
+msgstr "Nie udało się wczytać podcastu"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "Brak podcastu"
+
+#: src/pod-add.c
+msgid "Apple Podcasts gives no feed for this podcast, and the other podcast directories did not answer. Try again later."
+msgstr "Apple Podcasts nie podaje kanału tego podcastu, a inne katalogi podcastów nie odpowiedziały. Spróbuj ponownie później."
+
+#: src/pod-add.c
+msgid "Looking for the podcast's feed in other directories…"
+msgstr "Szukanie kanału podcastu w innych katalogach…"
+
+#: src/pod-add.c
+msgid "Only on Apple Podcasts"
+msgstr "Tylko w Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it cannot be subscribed to here."
+msgstr "Apple Podcasts nie udostępnia kanału tego podcastu, a żaden inny katalog go nie wymienia, więc nie można go tutaj subskrybować."
+
+#. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
+#: src/pod-add.c src/pod-lists.c
+msgid "Close"
+msgstr "Zamknij"
+
+#: src/pod-add.c src/pod-episode-page.c src/pod-feed-page.c src/pod-home.c
+#: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
+msgid "More options"
+msgstr "Więcej opcji"
+
+#: src/pod-add.c src/pod-feed-page.c
+msgid "Description"
+msgstr "Opis"
+
+#: src/pod-add.c
+msgid "Episode preview"
+msgstr "Podgląd odcinków"
+
+#. TRANSLATORS: "fyyd did not answer: Could not connect" (a directory's name, then the error)
+#: src/pod-add.c
+#, c-format
+msgid "%s did not answer: %s"
+msgstr "%s nie odpowiada: %s"
+
+#. TRANSLATORS: %s lists the directories searched: "Apple Podcasts, fyyd, gpodder.net"
+#: src/pod-add.c
+#, c-format
+msgid "Results from %s"
+msgstr "Wyniki z %s"
+
+#: src/pod-add.c
+msgid "no answer"
+msgstr "brak odpowiedzi"
+
+#. TRANSLATORS: the search field's hint, %s a directory's name: "Search fyyd…"
+#: src/pod-add.c
+msgid "Search podcasts…"
+msgstr "Szukaj podcastów…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Search %s…"
+msgstr "Szukaj w %s…"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-lists.c
+msgid "Clear"
+msgstr "Wyczyść"
+
+#: src/pod-add.c
+msgid "Find a podcast"
+msgstr "Znajdź podcast"
+
+#: src/pod-add.c
+msgid "Type its name, its author or what it is about, then search."
+msgstr "Wpisz jego nazwę, autora lub temat, a potem szukaj."
+
+#: src/pod-add.c
+msgid "No podcasts found"
+msgstr "Nie znaleziono podcastów"
+
+#: src/pod-add.c
+msgid "Try other words, or add the podcast by its address."
+msgstr "Spróbuj innych słów lub dodaj podcast po jego adresie."
+
+#: src/pod-add.c
+msgid "The search did not work"
+msgstr "Wyszukiwanie nie powiodło się"
+
+#: src/pod-add.c
+msgid "Searching…"
+msgstr "Wyszukiwanie…"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no top podcasts for this country."
+msgstr "Apple Podcasts nie ma najpopularniejszych podcastów dla tego kraju."
+
+#: src/pod-add.c
+msgid "The top podcasts could not be loaded."
+msgstr "Nie udało się wczytać najpopularniejszych podcastów."
+
+#: src/pod-add.c
+msgid "Country"
+msgstr "Kraj"
+
+#: src/pod-add.c
+msgid "Discover"
+msgstr "Odkrywaj"
+
+#: src/pod-add.c
+msgid "Top podcasts in"
+msgstr "Najpopularniejsze podcasty, kraj:"
+
+#: src/pod-add.c
+msgid "Suggestions from Apple Podcasts"
+msgstr "Propozycje z Apple Podcasts"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-home.c src/pod-lists.c
+msgid "Done"
+msgstr "Gotowe"
+
+#. TRANSLATORS: while importing: "Adding 3 of 12…"
+#: src/pod-add.c
+#, c-format
+msgid "Adding %u of %u…"
+msgstr "Dodawanie %u z %u…"
+
+#: src/pod-add.c
+#, c-format
+msgid "Import %u podcast"
+msgid_plural "Import %u podcasts"
+msgstr[0] "Importuj %u podcast"
+msgstr[1] "Importuj %u podcasty"
+msgstr[2] "Importuj %u podcastów"
+
+#: src/pod-add.c
+msgid "Import"
+msgstr "Importuj"
+
+#: src/pod-add.c
+msgid "Added"
+msgstr "Dodano"
+
+#: src/pod-add.c
+msgid "Not a web address"
+msgstr "To nie jest adres internetowy"
+
+#: src/pod-add.c
+msgid "Subscribed already"
+msgstr "Już subskrybowany"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast added"
+msgid_plural "%u podcasts added"
+msgstr[0] "Dodano %u podcast"
+msgstr[1] "Dodano %u podcasty"
+msgstr[2] "Dodano %u podcastów"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u subscribed already"
+msgid_plural "%u subscribed already"
+msgstr[0] "%u już subskrybowany"
+msgstr[1] "%u już subskrybowane"
+msgstr[2] "%u już subskrybowanych"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u not added"
+msgid_plural "%u not added"
+msgstr[0] "%u nie dodano"
+msgstr[1] "%u nie dodano"
+msgstr[2] "%u nie dodano"
+
+#: src/pod-add.c
+#, c-format
+msgid "%u podcast in this list"
+msgid_plural "%u podcasts in this list"
+msgstr[0] "%u podcast na tej liście"
+msgstr[1] "%u podcasty na tej liście"
+msgstr[2] "%u podcastów na tej liście"
+
+#: src/pod-add.c
+msgid "Import podcasts"
+msgstr "Importuj podcasty"
+
+#: src/pod-add.c
+msgid "All"
+msgstr "Wszystkie"
+
+#: src/pod-add.c src/pod-feed-page.c src/pod-settings-ui.c
+msgid "None"
+msgstr "Nic"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-add.c
+#, c-format
+msgid "The file could not be read: %s"
+msgstr "Nie udało się odczytać pliku: %s"
+
+#: src/pod-add.c
+msgid "This file is not a podcast list (OPML)"
+msgstr "Ten plik nie jest listą podcastów (OPML)"
+
+#: src/pod-add.c
+msgid "This list has no podcasts in it"
+msgstr "Ta lista nie zawiera podcastów"
+
+#: src/pod-add.c src/pod-settings-ui.c
+msgid "Import podcast list"
+msgstr "Importuj listę podcastów"
+
+#: src/pod-add.c
+msgid "Podcast lists (OPML)"
+msgstr "Listy podcastów (OPML)"
+
+#: src/pod-add.c
+msgid "All files"
+msgstr "Wszystkie pliki"
+
+#: src/pod-add.c
+msgid "That is not a web address"
+msgstr "To nie jest adres internetowy"
+
+#. the other ways in
+#: src/pod-add.c
+msgid "Add podcast by its address"
+msgstr "Dodaj podcast po adresie"
+
+#: src/pod-add.c
+msgid "The address of the podcast's feed (RSS), or of its web page."
+msgstr "Adres kanału podcastu (RSS) lub jego strony internetowej."
+
+#: src/pod-add.c
+msgid "Add"
+msgstr "Dodaj"
+
+#: src/pod-add.c
+msgid "Apple Podcasts has no suggestions for this country."
+msgstr "Apple Podcasts nie ma propozycji dla tego kraju."
+
+#: src/pod-add.c
+msgid "The suggestions could not be loaded."
+msgstr "Nie udało się wczytać propozycji."
+
+#. a filled button: the pill and its padding are the CSS's
+#: src/pod-add.c src/pod-home.c src/pod-subscriptions.c src/pod-window.c
+msgid "Add podcast"
+msgstr "Dodaj podcast"
+
+#: src/pod-add.c
+msgid "Discover more"
+msgstr "Odkryj więcej"
+
+#: src/pod-add.c
+msgid "Search Apple Podcasts"
+msgstr "Szukaj w Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Search fyyd"
+msgstr "Szukaj w fyyd"
+
+#: src/pod-add.c
+msgid "Search gpodder.net"
+msgstr "Szukaj w gpodder.net"
+
+#: src/pod-add.c
+msgid "Import podcast list (OPML)"
+msgstr "Importuj listę podcastów (OPML)"
+
+#. TRANSLATORS: how far an episode was heard: "12:34 of 45:00"
+#. TRANSLATORS: the position slider's value to a screen reader: "12:34 of 45:00"
+#: src/pod-episode-page.c src/pod-player-ui.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s z %s"
+
+#. TRANSLATORS: an episode's line once it was heard to its end: "Played · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Played · %s"
+msgstr "Odsłuchany · %s"
+
+#. TRANSLATORS: a new episode's line: "New · 3 Dec · 45 min"
+#: src/pod-episode-page.c
+#, c-format
+msgid "New · %s"
+msgstr "Nowy · %s"
+
+#. TRANSLATORS: the download button while it downloads: "Cancel · 40%"
+#: src/pod-episode-page.c
+#, c-format
+msgid "Cancel · %d%%"
+msgstr "Anuluj · %d%%"
+
+#: src/pod-episode-page.c src/pod-lists.c
+msgid "Delete"
+msgstr "Usuń"
+
+#: src/pod-episode-page.c
+msgid "Address copied"
+msgstr "Skopiowano adres"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Show notes copied"
+msgstr "Skopiowano opis odcinka"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Copy show notes"
+msgstr "Kopiuj opis odcinka"
+
+#: src/pod-episode-page.c
+msgid "Transcript"
+msgstr "Transkrypcja"
+
+#: src/pod-episode-page.c src/pod-feed-page.c
+msgid "Support the podcast"
+msgstr "Wesprzyj podcast"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "This episode has no show notes."
+msgstr "Ten odcinek nie ma opisu."
+
+#: src/pod-episode-page.c
+msgid "Favorite"
+msgstr "Ulubione"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Chapters"
+msgstr "Rozdziały"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Unplayed"
+msgstr "Nieodsłuchane"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Played"
+msgstr "Odsłuchane"
+
+#: src/pod-feed-page.c
+msgid "Started"
+msgstr "Rozpoczęte"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-widgets.c
+msgid "New"
+msgstr "Nowy"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Downloaded"
+msgstr "Pobrane"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not downloaded"
+msgstr "Niepobrane"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "In the queue"
+msgstr "W kolejce"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Not in the queue"
+msgstr "Poza kolejką"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-window.c
+msgid "Favorites"
+msgstr "Ulubione"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Newest first"
+msgstr "Od najnowszych"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Oldest first"
+msgstr "Od najstarszych"
+
+#. the choice's index is the menu's, not the setting's
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, A to Z"
+msgstr "Tytuł, od A do Z"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Title, Z to A"
+msgstr "Tytuł, od Z do A"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Shortest first"
+msgstr "Od najkrótszych"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Longest first"
+msgstr "Od najdłuższych"
+
+#. TRANSLATORS: the line over a podcast's episodes when a filter is on; %s is "Unplayed, Downloaded"
+#. TRANSLATORS: over Episodes when a filter is set: "Filtered: Unplayed, Downloaded"
+#: src/pod-feed-page.c src/pod-lists.c
+#, c-format
+msgid "Filtered: %s"
+msgstr "Filtr: %s"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "No episodes match the filter"
+msgstr "Żaden odcinek nie pasuje do filtra"
+
+#: src/pod-feed-page.c
+msgid "This podcast has no episodes yet"
+msgstr "Ten podcast nie ma jeszcze odcinków"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Looking for new episodes…"
+msgstr "Szukanie nowych odcinków…"
+
+#: src/pod-feed-page.c
+msgid "Podcast info"
+msgstr "Informacje o podcaście"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Podcast settings"
+msgstr "Ustawienia podcastu"
+
+#: src/pod-feed-page.c
+msgid "The last refresh failed"
+msgstr "Ostatnie odświeżenie nie powiodło się"
+
+#: src/pod-feed-page.c
+msgid "Retry"
+msgstr "Ponów"
+
+#. TRANSLATORS: selection mode's title: "3 selected"
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "Wybrano %u"
+msgstr[1] "Wybrano %u"
+msgstr[2] "Wybrano %u"
+
+#: src/pod-feed-page.c
+msgid "Delete downloads"
+msgstr "Usuń pobrane pliki"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select all"
+msgstr "Zaznacz wszystko"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Select none"
+msgstr "Odznacz wszystko"
+
+#: src/pod-feed-page.c
+msgid "Search this podcast"
+msgstr "Szukaj w tym podcaście"
+
+#: src/pod-feed-page.c
+msgid "Show episodes"
+msgstr "Pokazuj odcinki"
+
+#: src/pod-feed-page.c
+msgid "Only episodes that match every choice are listed."
+msgstr "Wyświetlane są tylko odcinki pasujące do każdego wyboru."
+
+#: src/pod-feed-page.c
+msgid "Sort episodes"
+msgstr "Sortuj odcinki"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "All its episodes are marked as played"
+msgstr "Wszystkie jego odcinki oznaczono jako odsłuchane"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Its episodes are out of the inbox"
+msgstr "Jego odcinki opuściły odebrane"
+
+#: src/pod-feed-page.c
+msgid "Feed address copied"
+msgstr "Skopiowano adres kanału"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Sort"
+msgstr "Sortuj"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Select"
+msgstr "Zaznacz"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Mark all as played"
+msgstr "Oznacz wszystkie jako odsłuchane"
+
+#: src/pod-feed-page.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Remove all from inbox"
+msgstr "Usuń wszystkie z odebranych"
+
+#: src/pod-feed-page.c
+msgid "Copy feed address"
+msgstr "Kopiuj adres kanału"
+
+#: src/pod-feed-page.c
+msgid "Rename"
+msgstr "Zmień nazwę"
+
+#: src/pod-feed-page.c src/pod-subscriptions.c
+msgid "Remove podcast"
+msgstr "Usuń podcast"
+
+#: src/pod-feed-page.c src/pod-lists.c
+msgid "Filter"
+msgstr "Filtruj"
+
+#: src/pod-feed-page.c src/pod-home.c src/pod-lists.c src/pod-settings-ui.c
+#: src/pod-subscriptions.c
+msgid "Refresh"
+msgstr "Odśwież"
+
+#: src/pod-feed-page.c
+msgid "Rename podcast"
+msgstr "Zmień nazwę podcastu"
+
+#: src/pod-feed-page.c
+msgid "The name shown for it in the app. Empty, it is the podcast's own."
+msgstr ""
+"Nazwa, pod którą jest widoczny w aplikacji. Pusta oznacza własną nazwę "
+"podcastu."
+
+#: src/pod-feed-page.c
+msgid "Save"
+msgstr "Zapisz"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Never"
+msgstr "Nigdy"
+
+#: src/pod-feed-page.c
+msgid "Support"
+msgstr "Wsparcie"
+
+#: src/pod-feed-page.c src/pod-stats.c src/pod-window.c
+msgid "Statistics"
+msgstr "Statystyki"
+
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u of %u episode"
+msgid_plural "%u of %u episodes"
+msgstr[0] "%u z %u odcinka"
+msgstr[1] "%u z %u odcinków"
+msgstr[2] "%u z %u odcinków"
+
+#. TRANSLATORS: "3 episodes, 120 MB" downloaded
+#: src/pod-feed-page.c
+#, c-format
+msgid "%u episode, %s"
+msgid_plural "%u episodes, %s"
+msgstr[0] "%u odcinek, %s"
+msgstr[1] "%u odcinki, %s"
+msgstr[2] "%u odcinków, %s"
+
+#: src/pod-feed-page.c
+msgid "Time played"
+msgstr "Czas słuchania"
+
+#: src/pod-feed-page.c
+msgid "None yet"
+msgstr "Jeszcze nic"
+
+#: src/pod-feed-page.c
+msgid "Episodes played"
+msgstr "Odsłuchane odcinki"
+
+#: src/pod-feed-page.c
+msgid "Details"
+msgstr "Szczegóły"
+
+#: src/pod-feed-page.c
+msgid "Feed address"
+msgstr "Adres kanału"
+
+#: src/pod-feed-page.c
+msgid "Website"
+msgstr "Strona internetowa"
+
+#: src/pod-feed-page.c
+msgid "Language"
+msgstr "Język"
+
+#: src/pod-feed-page.c
+msgid "Last refreshed"
+msgstr "Ostatnio odświeżono"
+
+#: src/pod-feed-page.c
+msgid "Description copied"
+msgstr "Skopiowano opis"
+
+#: src/pod-feed-page.c
+msgid "Copy description"
+msgstr "Kopiuj opis"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Off"
+msgstr "Wyłączone"
+
+#. TRANSLATORS: seconds skipped at an episode's start or end
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d sekunda"
+msgstr[1] "%d sekundy"
+msgstr[2] "%d sekund"
+
+#. TRANSLATORS: a playback speed: "1.25×"
+#: src/pod-feed-page.c src/pod-settings-ui.c
+#, c-format
+msgid "%s×"
+msgstr "%s×"
+
+#: src/pod-feed-page.c
+msgid "As in Settings: on"
+msgstr "Jak w ustawieniach: włączone"
+
+#: src/pod-feed-page.c
+msgid "As in Settings: off"
+msgstr "Jak w ustawieniach: wyłączone"
+
+#. TRANSLATORS: %s is the app's playback speed, "1×"
+#: src/pod-feed-page.c
+#, c-format
+msgid "As in Settings: %s"
+msgstr "Jak w ustawieniach: %s"
+
+#: src/pod-feed-page.c
+msgid "As in Settings"
+msgstr "Jak w ustawieniach"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Download new episodes"
+msgstr "Pobieraj nowe odcinki"
+
+#: src/pod-feed-page.c
+msgid "Always, once played"
+msgstr "Zawsze, po odsłuchaniu"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Delete played episodes"
+msgstr "Usuwaj odsłuchane odcinki"
+
+#: src/pod-feed-page.c src/pod-player-ui.c
+msgid "Playback speed"
+msgstr "Prędkość odtwarzania"
+
+#: src/pod-feed-page.c
+msgid "Skip at the end"
+msgstr "Pomiń na końcu"
+
+#: src/pod-feed-page.c
+msgid "Skip at the start"
+msgstr "Pomiń na początku"
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the end of every episode, such as an outro. 0 plays it "
+"to its end."
+msgstr ""
+"Sekundy pomijane na końcu każdego odcinka, np. zakończenie. 0 odtwarza do "
+"końca."
+
+#: src/pod-feed-page.c
+msgid ""
+"Seconds left out at the start of every episode, such as an intro. 0 plays it "
+"from its start."
+msgstr ""
+"Sekundy pomijane na początku każdego odcinka, np. wstęp. 0 odtwarza od "
+"początku."
+
+#: src/pod-feed-page.c
+msgid "Name"
+msgstr "Nazwa"
+
+#: src/pod-feed-page.c
+msgid "Keep updated"
+msgstr "Aktualizuj"
+
+#: src/pod-feed-page.c
+msgid "Look for its new episodes when podcasts are refreshed"
+msgstr "Szukaj jego nowych odcinków przy odświeżaniu podcastów"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "New episodes"
+msgstr "Nowe odcinki"
+
+#: src/pod-feed-page.c
+msgid "Put them in the inbox"
+msgstr "Dodawaj do odebranych"
+
+#: src/pod-feed-page.c
+msgid "Otherwise they are only listed here"
+msgstr "W przeciwnym razie są tylko tutaj"
+
+#: src/pod-feed-page.c src/pod-settings-ui.c
+msgid "Playback"
+msgstr "Odtwarzanie"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Continue listening"
+msgstr "Słuchaj dalej"
+
+#: src/pod-home.c
+msgid "Episodes you started and have not finished"
+msgstr "Odcinki, które zacząłeś i nie skończyłeś"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-window.c
+msgid "Queue"
+msgstr "Kolejka"
+
+#: src/pod-home.c
+msgid "What plays next"
+msgstr "Co zagra dalej"
+
+#: src/pod-home.c
+msgid "The newest episodes in the inbox"
+msgstr "Najnowsze odcinki w odebranych"
+
+#: src/pod-home.c src/pod-settings-ui.c
+msgid "Surprise"
+msgstr "Niespodzianka"
+
+#: src/pod-home.c
+msgid "Unplayed episodes picked at random"
+msgstr "Losowo wybrane nieodsłuchane odcinki"
+
+#: src/pod-home.c
+msgid "Rediscover"
+msgstr "Odkryj na nowo"
+
+#: src/pod-home.c
+msgid "The podcasts you have played most"
+msgstr "Podcasty, których słuchałeś najwięcej"
+
+#: src/pod-home.c src/pod-lists.c src/pod-settings-ui.c src/pod-stats.c
+#: src/pod-window.c
+msgid "Downloads"
+msgstr "Pobrane"
+
+#: src/pod-home.c
+msgid "The episodes downloaded lately"
+msgstr "Ostatnio pobrane odcinki"
+
+#. TRANSLATORS: under an episode started: "12 min left"
+#. TRANSLATORS: the time left of an episode heard in part: "12 min left"
+#: src/pod-home.c src/pod-widgets.c
+#, c-format
+msgid "%s left"
+msgstr "zostało %s"
+
+#: src/pod-home.c
+msgid "Shuffle"
+msgstr "Wymieszaj"
+
+#: src/pod-home.c src/pod-window.c
+msgid "More"
+msgstr "Więcej"
+
+#. TRANSLATORS: a Home section's link to its screen: "More: Queue"
+#: src/pod-home.c
+#, c-format
+msgid "More: %s"
+msgstr "Więcej: %s"
+
+#: src/pod-home.c
+msgid "Customize Home"
+msgstr "Dostosuj ekran główny"
+
+#: src/pod-home.c
+msgid "Welcome to Podcasts"
+msgstr "Witaj w Podcastach"
+
+#: src/pod-home.c
+msgid ""
+"You do not follow any podcast yet. Add one, and its new episodes will be "
+"waiting for you here."
+msgstr ""
+"Nie obserwujesz jeszcze żadnego podcastu. Dodaj jakiś, a jego nowe odcinki "
+"będą tu na ciebie czekać."
+
+#: src/pod-home.c src/pod-settings-ui.c src/pod-window.c
+msgid "Home"
+msgstr "Start"
+
+#: src/pod-home.c src/pod-lists.c src/pod-subscriptions.c
+msgid "Search"
+msgstr "Szukaj"
+
+#: src/pod-lists.c
+msgid "By podcast"
+msgstr "Według podcastu"
+
+#: src/pod-lists.c
+msgid "Random"
+msgstr "Losowo"
+
+#: src/pod-lists.c
+msgid "Smart shuffle"
+msgstr "Inteligentne mieszanie"
+
+#: src/pod-lists.c
+msgid "Largest first"
+msgstr "Od największych"
+
+#: src/pod-lists.c
+msgid "In progress"
+msgstr "Rozpoczęte"
+
+#: src/pod-lists.c
+msgid "0 min"
+msgstr "0 min"
+
+#. TRANSLATORS: the queue's line: "4 episodes • 2 hr 5 min left"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s left"
+msgid_plural "%u episodes • %s left"
+msgstr[0] "%u odcinek • zostało %s"
+msgstr[1] "%u odcinki • zostało %s"
+msgstr[2] "%u odcinków • zostało %s"
+
+#. TRANSLATORS: the downloads' line: "12 episodes • 1.2 GB"
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode • %s"
+msgid_plural "%u episodes • %s"
+msgstr[0] "%u odcinek • %s"
+msgstr[1] "%u odcinki • %s"
+msgstr[2] "%u odcinków • %s"
+
+#: src/pod-lists.c
+#, c-format
+msgid "%u episode"
+msgid_plural "%u episodes"
+msgstr[0] "%u odcinek"
+msgstr[1] "%u odcinki"
+msgstr[2] "%u odcinków"
+
+#: src/pod-lists.c
+msgid "No episodes in the queue"
+msgstr "Brak odcinków w kolejce"
+
+#: src/pod-lists.c
+msgid ""
+"Episodes you add to the queue wait here, in the order you want to hear them. "
+"Downloaded episodes join it by themselves."
+msgstr ""
+"Odcinki dodane do kolejki czekają tu w kolejności, w jakiej chcesz ich "
+"słuchać. Pobrane odcinki dołączają same."
+
+#: src/pod-lists.c
+msgid "The inbox is empty"
+msgstr "Odebrane są puste"
+
+#: src/pod-lists.c
+msgid ""
+"New episodes of your podcasts arrive here, for you to keep for later or set "
+"aside."
+msgstr ""
+"Tu trafiają nowe odcinki twoich podcastów, aby zachować je na później lub "
+"odłożyć."
+
+#: src/pod-lists.c
+msgid "No episodes"
+msgstr "Brak odcinków"
+
+#: src/pod-lists.c
+msgid "Clear the filter to see every episode."
+msgstr "Wyczyść filtr, aby zobaczyć wszystkie odcinki."
+
+#: src/pod-lists.c
+msgid "The episodes of the podcasts you add are listed here, the newest first."
+msgstr "Tu są odcinki dodanych podcastów, od najnowszych."
+
+#: src/pod-lists.c
+msgid "No downloads"
+msgstr "Brak pobranych"
+
+#: src/pod-lists.c
+msgid "Episodes you download are kept here, to play without a connection."
+msgstr "Pobrane odcinki są tu przechowywane, aby słuchać ich bez połączenia."
+
+#: src/pod-lists.c
+msgid "Nothing played yet"
+msgstr "Nic jeszcze nie odtworzono"
+
+#: src/pod-lists.c
+msgid "The episodes you listen to are listed here, the latest first."
+msgstr "Tu są odcinki, których słuchasz, od ostatnich."
+
+#: src/pod-lists.c
+msgid "No favorites"
+msgstr "Brak ulubionych"
+
+#: src/pod-lists.c
+msgid "Star an episode from its page or its menu to keep it here."
+msgstr ""
+"Oznacz odcinek gwiazdką na jego stronie lub w menu, aby go tu zachować."
+
+#: src/pod-lists.c
+msgid "Nothing found"
+msgstr "Nic nie znaleziono"
+
+#: src/pod-lists.c
+msgid "No podcast or episode has these words. Try fewer or other ones."
+msgstr ""
+"Żaden podcast ani odcinek nie zawiera tych słów. Spróbuj mniej słów lub "
+"innych."
+
+#: src/pod-lists.c
+msgid "Search your podcasts"
+msgstr "Przeszukaj swoje podcasty"
+
+#: src/pod-lists.c
+msgid "Find podcasts and episodes by the words in their titles and show notes."
+msgstr "Znajduj podcasty i odcinki po słowach w tytułach i opisach."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Episodes"
+msgstr "Odcinki"
+
+#: src/pod-lists.c
+msgid "Keep sorted"
+msgstr "Zachowaj sortowanie"
+
+#: src/pod-lists.c
+msgid "Episodes added later take their place in the order"
+msgstr "Odcinki dodane później zajmują swoje miejsce w kolejności"
+
+#: src/pod-lists.c
+msgid "Filter episodes"
+msgstr "Filtruj odcinki"
+
+#: src/pod-lists.c
+msgid "Queue cleared"
+msgstr "Wyczyszczono kolejkę"
+
+#: src/pod-lists.c
+msgid "Inbox emptied"
+msgstr "Opróżniono odebrane"
+
+#: src/pod-lists.c
+msgid "History cleared"
+msgstr "Wyczyszczono historię"
+
+#: src/pod-lists.c
+msgid "No played episodes are downloaded"
+msgstr "Żaden odsłuchany odcinek nie jest pobrany"
+
+#: src/pod-lists.c
+msgid "Queue locked"
+msgstr "Kolejka zablokowana"
+
+#: src/pod-lists.c
+msgid "Queue unlocked"
+msgstr "Kolejka odblokowana"
+
+#: src/pod-lists.c
+msgid "Clear the queue?"
+msgstr "Wyczyścić kolejkę?"
+
+#: src/pod-lists.c
+msgid "Every episode leaves the queue. The episodes and their downloads stay."
+msgstr ""
+"Wszystkie odcinki opuszczą kolejkę. Odcinki i ich pobrane pliki zostaną."
+
+#: src/pod-lists.c
+msgid "Empty the inbox?"
+msgstr "Opróżnić odebrane?"
+
+#: src/pod-lists.c
+msgid ""
+"All new episodes leave the inbox. They stay in their podcasts, unplayed."
+msgstr ""
+"Wszystkie nowe odcinki opuszczą odebrane. Zostaną w swoich podcastach jako "
+"nieodsłuchane."
+
+#: src/pod-lists.c
+msgid "Remove all"
+msgstr "Usuń wszystkie"
+
+#: src/pod-lists.c
+msgid "Clear the playback history?"
+msgstr "Wyczyścić historię odtwarzania?"
+
+#: src/pod-lists.c
+msgid ""
+"The list of what was played is emptied. Where each episode was left, and the "
+"statistics, stay."
+msgstr ""
+"Lista odtworzonych zostanie wyczyszczona. Miejsca, w których zatrzymał się "
+"każdy odcinek, i statystyki zostaną."
+
+#: src/pod-lists.c
+#, c-format
+msgid "The %u episode listed will be marked as played."
+msgid_plural "All %u episodes listed will be marked as played."
+msgstr[0] "%u odcinek z listy zostanie oznaczony jako odsłuchany."
+msgstr[1] "Wszystkie %u odcinki z listy zostaną oznaczone jako odsłuchane."
+msgstr[2] "Wszystkie %u odcinków z listy zostanie oznaczonych jako odsłuchane."
+
+#: src/pod-lists.c
+msgid "Mark all as played?"
+msgstr "Oznaczyć wszystkie jako odsłuchane?"
+
+#: src/pod-lists.c
+msgid "Mark played"
+msgstr "Oznacz jako odsłuchane"
+
+#: src/pod-lists.c
+msgid "Delete played downloads?"
+msgstr "Usunąć odsłuchane pobrane pliki?"
+
+#: src/pod-lists.c
+msgid "The files of the episodes already played are deleted from this device."
+msgstr "Pliki już odsłuchanych odcinków zostaną usunięte z tego urządzenia."
+
+#: src/pod-lists.c
+msgid "Unlock queue"
+msgstr "Odblokuj kolejkę"
+
+#: src/pod-lists.c
+msgid "Lock queue"
+msgstr "Zablokuj kolejkę"
+
+#: src/pod-lists.c
+msgid "Clear queue"
+msgstr "Wyczyść kolejkę"
+
+#: src/pod-lists.c
+msgid "Delete played downloads"
+msgstr "Usuń odsłuchane pobrane pliki"
+
+#: src/pod-lists.c
+msgid "Clear history"
+msgstr "Wyczyść historię"
+
+#: src/pod-lists.c
+msgid "Nothing is selected"
+msgstr "Nic nie zaznaczono"
+
+#: src/pod-lists.c
+msgid "None of them is downloaded"
+msgstr "Żaden z nich nie jest pobrany"
+
+#: src/pod-lists.c
+#, c-format
+msgid "The downloaded file of %u episode is deleted from this device."
+msgid_plural ""
+"The downloaded files of %u episodes are deleted from this device."
+msgstr[0] "Pobrany plik %u odcinka zostanie usunięty z tego urządzenia."
+msgstr[1] "Pobrane pliki %u odcinków zostaną usunięte z tego urządzenia."
+msgstr[2] "Pobrane pliki %u odcinków zostaną usunięte z tego urządzenia."
+
+#: src/pod-lists.c
+msgid "Delete downloads?"
+msgstr "Usunąć pobrane pliki?"
+
+#: src/pod-lists.c
+msgid "Move to top"
+msgstr "Przenieś na początek"
+
+#: src/pod-lists.c
+msgid "Move to bottom"
+msgstr "Przenieś na koniec"
+
+#: src/pod-lists.c
+msgid "More actions"
+msgstr "Więcej działań"
+
+#: src/pod-lists.c
+#, c-format
+msgid "Download failed (%s). Tap ↓ to try again."
+msgstr "Pobieranie nie powiodło się (%s). Stuknij ↓, aby spróbować ponownie."
+
+#: src/pod-lists.c
+msgid "Download failed. Tap ↓ to try again."
+msgstr "Pobieranie nie powiodło się. Stuknij ↓, aby spróbować ponownie."
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Inbox"
+msgstr "Odebrane"
+
+#: src/pod-lists.c src/pod-window.c
+msgid "Playback history"
+msgstr "Historia odtwarzania"
+
+#: src/pod-lists.c
+msgid "Search podcasts and episodes"
+msgstr "Szukaj podcastów i odcinków"
+
+#. TRANSLATORS: a playback speed, as the player's button and the speed sheet show it: "1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%.2fx"
+msgstr "%.2fx"
+
+#: src/pod-player-ui.c
+msgid "Opens the player"
+msgstr "Otwiera odtwarzacz"
+
+#. TRANSLATORS: the time left of an episode, under the player's slider: "−12:34"
+#: src/pod-player-ui.c
+#, c-format
+msgid "−%s"
+msgstr "−%s"
+
+#. TRANSLATORS: the speed button, to a screen reader: "Playback speed, 1.25x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Playback speed, %s"
+msgstr "Prędkość odtwarzania, %s"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Back %u second"
+msgid_plural "Back %u seconds"
+msgstr[0] "Wstecz o %u sekundę"
+msgstr[1] "Wstecz o %u sekundy"
+msgstr[2] "Wstecz o %u sekund"
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "Forward %u second"
+msgid_plural "Forward %u seconds"
+msgstr[0] "Naprzód o %u sekundę"
+msgstr[1] "Naprzód o %u sekundy"
+msgstr[2] "Naprzód o %u sekund"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer"
+msgstr "Wyłącznik czasowy"
+
+#: src/pod-player-ui.c
+msgid "Sleep timer: at the end of this episode"
+msgstr "Wyłącznik czasowy: na końcu tego odcinka"
+
+#. TRANSLATORS: the sleep timer's button while it runs: "Sleep timer: 14 min left"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Sleep timer: %s left"
+msgstr "Wyłącznik czasowy: zostało %s"
+
+#: src/pod-player-ui.c
+msgid "Chapter"
+msgstr "Rozdział"
+
+#. TRANSLATORS: a chapter to a screen reader: its title, then where it starts: "The question, at 2:15"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%s, at %s"
+msgstr "%s, od %s"
+
+#: src/pod-player-ui.c
+msgid "Show the whole length"
+msgstr "Pokaż całkowitą długość"
+
+#: src/pod-player-ui.c
+msgid "Show the time left"
+msgstr "Pokaż pozostały czas"
+
+#: src/pod-player-ui.c
+msgid "Link copied"
+msgstr "Skopiowano link"
+
+#: src/pod-player-ui.c
+msgid "Go to episode"
+msgstr "Przejdź do odcinka"
+
+#: src/pod-player-ui.c
+msgid "Go to podcast"
+msgstr "Przejdź do podcastu"
+
+#: src/pod-player-ui.c
+msgid "Copy link"
+msgstr "Kopiuj link"
+
+#: src/pod-player-ui.c
+msgid "Open website"
+msgstr "Otwórz stronę"
+
+#: src/pod-player-ui.c
+msgid "Playback settings"
+msgstr "Ustawienia odtwarzania"
+
+#. TRANSLATORS: a speed chip to a screen reader; touching and holding it takes it out of the list
+#: src/pod-player-ui.c
+#, c-format
+msgid "Play at %s"
+msgstr "Odtwarzaj z prędkością %s"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold to remove it"
+msgstr "Naciśnij i przytrzymaj, aby usunąć"
+
+#. TRANSLATORS: the chip that adds the speed set now to the speeds offered: "Add 1.30x"
+#: src/pod-player-ui.c
+#, c-format
+msgid "Add %s"
+msgstr "Dodaj %s"
+
+#: src/pod-player-ui.c
+msgid "Slower"
+msgstr "Wolniej"
+
+#: src/pod-player-ui.c
+msgid "Faster"
+msgstr "Szybciej"
+
+#: src/pod-player-ui.c src/pod-settings-ui.c
+msgid "Speeds"
+msgstr "Prędkości"
+
+#: src/pod-player-ui.c
+msgid "Touch and hold a speed to remove it."
+msgstr "Naciśnij i przytrzymaj prędkość, aby ją usunąć."
+
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u minute"
+msgid_plural "%u minutes"
+msgstr[0] "%u minuta"
+msgstr[1] "%u minuty"
+msgstr[2] "%u minut"
+
+#. TRANSLATORS: what the number of the sleep timer's minutes is, beside it
+#: src/pod-player-ui.c
+msgid "minute"
+msgid_plural "minutes"
+msgstr[0] "minuta"
+msgstr[1] "minuty"
+msgstr[2] "minut"
+
+#: src/pod-player-ui.c
+msgid "At the end of this episode"
+msgstr "Na końcu tego odcinka"
+
+#: src/pod-player-ui.c
+msgid "Playing pauses when this episode ends."
+msgstr "Odtwarzanie zatrzyma się, gdy ten odcinek się skończy."
+
+#: src/pod-player-ui.c
+msgid "Left until playing fades out and pauses"
+msgstr "Zostało do wyciszenia i pauzy"
+
+#: src/pod-player-ui.c
+msgid "Left until playing pauses"
+msgstr "Zostało do pauzy"
+
+#: src/pod-player-ui.c
+msgid "Fewer minutes"
+msgstr "Mniej minut"
+
+#: src/pod-player-ui.c
+msgid "More minutes"
+msgstr "Więcej minut"
+
+#. TRANSLATORS: a sleep timer's choice, short: "15 min"
+#: src/pod-player-ui.c
+#, c-format
+msgid "%u min"
+msgstr "%u min"
+
+#: src/pod-player-ui.c
+msgid "Set timer"
+msgstr "Ustaw wyłącznik"
+
+#. TRANSLATORS: adds ten minutes to the sleep timer
+#: src/pod-player-ui.c
+msgid "+10 min"
+msgstr "+10 min"
+
+#: src/pod-player-ui.c
+msgid "Ten minutes more"
+msgstr "Dziesięć minut więcej"
+
+#: src/pod-player-ui.c
+msgid "Turn off"
+msgstr "Wyłącz"
+
+#: src/pod-player-ui.c
+msgid "Fade out at the end"
+msgstr "Wycisz na końcu"
+
+#: src/pod-player-ui.c
+msgid "Minimize the player"
+msgstr "Zminimalizuj odtwarzacz"
+
+#: src/pod-player-ui.c
+msgid "Opens the podcast"
+msgstr "Otwiera podcast"
+
+#: src/pod-player-ui.c
+msgid "Previous chapter"
+msgstr "Poprzedni rozdział"
+
+#: src/pod-player-ui.c
+msgid "Next chapter"
+msgstr "Następny rozdział"
+
+#: src/pod-player-ui.c
+msgid "Shows the chapters"
+msgstr "Pokazuje rozdziały"
+
+#: src/pod-player-ui.c
+msgid "Cover"
+msgstr "Okładka"
+
+#: src/pod-player-ui.c
+msgid "Show notes"
+msgstr "Opis odcinka"
+
+#: src/pod-player-ui.c
+msgid "Position"
+msgstr "Pozycja"
+
+#: src/pod-player-ui.c
+msgid "Skip to the next episode"
+msgstr "Przejdź do następnego odcinka"
+
+#: src/pod-player-ui.c
+msgid "Player"
+msgstr "Odtwarzacz"
+
+#: src/pod-settings-ui.c
+msgid "Keep one speed at least"
+msgstr "Zostaw co najmniej jedną prędkość"
+
+#: src/pod-settings-ui.c
+msgid "The speeds the player's speed dialog offers as buttons."
+msgstr "Prędkości, które okno prędkości odtwarzacza oferuje jako przyciski."
+
+#: src/pod-settings-ui.c
+msgid "Episodes started and not finished"
+msgstr "Odcinki rozpoczęte i nieukończone"
+
+#: src/pod-settings-ui.c
+msgid "What the Inbox holds"
+msgstr "To, co jest w odebranych"
+
+#: src/pod-settings-ui.c
+msgid "Episodes picked at random"
+msgstr "Losowo wybrane odcinki"
+
+#: src/pod-settings-ui.c
+msgid "Classics"
+msgstr "Klasyka"
+
+#: src/pod-settings-ui.c
+msgid "The podcasts played most"
+msgstr "Najczęściej słuchane podcasty"
+
+#: src/pod-settings-ui.c
+msgid "Episodes downloaded"
+msgstr "Pobrane odcinki"
+
+#: src/pod-settings-ui.c
+msgid "Home's sections"
+msgstr "Sekcje ekranu głównego"
+
+#: src/pod-settings-ui.c
+msgid "What the Home tab shows, from the top."
+msgstr "Co pokazuje karta Główna, od góry."
+
+#: src/pod-settings-ui.c
+msgid "Grid"
+msgstr "Siatka"
+
+#: src/pod-settings-ui.c
+msgid "List"
+msgstr "Lista"
+
+#: src/pod-settings-ui.c
+msgid "By title"
+msgstr "Według tytułu"
+
+#: src/pod-settings-ui.c
+msgid "By newest episode"
+msgstr "Według najnowszego odcinka"
+
+#: src/pod-settings-ui.c
+msgid "By unplayed episodes"
+msgstr "Według nieodsłuchanych odcinków"
+
+#: src/pod-settings-ui.c
+msgid "By time played"
+msgstr "Według czasu słuchania"
+
+#: src/pod-settings-ui.c
+msgid "New episodes (Inbox)"
+msgstr "Nowe odcinki (odebrane)"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Unplayed episodes"
+msgstr "Nieodsłuchane odcinki"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Downloaded episodes"
+msgstr "Pobrane odcinki"
+
+#: src/pod-settings-ui.c
+msgid "User interface"
+msgstr "Interfejs"
+
+#: src/pod-settings-ui.c src/pod-stats.c src/pod-subscriptions.c
+#: src/pod-window.c
+msgid "Subscriptions"
+msgstr "Subskrypcje"
+
+#: src/pod-settings-ui.c
+msgid "Show as"
+msgstr "Pokaż jako"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d column"
+msgid_plural "%d columns"
+msgstr[0] "%d kolumna"
+msgstr[1] "%d kolumny"
+msgstr[2] "%d kolumn"
+
+#: src/pod-settings-ui.c src/pod-subscriptions.c
+msgid "Columns on a phone"
+msgstr "Kolumny na telefonie"
+
+#: src/pod-settings-ui.c
+msgid "Titles under the covers"
+msgstr "Tytuły pod okładkami"
+
+#: src/pod-settings-ui.c
+msgid "Order"
+msgstr "Kolejność"
+
+#: src/pod-settings-ui.c
+msgid "Number on each cover"
+msgstr "Liczba na każdej okładce"
+
+#: src/pod-settings-ui.c
+msgid "Sections"
+msgstr "Sekcje"
+
+#: src/pod-settings-ui.c
+msgid "Which sections Home shows"
+msgstr "Które sekcje pokazuje ekran główny"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward"
+msgstr "Przewiń do przodu"
+
+#: src/pod-settings-ui.c
+msgid "Next episode"
+msgstr "Następny odcinek"
+
+#: src/pod-settings-ui.c
+msgid "Skip back"
+msgstr "Przewiń do tyłu"
+
+#: src/pod-settings-ui.c
+msgid "Back to the episode's start"
+msgstr "Do początku odcinka"
+
+#: src/pod-settings-ui.c
+msgid "At the end"
+msgstr "Na końcu"
+
+#: src/pod-settings-ui.c
+msgid "At the front"
+msgstr "Na początku"
+
+#: src/pod-settings-ui.c
+msgid "After the episode playing"
+msgstr "Po odtwarzanym odcinku"
+
+#: src/pod-settings-ui.c
+msgid "Skipping"
+msgstr "Przewijanie"
+
+#: src/pod-settings-ui.c
+msgid "Skip forward by"
+msgstr "Przewiń do przodu o"
+
+#: src/pod-settings-ui.c
+msgid "Skip back by"
+msgstr "Przewiń do tyłu o"
+
+#: src/pod-settings-ui.c
+msgid "Headset's next button"
+msgstr "Przycisk „dalej” zestawu słuchawkowego"
+
+#: src/pod-settings-ui.c
+msgid "Headset's previous button"
+msgstr "Przycisk „wstecz” zestawu słuchawkowego"
+
+#: src/pod-settings-ui.c
+msgid "Playing"
+msgstr "Podczas odtwarzania"
+
+#: src/pod-settings-ui.c
+msgid "The buttons of the speed dialog"
+msgstr "Przyciski okna prędkości"
+
+#: src/pod-settings-ui.c
+msgid "Continuous playback"
+msgstr "Odtwarzanie ciągłe"
+
+#: src/pod-settings-ui.c
+msgid "When an episode ends, the next in the queue plays"
+msgstr "Gdy odcinek się kończy, odtwarzany jest następny z kolejki"
+
+#: src/pod-settings-ui.c
+msgid "Smart mark as played"
+msgstr "Inteligentne oznaczanie jako odsłuchane"
+
+#: src/pod-settings-ui.c
+msgid ""
+"Smart mark as played: an episode stopped this close to its end counts as "
+"played."
+msgstr ""
+"Inteligentne oznaczanie jako odsłuchane: odcinek zatrzymany tak blisko końca "
+"liczy się jako odsłuchany."
+
+#: src/pod-settings-ui.c
+msgid "Prefer streaming"
+msgstr "Preferuj strumieniowanie"
+
+#: src/pod-settings-ui.c
+msgid "An episode's button plays it at once instead of downloading it"
+msgstr "Przycisk odcinka od razu go odtwarza zamiast pobierać"
+
+#: src/pod-settings-ui.c
+msgid "Fade out at the sleep timer's end"
+msgstr "Wyciszanie na końcu wyłącznika czasowego"
+
+#: src/pod-settings-ui.c
+msgid "Add episodes to the queue"
+msgstr "Dodawanie odcinków do kolejki"
+
+#: src/pod-settings-ui.c
+msgid "Queue downloaded episodes"
+msgstr "Dodawaj pobrane odcinki do kolejki"
+
+#: src/pod-settings-ui.c
+msgid "An episode downloaded joins the queue"
+msgstr "Pobrany odcinek trafia do kolejki"
+
+#: src/pod-settings-ui.c
+msgid "Interruptions"
+msgstr "Przerwy"
+
+#: src/pod-settings-ui.c
+msgid "Pause for calls and alarms"
+msgstr "Wstrzymuj przy połączeniach i alarmach"
+
+#: src/pod-settings-ui.c
+msgid "Resume afterwards"
+msgstr "Wznawiaj potem"
+
+#: src/pod-settings-ui.c
+msgid "Playing carries on when the call or the alarm is over"
+msgstr "Odtwarzanie trwa dalej, gdy połączenie lub alarm się skończy"
+
+#: src/pod-settings-ui.c
+msgid "Folder for episodes"
+msgstr "Folder na odcinki"
+
+#: src/pod-settings-ui.c
+msgid "nothing"
+msgstr "nic"
+
+#. TRANSLATORS: "21.5 MB used · 12.0 GB free"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used · %s free"
+msgstr "Zajęte: %s · wolne: %s"
+
+#. TRANSLATORS: "21.5 MB used"
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%s used"
+msgstr "Zajęte: %s"
+
+#: src/pod-settings-ui.c
+msgid "When it leaves the queue"
+msgstr "Gdy opuści kolejkę"
+
+#: src/pod-settings-ui.c
+msgid "Once played"
+msgstr "Po odsłuchaniu"
+
+#: src/pod-settings-ui.c
+msgid "12 hours after it was played"
+msgstr "12 godzin po odsłuchaniu"
+
+#: src/pod-settings-ui.c
+msgid "1 day after it was played"
+msgstr "1 dzień po odsłuchaniu"
+
+#: src/pod-settings-ui.c
+msgid "3 days after it was played"
+msgstr "3 dni po odsłuchaniu"
+
+#: src/pod-settings-ui.c
+msgid "7 days after it was played"
+msgstr "7 dni po odsłuchaniu"
+
+#: src/pod-settings-ui.c
+msgid "Only when I refresh"
+msgstr "Tylko gdy odświeżę"
+
+#: src/pod-settings-ui.c
+msgid "Every day"
+msgstr "Codziennie"
+
+#: src/pod-settings-ui.c
+msgid "Every week"
+msgstr "Co tydzień"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "Every hour"
+msgid_plural "Every %d hours"
+msgstr[0] "Co godzinę"
+msgstr[1] "Co %d godziny"
+msgstr[2] "Co %d godzin"
+
+#: src/pod-settings-ui.c
+msgid "Look for new episodes"
+msgstr "Szukaj nowych odcinków"
+
+#: src/pod-settings-ui.c
+msgid "Mobile data"
+msgstr "Dane komórkowe"
+
+#: src/pod-settings-ui.c
+msgid "Refresh podcasts"
+msgstr "Odświeżaj podcasty"
+
+#: src/pod-settings-ui.c
+msgid "Download episodes"
+msgstr "Pobieraj odcinki"
+
+#: src/pod-settings-ui.c
+msgid "Off: the app asks first"
+msgstr "Wyłączone: aplikacja najpierw pyta"
+
+#: src/pod-settings-ui.c
+msgid "Download new episodes by themselves"
+msgstr "Pobieraj nowe odcinki samoczynnie"
+
+#: src/pod-settings-ui.c
+msgid "Stream episodes"
+msgstr "Strumieniuj odcinki"
+
+#: src/pod-settings-ui.c
+msgid "Load pictures"
+msgstr "Wczytuj obrazy"
+
+#: src/pod-settings-ui.c
+msgid "On a network that counts the data: mobile data, or a phone's hotspot."
+msgstr "W sieci, która liczy dane: dane komórkowe lub hotspot telefonu."
+
+#: src/pod-settings-ui.c
+msgid "Automatic download"
+msgstr "Automatyczne pobieranie"
+
+#: src/pod-settings-ui.c
+msgid "After each refresh, of the podcasts that allow it"
+msgstr "Po każdym odświeżeniu, z podcastów, które na to pozwalają"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%d episode"
+msgid_plural "%d episodes"
+msgstr[0] "%d odcinek"
+msgstr[1] "%d odcinki"
+msgstr[2] "%d odcinków"
+
+#: src/pod-settings-ui.c
+msgid "No limit"
+msgstr "Bez limitu"
+
+#: src/pod-settings-ui.c
+msgid "Episodes kept downloaded"
+msgstr "Ile odcinków trzymać pobranych"
+
+#: src/pod-settings-ui.c
+msgid "Automatic delete"
+msgstr "Automatyczne usuwanie"
+
+#: src/pod-settings-ui.c
+msgid "Keep favorites"
+msgstr "Zachowuj ulubione"
+
+#: src/pod-settings-ui.c
+msgid "Never deleted by themselves"
+msgstr "Nigdy nie są usuwane samoczynnie"
+
+#: src/pod-settings-ui.c
+msgid "Deleting takes it out of the queue"
+msgstr "Usunięcie zabiera odcinek z kolejki"
+
+#: src/pod-settings-ui.c
+msgid "Storage"
+msgstr "Pamięć"
+
+#: src/pod-settings-ui.c
+msgid "Use the app's own folder"
+msgstr "Używaj własnego folderu aplikacji"
+
+#: src/pod-settings-ui.c
+msgid "Space"
+msgstr "Miejsce"
+
+#. TRANSLATORS: %s is the system's message
+#: src/pod-settings-ui.c
+#, c-format
+msgid "The list could not be saved: %s"
+msgstr "Nie udało się zapisać listy: %s"
+
+#: src/pod-settings-ui.c
+#, c-format
+msgid "%u podcast saved to the list"
+msgid_plural "%u podcasts saved to the list"
+msgstr[0] "Zapisano %u podcast na liście"
+msgstr[1] "Zapisano %u podcasty na liście"
+msgstr[2] "Zapisano %u podcastów na liście"
+
+#: src/pod-settings-ui.c
+msgid "Export podcast list"
+msgstr "Eksportuj listę podcastów"
+
+#: src/pod-settings-ui.c
+msgid "Import and export"
+msgstr "Import i eksport"
+
+#: src/pod-settings-ui.c
+msgid "Podcast list (OPML)"
+msgstr "Lista podcastów (OPML)"
+
+#: src/pod-settings-ui.c
+msgid "Save every podcast subscribed to in an OPML file"
+msgstr "Zapisz wszystkie subskrybowane podcasty w pliku OPML"
+
+#: src/pod-settings-ui.c
+msgid "Subscribe to the podcasts of an OPML file"
+msgstr "Subskrybuj podcasty z pliku OPML"
+
+#: src/pod-settings-ui.c
+msgid ""
+"OPML is the file podcast apps share their lists of podcasts in: export from "
+"one, import into another."
+msgstr ""
+"OPML to plik, w którym aplikacje do podcastów wymieniają listy podcastów: "
+"wyeksportuj z jednej, zaimportuj do drugiej."
+
+#: src/pod-settings-ui.c src/pod-window.c
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: src/pod-settings-ui.c
+msgid "Subscriptions' look and order, Home"
+msgstr "Wygląd i kolejność subskrypcji, ekran główny"
+
+#: src/pod-settings-ui.c
+msgid "Skip times, headset buttons, speeds, the queue"
+msgstr "Czasy przewijania, przyciski słuchawek, prędkości, kolejka"
+
+#: src/pod-settings-ui.c
+msgid "Refresh, mobile data, automatic download and delete"
+msgstr "Odświeżanie, dane komórkowe, automatyczne pobieranie i usuwanie"
+
+#: src/pod-settings-ui.c
+msgid "Podcast lists as OPML files"
+msgstr "Listy podcastów jako pliki OPML"
+
+#: src/pod-settings-ui.c
+msgid "About"
+msgstr "O aplikacji"
+
+#: src/pod-stats.c
+msgid "Everything"
+msgstr "Wszystko"
+
+#: src/pod-stats.c
+msgid "This year"
+msgstr "Ten rok"
+
+#. the last 12 months, this one last
+#: src/pod-stats.c
+msgid "The last 12 months"
+msgstr "Ostatnie 12 miesięcy"
+
+#: src/pod-stats.c
+msgid "The last 30 days"
+msgstr "Ostatnie 30 dni"
+
+#: src/pod-stats.c
+msgid "This month"
+msgstr "Ten miesiąc"
+
+#: src/pod-stats.c
+msgid "Since today"
+msgstr "Od dziś"
+
+#: src/pod-stats.c
+msgid "Since yesterday"
+msgstr "Od wczoraj"
+
+#. TRANSLATORS: the statistics' period: "Since 3 Dec", "Since 3 Dec 2025"
+#: src/pod-stats.c
+#, c-format
+msgid "Since %s"
+msgstr "Od %s"
+
+#: src/pod-stats.c
+msgid "Nothing listened to yet"
+msgstr "Nic jeszcze nie odsłuchano"
+
+#: src/pod-stats.c
+msgid "The time you listen to each podcast is counted here."
+msgstr "Tu liczony jest czas słuchania każdego podcastu."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode played"
+msgid_plural "%u episodes played"
+msgstr[0] "%u odcinek odsłuchany"
+msgstr[1] "%u odcinki odsłuchane"
+msgstr[2] "%u odcinków odsłuchanych"
+
+#: src/pod-stats.c
+msgid "listened"
+msgstr "słuchania"
+
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode played"
+msgid_plural "%s · %u episodes played"
+msgstr[0] "%s · %u odcinek odsłuchany"
+msgstr[1] "%s · %u odcinki odsłuchane"
+msgstr[2] "%s · %u odcinków odsłuchanych"
+
+#: src/pod-stats.c
+msgid "The time you listen is counted here, month by month."
+msgstr "Tu liczony jest czas słuchania, miesiąc po miesiącu."
+
+#: src/pod-stats.c
+msgid "Years"
+msgstr "Lata"
+
+#: src/pod-stats.c
+msgid "Nothing downloaded"
+msgstr "Nic nie pobrano"
+
+#: src/pod-stats.c
+msgid "The space the episodes you download take is shown here."
+msgstr "Tu widać miejsce zajmowane przez pobrane odcinki."
+
+#: src/pod-stats.c
+#, c-format
+msgid "%u episode downloaded"
+msgid_plural "%u episodes downloaded"
+msgstr[0] "%u odcinek pobrany"
+msgstr[1] "%u odcinki pobrane"
+msgstr[2] "%u odcinków pobranych"
+
+#: src/pod-stats.c
+msgid "on this device"
+msgstr "na tym urządzeniu"
+
+#. TRANSLATORS: a podcast's downloads: "21.5 MB · 2 episodes"
+#: src/pod-stats.c
+#, c-format
+msgid "%s · %u episode"
+msgid_plural "%s · %u episodes"
+msgstr[0] "%s · %u odcinek"
+msgstr[1] "%s · %u odcinki"
+msgstr[2] "%s · %u odcinków"
+
+#: src/pod-stats.c
+msgid "Count from"
+msgstr "Licz od"
+
+#: src/pod-stats.c
+msgid "OK"
+msgstr "OK"
+
+#: src/pod-stats.c
+msgid "Statistics reset"
+msgstr "Statystyki wyzerowane"
+
+#: src/pod-stats.c
+msgid "Reset statistics?"
+msgstr "Wyzerować statystyki?"
+
+#: src/pod-stats.c
+msgid ""
+"The time listened and the episodes played are counted again from now. Your "
+"podcasts and episodes stay as they are."
+msgstr ""
+"Czas słuchania i odsłuchane odcinki będą liczone od nowa od teraz. Twoje "
+"podcasty i odcinki zostaną bez zmian."
+
+#: src/pod-stats.c
+msgid "Reset"
+msgstr "Wyzeruj"
+
+#: src/pod-stats.c
+msgid "Count from…"
+msgstr "Licz od…"
+
+#: src/pod-stats.c
+msgid "Reset statistics"
+msgstr "Wyzeruj statystyki"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The episodes of %u podcast are marked as played"
+msgid_plural "The episodes of %u podcasts are marked as played"
+msgstr[0] "Odcinki %u podcastu oznaczono jako odsłuchane"
+msgstr[1] "Odcinki %u podcastów oznaczono jako odsłuchane"
+msgstr[2] "Odcinki %u podcastów oznaczono jako odsłuchane"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "The new episodes of %u podcast are out of the inbox"
+msgid_plural "The new episodes of %u podcasts are out of the inbox"
+msgstr[0] "Nowe odcinki %u podcastu opuściły odebrane"
+msgstr[1] "Nowe odcinki %u podcastów opuściły odebrane"
+msgstr[2] "Nowe odcinki %u podcastów opuściły odebrane"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "%u podcast removed"
+msgid_plural "%u podcasts removed"
+msgstr[0] "Usunięto %u podcast"
+msgstr[1] "Usunięto %u podcasty"
+msgstr[2] "Usunięto %u podcastów"
+
+#: src/pod-subscriptions.c
+#, c-format
+msgid "Remove %u podcast?"
+msgid_plural "Remove %u podcasts?"
+msgstr[0] "Usunąć %u podcast?"
+msgstr[1] "Usunąć %u podcasty?"
+msgstr[2] "Usunąć %u podcastów?"
+
+#: src/pod-subscriptions.c
+msgid "Their episodes and downloads will be removed from this device."
+msgstr "Ich odcinki i pobrane pliki zostaną usunięte z tego urządzenia."
+
+#: src/pod-subscriptions.c
+msgid "Newest episode first"
+msgstr "Od najnowszego odcinka"
+
+#: src/pod-subscriptions.c
+msgid "Most unplayed episodes first"
+msgstr "Od najwięcej nieodsłuchanych"
+
+#: src/pod-subscriptions.c
+msgid "Most played first"
+msgstr "Od najczęściej słuchanych"
+
+#: src/pod-subscriptions.c
+msgid "Sort podcasts"
+msgstr "Sortuj podcasty"
+
+#: src/pod-subscriptions.c
+msgid "Episodes in the inbox"
+msgstr "Odcinki w odebranych"
+
+#: src/pod-subscriptions.c
+msgid "No number"
+msgstr "Bez liczby"
+
+#: src/pod-subscriptions.c
+msgid "Number on each podcast"
+msgstr "Liczba na każdym podcaście"
+
+#: src/pod-subscriptions.c
+msgid "Show as a list"
+msgstr "Pokaż jako listę"
+
+#: src/pod-subscriptions.c
+msgid "Show as a grid"
+msgstr "Pokaż jako siatkę"
+
+#: src/pod-subscriptions.c
+msgid "Columns"
+msgstr "Kolumny"
+
+#: src/pod-subscriptions.c
+msgid "Hide titles"
+msgstr "Ukryj tytuły"
+
+#: src/pod-subscriptions.c
+msgid "Show titles"
+msgstr "Pokaż tytuły"
+
+#: src/pod-subscriptions.c
+msgid "Number on covers"
+msgstr "Liczba na okładkach"
+
+#: src/pod-subscriptions.c
+msgid "Remove podcasts"
+msgstr "Usuń podcasty"
+
+#: src/pod-subscriptions.c
+msgid "No subscriptions"
+msgstr "Brak subskrypcji"
+
+#: src/pod-subscriptions.c
+msgid "Podcasts you subscribe to show here. Tap + to find one."
+msgstr "Tu pojawią się subskrybowane podcasty. Stuknij +, aby znaleźć podcast."
+
+#. TRANSLATORS: a length in seconds, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d s"
+msgstr "%d s"
+
+#. TRANSLATORS: a length in minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d min"
+msgstr "%d min"
+
+#. TRANSLATORS: a length in hours, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr"
+msgstr "%d godz."
+
+#. TRANSLATORS: a length in hours and minutes, short
+#: src/pod-widgets.c
+#, c-format
+msgid "%d hr %d min"
+msgstr "%d godz. %d min"
+
+#: src/pod-widgets.c
+msgid "Today"
+msgstr "Dzisiaj"
+
+#: src/pod-widgets.c
+msgid "Yesterday"
+msgstr "Wczoraj"
+
+#. TRANSLATORS: an episode's date this year, as strftime has it: "3 Dec"
+#: src/pod-widgets.c
+#, c-format
+msgid "%-d %b"
+msgstr "%-d %b"
+
+#. TRANSLATORS: an episode's date in another year, as strftime has it: "3 Dec 2025"
+#: src/pod-widgets.c
+msgid "%-d %b %Y"
+msgstr "%-d %b %Y"
+
+#: src/pod-widgets.c
+msgid "Move"
+msgstr "Przenieś"
+
+#: src/pod-window.c
+msgid "Podcast directories"
+msgstr "Katalogi podcastów"
+
+#: src/pod-window.c
+msgid ""
+"Search and the top podcasts by <a href=\"https://podcasts.apple.com\">Apple "
+"Podcasts</a> (the iTunes Search API), <a href=\"https://fyyd.de\">fyyd</a> "
+"and <a href=\"https://gpodder.net\">gpodder.net</a>, none of them with an "
+"account"
+msgstr ""
+"Wyszukiwanie i najpopularniejsze podcasty z <a href=\"https://"
+"podcasts.apple.com\">Apple Podcasts</a> (iTunes Search API), <a "
+"href=\"https://fyyd.de\">fyyd</a> i <a href=\"https://"
+"gpodder.net\">gpodder.net</a>, wszystkie bez konta"
+
+#: src/pod-window.c
+msgid "Icons"
+msgstr "Ikony"
+
+#: src/pod-window.c
+msgid ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> by Fonticons, "
+"Inc., CC BY 4.0"
+msgstr ""
+"<a href=\"https://fontawesome.com\">Font Awesome Free</a> od Fonticons, "
+"Inc., CC BY 4.0"

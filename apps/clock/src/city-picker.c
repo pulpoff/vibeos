@@ -152,7 +152,7 @@ make_row (CityPicker *self, City *city)
   gtk_widget_set_margin_start (name, 16);
   gtk_widget_set_margin_end (name, 10);
   gtk_widget_add_css_class (name, "primary-label");
-  vibeos_label_set_font_padding_sp (name, 14);
+  vibeos_label_set_font_padding_sp (name, 16);
   gtk_box_append (GTK_BOX (box), name);
 
   /* the time, at the end */
@@ -540,13 +540,11 @@ city_picker_init (CityPicker *self)
   /* the action bar: Up, no title, then the search and ⋮ */
   self->bar = clock_bar_new (NULL);
   gtk_widget_add_css_class (self->bar, "cities");
-  /* this page's bar centres its Up arrow, where Settings' bar has it higher */
-  gtk_widget_set_valign (clock_bar_get_up (self->bar), GTK_ALIGN_CENTER);
   g_signal_connect (clock_bar_get_up (self->bar), "clicked", G_CALLBACK (on_up), self);
   self->search_button = clock_bar_add_icon (self->bar, "clock-search-symbolic", 48, _("Search"));
   g_signal_connect (self->search_button, "clicked", G_CALLBACK (on_search), self);
   /* the overflow button where every top bar has its ⋮ (vibeos-top-bar.h) */
-  more = clock_bar_add_icon (self->bar, "clock-more-symbolic", 48, _("More options"));
+  more = clock_bar_add_icon (self->bar, "vibeos-more-symbolic", 48, _("More options"));
   gtk_widget_add_css_class (more, "vibeos-top-bar-end");
   gtk_widget_set_size_request (more, -1, 48);
   g_signal_connect (more, "clicked", G_CALLBACK (on_overflow), self);
@@ -582,7 +580,7 @@ city_picker_init (CityPicker *self)
   self->header = g_object_ref_sink (gtk_label_new (_("Selected Cities")));
   gtk_label_set_xalign (GTK_LABEL (self->header), 0);
   gtk_widget_add_css_class (self->header, "city-header");
-  vibeos_label_set_font_padding_sp (self->header, 20);
+  vibeos_label_set_font_padding_sp (self->header, 14);
   self->scroller = spongy_scroll_view_new ();
   gtk_widget_set_vexpand (self->scroller, TRUE);
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (self->scroller), self->list);

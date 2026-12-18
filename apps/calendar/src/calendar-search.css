@@ -4,8 +4,8 @@
 
 .cal-search-collapse,
 .cal-search-bar > .cal-toolbar-back {
-  min-width: 56dp;
-  min-height: 56dp;
+  min-width: 48dp;
+  min-height: 48dp;
 }
 
 .cal-search-view {
@@ -35,7 +35,7 @@
 .cal-search-text {
   min-height: 36dp;
   padding: 0 8dp;
-  font-size: 18sp;
+  font-size: 16sp;           /* every search field's (vibeos.css) */
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
   background: none;
@@ -64,7 +64,7 @@
 
 .cal-search-suggestion-text {
   padding: 0 8dp;
-  font-size: 18sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 

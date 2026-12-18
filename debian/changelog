@@ -1,3 +1,77 @@
+vibeos (1:0.2.5) unstable; urgency=medium
+
+  * Four new apps come with the update on every phone. The Gallery shows
+    photos and videos by day and by album, and takes the place of GNOME's
+    Image Viewer. Documents reads PDFs, comic books and TIFF scans,
+    remembers where each one was left, and takes the place of GNOME's
+    Papers. Notes keeps notes, checklists, drawings and voice notes with a
+    transcript, with reminders, all on the phone only. Info shows what the
+    phone is made of and how it is doing: the chip and each of its cores,
+    the screen, memory and storage, the battery, temperatures and sensors.
+  * Pictures and documents open in the Gallery and Documents. On the home
+    screen they take the places of GNOME's viewers, and once they are
+    installed, System update removes GNOME's Image Viewer and Papers from
+    the phone, once (installed again by hand, they stay).
+  * New in Software, each installed only if wanted: OBD2 reads a car's own
+    diagnostics through an ELM327 adapter (live sensors and gauges, trouble
+    codes and what they mean, emission readiness, trips and fuel).
+    Podcasts finds, subscribes to and plays podcasts, with a queue,
+    downloads, chapters, playback speeds and a sleep timer; a podcast whose
+    listed feed has gone is looked up again, and one that cannot be
+    subscribed to says why in plain words. Getit downloads and shares files
+    with BitTorrent in the background, and can wait for Wi-Fi or the
+    charger. Car shows the phone on the screen of a car that takes phones:
+    maps with Navi, music, calls, messages and Vibe. It connects over the
+    car's Wi-Fi once the car is paired by Bluetooth (not by USB yet); cars
+    that accept only phones with Google's certificate cannot show it.
+  * The phone no longer freezes for up to a minute after an app is
+    installed. The launcher wrote a new app's icon while the shell could
+    already be reading it, and the shell then waited on the half-written
+    picture. Icons are now written whole before anything can read them,
+    and the shell never waits on one.
+  * An app installed while the launcher is open gets its own icon at once,
+    not the generic one until the next restart.
+  * Every app's text and buttons are now the same sizes, and every app's
+    menu buttons (⋮ and ☰) are VibeOS's own in the same place: the new
+    apps, and the Browser, Calculator, Calendar, Camera, Clock, Compass,
+    Contacts, Dictate, Files, Installer, Messaging, Navi, Phone, Software,
+    Terminal and Vibe, which had a few sizes and icons of their own.
+  * A swipe over text scrolls it, where it selected the text before: in
+    every app's About (Credits and Legal), Documents' Text view, OBD2's
+    trouble codes and terminal, Notes' Edit labels and Podcasts' show notes.
+    A long press or the menu copies the text where copying is useful.
+  * Documents' Text view no longer shows boxes for hyphens at a line's
+    end, bullets, quotes and ligatures that some PDFs (TeX's among them)
+    leave without a Unicode meaning.
+  * Volume up and down keep working after the shell restarts its part of
+    VibeOS (as when a new theme is picked): volume up could stop working
+    until the phone restarted. Quick presses each move the volume one step.
+    With Vision help on, Vibe gives the volume keys back to the volume as
+    soon as its card stops waiting.
+  * Phones installed from a 0.1.8 zip (the POCO X3 NFC, Galaxy Tab S5e and
+    Xiaomi Pad 5 zips, and the 0.1.8 system zip) get the current storage
+    rule too, so USB drives mount by themselves on them as on the others:
+    the zips had kept an older copy of the rule in its place.
+  * VibeOS's licence is stated the same way everywhere: source-available,
+    under the PolyForm Noncommercial License 1.0.0 (MIT before 10 December
+    2026), in every app's About and Software listing and in the packages'
+    copyright files. Apps under any licence, commercial ones included, may
+    use VibeOS's libraries (the VibeOS app exception, LICENSE-EXCEPTION).
+
+ -- pulpoff <pashkovsky@gmail.com>  Fri, 18 Dec 2026 20:04:44 +0100
+
+vibeos (1:0.2.4+1) unstable; urgency=medium
+
+  * Phones turn their screen with the phone again. Since 0.2.2 the support
+    for a game controller on a TV made a hidden mouse as the phone started,
+    with no TV or controller there: the phone then took itself for a
+    computer with a mouse, so auto-rotate stopped working and a close
+    button (×) came into every app's title bar. The hidden mouse is now
+    made only while a controller works a TV, and goes with the TV or the
+    controller. Reported by a Galaxy S10e user.
+
+ -- pulpoff <pashkovsky@gmail.com>  Thu, 17 Dec 2026 20:06:30 +0100
+
 vibeos (1:0.2.4) unstable; urgency=medium
 
   * Vibe: Vision help, for using the phone without seeing the screen. Turned

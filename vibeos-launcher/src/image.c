@@ -98,11 +98,24 @@ dir_free (gpointer p)
   g_free (d);
 }
 
+static void
+theme_free (gpointer p)
+{
+  Theme *t = p;
+  if (!t)
+    return;
+  g_free (t->name);
+  g_ptr_array_unref (t->bases);
+  g_ptr_array_unref (t->dirs);
+  g_strfreev (t->inherits);
+  g_free (t);
+}
+
 static Theme *
 theme_load (const char *name)
 {
   if (!themes)
-    themes = g_hash_table_new (g_str_hash, g_str_equal);
+    themes = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, theme_free);
   gpointer found;
   if (g_hash_table_lookup_extended (themes, name, NULL, &found))
     return found;
@@ -186,8 +199,9 @@ static void
 chain_build (void)
 {
   chain = g_ptr_array_new ();
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();     /* NULL with no schemas at all */
   g_autoptr (GSettingsSchema) schema =
-      g_settings_schema_source_lookup (g_settings_schema_source_get_default (), "org.gnome.desktop.interface", TRUE);
+      source ? g_settings_schema_source_lookup (source, "org.gnome.desktop.interface", TRUE) : NULL;
   char *name = NULL;
   if (schema) {
     GSettings *s = g_settings_new ("org.gnome.desktop.interface");
@@ -310,11 +324,15 @@ image_icon_path (const char *name, int px)
   return path;
 }
 
+/* The themes are loaded anew too: each keeps its folders' file lists, read once. Dropping only the chain and the
+ * path cache built the chain again from the same themes, so an app installed while the launcher ran still had the
+ * generic icon till it restarted (12-18, after the 12-15 reset in tiles.c). A theme installed since is found too. */
 void
 image_theme_reset (void)
 {
   g_clear_pointer (&chain, g_ptr_array_unref);
   g_clear_pointer (&path_cache, g_hash_table_unref);
+  g_clear_pointer (&themes, g_hash_table_unref);
 }
 
 /* ---- icons ---------------------------------------------------------------------------------------------------- */

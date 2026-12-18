@@ -1119,7 +1119,7 @@ sw_app_page_new (const char *app_id, JsonObject *summary)
   p->summary = summary ? json_object_ref (summary) : NULL;
   p->page = sw_page_new (NULL);
   g_object_set_data_full (G_OBJECT (p->page), "sw-app-page", p, page_free);
-  more = vibeos_top_bar_add_action (sw_page_get_bar (p->page), "sw-more-symbolic");
+  more = vibeos_top_bar_add_action (sw_page_get_bar (p->page), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More"), -1);
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), p);
 

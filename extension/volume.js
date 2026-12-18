@@ -86,6 +86,9 @@ const SHOW_DAMPING = 0.9;
 const VALUE_STIFFNESS = 1500;           // the slider follows the level on a spring, no bounce
 const DISMISS_MS = 3000;
 const SUPPRESS_MS = 500;                // a long press: a held first press does not change the volume
+// After a step of its own, what the stream says of its volume is not taken for the level the next press steps from
+// until it has said nothing for this long (_settling ())
+const ECHO_MS = 1000;
 const OVERSCROLL_MAX = 168;
 const OVERSCROLL = bezier(0.15, 0, 0.2, 1);
 const OVERSCROLL_STIFFNESS = 800;
@@ -258,6 +261,14 @@ class VolumeSlider extends Canvas {
     }
 });
 
+// a key event's volume key: +1 up, -1 down, 0 none
+function keyDirection(event) {
+    if (event?.type() !== Clutter.EventType.KEY_PRESS)
+        return 0;
+    const symbol = event.get_key_symbol();
+    return symbol === Clutter.KEY_AudioRaiseVolume ? 1 : symbol === Clutter.KEY_AudioLowerVolume ? -1 : 0;
+}
+
 // --- the dialog
 
 export const VolumeDialog = GObject.registerClass(
@@ -357,9 +368,8 @@ class VolumeDialog extends St.Widget {
         if (!dbus?._emitAcceleratorActivated)
             return;
         this._dbus = dbus;
-        this._volumeActions = new Map();       // accelerator action -> +1 / -1
         this._takenKeys = new Set();           // ... handed to the app that took the keys, or dropped, until let go
-        // the keys' grabs report their releases, which the chord needs
+        // the keys' grabs, each reporting its release (which the chord needs) and its direction (volumegrabs.js)
         const grabs = new VolumeGrabs(dbus);
         const activated = dbus._emitAcceleratorActivated;
         const deactivated = dbus._emitAcceleratorDeactivated;
@@ -369,12 +379,16 @@ class VolumeDialog extends St.Widget {
             grabs.destroy();
         };
         dbus._emitAcceleratorActivated = (action, device, timestamp) => {
-            const direction = this._volumeKey(action);
+            const event = Clutter.get_current_event();
+            // up or down by the grab, as its accelerator says; a volume key some client grabbed before the extension
+            // came (with a modifier: gnome-settings-daemon's <Ctrl>XF86AudioRaiseVolume) by the key's own symbol.
+            // Never a direction learnt from an earlier press and kept: one key's action taken for the other's
+            const reported = grabs.direction(action);
+            const direction = reported || keyDirection(event);
             if (!direction) {
                 activated.call(dbus, action, device, timestamp);
                 return;
             }
-            const event = Clutter.get_current_event();
             const repeat = !!(event && event.get_flags() & Clutter.EventFlags.FLAG_REPEATED);
             // a press of its own: whatever an earlier one's release was to do, it is not coming any more
             if (!repeat)
@@ -399,7 +413,7 @@ class VolumeDialog extends St.Widget {
             // a volume key waits for the power key: with volume down the two are a screenshot, with volume up the
             // power menu (chord.js). Only a key whose release is reported: one that was never let go would make a
             // chord with every later press of the power key
-            if (this.chord && grabs.released.has(action))
+            if (this.chord && reported)
                 this.chord.volumeKey(direction, () => this.volumeKey(direction, repeat), repeat);
             else
                 this.volumeKey(direction, repeat);
@@ -407,34 +421,21 @@ class VolumeDialog extends St.Widget {
         dbus._emitAcceleratorDeactivated = (action, device, timestamp) => {
             if (this._takenKeys.delete(action))
                 return;
-            if (!this._volumeActions.has(action))
+            if (!grabs.direction(action))
                 deactivated.call(dbus, action, device, timestamp);
             else
                 this.chord?.volumeRelease();
         };
     }
 
-    // which grabbed accelerator is a volume key: learnt from the key event that fires it
-    _volumeKey(action) {
-        if (this._volumeActions.has(action))
-            return this._volumeActions.get(action);
-        const event = Clutter.get_current_event();
-        if (event?.type() !== Clutter.EventType.KEY_PRESS)
-            return 0;
-        const symbol = event.get_key_symbol();
-        const direction = symbol === Clutter.KEY_AudioRaiseVolume ? 1
-            : symbol === Clutter.KEY_AudioLowerVolume ? -1 : 0;
-        if (direction)
-            this._volumeActions.set(action, direction);
-        return direction;
-    }
-
     volumeKey(direction, repeat = false) {
         const now = GLib.get_monotonic_time() / 1000;
         if (!this._shown) {
+            // still on the screen, sliding out: a press steps as when it is up
+            const onScreen = this._f > 0;
             this.show();
             // nothing playing: the press only shows the panel, and so does that key held for 500 ms
-            if (!this._playing()) {
+            if (!onScreen && !this._playing()) {
                 this._suppressUntil = now + SUPPRESS_MS;
                 return;
             }
@@ -493,6 +494,8 @@ class VolumeDialog extends St.Widget {
         this._slider.muted = !!this._stream?.is_muted;
         if (level === this._level)
             return;
+        if (this._settling())
+            return;
         this._level = level;
         // after a drag, what the stream reports is not shown for a while (it lags the finger)
         if (this._dragging || GLib.get_monotonic_time() / 1000 < (this._ignoreUntil ?? 0))
@@ -514,8 +517,25 @@ class VolumeDialog extends St.Widget {
         return this._visionHelp ? Math.ceil(this._levels() * VISION_FLOOR) : 0;
     }
 
+    // Whether a step of the keys' or the slider's own was pushed less than ECHO_MS ago; then the stream is asked again
+    // once that is over. The server answers each step in turn, and what the stream says meanwhile may be an earlier
+    // step's: taken for the level, it sent the next press from there, a step or more back, and quick presses were
+    // lost, or an up turned the volume down (tests/volume-keys.js)
+    _settling() {
+        const left = (this._steppedAt ?? -Infinity) + ECHO_MS - GLib.get_monotonic_time() / 1000;
+        if (left <= 0)
+            return false;
+        this._settleId ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.ceil(left), () => {
+            this._settleId = 0;
+            this._streamChanged();
+            return GLib.SOURCE_REMOVE;
+        });
+        return true;
+    }
+
     _setLevel(level, animated) {
         level = Math.max(level, this._floor());
+        this._steppedAt = GLib.get_monotonic_time() / 1000;
         this._level = level;
         const stream = this._stream;
         if (stream) {
@@ -791,7 +811,8 @@ class VolumeDialog extends St.Widget {
     }
 
     _syncStreamValue() {
-        this._level = this._streamLevel();
+        if (!this._settling())
+            this._level = this._streamLevel();
         this._slider.muted = !!this._stream?.is_muted;
         if (this._f === 0)
             this._showValue(this._level / this._levels(), false);
@@ -889,6 +910,9 @@ class VolumeDialog extends St.Widget {
         this._watchOutside(false);
         if (this._closeDrawerId)
             GLib.source_remove(this._closeDrawerId);
+        if (this._settleId)
+            GLib.source_remove(this._settleId);
+        this._settleId = 0;
         for (const anim of [this._showAnim, this._valueAnim, this._overscrollAnim, this._drawerAnim])
             anim?.stop();
         for (const b of this._ringerButtons) {

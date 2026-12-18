@@ -1,0 +1,431 @@
+# French translations of vibeos-car.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-car\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 13:04+0100\n"
+"PO-Revision-Date: 2026-12-18 12:58+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/vibeos.Car.desktop.in src/app/car-app.c
+msgid "Car"
+msgstr "Voiture"
+
+#: data/vibeos.Car.desktop.in
+msgid "The phone on a car's screen"
+msgstr "Le téléphone sur l'écran de la voiture"
+
+#: data/vibeos.Car.desktop.in
+msgid "car;drive;head unit;projection;"
+msgstr "voiture;conduire;conduite;autoradio;écran de bord;projection;"
+
+#: src/app/car-app.c
+msgid "Car is not running"
+msgstr "L'application Voiture n'est pas lancée"
+
+#: src/app/car-app.c
+msgid "It starts by itself when the phone is connected to a car."
+msgstr "Elle démarre toute seule quand le téléphone est connecté à une voiture."
+
+#: src/app/car-app.c
+#, c-format
+msgid "Connected to %s"
+msgstr "Connecté à %s"
+
+#: src/app/car-app.c
+msgid "Connected to the car"
+msgstr "Connecté à la voiture"
+
+#: src/app/car-app.c
+msgid "The car's screen shows VibeOS."
+msgstr "L'écran de la voiture affiche VibeOS."
+
+#: src/app/car-app.c
+msgid "Connecting to the car…"
+msgstr "Connexion à la voiture…"
+
+#: src/app/car-app.c
+msgid "Waiting for a car"
+msgstr "En attente d'une voiture"
+
+#: src/app/car-app.c
+msgid "Connect the phone to the car."
+msgstr "Connectez le téléphone à la voiture."
+
+#: src/app/car-app.c
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: src/app/car-app.c
+msgid "No car is connected."
+msgstr "Aucune voiture n'est connectée."
+
+#: src/app/car-app.c
+msgid ""
+"Turn this on, then plug the phone into the car's USB port. The phone stops "
+"being a USB device for a computer until the cable comes out."
+msgstr "Activez cette option, puis branchez le téléphone sur le port USB de la voiture. Jusqu'à ce que le câble soit débranché, le téléphone n'est plus un périphérique USB pour un ordinateur."
+
+#: src/app/car-app.c
+msgid "This device's USB port cannot connect to a car."
+msgstr "Le port USB de cet appareil ne peut pas se connecter à une voiture."
+
+#: src/app/car-app.c
+msgid "Connection log saved"
+msgstr "Journal de connexion enregistré"
+
+#: src/app/car-app.c
+msgid "Car has no connection log: it is not running"
+msgstr "Aucun journal de connexion : l'application Voiture n'est pas lancée"
+
+#: src/app/car-app.c
+msgid "Save connection log"
+msgstr "Enregistrer le journal de connexion"
+
+#: src/app/car-app.c
+msgid ""
+"Where the phone has no H.264 encoder of its own, the car's picture is "
+"encoded by <a href=\"https://www.openh264.org\">OpenH264</a> by Cisco (BSD 2-"
+"Clause License), Debian's own build of it, through GStreamer."
+msgstr "Si le téléphone n'a pas son propre encodeur H.264, l'image pour la voiture est encodée par <a href=\"https://www.openh264.org\">OpenH264</a> de Cisco (licence BSD à 2 clauses), dans la version de Debian, via GStreamer."
+
+#: src/app/car-app.c
+msgid ""
+"The app's icon and the car screen's icons are Font Awesome Free's by "
+"Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/"
+"4.0/\">CC BY 4.0</a>."
+msgstr "L'icône de l'application et les icônes de l'écran de la voiture viennent de Font Awesome Free, de Fonticons, Inc., sous licence <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+
+#: src/app/car-app.c
+msgid "By USB"
+msgstr "Par USB"
+
+#: src/app/car-app.c
+msgid "By USB; the hatchback also wireless"
+msgstr "Par USB ; la 5 portes aussi sans fil"
+
+#: src/app/car-app.c
+msgid "By USB and wireless"
+msgstr "Par USB et sans fil"
+
+#: src/app/car-app.c
+msgid "An aftermarket unit; wireless"
+msgstr "Un autoradio non d'origine ; sans fil"
+
+#: src/app/car-app.c
+msgid "Open-source head units: they accept any phone"
+msgstr "Autoradios open source : ils acceptent n'importe quel téléphone"
+
+#: src/app/car-app.c
+msgid "The last connection ended"
+msgstr "Fin de la dernière connexion"
+
+#: src/app/car-app.c
+msgid "More options"
+msgstr "Plus d'options"
+
+#: src/app/car-app.c
+msgid "Connect"
+msgstr "Connexion"
+
+#: src/app/car-app.c
+msgid "Connect to car by USB"
+msgstr "Se connecter à la voiture par USB"
+
+#: src/app/car-app.c
+msgid ""
+"A car that connects wirelessly: pair the phone with it once in Settings, "
+"Bluetooth. Car then connects by itself over the car's Wi-Fi whenever the "
+"phone is in the car, and the phone's own Wi-Fi comes back when it ends."
+msgstr "Une voiture qui se connecte sans fil : associez le téléphone à la voiture une fois dans Paramètres, Bluetooth. L'application Voiture se connecte alors toute seule via le Wi-Fi de la voiture dès que le téléphone est à bord, et le Wi-Fi du téléphone revient quand la connexion se termine."
+
+#: src/app/car-app.c
+msgid "Help"
+msgstr "Aide"
+
+#: src/app/car-app.c
+msgid ""
+"For a report when a car does not work with Car. It has no serial numbers, "
+"places or phone numbers in it."
+msgstr "Pour signaler une voiture qui ne fonctionne pas avec l'application Voiture. Il ne contient ni numéro de série, ni lieu, ni numéro de téléphone."
+
+#: src/app/car-app.c
+msgid "Cars known to work"
+msgstr "Voitures connues pour fonctionner"
+
+#: src/app/car-app.c
+msgid ""
+"Many cars only accept phones that have Google's certificate, which VibeOS "
+"phones cannot have: their screens cannot show Car. The cars above were "
+"reported to accept other phones, for some models and years. Please report "
+"yours, with its connection log."
+msgstr "De nombreuses voitures n'acceptent que les téléphones dotés du certificat de Google, que les téléphones VibeOS ne peuvent pas avoir : leurs écrans ne peuvent pas afficher l'application Voiture. D'après les signalements, les voitures ci-dessus acceptent d'autres téléphones, pour certains modèles et années. Merci de signaler la vôtre, avec son journal de connexion."
+
+#: src/car-main.c
+msgid "The phone's USB port could not be switched for the car."
+msgstr "Le port USB du téléphone n'a pas pu passer en mode voiture."
+
+#: src/car-main.c
+msgid "No car came on the USB port: \"Connect to car by USB\" is off again."
+msgstr "Aucune voiture ne s'est présentée sur le port USB : « Se connecter à la voiture par USB » est de nouveau désactivé."
+
+#: src/car-main.c
+msgid "Could not connect to the car over its Wi-Fi."
+msgstr "Impossible de se connecter à la voiture via son Wi-Fi."
+
+#: src/car-session.c
+msgid "Disconnected from the car."
+msgstr "Déconnecté de la voiture."
+
+#: src/car-session.c
+msgid "The connection to the car was lost."
+msgstr "La connexion à la voiture a été perdue."
+
+#: src/car-session.c
+msgid ""
+"This car only accepts phones that have Google's certificate. VibeOS phones "
+"cannot have it, so this car's screen cannot show Car. Some cars accept any "
+"phone: the list is in Car's help."
+msgstr "Cette voiture n'accepte que les téléphones dotés du certificat de Google. Les téléphones VibeOS ne peuvent pas l'avoir, donc l'écran de cette voiture ne peut pas afficher l'application Voiture. Certaines voitures acceptent tous les téléphones : la liste se trouve dans l'aide de l'application Voiture."
+
+#: src/car-session.c
+msgid ""
+"This car uses a version of the connection that Car does not know yet. Please "
+"save the connection log and send it with a report."
+msgstr "Cette voiture utilise une version de la connexion que l'application Voiture ne connaît pas encore. Enregistrez le journal de connexion et envoyez-le avec un signalement."
+
+#: src/car-session.c
+msgid ""
+"Car could not understand the car. Please save the connection log and send it "
+"with a report."
+msgstr "L'application Voiture n'a pas compris la voiture. Enregistrez le journal de connexion et envoyez-le avec un signalement."
+
+#: src/car-session.c
+msgid ""
+"The car did not offer a screen that Car can use. Please save the connection "
+"log and send it with a report."
+msgstr "La voiture n'a proposé aucun écran utilisable par l'application Voiture. Enregistrez le journal de connexion et envoyez-le avec un signalement."
+
+#: src/car-session.c
+msgid ""
+"Something went wrong on the phone. Please save the connection log and send "
+"it with a report."
+msgstr "Un problème est survenu sur le téléphone. Enregistrez le journal de connexion et envoyez-le avec un signalement."
+
+#: src/car-wireless.c
+msgid "Could not join the car's Wi-Fi."
+msgstr "Impossible de se connecter au Wi-Fi de la voiture."
+
+#: src/car-wireless.c
+msgid "The phone's Wi-Fi is not there."
+msgstr "Le Wi-Fi du téléphone est introuvable."
+
+#: src/car-wireless.c
+msgid "The phone's Wi-Fi could not be used."
+msgstr "Le Wi-Fi du téléphone n'a pas pu être utilisé."
+
+#: src/car-wireless.c
+msgid "The car did not say where to connect."
+msgstr "La voiture n'a pas indiqué où se connecter."
+
+#: src/car-wireless.c
+msgid "The car did not give its Wi-Fi."
+msgstr "La voiture n'a pas communiqué son Wi-Fi."
+
+#: src/car-wireless.c
+msgid "The car's Wi-Fi security is not supported."
+msgstr "La sécurité du Wi-Fi de la voiture n'est pas prise en charge."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth link went before its Wi-Fi was joined."
+msgstr "La liaison Bluetooth avec la voiture a été coupée avant la connexion à son Wi-Fi."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth messages were not understood."
+msgstr "Les messages Bluetooth de la voiture n'ont pas été compris."
+
+#: src/car-wireless.c
+msgid "The car's Bluetooth link went."
+msgstr "La liaison Bluetooth avec la voiture a été coupée."
+
+#: src/home/home-main.c
+msgid "Home"
+msgstr "Accueil"
+
+#: src/home/home-main.c src/home/home-pages.c
+msgid "Navi"
+msgstr "Navi"
+
+#: src/home/home-main.c src/home/home-pages.c
+msgid "Media"
+msgstr "Multimédia"
+
+#: src/home/home-main.c src/home/home-pages.c src/home/home-phone.c
+msgid "Phone"
+msgstr "Téléphone"
+
+#: src/home/home-main.c src/home/home-messages.c src/home/home-pages.c
+msgid "Messages"
+msgstr "Messages"
+
+#: src/home/home-main.c
+msgid "Apps"
+msgstr "Applis"
+
+#: src/home/home-main.c src/home/home-pages.c src/home/home-phone.c
+msgid "Vibe"
+msgstr "Vibe"
+
+#: src/home/home-media.c
+msgid "Nothing playing"
+msgstr "Aucune lecture en cours"
+
+#: src/home/home-media.c
+msgid "Start music or a podcast on the phone"
+msgstr "Lancez de la musique ou un podcast sur le téléphone"
+
+#: src/home/home-media.c
+msgid "Previous"
+msgstr "Précédent"
+
+#: src/home/home-media.c
+msgid "Play or pause"
+msgstr "Lecture ou pause"
+
+#: src/home/home-media.c
+msgid "Next"
+msgstr "Suivant"
+
+#: src/home/home-messages.c
+msgid "New message"
+msgstr "Nouveau message"
+
+#: src/home/home-messages.c
+msgid "No messages"
+msgstr "Aucun message"
+
+#: src/home/home-messages.c
+#, c-format
+msgid "%d new conversation"
+msgid_plural "%d new conversations"
+msgstr[0] "%d nouvelle conversation"
+msgstr[1] "%d nouvelles conversations"
+
+#: src/home/home-messages.c
+msgid "Back"
+msgstr "Retour"
+
+#: src/home/home-messages.c
+msgid "Reply with Vibe"
+msgstr "Répondre avec Vibe"
+
+#: src/home/home-messages.c
+msgid "Texts are not shown while driving."
+msgstr "Les messages ne s'affichent pas pendant la conduite."
+
+#: src/home/home-messages.c
+msgid "On my way"
+msgstr "Je suis en route"
+
+#: src/home/home-messages.c
+msgid "I'm driving, I'll call you back"
+msgstr "Je conduis, je rappelle plus tard"
+
+#: src/home/home-messages.c
+msgid "OK"
+msgstr "OK"
+
+#: src/home/home-pages.c
+msgid "Where to?"
+msgstr "Où allez-vous ?"
+
+#: src/home/home-pages.c
+msgid "Exit"
+msgstr "Quitter"
+
+#: src/home/home-phone.c
+msgid "Unknown number"
+msgstr "Numéro inconnu"
+
+#: src/home/home-phone.c
+msgid "Incoming call"
+msgstr "Appel entrant"
+
+#: src/home/home-phone.c
+msgid "Calling…"
+msgstr "Appel…"
+
+#: src/home/home-phone.c
+msgid "On hold"
+msgstr "En attente"
+
+#: src/home/home-phone.c
+msgid "Call ended"
+msgstr "Appel terminé"
+
+#: src/home/home-phone.c
+msgid "Mute"
+msgstr "Couper le son"
+
+#: src/home/home-phone.c
+msgid "Decline"
+msgstr "Refuser"
+
+#: src/home/home-phone.c
+msgid "Answer"
+msgstr "Répondre"
+
+#: src/home/home-phone.c
+msgid "Hang up"
+msgstr "Raccrocher"
+
+#: src/home/home-phone.c
+msgid "Missed call"
+msgstr "Appel manqué"
+
+#: src/home/home-phone.c
+msgid "Outgoing call"
+msgstr "Appel sortant"
+
+#: src/home/home-phone.c
+msgid "No recent calls"
+msgstr "Aucun appel récent"
+
+#: src/home/home-phone.c
+msgid "The Phone is not running"
+msgstr "L'application Téléphone n'est pas lancée"
+
+#: src/home/home-phone.c
+#, c-format
+msgid "%u missed call"
+msgid_plural "%u missed calls"
+msgstr[0] "%u appel manqué"
+msgstr[1] "%u appels manqués"
+
+#: src/home/home-phone.c
+msgid "Number"
+msgstr "Numéro"
+
+#: src/home/home-phone.c
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/home/home-phone.c
+msgid "Call"
+msgstr "Appeler"
+
+#: src/home/home-phone.c
+msgid "Recent calls"
+msgstr "Appels récents"
+
+#: src/home/home-phone.c
+msgid "No dial pad while driving. Ask Vibe to call someone."
+msgstr "Pas de clavier pendant la conduite. Demandez à Vibe d'appeler quelqu'un."

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=vibeos.Car.Link
+Exec=@bindir@/vibeos-car --service

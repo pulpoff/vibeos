@@ -10,6 +10,58 @@ application/x-deb=vibeos.Installer.desktop
 # link, xdg-open on a directory, the file chooser's "Open With". Nautilus, where it is installed, still opens
 # them when asked by name.
 inode/directory=vibeos.Files.desktop;org.gnome.Nautilus.desktop;
+# The Gallery opens pictures (Debian's list gives them to GNOME's Image Viewer, Loupe, which it replaces): every type
+# Loupe's desktop file names, TIFF too. Where Loupe is still installed it stays a choice in Open With; where the
+# Gallery is not, Debian's list below this one gives them to Loupe as before (tests/default-viewers.sh)
+image/apng=vibeos.Gallery.desktop;
+image/bmp=vibeos.Gallery.desktop;
+image/gif=vibeos.Gallery.desktop;
+image/jp2=vibeos.Gallery.desktop;
+image/jpeg=vibeos.Gallery.desktop;
+image/png=vibeos.Gallery.desktop;
+image/qoi=vibeos.Gallery.desktop;
+image/tiff=vibeos.Gallery.desktop;
+image/x-jp2-codestream=vibeos.Gallery.desktop;
+image/vnd.microsoft.icon=vibeos.Gallery.desktop;
+image/webp=vibeos.Gallery.desktop;
+image/x-dds=vibeos.Gallery.desktop;
+image/x-exr=vibeos.Gallery.desktop;
+image/x-portable-anymap=vibeos.Gallery.desktop;
+image/x-portable-bitmap=vibeos.Gallery.desktop;
+image/x-portable-graymap=vibeos.Gallery.desktop;
+image/x-portable-pixmap=vibeos.Gallery.desktop;
+image/x-qoi=vibeos.Gallery.desktop;
+image/x-tga=vibeos.Gallery.desktop;
+image/x-win-bitmap=vibeos.Gallery.desktop;
+image/x-xbitmap=vibeos.Gallery.desktop;
+image/x-xpixmap=vibeos.Gallery.desktop;
+image/svg+xml=vibeos.Gallery.desktop;
+image/svg+xml-compressed=vibeos.Gallery.desktop;
+image/avif=vibeos.Gallery.desktop;
+image/heic=vibeos.Gallery.desktop;
+image/jxl=vibeos.Gallery.desktop;
+# Documents opens PDFs, comic books and the PDF-based kinds Papers opened (Debian's list gives them to Papers, which
+# the image no longer has; where Papers is still installed it stays a choice in Open With). TIFF stays an image's.
+application/pdf=vibeos.Documents.desktop;
+application/x-bzpdf=vibeos.Documents.desktop;
+application/x-gzpdf=vibeos.Documents.desktop;
+application/x-xzpdf=vibeos.Documents.desktop;
+application/x-ext-pdf=vibeos.Documents.desktop;
+application/illustrator=vibeos.Documents.desktop;
+application/vnd.comicbook+zip=vibeos.Documents.desktop;
+application/vnd.comicbook-rar=vibeos.Documents.desktop;
+application/x-cbz=vibeos.Documents.desktop;
+application/x-cbr=vibeos.Documents.desktop;
+application/x-cb7=vibeos.Documents.desktop;
+application/x-cbt=vibeos.Documents.desktop;
+application/x-ext-cbz=vibeos.Documents.desktop;
+application/x-ext-cbr=vibeos.Documents.desktop;
+application/x-ext-cb7=vibeos.Documents.desktop;
+application/x-ext-cbt=vibeos.Documents.desktop;
 # Android apps (the store package vibeos-android-apps) installs an APK opened in Files with Android's own installer,
 # which asks first. Where it is not installed, the line is skipped: GLib ignores a default with no desktop file.
 application/vnd.android.package-archive=vibeos.AndroidApps.desktop
+# Getit (the store package vibeos-getit) opens .torrent files and magnet links, from Files, the browser or another
+# app. Where it is not installed, the lines are skipped and whatever else handles them stays the default.
+application/x-bittorrent=vibeos.Getit.desktop
+x-scheme-handler/magnet=vibeos.Getit.desktop

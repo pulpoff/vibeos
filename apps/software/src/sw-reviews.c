@@ -217,7 +217,7 @@ sw_review_card_new (JsonObject *review, const char *app_id, const char *app_name
   gtk_box_append (GTK_BOX (who), line);
   gtk_widget_set_hexpand (who, TRUE);
   gtk_box_append (GTK_BOX (top), who);
-  more = sw_icon_button_new ("sw-more-symbolic", _("More"));
+  more = sw_icon_button_new ("vibeos-more-symbolic", _("More"));
   gtk_widget_set_valign (more, GTK_ALIGN_START);
   g_signal_connect (more, "clicked", G_CALLBACK (on_card_more), c);
   gtk_box_append (GTK_BOX (top), more);

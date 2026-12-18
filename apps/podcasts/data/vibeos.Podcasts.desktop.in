@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Podcasts
+Comment=Subscribe to podcasts, download and listen to their episodes
+Exec=vibeos-podcasts
+Icon=vibeos.Podcasts
+Terminal=false
+StartupNotify=true
+DBusActivatable=true
+Categories=AudioVideo;Audio;Player;GTK;
+Keywords=Podcast;Episode;RSS;Feed;Subscribe;Listen;Audio;OPML;
+X-Purism-FormFactor=Workstation;Mobile;

@@ -1,0 +1,1431 @@
+# Hebrew translations of vibeos-getit.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-getit\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"PO-Revision-Date: 2026-12-17 22:10+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Getit.desktop.in src/gt-daemon.c src/gt-main.c src/gt-window.c
+msgid "Getit"
+msgstr "Getit"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Download torrents"
+msgstr "הורדת טורנטים"
+
+#: data/vibeos.Getit.desktop.in
+msgid "Torrent;BitTorrent;Magnet;Download;P2P;Seed;"
+msgstr "Torrent;BitTorrent;Magnet;P2P;טורנט;מגנט;הורדה;הורדות;זריעה;זורע;"
+
+#: src/gt-add.c src/gt-settings.c
+msgid "Save to"
+msgstr "מיקום השמירה"
+
+#. TRANSLATORS: a torrent's size and how many files: "27.0 MB · 5 files"
+#: src/gt-add.c
+#, c-format
+msgid "%s · %zu file"
+msgid_plural "%s · %zu files"
+msgstr[0] "%s · קובץ %zu"
+msgstr[1] "%s · %zu קבצים"
+msgstr[2] "%s · %zu קבצים"
+
+#: src/gt-add.c
+#, c-format
+msgid "%s · Private"
+msgstr "%s · פרטי"
+
+#. Files: every one ticked, and a row that ticks or clears them all
+#: src/gt-add.c src/gt-detail.c
+msgid "Files"
+msgstr "קבצים"
+
+#: src/gt-add.c
+msgid "All files"
+msgstr "כל הקבצים"
+
+#: src/gt-add.c
+msgid "Torrent added"
+msgstr "הטורנט נוסף"
+
+#: src/gt-add.c
+msgid "Choose at least one file"
+msgstr "יש לבחור לפחות קובץ אחד"
+
+#: src/gt-add.c src/gt-window.c
+msgid "Add torrent"
+msgstr "הוספת טורנט"
+
+#: src/gt-add.c
+msgid "Add"
+msgstr "הוספה"
+
+#: src/gt-add.c src/gt-ui.c
+msgid "Getting the torrent's details"
+msgstr "קבלת פרטי הטורנט"
+
+#: src/gt-add.c
+msgid "Its name and files come from the peers sharing it. This can take a while."
+msgstr "השם והקבצים מגיעים מהעמיתים שמשתפים אותו. זה עשוי להימשך זמן מה."
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Comment"
+msgstr "הערה"
+
+#: src/gt-add.c
+msgid "Folder"
+msgstr "תיקייה"
+
+#: src/gt-add.c
+msgid "Free space"
+msgstr "מקום פנוי"
+
+#: src/gt-add.c src/gt-detail.c src/gt-ui.c
+msgid "Downloading"
+msgstr "הורדה"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Download in order"
+msgstr "הורדה לפי הסדר"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "Pieces in their order, so a video can play while it downloads"
+msgstr "החתיכות לפי הסדר, כדי שאפשר יהיה לצפות בסרטון בזמן ההורדה"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "First and last pieces first"
+msgstr "קודם החתיכות הראשונות והאחרונות"
+
+#: src/gt-add.c src/gt-detail.c src/gt-settings.c
+msgid "A file's start and end come first, for previews"
+msgstr "תחילת הקובץ וסופו יורדים קודם, לתצוגה מקדימה"
+
+#: src/gt-add.c
+msgid "Don't start yet"
+msgstr "לא להתחיל עדיין"
+
+#: src/gt-add.c
+msgid "Added paused, to start later"
+msgstr "יתווסף מושהה, להפעלה מאוחר יותר"
+
+#: src/gt-add.c src/gt-client.c
+msgid "This is not a torrent file"
+msgstr "זה לא קובץ טורנט"
+
+#: src/gt-add.c
+msgid "Could not read the file"
+msgstr "לא ניתן היה לקרוא את הקובץ"
+
+#: src/gt-add.c
+msgid "Torrent files"
+msgstr "קובצי טורנט"
+
+#: src/gt-add.c
+msgid "Open a torrent file"
+msgstr "פתיחת קובץ טורנט"
+
+#: src/gt-add.c
+msgid "Could not download the torrent file"
+msgstr "לא ניתן היה להוריד את קובץ הטורנט"
+
+#: src/gt-add.c
+msgid "This is not a magnet link or a web address"
+msgstr "זה לא קישור מגנט וגם לא כתובת אינטרנט"
+
+#: src/gt-add.c
+msgid "Downloading the torrent file…"
+msgstr "הורדת קובץ הטורנט…"
+
+#: src/gt-add.c src/gt-create.c src/gt-detail.c
+msgid "Magnet link"
+msgstr "קישור מגנט"
+
+#: src/gt-add.c
+msgid "Add a magnet link"
+msgstr "הוספת קישור מגנט"
+
+#: src/gt-add.c
+msgid "A magnet link, or the web address of a .torrent file."
+msgstr "קישור מגנט, או כתובת אינטרנט של קובץ ‎.torrent."
+
+#: src/gt-client.c
+msgid "Getit's service is not running"
+msgstr "השירות של Getit לא פועל"
+
+#: src/gt-client.c
+msgid "This torrent is in the list already"
+msgstr "הטורנט הזה כבר ברשימה"
+
+#: src/gt-client.c
+msgid "Getit's service is not answering"
+msgstr "השירות של Getit לא מגיב"
+
+#: src/gt-create.c
+msgid "v1 and v2 (hybrid)"
+msgstr "v1 ו-v2 (היברידי)"
+
+#: src/gt-create.c
+msgid "v1 only"
+msgstr "v1 בלבד"
+
+#: src/gt-create.c
+msgid "v2 only"
+msgstr "v2 בלבד"
+
+#: src/gt-create.c src/gt-settings.c
+#, c-format
+msgid "%u tracker"
+msgid_plural "%u trackers"
+msgstr[0] "עוקבן %u"
+msgstr[1] "%u עוקבנים"
+msgstr[2] "%u עוקבנים"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "None"
+msgstr "אין"
+
+#: src/gt-create.c
+#, c-format
+msgid "%u web seed"
+msgid_plural "%u web seeds"
+msgstr[0] "זורע רשת %u"
+msgstr[1] "%u זורעי רשת"
+msgstr[2] "%u זורעי רשת"
+
+#: src/gt-create.c src/gt-settings.c
+msgid "Not chosen"
+msgstr "לא נבחר"
+
+#: src/gt-create.c
+msgid "Choose a folder"
+msgstr "בחירת תיקייה"
+
+#: src/gt-create.c
+msgid "Choose a file"
+msgstr "בחירת קובץ"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Trackers"
+msgstr "עוקבנים"
+
+#: src/gt-create.c
+msgid "One tracker address a line. Without any, peers find it through the DHT."
+msgstr "כתובת עוקבן אחת בכל שורה. בלי עוקבנים, עמיתים ימצאו אותו דרך DHT."
+
+#: src/gt-create.c
+msgid "Web seeds"
+msgstr "זורעי רשת"
+
+#: src/gt-create.c
+msgid "Web addresses the same files can be downloaded from, one a line."
+msgstr "כתובות אינטרנט שמהן אפשר להוריד את אותם קבצים, אחת בכל שורה."
+
+#: src/gt-create.c
+msgid "Torrent version"
+msgstr "גרסת הטורנט"
+
+#: src/gt-create.c
+msgid "Choose a file or a folder first"
+msgstr "יש לבחור קודם קובץ או תיקייה"
+
+#: src/gt-create.c
+msgid "Could not create the torrent"
+msgstr "לא ניתן היה ליצור את הטורנט"
+
+#: src/gt-create.c
+msgid "Torrent created"
+msgstr "הטורנט נוצר"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Magnet link copied"
+msgstr "קישור המגנט הועתק"
+
+#: src/gt-create.c
+msgid "What to share"
+msgstr "מה לשתף"
+
+#: src/gt-create.c
+msgid "Chosen"
+msgstr "נבחר"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Torrent"
+msgstr "טורנט"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Private"
+msgstr "פרטי"
+
+#: src/gt-create.c
+msgid "Peers come from its trackers only"
+msgstr "עמיתים מגיעים רק מהעוקבנים שלו"
+
+#: src/gt-create.c
+msgid "Start seeding"
+msgstr "התחלת זריעה"
+
+#: src/gt-create.c
+msgid "Others can download it from you at once"
+msgstr "אחרים יוכלו להוריד אותו ממך מיד"
+
+#: src/gt-create.c
+msgid "Creating"
+msgstr "יצירה"
+
+#: src/gt-create.c
+msgid "Reading the files"
+msgstr "קריאת הקבצים"
+
+#: src/gt-create.c src/gt-detail.c src/gt-ui.c src/gt-window.c
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/gt-create.c
+msgid "Created"
+msgstr "נוצר"
+
+#: src/gt-create.c
+msgid "Saved as"
+msgstr "נשמר בשם"
+
+#: src/gt-create.c src/gt-detail.c
+msgid "Share magnet link"
+msgstr "שיתוף קישור המגנט"
+
+#: src/gt-create.c src/gt-window.c
+msgid "Create torrent"
+msgstr "יצירת טורנט"
+
+#: src/gt-create.c
+msgid "Create"
+msgstr "יצירה"
+
+#: src/gt-daemon.c src/gt-window.c
+msgid "Pause all"
+msgstr "השהיית הכול"
+
+#: src/gt-daemon.c
+msgid "Quit"
+msgstr "יציאה"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for Wi-Fi"
+msgstr "בהמתנה ל-Wi-Fi"
+
+#: src/gt-daemon.c src/gt-status.c
+msgid "Waiting for the charger"
+msgstr "בהמתנה למטען"
+
+#: src/gt-daemon.c src/gt-status.c src/gt-window.c
+msgid "Paused: the battery is low"
+msgstr "בהשהיה: הסוללה חלשה"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent waits"
+msgid_plural "%d torrents wait"
+msgstr[0] "טורנט %d ממתין"
+msgstr[1] "%d טורנטים ממתינים"
+msgstr[2] "%d טורנטים ממתינים"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %s"
+msgstr "בהורדה: %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Downloading %d torrent"
+msgid_plural "Downloading %d torrents"
+msgstr[0] "טורנט %d בהורדה"
+msgstr[1] "%d טורנטים בהורדה"
+msgstr[2] "%d טורנטים בהורדה"
+
+#. TRANSLATORS: the notification while downloading: "45% · ↓ 1.2 MB/s · ↑ 30 kB/s"
+#: src/gt-daemon.c
+#, c-format
+msgid "%s · ↓ %s · ↑ %s"
+msgstr "%s · ↓ %s · ↑ %s"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "Seeding %d torrent"
+msgid_plural "Seeding %d torrents"
+msgstr[0] "טורנט %d בזריעה"
+msgstr[1] "%d טורנטים בזריעה"
+msgstr[2] "%d טורנטים בזריעה"
+
+#: src/gt-daemon.c
+#, c-format
+msgid "%d torrent queued"
+msgid_plural "%d torrents queued"
+msgstr[0] "טורנט %d בתור"
+msgstr[1] "%d טורנטים בתור"
+msgstr[2] "%d טורנטים בתור"
+
+#: src/gt-daemon.c
+msgid "Show"
+msgstr "הצגה"
+
+#: src/gt-daemon.c
+msgid "Download finished"
+msgstr "ההורדה הסתיימה"
+
+#: src/gt-daemon.c
+msgid "Downloading torrents"
+msgstr "הורדת טורנטים"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Pause"
+msgstr "השהיה"
+
+#: src/gt-detail.c src/gt-row.c src/gt-window.c
+msgid "Resume"
+msgstr "המשך"
+
+#. TRANSLATORS: "27.0 MB (12.0 MB chosen) · 5 files"
+#: src/gt-detail.c
+#, c-format
+msgid "%s (%s chosen) · %d file"
+msgid_plural "%s (%s chosen) · %d files"
+msgstr[0] "%s (נבחרו %s) · קובץ %d"
+msgstr[1] "%s (נבחרו %s) · %d קבצים"
+msgstr[2] "%s (נבחרו %s) · %d קבצים"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · %d file"
+msgid_plural "%s · %d files"
+msgstr[0] "%s · קובץ %d"
+msgstr[1] "%s · %d קבצים"
+msgstr[2] "%s · %d קבצים"
+
+#. TRANSLATORS: "1,234 × 256 kB (have 1,000)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d × %s (have %d)"
+msgstr "%d × %s (יש %d)"
+
+#: src/gt-detail.c
+msgid "Yes: no DHT, peer exchange or local discovery"
+msgstr "כן: ללא DHT, החלפת עמיתים או גילוי מקומי"
+
+#: src/gt-detail.c
+msgid "No"
+msgstr "לא"
+
+#. TRANSLATORS: connected, and how many the trackers know of: "3 (10)"
+#: src/gt-detail.c
+#, c-format
+msgid "%d (%d)"
+msgstr "%d (%d)"
+
+#: src/gt-detail.c
+msgid "Never seen"
+msgstr "לא נראה אף פעם"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Download limit"
+msgstr "מגבלת הורדה"
+
+#: src/gt-detail.c
+msgid "In kB/s for this torrent; 0 for none."
+msgstr "בק״ב/שנ‘ לטורנט הזה; 0 – ללא מגבלה."
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Upload limit"
+msgstr "מגבלת העלאה"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Name"
+msgstr "שם"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Size"
+msgstr "גודל"
+
+#: src/gt-detail.c
+msgid "Pieces"
+msgstr "חתיכות"
+
+#: src/gt-detail.c
+msgid "Saved in"
+msgstr "נשמר בתיקייה"
+
+#: src/gt-detail.c
+msgid "Added"
+msgstr "נוסף"
+
+#: src/gt-detail.c
+msgid "Completed"
+msgstr "הושלם"
+
+#: src/gt-detail.c
+msgid "Info-hash v1"
+msgstr "גיבוב מידע v1"
+
+#: src/gt-detail.c
+msgid "Info-hash v2"
+msgstr "גיבוב מידע v2"
+
+#: src/gt-detail.c
+msgid "Created by"
+msgstr "נוצר באמצעות"
+
+#: src/gt-detail.c
+msgid "Created on"
+msgstr "תאריך יצירה"
+
+#: src/gt-detail.c
+msgid "State"
+msgstr "מצב"
+
+#: src/gt-detail.c src/gt-ui.c
+msgid "Error"
+msgstr "שגיאה"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Progress"
+msgstr "התקדמות"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Time left"
+msgstr "זמן שנותר"
+
+#: src/gt-detail.c
+msgid "Transfer"
+msgstr "העברה"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Download speed"
+msgstr "מהירות הורדה"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Upload speed"
+msgstr "מהירות העלאה"
+
+#: src/gt-detail.c
+msgid "Downloaded"
+msgstr "הורד"
+
+#: src/gt-detail.c
+msgid "Uploaded"
+msgstr "הועלה"
+
+#: src/gt-detail.c
+msgid "Share ratio"
+msgstr "יחס שיתוף"
+
+#: src/gt-detail.c
+msgid "Wasted"
+msgstr "בוזבז"
+
+#: src/gt-detail.c
+msgid "Swarm"
+msgstr "משתתפים"
+
+#: src/gt-detail.c
+msgid "Seeds"
+msgstr "זורעים"
+
+#: src/gt-detail.c
+msgid "Peers"
+msgstr "עמיתים"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Connections"
+msgstr "חיבורים"
+
+#: src/gt-detail.c
+msgid "Availability"
+msgstr "זמינות"
+
+#: src/gt-detail.c
+msgid "Last seen complete"
+msgstr "נראה שלם לאחרונה"
+
+#: src/gt-detail.c
+msgid "Current tracker"
+msgstr "העוקבן הנוכחי"
+
+#: src/gt-detail.c
+msgid "Time"
+msgstr "זמן"
+
+#: src/gt-detail.c
+msgid "Active for"
+msgstr "זמן פעילות"
+
+#: src/gt-detail.c
+msgid "Seeding for"
+msgstr "זמן זריעה"
+
+#: src/gt-detail.c
+msgid "High priority"
+msgstr "עדיפות גבוהה"
+
+#: src/gt-detail.c
+msgid "Normal priority"
+msgstr "עדיפות רגילה"
+
+#: src/gt-detail.c
+msgid "Low priority"
+msgstr "עדיפות נמוכה"
+
+#: src/gt-detail.c
+msgid "Don't download"
+msgstr "לא להוריד"
+
+#: src/gt-detail.c
+msgid "Open"
+msgstr "פתיחה"
+
+#: src/gt-detail.c
+msgid "Not downloaded"
+msgstr "לא להורדה"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%d file · %s"
+msgid_plural "%d files · %s"
+msgstr[0] "קובץ %d · %s"
+msgstr[1] "%d קבצים · %s"
+msgstr[2] "%d קבצים · %s"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%s · Done · Tap to open"
+msgstr "%s · הושלם · הקשה לפתיחה"
+
+#: src/gt-detail.c
+msgid "Up a folder"
+msgstr "לתיקייה שמעל"
+
+#: src/gt-detail.c
+msgid "Add trackers"
+msgstr "הוספת עוקבנים"
+
+#: src/gt-detail.c
+msgid "One tracker address a line: http://, https:// or udp://"
+msgstr "כתובת עוקבן אחת בכל שורה: http://, https://‎ או udp://‎"
+
+#: src/gt-detail.c
+msgid "Copy address"
+msgstr "העתקת הכתובת"
+
+#: src/gt-detail.c
+msgid "Remove tracker"
+msgstr "הסרת העוקבן"
+
+#: src/gt-detail.c
+msgid "Working"
+msgstr "פועל"
+
+#: src/gt-detail.c
+msgid "Updating"
+msgstr "מתעדכן"
+
+#: src/gt-detail.c
+msgid "Not working"
+msgstr "לא פועל"
+
+#: src/gt-detail.c
+msgid "Not contacted yet"
+msgstr "עדיין לא נוצר קשר"
+
+#. TRANSLATORS: what a tracker knows of: "Seeds 3 · Peers 10"
+#: src/gt-detail.c
+#, c-format
+msgid " · Seeds %d · Peers %d"
+msgstr " · זורעים %d · עמיתים %d"
+
+#: src/gt-detail.c
+#, c-format
+msgid " · Next in %s"
+msgstr " · הפנייה הבאה בעוד %s"
+
+#: src/gt-detail.c
+msgid "Off for a private torrent"
+msgstr "כבוי בטורנט פרטי"
+
+#: src/gt-detail.c src/gt-status.c
+msgid "On"
+msgstr "מצב פעיל"
+
+#: src/gt-detail.c
+msgid "Off in Settings"
+msgstr "כבוי בהגדרות"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Finding peers"
+msgstr "איתור עמיתים"
+
+#: src/gt-detail.c src/gt-settings.c src/gt-status.c
+msgid "DHT"
+msgstr "DHT"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Peer exchange"
+msgstr "החלפת עמיתים"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Local discovery"
+msgstr "גילוי מקומי"
+
+#: src/gt-detail.c
+msgid "Add a peer"
+msgstr "הוספת עמית"
+
+#: src/gt-detail.c
+msgid "Its IP address and port: 192.168.1.20:6881 or [2001:db8::1]:6881"
+msgstr "כתובת ה-IP והפורט שלו: ‎192.168.1.20:6881‎ או ‎[2001:db8::1]:6881‎"
+
+#: src/gt-detail.c
+msgid "Unknown client"
+msgstr "לקוח לא ידוע"
+
+#: src/gt-detail.c
+msgid "Seed"
+msgstr "זורע"
+
+#: src/gt-detail.c
+msgid "Encrypted"
+msgstr "מוצפן"
+
+#: src/gt-detail.c
+msgid "Incoming"
+msgstr "נכנס"
+
+#: src/gt-detail.c
+msgid "Local"
+msgstr "מקומי"
+
+#: src/gt-detail.c
+msgid "No peers connected"
+msgstr "אין עמיתים מחוברים"
+
+#: src/gt-detail.c
+msgid "Peers show here as they connect."
+msgstr "עמיתים יופיעו כאן כשיתחברו."
+
+#: src/gt-detail.c
+msgid "Connected"
+msgstr "מחוברים"
+
+#: src/gt-detail.c
+#, c-format
+msgid "%zu piece of %s"
+msgid_plural "%zu pieces of %s"
+msgstr[0] "חתיכה %zu בגודל %s"
+msgstr[1] "%zu חתיכות בגודל %s"
+msgstr[2] "%zu חתיכות בגודל %s"
+
+#. TRANSLATORS: pieces had, and being downloaded: "Have 120 · Downloading 4"
+#: src/gt-detail.c
+#, c-format
+msgid "Have %zu · Downloading %zu"
+msgstr "יש %zu · בהורדה %zu"
+
+#: src/gt-detail.c
+msgid "Asking the trackers for peers"
+msgstr "פונים לעוקבנים לקבלת עמיתים"
+
+#: src/gt-detail.c src/gt-settings.c
+msgid "Move to"
+msgstr "העברה אל"
+
+#: src/gt-detail.c
+msgid "Remove torrent?"
+msgstr "להסיר את הטורנט?"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "It leaves the list. The files downloaded stay unless you delete them too."
+msgstr "ההסרה היא מהרשימה בלבד: הקבצים שהורדו יישארו, אלא אם יימחקו גם הם."
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Also delete the downloaded files"
+msgstr "למחוק גם את הקבצים שהורדו"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "Remove"
+msgstr "הסרה"
+
+#: src/gt-detail.c
+msgid "Copy magnet link"
+msgstr "העתקת קישור המגנט"
+
+#: src/gt-detail.c
+msgid "Open folder"
+msgstr "פתיחת התיקייה"
+
+#: src/gt-detail.c
+msgid "Check the data again"
+msgstr "בדיקת הנתונים מחדש"
+
+#: src/gt-detail.c
+msgid "Ask the trackers now"
+msgstr "פנייה לעוקבנים עכשיו"
+
+#: src/gt-detail.c
+msgid "Move to…"
+msgstr "העברה אל…"
+
+#: src/gt-detail.c
+msgid "Remove torrent"
+msgstr "הסרת הטורנט"
+
+#: src/gt-detail.c
+msgid "Details"
+msgstr "פרטים"
+
+#: src/gt-detail.c
+msgid "Status"
+msgstr "מצב"
+
+#: src/gt-detail.c src/gt-window.c
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#. TRANSLATORS: a slow speed, in bytes a second: "0 B/s", "512 B/s" (B as in kB and MB)
+#: src/gt-format.c
+#, c-format
+msgid "%u B/s"
+msgstr "%u בתים/שנ‘"
+
+#. TRANSLATORS: a speed: "1.2 MB/s"
+#: src/gt-format.c
+#, c-format
+msgid "%s/s"
+msgstr "%s/שנ‘"
+
+#. TRANSLATORS: how much of a download is there: "12.0 MB of 27.0 MB"
+#: src/gt-format.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s מתוך %s"
+
+#. TRANSLATORS: seconds, short: "45 s"
+#: src/gt-format.c
+#, c-format
+msgid "%d s"
+msgstr "%d שנ‘"
+
+#. TRANSLATORS: minutes, short: "12 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d min"
+msgstr "%d דק‘"
+
+#. TRANSLATORS: hours, short: "2 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d h"
+msgstr "%d שע‘"
+
+#. TRANSLATORS: hours and minutes, short: "2 h 5 min"
+#: src/gt-format.c
+#, c-format
+msgid "%d h %d min"
+msgstr "%d שע‘ %d דק‘"
+
+#. TRANSLATORS: days, short: "3 d"
+#: src/gt-format.c
+#, c-format
+msgid "%d d"
+msgstr "%d ימ‘"
+
+#. TRANSLATORS: days and hours, short: "3 d 4 h"
+#: src/gt-format.c
+#, c-format
+msgid "%d d %d h"
+msgstr "%d ימ‘ %d שע‘"
+
+#. TRANSLATORS: a percentage: "45%" (in French "45 %", with a no-break space)
+#: src/gt-format.c
+#, c-format
+msgid "%d%%"
+msgstr "%d%%"
+
+#. TRANSLATORS: a date and time, strftime's: "17 Dec 2026, 21:16"
+#: src/gt-format.c
+msgid "%e %b %Y, %H:%M"
+msgstr "%e ב%b %Y, %H:%M"
+
+#: src/gt-format.c
+msgid "Unlimited"
+msgstr "ללא הגבלה"
+
+#: src/gt-pieces.c
+msgid "The pieces"
+msgstr "חתיכות הטורנט"
+
+#: src/gt-row.c
+msgid "Error: the storage is full"
+msgstr "שגיאה: האחסון מלא"
+
+#: src/gt-row.c
+msgid "Error: the folder cannot be written"
+msgstr "שגיאה: אי אפשר לכתוב לתיקייה"
+
+#: src/gt-row.c
+#, c-format
+msgid "Error: %s"
+msgstr "שגיאה: %s"
+
+#. TRANSLATORS: a torrent's state and how far it is: "Downloading · 45%"
+#: src/gt-row.c
+#, c-format
+msgid "%s · %s"
+msgstr "%s · %s"
+
+#. TRANSLATORS: a seeding torrent: its upload speed and share ratio, "↑ 30 kB/s · Ratio 1.25"
+#: src/gt-row.c
+#, c-format
+msgid "↑ %s · Ratio %s"
+msgstr "↑ %s · יחס %s"
+
+#. TRANSLATORS: the time left: "ETA 3 min"
+#: src/gt-row.c
+#, c-format
+msgid "ETA %s"
+msgstr "נותרו %s"
+
+#: src/gt-row.c
+#, c-format
+msgid "Ratio %s"
+msgstr "יחס %s"
+
+#. TRANSLATORS: connected (and known to the trackers): "Seeds 3 (10) · Peers 5 (20)"
+#: src/gt-row.c
+#, c-format
+msgid "Seeds %d (%d) · Peers %d (%d)"
+msgstr "זורעים %d (%d) · עמיתים %d (%d)"
+
+#: src/gt-settings.c
+msgid "Downloads"
+msgstr "הורדות"
+
+#: src/gt-settings.c
+msgid "No limit"
+msgstr "ללא הגבלה"
+
+#: src/gt-settings.c
+msgid "Any free port, chosen at each start"
+msgstr "כל פורט פנוי, נבחר מחדש בכל הפעלה"
+
+#: src/gt-settings.c
+msgid "Never"
+msgstr "אף פעם"
+
+#: src/gt-settings.c
+#, c-format
+msgid "At a ratio of %.2f"
+msgstr "ביחס של %.2f"
+
+#: src/gt-settings.c
+#, c-format
+msgid "After %s"
+msgstr "אחרי %s"
+
+#: src/gt-settings.c
+msgid "Preferred"
+msgstr "מועדפת"
+
+#: src/gt-settings.c
+msgid "Required"
+msgstr "חובה"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Off"
+msgstr "כבוי"
+
+#: src/gt-settings.c
+msgid "As the system"
+msgstr "כמו במערכת"
+
+#: src/gt-settings.c
+msgid "Light"
+msgstr "בהיר"
+
+#: src/gt-settings.c
+msgid "Dark"
+msgstr "כהה"
+
+#: src/gt-settings.c
+msgid "Below 15%"
+msgstr "מתחת ל-15%"
+
+#: src/gt-settings.c
+msgid "Below 25%"
+msgstr "מתחת ל-25%"
+
+#: src/gt-settings.c
+msgid "Below 50%"
+msgstr "מתחת ל-50%"
+
+#: src/gt-settings.c
+#, c-format
+msgid "Below %d%%"
+msgstr "מתחת ל-%d%%"
+
+#: src/gt-settings.c
+msgid "Folder to watch"
+msgstr "תיקייה למעקב"
+
+#: src/gt-settings.c
+msgid "In kB/s; 0 for no limit."
+msgstr "בק״ב/שנ‘; 0 – ללא מגבלה."
+
+#: src/gt-settings.c
+msgid "From 1024 to 65535; 0 for any free one. Your router may need it forwarded for peers to reach you."
+msgstr "מ-1024 עד 65535; 0 – כל פורט פנוי. ייתכן שיהיה צורך בהפניית הפורט בנתב כדי שעמיתים יוכלו להגיע אליך."
+
+#: src/gt-settings.c
+msgid "In minutes; 0 for never."
+msgstr "בדקות; 0 – אף פעם."
+
+#: src/gt-settings.c
+msgid "Stop at share ratio"
+msgstr "עצירה לפי יחס שיתוף"
+
+#: src/gt-settings.c
+msgid "Uploaded divided by downloaded: 1.0 gives back as much as was taken. 0 for never."
+msgstr "הכמות שהועלתה חלקי הכמות שהורדה: ב-1.0 מחזירים כמות שווה לזו שהתקבלה. 0 – אף פעם."
+
+#: src/gt-settings.c
+msgid "Default trackers"
+msgstr "עוקבנים כברירת מחדל"
+
+#: src/gt-settings.c
+msgid "Added to every new torrent that is not private: one address a line."
+msgstr "נוספים לכל טורנט חדש שאינו פרטי: כתובת אחת בכל שורה."
+
+#: src/gt-settings.c
+msgid "Encryption"
+msgstr "הצפנה"
+
+#: src/gt-settings.c
+msgid "Theme"
+msgstr "עיצוב"
+
+#: src/gt-settings.c
+msgid "Pause at low battery"
+msgstr "השהיה כשהסוללה חלשה"
+
+#: src/gt-settings.c
+msgid "Storage"
+msgstr "אחסון"
+
+#: src/gt-settings.c
+msgid "When a download finishes"
+msgstr "בסיום הורדה"
+
+#: src/gt-settings.c
+msgid "Move it"
+msgstr "העברה"
+
+#: src/gt-settings.c
+msgid "Its files go to another folder once complete"
+msgstr "הקבצים יועברו לתיקייה אחרת בסיום"
+
+#: src/gt-settings.c
+msgid "Watched folder"
+msgstr "תיקייה במעקב"
+
+#: src/gt-settings.c
+msgid "Add the torrents put in a folder"
+msgstr "הוספת טורנטים שמונחים בתיקייה"
+
+#: src/gt-settings.c
+msgid "A .torrent file saved there is added, and renamed to .torrent.added"
+msgstr "קובץ ‎.torrent שנשמר שם יתווסף, ושמו ישתנה ל-‎.torrent.added"
+
+#: src/gt-settings.c
+msgid "Bandwidth"
+msgstr "רוחב פס"
+
+#: src/gt-settings.c
+msgid "Speed limits"
+msgstr "מגבלות מהירות"
+
+#: src/gt-settings.c
+msgid "Connections at most"
+msgstr "מספר חיבורים מרבי"
+
+#: src/gt-settings.c src/gt-status.c
+msgid "Torrents"
+msgstr "טורנטים"
+
+#: src/gt-settings.c
+msgid "Queue"
+msgstr "תור"
+
+#: src/gt-settings.c
+msgid "Downloading at once"
+msgstr "הורדות בו-זמנית"
+
+#: src/gt-settings.c
+msgid "Seeding at once"
+msgstr "זריעות בו-זמנית"
+
+#: src/gt-settings.c
+msgid "Active at once"
+msgstr "פעילים בו-זמנית"
+
+#: src/gt-settings.c
+msgid "New torrents first"
+msgstr "טורנטים חדשים קודם"
+
+#: src/gt-settings.c
+msgid "A torrent added goes to the front of the queue"
+msgstr "טורנט שנוסף עובר לראש התור"
+
+#: src/gt-settings.c src/gt-ui.c
+msgid "Seeding"
+msgstr "זריעה"
+
+#: src/gt-settings.c
+msgid "Seed when done"
+msgstr "זריעה בסיום ההורדה"
+
+#: src/gt-settings.c
+msgid "Share what was downloaded with others afterwards"
+msgstr "שיתוף מה שהורד עם אחרים לאחר מכן"
+
+#: src/gt-settings.c
+msgid "Stop seeding after (minutes)"
+msgstr "עצירת זריעה (דקות)"
+
+#: src/gt-settings.c
+msgid "New torrents"
+msgstr "טורנטים חדשים"
+
+#: src/gt-settings.c
+msgid "Network"
+msgstr "רשת"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only"
+msgstr "Wi-Fi בלבד"
+
+#: src/gt-settings.c
+msgid "Never on mobile data: transfers wait for Wi-Fi or a cable"
+msgstr "אף פעם לא בחבילת גלישה: ההעברות ממתינות ל-Wi-Fi או לכבל"
+
+#: src/gt-settings.c
+msgid "Incoming port"
+msgstr "פורט נכנס"
+
+#: src/gt-settings.c
+msgid "Port forwarding"
+msgstr "הפניית פורט"
+
+#: src/gt-settings.c
+msgid "Ask the router to open the port (UPnP and NAT-PMP)"
+msgstr "בקשה מהנתב לפתוח את הפורט (UPnP ו-NAT-PMP)"
+
+#: src/gt-settings.c
+msgid "µTP"
+msgstr "µTP"
+
+#: src/gt-settings.c
+msgid "Connections that give way to the rest of your traffic"
+msgstr "חיבורים שמפנים מקום לשאר התעבורה"
+
+#: src/gt-settings.c
+msgid "Peers found without a tracker"
+msgstr "איתור עמיתים ללא עוקבן"
+
+#: src/gt-settings.c
+msgid "Peers learn of others from each other"
+msgstr "עמיתים לומדים זה מזה על עמיתים אחרים"
+
+#: src/gt-settings.c
+msgid "Peers on the same network"
+msgstr "עמיתים באותה רשת"
+
+#: src/gt-settings.c
+msgid "Private torrents use their trackers only, whatever is set here."
+msgstr "טורנטים פרטיים משתמשים רק בעוקבנים שלהם, בלי קשר להגדרות כאן."
+
+#: src/gt-settings.c
+msgid "Power"
+msgstr "חשמל"
+
+#: src/gt-settings.c
+msgid "Only while charging"
+msgstr "רק בזמן טעינה"
+
+#: src/gt-settings.c
+msgid "Transfers wait until the phone is on the charger"
+msgstr "ההעברות ממתינות עד שהטלפון בטעינה"
+
+#: src/gt-settings.c
+msgid "Keep awake while downloading"
+msgstr "מניעת שינה בזמן הורדה"
+
+#: src/gt-settings.c
+msgid "The phone does not sleep while a torrent downloads. It uses more battery."
+msgstr "הטלפון לא נכנס למצב שינה בזמן הורדת טורנט. זה צורך יותר סוללה."
+
+#: src/gt-settings.c
+msgid "In the background"
+msgstr "ברקע"
+
+#: src/gt-settings.c
+msgid "Resume at start"
+msgstr "המשך בהפעלה"
+
+#: src/gt-settings.c
+msgid "Torrents left going go on when the phone starts"
+msgstr "טורנטים שנשארו פעילים ימשיכו כשהטלפון יופעל"
+
+#: src/gt-settings.c
+msgid "Quit when downloads finish"
+msgstr "יציאה בסיום ההורדות"
+
+#: src/gt-settings.c
+msgid "Seeding stops then too"
+msgstr "גם הזריעה תיעצר"
+
+#: src/gt-settings.c
+msgid "Downloads go on with Getit closed, while its notification shows. Shut down in the menu stops them."
+msgstr "ההורדות ממשיכות גם כש-Getit סגורה, כל עוד ההתראה שלה מוצגת. \"כיבוי\" בתפריט עוצר אותן."
+
+#: src/gt-settings.c
+msgid "Interface"
+msgstr "ממשק"
+
+#: src/gt-settings.c
+msgid "Notify when a download finishes"
+msgstr "התראה בסיום הורדה"
+
+#: src/gt-settings.c src/gt-window.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/gt-settings.c
+msgid "Where downloads go, the watched folder"
+msgstr "לאן ההורדות נשמרות, תיקייה במעקב"
+
+#: src/gt-settings.c
+msgid "Speed limits, connections"
+msgstr "מגבלות מהירות, חיבורים"
+
+#: src/gt-settings.c
+msgid "Queue, seeding, defaults for new torrents"
+msgstr "תור, זריעה, ברירות מחדל לטורנטים חדשים"
+
+#: src/gt-settings.c
+msgid "Wi-Fi only, port, encryption, DHT"
+msgstr "Wi-Fi בלבד, פורט, הצפנה, DHT"
+
+#: src/gt-settings.c
+msgid "Charging, battery, sleep, the background"
+msgstr "טעינה, סוללה, שינה, רקע"
+
+#: src/gt-settings.c
+msgid "Theme, notifications"
+msgstr "עיצוב, התראות"
+
+#: src/gt-status.c
+msgid "Not listening"
+msgstr "לא מתקבלים"
+
+#: src/gt-status.c
+#, c-format
+msgid "Peers reach port %d"
+msgstr "עמיתים מגיעים לפורט %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "No incoming connections on port %d yet"
+msgstr "עדיין אין חיבורים נכנסים בפורט %d"
+
+#: src/gt-status.c
+#, c-format
+msgid "%d (%d downloading)"
+msgstr "%d (%d בהורדה)"
+
+#: src/gt-status.c
+msgid "Running"
+msgstr "פועל"
+
+#: src/gt-status.c
+msgid "Session"
+msgstr "הפעלה"
+
+#: src/gt-status.c
+msgid "Total speed"
+msgstr "מהירות כוללת"
+
+#: src/gt-status.c
+msgid "Incoming connections"
+msgstr "חיבורים נכנסים"
+
+#: src/gt-status.c
+msgid "Active"
+msgstr "פעילים"
+
+#: src/gt-status.c src/gt-ui.c src/gt-window.c
+msgid "Finished"
+msgstr "הושלם"
+
+#: src/gt-status.c
+msgid "Transferred"
+msgstr "הועבר"
+
+#: src/gt-status.c
+msgid "This session"
+msgstr "בהפעלה הזו"
+
+#: src/gt-status.c src/gt-window.c
+msgid "Session status"
+msgstr "מצב ההפעלה"
+
+#: src/gt-ui.c
+msgid "OK"
+msgstr "אישור"
+
+#: src/gt-ui.c
+msgid "Copied"
+msgstr "הועתק"
+
+#: src/gt-ui.c
+msgid "Sharing is not available"
+msgstr "שיתוף לא זמין"
+
+#: src/gt-ui.c
+msgid "Could not share"
+msgstr "לא ניתן היה לשתף"
+
+#: src/gt-ui.c
+msgid "No app opens this file"
+msgstr "אין אפליקציה שפותחת את הקובץ הזה"
+
+#: src/gt-ui.c
+msgid "Checking"
+msgstr "בבדיקה"
+
+#: src/gt-ui.c
+msgid "Paused"
+msgstr "מושהה"
+
+#: src/gt-ui.c src/gt-window.c
+msgid "Queued"
+msgstr "בתור"
+
+#: src/gt-ui.c
+msgid "Moving"
+msgstr "בהעברה"
+
+#: src/gt-window.c
+#, c-format
+msgid "Remove %zu torrent?"
+msgid_plural "Remove %zu torrents?"
+msgstr[0] "להסיר טורנט %zu?"
+msgstr[1] "להסיר %zu טורנטים?"
+msgstr[2] "להסיר %zu טורנטים?"
+
+#: src/gt-window.c
+msgid "Waiting for Wi-Fi: Wi-Fi only is on in Settings"
+msgstr "בהמתנה ל-Wi-Fi: האפשרות \"Wi-Fi בלבד\" פועלת בהגדרות"
+
+#: src/gt-window.c
+msgid "Waiting for the charger: Only while charging is on"
+msgstr "בהמתנה למטען: האפשרות \"רק בזמן טעינה\" פועלת"
+
+#: src/gt-window.c
+#, c-format
+msgid "%s: %s"
+msgstr "%s: %s"
+
+#: src/gt-window.c
+msgid "Date added"
+msgstr "תאריך הוספה"
+
+#: src/gt-window.c
+msgid "Queue order"
+msgstr "סדר בתור"
+
+#: src/gt-window.c
+msgid "libtorrent"
+msgstr "libtorrent"
+
+#: src/gt-window.c
+msgid "BitTorrent by libtorrent-rasterbar, © Arvid Norberg and its contributors, under the BSD 3-Clause licence: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+msgstr "BitTorrent באמצעות libtorrent-rasterbar, © Arvid Norberg והתורמים לפרויקט, ברישיון BSD 3-Clause: <a href=\"https://libtorrent.org\">libtorrent.org</a>"
+
+#: src/gt-window.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/gt-window.c
+msgid "Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+msgstr "הסמלים מ-Font Awesome Free של Fonticons, Inc., ברישיון CC BY 4.0: <a href=\"https://fontawesome.com\">fontawesome.com</a>"
+
+#: src/gt-window.c
+msgid "What you download"
+msgstr "מה מורידים"
+
+#: src/gt-window.c
+msgid "Getit finds no torrents for you and links to no site that lists them. Download only what you have the right to: a torrent shares what you download with others as you download it."
+msgstr "Getit לא מחפשת עבורך טורנטים ולא מקשרת לאתרים שמפרסמים אותם. יש להוריד רק תוכן שיש לך זכות להוריד: טורנט משתף עם אחרים את מה שמורידים, כבר בזמן ההורדה."
+
+#: src/gt-window.c
+msgid "Shut down Getit?"
+msgstr "לכבות את Getit?"
+
+#: src/gt-window.c
+msgid "Every download and upload stops until you open Getit again."
+msgstr "כל ההורדות וההעלאות ייעצרו עד שפותחים שוב את Getit."
+
+#: src/gt-window.c
+msgid "Shut down"
+msgstr "כיבוי"
+
+#: src/gt-window.c
+msgid "Resume all"
+msgstr "המשך הכול"
+
+#: src/gt-window.c
+msgid "Add a magnet link or web address"
+msgstr "הוספת קישור מגנט או כתובת אינטרנט"
+
+#: src/gt-window.c
+msgid "Sort"
+msgstr "מיון"
+
+#: src/gt-window.c
+msgid "Select all"
+msgstr "בחירת הכול"
+
+#: src/gt-window.c
+msgid "All"
+msgstr "הכול"
+
+#: src/gt-window.c
+msgid "No torrents yet"
+msgstr "אין עדיין טורנטים"
+
+#: src/gt-window.c
+msgid "Tap Add torrent to open a .torrent file, or the magnet at the top to add a magnet link or a web address."
+msgstr "יש להקיש על \"הוספת טורנט\" כדי לפתוח קובץ ‎.torrent, או על המגנט למעלה כדי להוסיף קישור מגנט או כתובת אינטרנט."
+
+#: src/gt-window.c
+msgid "No torrent chosen"
+msgstr "לא נבחר טורנט"
+
+#: src/gt-window.c
+msgid "Tap a torrent to see its details, files, trackers and peers here."
+msgstr "יש להקיש על טורנט כדי לראות כאן את הפרטים, הקבצים, העוקבנים והעמיתים שלו."

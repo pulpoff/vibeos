@@ -1,0 +1,840 @@
+# Dutch translations of vibeos-notes.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-notes\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:50+0100\n"
+"PO-Revision-Date: 2026-12-18 09:48+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Dutch\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/vibeos.Notes.desktop.in src/nt-drawer.c src/nt-main.c src/nt-palette.c
+#: src/nt-reminders-main.c src/nt-window.c
+msgid "Notes"
+msgstr "Notities"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes, lists, drawings and recordings, with reminders"
+msgstr "Notities, lijsten, tekeningen en opnamen, met herinneringen"
+
+#: data/vibeos.Notes.desktop.in
+msgid "Notes;Note;Memo;Lists;Checklist;To-do;Shopping list;Reminders;Labels;Drawing;Voice memo;"
+msgstr "Notities;Notitie;Memo;Lijsten;Checklist;Takenlijst;Boodschappenlijst;Herinneringen;Labels;Tekening;Spraakmemo;"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New list"
+msgstr "Nieuwe lijst"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New drawing"
+msgstr "Nieuwe tekening"
+
+#: data/vibeos.Notes.desktop.in src/nt-window.c
+msgid "New recording"
+msgstr "Nieuwe opname"
+
+#. TRANSLATORS: under a checklist on a card: how many of its items are ticked
+#: src/nt-card.c
+#, c-format
+msgid "+ %u checked item"
+msgid_plural "+ %u checked items"
+msgstr[0] "+ %u afgevinkt item"
+msgstr[1] "+ %u afgevinkte items"
+
+#: src/nt-card.c
+msgid "Empty note"
+msgstr "Lege notitie"
+
+#: src/nt-checklist.c
+msgid "Delete item"
+msgstr "Item verwijderen"
+
+#: src/nt-checklist.c
+msgid "Drag to move; right to put it under the item above"
+msgstr "Sleep om te verplaatsen; naar rechts om het onder het item erboven te zetten"
+
+#: src/nt-checklist.c
+msgid "List item"
+msgstr "Lijstitem"
+
+#: src/nt-checklist.c
+msgid "Add a list item"
+msgstr "Lijstitem toevoegen"
+
+#: src/nt-checklist.c
+#, c-format
+msgid "%u ticked item"
+msgid_plural "%u ticked items"
+msgstr[0] "%u afgevinkt item"
+msgstr[1] "%u afgevinkte items"
+
+#: src/nt-drawer.c src/nt-search.c src/nt-window.c
+msgid "Reminders"
+msgstr "Herinneringen"
+
+#: src/nt-drawer.c src/nt-editor.c src/nt-search.c src/nt-window.c
+msgid "Labels"
+msgstr "Labels"
+
+#: src/nt-drawer.c
+msgid "Edit"
+msgstr "Bewerken"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Edit labels"
+msgstr "Labels bewerken"
+
+#: src/nt-drawer.c src/nt-labels.c
+msgid "Create new label"
+msgstr "Nieuw label maken"
+
+#: src/nt-drawer.c src/nt-window.c
+msgctxt "the archived notes"
+msgid "Archive"
+msgstr "Archief"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Trash"
+msgstr "Prullenbak"
+
+#: src/nt-drawer.c src/nt-settings.c src/nt-window.c
+msgid "Settings"
+msgstr "Instellingen"
+
+#: src/nt-drawer.c src/nt-window.c
+msgid "Open the drawer"
+msgstr "Menu openen"
+
+#: src/nt-drawing.c
+msgid "Could not save the drawing"
+msgstr "Kan de tekening niet opslaan"
+
+#: src/nt-drawing.c
+#, c-format
+msgid "Size %d"
+msgstr "Grootte %d"
+
+#: src/nt-drawing.c
+msgid "Pen"
+msgstr "Pen"
+
+#: src/nt-drawing.c
+msgid "Marker"
+msgstr "Stift"
+
+#: src/nt-drawing.c
+msgid "Highlighter"
+msgstr "Markeerstift"
+
+#: src/nt-drawing.c
+msgid "Eraser"
+msgstr "Gum"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Drawing"
+msgstr "Tekening"
+
+#: src/nt-drawing.c src/nt-editor.c src/nt-window.c
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+#: src/nt-drawing.c src/nt-editor.c
+msgid "Redo"
+msgstr "Opnieuw"
+
+#: src/nt-drawing.c
+msgid "Clear page"
+msgstr "Pagina wissen"
+
+#: src/nt-editor.c
+msgid "Delete image"
+msgstr "Afbeelding verwijderen"
+
+#: src/nt-editor.c
+msgid "Image"
+msgstr "Afbeelding"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unpin"
+msgstr "Losmaken"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Pin"
+msgstr "Vastzetten"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Unarchive"
+msgstr "Terugzetten uit archief"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Archive"
+msgstr "Archiveren"
+
+#: src/nt-editor.c
+msgid "Could not add the image"
+msgstr "Kan de afbeelding niet toevoegen"
+
+#: src/nt-editor.c src/nt-search.c
+msgid "Images"
+msgstr "Afbeeldingen"
+
+#: src/nt-editor.c
+msgid "Choose image"
+msgstr "Afbeelding kiezen"
+
+#: src/nt-editor.c
+msgid "The Camera could not be opened"
+msgstr "Kan de Camera niet openen"
+
+#: src/nt-editor.c
+msgid "Take a photo, then come back to add it"
+msgstr "Maak een foto en kom terug om hem toe te voegen"
+
+#: src/nt-editor.c
+msgid "Choose from Gallery"
+msgstr "Kiezen uit Galerij"
+
+#: src/nt-editor.c
+msgid "Take photo"
+msgstr "Foto maken"
+
+#: src/nt-editor.c
+msgid "From files"
+msgstr "Uit bestanden"
+
+#: src/nt-editor.c
+msgid "Add image"
+msgstr "Afbeelding toevoegen"
+
+#: src/nt-editor.c src/nt-voice.c
+msgid "Recording"
+msgstr "Opname"
+
+#: src/nt-editor.c
+msgid "Checkboxes"
+msgstr "Selectievakjes tonen"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete this note forever?"
+msgid_plural "Delete these notes forever?"
+msgstr[0] "Deze notitie definitief verwijderen?"
+msgstr[1] "Deze notities definitief verwijderen?"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: src/nt-editor.c src/nt-labels.c src/nt-reminder-ui.c src/nt-window.c
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Restore"
+msgstr "Herstellen"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Delete forever"
+msgstr "Definitief verwijderen"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Make a copy"
+msgstr "Kopie maken"
+
+#: src/nt-editor.c src/nt-sheets.c src/nt-window.c
+msgid "Send"
+msgstr "Verzenden"
+
+#: src/nt-editor.c
+msgid "Hide checkboxes"
+msgstr "Selectievakjes verbergen"
+
+#: src/nt-editor.c
+msgid "Untick all items"
+msgstr "Alle vinkjes weghalen"
+
+#: src/nt-editor.c
+msgid "Delete ticked items"
+msgstr "Afgevinkte items verwijderen"
+
+#: src/nt-editor.c
+msgid "Can't edit in Trash"
+msgstr "Bewerken kan niet in de prullenbak"
+
+#: src/nt-editor.c
+msgid "Back"
+msgstr "Terug"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "Remind me"
+msgstr "Herinner me"
+
+#: src/nt-editor.c
+msgid "Title"
+msgstr "Titel"
+
+#. the title as the file's name, without what a name cannot have
+#: src/nt-editor.c src/nt-sheets.c
+msgid "Note"
+msgstr "Notitie"
+
+#: src/nt-editor.c
+msgid "Add"
+msgstr "Toevoegen"
+
+#: src/nt-editor.c
+msgid "Colour and background"
+msgstr "Kleur en achtergrond"
+
+#: src/nt-editor.c src/nt-window.c
+msgid "More options"
+msgstr "Meer opties"
+
+#: src/nt-editor.c
+msgid "Close"
+msgstr "Sluiten"
+
+#. TRANSLATORS: the editor's foot, a note last changed today; %s is the time ("21:40")
+#. TRANSLATORS: the editor's foot, a note last changed on a day before yesterday; %s is the date ("3 Dec")
+#: src/nt-format.c
+#, c-format
+msgid "Edited %s"
+msgstr "Bewerkt: %s"
+
+#. TRANSLATORS: the editor's foot, a note last changed yesterday; %s is the time ("21:40")
+#: src/nt-format.c
+#, c-format
+msgid "Edited yesterday, %s"
+msgstr "Bewerkt: gisteren, %s"
+
+#: src/nt-format.c
+msgid "Today"
+msgstr "Vandaag"
+
+#: src/nt-format.c
+msgid "Tomorrow"
+msgstr "Morgen"
+
+#: src/nt-format.c
+msgid "Yesterday"
+msgstr "Gisteren"
+
+#. TRANSLATORS: a reminder's time on a note: %1$s the day ("Today", "19 Dec"), %2$s the time ("18:00")
+#. TRANSLATORS: a quick reminder; %1$s the weekday ("Monday"), %2$s the time ("08:00")
+#: src/nt-format.c src/nt-reminder-ui.c
+#, c-format
+msgid "%1$s, %2$s"
+msgstr "%1$s, %2$s"
+
+#: src/nt-format.c
+msgid "Daily"
+msgstr "Dagelijks"
+
+#: src/nt-format.c
+msgid "Weekly"
+msgstr "Wekelijks"
+
+#: src/nt-format.c
+msgid "Monthly"
+msgstr "Maandelijks"
+
+#: src/nt-format.c
+msgid "Yearly"
+msgstr "Jaarlijks"
+
+#: src/nt-format.c
+msgid "Does not repeat"
+msgstr "Wordt niet herhaald"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "A label with that name already exists"
+msgstr "Er bestaat al een label met die naam"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label"
+msgstr "Label verwijderen"
+
+#: src/nt-labels.c
+msgid "Edit label"
+msgstr "Label bewerken"
+
+#: src/nt-labels.c src/nt-reminders-main.c src/nt-voice.c
+msgid "Done"
+msgstr "Klaar"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Rename label"
+msgstr "Naam van label wijzigen"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "Delete label?"
+msgstr "Label verwijderen?"
+
+#: src/nt-labels.c src/nt-window.c
+msgid "The label is taken off all your notes and deleted. The notes stay."
+msgstr "Het label wordt van al je notities gehaald en verwijderd. De notities blijven."
+
+#: src/nt-labels.c
+msgid "Clear"
+msgstr "Wissen"
+
+#: src/nt-labels.c
+msgid "Create label"
+msgstr "Label maken"
+
+#: src/nt-labels.c
+msgid "Label name"
+msgstr "Labelnaam"
+
+#. TRANSLATORS: the picker's row that makes a label of what was typed
+#: src/nt-labels.c
+#, c-format
+msgid "Create \"%s\""
+msgstr "'%s' maken"
+
+#: src/nt-labels.c
+msgid "Label note"
+msgstr "Notitie labelen"
+
+#: src/nt-labels.c
+msgid "Enter label name"
+msgstr "Voer een labelnaam in"
+
+#. TRANSLATORS: a note's colour: none, the page's own
+#: src/nt-palette.c
+msgid "Default"
+msgstr "Standaard"
+
+#: src/nt-palette.c
+msgid "Red"
+msgstr "Rood"
+
+#: src/nt-palette.c
+msgid "Orange"
+msgstr "Oranje"
+
+#: src/nt-palette.c
+msgid "Yellow"
+msgstr "Geel"
+
+#: src/nt-palette.c
+msgid "Green"
+msgstr "Groen"
+
+#: src/nt-palette.c
+msgid "Teal"
+msgstr "Blauwgroen"
+
+#: src/nt-palette.c
+msgid "Blue"
+msgstr "Blauw"
+
+#: src/nt-palette.c
+msgid "Dark blue"
+msgstr "Donkerblauw"
+
+#: src/nt-palette.c
+msgid "Purple"
+msgstr "Paars"
+
+#: src/nt-palette.c
+msgid "Pink"
+msgstr "Roze"
+
+#: src/nt-palette.c
+msgid "Brown"
+msgstr "Bruin"
+
+#: src/nt-palette.c
+msgid "Grey"
+msgstr "Grijs"
+
+#. TRANSLATORS: a note's background: none
+#: src/nt-palette.c
+msgid "No background"
+msgstr "Geen achtergrond"
+
+#: src/nt-palette.c
+msgid "Groceries"
+msgstr "Boodschappen"
+
+#: src/nt-palette.c
+msgid "Food"
+msgstr "Eten"
+
+#: src/nt-palette.c
+msgid "Music"
+msgstr "Muziek"
+
+#: src/nt-palette.c
+msgid "Recipes"
+msgstr "Recepten"
+
+#: src/nt-palette.c
+msgid "Places"
+msgstr "Plaatsen"
+
+#: src/nt-palette.c
+msgid "Travel"
+msgstr "Reizen"
+
+#: src/nt-palette.c
+msgid "Video"
+msgstr "Video"
+
+#: src/nt-palette.c
+msgid "Celebration"
+msgstr "Feest"
+
+#: src/nt-reminders-main.c
+msgid "Reminder"
+msgstr "Herinnering"
+
+#: src/nt-reminders-main.c
+msgid "Open"
+msgstr "Openen"
+
+#: src/nt-reminders-main.c
+msgid "Snooze"
+msgstr "Snoozen"
+
+#: src/nt-reminder-ui.c
+msgid "Previous month"
+msgstr "Vorige maand"
+
+#: src/nt-reminder-ui.c
+msgid "Next month"
+msgstr "Volgende maand"
+
+#: src/nt-reminder-ui.c
+msgid "OK"
+msgstr "OK"
+
+#: src/nt-reminder-ui.c
+msgid "This time has passed"
+msgstr "Dit tijdstip is al voorbij"
+
+#: src/nt-reminder-ui.c
+msgid "Edit reminder"
+msgstr "Herinnering bewerken"
+
+#: src/nt-reminder-ui.c
+msgid "Choose date & time"
+msgstr "Datum en tijd kiezen"
+
+#: src/nt-reminder-ui.c
+msgid "Save"
+msgstr "Opslaan"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("18:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Later today, %s"
+msgstr "Later vandaag, %s"
+
+#. TRANSLATORS: a quick reminder; %s is its time ("08:00")
+#: src/nt-reminder-ui.c
+#, c-format
+msgid "Tomorrow, %s"
+msgstr "Morgen, %s"
+
+#: src/nt-reminder-ui.c
+msgid "Choose a date & time"
+msgstr "Kies een datum en tijd"
+
+#: src/nt-reminder-ui.c
+msgid "Delete reminder"
+msgstr "Herinnering verwijderen"
+
+#: src/nt-reminder-ui.c
+msgid "Remind me later"
+msgstr "Later herinneren"
+
+#: src/nt-search.c
+msgid "Lists"
+msgstr "Lijsten"
+
+#: src/nt-search.c
+msgid "Drawings"
+msgstr "Tekeningen"
+
+#: src/nt-search.c
+msgid "Recordings"
+msgstr "Opnamen"
+
+#: src/nt-search.c
+msgid "URLs"
+msgstr "Links"
+
+#. TRANSLATORS: the search's filter chip, to a screen reader; %s is what it keeps ("Lists", "Red")
+#: src/nt-search.c
+#, c-format
+msgid "Remove the filter %s"
+msgstr "Filter '%s' verwijderen"
+
+#: src/nt-search.c
+msgid "Types"
+msgstr "Soorten"
+
+#: src/nt-search.c
+msgid "Colours"
+msgstr "Kleuren"
+
+#: src/nt-search.c src/nt-window.c
+msgid "Search your notes"
+msgstr "Zoeken in je notities"
+
+#: src/nt-search.c
+msgid "No matching results"
+msgstr "Geen resultaten"
+
+#: src/nt-settings.c
+msgid "System default"
+msgstr "Systeemstandaard"
+
+#: src/nt-settings.c
+msgid "Light"
+msgstr "Licht"
+
+#: src/nt-settings.c
+msgid "Dark"
+msgstr "Donker"
+
+#: src/nt-settings.c
+msgid "Theme"
+msgstr "Thema"
+
+#: src/nt-settings.c
+msgid "Morning"
+msgstr "Ochtend"
+
+#: src/nt-settings.c
+msgid "Afternoon"
+msgstr "Middag"
+
+#: src/nt-settings.c
+msgid "Evening"
+msgstr "Avond"
+
+#: src/nt-settings.c
+msgid "Display options"
+msgstr "Weergave-opties"
+
+#: src/nt-settings.c
+msgid "Add new items to bottom"
+msgstr "Nieuwe items onderaan toevoegen"
+
+#: src/nt-settings.c
+msgid "Move ticked items to bottom"
+msgstr "Afgevinkte items naar onderen verplaatsen"
+
+#: src/nt-settings.c
+msgid "Reminder defaults"
+msgstr "Standaardtijden voor herinneringen"
+
+#: src/nt-settings.c
+msgid "Your notes are kept on this device only, in your home folder."
+msgstr "Je notities worden alleen op dit apparaat bewaard, in je persoonlijke map."
+
+#: src/nt-sheets.c src/nt-window.c
+msgid "Colour"
+msgstr "Kleur"
+
+#: src/nt-sheets.c
+msgid "Background"
+msgstr "Achtergrond"
+
+#: src/nt-sheets.c
+msgid "Could not open the mail app"
+msgstr "Kan de e-mailapp niet openen"
+
+#: src/nt-sheets.c
+msgid "Copied to the clipboard"
+msgstr "Gekopieerd naar klembord"
+
+#: src/nt-sheets.c
+msgid "Saved"
+msgstr "Opgeslagen"
+
+#: src/nt-sheets.c
+msgid "Could not save the file"
+msgstr "Kan het bestand niet opslaan"
+
+#: src/nt-sheets.c
+msgid "Save as text"
+msgstr "Opslaan als tekst"
+
+#: src/nt-sheets.c
+msgid "Send by email"
+msgstr "Versturen per e-mail"
+
+#: src/nt-sheets.c
+msgid "Copy to clipboard"
+msgstr "Kopiëren naar klembord"
+
+#: src/nt-sheets.c
+msgid "Save as text file"
+msgstr "Opslaan als tekstbestand"
+
+#: src/nt-voice.c
+msgid "Could not record"
+msgstr "Kan niet opnemen"
+
+#: src/nt-voice.c
+msgid "Saving…"
+msgstr "Opslaan…"
+
+#: src/nt-voice.c
+msgid "Speak now"
+msgstr "Spreek nu"
+
+#: src/nt-voice.c
+msgid "Recording…"
+msgstr "Opnemen…"
+
+#: src/nt-voice.c
+msgid "Recording… what is said is not written down: no speech recognition for this language"
+msgstr "Opnemen… wat er gezegd wordt, wordt niet uitgeschreven: geen spraakherkenning voor deze taal"
+
+#: src/nt-voice.c
+msgid "Getting the microphone ready…"
+msgstr "Microfoon wordt voorbereid…"
+
+#: src/nt-voice.c
+msgid "Play"
+msgstr "Afspelen"
+
+#: src/nt-voice.c
+msgid "Pause"
+msgstr "Pauzeren"
+
+#: src/nt-voice.c
+msgid "Delete recording"
+msgstr "Opname verwijderen"
+
+#: src/nt-window.c
+msgid "Notes with upcoming reminders appear here"
+msgstr "Notities met komende herinneringen verschijnen hier"
+
+#: src/nt-window.c
+msgid "No notes with this label yet"
+msgstr "Nog geen notities met dit label"
+
+#: src/nt-window.c
+msgid "Your archived notes appear here"
+msgstr "Je gearchiveerde notities verschijnen hier"
+
+#: src/nt-window.c
+msgid "No notes in Trash"
+msgstr "Geen notities in de prullenbak"
+
+#: src/nt-window.c
+msgid "Notes you add appear here"
+msgstr "Notities die je toevoegt verschijnen hier"
+
+#: src/nt-window.c
+msgid "Pinned"
+msgstr "Vastgezet"
+
+#: src/nt-window.c
+msgid "Others"
+msgstr "Overige"
+
+#: src/nt-window.c
+msgid "Sent"
+msgstr "Verzonden"
+
+#: src/nt-window.c
+msgid "Upcoming"
+msgstr "Gepland"
+
+#: src/nt-window.c
+msgid "Note archived"
+msgid_plural "Notes archived"
+msgstr[0] "Notitie gearchiveerd"
+msgstr[1] "Notities gearchiveerd"
+
+#: src/nt-window.c
+msgid "Note unarchived"
+msgid_plural "Notes unarchived"
+msgstr[0] "Notitie teruggezet uit archief"
+msgstr[1] "Notities teruggezet uit archief"
+
+#: src/nt-window.c
+msgid "Note moved to Trash"
+msgid_plural "Notes moved to Trash"
+msgstr[0] "Notitie naar prullenbak verplaatst"
+msgstr[1] "Notities naar prullenbak verplaatst"
+
+#: src/nt-window.c
+msgid "Note restored"
+msgid_plural "Notes restored"
+msgstr[0] "Notitie hersteld"
+msgstr[1] "Notities hersteld"
+
+#: src/nt-window.c
+msgid "Note deleted"
+msgid_plural "Notes deleted"
+msgstr[0] "Notitie verwijderd"
+msgstr[1] "Notities verwijderd"
+
+#: src/nt-window.c
+msgid "Empty note discarded"
+msgstr "Lege notitie verwijderd"
+
+#: src/nt-window.c
+msgid "Grid view"
+msgstr "Rasterweergave"
+
+#: src/nt-window.c
+msgid "List view"
+msgstr "Lijstweergave"
+
+#: src/nt-window.c
+msgid "Empty Trash? All notes in Trash will be deleted forever."
+msgstr "Prullenbak legen? Alle notities in de prullenbak worden definitief verwijderd."
+
+#: src/nt-window.c
+msgid "Empty Trash"
+msgstr "Prullenbak legen"
+
+#: src/nt-window.c
+msgid "Rename"
+msgstr "Naam wijzigen"
+
+#: src/nt-window.c
+msgid "Icons"
+msgstr "Pictogrammen"
+
+#: src/nt-window.c
+msgid "Font Awesome Free by Fonticons, Inc., under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+msgstr "Font Awesome Free van Fonticons, Inc., onder <a href=\"https://creativecommons.org/licenses/by/4.0/deed.nl\">CC BY 4.0</a>."
+
+#: src/nt-window.c
+msgid "Search"
+msgstr "Zoeken"
+
+#: src/nt-window.c
+msgid "Close the selection"
+msgstr "Selectie sluiten"
+
+#: src/nt-window.c
+msgid "New note with image"
+msgstr "Nieuwe notitie met afbeelding"
+
+#: src/nt-window.c
+msgid "New text note"
+msgstr "Nieuwe tekstnotitie"
+
+#: src/nt-window.c
+#, c-format
+msgid "Notes in Trash are deleted after %d day."
+msgid_plural "Notes in Trash are deleted after %d days."
+msgstr[0] "Notities in de prullenbak worden na %d dag verwijderd."
+msgstr[1] "Notities in de prullenbak worden na %d dagen verwijderd."

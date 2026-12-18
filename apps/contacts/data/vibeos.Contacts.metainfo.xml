@@ -3,7 +3,7 @@
 <component type="desktop-application">
   <id>vibeos.Contacts</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
   <name>Contacts</name>
   <summary>Keep the people you know in one list</summary>
   <description>

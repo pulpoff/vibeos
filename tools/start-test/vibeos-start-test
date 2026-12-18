@@ -102,12 +102,14 @@ compass|vibeos-compass|vibeos.Compass|window
 contacts|vibeos-contacts|vibeos.Contacts|window
 dialer|vibeos-dialer|vibeos.Dialer|window
 dictate|vibeos-dictate|vibeos.Dictate|window
+documents|vibeos-documents|vibeos.Documents|window
 vibe|vibeos-vibe|vibeos.Agent|window
 vibe-background|vibeos-vibe --background|vibeos.Agent|bus|vibeos/Dictate:announce-calls=true
 files|vibeos-files|vibeos.Files|window
 installer|vibeos-installer|vibeos.Installer|window
 messaging|vibeos-messaging|vibeos.Messaging|window
 navi|vibeos-navi|vibeos.Navi|window
+podcasts|vibeos-podcasts|vibeos.Podcasts|window
 settings|vibeos-settings|vibeos.Settings|window
 software|vibeos-software|vibeos.Software|window
 terminal|vibeos-terminal|vibeos.Terminal|window
