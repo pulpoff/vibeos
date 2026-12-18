@@ -12,6 +12,10 @@
 // the apps on it come back to the phone's screen, maximized there (mutter alone would leave a maximized window where
 // it was, off the phone's screen). Works on the phone's shell and on a desk's (GNOME 48, for the desk test: tools in
 // RESEARCH.md 10).
+//
+// Most phones never run Car: till Car's service (vibeos.Car.Link) is on the session bus, the shell only watches for its
+// name. No name of its own, no signals, no handlers on windows or monitors, no timers; all of it comes with Car's
+// service and goes with it (tests/car-idle.sh).
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -35,10 +39,17 @@ const IFACE = `<node>
 </node>`;
 
 let carConnector = null;
+let carRunning = false;
 
 // the car's monitor's connector while there is one (screens.js: no TV launcher on it)
 export function carMonitorConnector() {
     return carConnector;
+}
+
+// Car's service is on the bus: a virtual monitor may be the car's, made before Car can say it is its (screens.js: no
+// TV launcher on one then). With no Car running, a virtual monitor is a display as any other
+export function carServiceRunning() {
+    return carRunning;
 }
 
 function appIdOf(win) {
@@ -77,7 +88,24 @@ export class CarScreen {
         this._onCar = new Set();        // the apps sent to the car's monitor, to come back when it goes
         this._returning = new Set();    // those brought back, placed again as the monitors change (_backToPhone)
         this._returnId = 0;
+        this._up = false;               // Car's service is on the bus, and the rest below with it
+        this._impl = null;
+        this._nameId = 0;
+        this._signalId = 0;
+        this._monitorsWatched = false;
 
+        // nothing else till Car's service is there (it is not started for this: no auto-start)
+        this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, CAR_NAME, Gio.BusNameWatcherFlags.NONE,
+            () => this._carUp(), () => this._carDown());
+    }
+
+    // ---- Car's service: on the bus, and gone
+
+    _carUp() {
+        carRunning = true;
+        if (this._up)
+            return;
+        this._up = true;
         this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._impl.export(Gio.DBus.session, '/vibeos/CarShell');
         this._nameId = Gio.bus_own_name(Gio.BusType.SESSION, 'vibeos.CarShell', Gio.BusNameOwnerFlags.NONE,
@@ -89,12 +117,45 @@ export class CarScreen {
                 if (iface === CAR_IFACE)
                     this._take(changed);
             });
-        this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, CAR_NAME, Gio.BusNameWatcherFlags.NONE,
-            () => this._readCar(), () => this._take({Monitor: new GLib.Variant('s', ''),
-                RailWidth: new GLib.Variant('i', 0)}));
-
         global.display.connectObject('window-created', (_d, win) => this._windowCreated(win), this);
-        Main.layoutManager.connectObject('monitors-changed', () => this._sync(), this);
+        this._watchMonitors(true);
+        this._readCar();
+    }
+
+    // At the shell's start with no Car this is all there is. Car gone: its apps come back to the phone (_backToPhone,
+    // which wants the monitors a while longer), and the rest goes
+    _carDown() {
+        carRunning = false;
+        if (!this._up)
+            return;
+        this._up = false;
+        this._take({Monitor: new GLib.Variant('s', ''), RailWidth: new GLib.Variant('i', 0)});
+        this._opening = null;
+        this._letGo();
+        if (!this._returnId)
+            this._watchMonitors(false);
+    }
+
+    _letGo() {
+        if (this._signalId)
+            Gio.DBus.session.signal_unsubscribe(this._signalId);
+        this._signalId = 0;
+        if (this._nameId)
+            Gio.bus_unown_name(this._nameId);
+        this._nameId = 0;
+        this._impl?.unexport();
+        this._impl = null;
+        global.display.disconnectObject(this);
+    }
+
+    _watchMonitors(on) {
+        if (on === this._monitorsWatched)
+            return;
+        this._monitorsWatched = on;
+        if (on)
+            Main.layoutManager.connectObject('monitors-changed', () => this._sync(), this);
+        else
+            Main.layoutManager.disconnectObject(this);
     }
 
     // ---- vibeos.Car
@@ -198,6 +259,8 @@ export class CarScreen {
         this._returnId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 5, () => {
             this._returnId = 0;
             this._returning.clear();
+            if (!this._up)
+                this._watchMonitors(false);
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -397,11 +460,11 @@ export class CarScreen {
         this._home?.disconnectObject(this);
         this._home = null;
         carConnector = null;
-        Gio.DBus.session.signal_unsubscribe(this._signalId);
+        carRunning = false;
         Gio.bus_unwatch_name(this._watchId);
-        Gio.bus_unown_name(this._nameId);
-        this._impl.unexport();
-        global.display.disconnectObject(this);
-        Main.layoutManager.disconnectObject(this);
+        this._watchId = 0;
+        this._up = false;
+        this._letGo();
+        this._watchMonitors(false);
     }
 }

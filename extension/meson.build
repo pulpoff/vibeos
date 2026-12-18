@@ -184,6 +184,13 @@ if gjs.found()
   test('tvpad', find_program('tests/tvpad.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# Car's part of the shell with no car: till Car's service is on the bus, no name, no signal, no D-Bus call, no timer,
+# nothing on windows or monitors, and a virtual monitor is a display as before (tests/car-idle.sh); needs gjs and a
+# D-Bus daemon
+if gjs.found() and dbus_run_session.found()
+  test('car-idle', find_program('tests/car-idle.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the colour behind the icon a window flies home into, read off the shell's main loop: read on it, a stuck image
 # loader froze the shell for a minute (tests/plate-colour.sh); needs gjs and mkfifo
 if gjs.found()
