@@ -1,6 +1,6 @@
 # VibeOS: work in progress
 
-State at 2026-12-18 14:15 CET. Before this, the note was written on 2026-12-17 at 22:30, when the new apps were paused; all of them have been resumed since.
+State at 2026-12-18 14:30 CET. Before this, the note was written on 2026-12-17 at 22:30, when the new apps were paused; all of them have been resumed since.
 
 Branches named here are local to the development machine unless noted;
 `main` and `shell-themes` are on GitHub. Each app branch has a worktree
@@ -15,7 +15,7 @@ Branches named here are local to the development machine unless noted;
 - **Tablet window mode** (`tablet-windows` 608a3cf3):
   - all of the reviewer's blocking checks pass on the desk;
   - installed on the Mi Pad 5 for hands-on testing.
-- **New apps.** Each is its own package, installable from Software, not in the `vibeos` metapackage. All are installed on the S10e; Info and Notes are also on the Mi Pad, which gets the rest when it next wakes.
+- **New apps.** Each is its own package, installable from Software, not in the `vibeos` metapackage. All are installed on both the S10e and the Mi Pad 5 as test builds (`1:0.2.4+1~<app>N`).
 
 | App | Modelled on | Branch | State |
 |---|---|---|---|
@@ -25,13 +25,12 @@ Branches named here are local to the development machine unless noted;
 | **Getit** (torrents) | Flud | `getit` f9701a12 | done |
 | **Podcasts** | AntennaPod | `podcasts` d7bdbe50 | done |
 | **Gallery pick mode** | | `gallery-pick` d3ff1a40 | done: `vibeos.Gallery.Picker1`, documented in `docs/developer/app-interfaces.md` |
-| **Car** (phone side of car projection) | Android Auto | `car` 8dbe047d | working on the desk against an open-source test head unit (Navi on the car screen, touch, sound both ways); phone build in progress |
+| **Car** (phone side of car projection) | Android Auto | `car` 8dbe047d | first version, tested on the desk against an open-source test head unit: Navi on the car screen with live layout switching, touch, sound both ways, Vibe by voice, wireless (Bluetooth, then the car's Wi-Fi); USB built but off. Not yet tried in a real car |
 
 - **LibreOffice:** dropped.
 
 ## Running now
 
-- **Car:** the arm64 build, then installs on the S10e and the Mi Pad.
 - **Device images on 1:0.2.4+1:** the system image and the 5 one-zips (nabu, poco, s10e, s20, s5e). They are reviewed before they replace 0.1.8 on vibeos.top.
 - **Tablet window mode:** the hands-on round on the Mi Pad, covering:
   - frame timing;
@@ -49,6 +48,7 @@ Branches named here are local to the development machine unless noted;
 - `launcher-widgets`: home-screen widgets.
 - `gallery-pick`: Gallery pick mode. vibeos-sandbox needs a rebuild for sandboxed apps to use it.
 - **The new apps:** a store listing for each on vibeos.top.
+- **Car's shell part:** `extension/car.js`, plus a Navi built from the `car` branch. The phones have only the Car package, so for now the app shows its status but can't drive a car's screen.
 
 ## Uncommitted in the shell-themes working tree
 
@@ -112,7 +112,8 @@ Branches named here are local to the development machine unless noted;
 - Video episodes are sound only.
 
 **Car:**
-- An automatic switch when a car is plugged in. It changes the phone's debug USB gadget, so it's off and manual for now.
+- Turning on USB connection. It changes the phone's debug USB gadget, so it's off and manual for now. The step is written up for approval, with a safety check first.
+- Its background service starts with every session (about 15 MB) to wait for a wireless car. Should it start only once a car has been paired?
 - The openh264 patent note.
 - The store text.
 
