@@ -78,7 +78,6 @@ static const TabletDrawer TAB_DRAWER_LAND = { 868, 19.5f, 72.5f, 142 };
 static const TabletDrawer TAB_DRAWER_PORT = { 648, 21, 80.5f, 158 };
 #define TAB_DRAWER_COLS          6
 #define TAB_SEARCH_TOP_DP        28
-#define TAB_SEARCH_H_DP          52.5
 #define TAB_LIST_TOP_DP          74.5
 #define TAB_LIST_SIDE_DP         16            /* the cells in from the sheet's sides */
 #define TAB_LIST_LABEL_BASELINE_DP 78          /* below the icon's top */
@@ -93,7 +92,7 @@ static const TabletDrawer TAB_DRAWER_PORT = { 648, 21, 80.5f, 158 };
 #define HANDLE_H_DP              4
 #define HANDLE_TOP_DP            16
 #define SEARCH_TOP_DP            34
-#define SEARCH_H_DP              52
+#define SEARCH_H_DP              52            /* every search bar's in VibeOS, a tablet's too */
 #define SEARCH_SIDE_DP           4.5
 #define SEARCH_TEXT_SP           16            /* the hint and the query */
 #define LIST_TOP_DP              90            /* the list's window starts here */

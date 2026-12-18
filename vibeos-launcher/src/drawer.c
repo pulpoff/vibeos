@@ -382,7 +382,7 @@ pill_rect (float r[4])
   r[0] = D.sx + side;
   r[1] = dp (N.tablet ? TAB_SEARCH_TOP_DP : SEARCH_TOP_DP);
   r[2] = D.sw - 2 * side;
-  r[3] = dp (N.tablet ? TAB_SEARCH_H_DP : SEARCH_H_DP);
+  r[3] = dp (SEARCH_H_DP);
 }
 
 
