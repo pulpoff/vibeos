@@ -1,0 +1,2 @@
+# without the app: only the notes' core and its tests (a quick check of the store)
+option('app', type: 'boolean', value: true, description: 'build the app and the reminder service')
