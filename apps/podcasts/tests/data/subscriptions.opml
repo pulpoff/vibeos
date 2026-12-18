@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head><title>My podcasts</title></head>
+  <body>
+    <outline text="Loose Tones" type="rss" xmlUrl="https://example.com/loose.xml" htmlUrl="https://example.com/loose/"/>
+    <outline text="Science">
+      <outline title="Lab Tones" type="rss" xmlurl="https://example.org/lab.xml"/>
+      <outline text="Deeper">
+        <outline text="Deep Tones" XMLURL="https://example.net/deep.xml"/>
+      </outline>
+    </outline>
+    <outline text="A website, not a feed" type="link" url="https://example.com/"/>
+    <outline text="Another list" type="include" xmlUrl="https://example.com/more.opml"/>
+  </body>
+</opml>

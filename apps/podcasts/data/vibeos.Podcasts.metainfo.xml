@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Podcasts' AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Podcasts</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Podcasts</name>
+  <summary>Subscribe to podcasts, download and listen to their episodes</summary>
+  <description>
+    <p>Podcasts finds podcasts in Apple Podcasts' directory, fyyd and gpodder.net (no account needed), or takes a feed's address or a list of subscriptions (OPML), and keeps them up to date: new episodes come to the Inbox, the ones to hear next wait in the Queue, and Home shows what to carry on with.</p>
+    <p>Episodes stream or download, on Wi-Fi only if wanted, resuming a download that broke off. The player keeps each episode's place, skips forward and back by the seconds chosen, plays faster or slower at the voice's own pitch, has a sleep timer, shows chapters and show notes whose times jump there, and plays on with the screen off. The shell's media controls, the lock screen and a headset's buttons work it, and it pauses for a call or an alarm.</p>
+    <p>Auto download and auto delete keep a number of episodes ready; Statistics shows the time listened per podcast.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Podcasts.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1"/>
+</component>

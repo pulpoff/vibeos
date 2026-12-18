@@ -1,0 +1,138 @@
+/* Settings' and Statistics' styles (pod-settings-ui.c, pod-stats.c). Settings' pages are libvibeos's, with its own
+ * styles; Statistics' are here. */
+
+/* ---- Statistics' tabs: each as wide as the others, the one shown in the accent with a line under its name ---- */
+
+.pod-tabs {
+  border-bottom: 1dp solid @vibeos_outline_variant;
+}
+
+.pod-tab {
+  min-height: 48dp;
+}
+
+.pod-tab-label {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface_variant;
+  padding: 0 8dp;
+}
+
+.pod-tab.selected .pod-tab-label {
+  color: @vibeos_primary;
+}
+
+.pod-tab-line {
+  min-height: 3dp;
+  border-radius: 3dp 3dp 0 0;
+}
+
+.pod-tab.selected .pod-tab-line {
+  background-color: @vibeos_primary;
+}
+
+/* ---- the numbers ---- */
+
+.pod-stats-column {
+  padding-bottom: 24dp;
+}
+
+.pod-stats-head {
+  margin: 24dp 24dp 8dp 24dp;
+}
+
+.pod-stats-total {
+  font-size: 22sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-stats-what {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-stats-under {
+  margin-top: 16dp;
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-stats-list {
+  margin-top: 8dp;
+}
+
+.pod-stats-row {
+  min-height: 56dp;
+  padding: 8dp 24dp 8dp 16dp;
+}
+
+.pod-stats-row-title {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-stats-row-detail {
+  font-size: 14sp;
+  font-weight: 400;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-stats-row-value {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-stats-header {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_primary;
+  margin: 24dp 24dp 8dp 24dp;
+}
+
+.pod-stats-bars {
+  font-size: 12sp;
+  margin: 8dp 24dp 0 24dp;
+}
+
+.pod-stats-year {
+  min-height: 48dp;
+  padding: 0 24dp;
+}
+
+.pod-stats-note {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+  margin: 16dp 24dp 0 24dp;
+}
+
+/* ---- the period's dialog: radio buttons as Material's ---- */
+
+checkbutton.pod-period {
+  min-height: 48dp;
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+checkbutton.pod-period > radio {
+  min-width: 16dp;
+  min-height: 16dp;
+  margin: 0 16dp 0 2dp;
+  border-radius: 50%;
+  border: 2dp solid @vibeos_on_surface_variant;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  -gtk-icon-source: none;
+}
+
+checkbutton.pod-period > radio:checked {
+  border-color: @vibeos_primary;
+  background-image: radial-gradient(circle, @vibeos_primary 0, @vibeos_primary 4dp, transparent 5dp);
+}
+
+checkbutton.pod-period > radio:dir(rtl) {
+  margin: 0 2dp 0 16dp;
+}

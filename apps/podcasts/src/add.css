@@ -1,0 +1,303 @@
+/* Add podcast's styles: its search field and suggestions, the directories' results, Discover, a podcast's preview
+ * and a podcast list's import (pod-add.c) */
+
+/* ---- buttons filled with the primary colour (Subscribe, Import): the fill is the pressable's own ---- */
+
+.pod-filled-button-label {
+  color: @vibeos_on_primary;
+  font-size: 14sp;
+  font-weight: 500;
+  min-height: 40dp;
+  padding: 0 24dp;
+}
+
+/* ---- Add podcast ---- */
+
+.pod-add-column {
+  padding-bottom: 16dp;
+}
+
+.pod-search-pill {
+  background-color: @vibeos_surface_container_high;
+  border-radius: 28dp;
+  min-height: 56dp;
+  margin: 8dp 16dp 0 16dp;
+  padding: 0 20dp;
+}
+
+.pod-search-icon {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 20dp;
+}
+
+.pod-add-grid {
+  margin: 28dp 16dp 0 16dp;
+}
+
+.pod-add-status {
+  margin: 20dp 16dp 0 24dp;
+}
+
+.pod-powered {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-add-powered-line {
+  margin: 12dp 8dp 12dp 16dp;
+}
+
+/* the original's rows here are plain and close: a glyph, the text right after it */
+.pod-add-way {
+  min-height: 48dp;
+  padding: 0 16dp;
+}
+
+.pod-add-way-icon {
+  color: @vibeos_on_surface;
+  -gtk-icon-size: 20dp;
+  min-width: 24dp;
+  margin-right: 16dp;
+}
+
+.pod-add-way-icon:dir(rtl) {
+  margin-right: 0;
+  margin-left: 16dp;
+}
+
+.pod-add-way-label {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+/* ---- Discover ---- */
+
+.pod-discover-line {
+  margin: 8dp 16dp 16dp 24dp;
+}
+
+.pod-country {
+  border: 1dp solid @vibeos_outline;
+  border-radius: 8dp;
+  padding: 6dp 12dp;
+  min-height: 24dp;
+  font-size: 14sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-country image {
+  -gtk-icon-size: 14dp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-discover-grid {
+  margin: 0 16dp;
+}
+
+.pod-grid-title {
+  font-size: 13sp;
+  color: @vibeos_on_surface;
+}
+
+poddiscover .pod-powered {
+  margin: 16dp 24dp 24dp 24dp;
+}
+
+/* ---- the search ---- */
+
+/* in the bar, where the title would be: after the back arrow, before Clear */
+.pod-bar-search {
+  margin-left: 80dp;
+  margin-right: 64dp;
+}
+
+.pod-bar-search:dir(rtl) {
+  margin-left: 64dp;
+  margin-right: 80dp;
+}
+
+.pod-bar-search .vibeos-search-entry {
+  font-size: 18sp;
+}
+
+listview.pod-results,
+listview.pod-results > row {
+  background: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.pod-result {
+  min-height: 56dp;
+  padding: 10dp 16dp;
+}
+
+.pod-result-title {
+  font-size: 16sp;
+  font-weight: 400;
+  color: @vibeos_on_surface;
+}
+
+.pod-result-author {
+  font-size: 14sp;
+  font-weight: 400;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-result-source {
+  font-size: 11sp;
+  color: @vibeos_on_surface_variant;
+  opacity: 0.8;
+}
+
+.pod-search-errors {
+  margin: 4dp 8dp 4dp 16dp;
+}
+
+.pod-search-footer {
+  padding: 4dp 16dp 6dp 16dp;
+  min-height: 24dp;
+}
+
+.pod-search-footer spinner {
+  min-width: 16dp;
+  min-height: 16dp;
+}
+
+.pod-loading {
+  min-width: 32dp;
+  min-height: 32dp;
+  margin: 48dp;
+}
+
+/* ---- the preview: a sheet whose head has the cover blurred behind it, its text white over it ---- */
+
+.pod-preview-column {
+  background-color: @vibeos_surface_container;
+  border-radius: 16dp;
+  margin: 8dp 16dp 16dp 16dp;
+}
+
+.pod-preview-card {
+  color: @vibeos_white;
+}
+
+.pod-card-top {
+  padding: 8dp 8dp 0 8dp;
+}
+
+.pod-card-button {
+  color: @vibeos_white;
+}
+
+.pod-card-main {
+  padding: 8dp 16dp 8dp 16dp;
+}
+
+.pod-preview-title {
+  font-size: 26sp;
+  font-weight: 400;
+  color: @vibeos_white;
+}
+
+.pod-preview-author {
+  font-size: 15sp;
+  font-weight: 400;
+  color: alpha(@vibeos_white, 0.9);
+}
+
+.pod-preview-header {
+  font-size: 16sp;
+  font-weight: 700;
+  color: @vibeos_on_surface;
+  margin: 20dp 24dp 6dp 24dp;
+}
+
+.pod-preview-description {
+  font-size: 15sp;
+  color: @vibeos_on_surface;
+  margin: 0 24dp;
+}
+
+.pod-preview-episodes {
+  margin-bottom: 16dp;
+}
+
+.pod-preview-episode {
+  padding: 12dp 24dp;
+}
+
+.pod-preview-episode-title {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-add-choices {
+  margin: 16dp 0;
+}
+
+.pod-add-choices > label {
+  margin: 0 24dp 8dp 24dp;
+}
+
+.pod-add-choice {
+  padding: 12dp 24dp;
+}
+
+.pod-notes-sheet {
+  padding: 0 24dp 24dp 24dp;
+}
+
+.pod-add-notes-title {
+  font-size: 20sp;
+  color: @vibeos_on_surface;
+}
+
+/* ---- a podcast list's import ---- */
+
+.pod-import-line {
+  margin: 4dp 8dp 4dp 24dp;
+}
+
+.pod-import-row {
+  min-height: 48dp;
+  padding: 8dp 24dp 8dp 16dp;
+}
+
+/* Material's check box: an outlined square, filled with the primary colour and a tick when checked */
+.pod-import-row check {
+  min-width: 18dp;
+  min-height: 18dp;
+  margin: 0 3dp;
+  border-radius: 2dp;
+  border: 2dp solid @vibeos_on_surface_variant;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  -gtk-icon-source: none;
+  -gtk-icon-size: 14dp;
+}
+
+.pod-import-row check:checked {
+  background-color: @vibeos_primary;
+  border-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+  -gtk-icon-source: -gtk-icontheme("pod-check-symbolic");
+}
+
+.pod-import-status {
+  -gtk-icon-size: 18dp;
+  color: @vibeos_primary;
+}
+
+.pod-import-status.pod-error-icon {
+  color: @vibeos_error;
+}
+
+.pod-import-foot {
+  padding: 8dp 16dp 12dp 16dp;
+}

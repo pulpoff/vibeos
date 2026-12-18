@@ -1,0 +1,178 @@
+/* Podcasts' base styles, over libvibeos's (vibeos.css): the window, covers, episode rows, tiles, empty states, the
+ * badges. Every colour is a role of the theme (the @vibeos_ names), so light and dark follow the system's scheme.
+ * Text sizes are sp and every other size dp. The lists' (lists.css), Add podcast's and Settings' (add.css) and the
+ * player's (player.css) styles are in their own files. */
+
+window.pod-window,
+.pod-page {
+  background-color: @vibeos_surface;
+}
+
+/* ---- text ---- */
+
+.pod-title {
+  font-size: 16sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-body {
+  font-size: 15sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-caption {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-section-header {
+  font-size: 16sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+  margin: 20dp 24dp 8dp 24dp;
+}
+
+.pod-error-text {
+  font-size: 14sp;
+  color: @vibeos_error;
+}
+
+/* ---- an episode's row ---- */
+
+.pod-episode-row {
+  padding: 8dp 8dp 8dp 16dp;
+  min-height: 72dp;
+}
+
+.pod-episode-row .pod-episode-title {
+  font-size: 15sp;
+  font-weight: 500;
+  color: @vibeos_on_surface;
+}
+
+.pod-episode-row .pod-episode-meta {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-episode-row .pod-episode-podcast {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* played: dimmed, as the original's are */
+.pod-episode-row.pod-played .pod-episode-title,
+.pod-episode-row.pod-played .pod-episode-meta,
+.pod-episode-row.pod-played .pod-cover {
+  opacity: 0.55;
+}
+
+.pod-episode-row.pod-current .pod-episode-title {
+  color: @vibeos_primary;
+}
+
+.pod-meta-icon {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 12dp;
+  margin-right: 2dp;
+}
+
+.pod-meta-icon.pod-accent {
+  color: @vibeos_primary;
+}
+
+/* the new episode's dot */
+.pod-new-dot {
+  background-color: @vibeos_primary;
+  border-radius: 4dp;
+  min-width: 8dp;
+  min-height: 8dp;
+}
+
+/* how far it was heard, under its text */
+progressbar.pod-progress trough {
+  min-height: 3dp;
+  border-radius: 2dp;
+  background-color: @vibeos_surface_container_highest;
+}
+
+progressbar.pod-progress progress {
+  min-height: 3dp;
+  border-radius: 2dp;
+  background-color: @vibeos_primary;
+}
+
+/* the play, download or cancel button at a row's end */
+.pod-row-action {
+  min-width: 48dp;
+  min-height: 48dp;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-row-action.pod-accent {
+  color: @vibeos_primary;
+}
+
+/* ---- a podcast's tile in the grid ---- */
+
+.pod-tile-title {
+  font-size: 13sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-badge {
+  background-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+  font-size: 11sp;
+  font-weight: 600;
+  border-radius: 10dp;
+  padding: 1dp 6dp;
+  min-width: 8dp;
+}
+
+/* ---- an empty list ---- */
+
+.pod-empty {
+  margin: 48dp 32dp;
+}
+
+.pod-empty image {
+  color: @vibeos_on_surface_variant;
+  -gtk-icon-size: 48dp;
+  margin-bottom: 16dp;
+}
+
+.pod-empty .pod-empty-title {
+  font-size: 20sp;
+  color: @vibeos_on_surface;
+}
+
+.pod-empty .pod-empty-text {
+  font-size: 14sp;
+  color: @vibeos_on_surface_variant;
+  margin-top: 8dp;
+}
+
+/* ---- the info bar over a list ("3 episodes · 2 hours left") ---- */
+
+.pod-info-bar {
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+  padding: 4dp 24dp 8dp 24dp;
+}
+
+/* a line of filter chips */
+.pod-chip {
+  font-size: 14sp;
+  border-radius: 8dp;
+  padding: 6dp 12dp;
+  border: 1dp solid @vibeos_outline;
+  color: @vibeos_on_surface_variant;
+}
+
+.pod-chip.pod-selected {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+  border-color: transparent;
+}

@@ -1,0 +1,16 @@
+# Podcasts' periodic refresh: every hour, at a random point of the next ten minutes; the app itself decides whether
+# its update interval has passed. A run missed while the phone was off happens when the timer starts again.
+# Enabled for every user by the package; `systemctl --user disable vibeos-podcasts-refresh.timer` stops it for one.
+[Unit]
+Description=Look for new podcast episodes now and then
+Documentation=man:vibeos-podcasts(1)
+ConditionUser=!@system
+
+[Timer]
+OnStartupSec=15min
+OnCalendar=hourly
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

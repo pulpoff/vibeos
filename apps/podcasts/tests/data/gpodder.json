@@ -1,0 +1,8 @@
+[
+ {"url": "https://example.com/gpo.xml", "title": "Gpodder Tones", "author": "Gee Example",
+  "description": "Tones.", "subscribers": 10, "logo_url": "https://example.com/gpo.png",
+  "website": "https://example.com/gpo/", "mygpo_link": "https://gpodder.example/podcast/1"},
+ {"url": "https://example.org/web.xml", "title": "Website Only", "website": "https://example.org/web/",
+  "scaled_logo_url": "https://example.org/scaled.png"},
+ {"title": "No url"}
+]

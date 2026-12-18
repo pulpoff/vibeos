@@ -1,0 +1,14 @@
+{
+ "resultCount": 3,
+ "results": [
+  {"wrapperType": "track", "kind": "podcast", "collectionId": 1000001, "trackId": 1000001,
+   "artistName": "Ada Example", "collectionName": "The Tone Hour", "trackName": "The Tone Hour",
+   "feedUrl": "https://example.com/tone-hour/feed.xml",
+   "artworkUrl60": "https://example.com/60.jpg", "artworkUrl100": "https://example.com/100.jpg",
+   "artworkUrl600": "https://example.com/600.jpg"},
+  {"wrapperType": "track", "kind": "podcast", "collectionId": 1000002, "artistName": "Nobody",
+   "collectionName": "No Feed Here"},
+  {"wrapperType": "track", "kind": "podcast", "collectionId": 1000003, "trackName": "Only Track Name",
+   "feedUrl": "https://example.org/only.xml", "artworkUrl100": "https://example.org/100.jpg"}
+ ]
+}
