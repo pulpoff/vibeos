@@ -4,6 +4,10 @@ The 6T's zip takes JumpLink's kernel 7.4 (see [README.md](README.md#oneplus-6t-j
 release 2 with #43. This page is the state of a VibeOS root on that kernel as of 2026-11-29, what was found on the way
 and what is still open.
 
+The same kernel (linux-fajita `fajita-7.4.0-rc2-3`) is also in
+[Atoll 0.2 Preview 1](https://github.com/atoll-os/atoll/releases/tag/image%2Ffajita%2F0.2.0-preview1), an installable
+image for the 6T built on this zip's steps; its release notes list what was measured on a 6T.
+
 ## Kernel
 
 - Base: [sdm845-mainline](https://gitlab.com/sdm845-mainline/linux) `v7.4-wip`, Nura's config plus
