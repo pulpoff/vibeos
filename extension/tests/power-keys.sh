@@ -1,9 +1,9 @@
 #!/bin/sh
-# power-keys.sh SOURCE_DIR: the power key's handlers (power.js, chord.js, keylaunch.js, keyrepeat.js) and the volume
-# keys' grabs (volumegrabs.js) driven directly, as the shell would call them for presses, repeats and releases, with no
-# key ever sent: no KEY_POWER reaches any input device, so neither logind nor a phone can take one for a real press (a
-# held one can power a phone off). GNOME Shell's own modules are stand-ins (mock/), GLib and Gio are real, on a bus of
-# the test's own (dbus-run-session), where the test is Agent, and UPower for a tablet's cover.
+# power-keys.sh SOURCE_DIR: the power key's handlers (power.js, chord.js, keylaunch.js, keyrepeat.js) driven directly,
+# as the shell would call them for presses, repeats and releases, with no key ever sent: no KEY_POWER reaches any input
+# device, so neither logind nor a phone can take one for a real press (a held one can power a phone off). GNOME Shell's
+# own modules are stand-ins (mock/), GLib and Gio are real, on a bus of the test's own (dbus-run-session), where the
+# test is Agent, and UPower for a tablet's cover.
 set -eu
 src=$1
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,7 @@ trap 'rm -rf "${t:?}"' EXIT
 mkdir "$t/schemas"
 cp "$here/mock/shell.js" "$here/power-keys.js" "$t/"
 sh "$here/mock/modules.sh" "$t"
-for f in power.js chord.js keylaunch.js keyrepeat.js volumegrabs.js; do
+for f in power.js chord.js keylaunch.js keyrepeat.js; do
 	sed -E -e "s#'gi://(Clutter|Meta|Shell|St)'#'./gi-\1.js'#" \
 	    -e "s#'resource:///org/gnome/shell/(ui|misc)/([a-z]+\.js)'#'./\2'#" "$src/$f" > "$t/$f"
 done
@@ -36,19 +36,6 @@ cat > "$t/schemas/test-keyboard.gschema.xml" <<'EOF2'
     <key name="repeat" type="b"><default>true</default></key>
     <key name="delay" type="u"><default>500</default></key>
     <key name="repeat-interval" type="u"><default>30</default></key>
-  </schema>
-</schemalist>
-EOF2
-# gnome-settings-daemon's settings of the volume keys (volumegrabs.js changes them to have it grab the keys again)
-cat > "$t/schemas/test-media-keys.gschema.xml" <<'EOF2'
-<schemalist>
-  <schema id="org.gnome.settings-daemon.plugins.media-keys" path="/org/gnome/settings-daemon/plugins/media-keys/">
-    <key name="volume-down" type="as"><default>['']</default></key>
-    <key name="volume-up" type="as"><default>['']</default></key>
-    <key name="volume-down-quiet" type="as"><default>['']</default></key>
-    <key name="volume-up-quiet" type="as"><default>['']</default></key>
-    <key name="volume-down-precise" type="as"><default>['']</default></key>
-    <key name="volume-up-precise" type="as"><default>['']</default></key>
   </schema>
 </schemalist>
 EOF2
