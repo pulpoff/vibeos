@@ -3,13 +3,15 @@
 // pixels), so that tests/free-geometry.js can check them without a shell; `unit` is logical pixels per dp (units.js
 // dp(1), 1 on VibeOS, where the scale is the density).
 //
-// The smallest a window gets is a phone's view of an app: the S10e's, the phone VibeOS is made on, a 1080x2280 panel
-// at scale 3, 360x760 dp, of which its 39 dp status bar leaves the app 360x721 (the owner, 12-17: "the minimum window
-// size is the phone screen view"). At that size the app has its phone layout (libvibeos's VibeosLayout classes a
-// window of its own by its own size). Android's own minimum is 386x352 dp (WMShell desktop_mode_minimum_window_*).
-
+// The smallest a window gets (the owner, 12-18, on the Mi Pad: "it should be window", one clearly smaller than the
+// screen whichever way it is turned) is 360 dp wide, a phone's width, where the app has its phone layout (libvibeos's
+// VibeosLayout classes a window of its own by its own size), and 400 dp tall: a little over half of the 728 dp a window
+// has sideways on a 1280x800 dp tablet. Every VibeOS app takes it (the least heights measured on the desk, 12-18: 300
+// dp for most, Software 316, Clock 371); below its natural height an app's pages scroll. Android's own minimum is
+// 386x352 dp (WMShell desktop_mode_minimum_window_*). It was the S10e's app area, 360x721 (12-17), which turned
+// sideways left a window 19 dp to move or resize up and down: its bottom stayed at the screen's.
 export const MIN_W = 360;
-export const MIN_H = 721;
+export const MIN_H = 400;
 // A window is kept where it can be taken hold of again (Android's DesktopModeWindowDecoration.calculateValidDragArea,
 // with the header VibeOS's apps have, 64 dp, not Android's 40): its header wholly inside the work area from top to
 // bottom, and at least 96 dp of it across on the screen (two of Android's 48 dp touch targets).
@@ -36,18 +38,29 @@ export function orientation(area) {
 }
 
 // A new window: wider than tall, whichever way the tablet is turned (the owner, 12-17: "a new window on a tablet opens
-// in landscape"), centred in the work area. Android's is 75 % of the display (DesktopModeUtils.kt
-// DESKTOP_MODE_INITIAL_BOUNDS_SCALE): here 75 % of the work area's width, at least the minimum height plus one, at
-// most the work area less MARGIN each side; as tall as 3:4 of that, within the minimum and one less than the width.
-// Turned sideways on a 1280x772 dp work area that is 960x721; upright on 800x1252, 768x721.
+// in landscape"), centred in the work area, smaller than it both ways (Android's is 75 % of the display,
+// DesktopModeUtils.kt DESKTOP_MODE_INITIAL_BOUNDS_SCALE): 75 % of the work area's width, at least the minimum height
+// plus one, at most the work area less MARGIN each side; 3:4 of that tall, at most 75 % of the work area's height,
+// within the minimum and one less than the width. Where the work area has room for it with a cascade's step above and
+// below, it is at least TABLET_SIDE tall and 16:15 of that wide, so that the app keeps the tablet's layout it had full
+// screen (libvibeos classes a window of its own by its smallest side: under 600 dp a phone's, Settings one pane, Files
+// without its places; measured on the desk 12-18); the user can make it smaller. Turned sideways on a 1280x728 dp work
+// area that is 960x600; upright on 800x1208, 640x600.
+export const TABLET_SIDE = 600;     // libvibeos's VIBEOS_TABLET_MIN_WIDTH
 export function defaultRect(area, unit = 1, others = []) {
     const [minW, minH] = minSize(area, unit);
     const margin = Math.round(MARGIN * unit);
     const most = Math.max(minW, area.width - 2 * margin);
     // upright, where 75 % of the width is not wider than the minimum height, as wide as it goes
     const share = Math.round(area.width * 0.75);
-    const width = Math.min(Math.max(share > minH ? share : most, minW), most, area.width);
-    const height = clamp(Math.round(width * 3 / 4), minH, Math.max(minH, Math.min(width - 1, area.height)));
+    let width = Math.min(Math.max(share > minH ? share : most, minW), most, area.width);
+    let tall = Math.min(Math.round(width * 3 / 4), Math.round(area.height * 0.75));
+    const side = Math.round(TABLET_SIDE * unit);
+    if (area.height >= side + 2 * Math.round(CASCADE * unit) && most > side) {
+        tall = Math.max(tall, side);
+        width = Math.min(most, Math.max(width, Math.round(tall * 16 / 15)));
+    }
+    const height = clamp(tall, minH, Math.max(minH, Math.min(width - 1, area.height)));
     let rect = {
         x: area.x + Math.round((area.width - width) / 2),
         y: area.y + Math.round((area.height - height) / 2),
@@ -151,6 +164,24 @@ export function moved(rect, from, to, unit = 1, before = null) {
     }, to, unit);
 }
 
+// The windows' rects kept across starts (freewindows.js Memory): {app id: {orientation: {rect, area}}}, written as
+// {version: MEMORY_VERSION, rects}. Rects kept under other rules are forgotten: 12-17's (no version) were all at least
+// the phone's 721 dp tall, a window's bottom at the screen's sideways.
+export const MEMORY_VERSION = 2;
+export function memoryFrom(text) {
+    try {
+        const data = JSON.parse(text);
+        return data?.version === MEMORY_VERSION && data.rects && typeof data.rects === 'object' &&
+            !Array.isArray(data.rects) ? data.rects : {};
+    } catch {
+        return {};
+    }
+}
+
+export function memoryText(rects) {
+    return JSON.stringify({version: MEMORY_VERSION, rects});
+}
+
 // whether `point` ({x, y}) is in `rect`
 export function inside(rect, point) {
     return point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height;
@@ -163,22 +194,34 @@ export function inside(rect, point) {
 // round the mark is in it; the bottom centre's is CENTRE_W wide (the owner's own handle; Android has none). A touch
 // there that does not move stays the app's (freewindows.js), a tap on the button in the corner included.
 //
-// The owner, 12-17 ("Handles move up"): the gesture bar's strip at the screen's bottom (`floor`, its top) is always the
-// system's, Home. A window whose bottom is near it or under it has its targets moved up into it instead, each a whole
-// HANDLE dp tall above the strip and none in it, and its marks with them (markY): turned sideways a window of the
-// phone's height has its bottom 19 dp at most above the strip.
+// The gesture bar's strip at the screen's bottom (`floor`, its top) is always the system's, Home. The handles and
+// their marks are where the window's bottom edge is, wherever the window is, and only there: a window moved down so
+// far that MARK_ROOM under its bottom edge is not above the strip (its edge in the strip, or under the screen) has
+// none, and nothing of its frame is drawn at the screen's bottom (the owner, 12-18: "on bottom it should not show the
+// frame elements"); moved up again, it has them. The shell keeps that room under every window it places or resizes
+// (freewindows.js freeArea). (12-17's "Handles move up" drew them inside a window whose bottom was near the strip:
+// over the app, at the screen's bottom, while the window went on under it.)
 export const HANDLE = 48;
 export const OUTER = 36;
 export const INNER = 28;
 export const CENTRE_W = 96;
 export const MARK_OUT = 5;
 export const MARK_ARM = 16;     // a corner mark's arms (an L), from MARK_OUT beyond the corner
+export const MARK_ROOM = 12;    // under a window's bottom edge, for its marks (MARK_OUT and their stroke), dp
+
+// whether the window at `rect` has its handles: MARK_ROOM under its bottom edge above `floor`
+export function hasHandles(rect, unit = 1, floor = Infinity) {
+    return rect.y + rect.height + Math.round(MARK_ROOM * unit) <= floor;
+}
+
 export function handles(rect, unit = 1, floor = Infinity) {
+    if (!hasHandles(rect, unit, floor))
+        return [];
     const out = Math.round(OUTER * unit), inn = Math.round(INNER * unit);
     const right = rect.x + rect.width, bottom = rect.y + rect.height;
     const size = out + inn;
     const end = Math.min(bottom + out, floor);
-    const top = Math.min(bottom - inn, floor - Math.round(HANDLE * unit));
+    const top = bottom - inn;
     const list = [
         {op: 'sw', rect: {x: rect.x - out, y: top, width: size, height: end - top}},
         {op: 'se', rect: {x: right - inn, y: top, width: size, height: end - top}},
@@ -193,15 +236,12 @@ export function handles(rect, unit = 1, floor = Infinity) {
 }
 
 // Where the mark of `op` ('sw', 'se': the corner of its L; 's': the bottom centre's bar) is for a window at `rect`:
-// MARK_OUT under its bottom edge, or, near the gesture bar's strip (`floor`), inside the window with what is seen of
-// it centred on its target, half a target above the strip: an L reaches up from its corner, so that corner is half
-// its arm lower (the critic's R5, round 2: an L at the top of its target, a drag 20 dp above it missed)
-export function markY(rect, unit = 1, floor = Infinity, op = 's') {
-    const lift = op === 's' ? 0 : Math.round((MARK_ARM + MARK_OUT) * unit / 2);
-    return Math.min(rect.y + rect.height + Math.round(MARK_OUT * unit), floor - Math.round(HANDLE * unit / 2) + lift);
+// MARK_OUT under its bottom edge
+export function markY(rect, unit = 1) {
+    return rect.y + rect.height + Math.round(MARK_OUT * unit);
 }
 
 // The middle of what is seen of the mark of `op`: a finger aims there
-export function markCentre(rect, unit = 1, floor = Infinity, op = 's') {
-    return markY(rect, unit, floor, op) - (op === 's' ? 0 : (MARK_ARM + MARK_OUT) * unit / 2);
+export function markCentre(rect, unit = 1, op = 's') {
+    return markY(rect, unit) - (op === 's' ? 0 : (MARK_ARM + MARK_OUT) * unit / 2);
 }

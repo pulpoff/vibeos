@@ -12,10 +12,11 @@
 //     the user's hand (a touch, a click or a key a moment before, or mutter moving it under the finger); else
 //     stack.js maximizes it again, as before (an app that lets go by itself as it starts, Console 11-19, or a game).
 //   - its size and place (freegeometry.js): the last it had as a window, this app, this way round, else a new one,
-//     wider than tall; never smaller than a phone's view of an app; its header always where a finger reaches it
+//     wider than tall and clearly smaller than the screen; never smaller than 360 x 400 dp; moved whole, at the size
+//     it has, under the finger, down past the screen's bottom too, its header always where a finger reaches it
 //     (mutter's external constraint, on every move and resize, the user's and the app's), above the gesture bar.
-//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge, or above
-//     the gesture bar's strip in the window when its bottom is near the strip; a drag from one hands the touch to
+//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge wherever it
+//     is, none while that edge is in the gesture bar's strip or under the screen; a drag from one hands the touch to
 //     mutter's resize (begin_grab_op), a tap stays the app's.
 //   - the screen turning: each window where it was that way round, else the same share of the screen.
 //   - full screen again: maximized, held as before.
@@ -30,13 +31,14 @@
 //   - Waydroid's apps stay full screen (isAndroid);
 //   - Camera and Video do not go full screen by themselves on a tablet (as the screen turns): only when asked, by
 //     Video's own button; the shell gives back the window as full screen proper ends (_fullscreen);
-//   - the least size is the phone's view of an app, 360 x 721 dp (the S10e's 360 x 760 less its 39 dp status bar),
-//     though turned sideways (a work area 772 dp high, 740 above the gesture bar) that leaves its height little room.
-//   - "Handles move up" (12-17): the gesture bar's strip at the bottom stays free, the system's (a touch in it is
-//     always Home), and the least height stays 721 dp, which leaves 19 dp of resizing up and down sideways (721 to
-//     740); a window whose bottom is near the strip has its bottom corners' and bottom centre's targets grown up into
-//     it, each a whole 48 dp above the strip and none in it, and their marks with them (freegeometry.js handles,
-//     markY).
+//   - the gesture bar's strip at the bottom stays the system's (a touch in it is always Home): no handle is in it.
+// and the owner's of 12-18, on the Mi Pad 5, which replace 12-17's least size (the phone's view of an app, 360 x 721
+// dp, which sideways left a window 19 dp of room up and down, its bottom stuck at the screen's) and its "Handles move
+// up" (the marks drawn inside such a window, at the screen's bottom):
+//   - a window is a window: moved whole with the finger, at a constant size; resized from its bottom corners and
+//     bottom centre wherever it is; clearly smaller than the screen either way round (360 x 400 dp at least);
+//   - nothing of its frame at the screen's bottom: a window moved down past it has no marks there (freegeometry.js
+//     handles).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -184,14 +186,16 @@ function stripTop(win) {
     return monitor.y + monitor.height - Math.round(BAR_DP * dp(1));
 }
 
-// Where a window of its own may be: the work area, less the bottom's gesture strip (Home, recents) where the work area
-// reaches the screen's bottom (the strip is not a strut, a full-screen app goes under it), so that its bottom
-// handles are never in the strip, which is the system's (as Android keeps freeform windows above its taskbar)
+// Where the shell puts and sizes a window of its own: the work area, less the bottom's gesture strip (Home, recents)
+// where the work area reaches the screen's bottom (the strip is not a strut, a full-screen app goes under it) and
+// the room for the marks under a window's bottom edge (freegeometry.js MARK_ROOM), so that its bottom handles are
+// always there and never in the strip, which is the system's (as Android keeps freeform windows above its taskbar).
+// The user's move can take it lower: down past the screen's bottom, its header above the strip.
 function freeArea(win) {
     const area = rectOf(win.get_work_area_current_monitor());
-    const strip = stripTop(win);
-    if (area.y + area.height > strip)
-        area.height = Math.max(0, strip - area.y);
+    const floor = stripTop(win) - Math.round(G.MARK_ROOM * dp(1));
+    if (area.y + area.height > floor)
+        area.height = Math.max(0, floor - area.y);
     return area;
 }
 const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
@@ -307,11 +311,10 @@ class Mark extends St.DrawingArea {
         this.set_size(Math.ceil(size[0] * u), Math.ceil(size[1] * u));
     }
 
-    // its place for a window at `frame`, MARK_OUT under its bottom edge or up out of the gesture bar's strip
-    // (G.markY)
-    place(frame, floor) {
+    // its place for a window at `frame`, MARK_OUT under its bottom edge (G.markY)
+    place(frame) {
         const u = dp(1), [w, h] = this.get_size();
-        const y = G.markY(frame, u, floor, this._op);
+        const y = G.markY(frame, u);
         const pad = STROKE_OUTER * u;
         if (this._op === 's')
             this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(y - h / 2));
@@ -392,11 +395,13 @@ class Decor {
         const frame = win.get_frame_rect();
         const shown = !!actor && actor.visible && !win.minimized && !win.fullscreen && !!win.__vibeosFree &&
             actor.scale_x === 1 && actor.opacity > 0;
+        // (the marks where the handles are: none with the bottom edge in the gesture strip or under the screen)
+        const marked = shown && G.hasHandles(frame, dp(1), stripTop(win));
         for (const m of this._marks) {
-            m.place(frame, stripTop(win));
+            m.place(frame);
             m.translation_y = actor?.translation_y ?? 0;
             m.opacity = actor?.opacity ?? 255;
-            m.visible = shown;
+            m.visible = marked;
         }
         const buffer = win.get_buffer_rect();
         const ownShadow = buffer.width > frame.width || buffer.height > frame.height;
@@ -485,7 +490,8 @@ class Handles {
     }
 }
 
-// What each app's window was as a window of its own, each way round: kept across starts (the user's state directory)
+// What each app's window was as a window of its own, each way round: kept across starts (the user's state directory;
+// freegeometry.js memoryFrom, memoryText)
 class Memory {
     constructor() {
         this._path = GLib.build_filenamev([GLib.get_user_state_dir(), ...MEMORY_FILE]);
@@ -493,9 +499,7 @@ class Memory {
         this._saveId = 0;
         try {
             const [, bytes] = GLib.file_get_contents(this._path);
-            const data = JSON.parse(new TextDecoder().decode(bytes));
-            if (data && typeof data === 'object')
-                this._rects = data;
+            this._rects = G.memoryFrom(new TextDecoder().decode(bytes));
         } catch {
             // none yet, or unreadable: none
         }
@@ -526,7 +530,7 @@ class Memory {
         this._saveId = 0;
         try {
             GLib.mkdir_with_parents(GLib.path_get_dirname(this._path), 0o700);
-            GLib.file_set_contents(this._path, JSON.stringify(this._rects));
+            GLib.file_set_contents(this._path, G.memoryText(this._rects));
         } catch (e) {
             logError(e, 'vibeos: the windows\' places');
         }
