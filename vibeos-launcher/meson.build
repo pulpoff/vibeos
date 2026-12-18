@@ -91,6 +91,15 @@ test('text', executable('test-text', 'tests/test-text.c', 'src/text.c',
      env: ['FONTCONFIG_FILE=' + configure_file(input: 'tests/fonts.conf.in', output: 'test-text-fonts.conf',
                                                configuration: text_fonts).full_path()])
 
+# a saved home screen when VibeOS's own app comes for GNOME's (the Gallery for the Image Viewer, Documents for Papers),
+# and the shipped home screens naming ours
+test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model.c', 'src/apps.c',
+                            include_directories: include_directories('src'),
+                            c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
+                                     '-DSRCDIR="@0@"'.format(meson.project_source_root())],
+                            dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
+                                           dependency('json-glib-1.0')]))
+
 gnome = import('gnome')
 gnome.post_install(glib_compile_schemas: true)
 

@@ -1,0 +1,243 @@
+# French translations of vibeos-gallery.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-gallery\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-18 11:37+0100\n"
+"PO-Revision-Date: 2026-12-17 12:50+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/vibeos.Gallery.desktop.in src/gal-main.c src/gal-window.c
+msgid "Gallery"
+msgstr "Galerie"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "See your photos and videos"
+msgstr "Voir vos photos et vidéos"
+
+#: data/vibeos.Gallery.desktop.in
+msgid "Photos;Pictures;Images;Videos;Albums;Camera;Viewer;Image Viewer;"
+msgstr "Photos;Images;Vidéos;Albums;Appareil photo;Galerie;Visionneuse;Visionneuse d’images;Pictures;Videos;Camera;Viewer;Image Viewer;"
+
+#: src/gal-actions.c
+msgid "Sharing is not available"
+msgstr "Le partage n’est pas disponible"
+
+#: src/gal-actions.c
+msgid "Could not share"
+msgstr "Impossible de partager"
+
+#: src/gal-actions.c
+msgid "Wallpaper set"
+msgstr "Fond d’écran défini"
+
+#: src/gal-actions.c
+msgid "Could not set the wallpaper"
+msgstr "Impossible de définir le fond d’écran"
+
+#: src/gal-actions.c src/gal-viewer.c
+msgid "Set as wallpaper"
+msgstr "Définir comme fond d’écran"
+
+#: src/gal-actions.c
+msgid "On the home screen and the lock screen"
+msgstr "Sur l’écran d’accueil et l’écran de verrouillage"
+
+#: src/gal-actions.c
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/gal-actions.c
+msgid "Set"
+msgstr "Définir"
+
+#: src/gal-actions.c
+msgid "No app here plays this video"
+msgstr "Aucune application ne peut lire cette vidéo"
+
+#: src/gal-actions.c
+msgid "Could not play the video"
+msgstr "Impossible de lire la vidéo"
+
+#. TRANSLATORS: the album of what the Camera took
+#: src/gal-albums.c src/gal-details.c
+msgid "Camera"
+msgstr "Appareil photo"
+
+#: src/gal-albums.c
+#, c-format
+msgid "%u item"
+msgid_plural "%u items"
+msgstr[0] "%u élément"
+msgstr[1] "%u éléments"
+
+#: src/gal-dates.c
+msgid "Today"
+msgstr "Aujourd’hui"
+
+#: src/gal-dates.c
+msgid "Yesterday"
+msgstr "Hier"
+
+#: src/gal-dates.c
+#, c-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] "Il y a %d jour"
+msgstr[1] "Il y a %d jours"
+
+#. TRANSLATORS: a picture's size in pixels, "4000 × 3000"
+#: src/gal-details.c
+#, c-format
+msgid "%d × %d"
+msgstr "%d × %d"
+
+#: src/gal-details.c
+msgid "Flash"
+msgstr "Flash"
+
+#. TRANSLATORS: the height a photo was taken at, "34 m"
+#: src/gal-details.c
+#, c-format
+msgid "%.0f m above sea level"
+msgstr "%.0f m d’altitude"
+
+#: src/gal-details.c src/gal-viewer.c
+msgid "Details"
+msgstr "Détails"
+
+#. TRANSLATORS: a tile in the grid, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#. TRANSLATORS: the photo shown, for screen readers: "Photo, Dec 9, 2026, 14:05"
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Video, %s, %s"
+msgstr "Vidéo, %s, %s"
+
+#: src/gal-grid.c src/gal-viewer.c
+#, c-format
+msgid "Photo, %s, %s"
+msgstr "Photo, %s, %s"
+
+#: src/gal-viewer.c
+msgid "Play in Video Player"
+msgstr "Lire dans le Lecteur vidéo"
+
+#: src/gal-viewer.c
+msgid "Back"
+msgstr "Retour"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "More options"
+msgstr "Plus d’options"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Share"
+msgstr "Partager"
+
+#: src/gal-viewer.c src/gal-window.c
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u selected"
+msgid_plural "%u selected"
+msgstr[0] "%u sélectionné"
+msgstr[1] "%u sélectionnés"
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "When and where a photo was taken is read by <a href=\"https://libexif.github.io/\">libexif</a>, under the GNU LGPL 2.1 or later."
+msgstr "La date et le lieu d’une photo sont lus par <a href=\"https://libexif.github.io/\">libexif</a>, sous licence GNU LGPL 2.1 ou ultérieure."
+
+#. TRANSLATORS: keep the links' markup as it is
+#: src/gal-window.c
+msgid "The icons are Google's <a href=\"https://fonts.google.com/icons\">Material Symbols</a>, under the Apache License 2.0."
+msgstr "Les icônes sont les <a href=\"https://fonts.google.com/icons\">Material Symbols</a> de Google, sous licence Apache 2.0."
+
+#: src/gal-window.c
+msgid "Select"
+msgstr "Sélectionner"
+
+#: src/gal-window.c
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: src/gal-window.c
+msgid "Done"
+msgstr "Terminé"
+
+#: src/gal-window.c
+msgid "No photos"
+msgstr "Aucune photo"
+
+#: src/gal-window.c
+msgid "This folder has no photos or videos any more."
+msgstr "Ce dossier ne contient plus de photos ni de vidéos."
+
+#: src/gal-window.c
+msgid "No photos yet"
+msgstr "Pas encore de photos"
+
+#: src/gal-window.c
+msgid "Photos and videos you take, save or download show here."
+msgstr "Les photos et vidéos que vous prenez, enregistrez ou téléchargez s’affichent ici."
+
+#: src/gal-window.c
+msgid "Could not open the file"
+msgstr "Impossible d’ouvrir le fichier"
+
+#: src/gal-window.c
+msgid "Could not put everything back"
+msgstr "Impossible de tout restaurer"
+
+#: src/gal-window.c
+msgid "Could not delete"
+msgstr "Impossible de supprimer"
+
+#: src/gal-window.c
+msgid "Moved to the Recycle Bin"
+msgstr "Déplacé dans la corbeille"
+
+#: src/gal-window.c
+#, c-format
+msgid "%u item moved to the Recycle Bin"
+msgid_plural "%u items moved to the Recycle Bin"
+msgstr[0] "%u élément déplacé dans la corbeille"
+msgstr[1] "%u éléments déplacés dans la corbeille"
+
+#: src/gal-window.c
+msgid "Undo"
+msgstr "Annuler"
+
+#: src/gal-window.c
+msgid "Photos"
+msgstr "Photos"
+
+#: src/gal-window.c
+msgid "Albums"
+msgstr "Albums"
+
+#: src/gal-window.c
+msgid "No albums yet"
+msgstr "Pas encore d’albums"
+
+#: src/gal-window.c
+msgid "Each folder with photos or videos is an album."
+msgstr "Chaque dossier contenant des photos ou des vidéos est un album."
+
+#: src/gal-window.c
+msgid "Select pictures"
+msgstr "Sélectionner des images"
+
+#: src/gal-window.c
+msgid "Select a picture"
+msgstr "Sélectionner une image"

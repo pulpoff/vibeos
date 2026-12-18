@@ -1,0 +1,7 @@
+usr/bin/vibeos-documents
+usr/share/applications/vibeos.Documents.desktop
+apps/documents/data/vibeos.Documents.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.Documents.service
+usr/share/glib-2.0/schemas/vibeos.Documents.gschema.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.Documents.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-documents.mo

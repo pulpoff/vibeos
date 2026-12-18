@@ -1,0 +1,10 @@
+# the files with translatable strings
+data/vibeos.Gallery.desktop.in
+src/gal-actions.c
+src/gal-albums.c
+src/gal-dates.c
+src/gal-details.c
+src/gal-grid.c
+src/gal-main.c
+src/gal-viewer.c
+src/gal-window.c

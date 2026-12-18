@@ -1,0 +1,41 @@
+.TH VIBEOS-GALLERY 1 "2026-12-17" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-gallery \- photo gallery for VibeOS
+.SH SYNOPSIS
+.B vibeos-gallery
+.RI [ FILE | URI ]
+.SH DESCRIPTION
+Shows every photo and video in the Pictures, Videos and Downloads folders (and the DCIM folder of a card or a
+camera mounted under /media or /run/media), newest first under their days, and by folder as albums, the Camera's
+first. New files show as they are saved.
+.PP
+A tap opens a photo full screen. A swipe goes to the next or the one before; two fingers or a double tap zoom; a
+zoomed photo pans to its edge and then on to the next; a swipe down closes it and a swipe up shows its details. A tap
+shows or hides the bars: Share, Delete (to the Recycle Bin, with Undo), Details (when and where it was taken, the
+camera and its settings, from its EXIF) and, in the menu, Set as wallpaper, or Play in Video Player for a video. A long
+press in the grid selects photos to share or delete together.
+.PP
+Given a file, it shows that file with the other pictures of its folder a swipe away, and closing it closes the
+window. It is the desktop's default application for pictures.
+.PP
+Other apps ask it for pictures over D-Bus (vibeos.Gallery.Picker1): it opens a window of its own over the app, with
+the same photos and albums, to pick one picture or several from, and gives the app only what was picked. An app in
+the sandbox gets them through the document portal, read-only.
+.PP
+Left and Right (or Page Up and Page Down) go through the photos, + and \- zoom and 0 fits, Delete deletes, Escape
+closes.
+.SH FILES
+.TP
+.I ~/.cache/vibeos-gallery/media.tsv
+What each file was taken at, so that a scan reads only new files.
+.TP
+.I ~/.cache/thumbnails/x-large
+The thumbnails, shared with every other app that uses the freedesktop.org thumbnail cache.
+.TP
+.I ~/.local/share/backgrounds
+The copy of a photo set as the wallpaper.
+.TP
+.I /usr/share/dbus-1/interfaces/vibeos.Gallery.Picker1.xml
+The pick mode's interface, for other apps.
+.SH SEE ALSO
+vibeos-video(1), vibeos-files(1)

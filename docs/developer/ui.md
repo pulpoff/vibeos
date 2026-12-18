@@ -120,6 +120,8 @@ app to a bank or a payment network is refused outright, not just the taps.
 - Declare in `vibeos-app.yaml` every permission the app uses, and only those; what is not declared is denied.
   `files` is for an app that opens the user's own files, `network` for one that talks to the network. An app that only
   stores its own notes needs none.
+- An app that wants a picture or a file of the user's asks for it, with no permission: the Gallery's picker, or
+  `GtkFileDialog` ([Asking other apps](app-interfaces.md)). It gets what the user picked and nothing else.
 - Do not keep the CPU awake, do not poll on a timer when a signal exists, and stop animations when the window is not
   visible: the phone runs on a battery.
 - Never write secrets, keys or tokens into the project, and never fetch anything at build time.

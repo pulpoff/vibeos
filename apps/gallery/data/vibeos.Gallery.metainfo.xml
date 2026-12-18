@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gallery's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Gallery</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Gallery</name>
+  <summary>See your photos and videos</summary>
+  <description>
+    <p>VibeOS Gallery shows every photo and video in Pictures, Videos and Downloads, and on a card's DCIM folder, newest first under their days, and by folder as albums, the Camera's first. It finds new ones as they are saved. A photo opens full screen: it follows the finger to the next one, zooms with two fingers or a double tap, pans to its edge and on to the next, and goes with a swipe down. Share, Delete (to the Recycle Bin, with Undo), the details the camera wrote (when, where, with what) and Set as wallpaper are a tap away; a long press selects several. Videos play in the Video Player. It is the default application for pictures: one opened from Files shows with the others of its folder a swipe away.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Gallery.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <provides>
+    <mediatype>image/jpeg</mediatype>
+    <mediatype>image/png</mediatype>
+    <mediatype>image/webp</mediatype>
+    <mediatype>image/gif</mediatype>
+    <mediatype>image/heic</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

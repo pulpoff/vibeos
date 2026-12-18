@@ -24,6 +24,7 @@ Build-Depends: debhelper-compat (= 13),
                wayland-protocols (>= 1.32),
                libgdk-pixbuf-2.0-dev,
                libjpeg-dev,
+               libexif-dev,
                libgnome-desktop-4-dev,
                librsvg2-dev,
                libcairo2-dev,
@@ -47,6 +48,8 @@ Build-Depends: debhelper-compat (= 13),
                libgstreamer-plugins-base1.0-dev,
                libsecret-1-dev,
                libarchive-dev,
+               libtiff-dev,
+               qt6-pdf-dev (>= 6.5),
                libgcr-4-dev,
                libpulse-dev,
                libasound2-dev,
@@ -96,6 +99,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-settings (>= ${source:Version}),
             vibeos-weather (>= ${source:Version}),
             vibeos-camera (>= ${source:Version}),
+            vibeos-gallery (>= ${source:Version}),
             vibeos-files (>= ${source:Version}),
             vibeos-dictate (>= ${source:Version}),
             vibeos-vibe (>= ${source:Version}),
@@ -103,6 +107,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-software (>= ${source:Version}),
             vibeos-video (>= ${source:Version}),
             vibeos-terminal (>= ${source:Version}),
+            vibeos-documents (>= ${source:Version}),
             vibeos-iconpack-vibeos (>= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
@@ -116,7 +121,6 @@ Recommends: vibeos-session (= ${source:Version}),
             modemmanager,
             callaudiod,
             mesa-vulkan-drivers,
-            loupe,
 Description: GNOME-based system for touch devices (metapackage)
  VibeOS turns GNOME into a system for touch devices, phones first, then
  tablets and touch laptops: the VibeOS launcher as the home screen,
@@ -611,6 +615,28 @@ Description: camera app for VibeOS
  supports; the video encoder is the fastest one that works (V4L2, VA-API,
  openh264 or x264).
 
+Package: vibeos-gallery
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Recommends: ffmpegthumbnailer,
+            vibeos-video,
+            webp-pixbuf-loader,
+            heif-gdk-pixbuf,
+            libjxl-gdk-pixbuf,
+            librsvg2-common,
+Description: photo gallery for VibeOS
+ VibeOS Gallery shows every photo and video in Pictures, Videos and
+ Downloads, and on a card's DCIM folder, newest first under their days, and
+ by folder as albums. A photo opens full screen: it follows the finger to
+ the next one, zooms with two fingers or a double tap, pans to its edge and
+ on, and goes with a swipe down. Share, Delete (to the Recycle Bin, with
+ Undo), the details the camera wrote and Set as wallpaper are a tap away;
+ videos play in the Video Player. It is the default application for
+ pictures, in place of GNOME's Image Viewer (Loupe). Other apps, sandboxed
+ ones too, ask it for pictures: the user picks them in its own grid and
+ albums, and the app gets only those.
+
 Package: vibeos-notes
 Architecture: any
 Depends: ${shlibs:Depends},
@@ -876,6 +902,20 @@ Description: video player for VibeOS
  10 seconds, and where a film was left is remembered. Files on a share play
  through GVfs's FUSE path, the share mounted on demand. It is the default
  application for videos.
+
+Package: vibeos-documents
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Provides: pdf-viewer
+Description: document viewer for VibeOS
+ VibeOS Documents reads PDFs, comic book archives (CBZ, CBR, CB7, CBT) and
+ TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
+ and double-tap zoom, two pages side by side on a wide screen held sideways,
+ search, contents, bookmarks, links, password-protected files, dark and sepia
+ pages, and a text view of a page. Where each file was left is remembered.
+ PDF pages are drawn by PDFium through Qt's PDF module. It is the default
+ application for these documents, in place of GNOME's Papers.
 
 Package: vibeos-terminal
 Architecture: any

@@ -1,0 +1,20 @@
+.TH VIBEOS-DOCUMENTS 1 "2026-12-17" "vibeos 0.2.4" "VibeOS"
+.SH NAME
+vibeos-documents \- document viewer for VibeOS
+.SH SYNOPSIS
+.B vibeos-documents
+.RI [ FILE ]
+.SH DESCRIPTION
+Reads PDFs (also compressed whole with gzip, bzip2 or xz), comic book archives (CBZ, CBR, CB7, CBT) and TIFF files on
+a phone or a tablet. Without a file it shows its library: the files read lately, each opened where it was left, and the
+documents in Documents and Download. A file given opens in the one window. A password-protected PDF asks for its
+password, which is never kept. It is D-Bus activatable as vibeos.Documents.
+.SH FILES
+.TP
+.I ~/.local/state/vibeos/documents/recent.json
+The recent files, where each was left and its bookmarks.
+.TP
+.I ~/.cache/vibeos/documents/covers/
+The first pages shown in the library.
+.SH SEE ALSO
+vibeos-files(1)

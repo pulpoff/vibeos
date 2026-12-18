@@ -177,12 +177,40 @@ Comment:
  App Installer's icons are Material Symbols Rounded glyphs (package_2,
  check_circle, error, info, shield).
 
+Files: apps/documents/data/icons/*
+Copyright: Google LLC (Material Symbols)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: Apache-2.0
+Comment:
+ Documents' glyphs are Material Symbols Rounded glyphs, as Files has them
+ (search, bookmark, article, close, folder, picture_as_pdf, more_vert), and
+ a few drawn for the app in the same style (the filled bookmark, up, down,
+ text, contents, dark pages).
+
+Files: apps/documents/src/pdf-qt.cpp
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: PolyForm-Noncommercial-1.0.0
+Comment:
+ Documents reads PDFs with PDFium (BSD-3-Clause) through Qt's PDF module
+ (libqt6pdf6, LGPL-3), linked dynamically; this file is the only one that
+ uses it. VibeOS's licence rules out linking poppler (GPL) or MuPDF (AGPL):
+ either would put the program under its licence's terms, which do not allow
+ the noncommercial condition. Debian has no PDFium of its own outside Qt.
+ Comic books are read with libarchive (BSD-2-Clause), TIFF with LibTIFF.
+
 Files: apps/software/data/icons/*
 Copyright: Google LLC (Material Symbols)
 License: Apache-2.0
 Comment:
  Software's glyphs (the tabs, stars, the account, the settings) are Material
  Symbols Rounded and Material Icons glyphs.
+
+Files: apps/gallery/data/icons/*
+Copyright: Google LLC (Material Symbols)
+License: Apache-2.0
+Comment:
+ The Gallery's glyphs (the tabs, the viewer's bars, the details) are Material
+ Symbols Outlined glyphs, unchanged.
 
 Files: apps/browser/data/vibeos.Browser.svg
        apps/calculator/data/vibeos.Calculator.svg
@@ -191,7 +219,9 @@ Files: apps/browser/data/vibeos.Browser.svg
        apps/compass/data/vibeos.Compass.svg
        apps/contacts/data/vibeos.Contacts.svg
        apps/dictate/data/vibeos.Dictate.svg
+       apps/documents/data/vibeos.Documents.svg
        apps/files/data/vibeos.Files.svg
+       apps/gallery/data/vibeos.Gallery.svg
        apps/settings/data/vibeos.Settings.svg
        apps/weather/data/vibeos.Weather.svg
 Copyright: Google LLC (Material Symbols)
