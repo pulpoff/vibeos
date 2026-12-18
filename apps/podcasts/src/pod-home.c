@@ -756,9 +756,8 @@ pod_home_new (void)
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Search"), -1);
   gtk_widget_set_tooltip_text (button, _("Search"));
   g_signal_connect (button, "clicked", G_CALLBACK (on_search), home);
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (home->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (home->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
-  gtk_widget_add_css_class (button, "vibeos-top-bar-end");
   g_signal_connect (button, "clicked", G_CALLBACK (on_menu), home);
   gtk_box_append (GTK_BOX (home->page), home->bar);
 

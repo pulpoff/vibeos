@@ -968,10 +968,10 @@ pod_subscriptions_init (PodSubscriptions *self)
   button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-search-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Search"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_search), self);
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-refresh-symbolic");
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "vibeos-refresh-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Refresh"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_refresh), self);
-  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (self->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_more), self);
   button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-played-symbolic");
@@ -981,7 +981,7 @@ pod_subscriptions_init (PodSubscriptions *self)
   button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-delete-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Remove podcasts"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_remove), self);
-  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "pod-more-symbolic");
+  button = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (self->bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (button, "clicked", G_CALLBACK (on_select_more), self);
   g_signal_connect (self->bar, "selection-closed", G_CALLBACK (on_selection_closed), self);

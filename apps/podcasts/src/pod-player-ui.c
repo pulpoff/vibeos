@@ -2616,7 +2616,7 @@ build_top (PodFullPlayer *self)
   self->chapters_button = icon_button ("pod-chapters-symbolic", _("Chapters"));
   g_signal_connect (self->chapters_button, "clicked", G_CALLBACK (on_chapters_clicked), self);
   gtk_box_append (GTK_BOX (top), self->chapters_button);
-  self->more_button = icon_button ("pod-more-symbolic", _("More options"));
+  self->more_button = icon_button ("vibeos-more-symbolic", _("More options"));
   gtk_widget_add_css_class (self->more_button, "vibeos-top-bar-end");
   g_signal_connect (self->more_button, "clicked", G_CALLBACK (on_more_clicked), self);
   gtk_box_append (GTK_BOX (top), self->more_button);
