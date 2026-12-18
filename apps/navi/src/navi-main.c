@@ -499,7 +499,7 @@ activate (GtkApplication *app, gpointer data)
     /* the rail and the map */
     GtkWidget *frame = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
     n->rail = vibeos_nav_rail_new ();
-    GtkWidget *menu = vibeos_icon_button_new ("open-menu-symbolic");
+    GtkWidget *menu = vibeos_icon_button_new ("vibeos-menu-symbolic");
     gtk_accessible_update_property (GTK_ACCESSIBLE (menu), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Menu"), -1);
     vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (n->rail), menu);
     vibeos_nav_rail_append (VIBEOS_NAV_RAIL (n->rail), "mark-location-symbolic", _("Drive"));

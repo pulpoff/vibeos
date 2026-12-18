@@ -635,10 +635,10 @@ draw (GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
 
 /* ---- the window ---- */
 
-/* text in sp, sizes in dp: libvibeos converts them for Font size */
+/* text in sp, sizes in dp: libvibeos converts them for Font size; the status is body text, as every app's (14 sp) */
 static const char CSS[] =
   "window.compass, window.compass .compass-bg { background-color: @vibeos_surface; color: @vibeos_on_surface; }"
-  ".compass-status { color: @vibeos_on_surface_variant; font-size: 13sp; font-weight: 400; }";
+  ".compass-status { color: @vibeos_on_surface_variant; font-size: 14sp; font-weight: 400; }";
 
 static const VibeosAboutInfo compass_about = { .name = N_("Compass"), .icon_name = APP_ID };
 

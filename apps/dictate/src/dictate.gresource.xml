@@ -11,7 +11,6 @@
     <file alias="icons/scalable/actions/dictate-fullscreen-symbolic.svg">icons/dictate-fullscreen-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-radio-on-symbolic.svg">icons/dictate-radio-on-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-radio-off-symbolic.svg">icons/dictate-radio-off-symbolic.svg</file>
-    <file alias="icons/scalable/actions/dictate-more-symbolic.svg">icons/dictate-more-symbolic.svg</file>
     <file alias="icons/scalable/actions/dictate-send-symbolic.svg">icons/dictate-send-symbolic.svg</file>
   </gresource>
 </gresources>

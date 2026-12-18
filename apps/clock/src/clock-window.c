@@ -449,7 +449,6 @@ clock_window_new (GtkApplication *app, GSettings *settings)
   GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *more = gtk_image_new_from_icon_name ("clock-more-symbolic");
   GtkWidget *more_button;
   GtkEventController *key, *shortcuts;
 
@@ -461,22 +460,19 @@ clock_window_new (GtkApplication *app, GSettings *settings)
   /* the app bar: the tab's name, no lift, no shadow */
   gtk_widget_add_css_class (bar, "vibeos-app-bar");
   shell->title = gtk_label_new (NULL);
-  gtk_widget_add_css_class (shell->title, "vibeos-app-bar-title");
+  /* the title as every top bar has it (VibeosTopBar's: 22 sp, regular) */
+  gtk_widget_add_css_class (shell->title, "vibeos-top-bar-title");
   gtk_widget_set_hexpand (shell->title, TRUE);
   gtk_widget_set_valign (shell->title, GTK_ALIGN_CENTER);
   gtk_label_set_xalign (GTK_LABEL (shell->title), 0);
   vibeos_label_set_font_padding_sp (shell->title, 22);
   gtk_box_append (GTK_BOX (bar), shell->title);
-  /* the ⋮ at the end, for the menu (Settings, About) */
-  gtk_image_set_pixel_size (GTK_IMAGE (more), 24);
-  more_button = vibeos_pressable_new (more);
-  gtk_widget_set_size_request (more_button, 48, 48);
+  /* the ⋮ at the end, for the menu (Settings, About): libvibeos's icon button, where every top bar has its ⋮
+   * (vibeos-top-bar.h) */
+  more_button = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_set_valign (more_button, GTK_ALIGN_CENTER);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (more_button), VIBEOS_RIPPLE_CIRCLE, 20);
   gtk_widget_add_css_class (more_button, "clock-settings-button");
-  /* where every top bar has its ⋮ (vibeos-top-bar.h), the class's width */
   gtk_widget_add_css_class (more_button, "vibeos-top-bar-end");
-  gtk_widget_set_size_request (more_button, -1, 48);
   gtk_accessible_update_property (GTK_ACCESSIBLE (more_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"),
                                   -1);
   g_signal_connect (more_button, "clicked", G_CALLBACK (on_more_button), shell);

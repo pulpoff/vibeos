@@ -118,7 +118,10 @@ ct_page_toolbar (CtPage *self, const char *css_class, const char *nav_icon, cons
   if (nav_icon)
     {
       /* the navigation button: a borderless ripple of half its diagonal */
-      GtkWidget *nav = ct_icon_button (nav_icon, nav_name, CT_TOOLBAR_NAV_W_DP, CT_TOOLBAR_H_DP);
+      GtkWidget *nav = ct_icon_button (nav_icon, nav_name, CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
+
+      gtk_widget_set_valign (nav, GTK_ALIGN_CENTER);
+      gtk_widget_set_margin_start (nav, (int) CT_TOOLBAR_START_DP);
 
       gtk_widget_add_css_class (nav, "ct-toolbar-nav");
       g_signal_connect (nav, "clicked", G_CALLBACK (on_nav), self);

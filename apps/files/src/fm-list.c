@@ -193,7 +193,7 @@ on_setup (GtkSignalListItemFactory *factory, GtkListItem *list_item, FmList *sel
   row->icon = fm_icon_new (FM_GLYPH_FOLDER, 44);
   gtk_widget_add_css_class (row->icon, "fm-row-icon");
   gtk_widget_set_valign (row->icon, GTK_ALIGN_CENTER);
-  row->name = fm_label (NULL, "fm-row-name", 18, TRUE);
+  row->name = fm_label (NULL, "fm-row-name", 16, TRUE);
   row->count = fm_label (NULL, "fm-row-sub", 14, FALSE);
   row->date = fm_label (NULL, "fm-row-sub", 14, FALSE);
   row->where = fm_label (NULL, "fm-row-where", 14, FALSE);
@@ -556,7 +556,7 @@ fm_list_init (FmList *self)
   self->view = self->list_view;
   self->scroll = spongy_scroll_view_new ();
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (self->scroll), self->view);
-  self->message = fm_label (NULL, "fm-list-message", 18, TRUE);
+  self->message = fm_label (NULL, "fm-list-message", 16, TRUE);
   gtk_label_set_xalign (GTK_LABEL (self->message), 0.5f);
   gtk_label_set_justify (GTK_LABEL (self->message), GTK_JUSTIFY_CENTER);
   gtk_widget_set_halign (self->message, GTK_ALIGN_CENTER);

@@ -75,10 +75,10 @@ window.vibeos.cam-window {
   margin-right: 10dp;
 }
 
-.cam-toast-text {
+.cam-toast-text {                       /* a snackbar's text, as every app's (vibeos.css) */
   color: @vibeos_on_surface;
   font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 400;
 }
 
@@ -122,10 +122,10 @@ vibeos-snackbar-host.cam-snackbar .vibeos-text-button {
   color: @vibeos_on_surface;
 }
 
-.cam-qr-title {
+.cam-qr-title {                         /* a section's header (14 sp, medium) */
   color: @vibeos_on_surface;
   font-size: 14sp;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .cam-qr-data {
@@ -140,9 +140,9 @@ vibeos-dialog-scrim.cam-location > .vibeos-dialog {
   border-radius: 16dp;
 }
 
-.cam-location-title {
+.cam-location-title {                   /* every dialog's title (vibeos.css) */
   color: @vibeos_on_surface;
-  font-size: 22sp;
+  font-size: 24sp;
   font-weight: 400;
 }
 

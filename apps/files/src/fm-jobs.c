@@ -153,7 +153,7 @@ show_conflict (gpointer data)
   GtkWidget *all = fm_check_row (_("Apply to all"), FALSE, FALSE);
 
   gtk_widget_add_css_class (content, "fm-conflict");
-  gtk_box_append (GTK_BOX (content), fm_label (message, "fm-dialog-message", 16, TRUE));
+  gtk_box_append (GTK_BOX (content), fm_label (message, "fm-dialog-message", 14, TRUE));
   gtk_box_append (GTK_BOX (content), all);
   for (int i = 0; i < 3; i++)
     {
@@ -1079,7 +1079,7 @@ show_dialog (Job *job)
   GtkWidget *content, *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *title, *sizes;
   VibeosDialog *dialog = fm_dialog_new (NULL, &content);
 
-  title = fm_label (job_title (job->kind), "fm-dialog-title", 20, FALSE);
+  title = fm_label (job_title (job->kind), "fm-dialog-title", 24, FALSE);
   gtk_widget_set_hexpand (title, TRUE);
   job->percent = fm_label (NULL, "fm-progress-percent", 16, FALSE);
   gtk_box_append (GTK_BOX (head), title);

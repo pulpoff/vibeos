@@ -159,7 +159,7 @@ suggestion_row (NbTab *t, NbSuggestion *s, const char *query)
   GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 16);
   GtkWidget *icon = nb_icon ("jelly-search-symbolic", 24);
   g_autofree char *markup = bold_matches (s->title ? s->title : "", query);
-  GtkWidget *title = nb_label (NULL, 18, "nb-suggest-title", TRUE);
+  GtkWidget *title = nb_label (NULL, 16, "nb-suggest-title", TRUE);
 
   gtk_label_set_markup (GTK_LABEL (title), markup);
   gtk_widget_set_hexpand (title, TRUE);
@@ -509,7 +509,7 @@ url_group (NbTab *t)
   gtk_box_append (GTK_BOX (row), card);
 
   gtk_box_append (GTK_BOX (row), count_button (t));
-  t->more = bar_icon_button ("jelly-menu-symbolic", _("More"), "nb-bar-icon");
+  t->more = bar_icon_button ("vibeos-more-symbolic", _("More"), "nb-bar-icon");
   /* where every top bar has its ⋮ (vibeos-top-bar.h) */
   gtk_widget_add_css_class (t->more, "vibeos-top-bar-end");
   g_signal_connect_swapped (t->more, "clicked", G_CALLBACK (nb_menu_open), t);

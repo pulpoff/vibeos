@@ -663,7 +663,6 @@ switcher_new (void)
   GtkWidget *add = nb_action_button ("jelly-new-tab-symbolic", _("New tab"));
   gtk_widget_add_css_class (incognito, "nb-toolbar-action");
   gtk_widget_add_css_class (add, "nb-toolbar-action");
-  gtk_widget_set_margin_end (add, 4);
   g_signal_connect_swapped (incognito, "clicked", G_CALLBACK (on_new_tab), GINT_TO_POINTER (TRUE));
   g_signal_connect_swapped (add, "clicked", G_CALLBACK (on_new_tab), GINT_TO_POINTER (FALSE));
   gtk_box_append (GTK_BOX (actions), incognito);

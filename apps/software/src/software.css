@@ -11,9 +11,11 @@ window.sw-window,
 
 /* ---- text ---- */
 
+/* the sizes every VibeOS app's text has (vibeos.css): body 14 sp, captions 12, a list row's title 16 and its
+ * secondary line 14, a button's or a tab's label 14 medium */
 .sw-body-text,
 .sw-body-item {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -23,7 +25,7 @@ window.sw-window,
 
 .sw-caption,
 .sw-caption-padded {
-  font-size: 13sp;
+  font-size: 12sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -38,7 +40,7 @@ window.sw-window,
 }
 
 .sw-summary {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface;
 }
@@ -108,14 +110,14 @@ window.sw-window,
 }
 
 .sw-message-title {
-  font-size: 20sp;
-  font-weight: 500;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
   margin-bottom: 8dp;
 }
 
 .sw-message-text {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -123,7 +125,8 @@ window.sw-window,
   margin-top: 24dp;
 }
 
-/* ---- buttons: pills ---- */
+/* ---- buttons: pills, every one 40 dp tall as every app's filled and tonal buttons (a large one is wider, a small
+ * one narrower, none taller or shorter) ---- */
 
 .sw-button {
   min-height: 40dp;
@@ -136,18 +139,7 @@ window.sw-window,
   font-weight: 500;
 }
 
-.sw-button.large {
-  min-height: 48dp;
-  border-radius: 24dp;
-}
-
-.sw-button.large label {
-  font-size: 15sp;
-}
-
 .sw-button.small {
-  min-height: 36dp;
-  border-radius: 18dp;
   padding: 0 16dp;
 }
 
@@ -191,7 +183,7 @@ window.sw-window,
 }
 
 .sw-tab label {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface_variant;
 }
@@ -293,12 +285,12 @@ window.sw-window,
 
 .sw-app-name {
   font-size: 16sp;
-  font-weight: 500;
+  font-weight: 400;
   color: @vibeos_on_surface;
 }
 
 .sw-app-summary {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -316,8 +308,8 @@ window.sw-window,
   padding: 4dp 0;
 }
 
-.sw-tile-name {
-  font-size: 13sp;
+.sw-tile-name {                         /* as the launcher's names under the icons */
+  font-size: 12sp;
   font-weight: 500;
   color: @vibeos_on_surface;
 }
@@ -354,7 +346,7 @@ window.sw-window,
 }
 
 .sw-app-developer {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_primary;
 }
@@ -497,13 +489,13 @@ progressbar.sw-histogram-bar progress {
 }
 
 .sw-review-author {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface;
 }
 
 .sw-review-text {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface;
 }
 
@@ -675,7 +667,7 @@ progressbar.sw-histogram-bar progress {
 
 /* a field: its label over a rounded box, an error or a hint under it */
 .sw-field-label {
-  font-size: 13sp;
+  font-size: 12sp;
   font-weight: 500;
   color: @vibeos_on_surface_variant;
   margin: 0 0 6dp 4dp;
@@ -708,7 +700,7 @@ progressbar.sw-histogram-bar progress {
 
 .sw-field-error,
 .sw-field-hint {
-  font-size: 13sp;
+  font-size: 12sp;
   margin: 6dp 0 0 4dp;
 }
 

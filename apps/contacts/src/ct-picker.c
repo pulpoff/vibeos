@@ -265,8 +265,8 @@ make_toolbar (Picker *picker, const char *title)
   gtk_widget_add_css_class (frame, "ct-people-toolbar");
   picker->bar = ct_page_toolbar (CT_PAGE (picker->page), NULL, "ct-arrow-back-symbolic", _("Back"), title, &actions,
                                  NULL);
-  picker->search_action = ct_icon_button ("ct-search-symbolic", _("Search contacts"), 56, 48);
-  picker->overflow = ct_icon_button ("ct-more-vert-symbolic", _("More options"), 48, 48);
+  picker->search_action = ct_icon_button ("ct-search-symbolic", _("Search contacts"), 48, 48);
+  picker->overflow = ct_icon_button ("vibeos-more-symbolic", _("More options"), 48, 48);
   /* where every top bar has its ⋮ (vibeos-top-bar.h) */
   gtk_widget_add_css_class (picker->overflow, "vibeos-top-bar-end");
   gtk_widget_set_size_request (picker->overflow, -1, 48);
@@ -283,7 +283,9 @@ make_toolbar (Picker *picker, const char *title)
   /* the search box, as the list's */
   picker->search_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (picker->search_bar, "ct-search-bar");
-  back = ct_icon_button ("ct-arrow-back-symbolic", _("stop searching"), CT_SEARCH_ICON_DP, CT_TOOLBAR_H_DP);
+  back = ct_icon_button ("ct-arrow-back-symbolic", _("stop searching"), CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
+  gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_start (back, (int) CT_TOOLBAR_START_DP);
   gtk_widget_add_css_class (back, "ct-search-back");
   g_signal_connect (back, "clicked", G_CALLBACK (on_search_back), picker);
   gtk_box_append (GTK_BOX (picker->search_bar), back);
@@ -294,7 +296,9 @@ make_toolbar (Picker *picker, const char *title)
   gtk_widget_set_valign (picker->search_entry, GTK_ALIGN_CENTER);
   g_signal_connect (picker->search_entry, "changed", G_CALLBACK (on_search_changed), picker);
   gtk_box_append (GTK_BOX (picker->search_bar), picker->search_entry);
-  picker->search_clear = ct_icon_button ("ct-close-symbolic", _("Clear search"), CT_SEARCH_ICON_DP, CT_TOOLBAR_H_DP);
+  picker->search_clear = ct_icon_button ("ct-close-symbolic", _("Clear search"), CT_TOOLBAR_BUTTON_DP,
+                                         CT_TOOLBAR_BUTTON_DP);
+  gtk_widget_set_valign (picker->search_clear, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (picker->search_clear, "ct-search-clear");
   gtk_widget_set_visible (picker->search_clear, FALSE);
   g_signal_connect (picker->search_clear, "clicked", G_CALLBACK (on_search_clear), picker);
@@ -305,7 +309,9 @@ make_toolbar (Picker *picker, const char *title)
   /* the selection bar: ✕, the count ("Select contacts" at 0), ADD */
   picker->selection_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (picker->selection_bar, "ct-selection-bar");
-  back = ct_icon_button ("ct-close-symbolic", _("close"), CT_SELECTION_CLOSE_DP, CT_TOOLBAR_H_DP);
+  back = ct_icon_button ("ct-close-symbolic", _("close"), CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
+  gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_start (back, (int) CT_TOOLBAR_START_DP);
   gtk_widget_add_css_class (back, "ct-selection-close");
   g_signal_connect (back, "clicked", G_CALLBACK (on_selection_close), picker);
   gtk_box_append (GTK_BOX (picker->selection_bar), back);
