@@ -700,7 +700,7 @@ calc_history_new (Evaluator *evaluator)
                                   _("Back"), -1);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back), self);
   gtk_widget_set_parent (self->back, GTK_WIDGET (self));
-  self->overflow = vibeos_icon_button_new ("calc-more-symbolic");
+  self->overflow = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_widget_add_css_class (self->overflow, "calc-toolbar-icon");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->overflow), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("More options"), -1);
