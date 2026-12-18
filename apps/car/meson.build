@@ -21,7 +21,7 @@ src = include_directories('src')
 # the protocol: framing, messages, TLS, the session and the log. No GTK and no GStreamer, so the tests link it alone
 core_deps = [gio, ssl, m]
 core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg.c', 'src/car-tls.c',
-                      'src/car-log.c', 'src/car-session.c',
+                      'src/car-log.c', 'src/car-session.c', 'src/car-wireless.c',
                       dependencies: core_deps)
 
 media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
@@ -54,13 +54,15 @@ if vibeos.found()
                  configuration: {'bindir': get_option('prefix') / get_option('bindir')},
                  install_dir: get_option('datadir') / 'dbus-1/services')
 endif
-# the car service, started by its name on the session bus (the phone's window, the car home, the shell ask it)
+# the car service, started at the session's start (a wireless car comes by Bluetooth whenever it likes) and by its name
+# on the session bus (the phone's window, the car home, the shell ask it)
+install_data('data/vibeos.Car-login.desktop', install_dir: get_option('sysconfdir') / 'xdg/autostart')
 configure_file(input: 'data/vibeos.Car.Link.service.in', output: 'vibeos.Car.Link.service',
                configuration: {'bindir': get_option('prefix') / get_option('bindir')},
                install_dir: get_option('datadir') / 'dbus-1/services')
 
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=']
-foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session']
+foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session', 'car-wireless']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src, link_with: core,
                         dependencies: core_deps),
        env: test_env)

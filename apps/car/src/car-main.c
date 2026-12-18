@@ -3,11 +3,12 @@
  * car home on it, or the test picture (car-testui.c) with touch and a beep. The phone's sound goes to the car and the
  * car's microphone comes to the phone (car-audio.c). Its window on the phone is vibeos-car-app.
  *
- * On the phone it is started by its bus name (--service) and waits for a car by the phone's transports: none yet
- * (USB's accessory mode and wireless sessions come next). On a desk it waits for a test head unit over TCP (the head
- * unit connects to the phone) or connects to one:
+ * On the phone it is started by its bus name or at login (--service: the car's screen as a monitor, the car home on
+ * it) and waits for a car by the phone's transports: a wireless car (car-wireless.c: Bluetooth, then the car's Wi-Fi
+ * and TCP), and USB's accessory mode once switched on (car-usb.c). On a desk it waits for a test head unit over TCP
+ * (the head unit connects to the phone) or connects to one:
  *
- *   vibeos-car --service
+ *   vibeos-car --service [--no-wireless]
  *   vibeos-car --listen 5277 [--screen [--home CMD]] [--log FILE] [--once]
  *   vibeos-car --connect HOST:PORT */
 #include "car-assets.h"
@@ -20,6 +21,7 @@
 #include "car-testui.h"
 #include "car-tls.h"
 #include "car-video.h"
+#include "car-wireless.h"
 
 #include <gio/gio.h>
 #include <glib-unix.h>
@@ -57,6 +59,8 @@ typedef struct {
     char *log_path, *identity, *encoder, *home_cmd;
     bool once, quitting, use_screen;
     CarScreen *leaving;            /* the screen of a car gone, kept a moment (stop_video) */
+    CarWireless *wireless;
+    bool wireless_session;         /* the session runs over a car's Wi-Fi: it is left when it ends */
     guint leaving_id;
     int sessions;
 } App;
@@ -472,6 +476,10 @@ on_ended (void *user, CarEnd end, const char *detail)
     car_bus_set_car_name (app->bus, NULL);
     car_bus_set_message (app->bus, end == CAR_END_NONE || end == CAR_END_BYE ? NULL : car_end_message (end));
     g_clear_pointer (&app->audio, car_audio_free);
+    if (app->wireless_session) {
+        app->wireless_session = false;
+        car_wireless_finish (app->wireless);
+    }
     printf ("%s\n", car_end_message (end));
     fflush (stdout);
     if (app->log_path) {
@@ -539,6 +547,56 @@ connected (GObject *source, GAsyncResult *result, gpointer data)
     begin (app, connection, "TCP, the phone connected");
 }
 
+/* ---- a wireless car (car-wireless.c) ---- */
+
+static void
+wireless_connected (GObject *source, GAsyncResult *result, gpointer data)
+{
+    App *app = data;
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GSocketConnection) connection = g_socket_client_connect_finish (G_SOCKET_CLIENT (source), result,
+                                                                               &error);
+    if (!connection || app->session) {
+        car_log_add (app->log, "wireless: no TCP connection to the car: %s",
+                     connection ? "a session is open already" : error->message);
+        if (!connection)
+            car_bus_set_message (app->bus, _("Could not connect to the car over its Wi-Fi."));
+        car_bus_set_state (app->bus, "off");
+        car_wireless_finish (app->wireless);
+        return;
+    }
+    app->wireless_session = true;
+    begin (app, connection, "Wi-Fi, the phone connected");
+}
+
+static void
+on_wireless_ready (void *user, const char *host, guint16 port)
+{
+    App *app = user;
+    if (app->session) {
+        car_log_add (app->log, "wireless: a session is open already: the car's Wi-Fi is left");
+        car_wireless_finish (app->wireless);
+        return;
+    }
+    car_bus_set_state (app->bus, "connecting");
+    g_autoptr (GSocketClient) client = g_socket_client_new ();
+    g_socket_client_set_timeout (client, 15);
+    g_autoptr (GSocketConnectable) address = g_network_address_new (host, port);
+    g_socket_client_connect_async (client, address, NULL, wireless_connected, app);
+}
+
+static void
+on_wireless_failed (void *user, const char *message)
+{
+    App *app = user;
+    car_bus_set_message (app->bus, message);
+}
+
+static const CarWirelessCallbacks wireless_callbacks = {
+    .ready = on_wireless_ready,
+    .failed = on_wireless_failed,
+};
+
 static gboolean
 on_signal (gpointer data)
 {
@@ -561,7 +619,7 @@ main (int argc, char **argv)
 
     App app = { .driving = -1, .night = -1 };
     int port = 0;
-    gboolean service_mode = FALSE;
+    gboolean service_mode = FALSE, no_wireless = FALSE;
     g_autofree char *connect = NULL;
     GOptionEntry entries[] = {
         { "listen", 'l', 0, G_OPTION_ARG_INT, &port, "Wait for a head unit on this machine's TCP port", "PORT" },
@@ -575,6 +633,7 @@ main (int argc, char **argv)
         { "once", 0, 0, G_OPTION_ARG_NONE, &app.once, "Quit when the first session ends", NULL },
         { "service", 0, 0, G_OPTION_ARG_NONE, &service_mode, "The phone's car service (vibeos.Car.Link), started "
           "by the session bus: it waits for a car by the transports the phone has", NULL },
+        { "no-wireless", 0, 0, G_OPTION_ARG_NONE, &no_wireless, "With --service: no wireless cars", NULL },
         { NULL },
     };
     g_autoptr (GOptionContext) options = g_option_context_new ("- the phone's side of a car connection");
@@ -583,6 +642,12 @@ main (int argc, char **argv)
     if (!g_option_context_parse (options, &argc, &argv, &error) || (!port && !connect && !service_mode)) {
         fprintf (stderr, "%s\n", error ? error->message : "--service, --listen PORT or --connect HOST:PORT");
         return 2;
+    }
+    if (service_mode) {
+        /* a real car: its screen is a monitor of the shell's, with the car home on it */
+        app.use_screen = TRUE;
+        if (!app.home_cmd)
+            app.home_cmd = g_strdup ("vibeos-car-home");
     }
     if (!app.identity)
         app.identity = g_build_filename (g_get_user_data_dir (), "vibeos-car", NULL);
@@ -599,6 +664,17 @@ main (int argc, char **argv)
     /* the phone's service has nothing to wait on until a transport is there (USB, wireless: RESEARCH.md 3) */
     car_bus_set_state (app.bus, port || connect ? "waiting" : "off");
     car_log_set_echo (app.log, true);
+    if (service_mode && !no_wireless) {
+        /* BlueZ and NetworkManager are the system's */
+        g_autoptr (GDBusConnection) system = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+        if (system) {
+            app.wireless = car_wireless_new (system, app.log, &wireless_callbacks, &app);
+            car_bus_set_state (app.bus, "waiting");
+        }
+        else
+            car_log_add (app.log, "wireless: no system bus: %s", error->message);
+        g_clear_error (&error);
+    }
     g_unix_signal_add (SIGINT, on_signal, &app);
     g_unix_signal_add (SIGTERM, on_signal, &app);
 
@@ -626,6 +702,7 @@ main (int argc, char **argv)
     drop_leaving (&app);
     g_clear_handle_id (&app.free_id, g_source_remove);
     g_clear_pointer (&app.session, car_session_free);
+    g_clear_pointer (&app.wireless, car_wireless_free);
     car_bus_free (app.bus);
     car_log_free (app.log);
     g_main_loop_unref (app.loop);
