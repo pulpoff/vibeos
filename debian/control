@@ -1032,7 +1032,6 @@ Depends: ${shlibs:Depends},
          pipewire,
 Recommends: bluez,
             network-manager,
-            pkexec,
             vibeos-navi,
 Description: the phone on a car's screen, for VibeOS
  VibeOS Car shows the phone on the screen of a car that takes phones: a home of
@@ -1045,10 +1044,9 @@ Description: the phone on a car's screen, for VibeOS
  .
  A car connects over its Wi-Fi once it is paired with the phone by Bluetooth:
  the phone joins the car's network for the drive and its own Wi-Fi comes back
- when it ends. A car connects by USB once "Connect to car by USB" is turned on,
- where the phone's USB port can be a USB accessory. Cars that accept only
- phones with Google's certificate cannot show it; the app lists the cars
- known to work, and keeps a connection log to send with a report.
+ when it ends. Connecting to a car by USB is not offered yet. Cars that
+ accept only phones with Google's certificate cannot show it; the app lists
+ the cars known to work, and keeps a connection log to send with a report.
 
 Package: vibeos-devd
 Architecture: any

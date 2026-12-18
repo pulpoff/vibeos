@@ -225,8 +225,9 @@ on_get_log (void *user)
     return car_log_text (app->log);
 }
 
-/* "Connect to car by USB": the USB accessory mode is not on the phones yet (RESEARCH.md 3.1), so UsbAvailable stays
- * false and the phone's window shows the switch off and why */
+/* "Connect to car by USB": not offered yet (meson's usb option, off: CAR_USB 0). UsbAvailable stays false, so the
+ * phone's window shows the switch off and why, and SetUsb (true) is refused; the helper is never started (and is not
+ * installed), whatever the environment says */
 static void begin (App *app, GSocketConnection *connection, const char *transport);
 
 /* ---- USB's accessory mode (car-usb.h): "Connect to car by USB", a switch of the user's ---- */
@@ -237,6 +238,8 @@ static void begin (App *app, GSocketConnection *connection, const char *transpor
 static bool
 usb_available (void)
 {
+    if (!CAR_USB)
+        return false;
     /* a desk's test: a stand-in for the helper (RESEARCH.md 10) */
     if (g_getenv ("CAR_USBD_COMMAND"))
         return true;
@@ -339,6 +342,8 @@ static bool
 usb_start (App *app)
 {
     int pair[2];
+    if (!CAR_USB)
+        return false;
     if (socketpair (AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair))
         return false;
     g_autoptr (GSubprocessLauncher) launcher = g_subprocess_launcher_new (G_SUBPROCESS_FLAGS_NONE);

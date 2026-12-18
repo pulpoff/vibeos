@@ -4,7 +4,8 @@ add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers'
                       '-DGETTEXT_PACKAGE="vibeos-car"', '-DG_LOG_DOMAIN="vibeos-car"',
                       '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
                       '-DLIBEXECDIR="@0@"'.format(get_option('prefix') / get_option('libexecdir')),
-                      '-DCAR_VERSION="@0@"'.format(meson.project_version()), language: 'c')
+                      '-DCAR_VERSION="@0@"'.format(meson.project_version()),
+                      '-DCAR_USB=@0@'.format(get_option('usb') ? 1 : 0), language: 'c')
 
 # Car: the phone's side of a car's projection protocol (a car's screen showing the phone's car view, by USB or the
 # car's Wi-Fi). The protocol's definitions are VibeOS's own (src/car-proto.h); no other project's code is in here.
@@ -28,17 +29,19 @@ core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg
 media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
                        'src/car-audio.c', dependencies: [gio, gst, cairo, pipewire, m])
 
-executable('vibeos-car', 'src/car-main.c', 'src/car-bus.c',
-           link_with: [core, media], install: true,
-           dependencies: [core_deps, gst, cairo])
+car = executable('vibeos-car', 'src/car-main.c', 'src/car-bus.c',
+                 link_with: [core, media], install: true,
+                 dependencies: [core_deps, gst, cairo])
 
 # USB's accessory mode, as root: started by Car through pkexec when the user turns "Connect to car by USB" on
-# (src/usbd, car-usb.h); off until then
+# (src/usbd, car-usb.h); off until then. Not offered yet (the usb option): built, but neither it nor its polkit action
+# is installed
 executable('vibeos-car-usbd', 'src/usbd/car-usbd.c', include_directories: src, link_with: core,
-           dependencies: [gio, dependency('threads')], install: true, install_dir: get_option('libexecdir'))
+           dependencies: [gio, dependency('threads')], install: get_option('usb'),
+           install_dir: get_option('libexecdir'))
 configure_file(input: 'data/org.vibeos.car-usb.policy.in', output: 'org.vibeos.car-usb.policy',
                configuration: {'libexecdir': get_option('prefix') / get_option('libexecdir')},
-               install_dir: get_option('datadir') / 'polkit-1/actions')
+               install: get_option('usb'), install_dir: get_option('datadir') / 'polkit-1/actions')
 
 # the car's screen: the home on the car's monitor (src/home), GTK 4
 gtk = dependency('gtk4', version: '>= 4.14')
@@ -78,6 +81,12 @@ foreach name : ['car-pb', 'car-wire', 'car-log', 'car-tls', 'car-session', 'car-
                         dependencies: core_deps),
        env: test_env)
 endforeach
+# the service on a private bus while "Connect to car by USB" is not offered: unavailable, SetUsb (true) refused, the
+# helper never started (a stand-in for it, CAR_USBD_COMMAND, that would leave a mark)
+if not get_option('usb')
+  test('car-usb-off', executable('test-car-usb-off', 'tests/test-car-usb-off.c', dependencies: gio),
+       args: [car], env: test_env, timeout: 180)
+endif
 test('car-video', executable('test-car-video', 'tests/test-car-video.c', include_directories: src,
                              link_with: [core, media], dependencies: [core_deps, gst, cairo]),
      env: test_env, timeout: 60)

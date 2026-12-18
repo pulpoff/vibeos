@@ -1,2 +1,5 @@
 # Car's window on the phone needs libvibeos (vibeos-1); a desk test of the protocol and the car screen does not
 option('phone_app', type: 'feature', value: 'auto', description: 'Car\'s window on the phone (vibeos-car-app)')
+# "Connect to car by USB": USB's accessory mode, its root helper (vibeos-car-usbd) and its polkit action. Off: the
+# switch is shown unavailable, the service refuses it, and neither the helper nor the action is installed
+option('usb', type: 'boolean', value: false, description: '"Connect to car by USB" (not offered yet)')
