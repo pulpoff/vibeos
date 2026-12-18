@@ -89,6 +89,10 @@ Depends: gnome-shell-extension-vibeos (= ${source:Version}),
          vibeos-daemons (>= ${source:Version}),
          vibeos-archive-keyring,
          vibeos-sounds (>= ${source:Version}),
+         vibeos-gallery (>= ${source:Version}),
+         vibeos-documents (>= ${source:Version}),
+         vibeos-notes (>= ${source:Version}),
+         vibeos-info (>= ${source:Version}),
          ${misc:Depends},
 Recommends: vibeos-session (= ${source:Version}),
             sim-apn (= ${source:Version}),
@@ -104,7 +108,6 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-settings (>= ${source:Version}),
             vibeos-weather (>= ${source:Version}),
             vibeos-camera (>= ${source:Version}),
-            vibeos-gallery (>= ${source:Version}),
             vibeos-files (>= ${source:Version}),
             vibeos-dictate (>= ${source:Version}),
             vibeos-vibe (>= ${source:Version}),
@@ -112,7 +115,6 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-software (>= ${source:Version}),
             vibeos-video (>= ${source:Version}),
             vibeos-terminal (>= ${source:Version}),
-            vibeos-documents (>= ${source:Version}),
             vibeos-iconpack-vibeos (>= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
@@ -133,8 +135,9 @@ Description: GNOME-based system for touch devices (metapackage)
  shade with quick settings, the lock screen and the always-on display, and a
  set of apps.
  .
- This metapackage installs the shell extension, the launcher and the system
- helpers, and recommends the session and the apps.
+ This metapackage installs the shell extension, the launcher, the system
+ helpers and four apps every device has (the Gallery, Documents, Notes and
+ Info), and recommends the session and the other apps.
 
 Package: gnome-shell-extension-vibeos
 Architecture: all

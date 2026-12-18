@@ -73,10 +73,10 @@ What works on each device, and its downloads, are on [vibeos.top](https://vibeos
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/icons/documents.png" width="64" height="64" align="left" alt=""><b>Documents</b><br><code>vibeos-documents</code><br>PDFs, comic books (CBZ, CBR, CB7, CBT) and TIFF scans: continuous or page by page, pinch and double-tap zoom, two pages side by side on a wide screen, search, contents, bookmarks, links, password-protected files, dark and sepia pages, and where each file was left; PDF pages drawn by PDFium through Qt's PDF module; the default app for documents</td>
-<td width="50%" valign="top"><img src="docs/icons/notes.png" width="64" height="64" align="left" alt=""><b>Notes</b><br><code>vibeos-notes</code><br>Notes, checklists, drawings, photos and voice recordings written down as you speak, as cards in a grid or a list: pinned notes, colours and backgrounds, labels, the archive and the Trash, search by text, colour, label and type, and reminders that notify with the app closed. Kept on the device only; installed from Software</td>
+<td width="50%" valign="top"><img src="docs/icons/notes.png" width="64" height="64" align="left" alt=""><b>Notes</b><br><code>vibeos-notes</code><br>Notes, checklists, drawings, photos and voice recordings written down as you speak, as cards in a grid or a list: pinned notes, colours and backgrounds, labels, the archive and the Trash, search by text, colour, label and type, and reminders that notify with the app closed. Kept on the device only</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/icons/info.png" width="64" height="64" align="left" alt=""><b>Info</b><br><code>vibeos-info</code><br>What the device is made of and how it is doing, live: the SoC with each core's clock and the GPU, the device, the system, the battery, every temperature and every sensor, on tabs a swipe apart, and a report of it all to save or share (from Software)</td>
+<td width="50%" valign="top"><img src="docs/icons/info.png" width="64" height="64" align="left" alt=""><b>Info</b><br><code>vibeos-info</code><br>What the device is made of and how it is doing, live: the SoC with each core's clock and the GPU, the device, the system, the battery, every temperature and every sensor, on tabs a swipe apart, and a report of it all to save or share</td>
 <td width="50%" valign="top"><img src="docs/icons/obd2.png" width="64" height="64" align="left" alt=""><b>OBD2</b><br><code>vibeos-obd2</code><br>A car's own diagnostics through an ELM327 adapter (Bluetooth, Bluetooth LE, Wi-Fi or USB): the engine's sensors live as a list, charts and a dashboard of gauges; the trouble codes with what they mean (OBDex's 9,533 generic codes, in English and German), and clearing them; the freeze frame, the emission readiness monitors, the VIN and the control units' calibration IDs; fuel used, trips, acceleration times and recordings as CSV; a demo car without an adapter. Installed from Software</td>
 </tr>
 <tr>
@@ -143,15 +143,13 @@ shell; the device images do.
 | `vibeos-session` | The "VibeOS" session (GDM, or a systemd unit with no display manager) |
 | `vibeos-daemons` | The PIN check, alarm wake-ups, the touch GPU boost, and the system colours (`vibeos-theme`) |
 | `vibeos-launcher` | The home screen |
-| `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-gallery`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video`, `vibeos-documents` | The apps |
+| `vibeos-dialer`, `vibeos-messaging`, `vibeos-contacts`, `vibeos-browser`, `vibeos-camera`, `vibeos-gallery`, `vibeos-files`, `vibeos-clock`, `vibeos-calendar`, `vibeos-calculator`, `vibeos-weather`, `vibeos-compass`, `vibeos-dictate`, `vibeos-vibe`, `vibeos-software`, `vibeos-installer`, `vibeos-settings`, `vibeos-terminal`, `vibeos-video`, `vibeos-documents`, `vibeos-notes`, `vibeos-info` | The apps (the Gallery, Documents, Notes and Info come with `vibeos` itself; the others are its recommendations) |
 | `vibeos-obd2` | OBD2, a car's sensors and trouble codes through an ELM327 adapter: installed from Software, not with `vibeos` |
 | `vibeos-getit` | Getit, a torrent client (libtorrent) with downloads in the background: not in the metapackage, installed from Software |
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
-| `vibeos-notes` | Notes; not in the metapackage, installed from Software |
 | `vibeos-podcasts` | Podcasts, the podcast player; not in the metapackage: installed from Software |
 | `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
-| `vibeos-info` | Info: the SoC, device, system, battery, temperatures and sensors, live, and a report of them; installed from Software, not by `vibeos` |
 | `vibeos-car` | Car: the phone on a car's screen, wireless or by USB; installed from Software, not by `vibeos`. Its H.264 encoder where the phone has none is OpenH264 (Cisco, BSD-2-Clause), Debian's own package, through GStreamer |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |
