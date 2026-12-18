@@ -822,6 +822,7 @@ go_to_page (PdfReader *self)
   gtk_accessible_update_property (GTK_ACCESSIBLE (entry), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Page"), -1);
   /* a number; a book's labels ("iv") are letters, so the whole keyboard */
   gtk_entry_set_input_hints (GTK_ENTRY (entry), GTK_INPUT_HINT_NO_SPELLCHECK);
+  gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_widget_add_css_class (entry, "pdf-dialog-entry");
   vibeos_dialog_set_content (dialog, entry);
   vibeos_dialog_add_button (dialog, _("Cancel"), VIBEOS_RESPONSE_CANCEL);

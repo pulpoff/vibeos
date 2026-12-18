@@ -200,6 +200,7 @@ ask_password (Opening *o)
   vibeos_dialog_set_message (dialog, message);
   gtk_password_entry_set_show_peek_icon (GTK_PASSWORD_ENTRY (entry), TRUE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (entry), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Password"), -1);
+  gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_widget_add_css_class (entry, "pdf-dialog-entry");
   g_signal_connect (entry, "activate", G_CALLBACK (on_password_activate), dialog);
   vibeos_dialog_set_content (dialog, entry);
