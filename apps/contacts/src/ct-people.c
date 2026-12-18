@@ -654,7 +654,7 @@ make_label_bar (People *people)
   add = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "ct-person-add-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (add), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Add contacts"), -1);
   g_signal_connect (add, "clicked", G_CALLBACK (on_label_add), people);
-  more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "ct-more-vert-symbolic");
+  more = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (more, "clicked", G_CALLBACK (on_label_more), people);
   gtk_box_append (GTK_BOX (box), bar);
@@ -688,7 +688,7 @@ static GtkWidget *
 make_pill (People *people)
 {
   GtkWidget *bar = vibeos_search_bar_new (_("Search contacts"));
-  GtkWidget *more = ct_icon_button ("ct-more-vert-symbolic", _("More options"), CT_PILL_DISC_DP, CT_PILL_DISC_DP);
+  GtkWidget *more = ct_icon_button ("vibeos-more-symbolic", _("More options"), CT_PILL_DISC_DP, CT_PILL_DISC_DP);
 
   vibeos_search_bar_set_geometry (VIBEOS_SEARCH_BAR (bar), (int) CT_PILL_H_DP, (int) CT_LIST_SIDE_DP,
                                   (int) CT_PILL_ICON_X_DP, (int) CT_PILL_TEXT_X_DP);
@@ -1704,7 +1704,7 @@ ct_people_new (GtkWidget *window)
   gtk_accessible_update_property (GTK_ACCESSIBLE (people->delete), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Delete"), -1);
   g_signal_connect (people->delete, "clicked", G_CALLBACK (on_delete), people);
   people->selection_more = vibeos_top_bar_add_selection_action (VIBEOS_TOP_BAR (people->selection_bar),
-                                                                "ct-more-vert-symbolic");
+                                                                "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (people->selection_more), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("More options"), -1);
   g_signal_connect (people->selection_more, "clicked", G_CALLBACK (on_label_more), people);

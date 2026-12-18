@@ -128,7 +128,7 @@ ct_confirm_dialog (GtkWidget *parent, const char *title, const char *message, co
 {
   VibeosDialog *vibeos = vibeos_dialog_new (NULL);
   GtkWidget *box = dialog_card (parent, vibeos, CT_DIALOG_APPCOMPAT, title);
-  GtkWidget *text = ct_label (message, "ct-dialog-message", 16);
+  GtkWidget *text = ct_label (message, "ct-dialog-message", 14);
 
   gtk_label_set_wrap (GTK_LABEL (text), TRUE);
   /* without a title the message keeps the room above it that the title would take */
@@ -581,7 +581,7 @@ ct_date_dialog (GtkWidget *parent, int year, int month, int day, gboolean year_o
       /* the "Include year" check box */
       GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       GtkWidget *check = ct_check_new ();
-      GtkWidget *label = ct_label (_("Include year"), "ct-date-include", 22);
+      GtkWidget *label = ct_label (_("Include year"), "ct-date-include", 16);
       GtkWidget *row = vibeos_pressable_new (line);
 
       gtk_widget_set_valign (check, GTK_ALIGN_CENTER);

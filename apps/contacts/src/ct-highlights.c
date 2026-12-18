@@ -365,7 +365,7 @@ ct_highlights_new (GtkWidget *window)
   GtkWidget *scroll = spongy_scroll_view_new ();
   GtkWidget *column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *add = vibeos_text_button_new (_("Add"));
-  GtkWidget *more = ct_icon_button ("ct-more-vert-symbolic", _("More options"), 48, 48);
+  GtkWidget *more = ct_icon_button ("vibeos-more-symbolic", _("More options"), 48, 48);
 
   h->root = root;
   h->window = window;
