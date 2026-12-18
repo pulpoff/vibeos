@@ -93,7 +93,7 @@ add_header (RingtonePicker *self, const char *text)
 
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_widget_add_css_class (label, "ringtone-header");
-  vibeos_label_set_font_padding_sp (label, 15);
+  vibeos_label_set_font_padding_sp (label, 14);
   gtk_box_append (GTK_BOX (self->list), label);
 }
 
@@ -240,7 +240,7 @@ add_sound (RingtonePicker *self, const char *sound, const char *name, const char
   gtk_box_append (GTK_BOX (box), check);
   if (custom)
     {
-      GtkWidget *more = gtk_image_new_from_icon_name ("clock-more-symbolic");
+      GtkWidget *more = gtk_image_new_from_icon_name ("vibeos-more-symbolic");
       GtkWidget *button;
 
       gtk_image_set_pixel_size (GTK_IMAGE (more), 24);
