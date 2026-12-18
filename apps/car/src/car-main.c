@@ -1,12 +1,13 @@
 /* vibeos-car: the phone's side of a car connection. This is the desk prototype: it waits for a head unit over TCP
- * (the head unit connects to the phone, as a test head unit does) or connects to one, and shows the test picture
- * (car-testui.c) on the car's screen with touch and a beep. The phone app with its window, the USB accessory mode
- * and wireless sessions come next.
+ * (the head unit connects to the phone, as a test head unit does) or connects to one. The car's screen is a monitor of
+ * the shell's (--screen, car-screen.c) with the car's touches put back into it, or the test picture (car-testui.c)
+ * with touch and a beep. The phone app with its window, the USB accessory mode and wireless sessions come next.
  *
- *   vibeos-car --listen 5277 [--log FILE] [--once]
+ *   vibeos-car --listen 5277 [--screen [--home CMD]] [--log FILE] [--once]
  *   vibeos-car --connect HOST:PORT */
 #include "car-assets.h"
 #include "car-log.h"
+#include "car-screen.h"
 #include "car-session.h"
 #include "car-testui.h"
 #include "car-tls.h"
@@ -30,6 +31,8 @@ typedef struct {
     CarLog *log;
     CarSession *session;
     CarTestUi *ui;
+    CarScreen *screen;
+    GSubprocess *home;             /* --home's process, on the car's monitor */
     CarVideo *video;
     CarVideoSetup setup;
     gint64 video_t0, last_frame;
@@ -38,15 +41,26 @@ typedef struct {
     int driving, night;            /* the car's last, for a test picture made after they came */
     guint tick_id;
     guint free_id;
-    char *log_path, *identity, *encoder;
-    bool once, quitting;
+    char *log_path, *identity, *encoder, *home_cmd;
+    bool once, quitting, use_screen;
     int sessions;
 } App;
+
+static void
+stop_home (App *app)
+{
+    if (!app->home)
+        return;
+    g_subprocess_send_signal (app->home, SIGTERM);
+    g_clear_object (&app->home);
+}
 
 static void
 stop_video (App *app)
 {
     g_clear_handle_id (&app->tick_id, g_source_remove);
+    stop_home (app);
+    g_clear_pointer (&app->screen, car_screen_free);
     g_clear_pointer (&app->video, car_video_free);
     g_clear_pointer (&app->ui, car_testui_free);
 }
@@ -54,18 +68,24 @@ stop_video (App *app)
 static void
 maybe_frame (App *app)
 {
-    if (!app->session || !app->video || !app->ui || car_video_pending (app->video) > 0 ||
+    if (!app->session || !app->video || (!app->ui && !app->screen) || car_video_pending (app->video) > 0 ||
         !car_session_video_can_send (app->session))
         return;
     gint64 now = g_get_monotonic_time ();
-    bool dirty = car_testui_dirty (app->ui);
+    bool dirty = app->screen ? car_screen_dirty (app->screen) : car_testui_dirty (app->ui);
     bool trail = app->trailing && now - app->last_frame >= TRAILING_US;
     if (!app->need_key && !trail && (!dirty || now - app->last_frame < FRAME_US))
         return;
-    app->trailing = dirty;
     const uint8_t *pixels;
     int stride;
-    car_testui_render (app->ui, &pixels, &stride);
+    if (app->screen) {
+        /* nothing from the monitor yet */
+        if (!car_screen_take (app->screen, &pixels, &stride))
+            return;
+    } else {
+        car_testui_render (app->ui, &pixels, &stride);
+    }
+    app->trailing = dirty;
     app->last_frame = now;
     car_video_push (app->video, pixels, stride, now - app->video_t0, app->need_key);
     app->need_key = false;
@@ -93,6 +113,53 @@ on_state (void *user, CarState state)
 }
 
 static void
+on_screen_ready (void *user, const char *connector)
+{
+    App *app = user;
+    if (!app->home_cmd || app->home)
+        return;
+    g_autoptr (GError) error = NULL;
+    g_auto (GStrv) argv = NULL;
+    if (!g_shell_parse_argv (app->home_cmd, NULL, &argv, &error)) {
+        car_log_add (app->log, "home: %s", error->message);
+        return;
+    }
+    g_autoptr (GSubprocessLauncher) launcher = g_subprocess_launcher_new (G_SUBPROCESS_FLAGS_NONE);
+    g_subprocess_launcher_setenv (launcher, "VIBEOS_CAR_MONITOR", connector ? connector : "", TRUE);
+    app->home = g_subprocess_launcher_spawnv (launcher, (const char *const *) argv, &error);
+    if (!app->home)
+        car_log_add (app->log, "home: %s", error->message);
+}
+
+static void
+on_screen_frame (void *user)
+{
+    maybe_frame (user);
+}
+
+static gboolean
+screen_gone (gpointer data)
+{
+    App *app = data;
+    if (app->session)
+        car_session_stop (app->session);
+    return G_SOURCE_REMOVE;
+}
+
+static void
+on_screen_closed (void *user, const char *error)
+{
+    /* the car's screen cannot work without its monitor: the session ends (not from inside the screen's call) */
+    g_idle_add (screen_gone, user);
+}
+
+static const CarScreenCallbacks screen_callbacks = {
+    .ready = on_screen_ready,
+    .frame = on_screen_frame,
+    .closed = on_screen_closed,
+};
+
+static void
 on_video_start (void *user, const CarVideoSetup *setup)
 {
     App *app = user;
@@ -106,8 +173,12 @@ on_video_start (void *user, const CarVideoSetup *setup)
         return;
     }
     car_log_add (app->log, "encoder: %s", car_video_encoder_name (app->video));
-    app->ui = car_testui_new (setup);
-    car_testui_set_driving (app->ui, app->driving, app->night);
+    if (app->use_screen) {
+        app->screen = car_screen_new (setup, app->log, &screen_callbacks, app);
+    } else {
+        app->ui = car_testui_new (setup);
+        car_testui_set_driving (app->ui, app->driving, app->night);
+    }
     app->video_t0 = g_get_monotonic_time ();
     app->need_key = true;
     app->tick_id = g_timeout_add (FRAME_US / 1000, tick, app);
@@ -131,6 +202,12 @@ static void
 on_input (void *user, const CarInput *in)
 {
     App *app = user;
+    if (app->screen) {
+        car_screen_touch (app->screen, in);
+        for (int k = 0; k < in->n_keys; k++)
+            car_log_add (app->log, "key %u %s", in->keys[k].keycode, in->keys[k].down ? "down" : "up");
+        return;
+    }
     if (!app->ui)
         return;
     if (in->has_touch && in->n_pointers > 0) {
@@ -271,6 +348,9 @@ main (int argc, char **argv)
         { "log", 0, 0, G_OPTION_ARG_FILENAME, &app.log_path, "Save the connection log here when it ends", "FILE" },
         { "identity", 0, 0, G_OPTION_ARG_FILENAME, &app.identity, "The phone certificate's folder", "DIR" },
         { "encoder", 0, 0, G_OPTION_ARG_STRING, &app.encoder, "The GStreamer H.264 encoder to use", "NAME" },
+        { "screen", 0, 0, G_OPTION_ARG_NONE, &app.use_screen, "The car's screen as a monitor of the shell's", NULL },
+        { "home", 0, 0, G_OPTION_ARG_STRING, &app.home_cmd, "With --screen: run this for the car's monitor (its "
+          "connector in VIBEOS_CAR_MONITOR)", "CMD" },
         { "once", 0, 0, G_OPTION_ARG_NONE, &app.once, "Quit when the first session ends", NULL },
         { NULL },
     };
@@ -324,5 +404,6 @@ main (int argc, char **argv)
     g_free (app.log_path);
     g_free (app.identity);
     g_free (app.encoder);
+    g_free (app.home_cmd);
     return 0;
 }

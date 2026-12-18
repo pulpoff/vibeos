@@ -22,7 +22,7 @@ core = static_library('car-core', 'src/car-pb.c', 'src/car-wire.c', 'src/car-msg
                       'src/car-log.c', 'src/car-session.c',
                       dependencies: core_deps)
 
-media = static_library('car-media', 'src/car-video.c', 'src/car-testui.c', 'src/car-assets.c',
+media = static_library('car-media', 'src/car-video.c', 'src/car-screen.c', 'src/car-testui.c', 'src/car-assets.c',
                        dependencies: [gio, gst, cairo, m])
 
 executable('vibeos-car', 'src/car-main.c',
