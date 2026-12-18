@@ -720,11 +720,15 @@ gal_grid_focus (GtkWidget *widget, GtkDirectionType direction)
     return FALSE;
   if (!focus || !GAL_IS_TILE (focus))
     {
-      /* coming in: the first tile on screen */
-      int first = gal_grid_layout_item_at (&self->layout, self->layout.margin + 1,
-                                           g_array_index (self->layout.lines, GalLine,
-                                                          MIN (gal_grid_layout_line_at (&self->layout, offset (self)) + 1,
-                                                               self->layout.lines->len - 1)).y + 1);
+      /* coming in: the first tile on screen (the first of all before the grid is laid out: a window shown with the
+       * library already scanned, as a pick window often is) */
+      int first = self->layout.lines && self->layout.lines->len
+                    ? gal_grid_layout_item_at (&self->layout, self->layout.margin + 1,
+                                               g_array_index (self->layout.lines, GalLine,
+                                                              MIN (gal_grid_layout_line_at (&self->layout,
+                                                                                            offset (self)) + 1,
+                                                                   self->layout.lines->len - 1)).y + 1)
+                    : 0;
       GalTile *tile;
 
       if (direction == GTK_DIR_TAB_BACKWARD || direction == GTK_DIR_TAB_FORWARD || first < 0)
