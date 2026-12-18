@@ -8,7 +8,7 @@
 #define BUTTON 48               /* every button's target: the back arrow, the actions, the overflow */
 #define EDGE 4                  /* the back arrow's inset from the start, the last button's from the end */
 #define TITLE_AFTER_UP 4        /* the title's inset after the back arrow */
-#define TITLE_ALONE 16          /* and without one */
+#define TITLE_ALONE 24          /* and without one: where every top bar has it (vibeos-top-bar.h) */
 
 static GtkWidget *
 icon_button (const char *icon, int width, const char *label)
@@ -112,7 +112,7 @@ GtkWidget *
 msg_action_bar_add_overflow (GtkWidget *bar)
 {
   GtkWidget *end = g_object_get_data (G_OBJECT (bar), "end");
-  GtkWidget *button = icon_button ("msg-more-vert-symbolic", BUTTON, _("More options"));
+  GtkWidget *button = icon_button ("vibeos-more-symbolic", BUTTON, _("More options"));
 
   /* where every top bar has its ⋮ (vibeos-top-bar.h), rather than EDGE in from the end */
   gtk_widget_add_css_class (button, "vibeos-top-bar-end");
