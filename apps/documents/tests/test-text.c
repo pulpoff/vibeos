@@ -35,6 +35,27 @@ test_hyphens (void)
   REFLOW ("a long line about the history of astro\xc2\xad\r\nnomy and its instruments", "a long line about the history of astronomy and its instruments");
   /* a real hyphen stays, and the line goes on without a space */
   REFLOW ("a long line about one of the stars that are blue-\r\nwhite and hot", "a long line about one of the stars that are blue-white and hot");
+  /* newer PDFium's mark (U+FFFE), which it also puts inside a line it joined itself (R's NEWS.pdf, 2025): nothing */
+  REFLOW ("a long line about the history of astro\xef\xbf\xbe\r\nnomy and its instruments", "a long line about the history of astronomy and its instruments");
+  REFLOW ("package metadata now also pro\xef\xbf\xbevide package DOIs", "package metadata now also provide package DOIs");
+}
+
+/* what a font without a Unicode map leaves (R's NEWS.pdf, TeX in T1 fonts): no character a font cannot draw */
+static void
+test_unmapped (void)
+{
+  /* a control character opening a line before a space: a bullet, and a list item */
+  REFLOW ("NEW FEATURES:\r\n"
+          "\xc2\x88 as.integer(rl) and hence as.raw(rl) now work for a list of raw(1) elements\r\n"
+          "\xc2\x88 graphics' grid() gains optional argument nintLog.",
+          "NEW FEATURES:\n"
+          "\xe2\x80\xa2 as.integer(rl) and hence as.raw(rl) now work for a list of raw(1) elements\n"
+          "\xe2\x80\xa2 graphics' grid() gains optional argument nintLog.");
+  /* T1's quotes, dashes and ligatures */
+  REFLOW ("a \x10" "bare bones\x11 interface, 1\x15" "2, \x1c" "ve e\x1b" "ects on the \x1d" "oor",
+          "a \xe2\x80\x9c" "bare bones\xe2\x80\x9d interface, 1\xe2\x80\x93" "2, five effects on the floor");
+  /* any other control character: nothing */
+  REFLOW ("odd\x01 codes\xc2\x9f here", "odd codes here");
 }
 
 static void
@@ -59,5 +80,6 @@ main (int argc, char **argv)
   g_test_add_func ("/text/paragraphs", test_paragraphs);
   g_test_add_func ("/text/hyphens", test_hyphens);
   g_test_add_func ("/text/items", test_items);
+  g_test_add_func ("/text/unmapped", test_unmapped);
   return g_test_run ();
 }

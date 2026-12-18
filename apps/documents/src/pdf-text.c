@@ -38,6 +38,39 @@ starts_item (const char *line)
   return p > line && (*p == '.' || *p == ')') && p[1] == ' ';
 }
 
+/* TeX's T1 (Cork) encoding from 0x10 to 0x1F, where a font without a Unicode map leaves its codes as they are: C0
+ * control characters, which no font draws (each a box). Quotes, dashes and ligatures; 0 for nothing (0x17, the
+ * compound word mark) or a code with no meaning here */
+static const char *const cork[16] = {
+  "\xe2\x80\x9c", "\xe2\x80\x9d", "\xe2\x80\x9e", "\xc2\xab", "\xc2\xbb", "\xe2\x80\x93", "\xe2\x80\x94", "",
+  NULL, NULL, NULL, "ff", "fi", "fl", "ffi", "ffl",
+};
+
+/* `line` (stripped) without the characters no font draws. U+FFFE, newer PDFium's mark for a word broken at a line's
+ * end, becomes its older mark U+0002 (handled with it below). A control character that opens a line before a space is
+ * a list's bullet from a font without a Unicode map: "•". TeX's T1 codes become what they stand for; any other
+ * control character is nothing. */
+static char *
+clean_line (const char *line)
+{
+  GString *s = g_string_sized_new (strlen (line));
+
+  for (const char *p = line; *p; p = g_utf8_next_char (p))
+    {
+      gunichar c = g_utf8_get_char (p);
+
+      if (c == 0xFFFE || c == 0x02)
+        g_string_append_c (s, 0x02);
+      else if (c == '\t' || !(c < 0x20 || (c >= 0x7F && c <= 0x9F)))
+        g_string_append_unichar (s, c);
+      else if (c >= 0x10 && c <= 0x1F && cork[c - 0x10])
+        g_string_append (s, cork[c - 0x10]);
+      else if (s->len == 0 && *g_utf8_next_char (p) == ' ')
+        g_string_append (s, "\xe2\x80\xa2");
+    }
+  return g_string_free (s, FALSE);
+}
+
 static gboolean
 ends_sentence (gunichar c)
 {
@@ -60,10 +93,12 @@ pdf_text_reflow (const char *text)
   raw = g_strsplit (text, "\n", -1);
   for (guint i = 0; raw[i]; i++)
     {
-      char *line = g_strdup (raw[i]);
+      g_autofree char *stripped = g_strdup (raw[i]);
+      char *line;
 
       /* "\r", spaces and tabs at either end */
-      g_strstrip (line);
+      g_strstrip (stripped);
+      line = clean_line (stripped);
       g_ptr_array_add (lines, line);
       longest = MAX (longest, length_of (line));
     }
