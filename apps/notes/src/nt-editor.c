@@ -771,7 +771,10 @@ on_gallery_picked (GObject *source, GAsyncResult *result, gpointer data)
   g_autoptr(GError) error = NULL;
   g_autoptr(GPtrArray) paths = nt_gallery_pick_finish (result, &error);
 
-  if (!paths)
+  /* the Gallery is a window of its own: the note may have been closed meanwhile, and gets nothing then */
+  if (self->closed)
+    g_debug ("pictures from the Gallery for a note closed meanwhile: not added");
+  else if (!paths)
     {
       /* a Gallery without the pick mode, or none on the bus: the file dialog instead */
       g_warning ("Could not ask the Gallery: %s", error->message);
