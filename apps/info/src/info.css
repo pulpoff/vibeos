@@ -38,19 +38,22 @@ info-tab-strip {
 
 /* ---- the About tab ---- */
 
+/* its name, "for VibeOS" and the version in the sizes and weights of the About sheet's name, developer and version
+ * (libvibeos's .vibeos-about-name, -developer, -version) */
 .info-about {
   padding-top: 32dp;
 }
 
 .info-about-name {
   font-size: 28sp;
+  font-weight: 500;
   color: @vibeos_on_surface;
   margin-top: 12dp;
 }
 
 .info-about-sub,
 .info-about-version {
-  font-size: 14sp;
+  font-size: 16sp;
   color: @vibeos_on_surface_variant;
 }
 

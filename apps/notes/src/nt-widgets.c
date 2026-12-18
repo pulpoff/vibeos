@@ -209,11 +209,22 @@ nt_chip_new (const char *icon_name, const char *text, gboolean struck)
   return chip;
 }
 
+void
+nt_icon_button_fit (GtkWidget *button)
+{
+  GtkWidget *image = vibeos_pressable_get_child (VIBEOS_PRESSABLE (button));
+  const char *icon_name = GTK_IS_IMAGE (image) ? gtk_image_get_icon_name (GTK_IMAGE (image)) : NULL;
+
+  if (icon_name && g_str_has_prefix (icon_name, "nt-fa-"))
+    gtk_image_set_pixel_size (GTK_IMAGE (image), NT_FA_GLYPH);
+}
+
 GtkWidget *
 nt_icon_button (const char *icon_name, const char *name)
 {
   GtkWidget *button = vibeos_icon_button_new (icon_name);
 
+  nt_icon_button_fit (button);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, name, -1);
   gtk_widget_set_tooltip_text (button, name);
   return button;

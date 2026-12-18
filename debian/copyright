@@ -382,7 +382,7 @@ Comment:
  Info's tab, bar and menu icons are Font Awesome Free's solid "microchip",
  "mobile-screen-button", "layer-group", "battery-three-quarters",
  "temperature-half", "gauge-high", "circle-info", "share-nodes",
- "ellipsis-vertical", "floppy-disk" and "gear" glyphs (svgs/solid of the npm
+ "floppy-disk" and "gear" glyphs (svgs/solid of the npm
  package @fortawesome/fontawesome-free 7.0.0), unchanged, used as symbolic
  icons. Its app icon, in both icon packs, is the "microchip" glyph on the
  VibeOS pack's squircle (tools/iconpack-vibeos/make-vibeos-pack.py, its apps

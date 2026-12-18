@@ -350,7 +350,7 @@ dialog_row (const char *icon, Choice *c, GCallback cb)
   GtkWidget *chevron = gtk_image_new_from_icon_name ("nt-fa-chevron-down-symbolic");
   GtkWidget *row;
 
-  gtk_image_set_pixel_size (GTK_IMAGE (image), 18);
+  gtk_image_set_pixel_size (GTK_IMAGE (image), NT_FA_GLYPH);
   gtk_widget_set_size_request (image, 40, -1);
   gtk_image_set_pixel_size (GTK_IMAGE (chevron), 12);
   gtk_widget_set_hexpand (text, TRUE);

@@ -418,7 +418,7 @@ nt_drawer_new (NtApp *app, NtDrawerPicked picked, gpointer data)
   /* the rail: ☰, then the places, scrolling when there are many labels */
   drawer->rail = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (drawer->rail, "nt-rail");
-  menu = nt_icon_button ("nt-fa-bars-symbolic", _ ("Open the drawer"));
+  menu = nt_icon_button ("vibeos-menu-symbolic", _ ("Open the drawer"));
   gtk_widget_set_halign (menu, GTK_ALIGN_CENTER);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_rail_menu), drawer);
   gtk_box_append (GTK_BOX (drawer->rail), menu);

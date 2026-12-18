@@ -782,8 +782,9 @@ info_window_new (GtkApplication *app)
   win->current = -1;
 
   win->bar = vibeos_top_bar_new (_("Info"));
-  /* the menu (Share report is in it and on the About tab) */
-  win->more = bar_action (win, "info-ellipsis-vertical-symbolic", _("More options"), G_CALLBACK (on_more));
+  /* the menu (Share report is in it and on the About tab): libvibeos's ⋮, as large and in the same place as in the
+   * other apps */
+  win->more = bar_action (win, "vibeos-more-symbolic", _("More options"), G_CALLBACK (on_more));
   gtk_box_append (GTK_BOX (root), win->bar);
 
   /* the tabs: a strip under the bar, or a rail at the side */

@@ -1,6 +1,8 @@
 /* The Notes styles, over libvibeos's (vibeos.css): every colour a role of the theme, light or dark, except the notes'
  * own colours (nt-palette.c draws them). Text sizes are sp and every other size dp (libvibeos converts them for Font
- * size). Most of the geometry is set in C: the grid's (nt-grid.c), the cards' (nt-card.c), the drawer's (nt-drawer.c). */
+ * size). Most of the geometry is set in C: the grid's (nt-grid.c), the cards' (nt-card.c), the drawer's (nt-drawer.c),
+ * and the glyphs' sizes (gtk_image_set_pixel_size, which wins over -gtk-icon-size; NT_FA_GLYPH, nt-widgets.h).
+ * Text is in libvibeos's sizes and weights (vibeos.css): 22, 16, 14 and 12 sp, 400 and 500. */
 
 window.nt-window,
 .nt-page,
@@ -44,24 +46,30 @@ window.nt-window,
   background: none;
 }
 
-/* the selection's bar */
+/* the selection's bar; its ⋮ ends it as a top bar's does (vibeos-top-bar-end: its glyph's centre 22 dp from the end), so
+ * the bar's padding is at the start only */
 .nt-select-bar {
   min-height: 64dp;
-  padding: 0 4dp;
+  padding: 0 0 0 4dp;
   background-color: @vibeos_surface_container;
 }
 
+.nt-select-bar:dir(rtl) {
+  padding: 0 4dp 0 0;
+}
+
+/* the count of notes chosen: as large as the title of libvibeos's top bar in selection mode (.vibeos-top-bar-title) */
 .nt-select-count {
-  font-size: 20sp;
-  font-weight: 500;
+  font-size: 22sp;
+  font-weight: 400;
   color: @vibeos_on_surface;
   margin: 0 12dp;
 }
 
+/* Pinned, Others: a group's header over its cards, in libvibeos's size and weight (.vibeos-card-list-header) */
 .nt-section {
-  font-size: 12sp;
+  font-size: 14sp;
   font-weight: 500;
-  letter-spacing: 0.5px;
   color: @vibeos_on_surface_variant;
   padding: 10dp 4dp 6dp 4dp;
 }
@@ -70,11 +78,6 @@ window.nt-window,
   font-size: 14sp;
   color: @vibeos_on_surface_variant;
   padding: 12dp 24dp;
-}
-
-.nt-icon-button image,
-.vibeos-icon-button image {
-  -gtk-icon-size: 20dp;
 }
 
 /* the bar of new notes at the foot */
@@ -144,7 +147,7 @@ window.nt-window,
 }
 
 .nt-card-more {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
   margin-top: 2dp;
 }
@@ -168,7 +171,6 @@ window.nt-window,
 }
 
 .nt-chip image {
-  -gtk-icon-size: 12dp;
   margin-right: 6dp;
   color: @vibeos_on_surface_variant;
 }
@@ -185,9 +187,15 @@ window.nt-window,
   box-shadow: 0 6dp 24dp alpha(@vibeos_shadow, 0.3);
 }
 
+/* the note's bars: the last button at the end as a top bar's (vibeos-top-bar-end), the padding at the start; Close,
+ * after ⋮ on a card, keeps its own room at the end */
 .nt-editor-top {
   min-height: 56dp;
-  padding: 0 4dp;
+  padding: 0 0 0 4dp;
+}
+
+.nt-editor-top:dir(rtl) {
+  padding: 0 4dp 0 0;
 }
 
 .nt-editor-content {
@@ -249,7 +257,19 @@ label.nt-hint.nt-body {
 
 .nt-editor-bottom {
   min-height: 52dp;
-  padding: 0 4dp;
+  padding: 0 0 0 4dp;
+}
+
+.nt-editor-bottom:dir(rtl) {
+  padding: 0 4dp 0 0;
+}
+
+.nt-editor-bottom > .vibeos-text-button:dir(ltr) {
+  margin-right: 4dp;
+}
+
+.nt-editor-bottom > .vibeos-text-button:dir(rtl) {
+  margin-left: 4dp;
 }
 
 .nt-edited {
@@ -276,10 +296,6 @@ textview.nt-item-text {
 .nt-handle {
   color: alpha(@vibeos_on_surface_variant, 0.7);
   min-width: 32dp;
-}
-
-.nt-handle image {
-  -gtk-icon-size: 14dp;
 }
 
 .nt-item.dragged {
@@ -322,7 +338,7 @@ textview.nt-item-text {
 }
 
 .nt-fold-text {
-  font-size: 15sp;
+  font-size: 16sp;
   color: @vibeos_on_surface_variant;
 }
 
@@ -373,8 +389,9 @@ textview.nt-item-text {
   margin-left: 24dp;
 }
 
+/* a place's name: Material's navigation drawer label, libvibeos's label-large */
 .nt-drawer-text {
-  font-size: 15sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface_variant;
 }
@@ -395,8 +412,9 @@ textview.nt-item-text {
   padding: 0 4dp 0 16dp;
 }
 
+/* Labels over the labels: a group's header (.vibeos-card-list-header's size and weight) */
 .nt-drawer-head-text {
-  font-size: 13sp;
+  font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface_variant;
 }
@@ -446,7 +464,6 @@ textview.nt-item-text {
 }
 
 .nt-sheet-icon {
-  -gtk-icon-size: 18dp;
   color: @vibeos_on_surface_variant;
   margin-right: 24dp;
 }
@@ -494,7 +511,6 @@ text.nt-label-field,
 
 .nt-pick-row image {
   color: @vibeos_on_surface_variant;
-  -gtk-icon-size: 16dp;
 }
 
 /* ---- search ---- */
@@ -518,13 +534,13 @@ text.nt-label-field,
 }
 
 .nt-tile image {
-  -gtk-icon-size: 24dp;
   color: @vibeos_on_surface_variant;
   margin-bottom: 8dp;
 }
 
+/* (a navigation item's label size, libvibeos's .vibeos-nav-label) */
 .nt-tile-text {
-  font-size: 13sp;
+  font-size: 12sp;
   color: @vibeos_on_surface;
 }
 
@@ -541,7 +557,6 @@ text.nt-label-field,
 
 .nt-dialog-row image {
   color: @vibeos_on_surface_variant;
-  -gtk-icon-size: 16dp;
   margin-right: 16dp;
 }
 
@@ -575,7 +590,7 @@ text.nt-label-field,
 
 .nt-day.today .nt-day-text {
   color: @vibeos_primary;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .nt-day.picked {
@@ -652,7 +667,7 @@ text.nt-label-field,
 }
 
 .nt-recorder-heard {
-  font-size: 15sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
   margin-top: 12dp;
 }
@@ -666,7 +681,7 @@ text.nt-label-field,
 }
 
 .nt-audio-time {
-  font-size: 13sp;
+  font-size: 14sp;
   color: @vibeos_on_surface_variant;
   font-feature-settings: "tnum";
   margin: 0 8dp;

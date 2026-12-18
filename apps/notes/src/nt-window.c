@@ -790,7 +790,7 @@ static GtkWidget *
 make_pill (Win *w)
 {
   GtkWidget *pill = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *menu = nt_icon_button ("nt-fa-bars-symbolic", _ ("Open the drawer"));
+  GtkWidget *menu = nt_icon_button ("vibeos-menu-symbolic", _ ("Open the drawer"));
   GtkWidget *hint = nt_label_new (_ ("Search your notes"), "nt-pill-hint", FALSE);
   GtkWidget *hint_box = vibeos_pressable_new (hint);
   GtkWidget *more = nt_icon_button ("vibeos-more-symbolic", _ ("More options"));
@@ -822,14 +822,16 @@ static GtkWidget *
 make_title_bar (Win *w)
 {
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *menu = nt_icon_button ("nt-fa-bars-symbolic", _ ("Open the drawer"));
+  GtkWidget *menu = nt_icon_button ("vibeos-menu-symbolic", _ ("Open the drawer"));
 
   w->title_menu = menu;
   w->title_bar = VIBEOS_TOP_BAR (vibeos_top_bar_new (""));
   gtk_widget_set_hexpand (GTK_WIDGET (w->title_bar), TRUE);
   w->title_search = vibeos_top_bar_add_action (w->title_bar, "nt-fa-magnifying-glass-symbolic");
+  nt_icon_button_fit (w->title_search);
   gtk_accessible_update_property (GTK_ACCESSIBLE (w->title_search), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Search"), -1);
   w->title_toggle = vibeos_top_bar_add_action (w->title_bar, "nt-fa-list-symbolic");
+  nt_icon_button_fit (w->title_toggle);
   w->title_more = vibeos_top_bar_add_action (w->title_bar, "vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (w->title_more), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("More options"), -1);
   g_signal_connect_swapped (menu, "clicked", G_CALLBACK (on_menu), w);
@@ -907,7 +909,7 @@ make_bottom (Win *w)
   gtk_box_append (GTK_BOX (bar), spacer);
   gtk_accessible_update_property (GTK_ACCESSIBLE (fab), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("New text note"), -1);
   /* a rounded square in the primary container's colour, inside the bar at its end */
-  gtk_image_set_pixel_size (GTK_IMAGE (plus), 24);
+  gtk_image_set_pixel_size (GTK_IMAGE (plus), NT_FA_GLYPH);
   vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (fab), VIBEOS_PRIMARY_CONTAINER, TRUE);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (fab), VIBEOS_RIPPLE_BOUNDED, 16);
   gtk_widget_set_valign (fab, GTK_ALIGN_CENTER);

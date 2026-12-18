@@ -18,8 +18,15 @@ GtkWidget *nt_label_new            (const char *text, const char *css, gboolean 
 /* a chip: an icon (or none) and a text in a rounded outline; `struck` draws the text struck through */
 GtkWidget *nt_chip_new             (const char *icon_name, const char *text, gboolean struck);
 
-/* an icon button with its name for a screen reader (and as its tooltip) */
+/* A Font Awesome glyph (nt-fa-*) fills its square, where a Material Symbols one (libvibeos's ⋮ and ☰, the icons of
+ * the other apps' bars) keeps inside a 20 dp area of its 24 and is often smaller: drawn this size, in a button or a FAB
+ * where libvibeos draws a glyph at 24, the app's glyphs are as large as theirs */
+#define NT_FA_GLYPH 20
+
+/* an icon button with its name for a screen reader (and as its tooltip); a Font Awesome glyph NT_FA_GLYPH dp */
 GtkWidget *nt_icon_button          (const char *icon_name, const char *name);
+/* a libvibeos icon button (vibeos_top_bar_add_action's) with a Font Awesome glyph: the glyph NT_FA_GLYPH dp */
+void       nt_icon_button_fit      (GtkWidget *button);
 
 /* the checkbox of a checklist item: a rounded square, ticked when checked; `size` dp. A tap emits "toggled". */
 #define NT_TYPE_CHECK (nt_check_get_type ())
