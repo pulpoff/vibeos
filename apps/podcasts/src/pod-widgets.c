@@ -8,6 +8,7 @@
 
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <glib/gi18n.h>
+#include <math.h>
 #include <spongy-gtk.h>
 #include <string.h>
 #include <vibeos.h>
@@ -1057,4 +1058,185 @@ pod_scroll_new (GtkWidget *child)
   gtk_widget_set_vexpand (scroll, TRUE);
   gtk_widget_set_hexpand (scroll, TRUE);
   return scroll;
+}
+
+/* ---- text with links ---------------------------------------------------------------------------------------------- *
+ *
+ * GtkLabel claims every touch that starts on a selectable label or on one with links, at the press, before it can be
+ * a drag: the page's scroll view under it is then refused the touch, and a drag selects text (or does nothing)
+ * instead of scrolling. So these labels are not selectable and their links are not GtkLabel's: the markup's <a>
+ * become underlined text in the theme's primary colour, their places in the text kept, and a tap (a press and release
+ * that did not become the page's drag) on one emits "activate-link" with its address, as GtkLabel's own would. */
+
+typedef struct {
+  int   start, end;             /* bytes of the label's text */
+  char *uri;
+} TextLink;
+
+typedef struct {
+  GString *out;
+  GArray  *links;
+  gsize    offset;              /* bytes of text so far */
+  char    *color;
+  int      in_link;             /* the open <a>'s index in `links`, -1 */
+} TextParse;
+
+static void
+text_link_clear (gpointer data)
+{
+  g_free (((TextLink *) data)->uri);
+}
+
+static void
+text_start (GMarkupParseContext *context, const char *name, const char **names, const char **values, gpointer data,
+            GError **error)
+{
+  TextParse *t = data;
+
+  if (!strcmp (name, "markup"))
+    return;
+  if (!strcmp (name, "a"))
+    {
+      TextLink link = { (int) t->offset, (int) t->offset, NULL };
+
+      for (guint i = 0; names[i]; i++)
+        if (!strcmp (names[i], "href"))
+          link.uri = g_strdup (values[i]);
+      g_array_append_val (t->links, link);
+      t->in_link = t->links->len - 1;
+      g_string_append_printf (t->out, "<span underline=\"single\" foreground=\"%s\">", t->color);
+      return;
+    }
+  g_string_append_printf (t->out, "<%s", name);
+  for (guint i = 0; names[i]; i++)
+    {
+      g_autofree char *value = g_markup_escape_text (values[i], -1);
+
+      g_string_append_printf (t->out, " %s=\"%s\"", names[i], value);
+    }
+  g_string_append_c (t->out, '>');
+}
+
+static void
+text_end (GMarkupParseContext *context, const char *name, gpointer data, GError **error)
+{
+  TextParse *t = data;
+
+  if (!strcmp (name, "markup"))
+    return;
+  if (!strcmp (name, "a"))
+    {
+      if (t->in_link >= 0)
+        g_array_index (t->links, TextLink, t->in_link).end = (int) t->offset;
+      t->in_link = -1;
+      g_string_append (t->out, "</span>");
+      return;
+    }
+  g_string_append_printf (t->out, "</%s>", name);
+}
+
+static void
+text_text (GMarkupParseContext *context, const char *text, gsize len, gpointer data, GError **error)
+{
+  TextParse *t = data;
+  g_autofree char *escaped = g_markup_escape_text (text, (gssize) len);
+
+  g_string_append (t->out, escaped);
+  t->offset += len;
+}
+
+static void
+text_apply (GtkLabel *label)
+{
+  const char *markup = g_object_get_data (G_OBJECT (label), "pod-text-markup");
+  static const GMarkupParser parser = { text_start, text_end, text_text, NULL, NULL };
+  GdkRGBA primary = vibeos_color (VIBEOS_PRIMARY);
+  g_autofree char *wrapped = g_strconcat ("<markup>", markup ? markup : "", "</markup>", NULL);
+  TextParse t = { g_string_new (NULL), g_array_new (FALSE, TRUE, sizeof (TextLink)), 0, NULL, -1 };
+  g_autoptr (GMarkupParseContext) context = g_markup_parse_context_new (&parser, 0, &t, NULL);
+  g_autoptr (GError) error = NULL;
+
+  g_array_set_clear_func (t.links, text_link_clear);
+  t.color = g_strdup_printf ("#%02x%02x%02x", (int) round (primary.red * 255), (int) round (primary.green * 255),
+                             (int) round (primary.blue * 255));
+  if (g_markup_parse_context_parse (context, wrapped, -1, &error) && g_markup_parse_context_end_parse (context, &error))
+    gtk_label_set_markup (label, t.out->str);
+  else
+    {
+      /* not markup after all: its text as it is, with no links */
+      g_debug ("text with links: %s", error->message);
+      g_array_set_size (t.links, 0);
+      gtk_label_set_text (label, markup ? markup : "");
+    }
+  g_object_set_data_full (G_OBJECT (label), "pod-text-links", t.links, (GDestroyNotify) g_array_unref);
+  g_string_free (t.out, TRUE);
+  g_free (t.color);
+}
+
+const char *
+pod_text_link_at (GtkLabel *label, double x, double y)
+{
+  GArray *links = g_object_get_data (G_OBJECT (label), "pod-text-links");
+  PangoLayout *layout;
+  int lx, ly, index, trailing;
+
+  if (!links || !links->len)
+    return NULL;
+  layout = gtk_label_get_layout (label);
+  gtk_label_get_layout_offsets (label, &lx, &ly);
+  if (!pango_layout_xy_to_index (layout, (int) ((x - lx) * PANGO_SCALE), (int) ((y - ly) * PANGO_SCALE), &index,
+                                 &trailing))
+    return NULL;
+  for (guint i = 0; i < links->len; i++)
+    {
+      TextLink *link = &g_array_index (links, TextLink, i);
+
+      if (link->uri && index >= link->start && index < link->end)
+        return link->uri;
+    }
+  return NULL;
+}
+
+static void
+on_text_released (GtkGestureClick *click, int n_press, double x, double y, GtkLabel *label)
+{
+  const char *uri = n_press == 1 ? pod_text_link_at (label, x, y) : NULL;
+  g_autofree char *copy = g_strdup (uri);
+  gboolean handled = FALSE;
+
+  if (!copy)
+    return;
+  gtk_gesture_set_state (GTK_GESTURE (click), GTK_EVENT_SEQUENCE_CLAIMED);
+  g_signal_emit_by_name (label, "activate-link", copy, &handled);
+}
+
+/* a mouse over a link: the pointing hand */
+static void
+on_text_motion (GtkEventControllerMotion *motion, double x, double y, GtkLabel *label)
+{
+  gtk_widget_set_cursor_from_name (GTK_WIDGET (label), pod_text_link_at (label, x, y) ? "pointer" : NULL);
+}
+
+void
+pod_text_set_markup (GtkLabel *label, const char *markup)
+{
+  g_return_if_fail (GTK_IS_LABEL (label));
+  gtk_label_set_selectable (label, FALSE);
+  g_object_set_data_full (G_OBJECT (label), "pod-text-markup", g_strdup (markup), g_free);
+  if (!g_object_get_data (G_OBJECT (label), "pod-text"))
+    {
+      GtkGesture *click = gtk_gesture_click_new ();
+      GtkEventController *motion = gtk_event_controller_motion_new ();
+
+      g_object_set_data (G_OBJECT (label), "pod-text", GINT_TO_POINTER (TRUE));
+      gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_PRIMARY);
+      g_signal_connect (click, "released", G_CALLBACK (on_text_released), label);
+      gtk_widget_add_controller (GTK_WIDGET (label), GTK_EVENT_CONTROLLER (click));
+      g_signal_connect (motion, "motion", G_CALLBACK (on_text_motion), label);
+      gtk_widget_add_controller (GTK_WIDGET (label), motion);
+      /* the links' colour follows the theme's */
+      g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (text_apply), label,
+                               G_CONNECT_SWAPPED);
+    }
+  text_apply (label);
 }

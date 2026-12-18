@@ -5,6 +5,46 @@
 
 static gboolean allowed_once[POD_NET_IMAGES + 1];
 
+/* every key the app reads: a compiled schema without one of them (an older one, during an upgrade) would abort it
+ * at the first read. The test checks the list against the schema. */
+static const char *const keys[] = {
+  "skip-forward", "skip-back", "speed", "speeds", "continuous", "smart-mark-played", "enqueue-position",
+  "enqueue-downloaded", "pause-for-interruptions", "resume-after-call", "hardware-forward", "hardware-previous",
+  "prefer-streaming", "sleep-timer-minutes", "player-time-left", "sleep-timer-fade", "update-interval",
+  "mobile-refresh", "mobile-download", "mobile-auto-download", "mobile-streaming", "mobile-images", "auto-download",
+  "auto-download-limit", "episode-cleanup", "keep-favorites", "delete-removes-from-queue", "download-folder",
+  "subscriptions-view", "subscriptions-columns", "subscriptions-titles", "subscriptions-sort",
+  "subscriptions-counter", "queue-locked", "queue-keep-sorted", "inbox-sort", "episodes-filter", "home-sections", NULL,
+};
+
+const char *const *
+pod_settings_keys (void)
+{
+  return keys;
+}
+
+gboolean
+pod_settings_available (char **why)
+{
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+  g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, POD_APP_ID, TRUE) : NULL;
+
+  if (!schema)
+    {
+      if (why)
+        *why = g_strdup_printf ("the settings schema %s is not installed", POD_APP_ID);
+      return FALSE;
+    }
+  for (guint i = 0; keys[i]; i++)
+    if (!g_settings_schema_has_key (schema, keys[i]))
+      {
+        if (why)
+          *why = g_strdup_printf ("the settings schema %s has no key %s (an older one)", POD_APP_ID, keys[i]);
+        return FALSE;
+      }
+  return TRUE;
+}
+
 GSettings *
 pod_settings (void)
 {

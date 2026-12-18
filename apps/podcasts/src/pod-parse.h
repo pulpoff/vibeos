@@ -66,12 +66,33 @@ char      *pod_search_itunes_top_url    (const char *country, guint limit);
 char      *pod_search_fyyd_url          (const char *term);
 char      *pod_search_gpodder_url       (const char *term);
 
-/* their answers as PodSearchResult, those without a feed address left out (but a chart's, which has an iTunes id
- * instead); NULL and `error` when the answer is not what the service sends */
+/* their answers as PodSearchResult, those without a feed address left out but Apple's with an iTunes id (a chart's
+ * entry, whose feed is looked up; a search's podcast that Apple has alone, without a feed for other apps); NULL and
+ * `error` when the answer is not what the service sends */
 GPtrArray *pod_search_parse_itunes      (const char *json, gssize length, GError **error);
 GPtrArray *pod_search_parse_itunes_top  (const char *json, gssize length, GError **error);
 GPtrArray *pod_search_parse_fyyd        (const char *json, gssize length, GError **error);
 GPtrArray *pod_search_parse_gpodder     (const char *json, gssize length, GError **error);
+
+/* a feed's address as several directories may give it, compared: without its scheme, in lower case, no slash at
+ * the end */
+char      *pod_search_feed_key          (const char *url);
+
+/* a result of the directories' searches: `list`'s `index` */
+typedef struct {
+  guint list, index;
+} PodSearchPick;
+
+/* The results of several directories' searches (`lists`, `n` of them, the first directory's first; NULL for one
+ * without an answer) as one list: a feed listed again left out, and a podcast of the same title as one an earlier
+ * directory lists with a feed (an older listing of it: gpodder.net's and fyyd's feeds of a podcast are often gone);
+ * one without a feed (Apple's alone) is kept when no directory has its title with a feed. */
+GArray    *pod_search_merge             (GPtrArray *const *lists, guint n);
+/* The podcast `title` by `author` (may be NULL) in the results of other directories' searches for it (`lists`, `n`
+ * of them, NULL for one without an answer): those with a feed and the same title (as pod_search_merge compares
+ * them), by the same author where both name one, each feed once, in order. For a podcast Apple lists without its
+ * feed, which other directories often have (Radio France's). The results are `lists`' own; never NULL */
+GPtrArray *pod_search_find              (GPtrArray *const *lists, guint n, const char *title, const char *author);
 
 /* `url` as typed into "Add podcast by address": a scheme added where there is none, feed:// and itpc:// / pcast://
  * turned into https:// (or http:// for feed:http://), spaces trimmed. NULL when it cannot be an address */

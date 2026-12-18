@@ -302,12 +302,55 @@ test_errors (void)
   g_assert_null (pod_feed_parse (junk, sizeof junk - 1, NULL, &error));
   g_assert_error (error, POD_FEED_ERROR, POD_FEED_ERROR_NOT_XML);
   g_clear_error (&error);
+  /* nothing at all (a server's empty answer) is said apart from what is not XML */
   g_assert_null (pod_feed_parse ("", 0, NULL, &error));
-  g_assert_error (error, POD_FEED_ERROR, POD_FEED_ERROR_NOT_XML);
+  g_assert_error (error, POD_FEED_ERROR, POD_FEED_ERROR_EMPTY);
+  g_clear_error (&error);
+  g_assert_null (pod_feed_parse (" \r\n\t ", -1, NULL, &error));
+  g_assert_error (error, POD_FEED_ERROR, POD_FEED_ERROR_EMPTY);
   g_clear_error (&error);
   g_assert_null (pod_feed_parse ("just words, no tags", -1, NULL, &error));
   g_assert_error (error, POD_FEED_ERROR, POD_FEED_ERROR_NOT_XML);
   g_clear_error (&error);
+}
+
+/* a feed that declares no encoding: the server's (Content-Type's charset) when its text is not UTF-8 */
+static void
+test_charset (void)
+{
+  /* "Радио" in Windows-1251, then in UTF-8 */
+  static const char cp1251[] = "<rss version=\"2.0\"><channel><title>\xd0\xe0\xe4\xe8\xee</title></channel></rss>";
+  static const char utf8[] = "<rss version=\"2.0\"><channel><title>\xd0\xa0\xd0\xb0\xd0\xb4\xd0\xb8\xd0\xbe"
+                             "</title></channel></rss>";
+  static const char declared[] = "<?xml version=\"1.0\" encoding=\"windows-1251\"?>"
+                                 "<rss version=\"2.0\"><channel><title>\xd0\xe0\xe4\xe8\xee</title></channel></rss>";
+  g_autoptr (GError) error = NULL;
+  PodParsed *parsed;
+
+  parsed = pod_feed_parse_charset (cp1251, -1, NULL, "windows-1251", &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (parsed->title, ==, "Радио");
+  pod_parsed_free (parsed);
+  /* the server's name in any case */
+  parsed = pod_feed_parse_charset (cp1251, -1, NULL, "Windows-1251", &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (parsed->title, ==, "Радио");
+  pod_parsed_free (parsed);
+  /* UTF-8 stays UTF-8, whatever the server says */
+  parsed = pod_feed_parse_charset (utf8, -1, NULL, "windows-1251", &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (parsed->title, ==, "Радио");
+  pod_parsed_free (parsed);
+  /* the feed's own declaration first */
+  parsed = pod_feed_parse_charset (declared, -1, NULL, "iso-8859-5", &error);
+  g_assert_no_error (error);
+  g_assert_cmpstr (parsed->title, ==, "Радио");
+  pod_parsed_free (parsed);
+  /* a name that is no encoding: read as any text that is not UTF-8 (valid UTF-8 comes out, never a failure) */
+  parsed = pod_feed_parse_charset (cp1251, -1, NULL, "no-such-charset", &error);
+  g_assert_no_error (error);
+  g_assert_true (g_utf8_validate (parsed->title, -1, NULL));
+  pod_parsed_free (parsed);
 }
 
 static void
@@ -449,6 +492,7 @@ main (int argc, char **argv)
   g_test_add_func ("/feed/malformed", test_malformed);
   g_test_add_func ("/feed/encodings", test_encodings);
   g_test_add_func ("/feed/errors", test_errors);
+  g_test_add_func ("/feed/charset", test_charset);
   g_test_add_func ("/feed/rdf", test_rdf);
   g_test_add_func ("/feed/discover", test_discover);
   g_test_add_func ("/feed/dates", test_dates);

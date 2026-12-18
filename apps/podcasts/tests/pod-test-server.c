@@ -15,6 +15,8 @@ struct _PodTestServer {
   guint       tag, breaks, seconds;
   GHashTable *broken;           /* path → times it broke */
   gboolean    old_moved;
+  guint       many;             /* /huge.xml's episodes */
+  GList      *paused;           /* /slow.xml's requests, never answered */
 };
 
 GBytes *
@@ -105,6 +107,12 @@ void
 pod_test_server_set_seconds (PodTestServer *server, guint seconds)
 {
   server->seconds = seconds;
+}
+
+void
+pod_test_server_set_many (PodTestServer *server, guint many)
+{
+  server->many = many;
 }
 
 /* ---- the documents ---------------------------------------------------------------------------------------------- */
@@ -220,6 +228,51 @@ serve_file (PodTestServer *server, SoupServerMessage *msg, const char *path, GBy
   respond (msg, SOUP_STATUS_OK, type, data, size);
 }
 
+/* `body` compressed as Content-Encoding `encoding` ("gzip" or "deflate") says */
+static GBytes *
+compress (const char *body, gsize len, const char *encoding)
+{
+  g_autoptr (GZlibCompressor) zlib = g_zlib_compressor_new (!strcmp (encoding, "gzip")
+                                                              ? G_ZLIB_COMPRESSOR_FORMAT_GZIP
+                                                              : G_ZLIB_COMPRESSOR_FORMAT_ZLIB, 6);
+  g_autoptr (GInputStream) plain = g_memory_input_stream_new_from_data (body, len, NULL);
+  g_autoptr (GInputStream) packed = g_converter_input_stream_new (plain, G_CONVERTER (zlib));
+  g_autoptr (GOutputStream) out = g_memory_output_stream_new_resizable ();
+
+  g_assert_cmpint (g_output_stream_splice (out, packed, G_OUTPUT_STREAM_SPLICE_CLOSE_TARGET, NULL, NULL), >, 0);
+  return g_memory_output_stream_steal_as_bytes (G_MEMORY_OUTPUT_STREAM (out));
+}
+
+/* a feed of `count` episodes, each its own (a guid and an address of its own): a big podcast's */
+static char *
+make_many (PodTestServer *server, guint count)
+{
+  GString *xml = g_string_new (NULL);
+
+  g_string_append_printf (xml, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel>"
+                               "<title>Many Tones</title><link>https://example.org/</link>"
+                               "<description>A podcast of many episodes.</description>");
+  for (guint n = count; n >= 1; n--)
+    g_string_append_printf (xml,
+                            "<item><title>Episode %u</title><guid>many-%u</guid><pubDate>%s</pubDate>"
+                            "<description>Episode %u of many, with a few words of show notes.</description>"
+                            "<enclosure url=\"%s/audio/1.wav?n=%u\" length=\"1000\" type=\"audio/x-wav\"/>"
+                            "</item>",
+                            n, n, DATES[1 + n % 4], n, server->base, n);
+  g_string_append (xml, "</channel></rss>\n");
+  return g_string_free (xml, FALSE);
+}
+
+/* the connection closed with no answer at all */
+static void
+serve_nothing (SoupServerMessage *msg)
+{
+  GIOStream *stream = soup_server_message_steal_connection (msg);
+
+  g_io_stream_close (stream, NULL, NULL);
+  g_object_unref (stream);
+}
+
 /* half a file, then the connection closed: a network that went */
 typedef struct {
   GIOStream *stream;
@@ -319,6 +372,21 @@ handle (SoupServer *soup, SoupServerMessage *msg, const char *path, GHashTable *
 
       respond (msg, SOUP_STATUS_OK, "application/json+chapters", json, strlen (json));
     }
+  else if ((!strcmp (path, "/directory/fyyd") || !strcmp (path, "/directory/gpodder")) && query
+           && !g_strcmp0 (g_hash_table_lookup (query, path[11] == 'f' ? "title" : "q"), POD_TEST_ELSEWHERE))
+    {
+      /* a podcast Apple lists without its feed, looked for in the other directories: fyyd lists it at an address it
+       * has left (410), gpodder.net at its feed, and another of that title by someone else */
+      g_autofree char *json = path[11] == 'f'
+        ? g_strdup_printf ("{\"status\":1,\"data\":[{\"title\":\"%s\",\"author\":\"Test Author\","
+                           "\"xmlURL\":\"%s/gone.xml\"}]}", POD_TEST_ELSEWHERE, server->base)
+        : g_strdup_printf ("[{\"title\":\"%s\",\"author\":\"Someone Else\",\"url\":\"%s/unavailable.xml\"},"
+                           "{\"title\":\"%s\",\"author\":\"Test Author (test@example.com)\","
+                           "\"url\":\"%s/feed.xml\"}]",
+                           POD_TEST_ELSEWHERE, server->base, POD_TEST_ELSEWHERE, server->base);
+
+      respond (msg, SOUP_STATUS_OK, "application/json", json, strlen (json));
+    }
   else if (g_str_has_prefix (path, "/directory/"))
     {
       /* the directories' answers (tests/data/directory), for pages that search with POD_DIRECTORY_URL set to
@@ -362,6 +430,89 @@ handle (SoupServer *soup, SoupServerMessage *msg, const char *path, GHashTable *
     redirect (msg, SOUP_STATUS_MOVED_PERMANENTLY, "/temporary");
   else if (!strcmp (path, "/loop"))
     redirect (msg, SOUP_STATUS_FOUND, "/loop");
+  else if (!strcmp (path, "/chain"))
+    redirect (msg, SOUP_STATUS_MOVED_PERMANENTLY, "/chain2");
+  else if (!strcmp (path, "/chain2"))
+    redirect (msg, SOUP_STATUS_PERMANENT_REDIRECT, "/chain3");
+  else if (!strcmp (path, "/chain3"))
+    redirect (msg, SOUP_STATUS_MOVED_PERMANENTLY, "/feed.xml");
+  else if (!strcmp (path, "/nowhere"))
+    soup_server_message_set_status (msg, SOUP_STATUS_MOVED_PERMANENTLY, NULL);
+  else if (!strcmp (path, "/gone.xml"))
+    respond (msg, SOUP_STATUS_GONE, "text/plain", "gone", 4);
+  else if (!strcmp (path, "/unavailable.xml"))
+    respond (msg, SOUP_STATUS_SERVICE_UNAVAILABLE, "text/plain", "later", 5);
+  else if (!strcmp (path, "/empty.xml"))
+    /* a firewall's challenge: accepted, and nothing in it */
+    respond (msg, SOUP_STATUS_ACCEPTED, "text/html", "", 0);
+  else if (!strcmp (path, "/ua.xml"))
+    {
+      const char *agent = soup_message_headers_get_one (req, "User-Agent");
+
+      if (!agent || !*agent)
+        respond (msg, SOUP_STATUS_FORBIDDEN, "text/plain", "no robots", 9);
+      else if (strstr (agent, "(+http"))
+        serve_nothing (msg);
+      else
+        {
+          g_autofree char *xml = make_feed (server, "Tone Talk", NULL, 1, 3, "audio");
+
+          respond (msg, SOUP_STATUS_OK, "application/rss+xml", xml, strlen (xml));
+        }
+    }
+  else if (!strcmp (path, "/gzip.xml") || !strcmp (path, "/deflate.xml"))
+    {
+      const char *encoding = !strcmp (path, "/gzip.xml") ? "gzip" : "deflate";
+      g_autofree char *xml = make_feed (server, "Packed Tones", NULL, 1, 3, "audio");
+      g_autoptr (GBytes) packed = compress (xml, strlen (xml), encoding);
+
+      soup_message_headers_replace (res, "Content-Encoding", encoding);
+      respond (msg, SOUP_STATUS_OK, "application/rss+xml", g_bytes_get_data (packed, NULL),
+               g_bytes_get_size (packed));
+    }
+  else if (!strcmp (path, "/huge.xml"))
+    {
+      g_autofree char *xml = make_many (server, server->many);
+
+      respond (msg, SOUP_STATUS_OK, "application/rss+xml", xml, strlen (xml));
+    }
+  else if (!strcmp (path, "/cp1251.xml") || !strcmp (path, "/cp1255.xml"))
+    {
+      /* the encoding in the Content-Type alone, none in the XML */
+      gboolean russian = !strcmp (path, "/cp1251.xml");
+      const char *charset = russian ? "windows-1251" : "windows-1255";
+      const char *title = russian ? "Подкаст о звуках" : "פודקאסט של צלילים";
+      g_autofree char *utf8 = g_strdup_printf ("<?xml version=\"1.0\"?>\n<rss version=\"2.0\"><channel>"
+                                               "<title>%s</title><description>%s</description>"
+                                               "<item><title>%s 1</title><guid>enc-1</guid>"
+                                               "<enclosure url=\"%s/audio/1.wav\" length=\"1000\" "
+                                               "type=\"audio/x-wav\"/></item></channel></rss>\n",
+                                               title, title, title, server->base);
+      gsize len = 0;
+      g_autofree char *body = g_convert (utf8, -1, charset, "UTF-8", NULL, &len, NULL);
+      g_autofree char *type = g_strdup_printf ("application/rss+xml; charset=%s", charset);
+
+      g_assert_nonnull (body);
+      respond (msg, SOUP_STATUS_OK, type, body, len);
+    }
+  else if (!strcmp (path, "/break-once.xml"))
+    {
+      /* a kept-alive connection the server had closed: the first ask gets nothing */
+      if (pod_test_server_hits (server, path) == 1)
+        serve_nothing (msg);
+      else
+        {
+          g_autofree char *xml = make_feed (server, "Tone Talk", NULL, 1, 3, "audio");
+
+          respond (msg, SOUP_STATUS_OK, "application/rss+xml", xml, strlen (xml));
+        }
+    }
+  else if (!strcmp (path, "/slow.xml"))
+    {
+      /* a server that takes the request and never answers */
+      soup_server_message_pause (msg);
+      server->paused = g_list_prepend (server->paused, g_object_ref (msg));
+    }
   else if (!strcmp (path, "/big"))
     {
       gsize size = 1024 * 1024 + 1;
@@ -411,6 +562,7 @@ pod_test_server_new (void)
   server->version = 1;
   server->seconds = 3;
   server->breaks = 1;
+  server->many = 2000;
   if (!soup_server_listen_local (server->soup, 0, SOUP_SERVER_LISTEN_IPV4_ONLY, &error))
     g_error ("the test server: %s", error->message);
   soup_server_add_handler (server->soup, NULL, handle, server, NULL);
@@ -426,6 +578,9 @@ pod_test_server_free (PodTestServer *server)
 {
   if (!server)
     return;
+  for (GList *l = server->paused; l; l = l->next)
+    soup_server_message_unpause (l->data);
+  g_list_free_full (server->paused, g_object_unref);
   soup_server_disconnect (server->soup);
   g_object_unref (server->soup);
   g_hash_table_unref (server->hits);

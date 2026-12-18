@@ -441,6 +441,92 @@ test_signals (void)
   g_assert_cmpuint (queue, ==, 1);
 }
 
+typedef struct {
+  gboolean done, ok;
+  GArray  *new_ids;
+  GError  *error;
+} Merged;
+
+static void
+on_merged (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Merged *m = data;
+
+  m->ok = pod_store_merge_feed_finish (POD_STORE (source), result, &m->new_ids, &m->error);
+  m->done = TRUE;
+}
+
+static void
+wait_merged (Merged *m)
+{
+  while (!m->done)
+    g_main_context_iteration (NULL, TRUE);
+}
+
+/* episodes merged a slice at a time: one merge of a podcast at a time, a podcast that is not there, and a new
+ * podcast's episodes repeated within its feed added once (they are matched among those added, not the database's) */
+static void
+test_merge_async (void)
+{
+  g_autoptr (PodStore) store = fresh_store ();
+  g_autoptr (PodParsed) first = feed_of (1, 3);
+  g_autoptr (PodParsed) second = feed_of (1, 5);
+  g_autoptr (PodParsed) repeated = NULL;
+  gint64 id = pod_store_add_feed_row (store, "https://example.org/feed.xml");
+  PodQuery all = { .feed_id = id }, inbox = { .feed_id = id, .filter = POD_FILTER_NEW };
+  Merged a = { 0 }, b = { 0 }, c = { 0 }, d = { 0 };
+  g_autoptr (PodFeed) feed = NULL;
+
+  g_assert_cmpint (id, >, 0);
+  g_assert_cmpint (pod_store_add_feed_row (store, "https://example.org/feed.xml"), ==, id);
+  pod_store_merge_feed_async (store, id, first, TRUE, NULL, NULL, on_merged, &a);
+  /* its details at once */
+  feed = pod_store_feed (store, id);
+  g_assert_cmpstr (feed->title, ==, "Store Test");
+  g_assert_true (pod_store_feed_merging (store, id));
+  pod_store_merge_feed_async (store, id, second, FALSE, NULL, NULL, on_merged, &b);
+  wait_merged (&b);
+  g_assert_false (b.ok);
+  g_assert_error (b.error, G_IO_ERROR, G_IO_ERROR_BUSY);
+  wait_merged (&a);
+  g_assert_true (a.ok);
+  g_assert_no_error (a.error);
+  g_assert_cmpuint (a.new_ids->len, ==, 3);
+  g_assert_false (pod_store_feed_merging (store, id));
+  g_assert_cmpint (pod_store_count (store, &all), ==, 3);
+  g_assert_cmpint (pod_store_count (store, &inbox), ==, 1);
+  /* then a refresh's merge: the two new ones */
+  pod_store_merge_feed_async (store, id, second, FALSE, NULL, NULL, on_merged, &c);
+  wait_merged (&c);
+  g_assert_true (c.ok);
+  g_assert_cmpuint (c.new_ids->len, ==, 2);
+  g_assert_cmpint (pod_store_count (store, &all), ==, 5);
+  /* not there */
+  pod_store_merge_feed_async (store, id + 100, second, FALSE, NULL, NULL, on_merged, &d);
+  wait_merged (&d);
+  g_assert_error (d.error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND);
+  /* a new podcast whose feed lists an episode twice (by guid, by file, by title and date): once each */
+  {
+    g_autofree char *one = item (1, DATES[1], TRUE), *two = item (2, DATES[2], FALSE);
+    g_autofree char *body = g_strconcat (one, one, two, two, NULL);
+    Merged e = { 0 };
+    gint64 other = pod_store_add_feed_row (store, "https://example.org/other.xml");
+    PodQuery theirs = { .feed_id = other };
+
+    repeated = parse (body);
+    g_assert_cmpuint (repeated->items->len, ==, 4);
+    pod_store_merge_feed_async (store, other, repeated, TRUE, NULL, NULL, on_merged, &e);
+    wait_merged (&e);
+    g_assert_true (e.ok);
+    g_assert_cmpint (pod_store_count (store, &theirs), ==, 2);
+    g_clear_pointer (&e.new_ids, g_array_unref);
+  }
+  g_clear_pointer (&a.new_ids, g_array_unref);
+  g_clear_pointer (&c.new_ids, g_array_unref);
+  g_clear_error (&b.error);
+  g_clear_error (&d.error);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -452,6 +538,7 @@ main (int argc, char **argv)
   g_test_init (&argc, &argv, NULL);
   g_test_add_func ("/store/add-and-merge", test_add_and_merge);
   g_test_add_func ("/store/merge-matching", test_merge_matching);
+  g_test_add_func ("/store/merge-async", test_merge_async);
   g_test_add_func ("/store/states", test_states);
   g_test_add_func ("/store/queue", test_queue);
   g_test_add_func ("/store/stats", test_stats);

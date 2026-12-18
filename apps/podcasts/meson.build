@@ -45,7 +45,7 @@ ui = static_library('podcasts-ui', 'src/pod-window.c', 'src/pod-widgets.c', 'src
                     'src/pod-player-ui.c', 'src/pod-settings-ui.c', 'src/pod-stats.c', 'src/pod-actions.c',
                     link_with: core, dependencies: ui_deps)
 # the resources in each program, not the library: a static library's resource object would be left out of the link
-executable('vibeos-podcasts', 'src/pod-main.c', resources, link_with: [ui, core], dependencies: ui_deps,
+app = executable('vibeos-podcasts', 'src/pod-main.c', resources, link_with: [ui, core], dependencies: ui_deps,
            install: true)
 
 unit = configuration_data({'bindir': bindir})
@@ -92,8 +92,22 @@ foreach name : ['store', 'net', 'refresh', 'player', 'mpris']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src,
                         link_with: [core, test_server], dependencies: core_deps),
        env: test_env + ['GSETTINGS_BACKEND=memory', 'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()],
-       depends: schemas, timeout: 120)
+       depends: schemas, timeout: 300)  # big feeds take minutes in an emulated (qemu) arm64 build
 endforeach
+
+# the app and its settings schema: the keys it reads are the schema's, and with no schema compiled yet (dpkg's trigger
+# still to run) or an older one, --refresh leaves quietly and the window says why, neither aborting
+test('settings', executable('test-settings', 'tests/test-settings.c', include_directories: src, link_with: core,
+                            dependencies: core_deps),
+     args: [app.full_path(), find_program(dependency('gio-2.0').get_variable('glib_compile_schemas')).full_path(),
+            meson.current_source_dir() / 'data/vibeos.Podcasts.gschema.xml'],
+     env: test_env + ['GSETTINGS_BACKEND=memory', 'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()],
+     depends: [schemas, app], timeout: 60)
+
+# real podcasts subscribed to as the app does, off the directories' searches and charts (needs the network; not a
+# test): tests/survey-subscribe.c says how to run it
+executable('survey-subscribe', 'tests/survey-subscribe.c', include_directories: src, link_with: core,
+           dependencies: core_deps, build_by_default: false)
 
 # the app on a headless weston of each size (a phone and a tablet, upright and on their sides, at scale 2): every
 # screen walked to as POD_STEPS does, with a library made first. POD_TEST_SHOTS=DIR keeps a picture of each in DIR.

@@ -16,9 +16,22 @@
  *   /chapters.json        Podcasting 2.0 chapters for episode 1
  *   /cover.png            a picture
  *   /directory/KIND       the directories' answers from POD_TEST_DATA (the UI test's tests/data/directory):
- *                         itunes, itunes-top, itunes-lookup, fyyd, gpodder
- *   /notfound             404
+ *                         itunes, itunes-top, itunes-lookup, fyyd, gpodder; but fyyd's and gpodder.net's for the
+ *                         title POD_TEST_ELSEWHERE (a podcast Apple lists without its feed): fyyd's at /gone.xml,
+ *                         gpodder.net's at /feed.xml, and another podcast of that title by someone else
+ *   /notfound             404; /gone.xml: 410; /unavailable.xml: 503
  *   /big                  a body larger than a test's limit (1 MiB)
+ *   /chain                301 to /chain2, 308 to /chain3, 301 to /feed.xml
+ *   /nowhere              a 301 without a Location
+ *   /empty.xml            202 and nothing in it (a firewall's challenge)
+ *   /ua.xml               the feed for an app that says what it is: 403 without a User-Agent, and the connection
+ *                         dropped unanswered when it has a web address in it, "(+http", as www.npr.org's firewall does
+ *   /gzip.xml             the feed, Content-Encoding gzip; /deflate.xml: deflate
+ *   /huge.xml             a feed of many episodes (2000, pod_test_server_set_many), each its own
+ *   /cp1251.xml           a Russian feed in windows-1251, which only the Content-Type's charset says;
+ *                         /cp1255.xml: a Hebrew one in windows-1255
+ *   /break-once.xml       the feed, but its first request's connection closed without an answer
+ *   /slow.xml             no answer ever
  *
  * The feed has episodes 1 to 3 at version 1, and 4 too at version 2 (pod_test_server_set_version). */
 #pragma once
@@ -28,6 +41,9 @@
 G_BEGIN_DECLS
 
 typedef struct _PodTestServer PodTestServer;
+
+/* the podcast the directories other than Apple's list (/directory/fyyd, /directory/gpodder), by "Test Author" */
+#define POD_TEST_ELSEWHERE "Elsewhere Tones"
 
 PodTestServer *pod_test_server_new     (void);
 void           pod_test_server_free    (PodTestServer *server);
@@ -43,6 +59,8 @@ void           pod_test_server_set_breaks  (PodTestServer *server, guint breaks)
 void           pod_test_server_move_old    (PodTestServer *server);
 /* how long the episodes' tones are (default 3 s) */
 void           pod_test_server_set_seconds (PodTestServer *server, guint seconds);
+/* how many episodes /huge.xml has */
+void           pod_test_server_set_many    (PodTestServer *server, guint many);
 
 /* a tone of `seconds` at `hz`, mono 16-bit 8 kHz WAV */
 GBytes        *pod_test_tone_wav       (guint seconds, guint hz);

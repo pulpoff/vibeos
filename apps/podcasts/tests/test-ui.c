@@ -14,10 +14,13 @@
 #include "../src/pod-window.h"
 #include "pod-test-server.h"
 
+#include "../src/pod-widgets.h"
+
 #include <cairo.h>
 #include <glib/gstdio.h>
 #include <gtk/gtk.h>
 #include <math.h>
+#include <spongy-gtk.h>
 #include <string.h>
 #include <vibeos.h>
 
@@ -26,6 +29,8 @@ static GtkWidget *window;
 static PodTestServer *server;
 /* the screens that asked for more than window mode's smallest window, 360 x 721 dp */
 static GString *too_big;
+/* the labels in a scrolled page that would take a touch from it (selectable, or with GtkLabel's own links) */
+static GString *grabbing;
 
 static void
 pump (guint ms)
@@ -100,6 +105,27 @@ print_wide (GtkWidget *widget, int depth)
     print_wide (widest, depth + 1);
 }
 
+/* Text in a scrolled page never takes a touch that starts on it: a selectable GtkLabel, or one with links of its own
+ * (they make it focusable, with the "link" class), claims the touch at the press, the page is refused it, and a drag
+ * on the text selected it instead of scrolling (the owner's S10e, 2026-12-18) */
+static void
+check_labels (GtkWidget *widget, const char *what)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    check_labels (child, what);
+  if (!GTK_IS_LABEL (widget) || !gtk_widget_get_ancestor (widget, SPONGY_TYPE_SCROLL_VIEW))
+    return;
+  if (gtk_label_get_selectable (GTK_LABEL (widget)) || gtk_widget_has_css_class (widget, "link")
+      || gtk_widget_get_focusable (widget))
+    {
+      g_autofree char *text = g_utf8_substring (gtk_label_get_text (GTK_LABEL (widget)), 0, 40);
+
+      g_string_append_printf (grabbing, "\n#   %s: \"%s\"%s%s", what, text,
+                              gtk_label_get_selectable (GTK_LABEL (widget)) ? " (selectable)" : "",
+                              gtk_widget_has_css_class (widget, "link") ? " (GtkLabel's links)" : "");
+    }
+}
+
 static void
 shot (const char *what)
 {
@@ -108,6 +134,7 @@ shot (const char *what)
   g_autofree char *file = NULL, *path = NULL;
 
   pump (700);
+  check_labels (window, what);
   /* nothing on it asks for more than the smallest window that has its layout. On a phone's layout that is the
    * smallest window a tablet's window mode makes, 360 x 721 dp; a tablet's layout (its rail beside the page) is only
    * ever in a window whose sides are both VIBEOS_TABLET_MIN_WIDTH at least, smaller ones going to the phone's */
@@ -199,7 +226,8 @@ add_podcast (int index)
 
   g_string_append_printf (xml,
                           "<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel>"
-                          "<title>%s</title><itunes:author>%s</itunes:author><description>%s</description>"
+                          "<title>%s</title><itunes:author>%s</itunes:author><description><![CDATA[<p>%s</p>"
+                          "<p>More on <a href=\"https://example.org/about\">our page</a>.</p>]]></description>"
                           "<link>https://example.org/</link><itunes:image href=\"%s\"/>",
                           podcasts[index].title, podcasts[index].author, podcasts[index].about, image);
   for (int n = 0; n < podcasts[index].episodes; n++)
@@ -384,6 +412,131 @@ screen (const char *what, const char *steps)
   shot (what);
 }
 
+/* the label of `css_class` under `widget`, or NULL */
+static GtkWidget *
+find_label (GtkWidget *widget, const char *css_class, const char *text)
+{
+  if (GTK_IS_LABEL (widget) && gtk_widget_get_mapped (widget)
+      && (css_class ? gtk_widget_has_css_class (widget, css_class)
+                    : !g_strcmp0 (gtk_label_get_text (GTK_LABEL (widget)), text)))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      GtkWidget *found = find_label (child, css_class, text);
+
+      if (found)
+        return found;
+    }
+  return NULL;
+}
+
+/* the link under the middle of `words` in `label`'s text */
+static const char *
+link_over (GtkWidget *label, const char *words)
+{
+  const char *text = gtk_label_get_text (GTK_LABEL (label)), *at = strstr (text, words);
+  PangoRectangle rect;
+  int lx, ly;
+
+  g_assert_nonnull (at);
+  pango_layout_index_to_pos (gtk_label_get_layout (GTK_LABEL (label)), (int) (at - text + strlen (words) / 2), &rect);
+  gtk_label_get_layout_offsets (GTK_LABEL (label), &lx, &ly);
+  return pod_text_link_at (GTK_LABEL (label), lx + PANGO_PIXELS (rect.x) + 1.0, ly + PANGO_PIXELS (rect.y + rect.height / 2));
+}
+
+/* the show notes' links found where their words are drawn, and none over the text around them */
+static void
+check_notes_links (void)
+{
+  GtkWidget *notes = find_label (window, "pod-episode-notes", NULL);
+
+  g_assert_nonnull (notes);
+  g_assert_false (gtk_label_get_selectable (GTK_LABEL (notes)));
+  g_assert_cmpstr (link_over (notes, "our website"), ==, "https://example.org");
+  g_assert_true (g_str_has_prefix (link_over (notes, "02:15"), "pod-seek:"));
+  g_assert_null (link_over (notes, "The question"));
+  g_assert_null (link_over (notes, "In this episode"));
+}
+
+/* the About sheet, and its Credits or Legal page (`row`, NULL for none) */
+static void
+about (const char *what, const char *row)
+{
+  GtkOverlay *overlay = vibeos_window_get_overlay (window);
+
+  for (GtkWidget *child = gtk_widget_get_first_child (GTK_WIDGET (overlay)), *next; child; child = next)
+    {
+      next = gtk_widget_get_next_sibling (child);
+      if (child != gtk_overlay_get_child (overlay))
+        gtk_overlay_remove_overlay (overlay, child);
+    }
+  pod_window_step (window, "close-player");
+  pod_window_step (window, "tab:home");
+  pump (400);
+  pod_window_about (window);
+  pump (800);
+  if (row)
+    {
+      GtkWidget *label = find_label (window, NULL, row);
+
+      g_assert_nonnull (label);
+      g_signal_emit_by_name (gtk_widget_get_ancestor (label, VIBEOS_TYPE_LIST_ROW), "clicked");
+      pump (800);
+    }
+  shot (what);
+}
+
+/* the preview of the test server's `path` (NULL: a podcast Apple has alone), which cannot be loaded: why, in the words
+ * `text`, with Try again or not, and in the log (`warning`, NULL for none) */
+static void
+preview_failing (const char *what, const char *path, const char *warning, const char *text, gboolean retry)
+{
+  g_autofree char *url = path ? pod_test_server_url (server, path) : g_strdup ("");
+  g_autofree char *steps = g_strdup_printf ("add;preview:%s", url);
+  GtkWidget *label, *button;
+
+  if (warning)
+    g_test_expect_message ("vibeos-podcasts", G_LOG_LEVEL_WARNING, warning);
+  screen (what, steps);
+  g_test_assert_expected_messages ();
+  if (!text)
+    return;
+  label = find_label (window, NULL, text);
+  if (!label)
+    g_error ("%s: no \"%s\" on the screen", what, text);
+  button = find_label (window, NULL, "Try again");
+  g_assert_true (!!button == retry);
+}
+
+/* the label saying `text`, once the window shows it (a few seconds at most), or NULL */
+static GtkWidget *
+wait_label (const char *text)
+{
+  gint64 end = g_get_monotonic_time () + 30 * G_USEC_PER_SEC;
+  GtkWidget *label;
+
+  while (!(label = find_label (window, NULL, text)) && g_get_monotonic_time () < end)
+    pump (100);
+  return label;
+}
+
+/* a directory's podcast, TITLE|AUTHOR|URL (no URL: Apple's, listed without its feed), previewed: the log says `logs`
+ * in order ("W:" a warning, "M:" a message, then the pattern), and `text` is shown at the end, its screen taken then */
+static void
+preview_result (const char *what, const char *result, const char *const *logs, const char *text)
+{
+  g_autofree char *steps = g_strdup_printf ("add;result:%s", result);
+
+  for (guint i = 0; logs && logs[i]; i++)
+    g_test_expect_message ("vibeos-podcasts", logs[i][0] == 'W' ? G_LOG_LEVEL_WARNING : G_LOG_LEVEL_MESSAGE,
+                           logs[i] + 2);
+  screen (what, steps);
+  if (!wait_label (text))
+    g_error ("%s: no \"%s\" on the screen", what, text);
+  g_test_assert_expected_messages ();
+  shot (what);
+}
+
 /* "feed:N;episode:M" for the episode in the mini player (one in progress), as the subscriptions and its podcast's
  * page list them */
 static char *
@@ -480,7 +633,99 @@ test_screens (void)
 
   for (guint i = 0; i < G_N_ELEMENTS (screens); i++)
     if (!only || g_strv_contains ((const char *const *) only, screens[i].what))
-      screen (screens[i].what, screens[i].steps);
+      {
+        screen (screens[i].what, screens[i].steps);
+        if (!strcmp (screens[i].what, "episode"))
+          check_notes_links ();
+      }
+  if (!only || g_strv_contains ((const char *const *) only, "about"))
+    {
+      about ("about", NULL);
+      about ("about-credits", "Credits");
+      about ("about-legal", "Legal");
+    }
+  /* a podcast that cannot be subscribed to says why, in plain words */
+  if (!only || g_strv_contains ((const char *const *) only, "preview-failing"))
+    {
+      preview_failing ("preview-gone", "/gone.xml", "The podcast at http://*/gone.xml could not be read: HTTP 410*",
+                       "The podcast's feed is no longer at this address. The podcast may have moved or ended.",
+                       FALSE);
+      preview_failing ("preview-unavailable", "/unavailable.xml",
+                       "The podcast at http://*/unavailable.xml could not be read: HTTP 503*",
+                       "The podcast's server has a problem right now. Try again later.", TRUE);
+      preview_failing ("preview-apple-only", NULL, NULL,
+                       "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it "
+                       "cannot be subscribed to here.", FALSE);
+      /* one Apple lists without its feed, found in the other directories by its title and author: the first address
+       * they give is gone, the next one's feed is previewed (not the one of that title by someone else, whose server
+       * fails: that would be a warning more) */
+      {
+        static const char *const logs[] = {
+          "M:\"" POD_TEST_ELSEWHERE "\": Apple Podcasts gives no feed; the podcast is listed at http://*/gone.xml too",
+          "W:The podcast at http://*/gone.xml could not be read: HTTP 410*", NULL
+        };
+
+        preview_result ("preview-elsewhere", POD_TEST_ELSEWHERE "|Test Author", logs,
+                        "A podcast of tones, for the tests.");
+      }
+      /* one they do not have */
+      {
+        static const char *const logs[] = {
+          "M:\"Nowhere Tones\" cannot be subscribed to: Apple Podcasts gives no feed, and no other directory lists it",
+          NULL
+        };
+
+        preview_result ("preview-nowhere", "Nowhere Tones|Nobody", logs,
+                        "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so "
+                        "it cannot be subscribed to here.");
+        g_assert_null (find_label (window, NULL, "Try again"));
+      }
+      /* a directory's podcast whose listed feed is gone (an old listing), found under its title, moved: its feed */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/notfound");
+        g_autofree char *gone = g_strdup_printf (POD_TEST_ELSEWHERE "|Test Author|%s", url);
+        static const char *const logs[] = {
+          "W:The podcast at http://*/notfound could not be read: HTTP 404*",
+          "M:\"" POD_TEST_ELSEWHERE "\": its listed feed failed; the podcast is listed at http://*/gone.xml too",
+          "W:The podcast at http://*/gone.xml could not be read: HTTP 410*", NULL
+        };
+
+        preview_result ("preview-moved", gone, logs, "A podcast of tones, for the tests.");
+      }
+      /* one whose listed feed is gone and that is nowhere else: why its own feed failed */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/notfound");
+        g_autofree char *gone = g_strdup_printf ("Nowhere Tones|Nobody|%s", url);
+        static const char *const logs[] = { "W:The podcast at http://*/notfound could not be read: HTTP 404*", NULL };
+
+        preview_result ("preview-moved-nowhere", gone, logs,
+                        "The podcast's feed is no longer at this address. The podcast may have moved or ended.");
+      }
+      /* Subscribe: the button says how far it is, and becomes Open podcast; the podcast is in the library */
+      {
+        g_autofree char *url = pod_test_server_url (server, "/huge.xml");
+        g_autofree char *steps = g_strdup_printf ("add;preview:%s", url);
+        GtkWidget *label;
+        g_autoptr (PodFeed) feed = NULL;
+        gint64 end;
+
+        screen ("preview-big", steps);
+        label = find_label (window, NULL, "Subscribe");
+        g_assert_nonnull (label);
+        g_signal_emit_by_name (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE), "clicked");
+        g_assert_true (g_str_has_prefix (gtk_label_get_text (GTK_LABEL (label)), "Subscribing…"));
+        g_assert_false (gtk_widget_get_sensitive (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE)));
+        end = g_get_monotonic_time () + 60 * G_USEC_PER_SEC;
+        while (strcmp (gtk_label_get_text (GTK_LABEL (label)), "Open podcast") && g_get_monotonic_time () < end)
+          pump (100);
+        g_assert_cmpstr (gtk_label_get_text (GTK_LABEL (label)), ==, "Open podcast");
+        feed = pod_store_feed_by_url (pod_store_get_default (), url);
+        g_assert_nonnull (feed);
+        g_assert_cmpuint (feed->n_episodes, ==, 2000);
+      }
+      /* a server that has not answered yet: what the loading is doing (last: it never answers) */
+      preview_failing ("preview-loading", "/slow.xml", NULL, "Asking the podcast's server…", FALSE);
+    }
   /* Back from a page and from the player */
   pod_window_step (window, "player");
   pump (400);
@@ -567,6 +812,7 @@ main (int argc, char **argv)
   pump (1500);
   g_log_set_writer_func (fail_on_warnings, &warnings, NULL);
   too_big = g_string_new (NULL);
+  grabbing = g_string_new (NULL);
   if (g_getenv ("POD_TEST_WINDOW"))
     g_test_add_func ("/ui/window-mode", test_window_mode);
   else
@@ -578,6 +824,12 @@ main (int argc, char **argv)
     {
       g_printerr ("# larger than the smallest window with its layout (360 x 721, or %d x %d on a tablet's):%s\n",
                   VIBEOS_TABLET_MIN_WIDTH, VIBEOS_TABLET_MIN_WIDTH, too_big->str);
+      return 1;
+    }
+  if (grabbing->len)
+    {
+      g_printerr ("# text in a scrolled page that takes the touch (a drag on it would not scroll):%s\n",
+                  grabbing->str);
       return 1;
     }
   if (warnings)

@@ -2,6 +2,9 @@
 # Podcasts' refresh timer (vibeos-podcasts-refresh.timer). debhelper enables it for every user, which takes effect
 # when their user manager next starts (the next login); the user managers running now get it at once, so a phone
 # that installed Podcasts refreshes its podcasts without a restart. A user who masked the timer keeps it off.
+# Only the timer is started, never the refresh itself: its first run is 15 minutes on (OnActiveSec), long after dpkg's
+# trigger has compiled the settings schema the app reads (a refresh run before that aborted the app). A run that
+# comes early all the same (a missed hourly run made up, Persistent) finds no schema and leaves it for the next hour.
 set -e
 
 #DEBHELPER#

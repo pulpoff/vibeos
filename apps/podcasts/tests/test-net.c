@@ -1,5 +1,6 @@
 /* The network against the test server: redirects (and whether a feed moved for good), conditional requests, errors,
- * the size limit, pictures cached; downloads whole, resumed after a broken connection, restarted when the file
+ * the size limit, the ways real feeds failed (a redirect chain, gone, a server's trouble, a redirect to nowhere, a
+ * firewall's User-Agent rules, gzip and deflate, a charset, a dropped connection, no answer), progress, pictures cached; downloads whole, resumed after a broken connection, restarted when the file
  * changed, refused when a web page comes instead, cancelled, held back on a network that counts the data, and
  * deleted. */
 #include "pod-download.h"
@@ -108,7 +109,7 @@ test_redirects (void)
   got_clear (&got);
   /* round and round: an error, not a hang */
   got = fetch ("/loop", NULL, NULL, 0);
-  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_FAILED);
+  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_TOO_MANY_LINKS);
   g_assert_cmpuint (pod_test_server_hits (server, "/loop"), ==, 11);
   got_clear (&got);
 }
@@ -132,6 +133,99 @@ test_errors (void)
     g_assert_nonnull (none.error);
     got_clear (&none);
   }
+}
+
+/* the ways real feeds failed to subscribe (a survey of ~500 podcasts from the directories, 2026-12-18) */
+static void
+test_failures (void)
+{
+  g_autofree char *final = pod_test_server_url (server, "/feed.xml");
+  Got got = fetch ("/chain", NULL, NULL, 0);
+  gint64 start;
+
+  /* a chain of permanent redirects: followed to its end, moved there */
+  g_assert_no_error (got.error);
+  g_assert_cmpstr (got.fetch->url, ==, final);
+  g_assert_true (got.fetch->moved);
+  got_clear (&got);
+  /* gone (410) is not found; a server's trouble keeps its status */
+  got = fetch ("/gone.xml", NULL, NULL, 0);
+  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND);
+  g_assert_cmpuint (pod_net_error_status (got.error), ==, 410);
+  got_clear (&got);
+  got = fetch ("/unavailable.xml", NULL, NULL, 0);
+  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_FAILED);
+  g_assert_cmpuint (pod_net_error_status (got.error), ==, 503);
+  got_clear (&got);
+  /* a redirect to nowhere (asked over https too, which this server does not speak: the http error stays) */
+  got = fetch ("/nowhere", NULL, NULL, 0);
+  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA);
+  g_assert_cmpuint (pod_net_error_status (got.error), ==, 0);
+  got_clear (&got);
+  /* a firewall that refuses a request without a User-Agent and drops one with a web address in it: the app's
+   * passes */
+  g_assert_null (strstr (pod_net_user_agent (), "http"));
+  g_assert_true (g_str_has_prefix (pod_net_user_agent (), "VibeOS-Podcasts/"));
+  got = fetch ("/ua.xml", NULL, NULL, 0);
+  g_assert_no_error (got.error);
+  g_assert_nonnull (strstr (g_bytes_get_data (got.fetch->body, NULL), "Tone Talk"));
+  got_clear (&got);
+  /* compressed: unpacked */
+  got = fetch ("/gzip.xml", NULL, NULL, 0);
+  g_assert_no_error (got.error);
+  g_assert_nonnull (strstr (g_bytes_get_data (got.fetch->body, NULL), "Packed Tones"));
+  got_clear (&got);
+  got = fetch ("/deflate.xml", NULL, NULL, 0);
+  g_assert_no_error (got.error);
+  g_assert_nonnull (strstr (g_bytes_get_data (got.fetch->body, NULL), "Packed Tones"));
+  got_clear (&got);
+  /* the charset of the Content-Type, for the parser */
+  got = fetch ("/cp1251.xml", NULL, NULL, 0);
+  g_assert_no_error (got.error);
+  g_assert_cmpstr (got.fetch->charset, ==, "windows-1251");
+  got_clear (&got);
+  /* a connection closed before the answer: asked again, once, on a new one */
+  got = fetch ("/break-once.xml", NULL, NULL, 0);
+  g_assert_no_error (got.error);
+  g_assert_cmpuint (pod_test_server_hits (server, "/break-once.xml"), ==, 2);
+  got_clear (&got);
+  /* no answer: an error once the timeout passes (POD_NET_TIMEOUT, 2 s here), not a wait for ever */
+  start = g_get_monotonic_time ();
+  got = fetch ("/slow.xml", NULL, NULL, 0);
+  g_assert_error (got.error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT);
+  g_assert_cmpint (g_get_monotonic_time () - start, <, 9 * G_USEC_PER_SEC);
+  got_clear (&got);
+}
+
+/* the body's progress as it comes, the whole of it at the end */
+static void
+on_progress (gsize received, goffset total, gpointer data)
+{
+  GArray *seen = data;
+  gint64 pair[2] = { (gint64) received, total };
+
+  g_array_append_vals (seen, pair, 2);
+}
+
+static void
+test_progress (void)
+{
+  g_autofree char *url = pod_test_server_url (server, "/huge.xml");
+  g_autoptr (GArray) seen = g_array_new (FALSE, FALSE, sizeof (gint64));
+  Got got = { 0 };
+  gsize size;
+
+  pod_net_fetch_full (url, NULL, NULL, 0, on_progress, seen, NULL, on_fetch, &got);
+  g_assert_true (pod_test_wait (&got.done, 30));
+  g_assert_no_error (got.error);
+  size = g_bytes_get_size (got.fetch->body);
+  g_assert_cmpuint (seen->len, >=, 4);
+  /* at the headers: nothing yet, of the whole length */
+  g_assert_cmpint (g_array_index (seen, gint64, 0), ==, 0);
+  g_assert_cmpint (g_array_index (seen, gint64, 1), ==, (gint64) size);
+  /* at the end: all of it */
+  g_assert_cmpint (g_array_index (seen, gint64, seen->len - 2), ==, (gint64) size);
+  got_clear (&got);
 }
 
 static void
@@ -389,12 +483,16 @@ main (int argc, char **argv)
   g_setenv ("POD_DATA_DIR", tmp, TRUE);
   g_setenv ("POD_CACHE_DIR", tmp, TRUE);
   g_unsetenv ("POD_METERED");
+  /* a server that never answers fails in 2 s, not 30 */
+  g_setenv ("POD_NET_TIMEOUT", "2", TRUE);
   g_test_init (&argc, &argv, NULL);
   pod_store_set_default (pod_store_new (":memory:", NULL));
   server = pod_test_server_new ();
   g_test_add_func ("/net/fetch", test_fetch);
   g_test_add_func ("/net/redirects", test_redirects);
   g_test_add_func ("/net/errors", test_errors);
+  g_test_add_func ("/net/failures", test_failures);
+  g_test_add_func ("/net/progress", test_progress);
   g_test_add_func ("/net/images", test_images);
   g_test_add_func ("/download/whole", test_download);
   g_test_add_func ("/download/resume", test_resume);

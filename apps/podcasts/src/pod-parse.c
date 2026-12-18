@@ -1143,6 +1143,130 @@ pod_html_to_text (const char *html)
 
 /* ---- search ---- */
 
+char *
+pod_search_feed_key (const char *url)
+{
+  g_autofree char *normal = pod_normalize_feed_url (url);
+  const char *s = normal ? normal : url, *rest = strstr (s, "://");
+  char *key = g_ascii_strdown (rest ? rest + 3 : s, -1);
+  gsize n = strlen (key);
+
+  while (n > 0 && key[n - 1] == '/')
+    key[--n] = '\0';
+  return key;
+}
+
+/* a title compared: its letters and digits alone, case and accents aside ("The Daily" and "the daily!") */
+static char *
+title_key (const char *title)
+{
+  g_autofree char *folded = NULL, *normal = NULL;
+  GString *key = g_string_new (NULL);
+
+  if (!title)
+    return g_string_free (key, FALSE);
+  folded = g_utf8_casefold (title, -1);
+  normal = g_utf8_normalize (folded, -1, G_NORMALIZE_ALL);
+  for (const char *p = normal; p && *p; p = g_utf8_next_char (p))
+    {
+      gunichar c = g_utf8_get_char (p);
+
+      if (g_unichar_isalnum (c))
+        g_string_append_unichar (key, c);
+    }
+  return g_string_free (key, FALSE);
+}
+
+GArray *
+pod_search_merge (GPtrArray *const *lists, guint n)
+{
+  GArray *out = g_array_new (FALSE, FALSE, sizeof (PodSearchPick));
+  g_autoptr (GHashTable) feeds = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  g_autoptr (GHashTable) titles = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  g_autoptr (GHashTable) ids = g_hash_table_new (g_str_hash, g_str_equal);
+
+  /* the titles of the podcasts with a feed, each with the first list that has it */
+  for (guint l = 0; l < n; l++)
+    for (guint i = 0; lists[l] && i < lists[l]->len; i++)
+      {
+        PodSearchResult *r = lists[l]->pdata[i];
+        char *title = r->feed_url ? title_key (r->title) : NULL;
+
+        if (title && *title && !g_hash_table_contains (titles, title))
+          g_hash_table_insert (titles, title, GUINT_TO_POINTER (l + 1));
+        else
+          g_free (title);
+      }
+  for (guint l = 0; l < n; l++)
+    for (guint i = 0; lists[l] && i < lists[l]->len; i++)
+      {
+        PodSearchResult *r = lists[l]->pdata[i];
+        g_autofree char *title = title_key (r->title);
+        guint first = *title ? GPOINTER_TO_UINT (g_hash_table_lookup (titles, title)) : 0;
+        PodSearchPick pick = { l, i };
+
+        if (!r->feed_url)
+          {
+            /* Apple's alone: unless another directory has it with a feed */
+            if (first || !r->itunes_id || g_hash_table_contains (ids, r->itunes_id))
+              continue;
+            g_hash_table_add (ids, r->itunes_id);
+          }
+        else
+          {
+            char *key = pod_search_feed_key (r->feed_url);
+
+            /* the same feed listed twice; or the podcast an earlier directory lists, here an older listing of it */
+            if (g_hash_table_contains (feeds, key) || (first && first - 1 < l))
+              {
+                g_free (key);
+                continue;
+              }
+            g_hash_table_add (feeds, key);
+          }
+        g_array_append_val (out, pick);
+      }
+  return out;
+}
+
+GPtrArray *
+pod_search_find (GPtrArray *const *lists, guint n, const char *title, const char *author)
+{
+  GPtrArray *out = g_ptr_array_new ();
+  g_autofree char *want = title_key (title), *by = title_key (author);
+  g_autoptr (GHashTable) feeds = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+
+  if (!*want)
+    return out;
+  for (guint l = 0; l < n; l++)
+    for (guint i = 0; lists[l] && i < lists[l]->len; i++)
+      {
+        PodSearchResult *r = lists[l]->pdata[i];
+        g_autofree char *title_of = NULL, *key = NULL;
+
+        if (!r->feed_url)
+          continue;
+        title_of = title_key (r->title);
+        if (strcmp (title_of, want))
+          continue;
+        /* by someone else: another podcast of that title. The names are compared as words ("France Inter" is
+         * "France Inter (podcast@radiofrance.com)"); a web address, as gpodder.net gives for no author, says nothing */
+        if (*by && r->author && !strstr (r->author, "://"))
+          {
+            g_autofree char *theirs = title_key (r->author);
+
+            if (*theirs && !strstr (theirs, by) && !strstr (by, theirs))
+              continue;
+          }
+        key = pod_search_feed_key (r->feed_url);
+        if (g_hash_table_contains (feeds, key))
+          continue;
+        g_hash_table_add (feeds, g_steal_pointer (&key));
+        g_ptr_array_add (out, r);
+      }
+  return out;
+}
+
 void
 pod_search_result_free (PodSearchResult *result)
 {
@@ -1261,11 +1385,14 @@ pod_search_parse_itunes (const char *json, gssize length, GError **error)
       JsonObject *entry = JSON_NODE_HOLDS_OBJECT (node) ? json_node_get_object (node) : NULL;
       PodSearchResult *result;
       char *feed = member_text (entry, "feedUrl");
+      char *id = member_text (entry, "collectionId");
 
-      if (!feed)
+      /* one without a feed is Apple's alone: kept by its id, for the app to say so */
+      if (!feed && !id)
         continue;
       result = g_new0 (PodSearchResult, 1);
       result->feed_url = feed;
+      result->itunes_id = id;
       result->title = member_text (entry, "collectionName");
       if (!result->title)
         result->title = member_text (entry, "trackName");
@@ -1275,7 +1402,6 @@ pod_search_parse_itunes (const char *json, gssize length, GError **error)
         result->image = member_text (entry, "artworkUrl100");
       if (!result->image)
         result->image = member_text (entry, "artworkUrl60");
-      result->itunes_id = member_text (entry, "collectionId");
       g_ptr_array_add (results, result);
     }
   return results;

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-podcasts\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 11:19+0100\n"
+"POT-Creation-Date: 2026-12-18 17:56+0100\n"
 "PO-Revision-Date: 2026-12-18 09:23+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -398,8 +398,119 @@ msgid "United States"
 msgstr "Estados Unidos"
 
 #: src/pod-add.c
+msgid "The podcast could not be loaded."
+msgstr "No se pudo cargar el pódcast."
+
+#: src/pod-add.c
+msgid "The podcast's server sent back nothing. Try again later."
+msgstr ""
+"El servidor del pódcast no devolvió nada. Vuelve a intentarlo más tarde."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "Es una página web y no menciona ningún feed de pódcast."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "Lo que hay en esta dirección no es un feed de pódcast."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's feed is no longer at this address. The podcast may have moved "
+"or ended."
+msgstr ""
+"El feed del pódcast ya no está en esta dirección. Puede que el pódcast se "
+"haya mudado o haya terminado."
+
+#: src/pod-add.c
+msgid "The podcast's server does not let this app read the feed."
+msgstr "El servidor del pódcast no deja que esta aplicación lea el feed."
+
+#: src/pod-add.c
+msgid "This is not a web address."
+msgstr "Esto no es una dirección web."
+
+#: src/pod-add.c
+msgid "The podcast's feed is too large for this app."
+msgstr "El feed del pódcast es demasiado grande para esta aplicación."
+
+#: src/pod-add.c
+msgid "The podcast's server sends the app on to an address that leads nowhere."
+msgstr ""
+"El servidor del pódcast envía la aplicación a una dirección que no lleva a "
+"ninguna parte."
+
+#: src/pod-add.c
+msgid "The podcast's server is busy. Try again later."
+msgstr "El servidor del pódcast está ocupado. Vuelve a intentarlo más tarde."
+
+#: src/pod-add.c
+msgid "The podcast's server has a problem right now. Try again later."
+msgstr ""
+"El servidor del pódcast tiene un problema ahora mismo. Vuelve a intentarlo "
+"más tarde."
+
+#: src/pod-add.c
+msgid "There is no internet connection. Connect to a network and try again."
+msgstr "No hay conexión a internet. Conéctate a una red y vuelve a intentarlo."
+
+#: src/pod-add.c
+msgid ""
+"There is no server at this podcast's address. Check the address, or try "
+"again later."
+msgstr ""
+"No hay ningún servidor en la dirección de este pódcast. Comprueba la "
+"dirección o vuelve a intentarlo más tarde."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's server could not prove who it is, so the app did not trust it. "
+"Check that the phone's date and time are right."
+msgstr ""
+"El servidor del pódcast no pudo demostrar quién es, así que la aplicación no "
+"confió en él. Comprueba que la fecha y la hora del teléfono sean correctas."
+
+#: src/pod-add.c
+msgid "The podcast's server did not answer in time. Try again later."
+msgstr ""
+"El servidor del pódcast no respondió a tiempo. Vuelve a intentarlo más tarde."
+
+#: src/pod-add.c
+msgid "The connection to the podcast's server broke off. Try again."
+msgstr "Se cortó la conexión con el servidor del pódcast. Vuelve a intentarlo."
+
+#: src/pod-add.c
+msgid "The podcast's server could not be reached. Try again later."
+msgstr ""
+"No se pudo llegar al servidor del pódcast. Vuelve a intentarlo más tarde."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "No se ha podido cargar el pódcast: %s"
+
+#: src/pod-add.c
 msgid "Subscribe"
 msgstr "Suscribirse"
+
+#. TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%"
+#: src/pod-add.c
+#, c-format
+msgid "Subscribing… %u%%"
+msgstr "Suscribiendo… %u%%"
+
+#: src/pod-add.c
+msgid "Subscribing to the podcast failed"
+msgstr "No se pudo suscribir al pódcast"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "Volver a intentarlo"
+
+#: src/pod-add.c
+msgid "Subscribing…"
+msgstr "Suscribiendo…"
 
 #: src/pod-add.c
 msgid "The podcast's address is copied"
@@ -426,18 +537,58 @@ msgid "This web page offers more than one feed. Choose the one to preview."
 msgstr "Esta página web ofrece más de un feed. Elige el que quieres ver."
 
 #: src/pod-add.c
-msgid "This is a web page, and it names no podcast feed."
-msgstr "Es una página web y no menciona ningún feed de pódcast."
+msgid "Asking the podcast's server…"
+msgstr "Preguntando al servidor del pódcast…"
 
 #: src/pod-add.c
-msgid "What is at this address is not a podcast feed."
-msgstr "Lo que hay en esta dirección no es un feed de pódcast."
+msgid "Reading the episodes…"
+msgstr "Leyendo los episodios…"
 
-#. TRANSLATORS: %s is the network's or the server's own message
+#. TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…"
 #: src/pod-add.c
 #, c-format
-msgid "The podcast could not be loaded: %s"
-msgstr "No se ha podido cargar el pódcast: %s"
+msgid "Loading more episodes (page %u)…"
+msgstr "Cargando más episodios (página %u)…"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB"
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s of %s"
+msgstr "Cargando el feed… %s de %s"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known)
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s"
+msgstr "Cargando el feed… %s"
+
+#: src/pod-add.c
+msgid "Loading the feed…"
+msgstr "Cargando el feed…"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded"
+msgstr "No se pudo cargar el pódcast"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "Aquí no hay ningún pódcast"
+
+#: src/pod-add.c
+msgid "Apple Podcasts gives no feed for this podcast, and the other podcast directories did not answer. Try again later."
+msgstr "Apple Podcasts no da ningún feed para este pódcast y los demás directorios de pódcasts no respondieron. Vuelve a intentarlo más tarde."
+
+#: src/pod-add.c
+msgid "Looking for the podcast's feed in other directories…"
+msgstr "Buscando el feed del pódcast en otros directorios…"
+
+#: src/pod-add.c
+msgid "Only on Apple Podcasts"
+msgstr "Solo en Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it cannot be subscribed to here."
+msgstr "Apple Podcasts no facilita el feed de este pódcast y ningún otro directorio lo incluye, así que aquí no es posible suscribirse a él."
 
 #. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
 #: src/pod-add.c src/pod-lists.c
@@ -448,14 +599,6 @@ msgstr "Cerrar"
 #: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
 msgid "More options"
 msgstr "Más opciones"
-
-#: src/pod-add.c
-msgid "No podcast here"
-msgstr "Aquí no hay ningún pódcast"
-
-#: src/pod-add.c
-msgid "Try again"
-msgstr "Volver a intentarlo"
 
 #: src/pod-add.c src/pod-feed-page.c
 msgid "Description"
@@ -567,16 +710,6 @@ msgstr "Importar"
 #: src/pod-add.c
 msgid "Added"
 msgstr "Añadido"
-
-#: src/pod-add.c
-msgid "Not a podcast feed"
-msgstr "No es un feed de pódcast"
-
-#. TRANSLATORS: %s is the network's or the server's own message
-#: src/pod-add.c
-#, c-format
-msgid "Not added: %s"
-msgstr "No añadido: %s"
 
 #: src/pod-add.c
 msgid "Not a web address"
@@ -734,6 +867,14 @@ msgstr "Eliminar"
 #: src/pod-episode-page.c
 msgid "Address copied"
 msgstr "Dirección copiada"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Show notes copied"
+msgstr "Notas del episodio copiadas"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Copy show notes"
+msgstr "Copiar notas del episodio"
 
 #: src/pod-episode-page.c
 msgid "Transcript"
@@ -1008,6 +1149,14 @@ msgstr "Idioma"
 #: src/pod-feed-page.c
 msgid "Last refreshed"
 msgstr "Última actualización"
+
+#: src/pod-feed-page.c
+msgid "Description copied"
+msgstr "Descripción copiada"
+
+#: src/pod-feed-page.c
+msgid "Copy description"
+msgstr "Copiar descripción"
 
 #: src/pod-feed-page.c src/pod-settings-ui.c
 msgid "Off"

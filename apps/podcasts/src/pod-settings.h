@@ -24,6 +24,12 @@ typedef enum {
 } PodNetUse;
 
 GSettings  *pod_settings            (void);
+/* whether the vibeos.Podcasts schema is installed and compiled with every key the app reads (pod_settings aborts the
+ * app if it is not); `why` not, in English for the log. Not so while the package is unpacked and dpkg's trigger has
+ * not compiled the schemas yet. */
+gboolean    pod_settings_available  (char **why);
+/* those keys, NULL-terminated */
+const char *const *pod_settings_keys (void);
 const char *pod_data_dir            (void);
 const char *pod_cache_dir           (void);
 /* where episodes are downloaded: download-folder, or the data directory's episodes/ */

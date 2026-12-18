@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-podcasts\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 11:19+0100\n"
+"POT-Creation-Date: 2026-12-18 17:56+0100\n"
 "PO-Revision-Date: 2026-12-18 09:23+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -403,8 +403,109 @@ msgid "United States"
 msgstr "ארצות הברית"
 
 #: src/pod-add.c
+msgid "The podcast could not be loaded."
+msgstr "לא ניתן היה לטעון את הפודקאסט."
+
+#: src/pod-add.c
+msgid "The podcast's server sent back nothing. Try again later."
+msgstr "השרת של הפודקאסט לא החזיר דבר. אפשר לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid "This is a web page, and it names no podcast feed."
+msgstr "זה דף אינטרנט, והוא לא מציין ערוץ פודקאסט."
+
+#: src/pod-add.c
+msgid "What is at this address is not a podcast feed."
+msgstr "מה שנמצא בכתובת הזו אינו ערוץ פודקאסט."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's feed is no longer at this address. The podcast may have moved "
+"or ended."
+msgstr "ערוץ הפודקאסט כבר לא נמצא בכתובת הזו. ייתכן שהפודקאסט עבר או הסתיים."
+
+#: src/pod-add.c
+msgid "The podcast's server does not let this app read the feed."
+msgstr "השרת של הפודקאסט לא מאפשר לאפליקציה הזו לקרוא את הערוץ."
+
+#: src/pod-add.c
+msgid "This is not a web address."
+msgstr "זו לא כתובת אינטרנט."
+
+#: src/pod-add.c
+msgid "The podcast's feed is too large for this app."
+msgstr "ערוץ הפודקאסט גדול מדי בשביל האפליקציה הזו."
+
+#: src/pod-add.c
+msgid "The podcast's server sends the app on to an address that leads nowhere."
+msgstr "השרת של הפודקאסט מפנה את האפליקציה לכתובת שלא מובילה לשום מקום."
+
+#: src/pod-add.c
+msgid "The podcast's server is busy. Try again later."
+msgstr "השרת של הפודקאסט עמוס. אפשר לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid "The podcast's server has a problem right now. Try again later."
+msgstr "לשרת של הפודקאסט יש כרגע בעיה. אפשר לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid "There is no internet connection. Connect to a network and try again."
+msgstr "אין חיבור לאינטרנט. יש להתחבר לרשת ולנסות שוב."
+
+#: src/pod-add.c
+msgid ""
+"There is no server at this podcast's address. Check the address, or try "
+"again later."
+msgstr ""
+"אין שרת בכתובת של הפודקאסט הזה. כדאי לבדוק את הכתובת או לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid ""
+"The podcast's server could not prove who it is, so the app did not trust it. "
+"Check that the phone's date and time are right."
+msgstr ""
+"השרת של הפודקאסט לא הצליח להוכיח מי הוא, ולכן האפליקציה לא סמכה עליו. כדאי "
+"לבדוק שהתאריך והשעה בטלפון נכונים."
+
+#: src/pod-add.c
+msgid "The podcast's server did not answer in time. Try again later."
+msgstr "השרת של הפודקאסט לא ענה בזמן. אפשר לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid "The connection to the podcast's server broke off. Try again."
+msgstr "החיבור לשרת של הפודקאסט נקטע. אפשר לנסות שוב."
+
+#: src/pod-add.c
+msgid "The podcast's server could not be reached. Try again later."
+msgstr "לא ניתן היה להגיע לשרת של הפודקאסט. אפשר לנסות שוב מאוחר יותר."
+
+#. TRANSLATORS: %s is the network's or the server's own message
+#: src/pod-add.c
+#, c-format
+msgid "The podcast could not be loaded: %s"
+msgstr "לא ניתן לטעון את הפודקאסט: %s"
+
+#: src/pod-add.c
 msgid "Subscribe"
 msgstr "הרשמה"
+
+#. TRANSLATORS: on the Subscribe button while a podcast's episodes go into the library: "Subscribing… 40%"
+#: src/pod-add.c
+#, c-format
+msgid "Subscribing… %u%%"
+msgstr "נרשמים… %u%%"
+
+#: src/pod-add.c
+msgid "Subscribing to the podcast failed"
+msgstr "ההרשמה לפודקאסט נכשלה"
+
+#: src/pod-add.c
+msgid "Try again"
+msgstr "לנסות שוב"
+
+#: src/pod-add.c
+msgid "Subscribing…"
+msgstr "נרשמים…"
 
 #: src/pod-add.c
 msgid "The podcast's address is copied"
@@ -431,18 +532,58 @@ msgid "This web page offers more than one feed. Choose the one to preview."
 msgstr "דף האינטרנט הזה מציע יותר מערוץ אחד. יש לבחור את הערוץ לתצוגה מקדימה."
 
 #: src/pod-add.c
-msgid "This is a web page, and it names no podcast feed."
-msgstr "זה דף אינטרנט, והוא לא מציין ערוץ פודקאסט."
+msgid "Asking the podcast's server…"
+msgstr "פונים לשרת של הפודקאסט…"
 
 #: src/pod-add.c
-msgid "What is at this address is not a podcast feed."
-msgstr "מה שנמצא בכתובת הזו אינו ערוץ פודקאסט."
+msgid "Reading the episodes…"
+msgstr "קוראים את הפרקים…"
 
-#. TRANSLATORS: %s is the network's or the server's own message
+#. TRANSLATORS: a feed in pages: "Loading more episodes (page 2)…"
 #: src/pod-add.c
 #, c-format
-msgid "The podcast could not be loaded: %s"
-msgstr "לא ניתן לטעון את הפודקאסט: %s"
+msgid "Loading more episodes (page %u)…"
+msgstr "טוענים פרקים נוספים (עמוד %u)…"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB of 3.4 MB"
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s of %s"
+msgstr "טוענים את הערוץ… %s מתוך %s"
+
+#. TRANSLATORS: "Loading the feed… 1.2 MB" (its size not known)
+#: src/pod-add.c
+#, c-format
+msgid "Loading the feed… %s"
+msgstr "טוענים את הערוץ… %s"
+
+#: src/pod-add.c
+msgid "Loading the feed…"
+msgstr "טוענים את הערוץ…"
+
+#: src/pod-add.c
+msgid "The podcast could not be loaded"
+msgstr "לא ניתן היה לטעון את הפודקאסט"
+
+#: src/pod-add.c
+msgid "No podcast here"
+msgstr "אין כאן פודקאסט"
+
+#: src/pod-add.c
+msgid "Apple Podcasts gives no feed for this podcast, and the other podcast directories did not answer. Try again later."
+msgstr "אין ב-Apple Podcasts ערוץ לפודקאסט הזה, ומדריכי הפודקאסטים האחרים לא ענו. אפשר לנסות שוב מאוחר יותר."
+
+#: src/pod-add.c
+msgid "Looking for the podcast's feed in other directories…"
+msgstr "מחפשים את הערוץ של הפודקאסט במדריכים אחרים…"
+
+#: src/pod-add.c
+msgid "Only on Apple Podcasts"
+msgstr "רק ב-Apple Podcasts"
+
+#: src/pod-add.c
+msgid "Apple Podcasts does not give out this podcast's feed, and no other directory lists it, so it cannot be subscribed to here."
+msgstr "הערוץ של הפודקאסט הזה לא זמין ב-Apple Podcasts, ואף מדריך אחר לא מציג אותו, ולכן אי אפשר להירשם אליו כאן."
 
 #. the card: back and ⋮, the cover, the title and author, Subscribe; the cover blurred behind
 #: src/pod-add.c src/pod-lists.c
@@ -453,14 +594,6 @@ msgstr "סגירה"
 #: src/pod-lists.c src/pod-player-ui.c src/pod-stats.c src/pod-subscriptions.c
 msgid "More options"
 msgstr "אפשרויות נוספות"
-
-#: src/pod-add.c
-msgid "No podcast here"
-msgstr "אין כאן פודקאסט"
-
-#: src/pod-add.c
-msgid "Try again"
-msgstr "לנסות שוב"
 
 #: src/pod-add.c src/pod-feed-page.c
 msgid "Description"
@@ -573,16 +706,6 @@ msgstr "ייבוא"
 #: src/pod-add.c
 msgid "Added"
 msgstr "נוסף"
-
-#: src/pod-add.c
-msgid "Not a podcast feed"
-msgstr "לא ערוץ פודקאסט"
-
-#. TRANSLATORS: %s is the network's or the server's own message
-#: src/pod-add.c
-#, c-format
-msgid "Not added: %s"
-msgstr "לא נוסף: %s"
 
 #: src/pod-add.c
 msgid "Not a web address"
@@ -744,6 +867,14 @@ msgstr "מחיקה"
 #: src/pod-episode-page.c
 msgid "Address copied"
 msgstr "הכתובת הועתקה"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Show notes copied"
+msgstr "תיאור הפרק הועתק"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Copy show notes"
+msgstr "העתקת תיאור הפרק"
 
 #: src/pod-episode-page.c
 msgid "Transcript"
@@ -1019,6 +1150,14 @@ msgstr "שפה"
 #: src/pod-feed-page.c
 msgid "Last refreshed"
 msgstr "רענון אחרון"
+
+#: src/pod-feed-page.c
+msgid "Description copied"
+msgstr "התיאור הועתק"
+
+#: src/pod-feed-page.c
+msgid "Copy description"
+msgstr "העתקת התיאור"
 
 #: src/pod-feed-page.c src/pod-settings-ui.c
 msgid "Off"

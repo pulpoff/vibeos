@@ -32,12 +32,33 @@ gboolean  pod_refresher_busy         (PodRefresher *self);
 gboolean  pod_refresher_due          (PodRefresher *self);
 
 /* A feed read but not subscribed to: the preview before Subscribe. `url` is fetched, its pages followed; a web page
- * gives POD_FEED_ERROR_HTML and its feeds (pod_preview_finish's `found`, PodLink) for the user to choose from. */
+ * gives POD_FEED_ERROR_HTML and its feeds (pod_preview_finish's `found`, PodLink) for the user to choose from. A
+ * feed that cannot be read is said in the log (a warning with its address and why). */
 void       pod_preview        (const char *url, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data);
+
+typedef enum {
+  POD_PREVIEW_CONNECTING,       /* a page of the feed asked for, no answer yet */
+  POD_PREVIEW_LOADING,          /* it is coming: `bytes` of `total` (-1 unknown) */
+  POD_PREVIEW_READING,          /* it came, and is being read */
+} PodPreviewStage;
+
+/* `page` counts from 1 (a feed in pages) */
+typedef void (*PodPreviewProgress) (PodPreviewStage stage, guint page, gsize bytes, goffset total, gpointer data);
+/* the same, `progress` called as it goes (never once `cancellable` is cancelled) */
+void       pod_preview_full   (const char *url, GCancellable *cancellable, PodPreviewProgress progress,
+                               gpointer progress_data, GAsyncReadyCallback callback, gpointer data);
 /* the feed read, and the address it ended at (`final_url`, where a permanent redirect led) */
 PodParsed *pod_preview_finish (GAsyncResult *result, char **final_url, GPtrArray **found, GError **error);
-/* subscribes to what a preview read: the podcast's id */
+/* subscribes to what a preview read: the podcast's id (at once, the store's work on the main thread) */
 gint64     pod_subscribe      (const char *url, PodParsed *parsed);
+/* the same, its episodes put in a slice at a time (pod_store_merge_feed_async), the window going on meanwhile:
+ * `progress` gets the episodes done of all. The podcast is in the library at once, with no last refresh until its
+ * episodes are all in (a refresh after the app closed in between finishes it as a subscription). `parsed` is held
+ * until then. A failure is said in the log too. */
+void       pod_subscribe_async  (const char *url, PodParsed *parsed, PodMergeProgress progress,
+                                 gpointer progress_data, GAsyncReadyCallback callback, gpointer data);
+/* the podcast's id, or 0 and `error` */
+gint64     pod_subscribe_finish (GAsyncResult *result, GError **error);
 
 /* auto download and episode cleanup now, as after a refresh */
 void       pod_auto_download  (void);

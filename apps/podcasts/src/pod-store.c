@@ -16,6 +16,7 @@ struct _PodStore {
   GHashTable *episodes;       /* id -> PodEpisode, weak */
   gboolean    pending_feeds, pending_episodes, pending_queue;
   guint       idle;
+  GHashTable *merging;        /* feed id -> its Merge, while one goes on */
 };
 
 enum { FEEDS_CHANGED, EPISODES_CHANGED, QUEUE_CHANGED, N_STORE_SIGNALS };
@@ -275,6 +276,7 @@ pod_store_finalize (GObject *object)
   g_hash_table_destroy (self->stmts);
   g_hash_table_destroy (self->feeds);
   g_hash_table_destroy (self->episodes);
+  g_hash_table_destroy (self->merging);
   if (self->db)
     sqlite3_close (self->db);
   if (default_store == self)
@@ -300,6 +302,7 @@ pod_store_init (PodStore *self)
   self->stmts = g_hash_table_new (g_str_hash, g_str_equal);
   self->feeds = g_hash_table_new (g_int64_hash, g_int64_equal);
   self->episodes = g_hash_table_new (g_int64_hash, g_int64_equal);
+  self->merging = g_hash_table_new_full (g_int64_hash, g_int64_equal, g_free, NULL);
 }
 
 PodStore *
@@ -589,20 +592,38 @@ update_feed_details (PodStore *self, gint64 feed_id, PodParsed *parsed)
 }
 
 gint64
-pod_store_add_feed (PodStore *self, const char *url, PodParsed *parsed)
+pod_store_add_feed_row (PodStore *self, const char *url)
 {
   g_autoptr (PodFeed) known = pod_store_feed_by_url (self, url);
   sqlite3_stmt *s;
-  gint64 id;
 
   if (known)
     return known->id;
   s = stmt (self, "INSERT INTO feeds (url, added) VALUES (?, ?)");
   bind_text (s, 1, url);
   sqlite3_bind_int64 (s, 2, g_get_real_time () / G_USEC_PER_SEC);
-  step_done (self, s);
-  id = sqlite3_last_insert_rowid (self->db);
-  pod_store_merge_feed (self, id, parsed, TRUE, NULL);
+  if (sqlite3_step (s) != SQLITE_DONE)
+    {
+      g_critical ("SQL %s: %s", sqlite3_sql (s), sqlite3_errmsg (self->db));
+      sqlite3_reset (s);
+      return 0;
+    }
+  sqlite3_reset (s);
+  pending (self, TRUE, FALSE, FALSE);
+  return sqlite3_last_insert_rowid (self->db);
+}
+
+gint64
+pod_store_add_feed (PodStore *self, const char *url, PodParsed *parsed)
+{
+  g_autoptr (PodFeed) known = pod_store_feed_by_url (self, url);
+  gint64 id;
+
+  if (known)
+    return known->id;
+  id = pod_store_add_feed_row (self, url);
+  if (id)
+    pod_store_merge_feed (self, id, parsed, TRUE, NULL);
   return id;
 }
 
@@ -672,16 +693,61 @@ bind_item (sqlite3_stmt *s, PodItem *item, const char *chapters)
   sqlite3_bind_int (s, 18, item->number);
 }
 
-void
-pod_store_merge_feed (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first, GArray *new_ids)
+/* ---- merging a feed's episodes: at once, or a slice at a time between the window's frames ---- */
+
+typedef struct {
+  PodStore  *store;
+  gint64     feed_id;
+  PodParsed *parsed;
+  gboolean   first, to_inbox, added, removed, fresh;
+  PodItem   *newest;
+  guint      next;              /* the next item */
+  GArray    *new_ids;
+  GHashTable *seen;             /* a new podcast's: the keys of the episodes added, against an item repeated */
+  PodMergeProgress progress;
+  gpointer   progress_data;
+  gint64     last_slice;        /* monotonic µs */
+  GSource   *idle, *nudge;      /* the slices' sources, while it goes on */
+} Merge;
+
+/* no longer going on: another merge of the podcast may start */
+static void
+merge_end (Merge *m)
+{
+  if (g_hash_table_lookup (m->store->merging, &m->feed_id) == m)
+    g_hash_table_remove (m->store->merging, &m->feed_id);
+}
+
+static void
+merge_free (gpointer data)
+{
+  Merge *m = data;
+
+  merge_end (m);
+  g_object_unref (m->store);
+  pod_parsed_free (m->parsed);
+  g_clear_pointer (&m->new_ids, g_array_unref);
+  g_clear_pointer (&m->seen, g_hash_table_unref);
+  g_free (m);
+}
+
+static Merge *
+merge_new (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first)
 {
   g_autoptr (PodFeed) feed = pod_store_feed (self, feed_id);
-  gint64 now = g_get_real_time () / G_USEC_PER_SEC, newest_date = G_MININT64;
-  PodItem *newest = NULL;
-  gboolean added = FALSE;
+  Merge *m;
+  gint64 newest_date = G_MININT64;
+  sqlite3_stmt *s;
 
   if (!feed || !parsed)
-    return;
+    return NULL;
+  m = g_new0 (Merge, 1);
+  m->store = g_object_ref (self);
+  m->feed_id = feed_id;
+  m->parsed = pod_parsed_ref (parsed);
+  m->first = first;
+  m->to_inbox = feed->to_inbox;
+  m->new_ids = g_array_new (FALSE, FALSE, sizeof (gint64));
   /* the subscription's newest episode is the one put in the inbox */
   if (first)
     for (guint i = 0; i < parsed->items->len; i++)
@@ -690,74 +756,259 @@ pod_store_merge_feed (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolea
 
         if (item->enclosure_url && item->pub_date > newest_date)
           {
-            newest = item;
+            m->newest = item;
             newest_date = item->pub_date;
           }
       }
+  /* a podcast without episodes yet: each item looked for among those added here, not in the database */
+  s = stmt (self, "SELECT EXISTS (SELECT 1 FROM episodes WHERE feed_id = ?)");
+  sqlite3_bind_int64 (s, 1, feed_id);
+  m->fresh = sqlite3_step (s) == SQLITE_ROW && !sqlite3_column_int (s, 0);
+  sqlite3_reset (s);
+  if (m->fresh)
+    m->seen = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
   exec (self, "BEGIN");
   update_feed_details (self, feed_id, parsed);
-  for (guint i = 0; i < parsed->items->len; i++)
+  exec (self, "COMMIT");
+  return m;
+}
+
+/* whether `item` may be one added already: its guid, its file, or its title and date seen before */
+static gboolean
+merge_seen (Merge *m, PodItem *item)
+{
+  g_autofree char *guid = item->guid && *item->guid ? g_strconcat ("g:", item->guid, NULL) : NULL;
+  g_autofree char *url = g_strconcat ("u:", item->enclosure_url, NULL);
+  g_autofree char *dated = item->title && item->pub_date
+                             ? g_strdup_printf ("t:%" G_GINT64_FORMAT ":%s", item->pub_date, item->title) : NULL;
+  gboolean seen = (guid && g_hash_table_contains (m->seen, guid)) || g_hash_table_contains (m->seen, url)
+                  || (dated && g_hash_table_contains (m->seen, dated));
+
+  if (guid)
+    g_hash_table_add (m->seen, g_steal_pointer (&guid));
+  g_hash_table_add (m->seen, g_steal_pointer (&url));
+  if (dated)
+    g_hash_table_add (m->seen, g_steal_pointer (&dated));
+  return seen;
+}
+
+static void
+merge_item (Merge *m, PodItem *item, gint64 now)
+{
+  PodStore *self = m->store;
+  g_autofree char *chapters = NULL;
+  gint64 id = 0;
+  sqlite3_stmt *s;
+
+  /* a post without a sound or a film is not an episode */
+  if (!item->enclosure_url || !*item->enclosure_url)
+    return;
+  chapters = chapters_json (item->chapters);
+  if (!m->fresh || merge_seen (m, item))
+    id = find_episode (self, m->feed_id, item);
+  if (id)
     {
-      PodItem *item = g_ptr_array_index (parsed->items, i);
-      g_autofree char *chapters = chapters_json (item->chapters);
-      gint64 id;
-      sqlite3_stmt *s;
+      PodEpisode *live;
 
-      /* a post without a sound or a film is not an episode */
-      if (!item->enclosure_url || !*item->enclosure_url)
-        continue;
-      id = find_episode (self, feed_id, item);
-      if (id)
+      /* what the feed says now; a duration or size the feed does not give keeps the one known (the player's) */
+      s = stmt (self, "UPDATE episodes SET guid = COALESCE(?1, guid), title = ?2, link = ?3,"
+                      " description = ?4, url = ?5, mime = ?6, image = ?7, chapters_url = ?8,"
+                      " chapters_type = ?9, transcript_url = ?10, transcript_type = ?11, episode_type = ?12,"
+                      " chapters = COALESCE(?13, chapters), size = CASE WHEN ?14 > 0 THEN ?14 ELSE size END,"
+                      " pub_date = CASE WHEN ?15 > 0 THEN ?15 ELSE pub_date END,"
+                      " duration = CASE WHEN duration > 0 THEN duration ELSE ?16 END, season = ?17,"
+                      " number = ?18 WHERE id = ?19");
+      bind_item (s, item, chapters);
+      sqlite3_bind_int64 (s, 19, id);
+      step_done (self, s);
+      live = g_hash_table_lookup (self->episodes, &id);
+      if (live)
         {
-          PodEpisode *live;
+          g_autoptr (PodEpisode) again = pod_store_episode (self, id);
 
-          /* what the feed says now; a duration or size the feed does not give keeps the one known (the player's) */
-          s = stmt (self, "UPDATE episodes SET guid = COALESCE(?1, guid), title = ?2, link = ?3,"
-                          " description = ?4, url = ?5, mime = ?6, image = ?7, chapters_url = ?8,"
-                          " chapters_type = ?9, transcript_url = ?10, transcript_type = ?11, episode_type = ?12,"
-                          " chapters = COALESCE(?13, chapters), size = CASE WHEN ?14 > 0 THEN ?14 ELSE size END,"
-                          " pub_date = CASE WHEN ?15 > 0 THEN ?15 ELSE pub_date END,"
-                          " duration = CASE WHEN duration > 0 THEN duration ELSE ?16 END, season = ?17,"
-                          " number = ?18 WHERE id = ?19");
-          bind_item (s, item, chapters);
-          sqlite3_bind_int64 (s, 19, id);
-          step_done (self, s);
-          live = g_hash_table_lookup (self->episodes, &id);
-          if (live)
-            {
-              g_autoptr (PodEpisode) again = pod_store_episode (self, id);
-
-              g_signal_emit (again, episode_changed_signal, 0);
-            }
-        }
-      else
-        {
-          PodState state = first ? (item == newest ? POD_STATE_NEW : POD_STATE_UNPLAYED)
-                                 : (feed->to_inbox ? POD_STATE_NEW : POD_STATE_UNPLAYED);
-
-          s = stmt (self, "INSERT INTO episodes (guid, title, link, description, url, mime, image, chapters_url,"
-                          " chapters_type, transcript_url, transcript_type, episode_type, chapters, size, pub_date,"
-                          " duration, season, number, feed_id, added, state)"
-                          " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-          bind_item (s, item, chapters);
-          sqlite3_bind_int64 (s, 19, feed_id);
-          sqlite3_bind_int64 (s, 20, now);
-          sqlite3_bind_int (s, 21, state);
-          step_done (self, s);
-          id = sqlite3_last_insert_rowid (self->db);
-          if (new_ids)
-            g_array_append_val (new_ids, id);
-          added = TRUE;
+          g_signal_emit (again, episode_changed_signal, 0);
         }
     }
-  exec (self, "COMMIT");
-  pending (self, TRUE, added || first, FALSE);
-  {
-    g_autoptr (PodFeed) again = pod_store_feed (self, feed_id);
+  else
+    {
+      PodState state = m->first ? (item == m->newest ? POD_STATE_NEW : POD_STATE_UNPLAYED)
+                                : (m->to_inbox ? POD_STATE_NEW : POD_STATE_UNPLAYED);
 
-    if (again)
-      g_signal_emit (again, feed_changed_signal, 0);
-  }
+      s = stmt (self, "INSERT INTO episodes (guid, title, link, description, url, mime, image, chapters_url,"
+                      " chapters_type, transcript_url, transcript_type, episode_type, chapters, size, pub_date,"
+                      " duration, season, number, feed_id, added, state)"
+                      " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+      bind_item (s, item, chapters);
+      sqlite3_bind_int64 (s, 19, m->feed_id);
+      sqlite3_bind_int64 (s, 20, now);
+      sqlite3_bind_int (s, 21, state);
+      step_done (self, s);
+      id = sqlite3_last_insert_rowid (self->db);
+      g_array_append_val (m->new_ids, id);
+      m->added = TRUE;
+    }
+}
+
+/* the next items, for `budget` µs at most (at least one), in one transaction: TRUE once all are in */
+static gboolean
+merge_some (Merge *m, gint64 budget)
+{
+  gint64 start = g_get_monotonic_time (), now = g_get_real_time () / G_USEC_PER_SEC;
+  GPtrArray *items = m->parsed->items;
+
+  exec (m->store, "BEGIN");
+  while (m->next < items->len)
+    {
+      merge_item (m, g_ptr_array_index (items, m->next++), now);
+      if (!(m->next % 16) && g_get_monotonic_time () - start > budget)
+        break;
+    }
+  exec (m->store, "COMMIT");
+  m->last_slice = g_get_monotonic_time ();
+  if (m->progress)
+    m->progress (m->next, items->len, m->progress_data);
+  return m->next >= items->len;
+}
+
+static void
+merge_done (Merge *m)
+{
+  g_autoptr (PodFeed) again = pod_store_feed (m->store, m->feed_id);
+
+  pending (m->store, TRUE, m->added || m->first, FALSE);
+  if (again)
+    g_signal_emit (again, feed_changed_signal, 0);
+}
+
+void
+pod_store_merge_feed (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first, GArray *new_ids)
+{
+  Merge *m = merge_new (self, feed_id, parsed, first);
+
+  if (!m)
+    return;
+  merge_some (m, G_MAXINT64);
+  merge_done (m);
+  if (new_ids)
+    g_array_append_vals (new_ids, m->new_ids->data, m->new_ids->len);
+  merge_free (m);
+}
+
+/* a slice of the merge between two of the window's frames: about 30 ms of work */
+#define MERGE_SLICE_US 30000
+/* a slice at least this often, however busy the main loop is with what comes before idle (many feeds downloading) */
+#define MERGE_NUDGE_MS 100
+
+/* its sources but `current` (the one running, which ends by returning G_SOURCE_REMOVE) gone */
+static void
+merge_stop (Merge *m, GSource *current)
+{
+  GSource **sources[] = { &m->idle, &m->nudge };
+
+  for (guint i = 0; i < G_N_ELEMENTS (sources); i++)
+    if (*sources[i])
+      {
+        if (*sources[i] != current)
+          g_source_destroy (*sources[i]);
+        g_clear_pointer (sources[i], g_source_unref);
+      }
+}
+
+static gboolean
+merge_slice (gpointer data)
+{
+  GTask *task = data;
+  Merge *m = g_task_get_task_data (task);
+  GSource *current = g_main_current_source ();
+
+  if (m->removed)
+    {
+      merge_end (m);
+      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "The podcast was removed meanwhile");
+      merge_stop (m, current);
+      return G_SOURCE_REMOVE;
+    }
+  if (!merge_some (m, MERGE_SLICE_US))
+    return G_SOURCE_CONTINUE;
+  merge_end (m);
+  merge_done (m);
+  g_task_return_boolean (task, TRUE);
+  merge_stop (m, current);
+  return G_SOURCE_REMOVE;
+}
+
+/* the idle slices starved (the loop never idle): one now */
+static gboolean
+merge_nudge (gpointer data)
+{
+  Merge *m = g_task_get_task_data (G_TASK (data));
+
+  if (g_get_monotonic_time () - m->last_slice < MERGE_NUDGE_MS * 1000)
+    return G_SOURCE_CONTINUE;
+  return merge_slice (data);
+}
+
+static GSource *
+merge_source (GSource *source, int priority, GSourceFunc func, GTask *task, const char *name)
+{
+  g_source_set_priority (source, priority);
+  g_source_set_callback (source, func, g_object_ref (task), g_object_unref);
+  g_source_set_static_name (source, name);
+  g_source_attach (source, g_main_context_get_thread_default ());
+  return source;
+}
+
+void
+pod_store_merge_feed_async (PodStore *self, gint64 feed_id, PodParsed *parsed, gboolean first,
+                            PodMergeProgress progress, gpointer progress_data, GAsyncReadyCallback callback,
+                            gpointer data)
+{
+  GTask *task = g_task_new (self, NULL, callback, data);
+  Merge *m;
+
+  g_task_set_source_tag (task, pod_store_merge_feed_async);
+  if (g_hash_table_contains (self->merging, &feed_id))
+    {
+      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_BUSY, "The podcast's episodes are being added already");
+      g_object_unref (task);
+      return;
+    }
+  m = merge_new (self, feed_id, parsed, first);
+  if (!m)
+    {
+      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "No such podcast");
+      g_object_unref (task);
+      return;
+    }
+  m->progress = progress;
+  m->progress_data = progress_data;
+  g_hash_table_insert (self->merging, g_memdup2 (&feed_id, sizeof feed_id), m);
+  g_task_set_task_data (task, m, merge_free);
+  m->last_slice = g_get_monotonic_time ();
+  /* below the window's redrawing (and input), so that it goes on between frames; and now and then whatever else is
+   * waiting, so that a refresh's downloads do not hold it up till they end */
+  m->idle = merge_source (g_idle_source_new (), G_PRIORITY_DEFAULT_IDLE, merge_slice, task, "[podcasts] merge");
+  m->nudge = merge_source (g_timeout_source_new (MERGE_NUDGE_MS), G_PRIORITY_DEFAULT, merge_nudge, task,
+                           "[podcasts] merge nudge");
+  g_object_unref (task);
+}
+
+gboolean
+pod_store_merge_feed_finish (PodStore *self, GAsyncResult *result, GArray **new_ids, GError **error)
+{
+  Merge *m = g_task_get_task_data (G_TASK (result));
+
+  if (!g_task_propagate_boolean (G_TASK (result), error))
+    return FALSE;
+  if (new_ids)
+    *new_ids = g_array_ref (m->new_ids);
+  return TRUE;
+}
+
+gboolean
+pod_store_feed_merging (PodStore *self, gint64 feed_id)
+{
+  return g_hash_table_contains (self->merging, &feed_id);
 }
 
 void
@@ -802,7 +1053,12 @@ pod_store_feed_set_url (PodStore *self, gint64 feed_id, const char *url)
 void
 pod_store_remove_feed (PodStore *self, gint64 feed_id)
 {
+  Merge *merging = g_hash_table_lookup (self->merging, &feed_id);
   sqlite3_stmt *s;
+
+  /* episodes still being added stop */
+  if (merging)
+    merging->removed = TRUE;
 
   exec (self, "BEGIN");
   s = stmt (self, "DELETE FROM queue WHERE episode_id IN (SELECT id FROM episodes WHERE feed_id = ?)");
