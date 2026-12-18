@@ -3,7 +3,8 @@
 # VibeOS), free to redistribute.
 #
 # Each icon is a white Material Symbols Rounded glyph (Google, Apache-2.0; fetched into GLYPHDIR as
-# <name>_fill1_48px.svg) on a round gradient in the app's own colour. Apps the pack does not draw are put on the
+# <name>_fill1_48px.svg), or a Font Awesome Free one ("fa/<name>": the VibeOS pack's, ../iconpack-vibeos/fontawesome/
+# <name>.svg, CC BY 4.0), on a round gradient in the app's own colour. Apps the pack does not draw are put on the
 # pack's backplate (a light disc) by VibeOS, at pack.json's scale.
 import json
 import os
@@ -16,6 +17,8 @@ from gi.repository import Rsvg
 from PIL import Image, ImageFilter
 
 OUT, GLYPHS = sys.argv[1], sys.argv[2]
+FA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "iconpack-vibeos", "fontawesome")
+FA_EM = 40 / 48   # a Font Awesome glyph fills its box: it spans what a 40-unit Material glyph does of its 48
 PX = 256          # icon size
 SS = 4            # supersampling for the disc's edge
 
@@ -47,6 +50,7 @@ ICONS = {
     "email":      ("mail",              "#93C5FD", "#2563EB"),
     "download":   ("download",          "#A7F3D0", "#059669"),
     "installer":  ("package_2",         "#E7B98A", "#9A5B2E"),
+    "memo":       ("fa/note-sticky",    "#FED7AA", "#F43F5E"),
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs)
@@ -76,6 +80,7 @@ MAP = {
     "org.gnome.Maps.desktop": "maps",
     "org.gnome.Music.desktop": "music", "com.github.neithern.g4music.desktop": "music",
     "org.gnome.TextEditor.desktop": "notes",
+    "vibeos.Notes.desktop": "memo",
     "org.gnome.SoundRecorder.desktop": "recorder",
     "org.gnome.Geary.desktop": "email", "org.gnome.Evolution.desktop": "email",
 }
@@ -113,8 +118,13 @@ def to_pil(s):
 
 
 def glyph(name, size, colour):
-    with open(os.path.join(GLYPHS, name + "_fill1_48px.svg")) as f:
-        svg = f.read().replace("<svg ", '<svg fill="%s" ' % colour, 1)
+    if name.startswith("fa/"):
+        with open(os.path.join(FA, name[3:] + ".svg")) as f:
+            svg = f.read().replace('fill="currentColor"', 'fill="%s"' % colour)
+        size = int(size * FA_EM)
+    else:
+        with open(os.path.join(GLYPHS, name + "_fill1_48px.svg")) as f:
+            svg = f.read().replace("<svg ", '<svg fill="%s" ' % colour, 1)
     h = Rsvg.Handle.new_from_data(svg.encode())
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, PX, PX)
     cr = cairo.Context(s)
