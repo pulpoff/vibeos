@@ -78,6 +78,14 @@ GtkWidget *pod_clamp              (GtkWidget *child);
 /* a scrolled view of `child` (spongy's, with its overscroll), filling its space */
 GtkWidget *pod_scroll_new         (GtkWidget *child);
 
+/* Text that scrolls with its page (show notes, a description): `markup` (Pango's, with <a href> links) on `label`,
+ * which is never selectable and whose links are not GtkLabel's own, as GtkLabel takes every touch that starts on a
+ * label with links or a selectable one, so that a drag on the text selected it instead of scrolling the page. The
+ * links look as GtkLabel draws them; a tap on one emits the label's "activate-link". Call it again to change it. */
+void       pod_text_set_markup    (GtkLabel *label, const char *markup);
+/* the address of its link under (x, y) (the label's own coordinates), or NULL */
+const char *pod_text_link_at      (GtkLabel *label, double x, double y);
+
 /* "1:02:03" or "42:10" */
 char      *pod_format_time        (gint64 ms);
 /* "1 hr 5 min", "45 min", "30 s"; "" for 0 */

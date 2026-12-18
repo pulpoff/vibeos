@@ -1481,10 +1481,10 @@ fill_info (Info *info)
       label = label_new (_("Description"), "vibeos-card-list-header", FALSE);
       gtk_widget_add_css_class (label, "pod-info-section");
       gtk_box_append (GTK_BOX (info->content), label);
+      /* (not selectable, and its links the app's own: a drag on it scrolls the page; ⋮ copies it) */
       label = label_new (NULL, "pod-info-description", TRUE);
-      gtk_label_set_markup (GTK_LABEL (label), markup);
-      gtk_label_set_selectable (GTK_LABEL (label), TRUE);
       g_signal_connect (label, "activate-link", G_CALLBACK (on_link), NULL);
+      pod_text_set_markup (GTK_LABEL (label), markup);
       gtk_box_append (GTK_BOX (info->content), label);
     }
 
@@ -1560,12 +1560,47 @@ on_info_feed_changed (gpointer object, Info *info)
   fill_info (info);
 }
 
+/* the description as text: on the page it is not selectable (a drag on it scrolls) */
+static void
+info_copy_description (gpointer data)
+{
+  Info *info = data;
+  g_autofree char *text = NULL;
+
+  if (!info->feed || !info->feed->description)
+    return;
+  text = pod_html_to_text (info->feed->description);
+  if (*text)
+    copy_text (info->page, text, _("Description copied"));
+}
+
+static void
+info_copy_url (gpointer data)
+{
+  Info *info = data;
+
+  if (info->feed && info->feed->url)
+    copy_text (info->page, info->feed->url, _("Feed address copied"));
+}
+
+static void
+on_info_more (GtkWidget *button, Info *info)
+{
+  VibeosMenu *menu = vibeos_menu_new ();
+
+  if (info->feed && info->feed->description && *info->feed->description)
+    vibeos_menu_append (menu, _("Copy description"), info_copy_description, info);
+  vibeos_menu_append (menu, _("Copy feed address"), info_copy_url, info);
+  vibeos_menu_present (menu, button);
+}
+
 GtkWidget *
 pod_feed_info_page_new (gint64 feed_id)
 {
   Info *info = g_new0 (Info, 1);
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *bar = vibeos_top_bar_new (_("Podcast info"));
+  GtkWidget *button;
 
   info->feed_id = feed_id;
   info->feed = pod_store_feed (pod_store_get_default (), feed_id);
@@ -1575,6 +1610,9 @@ pod_feed_info_page_new (gint64 feed_id)
   gtk_widget_add_css_class (page, "pod-info-page");
   vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
   g_signal_connect (bar, "back", G_CALLBACK (on_info_back), info);
+  button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "pod-more-symbolic");
+  gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
+  g_signal_connect (button, "clicked", G_CALLBACK (on_info_more), info);
   gtk_box_append (GTK_BOX (page), bar);
   info->content = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (info->content, "pod-info-content");

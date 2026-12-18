@@ -1134,12 +1134,14 @@ update_texts (PodFullPlayer *self)
   notes = pod_html_to_markup (e->description, TRUE);
   if (*notes)
     {
-      gtk_label_set_markup (GTK_LABEL (self->notes), notes);
+      pod_text_set_markup (GTK_LABEL (self->notes), notes);
       gtk_widget_remove_css_class (self->notes, "pod-caption");
     }
   else
     {
-      gtk_label_set_text (GTK_LABEL (self->notes), _("This episode has no show notes."));
+      g_autofree char *none = g_markup_escape_text (_("This episode has no show notes."), -1);
+
+      pod_text_set_markup (GTK_LABEL (self->notes), none);
       gtk_widget_add_css_class (self->notes, "pod-caption");
     }
   update_cover (self);
@@ -1608,6 +1610,22 @@ menu_podcast (gpointer data)
   pod_window_open_feed (GTK_WIDGET (self), self->episode->feed_id);
 }
 
+/* the show notes as text: the notes pane is not selectable (a drag on it scrolls) */
+static void
+menu_copy_notes (gpointer data)
+{
+  PodFullPlayer *self = data;
+  g_autofree char *text = NULL;
+
+  if (!self->episode || !self->episode->description)
+    return;
+  text = pod_html_to_text (self->episode->description);
+  if (!*text)
+    return;
+  gdk_clipboard_set_text (gtk_widget_get_clipboard (GTK_WIDGET (self)), text);
+  pod_window_toast (GTK_WIDGET (self), _("Show notes copied"));
+}
+
 static void
 menu_copy (gpointer data)
 {
@@ -1657,6 +1675,8 @@ open_menu (PodFullPlayer *self)
   vibeos_menu_append (menu, _("Go to podcast"), menu_podcast, self);
   if ((e->link && *e->link) || (e->url && *e->url))
     vibeos_menu_append (menu, _("Copy link"), menu_copy, self);
+  if (e->description && *e->description)
+    vibeos_menu_append (menu, _("Copy show notes"), menu_copy_notes, self);
   if (e->link && *e->link)
     vibeos_menu_append (menu, _("Open website"), menu_website, self);
   vibeos_menu_append (menu, _("Playback settings"), menu_settings, self);

@@ -959,10 +959,10 @@ on_preview_episode (GtkWidget *row, PodPreviewPage *self)
   gtk_widget_set_visible (meta, *line);
   gtk_box_append (GTK_BOX (box), meta);
   markup = pod_html_to_markup (item->description ? item->description : "", FALSE);
+  /* (its links the app's own: a drag on the notes scrolls the sheet) */
   notes = label_new (NULL, "pod-body", TRUE);
-  gtk_label_set_markup (GTK_LABEL (notes), markup);
-  gtk_label_set_selectable (GTK_LABEL (notes), FALSE);
   g_signal_connect (notes, "activate-link", G_CALLBACK (on_notes_link), NULL);
+  pod_text_set_markup (GTK_LABEL (notes), markup);
   gtk_widget_set_margin_top (notes, 8);
   gtk_box_append (GTK_BOX (box), notes);
   sheet = vibeos_sheet_new (NULL);

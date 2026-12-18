@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-podcasts\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-18 11:19+0100\n"
+"POT-Creation-Date: 2026-12-18 16:45+0100\n"
 "PO-Revision-Date: 2026-12-18 09:23+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -738,6 +738,14 @@ msgstr "Supprimer"
 msgid "Address copied"
 msgstr "Adresse copiée"
 
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Show notes copied"
+msgstr "Notes de l'épisode copiées"
+
+#: src/pod-episode-page.c src/pod-player-ui.c
+msgid "Copy show notes"
+msgstr "Copier les notes de l'épisode"
+
 #: src/pod-episode-page.c
 msgid "Transcript"
 msgstr "Transcription"
@@ -1011,6 +1019,14 @@ msgstr "Langue"
 #: src/pod-feed-page.c
 msgid "Last refreshed"
 msgstr "Dernière actualisation"
+
+#: src/pod-feed-page.c
+msgid "Description copied"
+msgstr "Description copiée"
+
+#: src/pod-feed-page.c
+msgid "Copy description"
+msgstr "Copier la description"
 
 #: src/pod-feed-page.c src/pod-settings-ui.c
 msgid "Off"

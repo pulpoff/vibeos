@@ -5,8 +5,12 @@
 #include "vibeos-list-row.h"
 #include "vibeos-sheet.h"
 
+#include "vibeos-style.h"
+
 #include <glib/gi18n-lib.h>
+#include <math.h>
 #include <spongy-gtk.h>
+#include <string.h>
 
 /* debian/changelog's newest version, without its epoch: meson.build passes it in */
 #ifndef VIBEOS_RELEASE
@@ -125,13 +129,168 @@ add_row (VibeosCardList *list, const char *title, const char *end_icon)
   return row;
 }
 
-/* a section's text on its card; its links open in the browser (GtkLabel's own handling) */
+/* ---- a section's text, its links tapped without GtkLabel's link handling ----
+ *
+ * A GtkLabel with links claims every touch that starts on it, at the press: the page's scroll view under it is
+ * refused the touch, and a drag on the text did not scroll Credits or Legal. So the <a> become underlined text in
+ * the primary colour, their places in the text kept, and a tap on one (a press and release that did not become the
+ * page's drag) emits the label's "activate-link", whose default opens the address in the browser. */
+
+typedef struct {
+  int   start, end;
+  char *uri;
+} TextLink;
+
+typedef struct {
+  GString *out;
+  GArray  *links;
+  gsize    offset;
+  char    *color;
+} TextParse;
+
+static void
+text_link_clear (gpointer data)
+{
+  g_free (((TextLink *) data)->uri);
+}
+
+static void
+text_start (GMarkupParseContext *context, const char *name, const char **names, const char **values, gpointer data,
+            GError **error)
+{
+  TextParse *t = data;
+
+  if (!strcmp (name, "markup"))
+    return;
+  if (!strcmp (name, "a"))
+    {
+      TextLink link = { (int) t->offset, (int) t->offset, NULL };
+
+      for (guint i = 0; names[i]; i++)
+        if (!strcmp (names[i], "href"))
+          link.uri = g_strdup (values[i]);
+      g_array_append_val (t->links, link);
+      g_string_append_printf (t->out, "<span underline=\"single\" foreground=\"%s\">", t->color);
+      return;
+    }
+  g_string_append_printf (t->out, "<%s", name);
+  for (guint i = 0; names[i]; i++)
+    {
+      g_autofree char *value = g_markup_escape_text (values[i], -1);
+
+      g_string_append_printf (t->out, " %s=\"%s\"", names[i], value);
+    }
+  g_string_append_c (t->out, '>');
+}
+
+static void
+text_end (GMarkupParseContext *context, const char *name, gpointer data, GError **error)
+{
+  TextParse *t = data;
+
+  if (!strcmp (name, "markup"))
+    return;
+  if (!strcmp (name, "a"))
+    {
+      if (t->links->len)
+        g_array_index (t->links, TextLink, t->links->len - 1).end = (int) t->offset;
+      g_string_append (t->out, "</span>");
+      return;
+    }
+  g_string_append_printf (t->out, "</%s>", name);
+}
+
+static void
+text_text (GMarkupParseContext *context, const char *text, gsize len, gpointer data, GError **error)
+{
+  TextParse *t = data;
+  g_autofree char *escaped = g_markup_escape_text (text, (gssize) len);
+
+  g_string_append (t->out, escaped);
+  t->offset += len;
+}
+
+static void
+text_apply (GtkLabel *label)
+{
+  static const GMarkupParser parser = { text_start, text_end, text_text, NULL, NULL };
+  const char *markup = g_object_get_data (G_OBJECT (label), "vibeos-about-markup");
+  GdkRGBA primary = vibeos_color (VIBEOS_PRIMARY);
+  g_autofree char *wrapped = g_strconcat ("<markup>", markup ? markup : "", "</markup>", NULL);
+  TextParse t = { g_string_new (NULL), g_array_new (FALSE, TRUE, sizeof (TextLink)), 0, NULL };
+  g_autoptr (GMarkupParseContext) context = g_markup_parse_context_new (&parser, 0, &t, NULL);
+
+  g_array_set_clear_func (t.links, text_link_clear);
+  t.color = g_strdup_printf ("#%02x%02x%02x", (int) round (primary.red * 255), (int) round (primary.green * 255),
+                             (int) round (primary.blue * 255));
+  if (g_markup_parse_context_parse (context, wrapped, -1, NULL) && g_markup_parse_context_end_parse (context, NULL))
+    gtk_label_set_markup (label, t.out->str);
+  else
+    {
+      g_array_set_size (t.links, 0);
+      gtk_label_set_text (label, markup ? markup : "");
+    }
+  g_object_set_data_full (G_OBJECT (label), "vibeos-about-links", t.links, (GDestroyNotify) g_array_unref);
+  g_string_free (t.out, TRUE);
+  g_free (t.color);
+}
+
+static const char *
+text_link_at (GtkLabel *label, double x, double y)
+{
+  GArray *links = g_object_get_data (G_OBJECT (label), "vibeos-about-links");
+  int lx, ly, index, trailing;
+
+  if (!links || !links->len)
+    return NULL;
+  gtk_label_get_layout_offsets (label, &lx, &ly);
+  if (!pango_layout_xy_to_index (gtk_label_get_layout (label), (int) ((x - lx) * PANGO_SCALE),
+                                 (int) ((y - ly) * PANGO_SCALE), &index, &trailing))
+    return NULL;
+  for (guint i = 0; i < links->len; i++)
+    {
+      TextLink *link = &g_array_index (links, TextLink, i);
+
+      if (link->uri && index >= link->start && index < link->end)
+        return link->uri;
+    }
+  return NULL;
+}
+
+static void
+on_text_released (GtkGestureClick *click, int n_press, double x, double y, GtkLabel *label)
+{
+  g_autofree char *uri = n_press == 1 ? g_strdup (text_link_at (label, x, y)) : NULL;
+  gboolean handled = FALSE;
+
+  if (!uri)
+    return;
+  gtk_gesture_set_state (GTK_GESTURE (click), GTK_EVENT_SEQUENCE_CLAIMED);
+  g_signal_emit_by_name (label, "activate-link", uri, &handled);
+}
+
+static void
+on_text_motion (GtkEventControllerMotion *motion, double x, double y, GtkLabel *label)
+{
+  gtk_widget_set_cursor_from_name (GTK_WIDGET (label), text_link_at (label, x, y) ? "pointer" : NULL);
+}
+
+/* a section's text on its card; its links open in the browser (GtkLabel's "activate-link" default) */
 static GtkWidget *
 text_card (const char *markup)
 {
   GtkWidget *label = gtk_label_new (NULL);
+  GtkGesture *click = gtk_gesture_click_new ();
+  GtkEventController *motion = gtk_event_controller_motion_new ();
 
-  gtk_label_set_markup (GTK_LABEL (label), markup);
+  g_object_set_data_full (G_OBJECT (label), "vibeos-about-markup", g_strdup (markup), g_free);
+  text_apply (GTK_LABEL (label));
+  g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (text_apply), label, G_CONNECT_SWAPPED);
+  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_PRIMARY);
+  g_signal_connect (click, "released", G_CALLBACK (on_text_released), label);
+  gtk_widget_add_controller (label, GTK_EVENT_CONTROLLER (click));
+  g_signal_connect (motion, "motion", G_CALLBACK (on_text_motion), label);
+  gtk_widget_add_controller (label, motion);
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);

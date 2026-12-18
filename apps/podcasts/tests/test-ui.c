@@ -14,10 +14,13 @@
 #include "../src/pod-window.h"
 #include "pod-test-server.h"
 
+#include "../src/pod-widgets.h"
+
 #include <cairo.h>
 #include <glib/gstdio.h>
 #include <gtk/gtk.h>
 #include <math.h>
+#include <spongy-gtk.h>
 #include <string.h>
 #include <vibeos.h>
 
@@ -26,6 +29,8 @@ static GtkWidget *window;
 static PodTestServer *server;
 /* the screens that asked for more than window mode's smallest window, 360 x 721 dp */
 static GString *too_big;
+/* the labels in a scrolled page that would take a touch from it (selectable, or with GtkLabel's own links) */
+static GString *grabbing;
 
 static void
 pump (guint ms)
@@ -100,6 +105,27 @@ print_wide (GtkWidget *widget, int depth)
     print_wide (widest, depth + 1);
 }
 
+/* Text in a scrolled page never takes a touch that starts on it: a selectable GtkLabel, or one with links of its own
+ * (they make it focusable, with the "link" class), claims the touch at the press, the page is refused it, and a drag
+ * on the text selected it instead of scrolling (the owner's S10e, 2026-12-18) */
+static void
+check_labels (GtkWidget *widget, const char *what)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    check_labels (child, what);
+  if (!GTK_IS_LABEL (widget) || !gtk_widget_get_ancestor (widget, SPONGY_TYPE_SCROLL_VIEW))
+    return;
+  if (gtk_label_get_selectable (GTK_LABEL (widget)) || gtk_widget_has_css_class (widget, "link")
+      || gtk_widget_get_focusable (widget))
+    {
+      g_autofree char *text = g_utf8_substring (gtk_label_get_text (GTK_LABEL (widget)), 0, 40);
+
+      g_string_append_printf (grabbing, "\n#   %s: \"%s\"%s%s", what, text,
+                              gtk_label_get_selectable (GTK_LABEL (widget)) ? " (selectable)" : "",
+                              gtk_widget_has_css_class (widget, "link") ? " (GtkLabel's links)" : "");
+    }
+}
+
 static void
 shot (const char *what)
 {
@@ -108,6 +134,7 @@ shot (const char *what)
   g_autofree char *file = NULL, *path = NULL;
 
   pump (700);
+  check_labels (window, what);
   /* nothing on it asks for more than the smallest window that has its layout. On a phone's layout that is the
    * smallest window a tablet's window mode makes, 360 x 721 dp; a tablet's layout (its rail beside the page) is only
    * ever in a window whose sides are both VIBEOS_TABLET_MIN_WIDTH at least, smaller ones going to the phone's */
@@ -199,7 +226,8 @@ add_podcast (int index)
 
   g_string_append_printf (xml,
                           "<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel>"
-                          "<title>%s</title><itunes:author>%s</itunes:author><description>%s</description>"
+                          "<title>%s</title><itunes:author>%s</itunes:author><description><![CDATA[<p>%s</p>"
+                          "<p>More on <a href=\"https://example.org/about\">our page</a>.</p>]]></description>"
                           "<link>https://example.org/</link><itunes:image href=\"%s\"/>",
                           podcasts[index].title, podcasts[index].author, podcasts[index].about, image);
   for (int n = 0; n < podcasts[index].episodes; n++)
@@ -384,6 +412,80 @@ screen (const char *what, const char *steps)
   shot (what);
 }
 
+/* the label of `css_class` under `widget`, or NULL */
+static GtkWidget *
+find_label (GtkWidget *widget, const char *css_class, const char *text)
+{
+  if (GTK_IS_LABEL (widget) && gtk_widget_get_mapped (widget)
+      && (css_class ? gtk_widget_has_css_class (widget, css_class)
+                    : !g_strcmp0 (gtk_label_get_text (GTK_LABEL (widget)), text)))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      GtkWidget *found = find_label (child, css_class, text);
+
+      if (found)
+        return found;
+    }
+  return NULL;
+}
+
+/* the link under the middle of `words` in `label`'s text */
+static const char *
+link_over (GtkWidget *label, const char *words)
+{
+  const char *text = gtk_label_get_text (GTK_LABEL (label)), *at = strstr (text, words);
+  PangoRectangle rect;
+  int lx, ly;
+
+  g_assert_nonnull (at);
+  pango_layout_index_to_pos (gtk_label_get_layout (GTK_LABEL (label)), (int) (at - text + strlen (words) / 2), &rect);
+  gtk_label_get_layout_offsets (GTK_LABEL (label), &lx, &ly);
+  return pod_text_link_at (GTK_LABEL (label), lx + PANGO_PIXELS (rect.x) + 1.0, ly + PANGO_PIXELS (rect.y + rect.height / 2));
+}
+
+/* the show notes' links found where their words are drawn, and none over the text around them */
+static void
+check_notes_links (void)
+{
+  GtkWidget *notes = find_label (window, "pod-episode-notes", NULL);
+
+  g_assert_nonnull (notes);
+  g_assert_false (gtk_label_get_selectable (GTK_LABEL (notes)));
+  g_assert_cmpstr (link_over (notes, "our website"), ==, "https://example.org");
+  g_assert_true (g_str_has_prefix (link_over (notes, "02:15"), "pod-seek:"));
+  g_assert_null (link_over (notes, "The question"));
+  g_assert_null (link_over (notes, "In this episode"));
+}
+
+/* the About sheet, and its Credits or Legal page (`row`, NULL for none) */
+static void
+about (const char *what, const char *row)
+{
+  GtkOverlay *overlay = vibeos_window_get_overlay (window);
+
+  for (GtkWidget *child = gtk_widget_get_first_child (GTK_WIDGET (overlay)), *next; child; child = next)
+    {
+      next = gtk_widget_get_next_sibling (child);
+      if (child != gtk_overlay_get_child (overlay))
+        gtk_overlay_remove_overlay (overlay, child);
+    }
+  pod_window_step (window, "close-player");
+  pod_window_step (window, "tab:home");
+  pump (400);
+  pod_window_about (window);
+  pump (800);
+  if (row)
+    {
+      GtkWidget *label = find_label (window, NULL, row);
+
+      g_assert_nonnull (label);
+      g_signal_emit_by_name (gtk_widget_get_ancestor (label, VIBEOS_TYPE_LIST_ROW), "clicked");
+      pump (800);
+    }
+  shot (what);
+}
+
 /* "feed:N;episode:M" for the episode in the mini player (one in progress), as the subscriptions and its podcast's
  * page list them */
 static char *
@@ -480,7 +582,17 @@ test_screens (void)
 
   for (guint i = 0; i < G_N_ELEMENTS (screens); i++)
     if (!only || g_strv_contains ((const char *const *) only, screens[i].what))
-      screen (screens[i].what, screens[i].steps);
+      {
+        screen (screens[i].what, screens[i].steps);
+        if (!strcmp (screens[i].what, "episode"))
+          check_notes_links ();
+      }
+  if (!only || g_strv_contains ((const char *const *) only, "about"))
+    {
+      about ("about", NULL);
+      about ("about-credits", "Credits");
+      about ("about-legal", "Legal");
+    }
   /* Back from a page and from the player */
   pod_window_step (window, "player");
   pump (400);
@@ -567,6 +679,7 @@ main (int argc, char **argv)
   pump (1500);
   g_log_set_writer_func (fail_on_warnings, &warnings, NULL);
   too_big = g_string_new (NULL);
+  grabbing = g_string_new (NULL);
   if (g_getenv ("POD_TEST_WINDOW"))
     g_test_add_func ("/ui/window-mode", test_window_mode);
   else
@@ -578,6 +691,12 @@ main (int argc, char **argv)
     {
       g_printerr ("# larger than the smallest window with its layout (360 x 721, or %d x %d on a tablet's):%s\n",
                   VIBEOS_TABLET_MIN_WIDTH, VIBEOS_TABLET_MIN_WIDTH, too_big->str);
+      return 1;
+    }
+  if (grabbing->len)
+    {
+      g_printerr ("# text in a scrolled page that takes the touch (a drag on it would not scroll):%s\n",
+                  grabbing->str);
       return 1;
     }
   if (warnings)

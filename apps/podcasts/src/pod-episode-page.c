@@ -350,6 +350,19 @@ menu_copy (gpointer data)
   pod_window_toast (GTK_WIDGET (self), _("Address copied"));
 }
 
+/* the show notes as text: the notes themselves are not selectable (a drag on them scrolls) */
+static void
+menu_copy_notes (gpointer data)
+{
+  PodEpisodePage *self = data;
+  g_autofree char *text = pod_html_to_text (self->episode->description ? self->episode->description : "");
+
+  if (!*text)
+    return;
+  gdk_clipboard_set_text (gtk_widget_get_clipboard (GTK_WIDGET (self)), text);
+  pod_window_toast (GTK_WIDGET (self), _("Show notes copied"));
+}
+
 static void
 on_more (GtkWidget *button, PodEpisodePage *self)
 {
@@ -367,6 +380,8 @@ on_more (GtkWidget *button, PodEpisodePage *self)
   if (pod_episode_in_progress (e))
     vibeos_menu_append (menu, _("Reset playback position"), menu_reset, self);
   vibeos_menu_append (menu, _("Copy address"), menu_copy, self);
+  if (e->description && *e->description)
+    vibeos_menu_append (menu, _("Copy show notes"), menu_copy_notes, self);
   if (e->link && *e->link)
     vibeos_menu_append (menu, _("Visit website"), menu_website, self);
   vibeos_menu_append (menu, _("Open podcast"), menu_podcast, self);
@@ -495,9 +510,13 @@ fill_notes (PodEpisodePage *self)
   g_autofree char *markup = html && *html ? pod_html_to_markup (html, TRUE) : NULL;
 
   if (markup && *markup)
-    gtk_label_set_markup (GTK_LABEL (self->notes), markup);
+    pod_text_set_markup (GTK_LABEL (self->notes), markup);
   else
-    gtk_label_set_text (GTK_LABEL (self->notes), _("This episode has no show notes."));
+    {
+      g_autofree char *none = g_markup_escape_text (_("This episode has no show notes."), -1);
+
+      pod_text_set_markup (GTK_LABEL (self->notes), none);
+    }
   gtk_widget_set_opacity (self->notes, markup && *markup ? 1 : 0.7);
 }
 
@@ -724,8 +743,8 @@ pod_episode_page_new (PodEpisode *episode)
   gtk_box_append (GTK_BOX (content), self->heard);
 
   /* the show notes */
+  /* (not selectable, and its links the app's own: a drag on the notes scrolls the page) */
   self->notes = text_label ("pod-episode-notes", TRUE);
-  gtk_label_set_selectable (GTK_LABEL (self->notes), TRUE);
   g_signal_connect (self->notes, "activate-link", G_CALLBACK (on_link), self);
   gtk_box_append (GTK_BOX (content), self->notes);
 
