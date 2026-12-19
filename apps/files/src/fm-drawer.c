@@ -829,12 +829,16 @@ draw_tab_line (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointe
 
   GdkRGBA line = vibeos_color (VIBEOS_OUTLINE_VARIANT), indicator = vibeos_color (VIBEOS_PRIMARY);
 
-  /* a thin line at the bottom; the accent indicator over it, under the selected tab */
+  /* a thin line at the bottom; the accent indicator over it, under the selected tab: every tab's
+   * (.vibeos-tab-indicator), 3 dp, its top corners round */
   gdk_cairo_set_source_rgba (cr, &line);
   cairo_rectangle (cr, 0, height - 1, width, 1);
   cairo_fill (cr);
   gdk_cairo_set_source_rgba (cr, &indicator);
-  cairo_rectangle (cr, round (w * drawer->tab), height - 4, round (w), 4);
+  cairo_new_sub_path (cr);
+  cairo_arc (cr, round (w * drawer->tab) + 3, height, 3, M_PI, 1.5 * M_PI);
+  cairo_arc (cr, round (w * drawer->tab) + round (w) - 3, height, 3, 1.5 * M_PI, 2 * M_PI);
+  cairo_close_path (cr);
   cairo_fill (cr);
 }
 
@@ -1067,6 +1071,7 @@ fm_drawer_new (FmShell *shell)
 
       gtk_image_set_pixel_size (GTK_IMAGE (image), 20);
       drawer->tabs[i] = vibeos_pressable_new (image);
+      gtk_widget_add_css_class (drawer->tabs[i], "vibeos-tab");
       gtk_widget_add_css_class (drawer->tabs[i], "fm-nav-tab");
       vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (drawer->tabs[i]), VIBEOS_RIPPLE_BOUNDED, 0);
       g_object_set_data (G_OBJECT (drawer->tabs[i]), "fm-tab", GINT_TO_POINTER (i));

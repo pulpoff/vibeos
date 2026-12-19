@@ -203,13 +203,12 @@ fm_shell_snackbar (FmShell *shell, const char *text, const char *action, FmSnack
                    GDestroyNotify destroy)
 {
   Shell *s = SHELL (shell);
-  g_autofree char *caps = action ? fm_caps (action) : NULL;
 
   snack_clear (s);
   s->snack_cb = action_cb;
   s->snack_data = data;
   s->snack_destroy = destroy;
-  vibeos_snackbar_show (VIBEOS_SNACKBAR (shell->snackbar), text, action_cb ? caps : NULL,
+  vibeos_snackbar_show (VIBEOS_SNACKBAR (shell->snackbar), text, action_cb ? action : NULL,
                      action_cb ? on_snack_action : NULL, s, VIBEOS_SNACKBAR_LONG);
 }
 
@@ -1643,12 +1642,13 @@ shell_free (gpointer data)
 static GtkWidget *
 title_label (const char *text)
 {
-  /* every top bar's title (VibeosTopBar's), 72 dp from the start */
-  GtkWidget *label = fm_label (text, "fm-title", 22, FALSE);
+  /* every top bar's title (VibeosTopBar's), 72 dp from the start after the 4 + 48 dp of ☰, ✕ or ← (a tablet's has
+   * no ☰: on_layout_changed) */
+  GtkWidget *label = fm_label (text, "vibeos-top-bar-title", 22, FALSE);
 
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (label, TRUE);
-  gtk_widget_set_margin_start (label, 20);
+  gtk_widget_set_margin_start (label, VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48);
   return label;
 }
 
@@ -1711,6 +1711,7 @@ toolbar_new (Shell *s)
   gtk_box_append (GTK_BOX (search), button);
   shell->search_entry = gtk_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (shell->search_entry), _("Search"));
+  gtk_widget_add_css_class (shell->search_entry, "vibeos-search-field");
   gtk_widget_add_css_class (shell->search_entry, "fm-search-entry");
   gtk_widget_set_hexpand (shell->search_entry, TRUE);
   gtk_widget_set_valign (shell->search_entry, GTK_ALIGN_CENTER);
@@ -1754,6 +1755,9 @@ on_layout_changed (VibeosLayout *layout, FmShell *shell)
   fm_drawer_set_docked (shell->drawer, SHELL (shell)->row, sideways);
   gtk_widget_set_visible (fm_drawer_get_rail (shell->drawer), tablet && !sideways);
   gtk_widget_set_visible (shell->nav, !tablet);
+  /* the title where a bar's is without a leading button, or after ☰ */
+  gtk_widget_set_margin_start (shell->title, tablet ? VIBEOS_TOP_BAR_TITLE_X
+                                                    : VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48);
 }
 
 GtkWidget *
