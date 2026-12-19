@@ -30,8 +30,9 @@ window.fm-window,
   color: alpha(@vibeos_on_surface, 0.38);
 }
 
-/* the search field: every app's (.vibeos-search-field: 52 dp, 16 sp), from the back arrow to the end; the query
- * 72 dp from the start, where the title is */
+/* the search field: every app's (.vibeos-search-field: 52 dp, 16 sp), from the back arrow to the row's end (on a
+ * wide window the row is a phone's, in the middle: fm-window.c); the query 72 dp from the row's start, where the
+ * title is */
 .fm-search-entry {
   margin: 0 4dp;
   padding: 0 16dp;

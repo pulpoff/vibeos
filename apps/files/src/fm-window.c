@@ -1731,7 +1731,8 @@ toolbar_new (Shell *s)
   gtk_widget_set_valign (shell->search_spinner, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (shell->search_spinner, "fm-search-spinner");
   gtk_box_append (GTK_BOX (search), shell->search_spinner);
-  gtk_stack_add_named (GTK_STACK (stack), search, "search");
+  /* on a wide window the row is a phone's, in the middle of the bar (vibeos-search.h) */
+  gtk_stack_add_named (GTK_STACK (stack), vibeos_search_clamp_new (search), "search");
 
   /* selection: ✕, "N selected", Select All, Select a range */
   button = fm_icon_button ("window-close-symbolic", _("Done"), 48, 48);
