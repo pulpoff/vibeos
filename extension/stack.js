@@ -17,6 +17,23 @@ const KEYS = [
     ['org.gnome.desktop.wm.preferences', 'num-workspaces', 'i', 1],
 ];
 
+// how long after a window is let go of (SingleStack._maximize) it is put in the middle again as its size changes
+const CENTRE_US = 1500 * 1000;
+
+// win in the middle of its parent, or of the work area (where it is bigger than its parent), within the work area
+export function centre(win) {
+    const area = win.get_work_area_current_monitor();
+    const r = win.get_frame_rect();
+    const parent = win.get_transient_for()?.get_frame_rect();
+    const over = parent && parent.width >= r.width && parent.height >= r.height ? parent : area;
+    const at = (from, size, own, start, room) =>
+        Math.max(start, Math.min(from + Math.round((size - own) / 2), start + room - own));
+    const x = at(over.x, over.width, r.width, area.x, area.width);
+    const y = at(over.y, over.height, r.height, area.y, area.height);
+    if (x !== r.x || y !== r.y)
+        win.move_frame(true, x, y);
+}
+
 export class SingleStack {
     constructor(home) {
         this._home = home;
@@ -83,10 +100,16 @@ export class SingleStack {
             win.set_can_grab?.(false);
     }
 
+    // An app's own window, which is held full screen: not a dialog, nor a window over another (its parent), nor one that
+    // cannot be resized
+    _held(win) {
+        return win.get_window_type() === Meta.WindowType.NORMAL && !win.get_transient_for() && win.resizeable;
+    }
+
     // A stock shell maximizes nothing by itself (the mobile shell's tracker above does): an app's window is maximized
     // as it comes, and again whenever it lets go (a double click on its header bar)
     _maximize(win) {
-        if (win.get_window_type() !== Meta.WindowType.NORMAL || win.get_transient_for())
+        if (!this._held(win))
             return;
         // Not while the keyboard has it, for an app that is fitted above the keys (keyboardFits): with the keyboard up,
         // the shell unmaximizes the focused window and fits it from the top down to the keys (keyboard.js
@@ -95,8 +118,8 @@ export class SingleStack {
         // printer" and Wi-Fi password fields typed blind (owner, 11-21).
         // Nor a window of its own on a tablet: the user's (FreeWindows.takes), out of the keyboard's fit too
         const maximize = () => {
-            if (!win.is_maximized() && !win.fullscreen && win.can_maximize() && !this._free?.takes(win) &&
-                !win.__keyboardMoved)
+            if (this._held(win) && !win.is_maximized() && !win.fullscreen && win.can_maximize() &&
+                !this._free?.takes(win) && !win.__keyboardMoved)
                 win.maximize();
         };
         maximize();
@@ -111,7 +134,32 @@ export class SingleStack {
                 });
             }
         };
+        // A Wayland client says what its window is (a dialog: xdg-dialog's or GTK's modal; its parent; its size hints,
+        // a fixed size) with its first requests, after mutter made the window, which was maximized here then (and by
+        // the mobile shell's tracker, which takes it for an app's window as well till then). One that turns out a
+        // dialog, a window over another or one of a fixed size is let go of: the size of its own, in the middle of its
+        // parent or of the screen's work area, as mutter places such a window (a dialog bigger than the screen the
+        // tracker maximizes where it does not fit, as it does every dialog). Zenity's dialogs were full screen with no
+        // ×, IBus's fixed size windows held in the top left corner (a tablet, 12-19).
+        // (unmaximized before mutter placed it, as it first shows, when its maximize waits for that: it is not done)
+        let centreUntil = 0;
+        const letGo = () => {
+            if (this._held(win))
+                return;
+            win.unmaximize();
+            centreUntil = GLib.get_monotonic_time() + CENTRE_US;
+            centre(win);
+        };
+        // (the size the client takes once it is let go of comes later)
+        const resized = () => {
+            if (GLib.get_monotonic_time() < centreUntil && !this._held(win))
+                centre(win);
+        };
+        // (and one that is an app's window again, full screen)
+        const changed = () => (this._held(win) ? again() : letGo());
         win.connectObject('notify::maximized-horizontally', again, 'notify::maximized-vertically', again,
+            'notify::window-type', changed, 'notify::transient-for', changed, 'notify::resizeable', changed,
+            'size-changed', resized,
             'unmanaged', () => {
                 if (laterId)
                     global.compositor.get_laters().remove(laterId);
