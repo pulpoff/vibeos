@@ -2,11 +2,12 @@
 # brightness-keep.sh SOURCE_DIR: brightness.js over GNOME Shell's own BrightnessManager (misc/brightnessManager.js and
 # misc/signalTracker.js, taken out of the shell library installed here: /opt/gnome-mobile's as on a VibeOS phone, else
 # the system's), on a panel without EDID whose backlight is a stand-in for mutter's (made again at every monitor
-# change, as meta_monitor_create_backlight does, and read once as it is made): the level set by Settings' slider
-# (through mutter) saved and kept through a scale change, a panel read at its bottom as it comes back up, the darkest
-# step never 0 (brightness-keep.js). Skipped (77) without a GNOME Shell of 49 or later (no brightnessManager.js);
-# SHELL_LIB=LIBSHELL takes them from that library instead (a phone's, on a desk with an older shell). GLib, Gio and
-# GObject are real; no device, no shell, no bus.
+# change, as meta_monitor_create_backlight does, and read once as it is made): a start keeping the backlight as it
+# is, never a level saved, the level set by Settings' slider (through mutter) kept through a scale change, a panel
+# read at its bottom as it comes back up, gsd-power's idle dim and its end through the shell with nothing written at a
+# monitor change while dimmed, the darkest step never 0 (brightness-keep.js). Skipped (77) without a GNOME Shell of 49
+# or later (no brightnessManager.js); SHELL_LIB=LIBSHELL takes them from that library instead (a phone's, on a desk
+# with an older shell). GLib, Gio and GObject are real; no device, no shell, no bus.
 set -eu
 src=$1
 here=$(cd "$(dirname "$0")" && pwd)

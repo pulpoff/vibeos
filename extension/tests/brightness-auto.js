@@ -260,7 +260,8 @@ const brightness = new Brightness();
 await spin(300);
 const level = () => manager.globalScale.value;
 const start = level();
-check('started: the level saved', Math.abs(start - 0.5) < 0.002, `${start}`);
+check('started: the backlight kept as it is, not the level saved', panel.raw === 71 && panel.writes.length === 0,
+    `backlight ${panel.raw}, written ${written(0)}`);
 // gsd-power's target (ShellDBus.SetAutoBrightnessTarget): auto on, the screen on
 manager.autoBrightnessTarget = 0.6;
 await spin(200);

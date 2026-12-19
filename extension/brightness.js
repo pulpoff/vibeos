@@ -1,9 +1,16 @@
-// The shell's brightness, four changes (2026-11-09, 12-05).
+// The shell's brightness, five changes (2026-11-09, 12-05, 12-19).
 //
-// Saving: the shell keeps each monitor's brightness under its EDID vendor, product and serial, and a DSI panel has no
-// EDID. The three are null, a GVariant string cannot be, and every save threw ("Argument string may not be null" from
-// BrightnessManager._setState): nothing was ever kept, and each start took the backlight as it found it. They are
-// saved as '' and read back as null.
+// Only the user and auto brightness change it (owner, 12-19: "check that nothing changes brightness if user did not
+// ask for it, only user or automatic brightness sensor can change brightness"), and the shell owns it, through
+// mutter: gnome-settings-daemon 51 writes no screen backlight of its own (its idle dim is ShellDBus.SetDimming, its
+// adaptive brightness ShellDBus.SetAutoBrightnessTarget, both to the shell's BrightnessManager; the "max > min"
+// assertions it logs are its keyboard backlight's, UPower's KbdBacklight with no LED behind it).
+//
+// A start keeps the backlight exactly as it is. The shell saved each monitor's slider level (persistent state
+// 'brightnesses') and put it back at its next start, over the backlight as it was: a Galaxy S10e start on 12-19 went
+// from 18 to 102 of 255, and on the Xiaomi Pad 5 the same day a start left 826 of 2047 in a 10 lux room. No level is
+// saved any more: the shell's store is emptied, each scale takes its backlight as mutter reads it, at a start and at
+// every monitor change, and a monitor there before a change gets its level back from memory (below).
 //
 // The slider: the shell sets the backlight in proportion to it, and the S10e panel's light is in proportion to its
 // level (AOR only), so every level comfortable indoors sat in the slider's first fifth. The backlight now follows the
@@ -13,29 +20,30 @@
 // Auto: gsd-power's target is two thirds at whatever light there is when it starts or the slider moves, then follows
 // the light's ratio to that, and the shell adds the slider to it as a +-0.5 bias: auto sat bright in a dark room, and
 // the slider at its start did not darken it. Now auto moves the slider itself, as on Android: to a level per decade of
-// lux, plus however far the owner last dragged it from there. gsd-power's targets only say when auto is on (the
-// setting, the screen on, its sensor claimed), and the shell stays in its manual mode.
+// lux, plus the user's distance from it. The first reading after a start or after the screen comes on leaves the
+// level as it is (owner, 11-20): auto takes its distance from the curve there and follows the light from that point,
+// by easing; the user moving the slider with auto on sets a new distance. Only turning auto on starts it from its
+// curve, at once (the user asked for it). gsd-power's targets only say when auto is on (the setting, the screen on, its
+// sensor claimed), and the shell stays in its manual mode. Nothing moves before a reading has held: at a start, as the
+// screen comes on, and when iio-sensor-proxy started again, a reading counts once it has held LIGHT_SETTLE_MS. With
+// auto off no reading is followed, and nothing is claimed.
 //
-// Only the user and auto change the brightness (owner, 12-19: "check that nothing changes brightness if user did not
-// ask for it, only user or automatic brightness sensor can change brightness"). The Xiaomi Pad 5's brightness rose by
-// itself when iio-sensor-proxy crashed (12-19): with the sensor gone the shell's own auto brightness was handed
-// gsd-power's last target, which moved the backlight at once, and a new start of the service (its light in "vendor"
-// units until its first reading) did the same. That hand-over is now only for a sensor that has read in its vendor's
-// units; a lux sensor's going and coming back leaves the brightness where it is. iio-sensor-proxy sends readings only
-// to the clients that claimed the light: gsd-power's claim gave the shell none, and auto had only the level read when
-// the shell started. The shell claims the light itself while auto follows it, and again from a new start of the
-// service (gsd-power does not); the first readings of each claim (a sensor just opened, a service just started) count
-// once one has held LIGHT_SETTLE_MS, and auto then eases to it as for any change of the light. With auto off no
-// reading is followed, and nothing is claimed.
+// The Xiaomi Pad 5's brightness rose by itself when iio-sensor-proxy crashed (12-19): with the sensor gone the shell's
+// own auto brightness was handed gsd-power's last target, which moved the backlight at once. That hand-over is now
+// only for a sensor that has read in its vendor's units; a lux sensor's going and coming back leaves the brightness
+// where it is. iio-sensor-proxy sends readings only to the clients that claimed the light: gsd-power's claim gave the
+// shell none. The shell claims the light itself while auto follows it, and again from a new start of the service
+// (gsd-power does not).
 //
 // A monitor change (another scale, a turn, a display plugged in or out): mutter makes every monitor's backlight
-// again, and the shell its scales, from the levels saved. Those it saved only when its own slider moved: a level set
-// any other way (Settings' slider, through mutter) was followed and never saved, and at the next change the saved
-// one came back, however old. On the Tab S5e (owner, 12-05: "if I change screen scale, brightness drops to zero")
-// a scale change put the backlight at 5 of 255, the level adaptive brightness had saved at 0 lux in November. Now a
-// monitor there before a change keeps the level it had, every level is saved whatever set it, and the backlight read
-// at its bottom is never kept: not saved, not put back at a change, and undone when it comes just after one (a panel
+// again, and the shell its scales. On the Tab S5e (owner, 12-05: "if I change screen scale, brightness drops to
+// zero") a scale change put the backlight at 5 of 255, an old saved level. A monitor there before a change keeps the
+// level it had, whatever set it, through the shell's own sync (so a dim or auto's bias stays as it was, and nothing
+// flashes); the backlight read at its bottom is never kept, and is undone when it comes just after a change (a panel
 // coming back up). The backlight is never set to 0: the darkest step is 1, as in Settings.
+//
+// Each change is logged ("vibeos: brightness: ..."): a start, a dim and its end, auto's eases, a level put back after a
+// monitor change, a backlight set outside the shell, and the slider's own moves once it has stayed a second.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -54,19 +62,16 @@ const EASE_DONE = 0.002;
 const LIGHT_SETTLE_MS = 2000;
 const BOTTOM = 0.001;           // a level at the bottom of the slider: the backlight at its minimum
 const SETTLE_US = 2000000;      // after a monitor change: a backlight read at its bottom is the panel coming up
+const OUTSIDE_LOG_MS = 1000;    // a backlight set outside the shell: logged once it has stayed this long
 
 const SENSOR_BUS = 'net.hadess.SensorProxy';
 const SENSOR_PATH = '/net/hadess/SensorProxy';
-const ID_KEYS = ['_vendor', '_product', '_serial', '_colorMode', '_connector'];
 
 // a logical monitor's panel, as the levels kept through a monitor change know it: its connector and EDID (if any)
 function monitorKey(logicalMonitor) {
     const m = logicalMonitor.get_monitors()[0];
     return [m.get_connector(), m.get_vendor(), m.get_product(), m.get_serial()].map(s => s ?? '').join('|');
 }
-
-// the same of a saved level's MonitorId
-const idKey = id => [id._connector, id._vendor, id._product, id._serial].map(s => s ?? '').join('|');
 
 export class Brightness {
     constructor() {
@@ -75,62 +80,75 @@ export class Brightness {
         this._levels = new Map();       // monitorKey -> the level it has (kept through a monitor change)
         this._changedAt = 0;            // the last monitor change, monotonic us
         this._restoreIds = new Set();
-        this._fixSaving();
+        this._rebuilding = false;       // the shell making its scales again (a monitor change): no finger on them
+        this._outsideId = 0;
+        this._sliderId = 0;
+        this._dropSavedLevels();
         this._keepLevels();
         this._patchScales();
         this._trackScales();
+        this._watchDimming();
         this._initAuto();
         // the shell made its scales again (a monitor change)
         this._manager.connectObject('changed', () => {
             this._changedAt = GLib.get_monotonic_time();
             this._patchScales();
+            this._restoreLevels();
             this._trackScales();
             this._connectScale();
+            this._rebuilding = false;
         }, this);
+        console.log(`vibeos: brightness: started: the backlight kept as it is (${this._raw()}), auto ` +
+            `${this._autoOn ? 'on' : 'off'}`);
     }
 
-    // --- saving
+    // the first monitor's backlight, as mutter has it: "RAW of MAX"
+    _raw(scale = this._manager._monitorScales.values().next().value) {
+        const backlight = scale?._getBacklights()[0];
+        return backlight ? `${backlight.brightness} of ${backlight.brightnessMax}` : 'no backlight';
+    }
 
-    _fixSaving() {
-        const getState = this._manager._getState;
-        this._manager._getState = function () {
-            const states = getState.call(this);
-            for (const {id} of states) {
-                for (const key of ID_KEYS) {
-                    if (id[key] === '')
-                        id[key] = null;
-                }
-            }
-            return states;
-        };
-        // a backlight read at its bottom is never saved: the level kept for that panel instead (_levelChanged)
-        const levels = this._levels;
-        this._manager._setState = function (values) {
-            global.set_persistent_state('brightnesses', new GLib.Variant('a(sssssd)',
-                [...values].map(({id, brightness}) => {
-                    const kept = levels.get(idKey(id));
-                    return [...id.toTuple().map(s => s ?? ''), brightness <= BOTTOM && kept > BOTTOM ? kept
-                        : brightness];
-                })));
-        };
+    // --- no level saved
+
+    // The shell's store of levels (persistent state 'brightnesses', put back by BrightnessManager at its next start
+    // and at each monitor change) is emptied and kept empty: a start takes each backlight as it is. A shell built
+    // with GNOME Shell patch 0007 saves the levels it read at its own start before this runs; they go here too.
+    _dropSavedLevels() {
+        this._manager._getState = () => [];
+        this._manager._setState = () => {};
+        if (global.get_persistent_state('a(sssssd)', 'brightnesses'))
+            global.set_persistent_state('brightnesses', null);
     }
 
     // --- the level kept through a monitor change
 
-    // The shell makes each monitor's scale again from the saved levels (BrightnessManager._monitorsChanged): a
-    // monitor there before takes the level it had instead
+    // The shell makes each monitor's scale again at a monitor change (BrightnessManager._monitorsChanged), from the
+    // level it finds saved for it, which it writes to the new backlight at once. None is found now: each new scale
+    // takes its backlight as mutter has just read it, and one there before gets its level back after (_restoreLevels)
     _keepLevels() {
-        const manager = this._manager;
-        const lookup = manager._getSavedBrightnesses;
-        manager._getSavedBrightnesses = monitors => {
-            const levels = lookup.call(manager, monitors);
-            for (const monitor of monitors) {
-                const level = this._levels.get(monitorKey(monitor));
-                if (level !== undefined)
-                    levels.set(monitor, level);
+        this._manager._getSavedBrightnesses = monitors => new Map(monitors.map(monitor => [monitor, -1]));
+    }
+
+    // A monitor there before a change: the level it had, set through the shell's own sync, so that the backlight
+    // stays as it was, dimmed or not, and moves only if the new one read the panel otherwise (coming back up)
+    _restoreLevels() {
+        for (const scale of this._manager._monitorScales.values()) {
+            const key = monitorKey(scale.monitor);
+            const level = this._levels.get(key);
+            if (scale._vibeosTracked || level === undefined || Math.abs(scale.value - level) < 1e-6)
+                continue;
+            const before = this._raw(scale);
+            this._manager._inhibitUpdates = true;
+            scale.value = level;
+            this._manager._inhibitUpdates = false;
+            scale._scaleChanged = true;
+            this._manager._sync({showOSD: false});
+            const after = this._raw(scale);
+            if (after !== before) {
+                console.log(`vibeos: brightness: ${key.split('|')[0]}: a monitor change read the panel at ${before}: ` +
+                    `its level ${level.toFixed(3)} put back (${after})`);
             }
-            return levels;
-        };
+        }
     }
 
     // each scale's level from now on, whatever sets it
@@ -142,7 +160,11 @@ export class Brightness {
             const key = monitorKey(scale.monitor);
             if (scale.value > BOTTOM || !this._levels.has(key))
                 this._levels.set(key, scale.value);
-            scale.connectObject('notify::value', () => this._levelChanged(scale, key), this);
+            scale.connectObject(
+                'notify::value', () => this._levelChanged(scale, key),
+                // the shell destroys its scales as it starts making them again: until 'changed', no slider of the
+                // user's moves (_onScale)
+                'destroy', () => (this._rebuilding = true), this);
         }
     }
 
@@ -160,19 +182,54 @@ export class Brightness {
             return;
         }
         this._levels.set(key, value);
-        // saved, whatever set it: the shell saves its own slider's moves only
-        this._manager._saveBrightnesses();
+        // the backlight set outside the shell (Settings' slider through mutter, or written behind mutter's back and
+        // read again on its uevent): followed, and logged once it has stayed
+        if (scale._vibeosReading)
+            this._logOutside(scale, key);
     }
 
-    // outside the shell's sync, which ignores a scale moved while it runs
+    _logOutside(scale, key) {
+        if (this._outsideId)
+            GLib.source_remove(this._outsideId);
+        this._outsideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OUTSIDE_LOG_MS, () => {
+            this._outsideId = 0;
+            console.log(`vibeos: brightness: ${key.split('|')[0]}: the backlight set outside the shell, followed: ` +
+                `${this._raw(scale)}`);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // outside the shell's sync, which ignores a scale moved while it runs; no move of the user's (_onScale)
     _putBack(scale, level) {
         const id = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
             this._restoreIds.delete(id);
-            if (this._manager._monitorScales.get(scale.monitor) === scale && scale.value <= BOTTOM)
+            if (this._manager._monitorScales.get(scale.monitor) === scale && scale.value <= BOTTOM) {
+                this._setting = true;
                 scale.value = level;
+                this._setting = false;
+            }
             return GLib.SOURCE_REMOVE;
         });
         this._restoreIds.add(id);
+    }
+
+    // --- the idle dim
+
+    // gsd-power's idle dim ("Dim the screen", its idle-dim key) is ShellDBus.SetDimming: the shell lowers the
+    // backlight through mutter to idle-brightness of the slider at most, and puts it back exactly as the slider has it.
+    // Logged here, as it is a change the user's finger did not make
+    _watchDimming() {
+        const dimming = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(this._manager), 'dimming');
+        Object.defineProperty(this._manager, 'dimming', {
+            configurable: true,
+            get: () => dimming.get.call(this._manager),
+            set: v => {
+                const was = this._manager._dimmingEnabled;
+                dimming.set.call(this._manager, v);
+                if (v !== was)
+                    console.log(`vibeos: brightness: ${v ? 'dimmed, idle' : 'undimmed'}: ${this._raw()}`);
+            },
+        });
     }
 
     // --- the slider's curve
@@ -208,16 +265,11 @@ export class Brightness {
             const {brightness, brightnessMin: min, brightnessMax: max} = backlight;
             return Math.clamp((brightness - min) / (max - min), 0, 1) ** (1 / GAMMA);
         };
-        // the scales took their values before: what was saved (the shell's own lookup missed it, see above), or the
-        // backlight as it is, on the curve
+        // the scales took their values before, on the shell's straight line: the backlight as it is, on the curve (the
+        // shell's sync then writes it the same value, which mutter does not write again). Never a level saved
         for (const scale of this._manager._monitorScales.values()) {
-            const saved = this._manager._getSavedBrightnesses([scale.monitor]).get(scale.monitor);
-            if (saved >= 0) {
-                scale.value = saved;
-            } else {
-                scale._currentBacklightBrightness = -1;
-                scale.syncWithBacklight();
-            }
+            scale._currentBacklightBrightness = -1;
+            scale.syncWithBacklight();
         }
     }
 
@@ -239,7 +291,7 @@ export class Brightness {
         this._active = false;       // auto follows the light: the setting on, gsd-power's target (the screen on)
         this._gsdTarget = this._manager._abTarget;
         this._luxGoal = -1;          // the slider for the light, -1 until a reading has held
-        this._offset = 0;            // the owner's drag from it
+        this._offset = 0;            // the user's distance from it: taken where the first held reading finds the level
         this._target = -1;           // where the slider is easing to
         this._setting = false;
         this._easeId = 0;
@@ -248,14 +300,19 @@ export class Brightness {
         this._claimSerial = 0;       // a reply to an older claim, or to one let go since, is not this claim's
         this._settled = false;       // a reading of this claim has held LIGHT_SETTLE_MS
         this._settleGoal = -1;       // the reading waiting to hold, as a slider level
+        this._settleLux = 0;
         this._settleId = 0;
 
-        // a new choice of auto starts it from its curve; auto turned off follows no reading from then on
+        // auto turned on starts from its curve; auto turned off follows no reading from then on. The setting written
+        // again as it was (a write signals a change all the same) turns nothing on.
         this._fromCurve = false;
         this._power = new Gio.Settings({schema_id: 'org.gnome.settings-daemon.plugins.power'});
+        this._autoOn = this._power.get_boolean('ambient-enabled');
         this._power.connectObject('changed::ambient-enabled', () => {
-            this._offset = 0;
-            this._fromCurve = true;
+            const on = this._power.get_boolean('ambient-enabled');
+            if (on !== this._autoOn)
+                this._fromCurve = on;
+            this._autoOn = on;
             this._update();
         }, this);
 
@@ -403,19 +460,20 @@ export class Brightness {
         this._lux = true;
         const goal = Math.clamp(LUX_ZERO + LUX_DECADE * Math.log10(1 + Math.max(lux, 0)), 0, 1);
         if (this._settled) {
-            this._follow(goal);
+            this._follow(goal, lux);
             return;
         }
         // the claim's first readings: one counts once it has held LIGHT_SETTLE_MS
         if (this._settleGoal >= 0 && Math.abs(goal - this._settleGoal) < LUX_HYSTERESIS)
             return;
         this._settleGoal = goal;
+        this._settleLux = lux;
         if (this._settleId)
             GLib.source_remove(this._settleId);
         this._settleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LIGHT_SETTLE_MS, () => {
             this._settleId = 0;
             this._settled = true;
-            this._follow(this._settleGoal);
+            this._follow(this._settleGoal, this._settleLux);
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -428,36 +486,67 @@ export class Brightness {
         this._settleGoal = -1;
     }
 
-    _follow(goal) {
-        if (!this._active)
+    // Auto's level for the light: the slider at GOAL (LUX's place on the curve) plus the user's distance from it
+    _follow(goal, lux) {
+        if (!this._active || !this._scale)
             return;
-        // The first reading since the screen came on (or the shell started) leaves the brightness as it was when
-        // the screen went off, or as it was saved (owner, 11-20): auto keeps that distance from its curve and follows
-        // the light from there. Only turning auto on starts it from the curve, at once. A reading after
-        // iio-sensor-proxy started again is a change of the light from the one before it went.
+        const level = this._scale.value;
+        const light = `${lux < 10 ? lux.toFixed(1) : Math.round(lux)} lux`;
+        // The first reading that has held since the shell started or the screen came on leaves the level as it is
+        // (owner, 11-20): auto takes its distance from the curve here and follows the light from this point. Only
+        // turning auto on starts it from the curve, at once. After iio-sensor-proxy started again a reading is a
+        // change of the light from the one before it went.
         if (this._luxGoal < 0) {
             this._luxGoal = goal;
-            if (this._fromCurve || !this._scale) {
+            if (this._fromCurve) {
                 this._fromCurve = false;
-                this._easeTo(Math.clamp(goal + this._offset, 0, 1), true);
-            } else {
-                this._offset = this._scale.value - goal;
+                this._offset = 0;
+                console.log(`vibeos: brightness: auto turned on: the light held at ${light}: the level from ` +
+                    `${level.toFixed(3)} (${this._raw()}) to its curve, ${goal.toFixed(3)}`);
+                this._easeTo(goal, true);
+                return;
             }
+            this._offset = level - goal;
+            console.log(`vibeos: brightness: auto: the light held at ${light}: the level kept at ${level.toFixed(3)} ` +
+                `(${this._raw()}), the user's distance from auto's ${this._offset.toFixed(3)}`);
             return;
         }
         if (Math.abs(goal - this._luxGoal) < LUX_HYSTERESIS)
             return;
-        // the light changing: eased
+        // the light changed: eased
         this._luxGoal = goal;
-        this._easeTo(Math.clamp(goal + this._offset, 0, 1), false);
+        const target = Math.clamp(goal + this._offset, 0, 1);
+        if (Math.abs(target - level) >= EASE_DONE) {
+            console.log(`vibeos: brightness: auto: ${light}: easing from ${level.toFixed(3)} (${this._raw()}) to ` +
+                `${target.toFixed(3)}, the user's distance ${this._offset.toFixed(3)}`);
+        }
+        this._easeTo(target, false);
     }
 
-    // the owner moved the slider (or something set the backlight): auto keeps that distance from its curve
+    // the user moved the slider (the shade's, a key): auto keeps that distance from its curve from now on. Before a
+    // reading has held, the first one takes it from where they left the slider, also just after auto was turned on.
     _onScale() {
-        if (this._setting || !this._active || this._luxGoal < 0)
+        if (this._setting || this._rebuilding)
+            return;
+        this._logSlider();
+        if (!this._active)
             return;
         this._stopEase();
-        this._offset = this._scale.value - this._luxGoal;
+        if (this._luxGoal < 0)
+            this._fromCurve = false;
+        else
+            this._offset = this._scale.value - this._luxGoal;
+    }
+
+    // a finger's move on the shell's slider (or a key's): one line once the slider has stayed OUTSIDE_LOG_MS
+    _logSlider() {
+        if (this._sliderId)
+            GLib.source_remove(this._sliderId);
+        this._sliderId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OUTSIDE_LOG_MS, () => {
+            this._sliderId = 0;
+            console.log(`vibeos: brightness: the slider moved to ${this._scale?.value.toFixed(3)}: ${this._raw()}`);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _setScale(v) {
@@ -508,6 +597,11 @@ export class Brightness {
         this._cancellable.cancel();
         this._stopEase();
         this._stopSettle();
+        for (const id of [this._outsideId, this._sliderId]) {
+            if (id)
+                GLib.source_remove(id);
+        }
+        this._outsideId = this._sliderId = 0;
         if (this._claimOwner !== null && this._claimOwner === this._sensor?.g_name_owner)
             this._release(this._claimOwner);
         this._claimOwner = null;
@@ -519,6 +613,7 @@ export class Brightness {
             delete scale._vibeosTracked;
         }
         delete this._manager._getSavedBrightnesses;
+        delete this._manager.dimming;
         this._manager.disconnectObject(this);
         this._scale?.disconnectObject(this);
         this._sensor?.disconnectObject(this);
