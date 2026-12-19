@@ -1080,6 +1080,41 @@ make_title_row (ConversationView *self)
   return row;
 }
 
+/* The name's target: the row from the back arrow to the actions, but in a tablet's window of its own the name's own
+ * width, the rest of the band the window's to take hold of (vibeos-window-mode.h: 200 dp of it free; the row left
+ * 16 dp of a 640 dp window: the owner's Mi Pad round, 12-19), the actions at the end still */
+static void
+sync_title_target (ConversationView *self)
+{
+  GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+  gboolean floating = root && gtk_widget_has_css_class (GTK_WIDGET (root), "vibeos-floating");
+  GtkWidget *end = msg_action_bar_get_end (self->bar);
+
+  gtk_widget_set_hexpand (self->title_row, !floating);
+  gtk_widget_set_halign (self->title_row, floating ? GTK_ALIGN_START : GTK_ALIGN_FILL);
+  gtk_widget_set_hexpand (end, floating);
+  gtk_widget_set_halign (end, floating ? GTK_ALIGN_END : GTK_ALIGN_FILL);
+}
+
+static void
+on_window_classes (GtkWidget *window, GParamSpec *pspec, ConversationView *self)
+{
+  sync_title_target (self);
+}
+
+static void
+on_bar_map (GtkWidget *bar, ConversationView *self)
+{
+  GtkRoot *root = gtk_widget_get_root (bar);
+
+  if (root && !g_object_get_data (G_OBJECT (bar), "msg-window-watched"))
+    {
+      g_object_set_data (G_OBJECT (bar), "msg-window-watched", GINT_TO_POINTER (1));
+      g_signal_connect_object (root, "notify::css-classes", G_CALLBACK (on_window_classes), self, 0);
+    }
+  sync_title_target (self);
+}
+
 void
 conversation_view_set_back_shown (ConversationView *self, gboolean shown)
 {
@@ -1243,6 +1278,7 @@ conversation_view_new (SmsClient *client, Contacts *contacts, gint64 conversatio
   self->call_action = msg_action_bar_add_action (self->bar, "msg-call-symbolic", _("Call"));
   g_signal_connect_swapped (self->call_action, "clicked", G_CALLBACK (on_call), self);
   g_signal_connect (msg_action_bar_add_overflow (self->bar), "clicked", G_CALLBACK (on_overflow), self);
+  g_signal_connect (self->bar, "map", G_CALLBACK (on_bar_map), self);
   gtk_box_append (GTK_BOX (self->box), self->bar);
 
   self->select_bar = msg_action_bar_new (FALSE, "");

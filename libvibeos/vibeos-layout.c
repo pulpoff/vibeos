@@ -472,6 +472,12 @@ vibeos_layout_is_landscape (VibeosLayout *self)
   return self->landscape;
 }
 
+gboolean
+vibeos_layout_is_floating (VibeosLayout *self)
+{
+  return floating (self);
+}
+
 int
 vibeos_layout_get_width (VibeosLayout *self)
 {

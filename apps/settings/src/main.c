@@ -120,11 +120,15 @@ row_for_page (NsActivate page)
   return NULL;
 }
 
+/* the page beside the menu is the first entry's that show_first opened, the user having opened none since */
+static gboolean first_shown;
+
 static void
 open_entry (const Entry *e, GtkWidget *row)
 {
   if (ns_busy ())
     return;
+  first_shown = FALSE;
   select_row (row);
   ns_open_entry (e->page, row, NULL);
 }
@@ -143,6 +147,7 @@ show_first (gpointer data)
     const Entry *e = g_object_get_data (menu_rows->pdata[0], "ns-entry");
     select_row (menu_rows->pdata[0]);
     ns_open_entry (e->page, NULL, NULL);
+    first_shown = TRUE;
   }
   return G_SOURCE_REMOVE;
 }
@@ -155,6 +160,12 @@ split_changed (GObject *o, GParamSpec *ps, gpointer data)
     gtk_widget_add_css_class (window, "ns-split");
   else
     gtk_widget_remove_css_class (window, "ns-split");
+  /* one pane again (a tablet's window made narrower: vibeos-list-detail.h): the menu, not the first entry's page that
+   * was beside it only so that the pane was not empty, unless the user went on into it */
+  if (!split && first_shown &&
+      vibeos_page_stack_get_depth (vibeos_list_detail_get_list_stack (list_detail)) == 2)
+    vibeos_list_detail_close_detail (list_detail);
+  first_shown = FALSE;
   select_row (vibeos_list_detail_has_detail (list_detail) ? selected : NULL);
   if (split)
     g_idle_add (show_first, NULL);
@@ -609,6 +620,7 @@ static gboolean
 show_panel (const char *name)
 {
   ns_pop_all ();
+  first_shown = FALSE;
   for (guint i = 0; name && *name && i < G_N_ELEMENTS (direct); i++)
     if (g_str_equal (name, direct[i].name)) {
       NsActivate entry = direct[i].entry ? direct[i].entry : direct[i].page;
@@ -643,6 +655,7 @@ open_page (GApplication *app, const char *name, const char *arg)
 {
   show (app);
   ns_pop_all ();
+  first_shown = FALSE;
   if (arg && *arg && (!g_strcmp0 (name, "applications") || !g_strcmp0 (name, "apps"))) {
     select_row (row_for_page (ns_page_apps));
     ns_open_entry (ns_page_app_row, NULL, (gpointer) arg);

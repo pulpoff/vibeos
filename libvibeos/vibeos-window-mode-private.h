@@ -60,6 +60,10 @@ void     vibeos_top_bar_set_end_inset       (VibeosTopBar *self, int inset);
  * a compact one too */
 void     vibeos_top_bar_set_in_band         (VibeosTopBar *self, gboolean in_band);
 void     vibeos_search_bar_set_end_inset    (VibeosSearchBar *self, int inset);
+/* A search field's room in the header of a window of its own (vibeos-search.h): what it may take, in dp, or 0 for no
+ * limit (set by the window mode), and what it took last (vibeos_search_field_width says, which marks it a field) */
+int      vibeos_window_mode_field_room      (GtkWidget *field);
+void     vibeos_window_mode_field_seen      (GtkWidget *field, double width);
 void     vibeos_search_view_set_end_inset   (VibeosSearchView *self, int inset);
 /* `child`, just put in the window's root overlay, moved under the window's header band and its × (a search view
  * over the whole content: as a window, the × closes the window while it shows too) */

@@ -441,9 +441,11 @@ count_button (NbTab *t)
 /* ---- the URL card's place ---- */
 
 /* The row before the tab count, which the card fills (16 dp in from the left, 4 dp before the count) on a phone and
- * in a narrow window. On a wide window (vibeos-search.h) the card is half the window's width, never under
- * VIBEOS_SEARCH_FIELD_MAX, in the middle of the bar as far as the row lets it: the header keeps room on both sides
- * to take hold of (vibeos-window-mode.h). It follows the window's width as it changes. */
+ * in a narrow window. On a wide window (vibeos-search.h), and in a window of its own whatever its width, the card is
+ * half the window's width, never under VIBEOS_SEARCH_FIELD_MAX, in the middle of the bar as far as the row lets it:
+ * the header keeps room on both sides to take hold of (vibeos-window-mode.h), and in a window of its own no less than
+ * its rule's (vibeos_search_field_fit: in a 640 dp window the card is narrower than VIBEOS_SEARCH_FIELD_MAX). It
+ * follows the window's width as it changes. */
 
 #define CARD_LEFT  16
 #define CARD_RIGHT 4
@@ -481,14 +483,19 @@ nb_url_slot_size_allocate (GtkWidget *widget, int width, int height, int baselin
   GtkWidget *row = gtk_widget_get_parent (widget);
   int room = MAX (width - CARD_LEFT - CARD_RIGHT, 0), card = room, x = CARD_LEFT;
   int window = root ? gtk_widget_get_width (GTK_WIDGET (root)) : 0;
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
   graphene_point_t at;
 
-  if (window > VIBEOS_SEARCH_WIDE_WINDOW && row &&
+  /* (a window of its own: its content's width, without GTK's shadow round it) */
+  if (floating)
+    window = gtk_widget_get_width (GTK_WIDGET (vibeos_window_get_overlay (widget)));
+  if ((window > VIBEOS_SEARCH_WIDE_WINDOW || floating) && row &&
       gtk_widget_compute_point (widget, row, &GRAPHENE_POINT_INIT (0, 0), &at)) {
     int minimum;
 
     gtk_widget_measure (self->card, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, NULL, NULL, NULL);
     card = CLAMP (MAX (window / 2, VIBEOS_SEARCH_FIELD_MAX), minimum, MAX (room, minimum));
+    card = MAX ((int) vibeos_search_field_fit (widget, card), minimum);
     /* the bar's middle, in the row's own coordinates (the row is the bar's width) */
     x = CLAMP ((int) round (gtk_widget_get_width (row) / 2.0 - at.x - card / 2.0), CARD_LEFT,
                MAX (CARD_LEFT, width - CARD_RIGHT - card));

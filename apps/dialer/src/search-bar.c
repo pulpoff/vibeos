@@ -59,15 +59,22 @@ px_floor (GtkWidget *widget, double dp)
   return floor (dp * scale) / scale;
 }
 
-/* the bar's row: the widget's width, or on a wide window a phone's in the middle of it, the header free at its sides
- * (libvibeos's vibeos-search.h); only the row takes touches */
+/* the bar's row: the widget's width, or on a wide window a phone's in the middle of it (in a window of its own the
+ * window's middle, and no more than its header leaves it), the header free at its sides (libvibeos's
+ * vibeos-search.h); only the row takes touches */
 static double
 row_start (GtkWidget *widget, double *row)
 {
   double width = gtk_widget_get_width (widget);
 
+  double x;
+
   *row = vibeos_search_field_width (widget, width);
-  return px_floor (widget, (width - *row) / 2);
+  x = vibeos_search_field_x (widget, width, *row);
+  /* (from the left: the field's x is from the start, the right in a right-to-left language) */
+  if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+    x = width - x - *row;
+  return px_floor (widget, x);
 }
 
 /* at the top of a tablet's window of its own (libvibeos's vibeos-window-mode.h): the bar, collapsed or expanded, in
@@ -86,12 +93,33 @@ in_band (GtkWidget *widget)
          fabs (top.y) < 1;
 }
 
+/* In a window of its own, a row narrower than the bar at the window's end: its ⋮ out of it, at the bar's end, its
+ * centre one 48 dp target before the ×'s as every header's ⋮ (the owner's one rule, 12-19), and the row short of it;
+ * -1 where the ⋮ is in the row */
+static double
+menu_out (DialerSearchBar *self, double start, double row)
+{
+  GtkWidget *widget = GTK_WIDGET (self);
+  GtkOverlay *overlay = vibeos_window_get_overlay (widget);
+  double width = gtk_widget_get_width (widget);
+  graphene_point_t end;
+
+  if (row >= width || !in_band (widget) || !overlay ||
+      !gtk_widget_compute_point (widget, GTK_WIDGET (overlay), &GRAPHENE_POINT_INIT (width, 0), &end) ||
+      fabs (end.x - gtk_widget_get_width (GTK_WIDGET (overlay))) > 1)
+    return -1;
+  return width - VIBEOS_TOP_BAR_END_CENTRE - 48 - BUTTON / 2.0;
+}
+
 static graphene_rect_t
 bar_rect (DialerSearchBar *self)
 {
   GtkWidget *widget = GTK_WIDGET (self);
   double margin = px_floor (widget, MARGIN * self->fraction);
-  double row, start = row_start (widget, &row);
+  double row, start = row_start (widget, &row), menu = menu_out (self, start, row);
+
+  if (menu >= 0)
+    row = MAX (MIN (row, menu - 4 + margin - start), 2 * margin + 2 * BUTTON + TEXT_START);
 
   GtkRoot *root = gtk_widget_get_root (widget);
   /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
@@ -129,13 +157,17 @@ dialer_search_bar_size_allocate (GtkWidget *widget, int width, int height, int b
   double field_end = gtk_widget_get_visible (self->clear) ? right - CLEAR_END - BUTTON : right;
   int field_h;
 
-  /* collapsed: centred in the bar; ⋮ at the end, the mic before it */
+  double row, start = row_start (widget, &row), menu = menu_out (self, start, row);
+  int in_row = menu >= 0 ? 1 : 2;
+
+  /* collapsed: centred in the bar; ⋮ at the end (or out of it, at the bar's end: menu_out), the mic before it */
   gtk_widget_allocate (self->menu, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - BUTTON, button_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (menu >= 0 ? menu : right - BUTTON,
+                                                                            button_y)));
   gtk_widget_allocate (self->mic, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - 2 * BUTTON, button_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - in_row * BUTTON, button_y)));
   /* the collapsed hint ends short of the mic, ellipsized at a large font size */
-  pango_layout_set_width (self->hint, MAX (0, (int) ((right - 2 * BUTTON - x - TEXT_START) * PANGO_SCALE)));
+  pango_layout_set_width (self->hint, MAX (0, (int) ((right - in_row * BUTTON - x - TEXT_START) * PANGO_SCALE)));
   pango_layout_set_ellipsize (self->hint, PANGO_ELLIPSIZE_END);
   /* expanded: the same row, its views centred in it */
   gtk_widget_allocate (self->back, BUTTON, BUTTON, -1,

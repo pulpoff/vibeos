@@ -14,7 +14,10 @@
  *     every element of a header is inside it (a two-pane header: a search pill over a list, a compact top bar with a
  *     back arrow, a title and an action over a page, which is the band's height there, and a drawer's tab bar an app
  *     marked as a header, which is too); nothing of the content
- *     crosses its line; the window is client-side decorated, and decorated (GTK's frame) only while a window. */
+ *     crosses its line; the window is client-side decorated, and decorated (GTK's frame) only while a window;
+ *   - room to take hold of: as a window, a search pill in the header leaves 120 dp of it free in a window narrower than
+ *     640 dp (this one, 360), in the window's middle, its ⋮ out of it one target before the ×; with too little room,
+ *     its magnifier only; full screen again, as it was. */
 #include "vibeos.h"
 #include "vibeos-window-mode-private.h"
 
@@ -695,6 +698,86 @@ test_top_bar (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* the header's room to take hold of, dp: the least, on three rows (a 48 dp button's top, middle and bottom), of what
+ * the window's handle is in steps of 8 dp, as the window mode looks at it */
+static int
+free_room (GtkWidget *page)
+{
+  int least = G_MAXINT;
+
+  for (int y = 8; y <= 40; y += 16)
+    {
+      int n = 0;
+
+      for (int x = 4; x < gtk_widget_get_width (page); x += 8)
+        n += vibeos_window_mode_owns_point (page, x, y);
+      least = MIN (least, n * 8);
+    }
+  return least;
+}
+
+static GtkWidget *
+pill_of (GtkWidget *bar)
+{
+  for (GtkWidget *w = gtk_widget_get_first_child (bar); w; w = gtk_widget_get_next_sibling (w))
+    if (gtk_widget_has_css_class (w, "vibeos-search-pill"))
+      return w;
+  g_assert_not_reached ();
+}
+
+static void
+test_room (void)
+{
+  GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *bar = vibeos_search_bar_new ("Search");
+  GtkWidget *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *menu = vibeos_icon_button_new ("vibeos-menu-symbolic");
+  GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic"), *window, *close;
+  graphene_rect_t pill;
+  double before;
+  int width;
+
+  gtk_widget_set_visible (menu, FALSE);
+  gtk_widget_set_hexpand (bar, TRUE);
+  gtk_box_append (GTK_BOX (head), menu);
+  gtk_box_append (GTK_BOX (head), bar);
+  gtk_box_append (GTK_BOX (page), head);
+  window = window_new (page);
+  close = vibeos_window_mode_get_close (GTK_WINDOW (window));
+  frames ();
+  width = gtk_widget_get_width (page);
+  before = bounds_of (pill_of (bar), page).size.width;
+  vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+  frames ();
+  /* the pill alone: in the window's middle, as wide as the room it leaves */
+  pill = bounds_of (pill_of (bar), page);
+  g_assert_cmpint (free_room (page), >=, 120);
+  g_assert_cmpint (free_room (page), <, 120 + 3 * 8 + 2 * 16);
+  g_assert_cmpfloat_with_epsilon (pill.origin.x + pill.size.width / 2, width / 2.0, 1);
+  g_assert_false (gtk_widget_has_css_class (bar, "vibeos-search-collapsed"));
+  vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
+  frames ();
+  g_assert_cmpfloat_with_epsilon (bounds_of (pill_of (bar), page).size.width, before, 1);
+
+  /* with a ⋮ and a ☰ before it: the ⋮ at the header's end, one target before the ×, and the pill its magnifier only,
+   * 48 dp, before the ⋮ */
+  vibeos_search_bar_set_end (VIBEOS_SEARCH_BAR (bar), more);
+  gtk_widget_set_visible (menu, TRUE);
+  frames ();
+  before = bounds_of (pill_of (bar), page).size.width;
+  vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+  frames ();
+  g_assert_cmpfloat_with_epsilon (end_of (more, page), end_of (close, page) - VIBEOS_WINDOW_MODE_CLOSE, 1);
+  g_assert_true (gtk_widget_has_css_class (bar, "vibeos-search-collapsed"));
+  pill = bounds_of (pill_of (bar), page);
+  g_assert_cmpfloat_with_epsilon (pill.size.width, 48, 0.5);
+  g_assert_cmpfloat_with_epsilon (pill.origin.x + pill.size.width, bounds_of (more, page).origin.x, 1);
+  g_assert_cmpint (free_room (page), >=, 120);
+  vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
+  frames ();
+  g_assert_false (gtk_widget_has_css_class (bar, "vibeos-search-collapsed"));
+  g_assert_cmpfloat_with_epsilon (bounds_of (pill_of (bar), page).size.width, before, 1);
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 int
 main (int argc, char **argv)
 {
@@ -711,6 +794,7 @@ main (int argc, char **argv)
       g_test_add_func ("/window-mode/handle", test_handle);
       g_test_add_func ("/window-mode/search-and-grip", test_search_and_grip);
       g_test_add_func ("/window-mode/band", test_band);
+      g_test_add_func ("/window-mode/room", test_room);
     }
   else
     g_printerr ("test-window-mode: no display: the rules only\n");

@@ -27,6 +27,7 @@ typedef struct {
   GtkWidget *home;              /* the main screen: an overlay */
   GtkWidget *bars;              /* the search pill, a view's top bar, the selection's bar */
   GtkWidget *pill, *pill_toggle, *title_menu;
+  GtkWidget *pill_box, *pill_hint, *pill_search, *pill_more, *pill_end;   /* (sync_pill) */
   VibeosTopBar *title_bar;
   GtkWidget *title_toggle, *title_search, *title_more;
   GtkWidget *select_bar, *select_count, *select_pin, *select_remind, *select_color, *select_label, *select_more;
@@ -786,6 +787,40 @@ on_more (GtkWidget *button, Win *w)
   vibeos_menu_present (menu, button);
 }
 
+/* As a tablet's window of its own (vibeos-window-mode.h): the view's toggle and the ⋮ out of the pill, at the header's
+ * end, the ⋮ one target before the window's × as every header's (the owner's one rule; it was 276 dp from it, the
+ * pill in the window's middle: the owner's Mi Pad round, 12-19), and the pill, the search alone, in the window's
+ * middle; with too little room left to take hold of the window there, the search its magnifier only
+ * (vibeos-search.h). Full screen, the pill as Keep's: ☰, the search, the view's toggle and ⋮. */
+static void
+sync_pill (Win *w)
+{
+  gboolean out = gtk_widget_has_css_class (w->window, "vibeos-floating");
+  gboolean collapsed = out && gtk_widget_has_css_class (gtk_widget_get_parent (gtk_widget_get_parent (w->pill_box)),
+                                                         "vibeos-search-collapsed");
+  GtkWidget *to = out ? w->pill_end : w->pill_box;
+
+  gtk_widget_set_visible (w->pill_hint, !collapsed);
+  gtk_widget_set_visible (w->pill_search, collapsed);
+  if (gtk_widget_get_parent (w->pill_toggle) == to)
+    return;
+  g_object_ref (w->pill_toggle);
+  g_object_ref (w->pill_more);
+  gtk_box_remove (GTK_BOX (gtk_widget_get_parent (w->pill_toggle)), w->pill_toggle);
+  gtk_box_remove (GTK_BOX (gtk_widget_get_parent (w->pill_more)), w->pill_more);
+  gtk_box_append (GTK_BOX (to), w->pill_toggle);
+  gtk_box_append (GTK_BOX (to), w->pill_more);
+  g_object_unref (w->pill_toggle);
+  g_object_unref (w->pill_more);
+  gtk_widget_set_visible (w->pill_end, out);
+}
+
+static void
+on_pill_state (GtkWidget *widget, GParamSpec *pspec, Win *w)
+{
+  sync_pill (w);
+}
+
 static GtkWidget *
 make_pill (Win *w)
 {
@@ -808,19 +843,39 @@ make_pill (Win *w)
   g_signal_connect_swapped (w->pill_toggle, "clicked", G_CALLBACK (on_toggle_view), w);
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), w);
   w->pill = menu;
+  w->pill_box = pill;
+  w->pill_hint = hint_box;
+  w->pill_more = more;
+  w->pill_search = nt_icon_button ("system-search-symbolic", _ ("Search your notes"));
+  g_signal_connect_swapped (w->pill_search, "clicked", G_CALLBACK (on_search), w);
+  gtk_widget_set_visible (w->pill_search, FALSE);
   gtk_box_append (GTK_BOX (pill), menu);
   gtk_box_append (GTK_BOX (pill), hint_box);
+  gtk_box_append (GTK_BOX (pill), w->pill_search);
   gtk_box_append (GTK_BOX (pill), w->pill_toggle);
   gtk_box_append (GTK_BOX (pill), more);
   {
     GtkWidget *wrap = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    GtkWidget *head = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *clamp;
 
     gtk_widget_add_css_class (wrap, "nt-pill-wrap");
-    /* on a tablet's window of its own the pill ends short of the window's ×, its ⋮ with it (vibeos-window-mode.h) */
-    gtk_widget_add_css_class (wrap, "vibeos-header-end");
     gtk_box_append (GTK_BOX (wrap), pill);
-    /* on a wide window a phone's pill in the middle, the header free at its sides (vibeos-search.h) */
-    return vibeos_search_clamp_new (wrap);
+    /* on a wide window a phone's pill in the middle, the header free at its sides (vibeos-search.h); as a window of
+     * its own, the search alone (sync_pill) */
+    clamp = vibeos_search_clamp_new (wrap);
+    gtk_widget_add_css_class (clamp, "vibeos-search-collapsible");
+    gtk_widget_set_hexpand (clamp, TRUE);
+    g_signal_connect (clamp, "notify::css-classes", G_CALLBACK (on_pill_state), w);
+    gtk_box_append (GTK_BOX (head), clamp);
+    /* the view's toggle and ⋮ as a window of its own: moved in for the window's × (vibeos-window-mode.h) */
+    w->pill_end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class (w->pill_end, "nt-pill-end");
+    gtk_widget_add_css_class (w->pill_end, "vibeos-header-end");
+    gtk_widget_set_valign (w->pill_end, GTK_ALIGN_CENTER);
+    gtk_widget_set_visible (w->pill_end, FALSE);
+    gtk_box_append (GTK_BOX (head), w->pill_end);
+    return head;
   }
 }
 
@@ -1272,6 +1327,7 @@ nt_window_new (NtApp *app)
   gtk_stack_set_hhomogeneous (GTK_STACK (w->bars), FALSE);
   gtk_stack_set_vhomogeneous (GTK_STACK (w->bars), FALSE);
   gtk_stack_add_named (GTK_STACK (w->bars), make_pill (w), "pill");
+  g_signal_connect (window, "notify::css-classes", G_CALLBACK (on_pill_state), w);
   gtk_stack_add_named (GTK_STACK (w->bars), make_title_bar (w), "title");
   gtk_stack_add_named (GTK_STACK (w->bars), make_select_bar (w), "select");
   gtk_box_append (GTK_BOX (column), w->bars);

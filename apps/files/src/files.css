@@ -307,6 +307,12 @@ fm-drawer > .fm-drawer-scrim {
   background-color: @vibeos_surface_container;
 }
 
+/* in the header band of a tablet's window of its own, 8 dp in from the sidebar's sides: the band keeps room to take
+ * hold of the window (200 dp free in a 640 dp window, the owner's Mi Pad round, 12-19; the tabs filled 256 of it) */
+.vibeos-floating .fm-nav-tabs > box {
+  margin: 0 8dp;
+}
+
 .fm-nav-fixed {
   min-height: 48dp;
   padding: 2dp;

@@ -63,6 +63,11 @@ typedef struct
   GPtrArray  *pills;
   /* the labels in the band with Android's font padding, their text in its middle while a window (strong references) */
   GPtrArray  *padded;
+  /* the search fields in the band, given their room while a window (strong references), and what it was worked out
+   * from last (sync_room) */
+  GPtrArray  *fields;
+  guint       room_sig;
+  int         room_frames;      /* frames to look again after a change: what moves with it (a ⋮ out of a pill) */
   /* GTK's own frame round a window of its own (an empty title bar of the window's, which makes it client-side
    * decorated; decorated while a window): its corners, its outline and its shadow, as a GTK app's */
   gboolean    framed;
@@ -796,6 +801,147 @@ sync_padded (WindowMode *self)
     g_ptr_array_add (self->padded, g_object_ref (g_ptr_array_index (found, i)));
 }
 
+/* ---- room to take hold of ------------------------------------------------------------------------------------- */
+
+/* A window of its own keeps room on its header to take hold of, to move it (the owner's Mi Pad round, 12-19): of the
+ * band, ROOM_WIDE dp on nothing that takes touches in a window ROOM_WIDE_WINDOW dp wide or more, ROOM_NARROW in a
+ * narrower one, on each of three rows (a 48 dp button's top, middle and bottom), looked at as the touch is
+ * (on_handle) in steps of ROOM_CELL dp. A search field in the band gives way, as what it takes is what frees room
+ * there (a pill in the middle of a row that is no control): it takes what the rest of the band leaves
+ * (vibeos_search_field_width), or with too little its magnifier only (vibeos-search.h). Worked out again as the
+ * window's width or a field changes, after the frame is drawn, and for a few frames after, until it holds: what the
+ * change moves too (a pill's ⋮ out of it, at the header's end) is laid out a frame later. */
+#define ROOM_WIDE_WINDOW 640
+#define ROOM_WIDE        200
+#define ROOM_NARROW      120
+#define ROOM_CELL        8
+
+int
+vibeos_window_mode_field_room (GtkWidget *field)
+{
+  return GPOINTER_TO_INT (g_object_get_data (G_OBJECT (field), "vibeos-window-field-room"));
+}
+
+void
+vibeos_window_mode_field_seen (GtkWidget *field, double width)
+{
+  g_object_set_data (G_OBJECT (field), "vibeos-window-field-width", GINT_TO_POINTER ((int) round (width) + 1));
+}
+
+/* what a field took last, dp */
+static int
+field_took (GtkWidget *field)
+{
+  return GPOINTER_TO_INT (g_object_get_data (G_OBJECT (field), "vibeos-window-field-width")) - 1;
+}
+
+/* the search fields in the band: a search view's row is there too, at the top of the view */
+static void
+find_fields (WindowMode *self, GtkWidget *widget, GPtrArray *found)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      graphene_rect_t b;
+
+      if (child == self->close || child == self->band || !gtk_widget_get_mapped (child) ||
+          !gtk_widget_compute_bounds (child, self->overlay, &b) || b.origin.y >= BAND ||
+          b.origin.y + b.size.height <= 0)
+        continue;
+      /* (a field's widget may be a little taller than the band, its row in the band's middle: the Dialer's bar, with
+       * its margins round the pill; not a page that holds one further down) */
+      if (field_took (child) >= 0 &&
+          (VIBEOS_IS_SEARCH_VIEW (child) ? b.origin.y < 0.5
+                                         : b.origin.y > -0.5 && b.origin.y < BAND / 2 && b.size.height <= BAND + 16))
+        {
+          g_ptr_array_add (found, g_object_ref (child));
+          continue;
+        }
+      find_fields (self, child, found);
+    }
+}
+
+static void
+set_room (WindowMode *self, GtkWidget *field, int room)
+{
+  gboolean collapsed = self->floating && room > 0 && room < VIBEOS_SEARCH_FIELD_LEAST &&
+                       gtk_widget_has_css_class (field, "vibeos-search-collapsible");
+
+  if (room == vibeos_window_mode_field_room (field))
+    return;
+  g_object_set_data (G_OBJECT (field), "vibeos-window-field-room", GINT_TO_POINTER (room));
+  if (collapsed)
+    gtk_widget_add_css_class (field, "vibeos-search-collapsed");
+  else
+    gtk_widget_remove_css_class (field, "vibeos-search-collapsed");
+  gtk_widget_queue_resize (field);
+}
+
+static void
+sync_room (WindowMode *self)
+{
+  static const int rows[] = { 8, 24, 40 };
+  g_autoptr(GPtrArray) found = g_ptr_array_new_with_free_func (g_object_unref);
+  int width, free_least = G_MAXINT, need, share;
+  guint sig;
+
+  if (self->floating && self->overlay)
+    find_fields (self, self->overlay, found);
+  for (guint i = 0; i < self->fields->len; i++)
+    if (!g_ptr_array_find (found, g_ptr_array_index (self->fields, i), NULL))
+      set_room (self, g_ptr_array_index (self->fields, i), 0);
+  g_ptr_array_set_size (self->fields, 0);
+  for (guint i = 0; i < found->len; i++)
+    g_ptr_array_add (self->fields, g_object_ref (g_ptr_array_index (found, i)));
+  if (!found->len)
+    {
+      self->room_sig = 0;
+      return;
+    }
+  width = gtk_widget_get_width (self->overlay);
+  sig = (guint) width;
+  for (guint i = 0; i < found->len; i++)
+    {
+      GtkWidget *field = g_ptr_array_index (found, i);
+
+      sig = sig * 31 + GPOINTER_TO_UINT (field) + (guint) field_took (field) * 7 +
+            (guint) vibeos_window_mode_field_room (field) * 13;
+    }
+  if (sig != self->room_sig)
+    self->room_frames = 4;
+  else if (self->room_frames <= 0)
+    return;
+  self->room_sig = sig;
+  self->room_frames--;
+  for (guint r = 0; r < G_N_ELEMENTS (rows); r++)
+    {
+      int n = 0;
+
+      for (int x = ROOM_CELL / 2; x < width; x += ROOM_CELL)
+        n += on_handle (self, x, rows[r]);
+      free_least = MIN (free_least, n * ROOM_CELL);
+    }
+  need = (width >= ROOM_WIDE_WINDOW ? ROOM_WIDE : ROOM_NARROW) - free_least;
+  /* (shared out among the fields: a pill in each pane's header) */
+  share = need > 0 ? (need + (int) found->len - 1) / (int) found->len : need / (int) found->len;
+  for (guint i = 0; i < found->len; i++)
+    {
+      GtkWidget *field = g_ptr_array_index (found, i);
+      int room = vibeos_window_mode_field_room (field), took = field_took (field), want;
+
+      if (need > 0)
+        want = took - share;
+      /* room again as the window is made wider: what is free past what it must keep, two steps of it at least */
+      else if (room > 0 && need <= -2 * ROOM_CELL)
+        want = MAX (took - share, room);
+      else
+        continue;
+      if (!gtk_widget_has_css_class (field, "vibeos-search-collapsible"))
+        want = MAX (want, VIBEOS_SEARCH_FIELD_LEAST);
+      want = MAX (want, 1);
+      set_room (self, field, want >= VIBEOS_SEARCH_FIELD_MAX ? 0 : want);
+    }
+}
+
 /* GTK's frame round a window of its own is its shadow and, round the window, a ring of GTK's own resize from every
  * edge (12 px, the input region GTK sets on each allocation: update_realized_window_properties). A window of its own
  * is resized by the shell, from its bottom corners and bottom middle (extension/freewindows.js Handles), and a touch
@@ -837,6 +983,8 @@ on_after_paint (GdkFrameClock *clock, WindowMode *self)
     sync_pills (self);
   if (self->floating || self->padded->len)
     sync_padded (self);
+  if (self->floating || self->fields->len)
+    sync_room (self);
 }
 
 /* ---- one tone across the band ---------------------------------------------------------------------------------- */
@@ -1151,6 +1299,7 @@ apply (WindowMode *self, gboolean available, gboolean floating)
   sync_top_bars (self);
   sync_pills (self);
   sync_padded (self);
+  sync_room (self);
   /* what places its parts by the window's state (a rail's header: vibeos-nav-rail.c; an app's own search bar) laid out
    * again, as a window's new size would (a state with no new size: the tests') */
   if (self->overlay)
@@ -1241,6 +1390,7 @@ mode_free (gpointer data)
   g_ptr_array_unref (self->tall);
   g_ptr_array_unref (self->pills);
   g_ptr_array_unref (self->padded);
+  g_ptr_array_unref (self->fields);
   modes = g_list_remove (modes, self);
   g_free (self);
 }
@@ -1297,6 +1447,7 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
       self->shifted = g_ptr_array_new_with_free_func (g_object_unref);
       self->pills = g_ptr_array_new_with_free_func (g_object_unref);
       self->padded = g_ptr_array_new_with_free_func (g_object_unref);
+      self->fields = g_ptr_array_new_with_free_func (g_object_unref);
       self->tall = g_ptr_array_new_with_free_func (g_object_unref);
       g_object_set_data_full (G_OBJECT (window), "vibeos-window-mode", self, mode_free);
       g_signal_connect (window, "realize", G_CALLBACK (on_realize), self);

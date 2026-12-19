@@ -28,9 +28,26 @@ G_BEGIN_DECLS
  * vibeos_search_clamp_new. Both follow the window's size as it changes. */
 #define VIBEOS_SEARCH_WIDE_WINDOW 720
 #define VIBEOS_SEARCH_FIELD_MAX   360
+/* In a window of its own (vibeos-window-mode.h) a field is a phone's at most, whatever the window's width, in the middle
+ * of the window as far as its row lets it. One in the header leaves the window's handle room there (200 dp free of
+ * anything that takes touches in a window 640 dp wide or more, 120 dp in a narrower one: the window mode works out
+ * what the field may take); with less than VIBEOS_SEARCH_FIELD_LEAST dp to take, a field that can (a VibeosSearchBar,
+ * or a field with the class vibeos-search-collapsible: an app's pill that has its magnifier to show then) is its
+ * magnifier only, a 48 dp button, and has the class vibeos-search-collapsed; one that cannot keeps the least. */
+#define VIBEOS_SEARCH_FIELD_LEAST 160
 /* the width a search field in `widget` (a search bar, an app's pill with the room at its sides) takes of `available`:
- * all of it, or on a wide window no more than VIBEOS_SEARCH_FIELD_MAX */
+ * all of it, or on a wide window no more than VIBEOS_SEARCH_FIELD_MAX, in a window of its own no more than the
+ * header leaves it, or 48 collapsed */
 double     vibeos_search_field_width (GtkWidget *widget, double available);
+/* where in `widget`, `width` wide, a field `field` wide starts: in its middle, or in a window of its own in the middle
+ * of the window as far as `widget` lets it (a field beside a rail or a sidebar) */
+double     vibeos_search_field_x     (GtkWidget *widget, double width, double field);
+/* whether a field in the header of a window of its own is its magnifier only now (see above) */
+gboolean   vibeos_search_field_collapsed (GtkWidget *widget);
+/* for a field of the app's own width (Browser's address: half the window): `wanted`, or in the header of a window of
+ * its own no more than the room the window's handle leaves it, though not under the least (a field so laid out is
+ * one, as one in vibeos_search_field_width is) */
+double     vibeos_search_field_fit   (GtkWidget *widget, double wanted);
 /* `child`, an app's own search pill or field with the room at its sides, so: as wide as the clamp, or on a wide window
  * no wider than VIBEOS_SEARCH_FIELD_MAX, in the middle of the clamp (which takes what its row gives it: a button
  * beside it stays where it is) */

@@ -5,6 +5,7 @@
  * pages sit on the list stack over the list. A change between the two moves the pages across. */
 #include "vibeos-list-detail.h"
 #include "vibeos-layout.h"
+#include "vibeos-window-mode.h"
 
 #include <math.h>
 
@@ -15,6 +16,7 @@ struct _VibeosListDetail {
   VibeosPageStack *list, *detail;
   GtkWidget       *placeholder;
   VibeosLayout    *layout;           /* the window's, while it is in one */
+  GtkWidget       *window;           /* ... and the window, whose class says when it is a window of its own */
 
   double           ratio;
   int              list_width;       /* or 0: by the ratio */
@@ -40,6 +42,20 @@ sync_placeholder (VibeosListDetail *self)
                                   self->split && !vibeos_page_stack_get_depth (self->detail));
 }
 
+/* a window of its own on a tablet (vibeos-window-mode.h): two panes only where it is expanded, 840 dp wide or more, as
+ * Android's list-detail in a window of medium width has one (a 640 dp window had a detail pane 200 dp wide, and its
+ * header's ⋮ in the middle of the window: the owner's Mi Pad round, 12-19) */
+static gboolean
+floating (VibeosListDetail *self)
+{
+  GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+
+  /* the configure's own state, which comes with its size, or the window mode's, which follows it (and is set alone in
+   * the tests) */
+  return vibeos_layout_is_floating (self->layout) ||
+         (GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)));
+}
+
 /* two panes or one, from the window's layout; the open pages move to the stack they now belong on */
 static void
 update_split (VibeosListDetail *self)
@@ -48,7 +64,9 @@ update_split (VibeosListDetail *self)
 
   if (self->layout)
     split = self->min_split_width > 0 ? vibeos_layout_get_width (self->layout) >= self->min_split_width
-                                      : vibeos_layout_is_tablet (self->layout);
+                                      : vibeos_layout_is_tablet (self->layout) &&
+                                          (!floating (self) ||
+                                           vibeos_layout_get_width (self->layout) >= VIBEOS_EXPANDED_MIN_WIDTH);
   if (split == self->split)
     return;
   self->split = split;
@@ -62,6 +80,12 @@ update_split (VibeosListDetail *self)
   sync_placeholder (self);
   gtk_widget_queue_resize (GTK_WIDGET (self));
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SPLIT]);
+}
+
+static void
+on_window_classes (GtkWidget *window, GParamSpec *pspec, VibeosListDetail *self)
+{
+  update_split (self);
 }
 
 static void
@@ -310,6 +334,11 @@ vibeos_list_detail_root (GtkWidget *widget)
       g_object_ref (self->layout);
       g_signal_connect (self->layout, "changed", G_CALLBACK (on_layout_changed), self);
     }
+  if (GTK_IS_WINDOW (gtk_widget_get_root (widget)))
+    {
+      self->window = g_object_ref (GTK_WIDGET (gtk_widget_get_root (widget)));
+      g_signal_connect (self->window, "notify::css-classes", G_CALLBACK (on_window_classes), self);
+    }
   update_split (self);
 }
 
@@ -322,6 +351,11 @@ vibeos_list_detail_unroot (GtkWidget *widget)
     {
       g_signal_handlers_disconnect_by_data (self->layout, self);
       g_clear_object (&self->layout);
+    }
+  if (self->window)
+    {
+      g_signal_handlers_disconnect_by_data (self->window, self);
+      g_clear_object (&self->window);
     }
   GTK_WIDGET_CLASS (vibeos_list_detail_parent_class)->unroot (widget);
 }

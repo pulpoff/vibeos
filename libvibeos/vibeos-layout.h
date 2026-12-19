@@ -65,6 +65,9 @@ VibeosDeviceClass vibeos_layout_get_device_class     (VibeosLayout *self);
 gboolean          vibeos_layout_is_tablet            (VibeosLayout *self);
 VibeosWidthClass  vibeos_layout_get_width_class      (VibeosLayout *self);
 gboolean          vibeos_layout_is_landscape         (VibeosLayout *self);
+/* whether the window is a window of its own now (vibeos-window-mode.h), as its last configure said: neither full screen
+ * nor maximized, where windows of their own are */
+gboolean          vibeos_layout_is_floating          (VibeosLayout *self);
 /* the window's size, and the monitor's smallest side (a window of its own: its own smallest side), in dp */
 int               vibeos_layout_get_width            (VibeosLayout *self);
 int               vibeos_layout_get_height           (VibeosLayout *self);

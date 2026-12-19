@@ -50,13 +50,22 @@ static void
 vibeos_clamp_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosClamp *self = VIBEOS_CLAMP (widget);
-  int child;
+  int child, x;
 
   if (!self->child || !gtk_widget_should_layout (self->child))
     return;
   child = child_width (self, width);
-  gtk_widget_allocate (self->child, child, height, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((width - child) / 2, 0)));
+  x = (width - child) / 2;
+
+  /* a search field's: in a window of its own in the window's middle, as far as the clamp lets it (vibeos-search.h;
+   * from the start, the right in a right-to-left language) */
+  if (self->search)
+    {
+      x = (int) vibeos_search_field_x (widget, width, child);
+      if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+        x = width - x - child;
+    }
+  gtk_widget_allocate (self->child, child, height, -1, gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x, 0)));
 }
 
 /* the child's expand is the clamp's (GtkWidget's own compute_expand does not look at the children) */
