@@ -199,12 +199,17 @@ on_bar_revealed (GtkRevealer *revealer, GParamSpec *pspec, Window *self)
   term_view_hold_size (self->view, FALSE);
 }
 
-/* the background chosen in Settings is a class of the window: the bar is black too */
+/* the background chosen in Settings is a class of the window: the bar is black too. Over a dark background (black,
+ * dark grey, midnight: every one but the theme's) the Terminal is dark, its bar's title and buttons and its text light
+ * on it, in a light theme too (they were the light theme's dark on black, 1.6:1); over the theme's surface it follows
+ * the theme, as every app */
 static void
 update_background (Window *self)
 {
   g_autofree char *id = self->settings ? g_settings_get_string (self->settings, "background") : NULL;
   const TermBackground *look = term_background_find (id);
+
+  vibeos_theme_set_scheme (vibeos_theme_get_default (), look->colour ? VIBEOS_SCHEME_DARK : VIBEOS_SCHEME_SYSTEM);
 
   for (guint i = 0; i < term_n_backgrounds; i++) {
     g_autofree char *name = g_strconcat ("term-bg-", term_backgrounds[i].id, NULL);
