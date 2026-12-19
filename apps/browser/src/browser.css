@@ -20,9 +20,10 @@ window.nb {
 }
 
 /* the address card and the find-in-page card: every app's search field (.vibeos-search-field: a 52 dp pill, its
- * text 16 sp), centred on the 64 dp bar */
+ * text 16 sp), centred on the 64 dp bar; the address card's room at its sides is its place's (nb-urlbar.c: 16 dp
+ * from the left, 4 dp before the tab count, or on a wide window in the bar's middle) */
 .nb-url-card {
-  margin: 6dp 4dp 6dp 16dp;
+  margin: 6dp 0;
 }
 
 .nb-find-card {
