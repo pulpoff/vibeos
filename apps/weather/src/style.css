@@ -43,11 +43,8 @@ window.wx { color: @vibeos_on_surface; background-color: @vibeos_surface; }
   padding: 8dp 0;
 }
 .wx-menu-text { font-size: 16sp; font-weight: 400; color: @vibeos_on_surface; }
-/* Set City's field: a pill, as VibeOS's search bar */
+/* Set City's field: every search field's pill (.vibeos-search-field: 52 dp, 16 sp), placed in the sheet */
 .wx-city-field {
-  background-color: @vibeos_surface_container_highest;
-  border-radius: 28dp;
-  min-height: 56dp;
   margin: 4dp 16dp 0 16dp;
   padding: 0 4dp 0 16dp;
 }

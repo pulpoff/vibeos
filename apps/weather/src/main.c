@@ -1616,6 +1616,7 @@ set_city (gpointer data)
   g_signal_connect (s->sheet, "destroy", G_CALLBACK (on_search_destroy), s);
 
   /* the field: a pill with the magnifier, the text and, once there is text, a button that clears it */
+  gtk_widget_add_css_class (field, "vibeos-search-field");
   gtk_widget_add_css_class (field, "wx-city-field");
   gtk_image_set_pixel_size (GTK_IMAGE (icon), 24);
   gtk_widget_add_css_class (icon, "wx-city-icon");
