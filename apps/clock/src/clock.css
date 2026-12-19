@@ -326,8 +326,9 @@ timer-setup {
   background-image: linear-gradient(to bottom, alpha(@vibeos_shadow, 0.3), alpha(@vibeos_shadow, 0));
 }
 
-/* the expanded search field: every app's (.vibeos-search-field, 52 dp, 16 sp) between Up and ⋮, the query 16 dp in
- * and the close button inside its end; and the hint */
+/* the expanded search field: every app's (.vibeos-search-field, 52 dp, 16 sp) between Up and ⋮ (on a wide window
+ * no wider than a phone's, in the middle: city-picker.c), the query 16 dp in and the close button inside its end; and
+ * the hint */
 .city-search-field {
   margin: 0 4dp;
 }

@@ -575,7 +575,9 @@ city_picker_init (CityPicker *self)
   g_signal_connect (self->clear, "clicked", G_CALLBACK (on_clear), self);
   gtk_box_append (GTK_BOX (self->search), self->clear);
   gtk_widget_set_visible (self->search, FALSE);
-  clock_bar_set_custom (self->bar, self->search);
+  /* on a wide window the field with its room is no wider than a phone's, in the middle between Up and ⋮, which stay
+   * where they are (vibeos-search.h) */
+  clock_bar_set_custom (self->bar, vibeos_search_clamp_new (self->search));
   gtk_box_append (GTK_BOX (self->box), self->bar);
 
   /* the list, the fast-scroll track at its end, and the drop shadow along its top */
