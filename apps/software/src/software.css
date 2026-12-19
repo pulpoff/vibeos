@@ -1,7 +1,7 @@
 /* Software's styles, over libvibeos's (vibeos.css). Every colour is a role of the theme (the @vibeos_ names), so light
  * and dark follow the system's scheme and colour, or the one chosen in Software's settings. Text sizes are sp and
- * every other size dp (libvibeos converts them for Font size); weights are the usual ones (regular 400, medium 500,
- * bold 600), and Bold text draws each 300 heavier. */
+ * every other size dp (libvibeos converts them for Font size); weights are the usual ones (regular 400, medium 500),
+ * and Bold text draws each 300 heavier. */
 
 window.sw-window,
 .sw-page,
@@ -125,46 +125,12 @@ window.sw-window,
   margin-top: 24dp;
 }
 
-/* ---- buttons: pills, every one 40 dp tall as every app's filled and tonal buttons (a large one is wider, a small
- * one narrower, none taller or shorter) ---- */
+/* ---- buttons: libvibeos's (sw_button_new: vibeos-filled-button, ...), every app's; a danger button is a filled
+ * one in the error colours ---- */
 
-.sw-button {
-  min-height: 40dp;
-  border-radius: 20dp;
-  padding: 0 24dp;
-}
-
-.sw-button label {
-  font-size: 14sp;
-  font-weight: 500;
-}
-
-.sw-button.small {
-  padding: 0 16dp;
-}
-
-.sw-button.filled { background-color: @vibeos_primary; }
-.sw-button.filled label { color: @vibeos_on_primary; }
-.sw-button.tonal { background-color: @vibeos_secondary_container; }
-.sw-button.tonal label { color: @vibeos_on_secondary_container; }
-.sw-button.outlined { border: 1dp solid @vibeos_outline; }
-.sw-button.outlined label { color: @vibeos_primary; }
-.sw-button.text { padding: 0 12dp; }
-.sw-button.text label { color: @vibeos_primary; }
-.sw-button.danger { background-color: @vibeos_error; }
-.sw-button.danger label { color: @vibeos_on_error; }
-
-.sw-button:disabled {
-  background-color: alpha(@vibeos_on_surface, 0.12);
-  border-color: transparent;
-}
-
-.sw-button.text:disabled {
-  background-color: transparent;
-}
-
-.sw-button:disabled label {
-  color: alpha(@vibeos_on_surface, 0.38);
+button.vibeos-filled-button.sw-danger:not(:disabled) {
+  background-color: @vibeos_error;
+  color: @vibeos_on_error;
 }
 
 /* ---- the tabs' homes ---- */
@@ -177,20 +143,8 @@ window.sw-window,
   padding-bottom: 24dp;
 }
 
-/* the line under the tabs and the chosen one's are drawn by SwTabs (sw-widgets.c) */
-.sw-tab {
-  min-height: 48dp;
-}
-
-.sw-tab label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface_variant;
-}
-
-.sw-tab.selected label {
-  color: @vibeos_on_surface;
-}
+/* the tabs are libvibeos's (.vibeos-tab); the line under them and the chosen one's are drawn by SwTabs
+ * (sw-widgets.c) */
 
 /* a section's title, its count and its action */
 .sw-section-header {
@@ -221,29 +175,7 @@ window.sw-window,
   padding: 0 24dp;
 }
 
-/* filter chips: outlined, filled when chosen */
-.sw-chip {
-  min-height: 40dp;
-  border-radius: 20dp;
-  padding: 0 16dp;
-  border: 1dp solid @vibeos_outline_variant;
-}
-
-.sw-chip label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
-.sw-chip.selected {
-  background-color: @vibeos_secondary_container;
-  border-color: transparent;
-}
-
-.sw-chip.selected label {
-  color: @vibeos_on_secondary_container;
-}
-
+/* filter chips: libvibeos's (.vibeos-chip) */
 .sw-chips {
   padding-top: 12dp;
   padding-bottom: 12dp;
@@ -262,7 +194,7 @@ window.sw-window,
 
 .sw-banner-title {
   font-size: 20sp;
-  font-weight: 600;
+  font-weight: 500;
   color: @vibeos_white;
 }
 
@@ -499,22 +431,6 @@ progressbar.sw-histogram-bar progress {
   color: @vibeos_on_surface;
 }
 
-.sw-helpful {
-  min-height: 32dp;
-  border-radius: 16dp;
-  padding: 0 12dp;
-  border: 1dp solid @vibeos_outline_variant;
-  color: @vibeos_on_surface_variant;
-  font-size: 13sp;
-  font-weight: 500;
-}
-
-.sw-helpful.selected {
-  background-color: @vibeos_secondary_container;
-  border-color: transparent;
-  color: @vibeos_on_secondary_container;
-}
-
 /* the review's text field: a rounded outline */
 .sw-text-area {
   border: 1dp solid @vibeos_outline;
@@ -568,17 +484,6 @@ progressbar.sw-histogram-bar progress {
 
 .sw-mine {
   background-color: @vibeos_surface_container;
-}
-
-.sw-mine-header {
-  padding: 12dp 16dp 4dp 24dp;
-  min-height: 56dp;
-}
-
-.sw-mine-title {
-  font-size: 28sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
 }
 
 .sw-avatar-button {

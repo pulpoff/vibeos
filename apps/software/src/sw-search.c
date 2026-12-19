@@ -87,7 +87,8 @@ static void
 on_meta (GtkWidget *list, JsonObject *meta, gpointer data)
 {
   const char *corrected = sw_json_string (meta, "corrected_query");
-  g_autofree char *text = NULL;
+  g_autoptr (GString) format = NULL;
+  g_autofree char *span = NULL, *text = NULL;
   GtkWidget *label;
 
   if (!corrected)
@@ -96,7 +97,12 @@ on_meta (GtkWidget *list, JsonObject *meta, gpointer data)
       return;
     }
   /* TRANSLATORS: %s is the search as the store corrected it; keep the markup */
-  text = g_markup_printf_escaped (_("Showing results for <b>%s</b>"), corrected);
+  format = g_string_new (_("Showing results for <b>%s</b>"));
+  /* the correction in medium, as every emphasis in VibeOS, not bold (the translations keep their <b>) */
+  span = g_strdup_printf ("<span weight=\"%d\">", vibeos_font_weight (500));
+  g_string_replace (format, "<b>", span, 0);
+  g_string_replace (format, "</b>", "</span>", 0);
+  text = g_markup_printf_escaped (format->str, corrected);
   label = sw_label_new (NULL, "sw-corrected");
   gtk_label_set_markup (GTK_LABEL (label), text);
   sw_app_list_set_header (list, label);

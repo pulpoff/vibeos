@@ -85,7 +85,8 @@ typedef enum {
   SW_BUTTON_DANGER,      /* filled in the error colour: deleting the account */
 } SwButtonStyle;
 
-/* a pill with `label`; "clicked" as VibeosPressable */
+/* a GtkButton with `label` in libvibeos's look for `style` (vibeos-filled-button, ...): a 40 dp pill, a text button
+ * 48 dp */
 GtkWidget *sw_button_new        (const char *label, SwButtonStyle style);
 void       sw_button_set_label  (GtkWidget *button, const char *label);
 void       sw_button_set_style  (GtkWidget *button, SwButtonStyle style);

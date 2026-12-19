@@ -69,7 +69,6 @@ big_button (GtkWidget *column, const char *label, SwButtonStyle style, GCallback
 {
   GtkWidget *button = sw_button_new (label, style);
 
-  gtk_widget_add_css_class (button, "large");
   g_signal_connect (button, "clicked", callback, data);
   gtk_box_append (GTK_BOX (column), button);
   return button;
