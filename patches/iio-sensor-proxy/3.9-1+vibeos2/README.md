@@ -47,6 +47,17 @@ Debian source package `iio-sensor-proxy` 3.9-1 (`iio-sensor-proxy_3.9-1.dsc`, sh
 Then `image/build-device.sh`'s `ssc_iio` takes the new file: `SSC_IIO_SHA256`, and the version it checks and names,
 go to 3.9-1+vibeos2.
 
+## Built
+
+`iio-sensor-proxy_3.9-1+vibeos2_arm64.deb`, sha256 `d22bbcbd19fad279828d59c66e2713b7555eceb194bd8e9942c865a7395d2730`
+(2026-12-19; `SSC_IIO_SHA256` in `image/build-device.sh`). It was built from 3.9-1+vibeos1's tree with this series and
+a changelog entry, by `dpkg-buildpackage -b -uc -us -d`. The build ran in the desk's arm64 sid chroot, under an overlay
+of its own, with Debian's libssc-dev 0.4.4-2.1, systemd-dev 262.2-1 and polkit's 128-1 -dev added. `-d` skips
+gtk-doc-tools and libgtk-3-dev. They serve only the docs and the GTK test programs, which the default options
+(`gtk_doc`, `gtk-tests` false) leave out. Its Depends and its file list are vibeos1's, and the compiler gave the one
+warning vibeos1's build did (an unused `i` in `iio-sensor-proxy.c`). The archive should get this file, byte for byte. A
+device that has it from a kit then has the same 3.9-1+vibeos2 the archive offers.
+
 ## How this set was checked
 
 Before it is built for arm64, the set was checked on a PC build of the same source.
