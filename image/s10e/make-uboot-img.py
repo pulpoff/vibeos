@@ -13,6 +13,11 @@
 # The id field is left zero, as in the S10e images of 0.1.4.3 to 0.1.9 (the recovery they were made from had it zero
 # too): S-Boot did not check it there. Run with -I. `make-uboot-img.py --check` makes the S10e's image of 0.1.8 again
 # from its recovery, its U-Boot and the stub, and compares it to the shipped one (sha256 0077c4ce...).
+#
+# make-uboot-img.py --into OLD.IMG U-BOOT.BIN OUT.IMG: OLD.IMG (an image made as above) with only its U-Boot replaced,
+# zero-padded to OLD's kernel size, which it must not exceed: header, stub and recovery dtbo stay where they were,
+# byte for byte. The S10e's images since 2026-12-07 are made so from 0.1.8's (0077c4ce...): with the U-Boot of
+# patches 0001-0007, 0009 and 0010 (s10e/build-uboot.sh) that is 6fc361a5..., the S10e's uboot.img since 0.2.4.
 import hashlib
 import struct
 import sys
@@ -53,7 +58,24 @@ def make(recovery, uboot, stub):
     return bytes(out)
 
 
+def into(old, uboot):
+    if old[:8] != b'ANDROID!' or len(old) != LIMIT:
+        raise SystemExit('OLD.IMG is not a 4 MiB Android boot image')
+    ks, page = struct.unpack_from('<I', old, 8)[0], struct.unpack_from('<I', old, 36)[0]
+    if page != PAGE or len(uboot) > ks:
+        raise SystemExit('U-Boot (%d bytes) is larger than OLD.IMG\'s kernel (%d)' % (len(uboot), ks))
+    out = bytearray(old)
+    out[PAGE:PAGE + ks] = uboot + bytes(ks - len(uboot))
+    return bytes(out)
+
+
 def main(argv):
+    if argv[1:2] == ['--into'] and len(argv) == 5:
+        new = into(open(argv[2], 'rb').read(), open(argv[3], 'rb').read())
+        with open(argv[4], 'xb') as f:
+            f.write(new)
+        print('%s: %s, U-Boot of %s in %s' % (argv[4], hashlib.sha256(new).hexdigest()[:16], argv[3], argv[2]))
+        return 0
     if argv[1:2] == ['--check']:
         # RECOVERY: the recovery the 0.1.8 image was made from; UBOOT: its U-Boot (the kernel of the shipped image)
         shipped = open(argv[2], 'rb').read()

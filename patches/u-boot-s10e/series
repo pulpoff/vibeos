@@ -6,3 +6,5 @@
 0006-video-a-32x64-console-font.patch
 0007-exynos9820-quiet-boot-of-Linux-from-the-linux-partit.patch
 0008-dts-exynos9820-beyond1lte-beyond2lte-the-Galaxy-S10-.patch
+0009-dts-exynos9820-the-microSD-slot-of-the-S10e-S10-and-.patch
+0010-dts-exynos9820-tmu-throttling-starts-at-62-70-C-inst.patch
