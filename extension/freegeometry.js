@@ -235,6 +235,43 @@ export function handles(rect, unit = 1, floor = Infinity) {
     return list;
 }
 
+// The parts of the handles (handles()) outside the window at `rect`, between `left` and `right` (the screen's sides
+// less the Back gesture's edges): {op, rect}. A touch that comes down on another window behind them is that
+// window's first: mutter raises it and gives it the focus before the shell's gesture sees the touch (the Mi Pad 5,
+// 12-19: a small window's corner, over a bigger window, could not be dragged, and the bigger one came to the front).
+// The shell puts pads of its own there, which no window is under (freewindows.js Decor). Inside the window the
+// handles' parts are its own, where a tap stays the app's.
+export function handlePads(rect, unit = 1, floor = Infinity, left = -Infinity, right = Infinity) {
+    const pads = [];
+    for (const h of handles(rect, unit, floor)) {
+        for (const p of outside(h.rect, rect)) {
+            const x0 = Math.max(p.x, left), x1 = Math.min(p.x + p.width, right);
+            if (x1 > x0 && p.height > 0)
+                pads.push({op: h.op, rect: {x: x0, y: p.y, width: x1 - x0, height: p.height}});
+        }
+    }
+    return pads;
+}
+
+// `a` less `r`: the bands of it above, below, left and right of their overlap
+function outside(a, r) {
+    const ax1 = a.x + a.width, ay1 = a.y + a.height;
+    const ix0 = Math.max(a.x, r.x), iy0 = Math.max(a.y, r.y);
+    const ix1 = Math.min(ax1, r.x + r.width), iy1 = Math.min(ay1, r.y + r.height);
+    if (ix1 <= ix0 || iy1 <= iy0)
+        return [a];
+    const out = [];
+    if (iy0 > a.y)
+        out.push({x: a.x, y: a.y, width: a.width, height: iy0 - a.y});
+    if (ay1 > iy1)
+        out.push({x: a.x, y: iy1, width: a.width, height: ay1 - iy1});
+    if (ix0 > a.x)
+        out.push({x: a.x, y: iy0, width: ix0 - a.x, height: iy1 - iy0});
+    if (ax1 > ix1)
+        out.push({x: ix1, y: iy0, width: ax1 - ix1, height: iy1 - iy0});
+    return out;
+}
+
 // Where the mark of `op` ('sw', 'se': the corner of its L; 's': the bottom centre's bar) is for a window at `rect`:
 // MARK_OUT under its bottom edge
 export function markY(rect, unit = 1) {

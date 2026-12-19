@@ -371,12 +371,16 @@ class Decor {
         this._win = win;
         this._actor = win.get_compositor_private();
         this._marks = ['sw', 's', 'se'].map(op => new Mark(op));
+        // the handles' parts outside the window, the shell's (G.handlePads): a touch there is the resize's (Handles),
+        // never a raise of the window behind; nothing drawn
+        this._pads = [0, 1, 2, 3, 4].map(() => new St.Widget({reactive: true, visible: false}));
         // the window's own shadow where its client draws none (a libvibeos window: no decorations); a GTK window with
         // client-side decorations draws its own, outside its frame
         this._shadow = new St.Widget({reactive: false});
         const group = global.window_group;
         group.add_child(this._shadow);
         this._marks.forEach(m => group.add_child(m));
+        this._pads.forEach(p => group.add_child(p));
         const sync = () => this.sync();
         win.connectObject('position-changed', sync, 'size-changed', sync, 'notify::minimized', sync,
             'notify::fullscreen', sync, 'notify::appears-focused', sync, this);
@@ -387,7 +391,7 @@ class Decor {
     }
 
     get actors() {
-        return [this._shadow, ...this._marks];
+        return [this._shadow, ...this._marks, ...this._pads];
     }
 
     sync() {
@@ -403,6 +407,19 @@ class Decor {
             m.opacity = actor?.opacity ?? 255;
             m.visible = marked;
         }
+        const monitor = Main.layoutManager.primaryMonitor;
+        const u = dp(1);
+        const pads = marked && monitor ? G.handlePads(frame, u, stripTop(win), monitor.x + EDGE_DP * u,
+            monitor.x + monitor.width - EDGE_DP * u) : [];
+        this._pads.forEach((p, i) => {
+            const pad = pads[i];
+            p.visible = !!pad;
+            if (!pad)
+                return;
+            p.set_position(pad.rect.x, pad.rect.y);
+            p.set_size(pad.rect.width, pad.rect.height);
+            p.translation_y = actor?.translation_y ?? 0;
+        });
         const buffer = win.get_buffer_rect();
         const ownShadow = buffer.width > frame.width || buffer.height > frame.height;
         this._shadow.set_position(frame.x, frame.y);
@@ -429,6 +446,8 @@ class Decor {
         group.set_child_below_sibling(this._shadow, actor);
         for (const m of this._marks)
             group.set_child_above_sibling(m, actor);
+        for (const p of this._pads)
+            group.set_child_above_sibling(p, actor);
     }
 
     destroy() {

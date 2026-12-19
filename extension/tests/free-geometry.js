@@ -154,6 +154,29 @@ check('full area upright handles', G.handles(tall, 1, floorTall).length, 3);
 check('unit 2 room', G.hasHandles({x: 0, y: 56, width: 1920, height: 1456}, 2, 1600 - 64), true);
 check('unit 2 no room', G.hasHandles({x: 0, y: 58, width: 1920, height: 1456}, 2, 1600 - 64), false);
 
+// the handles' parts outside the window (the Mi Pad 5, 12-19: there a touch was the window's behind it, which came to
+// the front): the shell's pads, wholly outside the window, in the handles, between the screen's side edges; for a
+// 360 x 400 window at 208,140 (bottom 540, right 568): below and right of se, below of s, below and left of sw
+{
+    const w = {x: 208, y: 140, width: 360, height: 400};
+    const pads = G.handlePads(w, 1, floorWide, 30, 1250);
+    const rects = pads.map(p => `${p.op} ${p.rect.x},${p.rect.y} ${p.rect.width}x${p.rect.height}`).sort();
+    check('pads', rects, ['s 340,540 96x36', 'se 540,540 64x36', 'se 568,512 36x28', 'sw 172,512 36x28',
+        'sw 172,540 64x36']);
+    const hs = G.handles(w, 1, floorWide);
+    for (const p of pads) {
+        const corners = [[p.rect.x, p.rect.y], [p.rect.x + p.rect.width - 1, p.rect.y + p.rect.height - 1]];
+        check(`pad ${p.op} outside the window`, corners.some(([x, y]) => G.inside(w, {x, y})), false);
+        check(`pad ${p.op} in its handle`, corners.every(([x, y]) => G.inside(hs.find(h => h.op === p.op).rect, {x, y})),
+            true);
+    }
+    // where the window's corner touches the screen's left edge strip: none in it
+    const left = G.handlePads({x: 40, y: 140, width: 360, height: 400}, 1, floorWide, 30, 1250);
+    check('pads clear of the left edge', left.every(p => p.rect.x >= 30), true);
+    // a window with no handles has no pads
+    check('no handles, no pads', G.handlePads({x: 160, y: 400, width: 960, height: 546}, 1, floorWide), []);
+}
+
 // what is kept across starts: this version's rects; 12-17's (no version, every one 721 dp tall) forgotten
 const kept = {'vibeos.Calculator.desktop': {landscape: {rect: r, area: wide}}};
 check('memory round trip', G.memoryFrom(G.memoryText(kept)), kept);
