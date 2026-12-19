@@ -50,25 +50,29 @@ mask() { for u; do mkdir -p "$P/etc/systemd/system"; ln -sfn /dev/null "$P/etc/s
 # sleepd/NAME.conf as /etc/NAME.conf (in place of the stage's: from 0.1.8 the AOD's clock alarm, every aod_interval
 # minutes, is in the source and on in both files). gnss below checks that file's hooks. The S10e's before_sleep and
 # after_sleep, s10e-minimal, comes from sleepd/ too, in place of the stage's (from 0.1.8 a second "off" with no "on"
-# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off)
+# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off), and so does its
+# deep_hook, s10e-deep (from 0.1.8+3: deep sleep by default, the hook deciding when it is safe; the stage's, of
+# 2026-11-09, reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off)
 sleepd() {
 	[ -s "$W/sleepd/sleepd.txt" ] || "$T/sleepd/build.sh" "$W/sleepd" > "$L/sleepd.txt" 2>&1 || { cat "$L/sleepd.txt" >&2; exit 1; }
 	# one copy of each, from sleepd/: what the stage has at the same paths is replaced (said in the log), and a copy
 	# anywhere else in the package fails the build
-	m=${1%-sleepd}-minimal
-	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m; do
+	m=${1%-sleepd}-minimal h=${1%-sleepd}-deep
+	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m usr/local/sbin/$h; do
 		[ "$f" != "usr/local/sbin/$m" ] || [ -f "$T/sleepd/$m" ] || continue
+		[ "$f" != "usr/local/sbin/$h" ] || [ -f "$T/sleepd/$h" ] || continue
 		[ ! -f "$P/$f" ] || log "sleep: the stage's /$f ($(sha256sum < "$P/$f" | cut -c1-16)) replaced"
 	done
-	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" \) ! -path "./usr/local/sbin/$1" \
-		! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./etc/systemd/*")
+	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" -o -name "$h" \) ! -path "./usr/local/sbin/$1" \
+		! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./usr/local/sbin/$h" ! -path "./etc/systemd/*")
 	[ -z "$o" ] || { echo "sleepd: other copies in the package: $o" >&2; exit 1; }
 	install -D -m 755 "$W/sleepd/$1" "$P/usr/local/sbin/$1"
 	install -D -m 644 "$T/sleepd/$1.conf" "$P/etc/$1.conf"
-	if [ -f "$T/sleepd/$m" ]; then
-		install -D -m 755 "$T/sleepd/$m" "$P/usr/local/sbin/$m"
-		log "sleep: /usr/local/sbin/$m <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$m" | cut -c1-16))"
-	fi
+	for x in $m $h; do
+		[ -f "$T/sleepd/$x" ] || continue
+		install -D -m 755 "$T/sleepd/$x" "$P/usr/local/sbin/$x"
+		log "sleep: /usr/local/sbin/$x <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$x" | cut -c1-16))"
+	done
 	log "sleep: /usr/local/sbin/$1 ($(sha256sum < "$P/usr/local/sbin/$1" | cut -c1-16), sleepd/sleepd.c $(sha256sum < "$T/sleepd/sleepd.c" | cut -c1-16)) and /etc/$1.conf <- sleepd/ ($(sha256sum < "$P/etc/$1.conf" | cut -c1-16))"
 }
 # gnss BOX SLEEPCONF (the S10e and the S20, 0.1.6): GNSS_DEBS, the folder of the tested GNSS set (DEBS.SHA256SUMS,
@@ -443,6 +447,14 @@ s10e)
 	identity s10e "Galaxy S10e" Samsung "Galaxy S10e"
 	sleepd s10e-sleepd
 	gnss s10e "$P/etc/s10e-sleepd.conf"
+	# logind's suspend stays off (the masks below), and says so: "Sleep verb 'suspend' is disabled by config"
+	install -D -m 644 "$T/s10e/60-s10e-sleepd.conf" "$P/etc/systemd/sleep.conf.d/60-s10e-sleepd.conf"
+	# the new daemon and its settings at once, not at the next boot (deep sleep from 0.1.8+3); never during a call
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ] &&
+		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
+		systemctl try-restart s10e-sleepd.service || true
+	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
