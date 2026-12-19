@@ -74,6 +74,15 @@ function spin(ms) {
     }));
 }
 
+// MS of real time: brightness.js's own timers (LIGHT_SETTLE_MS) are not slowed when emulated, so a window that must
+// end before one of its readings has held is not either
+function spinReal(ms) {
+    return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        resolve();
+        return GLib.SOURCE_REMOVE;
+    }));
+}
+
 // COND() once it holds, or false after MS
 async function until(cond, ms) {
     const end = GLib.get_monotonic_time() + ms * SLOW * 1000;
@@ -272,7 +281,7 @@ await start();
 check('distance: the start keeps the backlight', panel.raw === 145 && panel.writes.length === from,
     `backlight ${panel.raw}, written ${written(from)}`);
 manager.autoBrightnessTarget = 0.667;
-await spin(SETTLE - 200);
+await spinReal(SETTLE - 200);
 check('distance: nothing before the light has held', panel.writes.length === from, `written ${written(from)}`);
 const target = Math.clamp(curve(10) + 0.1, 0, 1);
 check('distance: the light held: eased to the light\'s level plus the user\'s distance', await until(() =>
@@ -295,7 +304,7 @@ check('wake: the screen off: nothing written', panel.writes.length === from && p
     `written ${written(from)}`);
 check('wake: ... the light let go', sensor.clients.size === 0, `${sensor.clients.size} claimants`);
 manager.autoBrightnessTarget = 0.667;   // the screen on again: gsd-power claims the light again
-await spin(SETTLE - 200);
+await spinReal(SETTLE - 200);
 check('wake: nothing before a reading has held', panel.writes.length === from, `written ${written(from)}`);
 read(10);                                // the room as it was
 await spin(SETTLE + 600);
@@ -306,7 +315,7 @@ manager.autoBrightnessTarget = -1;
 await spin(300);
 manager.autoBrightnessTarget = 0.667;
 read(300);
-await spin(SETTLE - 200);
+await spinReal(SETTLE - 200);
 check('wake: in a brighter room, nothing before the reading has held', panel.writes.length === from,
     `written ${written(from)}`);
 const morning = Math.clamp(curve(300) + 0.1, 0, 1);
@@ -330,11 +339,10 @@ from = panel.writes.length;
 power.set_boolean('ambient-enabled', true);
 manager.autoBrightnessTarget = 0.667;
 read(300);
-await spin(SETTLE - 200);
+await spinReal(SETTLE - 200);
 check('on: auto turned on: nothing before the light has held', panel.writes.length === from,
     `written ${written(from)}`);
-await spin(800);
-check('on: ... then auto\'s curve', Math.abs(manager.globalScale.value - curve(300)) < 0.005,
+check('on: ... then auto\'s curve', await until(() => Math.abs(manager.globalScale.value - curve(300)) < 0.005, 3000),
     `${manager.globalScale.value.toFixed(3)}, wanted ${curve(300).toFixed(3)}`);
 await stop();
 
