@@ -3,7 +3,8 @@
 // window is shown and "field has the focus" when the field takes it. Driven by lines on stdin: focus (the field takes
 // the focus), unfocus (nothing has it), wide (its content's least width 800 px: the window grows of its own), narrow
 // (that least width undone), hold FILE (its next frame is drawn once FILE is there: a slow app's first frame out of
-// full screen, which acks a configure that mutter has sent another after), quit.
+// full screen, which acks a configure that mutter has sent another after), stall MS (busy for MS ms from now: nothing
+// it is sent is handled meanwhile), quit.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -58,6 +59,9 @@ app.connect('activate', () => {
             break;
         case 'hold':
             hold = arg;
+            break;
+        case 'stall':
+            GLib.usleep((Number(arg) || 1000) * 1000);
             break;
         default:
             app.quit();

@@ -38,6 +38,11 @@ const FOCUS_WAIT_MS = 800;      // a page's field: the tap goes to WebKit's web 
 const POLL_MS = 40;
 const CLOSE_AFTER_LIFT_MS = 60; // the app has the lift (and its button its click) before its window grows back
 const CLOSE_HELD_MAX_MS = 2000; // a lift that never came (a grab took the touch) cannot keep the keyboard up
+// The field's focus back after a window's move, for an app that is busy as the move ends (the Mi Pad with an app
+// starting; the rig with six shells at once, where the keys went after a move whenever it came back later than
+// FOCUS_WAIT_MS, or than CLOSE_AFTER_LIFT_MS after the lift): waited for until it comes, or the window is no longer
+// the one with the focus; no longer than this, so that a field the app let go of meanwhile does not keep them up
+const FOCUS_BACK_MAX_MS = 4000;
 const TAP_SLOP = 8;             // px of the stage (dp): Android's touch slop
 const TAP_MAX_MS = 500;         // a long press is no tap
 const TERMINAL_WAIT_MS = 120;   // a focused field tapped: the app has the tap (and a button it hit, the focus) first
@@ -228,20 +233,24 @@ export class TouchFocusKeyboard {
         }
         if ((win && grab.win !== win) || !Main.keyboard._keyboard?.__vibeosCloseHeld)
             return;
-        // the field's focus back as the grab lets go of the keyboard's: the keys stay; else they go now
-        const end = GLib.get_monotonic_time() + FOCUS_WAIT_MS * 1000;
+        // the field's focus back as the grab lets go of the keyboard's: the keys stay. The input method tells of it by
+        // no signal (its focus-in is a vfunc), so it is looked for every POLL_MS, as a tap's (_watch). Waited for while
+        // the window keeps the focus, however busy its app is (FOCUS_BACK_MAX_MS at most); the keys go as soon as
+        // another window has the focus, or none
+        const end = GLib.get_monotonic_time() + FOCUS_BACK_MAX_MS * 1000;
         this._grabPollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
             const keyboard = Main.keyboard._keyboard;
             if (!keyboard?.__vibeosCloseHeld) {
                 this._grabPollId = 0;
                 return GLib.SOURCE_REMOVE;
             }
-            if (Main.inputMethod.currentFocus !== null && global.display.focus_window === grab.win) {
+            const focused = global.display.focus_window === grab.win;
+            if (Main.inputMethod.currentFocus !== null && focused) {
                 keyboard.__vibeosCloseHeld = false;
                 this._grabPollId = 0;
                 return GLib.SOURCE_REMOVE;
             }
-            if (GLib.get_monotonic_time() < end)
+            if (focused && GLib.get_monotonic_time() < end)
                 return GLib.SOURCE_CONTINUE;
             this._grabPollId = 0;
             this._closeHeld?.();
@@ -300,7 +309,10 @@ export class TouchFocusKeyboard {
                 if (type === Clutter.EventType.TOUCH_END && !this._grabbedTouch && Main.inputMethod.currentFocus !== null)
                     this._openNow(keyboard, held);
             }
-            if (this._touches === 0 && Main.keyboard._keyboard?.__vibeosCloseHeld)
+            // (the lift of a move that kept the keys up for its window's field: the grab's end decides, once the
+            // field's focus is back or not (_grabEnded); this close, 60 ms after the lift, put them away whenever the
+            // app was slower than that to take the focus back, E on the rig with six shells at once)
+            if (this._touches === 0 && Main.keyboard._keyboard?.__vibeosCloseHeld && !this._grab?.keys)
                 this._closeLater(CLOSE_AFTER_LIFT_MS);
             const tap = this._tap;
             this._tap = null;
