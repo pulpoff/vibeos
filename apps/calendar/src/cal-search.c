@@ -589,7 +589,9 @@ search_view_build (Search *search)
   gtk_widget_add_css_class (search->view, "cal-search-view");
   gtk_widget_set_hexpand (search->view, TRUE);
   gtk_widget_set_valign (search->view, GTK_ALIGN_CENTER);
-  gtk_box_append (GTK_BOX (search->view), search->frame);
+  /* on a wide window the field with its room is no wider than a phone's, in the middle of the view (vibeos-search.h):
+   * the buttons beside it stay where they are */
+  gtk_box_append (GTK_BOX (search->view), vibeos_search_clamp_new (search->frame));
   update_decorations (search);
 }
 

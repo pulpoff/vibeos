@@ -1,7 +1,8 @@
 /* calendar-search.css: loaded after calendar.css, at its priority (cal-main.c) */
 
 /* --- the search field in the toolbar, right after the collapse button: every app's (.vibeos-search-field on the
- * plate: a 52 dp pill, its text 16 sp), 4 dp after the button, the query 72 dp from the start as a title */
+ * plate: a 52 dp pill, its text 16 sp), 4 dp after the button, the query 72 dp from the start as a title; on a wide
+ * window no wider than a phone's, in the middle of its room (cal-search.c) */
 
 .cal-search-collapse,
 .cal-search-bar > .cal-toolbar-back {
