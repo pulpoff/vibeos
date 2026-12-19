@@ -1771,6 +1771,8 @@ on_key (GtkEventControllerKey *keys, guint keyval, guint keycode, GdkModifierTyp
 
 static const char CSS[] =
   "window.video, window.video .video-bg { background-color: black; color: white; }"
+  /* as a window of its own on a tablet: the window's × white on the black, as the ⋮ beside it */
+  "window.video .vibeos-window-close { color: white; }"
   ".video-controls { transition: opacity 200ms ease-out; }"
   ".video-controls.hidden { opacity: 0; }"
   ".video-top { background-image: linear-gradient(to bottom, alpha(black, 0.6), transparent); padding: 8dp 0 32dp 4dp; }"

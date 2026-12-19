@@ -80,7 +80,8 @@ window.vibeos label {
  * GTK app's title bar on the tablet (the owner, 12-19: "not just black, add some shading on top and bottom of it";
  * "android apps ... has a nicely styled header in window mode, make the vibeos apps have same top bar design"). The
  * band's overlay (vibeos-window-mode.c) lays over it, under the × and anything the app puts over its content, a veil
- * of the theme's text colour: what is in that colour (the title, the icons) is as it was, the surface under them
+ * of the window's text colour (the theme's, or an app's own: Video's white on its black whatever the scheme): what is
+ * in that colour (the title, the icons) is as it was, the surface under them
  * turns to the bar's tone (14%: the surface's tone 6 to 17 dark, 98 to 87 light, as GTK 4.24's #292929 and #dedad6),
  * and a field or a pill there keeps its step from it. Along its top the window's edge, along its bottom the bar's
  * line (vibeos-style.c vibeos_window_edge, vibeos_window_header_line, GTK's). Full screen and on a phone, none of it. */
@@ -88,7 +89,7 @@ window.vibeos label {
   min-height: 56dp;
   background-image: linear-gradient(@vibeos_window_edge, @vibeos_window_edge),
                     linear-gradient(@vibeos_window_header_line, @vibeos_window_header_line),
-                    linear-gradient(@vibeos_window_header, @vibeos_window_header);
+                    linear-gradient(alpha(currentColor, 0.14), alpha(currentColor, 0.14));
   background-size: 100% 1px, 100% 1px, 100% 100%;
   background-position: 0 0, 0 100%, 0 0;
   background-repeat: no-repeat;
