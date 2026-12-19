@@ -16,7 +16,7 @@
 #define CORNER            16      /* the display's bottom corners */
 #define MODE_START        16      /* the mode label's inset from the start */
 #define MODE_SIZE         16      /* the mode label's text size */
-#define OVERFLOW_X        (66.5 / 3)  /* from the end to the ⋮'s dots (66.5 device px on the reference phone) */
+#define OVERFLOW_X        VIBEOS_TOP_BAR_END_CENTRE  /* from the end to the ⋮'s dots: every bar's (vibeos-top-bar.h) */
 #define OVERFLOW_Y        (95.5 / 3)  /* down from the toolbar's top to the ⋮'s dots (95.5 device px there) */
 #define BUTTON            48      /* the ⋮ button's touch target */
 
