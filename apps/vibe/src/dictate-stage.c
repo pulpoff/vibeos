@@ -1070,7 +1070,8 @@ dictate_stage_init (DictateStage *self)
   gtk_widget_add_css_class (self->header, "dictate-stage-header");
   self->start = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_valign (self->start, GTK_ALIGN_CENTER);
-  self->title = g_object_ref_sink (label_new ("dictate-stage-title", FALSE));
+  /* every bar's title (vibeos-top-bar.h: 22 sp regular, 24 dp from the start) */
+  self->title = g_object_ref_sink (label_new ("vibeos-top-bar-title", FALSE));
   gtk_label_set_ellipsize (GTK_LABEL (self->title), PANGO_ELLIPSIZE_END);
   gtk_label_set_text (GTK_LABEL (self->title), _("Vibe"));
   gtk_box_append (GTK_BOX (self->start), self->title);

@@ -611,10 +611,11 @@ show_chip (Intro *in, GtkWidget *chip, gboolean on)
 
   gtk_label_set_text (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (chip))),
                       on ? vibe (in, a->title) : off);
+  /* picked (libvibeos's chip, filled) while the area is on */
   if (on)
-    gtk_widget_remove_css_class (chip, "dictate-intro-chip-off");
+    gtk_widget_add_css_class (chip, "selected");
   else
-    gtk_widget_add_css_class (chip, "dictate-intro-chip-off");
+    gtk_widget_remove_css_class (chip, "selected");
 }
 
 static void
@@ -661,8 +662,8 @@ chips_new (Intro *in)
       if (!dictate_tools_area_has_tools (access[i].key))
         continue;
       chip = vibeos_pressable_new (gtk_label_new (NULL));
-      gtk_widget_add_css_class (chip, "dictate-intro-chip");
-      vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 24);
+      gtk_widget_add_css_class (chip, "vibeos-chip");
+      vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 8);
       g_object_set_data (G_OBJECT (chip), "dictate-access", (gpointer) &access[i]);
       show_chip (in, chip, g_settings_get_boolean (in->settings, access[i].key));
       g_signal_connect (chip, "clicked", G_CALLBACK (on_chip), in);

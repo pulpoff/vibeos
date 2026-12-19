@@ -2829,7 +2829,7 @@ call_control_thread (GTask *task, gpointer source, gpointer data, GCancellable *
 }
 
 static void
-on_call_control (VibeosPressable *button, Window *self)
+on_call_control (GtkWidget *button, Window *self)
 {
   CallControl *c = g_new0 (CallControl, 1);
   g_autoptr (GTask) task = g_task_new (NULL, NULL, on_call_control_done, g_object_ref (self->window));
@@ -2878,18 +2878,19 @@ vibe_show_call (Window *self)
   g_free (info.initials);
 }
 
-/* a small button of the banner, doing what call_control does */
+/* a small button of the banner, doing what call_control does: every app's tonal button, Hang up in the error
+ * colours */
 static GtkWidget *
-call_banner_button (Window *self, const char *label, VibeosColor fill, const char *css, const char *action)
+call_banner_button (Window *self, const char *label, const char *css, const char *action)
 {
-  GtkWidget *text = gtk_label_new (label), *button = vibeos_pressable_new (text);
+  GtkWidget *text = gtk_label_new (label), *button = gtk_button_new ();
 
   gtk_label_set_ellipsize (GTK_LABEL (text), PANGO_ELLIPSIZE_END);
-  gtk_widget_add_css_class (button, "dictate-call-banner-button");
+  gtk_button_set_child (GTK_BUTTON (button), text);
+  gtk_widget_add_css_class (button, "vibeos-tonal-button");
   if (css)
     gtk_widget_add_css_class (button, css);
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button), fill, FALSE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
+  gtk_widget_set_focus_on_click (button, FALSE);
   gtk_widget_set_hexpand (button, TRUE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   g_object_set_data (G_OBJECT (button), "dictate-call-action", (gpointer) action);
@@ -2947,17 +2948,14 @@ call_banner_update (Window *self)
   gtk_box_set_homogeneous (GTK_BOX (row), TRUE);
   if (info.read)
     {
-      gtk_box_append (GTK_BOX (row), call_banner_button (self, info.muted ? _("Unmute") : _("Mute"),
-                                                         VIBEOS_SURFACE_CONTAINER_HIGHEST, NULL,
+      gtk_box_append (GTK_BOX (row), call_banner_button (self, info.muted ? _("Unmute") : _("Mute"), NULL,
                                                          info.muted ? "unmute" : "mute"));
       if (info.can_hold && self->call_state != DICTATE_CALL_DIALING && self->call_state != DICTATE_CALL_CONNECTING)
         gtk_box_append (GTK_BOX (row),
                         call_banner_button (self, self->call_state == DICTATE_CALL_ONHOLD ? _("Resume") : _("Hold"),
-                                            VIBEOS_SURFACE_CONTAINER_HIGHEST, NULL,
-                                            self->call_state == DICTATE_CALL_ONHOLD ? "resume" : "hold"));
+                                            NULL, self->call_state == DICTATE_CALL_ONHOLD ? "resume" : "hold"));
     }
-  gtk_box_append (GTK_BOX (row), call_banner_button (self, _("Hang up"), VIBEOS_ERROR_CONTAINER,
-                                                     "dictate-call-banner-danger", "hang_up"));
+  gtk_box_append (GTK_BOX (row), call_banner_button (self, _("Hang up"), "dictate-call-banner-danger", "hang_up"));
   gtk_box_append (GTK_BOX (banner), row);
   dictate_stage_set_banner (stage, banner);
   g_set_weak_pointer (&self->call_banner, banner);
