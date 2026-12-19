@@ -529,8 +529,12 @@ activate (GtkApplication *app, gpointer data)
     gtk_widget_set_visible (n->rail, !n->car_screen);
     vibeos_window_set_content (GTK_WINDOW (n->win), frame);
     g_signal_connect (vibeos_layout_get_for_window (GTK_WINDOW (n->win)), "changed", G_CALLBACK (on_layout_changed), n);
-    /* the map takes every touch at the top: as a window of its own a grip at the top's middle is its handle
-     * (libvibeos's vibeos-window-mode.h) */
+    /* the map's top, the window's header band, is the window's handle wherever it can be a window of its own (a
+     * double tap, a drag down: the owner, 12-19, "free header space" in every app), the map's below it; its taps and
+     * drags there are left to the window (navi_map_set_touch_owner, on_tap, on_long_press). A grip at the top's middle
+     * too, as before (vibeos-window-mode.h) */
+    vibeos_window_mode_let_through (GTK_WIDGET (n->map), TRUE);
+    navi_map_set_touch_owner (n->map, vibeos_window_mode_owns_point);
     vibeos_window_mode_add_grip (GTK_WINDOW (n->win));
   } else {
     vibeos_window_set_content (GTK_WINDOW (n->win), n->map_overlay);
