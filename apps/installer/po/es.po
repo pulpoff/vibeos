@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-installer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-30 22:38+0100\n"
+"POT-Creation-Date: 2026-12-19 10:40+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -43,6 +43,16 @@ msgstr ""
 "para probar sus pantallas.\n"
 "\n"
 "No se instala ni se quita nada mientras se ejecuta la demo."
+
+#: src/inst-job.c
+msgid "Not available yet"
+msgstr "Aún no disponible"
+
+#: src/inst-job.c
+msgid "This update is not available yet. Try again in a few minutes."
+msgstr ""
+"Esta actualización aún no está disponible. Vuelve a intentarlo dentro de "
+"unos minutos."
 
 #: src/inst-job.c
 #, c-format
@@ -272,6 +282,17 @@ msgstr "Comprobando qué más se quita con él"
 msgid "Checking what else it needs"
 msgstr "Comprobando qué más necesita"
 
+#. TRANSLATORS: the first %s is the name of an app, the second the toolkit it is made with ("GTK 2"); Software
+#. * shows this sentence alone
+#: src/inst-job.c
+#, c-format
+msgid "%s can’t run on VibeOS yet. It is made with %s, which works only with X11, and apps on VibeOS use Wayland."
+msgstr "%s aún no funciona en VibeOS. Está hecha con %s, que solo funciona con X11, y las apps de VibeOS usan Wayland."
+
+#: src/inst-job.c
+msgid "Can’t run on VibeOS yet"
+msgstr "Aún no funciona en VibeOS"
+
 #: src/inst-job.c
 msgid "Looking it up"
 msgstr "Buscándolo"
@@ -289,6 +310,12 @@ msgstr "Los orígenes de software no tienen ningún paquete llamado «%s»."
 #: src/inst-job.c
 msgid "Not found"
 msgstr "No se ha encontrado"
+
+#. TRANSLATORS: %s is the name of an app; %s the package it needs, which is missing
+#: src/inst-job.c
+#, c-format
+msgid "%s needs %s to run on VibeOS, and the software sources do not have it."
+msgstr "%s necesita %s para funcionar en VibeOS, y los orígenes de software no lo tienen."
 
 #: src/inst-job.c
 msgid "Removing it would leave other software with something it needs missing."
@@ -804,13 +831,3 @@ msgid ""
 msgstr ""
 "Software también lo usa para instalar y desinstalar aplicaciones desde los "
 "orígenes de software."
-
-#: src/inst-job.c
-msgid "Not available yet"
-msgstr "Aún no disponible"
-
-#: src/inst-job.c
-msgid "This update is not available yet. Try again in a few minutes."
-msgstr ""
-"Esta actualización aún no está disponible. Vuelve a intentarlo dentro de "
-"unos minutos."
