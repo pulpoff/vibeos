@@ -24,6 +24,7 @@ typedef enum { TAB_LOCATIONS, TAB_BOOKMARKS, TAB_HISTORY, N_TABS } Tab;
 struct _FmDrawer {
   FmShell *shell;
   GtkWidget *layer, *scrim, *sheet, *tabs[N_TABS], *tab_line, *pages;
+  GtkWidget *pages_clamp;       /* the pages, no wider than the docked sidebar while docked */
   GtkWidget *locations, *bookmarks, *history;
   Tab tab;
   VibeosAnim *anim;
@@ -153,6 +154,9 @@ fm_drawer_set_docked (FmDrawer *drawer, GtkWidget *dock, gboolean docked)
       drawer->docked = TRUE;
       gtk_widget_unparent (drawer->sheet);
       gtk_widget_set_size_request (drawer->sheet, DOCKED_W, -1);
+      /* and no wider: the pages ask for their widest line (a long folder in History), which widened the sidebar into
+       * the page beside it, 382 dp, its header too (the owner, 12-19: a window's header keeps 200 dp free) */
+      vibeos_clamp_set_maximum (VIBEOS_CLAMP (drawer->pages_clamp), DOCKED_W);
       gtk_widget_add_css_class (drawer->sheet, "docked");
       gtk_box_prepend (GTK_BOX (dock), drawer->sheet);
       fm_drawer_refresh (drawer);
@@ -161,6 +165,7 @@ fm_drawer_set_docked (FmDrawer *drawer, GtkWidget *dock, gboolean docked)
     {
       gtk_box_remove (GTK_BOX (dock), drawer->sheet);
       gtk_widget_set_size_request (drawer->sheet, -1, -1);
+      vibeos_clamp_set_maximum (VIBEOS_CLAMP (drawer->pages_clamp), -1);
       gtk_widget_remove_css_class (drawer->sheet, "docked");
       drawer->docked = FALSE;
       gtk_widget_set_parent (drawer->sheet, drawer->layer);
@@ -597,7 +602,13 @@ build_locations (FmDrawer *drawer)
           gtk_box_append (GTK_BOX (name_line), pin);
         }
       gtk_box_append (GTK_BOX (text), name_line);
-      gtk_box_append (GTK_BOX (text), fm_label (entry->path, "fm-nav-path", 14, FALSE));
+      {
+        GtkWidget *path = fm_label (entry->path, "fm-nav-path", 14, FALSE);
+
+        /* a long path gives way at its start, so that its last folders show */
+        gtk_label_set_ellipsize (GTK_LABEL (path), PANGO_ELLIPSIZE_START);
+        gtk_box_append (GTK_BOX (text), path);
+      }
       gtk_widget_set_valign (text, GTK_ALIGN_CENTER);
       gtk_widget_set_hexpand (text, TRUE);
       gtk_widget_add_css_class (text, "fm-nav-opened-text");
@@ -803,6 +814,8 @@ build_history (FmDrawer *drawer)
       gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
       gtk_box_append (GTK_BOX (line_box), icon);
       gtk_box_append (GTK_BOX (line_box), fm_label (path, "fm-nav-path-main", 14, FALSE));
+      /* a long path gives way at its start, so that its last folders show */
+      gtk_label_set_ellipsize (GTK_LABEL (gtk_widget_get_last_child (line_box)), PANGO_ELLIPSIZE_START);
       gtk_widget_add_css_class (line_box, "fm-nav-history-line");
       gtk_box_append (GTK_BOX (rows), band);
       gtk_box_append (GTK_BOX (rows), line_box);
@@ -1103,7 +1116,8 @@ fm_drawer_new (FmShell *shell)
   gtk_stack_add_named (GTK_STACK (drawer->pages), page (&drawer->bookmarks, "fm-nav-bookmarks"), "bookmarks");
   gtk_stack_add_named (GTK_STACK (drawer->pages), page (&drawer->history, "fm-nav-history-list"), "history");
   gtk_widget_set_vexpand (drawer->pages, TRUE);
-  gtk_box_append (GTK_BOX (sheet), drawer->pages);
+  drawer->pages_clamp = vibeos_clamp_new (drawer->pages, -1);
+  gtk_box_append (GTK_BOX (sheet), drawer->pages_clamp);
   gtk_widget_add_css_class (sheet, "fm-drawer-sheet");
   gtk_widget_set_focusable (sheet, TRUE);
   g_signal_connect (keys, "key-pressed", G_CALLBACK (on_sheet_key), drawer);
