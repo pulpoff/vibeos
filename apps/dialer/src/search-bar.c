@@ -66,8 +66,11 @@ bar_rect (DialerSearchBar *self, double *row_height)
 
   GtkRoot *root = gtk_widget_get_root (widget);
   /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
-   * the window's top, its ⋮ where the × goes */
-  double room = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) ? 48 : 0;
+   * the window's top, its ⋮ where the × goes; the ⋮'s centre one 48 dp target before the ×'s, which is a top bar's ⋮'s
+   * place (VIBEOS_TOP_BAR_END_CENTRE), the bar's end then where the ×'s target begins (the owner, 12-19: "... and x
+   * being too close"; 48 alone left it 56 dp from the ×) */
+  double room = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root))
+                  ? VIBEOS_TOP_BAR_END_CENTRE + 48 - margin - BUTTON / 2.0 : 0;
   double start = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
 
   *row_height = row;
