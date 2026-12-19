@@ -646,7 +646,8 @@ contents_list (PdfReader *self, GtkWidget **focus)
       gtk_widget_add_css_class (filter, "vibeos-search-field");
       gtk_widget_add_css_class (filter, "pdf-filter");
       g_signal_connect (filter, "search-changed", G_CALLBACK (on_filter), list);
-      gtk_box_append (GTK_BOX (box), filter);
+      /* a search field with its room: on a wide window no wider than a phone's, in the middle (vibeos-search.h) */
+      gtk_box_append (GTK_BOX (box), vibeos_search_clamp_new (filter));
     }
   scroller = spongy_scroll_view_new ();
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), list);
@@ -1286,6 +1287,7 @@ static GtkWidget *
 search_bar_new (PdfReader *self)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  GtkWidget *field = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
   gtk_widget_add_css_class (box, "pdf-search-bar");
   /* libvibeos's search view's back (vibeos-search.c), where it has it: 4 dp from the start */
@@ -1301,17 +1303,20 @@ search_bar_new (PdfReader *self)
   gtk_widget_set_valign (self->search_entry, GTK_ALIGN_CENTER);
   g_signal_connect (self->search_entry, "changed", G_CALLBACK (on_search_changed), self);
   g_signal_connect (self->search_entry, "activate", G_CALLBACK (on_search_activate), self);
-  gtk_box_append (GTK_BOX (box), self->search_entry);
+  gtk_box_append (GTK_BOX (field), self->search_entry);
   self->search_spinner = gtk_spinner_new ();
   gtk_widget_set_visible (self->search_spinner, FALSE);
   gtk_widget_set_valign (self->search_spinner, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (self->search_spinner, "pdf-search-spinner");
-  gtk_box_append (GTK_BOX (box), self->search_spinner);
+  gtk_box_append (GTK_BOX (field), self->search_spinner);
   self->search_count = gtk_label_new (NULL);
   gtk_widget_add_css_class (self->search_count, "pdf-search-count");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->search_count), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("Results"), -1);
-  gtk_box_append (GTK_BOX (box), self->search_count);
+  gtk_box_append (GTK_BOX (field), self->search_count);
+  /* the field with its count: on a wide window no wider than a phone's, in the middle between ← and the arrows,
+   * which stay where they are (vibeos-search.h) */
+  gtk_box_append (GTK_BOX (box), vibeos_search_clamp_new (field));
   self->search_up = icon_button ("pdf-up-symbolic", _("Previous result"), G_CALLBACK (on_search_up), self);
   self->search_down = icon_button ("pdf-down-symbolic", _("Next result"), G_CALLBACK (on_search_down), self);
   gtk_widget_add_css_class (self->search_down, "vibeos-top-bar-end");
