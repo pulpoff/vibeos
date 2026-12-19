@@ -302,9 +302,8 @@ start_page (Win *win)
   gtk_widget_add_css_class (text, "inst-start-text");
   gtk_box_append (GTK_BOX (box), text);
 
-  button = vibeos_pressable_new (gtk_label_new (_("Choose a package")));
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
-  gtk_widget_add_css_class (button, "inst-filled-button");
+  button = gtk_button_new_with_label (_("Choose a package"));
+  gtk_widget_add_css_class (button, "vibeos-filled-button");
   gtk_widget_add_css_class (button, "inst-start-button");
   gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
   g_signal_connect (button, "clicked", G_CALLBACK (on_choose), win);
