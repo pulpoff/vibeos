@@ -58,6 +58,7 @@ typedef enum {
   SETUP_NO_CAMERA,              /* libcamera lists none, or did not answer in time */
   SETUP_STUCK,                  /* gst_init itself did not return in time */
   SETUP_FAILED,                 /* GStreamer lacks a piece the stream needs */
+  SETUP_UNAVAILABLE,            /* the camera's stream did not start, its tries over (cam-pipeline.c) */
 } CamSetup;
 
 #define CAM_TYPE_VIEW (cam_view_get_type ())
@@ -153,6 +154,8 @@ static void take_photo (CamView *self);
 static void record_after_probe (CamView *self);
 static void start_video (CamView *self);
 static void retry_setup (CamView *self);
+static void try_again (CamView *self);
+static void update_notice (CamView *self);
 
 /* ---- small helpers --------------------------------------------------------------------------------------------- */
 
@@ -1011,7 +1014,7 @@ update_controls (CamView *self)
   gboolean idle = self->state == ST_IDLE;
   gboolean recording = self->state == ST_RECORDING || self->state == ST_PAUSED;
   gboolean facings = FALSE;
-  gboolean ready = self->camera && self->pipeline;
+  gboolean ready = self->camera && self->pipeline && self->setup == SETUP_READY;
 
   for (CamFacing f = CAM_FACING_BACK; f <= CAM_FACING_EXTERNAL; f++)
     if (f != self->facing && cam_devices_main_for (self->cameras, f))
@@ -1191,7 +1194,16 @@ on_pipeline_error (CamPipeline *pipeline, int error, const char *detail, CamView
       fail (self, _("This camera is already in use, try closing the app using it."));
       break;
     case CAM_PIPELINE_ERROR_STREAM:
-      fail (self, _("There was an error while preparing the stream. Please report this to the developers."));
+      /* The camera did not start, the pipeline's tries over (its backoff: a sensor kept busy a few seconds after a
+       * close). Said over the viewfinder, the app left open: it closed itself a moment after its toast till 12-19,
+       * and each time its window was in front again it opened the camera again, six tries over 8 s, for as long as
+       * the camera did not answer (the S10e's main camera, 12-16; a webcam that fails, its window resized on a
+       * tablet). Now the camera is opened again only by a tap on the notice, a flip to another one, or the app
+       * started again. */
+      self->setup = SETUP_UNAVAILABLE;
+      update_notice (self);
+      sync_running (self);
+      update_controls (self);
       break;
     default:
       toast (self, _("Error while setting up the session. The app will try to recover."));
@@ -1243,6 +1255,8 @@ on_flip (CamFlip *flip, CamView *self)
   cam_flip_spin (flip);
   select_camera (self, next);
   g_settings_set_string (self->settings, "last-camera-facing", facing_name (self->facing));
+  /* another camera may answer where this one did not */
+  try_again (self);
   update_controls (self);
   bind_camera (self);
 }
@@ -1791,7 +1805,8 @@ sync_running (CamView *self)
    * stop the cameras"). Shown alone is not enough: recents (like GNOME's overview) shows every window live, which
    * wakes a suspended one, so a camera left in the background opened its sensor each time recents opened (the
    * focus motor clicked). Recents, the shade or another app over the camera take the focus and stop it too. */
-  gboolean run = !self->closing && !self->in_settings && self->camera && self->pipeline && self->window
+  gboolean run = !self->closing && !self->in_settings && self->camera && self->pipeline
+                 && self->setup != SETUP_UNAVAILABLE && self->window
                  && gtk_widget_get_mapped (GTK_WIDGET (self)) && !gtk_window_is_suspended (self->window)
                  && gtk_window_is_active (self->window);
 
@@ -2483,6 +2498,10 @@ update_notice (CamView *self)
     case SETUP_FAILED:
       text = _("There was an error while preparing the stream. Please report this to the developers.");
       break;
+    case SETUP_UNAVAILABLE:
+      /* TRANSLATORS: over the empty viewfinder: the camera did not start after a few tries; a tap tries again */
+      text = _("Camera not available");
+      break;
     case SETUP_READY:
       break;
     }
@@ -2587,10 +2606,29 @@ start_setup (CamView *self)
   cam_startup_run (on_setup_done, g_object_ref (self));
 }
 
-/* the window shown again, or a tap on the notice: look for the camera again where that can help */
+/* the camera that did not start opened again (sync_running binds it) */
+static void
+try_again (CamView *self)
+{
+  if (self->closing || self->setup != SETUP_UNAVAILABLE)
+    return;
+  self->setup = SETUP_READY;
+  update_notice (self);
+  update_controls (self);
+  sync_running (self);
+}
+
+/* the window shown again, or a tap on the notice, or the app started again: look for the camera again where that
+ * can help. A camera that did not start (SETUP_UNAVAILABLE) is not tried again as its window is shown again, only by
+ * the user's tap or start. */
 static void
 retry_setup (CamView *self)
 {
+  if (self->setup == SETUP_UNAVAILABLE)
+    {
+      try_again (self);
+      return;
+    }
   if (self->closing || (self->setup != SETUP_NO_CAMERA && self->setup != SETUP_STUCK))
     return;
   start_setup (self);
