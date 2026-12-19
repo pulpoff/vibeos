@@ -15,9 +15,9 @@
 //     wider than tall and clearly smaller than the screen; never smaller than 360 x 400 dp; moved whole, at the size
 //     it has, under the finger, down past the screen's bottom too, its header always where a finger reaches it
 //     (mutter's external constraint, on every move and resize, the user's and the app's), above the gesture bar.
-//   - the resize handles: the bottom corners and the bottom centre, marked under the window's bottom edge wherever it
-//     is, none while that edge is in the gesture bar's strip or under the screen; a drag from one hands the touch to
-//     mutter's resize (begin_grab_op), a tap stays the app's.
+//   - the resize handles: the bottom corners and the bottom centre, nothing drawn for them (the owner, 12-19: "i dont
+//     want those markers"), none while the bottom edge is in the gesture bar's strip or under the screen; a drag from
+//     one hands the touch to mutter's resize (begin_grab_op), a tap stays the app's.
 //   - the screen turning: each window where it was that way round, else the same share of the screen.
 //   - full screen again: maximized, held as before.
 //
@@ -37,8 +37,10 @@
 // up" (the marks drawn inside such a window, at the screen's bottom):
 //   - a window is a window: moved whole with the finger, at a constant size; resized from its bottom corners and
 //     bottom centre wherever it is; clearly smaller than the screen either way round (360 x 400 dp at least);
-//   - nothing of its frame at the screen's bottom: a window moved down past it has no marks there (freegeometry.js
-//     handles).
+//   - nothing of its frame at the screen's bottom: a window moved down past it has no handles there (freegeometry.js
+//     handles);
+// and of 12-19: no marks for the handles anywhere (the corner brackets and the bottom centre's bar, drawn under the
+// window's bottom edge till then): the handles are where they were, unseen.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -188,7 +190,7 @@ function stripTop(win) {
 
 // Where the shell puts and sizes a window of its own: the work area, less the bottom's gesture strip (Home, recents)
 // where the work area reaches the screen's bottom (the strip is not a strut, a full-screen app goes under it) and
-// the room for the marks under a window's bottom edge (freegeometry.js MARK_ROOM), so that its bottom handles are
+// the room for the handles under a window's bottom edge (freegeometry.js MARK_ROOM), so that its bottom handles are
 // always there and never in the strip, which is the system's (as Android keeps freeform windows above its taskbar).
 // The user's move can take it lower: down past the screen's bottom, its header above the strip.
 function freeArea(win) {
@@ -291,86 +293,12 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
     }
 }) : null;
 
-// The handles' marks and the shadow of a window of its own, in the window group with its actor: the shadow under it,
-// the marks over it, under any window over it
-const MARK_OUT = G.MARK_OUT;     // dp under (and beside) the window's edges
-const MARK_ARM = G.MARK_ARM;     // a corner mark's arms, dp
-const MARK_RADIUS = 9;
-const PILL_W = 40;
-const STROKE_OUTER = 7;     // a light stroke round a dark one: seen on a light window and a dark one alike
-const STROKE_INNER = 3.5;
-
-const Mark = GObject.registerClass(
-class Mark extends St.DrawingArea {
-    constructor(op) {
-        super({reactive: false, can_focus: false});
-        this._op = op;
-        const u = dp(1);
-        const size = op === 's' ? [PILL_W + STROKE_OUTER * 2, STROKE_OUTER * 2] : [MARK_ARM + MARK_OUT + STROKE_OUTER * 2,
-            MARK_ARM + MARK_OUT + STROKE_OUTER * 2];
-        this.set_size(Math.ceil(size[0] * u), Math.ceil(size[1] * u));
-    }
-
-    // its place for a window at `frame`, MARK_OUT under its bottom edge (G.markY)
-    place(frame) {
-        const u = dp(1), [w, h] = this.get_size();
-        const y = G.markY(frame, u);
-        const pad = STROKE_OUTER * u;
-        if (this._op === 's')
-            this.set_position(Math.round(frame.x + frame.width / 2 - w / 2), Math.round(y - h / 2));
-        else if (this._op === 'se')
-            this.set_position(Math.round(frame.x + frame.width + MARK_OUT * u + pad - w), Math.round(y + pad - h));
-        else
-            this.set_position(Math.round(frame.x - MARK_OUT * u - pad), Math.round(y + pad - h));
-    }
-
-    vfunc_repaint() {
-        const cr = this.get_context();
-        const [w, h] = this.get_surface_size();
-        const u = dp(1) * (w / this.get_width() || 1);
-        const pad = STROKE_OUTER * u;
-        cr.setLineCap(1);       // round
-        cr.setLineJoin(1);
-        const path = () => {
-            if (this._op === 's') {
-                cr.moveTo(pad, h / 2);
-                cr.lineTo(w - pad, h / 2);
-                return;
-            }
-            // an L round the corner: (cx, cy) is the corner, MARK_OUT outside the window's
-            const r = MARK_RADIUS * u, arm = (MARK_ARM + MARK_OUT) * u;
-            const cy = h - pad;
-            if (this._op === 'se') {
-                const cx = w - pad;
-                cr.moveTo(cx, cy - arm);
-                cr.lineTo(cx, cy - r);
-                cr.arc(cx - r, cy - r, r, 0, Math.PI / 2);
-                cr.lineTo(cx - arm, cy);
-            } else {
-                const cx = pad;
-                cr.moveTo(cx, cy - arm);
-                cr.lineTo(cx, cy - r);
-                cr.arcNegative(cx + r, cy - r, r, Math.PI, Math.PI / 2);
-                cr.lineTo(cx + arm, cy);
-            }
-        };
-        path();
-        cr.setSourceRGBA(1, 1, 1, 0.92);
-        cr.setLineWidth(STROKE_OUTER * u);
-        cr.stroke();
-        path();
-        cr.setSourceRGBA(0.13, 0.13, 0.13, 0.95);
-        cr.setLineWidth(STROKE_INNER * u);
-        cr.stroke();
-        cr.$dispose();
-    }
-});
-
+// The shadow of a window of its own and its handles' pads, in the window group with its actor: the shadow under it,
+// the pads over it, under any window over it. Nothing marks the handles (the owner, 12-19).
 class Decor {
     constructor(win) {
         this._win = win;
         this._actor = win.get_compositor_private();
-        this._marks = ['sw', 's', 'se'].map(op => new Mark(op));
         // the handles' parts outside the window, the shell's (G.handlePads): a touch there is the resize's (Handles),
         // never a raise of the window behind; nothing drawn
         this._pads = [0, 1, 2, 3, 4].map(() => new St.Widget({reactive: true, visible: false}));
@@ -379,7 +307,6 @@ class Decor {
         this._shadow = new St.Widget({reactive: false});
         const group = global.window_group;
         group.add_child(this._shadow);
-        this._marks.forEach(m => group.add_child(m));
         this._pads.forEach(p => group.add_child(p));
         const sync = () => this.sync();
         win.connectObject('position-changed', sync, 'size-changed', sync, 'notify::minimized', sync,
@@ -391,7 +318,7 @@ class Decor {
     }
 
     get actors() {
-        return [this._shadow, ...this._marks, ...this._pads];
+        return [this._shadow, ...this._pads];
     }
 
     sync() {
@@ -399,17 +326,11 @@ class Decor {
         const frame = win.get_frame_rect();
         const shown = !!actor && actor.visible && !win.minimized && !win.fullscreen && !!win.__vibeosFree &&
             actor.scale_x === 1 && actor.opacity > 0;
-        // (the marks where the handles are: none with the bottom edge in the gesture strip or under the screen)
-        const marked = shown && G.hasHandles(frame, dp(1), stripTop(win));
-        for (const m of this._marks) {
-            m.place(frame);
-            m.translation_y = actor?.translation_y ?? 0;
-            m.opacity = actor?.opacity ?? 255;
-            m.visible = marked;
-        }
+        // (no handles with the bottom edge in the gesture strip or under the screen)
+        const handled = shown && G.hasHandles(frame, dp(1), stripTop(win));
         const monitor = Main.layoutManager.primaryMonitor;
         const u = dp(1);
-        const pads = marked && monitor ? G.handlePads(frame, u, stripTop(win), monitor.x + EDGE_DP * u,
+        const pads = handled && monitor ? G.handlePads(frame, u, stripTop(win), monitor.x + EDGE_DP * u,
             monitor.x + monitor.width - EDGE_DP * u) : [];
         this._pads.forEach((p, i) => {
             const pad = pads[i];
@@ -444,8 +365,6 @@ class Decor {
             return;
         const group = global.window_group;
         group.set_child_below_sibling(this._shadow, actor);
-        for (const m of this._marks)
-            group.set_child_above_sibling(m, actor);
         for (const p of this._pads)
             group.set_child_above_sibling(p, actor);
     }
