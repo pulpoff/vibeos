@@ -220,6 +220,7 @@ test_search (void)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *bar = vibeos_search_bar_new ("Search settings"), *field = gtk_entry_new (), *entry = gtk_entry_new ();
+  GtkWidget *open = vibeos_search_view_new ("Search settings");
   GtkWidget *hint, *window, *field_text, *entry_text;
   double px, field_px, entry_px;
   int weight;
@@ -230,9 +231,13 @@ test_search (void)
   gtk_box_append (GTK_BOX (box), bar);
   gtk_box_append (GTK_BOX (box), field);
   gtk_box_append (GTK_BOX (box), entry);
+  gtk_box_append (GTK_BOX (box), open);
   window = window_with (box);
 
   g_assert_cmpint (gtk_widget_get_height (bar), ==, 52);
+  /* the hint, and the query once the search is open, where a title starts after the back arrow: 72 dp in */
+  g_assert_cmpfloat_with_epsilon (bounds (find_class (bar, "vibeos-search-hint"), bar).origin.x, 72, 0.01);
+  g_assert_cmpfloat_with_epsilon (bounds (find_type (open, GTK_TYPE_TEXT), open).origin.x, 72, 0.01);
   g_assert_cmpint (gtk_widget_get_height (field), ==, 52);
 #ifdef VIBEOS_SEARCH_BAR_HEIGHT
   g_assert_cmpint (VIBEOS_SEARCH_BAR_HEIGHT, ==, 52);
