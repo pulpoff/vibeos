@@ -25,7 +25,7 @@ gtk = dependency('gtk4', version: '>= 4.14')
 epoxy = dependency('epoxy')
 resources = gnome.compile_resources('info-resources', 'src/info.gresource.xml', source_dir: ['src', 'data'])
 executable('vibeos-info', 'src/info-main.c', 'src/info-window.c', 'src/info-tab-strip.c', 'src/info-pager.c',
-           'src/info-env.c', resources,
+           'src/info-env.c', 'src/info-bus.c', resources,
            link_with: core, install: true,
            dependencies: [gio, m, gtk, epoxy, dependency('vibeos-1'), dependency('spongy-gtk-1')])
 
@@ -47,3 +47,9 @@ foreach name : ['info-sysfs', 'info-format', 'info-cpu', 'info-tabs', 'info-pref
                         dependencies: [gio, m]),
        env: test_env)
 endforeach
+# the sensors' claims against a stand-in iio-sensor-proxy on a bus of the test's own (dbus-daemon; skipped without),
+# with the release delay and the close wait shortened
+test('info-bus', executable('test-info-bus', 'tests/test-info-bus.c', 'src/info-bus.c', include_directories: src,
+                            link_with: core, dependencies: [gio, m],
+                            c_args: ['-DINFO_RELEASE_DELAY_MS=400', '-DINFO_CLOSE_WAIT_S=2']),
+     env: test_env, timeout: 60)
