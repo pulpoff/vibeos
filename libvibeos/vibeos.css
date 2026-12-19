@@ -71,23 +71,27 @@ window.vibeos label {
 .vibeos-top-bar-end { min-width: 48dp; }
 .vibeos-top-bar-end:dir(ltr) { margin-right: -2dp; }
 .vibeos-top-bar-end:dir(rtl) { margin-left: -2dp; }
-/* a tablet's app as a window of its own: the ⋮ at the header's end moves in by the width of the window's ×, which
- * takes the header's last 48 dp, wholly in the window (vibeos-window-mode.h) */
-.vibeos-top-bar-end.vibeos-window-end:dir(ltr) { margin-right: 48dp; }
-.vibeos-top-bar-end.vibeos-window-end:dir(rtl) { margin-left: 48dp; }
-.vibeos-top-bar-end.vibeos-window-close:dir(ltr) { margin-right: 0; }
-.vibeos-top-bar-end.vibeos-window-close:dir(rtl) { margin-left: 0; }
-/* the same for the end of a header an app lays out itself with its own margins (a box of actions) */
-.vibeos-header-end.vibeos-window-end:dir(ltr) { margin-right: 48dp; }
-.vibeos-header-end.vibeos-window-end:dir(rtl) { margin-left: 48dp; }
-/* the grip of a window whose header is all controls (vibeos_window_mode_add_grip): Android's caption handle, 32 x 4 */
+/* a tablet's app as a window of its own: the window's × takes the end's slot, where the ⋮ was (its glyph's centre
+ * 22 dp from the end, the rule above), and the ⋮ moves in, its glyph's centre 48 dp from the ×'s (the owner, 12-19:
+ * "... and x being too close"): window mode adds that to its margin, or to its bar's end (vibeos-window-mode.c) */
+/* the grip of a window whose header is all controls (vibeos_window_mode_add_grip): a target only, nothing drawn */
 .vibeos-window-grip { min-width: 64dp; min-height: 24dp; }
-.vibeos-window-grip > box {
-  min-width: 32dp;
-  min-height: 4dp;
-  margin-top: 2dp;
-  border-radius: 2dp;
-  background-color: alpha(@vibeos_on_surface_variant, 0.5);
+/* A tablet's app as a window of its own: its header band, the window's top 56 dp (VIBEOS_TOP_BAR_HEIGHT), styled as a
+ * GTK app's title bar on the tablet (the owner, 12-19: "not just black, add some shading on top and bottom of it";
+ * "android apps ... has a nicely styled header in window mode, make the vibeos apps have same top bar design"). The
+ * band's overlay (vibeos-window-mode.c) lays over it, under the × and anything the app puts over its content, a veil
+ * of the theme's text colour: what is in that colour (the title, the icons) is as it was, the surface under them
+ * turns to the bar's tone (14%: the surface's tone 6 to 17 dark, 98 to 87 light, as GTK 4.24's #292929 and #dedad6),
+ * and a field or a pill there keeps its step from it. Along its top the window's edge, along its bottom the bar's
+ * line (vibeos-style.c vibeos_window_edge, vibeos_window_header_line, GTK's). Full screen and on a phone, none of it. */
+.vibeos-window-band {
+  min-height: 56dp;
+  background-image: linear-gradient(@vibeos_window_edge, @vibeos_window_edge),
+                    linear-gradient(@vibeos_window_header_line, @vibeos_window_header_line),
+                    linear-gradient(@vibeos_window_header, @vibeos_window_header);
+  background-size: 100% 1px, 100% 1px, 100% 100%;
+  background-position: 0 0, 0 100%, 0 0;
+  background-repeat: no-repeat;
 }
 
 /* --- the keyboard's focus (normal-r1 P1-5): Tab, or a screen reader's keys, moved it here, so a ring in the primary

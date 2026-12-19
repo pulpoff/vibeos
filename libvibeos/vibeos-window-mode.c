@@ -25,6 +25,7 @@ typedef struct
   GtkWindow  *window;           /* the owner: this is its object data */
   GtkWidget  *overlay;          /* the content's root overlay, while there is one */
   GtkWidget  *close;            /* the ×, an overlay of the root overlay */
+  GtkWidget  *band;             /* the header band's tone, top edge and bottom line, while a window (vibeos.css) */
   GtkWidget  *grip;             /* the grip at the top's middle, for a header all controls (vibeos_window_mode_add_grip) */
   GtkGesture *drag;             /* on the overlay */
   GdkSurface *surface;          /* while realized */
@@ -114,10 +115,8 @@ vibeos_window_mode_drag (gboolean floating, double dx, double dy)
 }
 
 gboolean
-vibeos_window_mode_at_end (const graphene_rect_t *bounds, int width, gboolean rtl, gboolean shifted)
+vibeos_window_mode_at_end (const graphene_rect_t *bounds, int width, gboolean rtl, double inset)
 {
-  double inset = shifted ? VIBEOS_WINDOW_MODE_CLOSE : 0;
-
   if (bounds->origin.y >= BAND || bounds->size.width <= 0)
     return FALSE;
   /* within half the ×'s target of the window's end, where the ⋮ sits (its target runs a little past it) */
@@ -360,20 +359,65 @@ is_bar (GtkWidget *widget)
   return VIBEOS_IS_TOP_BAR (widget) || VIBEOS_IS_SEARCH_BAR (widget) || VIBEOS_IS_SEARCH_VIEW (widget);
 }
 
-/* room at the end of a widget at the header's end for the window's × (or none again): a bar's, or a ⋮'s margin */
+/* how far in a widget at the header's end is moved for the window's × (set_inset) */
+static int
+inset_of (GtkWidget *widget)
+{
+  return GPOINTER_TO_INT (g_object_get_data (G_OBJECT (widget), "vibeos-window-inset"));
+}
+
+/* room at the end of a widget at the header's end for the window's × (or none again): a bar's, or a margin more than
+ * its own (a ⋮'s, a box of actions', a pill's: the widget's margin, which adds to its style's) */
 static void
 set_inset (GtkWidget *widget, int inset)
 {
+  int now = inset_of (widget);
+
+  if (inset == now)
+    return;
   if (VIBEOS_IS_TOP_BAR (widget))
     vibeos_top_bar_set_end_inset (VIBEOS_TOP_BAR (widget), inset);
   else if (VIBEOS_IS_SEARCH_BAR (widget))
     vibeos_search_bar_set_end_inset (VIBEOS_SEARCH_BAR (widget), inset);
   else if (VIBEOS_IS_SEARCH_VIEW (widget))
     vibeos_search_view_set_end_inset (VIBEOS_SEARCH_VIEW (widget), inset);
-  else if (inset)
+  else
+    gtk_widget_set_margin_end (widget, gtk_widget_get_margin_end (widget) - now + inset);
+  if (inset)
     gtk_widget_add_css_class (widget, "vibeos-window-end");
   else
     gtk_widget_remove_css_class (widget, "vibeos-window-end");
+  g_object_set_data (G_OBJECT (widget), "vibeos-window-inset", GINT_TO_POINTER (inset));
+}
+
+/* the distance from the overlay's end of the middle of `widget` in the header, or -1 */
+static double
+from_end (WindowMode *self, GtkWidget *widget, int width, gboolean rtl)
+{
+  graphene_rect_t b;
+
+  if (!gtk_widget_compute_bounds (widget, self->overlay, &b) || b.origin.y >= BAND)
+    return -1;
+  return rtl ? b.origin.x + b.size.width / 2 : width - (b.origin.x + b.size.width / 2);
+}
+
+/* the same of the glyph nearest the end in `widget` (its ⋮), or -1 where it shows none */
+static double
+end_glyph (WindowMode *self, GtkWidget *widget, int width, gboolean rtl)
+{
+  double best = -1;
+
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      double d;
+
+      if (!gtk_widget_get_mapped (child))
+        continue;
+      d = GTK_IS_IMAGE (child) ? from_end (self, child, width, rtl) : end_glyph (self, child, width, rtl);
+      if (d >= 0 && (best < 0 || d < best))
+        best = d;
+    }
+  return best;
 }
 
 static void
@@ -397,8 +441,7 @@ find_ends (WindowMode *self, GtkWidget *widget, int width, gboolean rtl, GPtrArr
       if ((bar || gtk_widget_has_css_class (child, "vibeos-top-bar-end") ||
            gtk_widget_has_css_class (child, "vibeos-header-end")) &&
           gtk_widget_compute_bounds (child, self->overlay, &bounds) &&
-          vibeos_window_mode_at_end (&bounds, width, rtl,
-                                     !bar && gtk_widget_has_css_class (child, "vibeos-window-end")))
+          vibeos_window_mode_at_end (&bounds, width, rtl, bar ? 0 : inset_of (child)))
         {
           /* what is in it moves in with it */
           g_ptr_array_add (found, g_object_ref (child));
@@ -409,18 +452,30 @@ find_ends (WindowMode *self, GtkWidget *widget, int width, gboolean rtl, GPtrArr
     }
 }
 
-/* As a window, the ⋮ (and the actions of a VibeosTopBar) at the end of the header moves in by the ×'s width, so that
- * the × takes its place; anything else, and everything once the window is full screen again, is where it was. Checked
- * after each frame drawn while it is a window: a page pushed brings a new header, a list beside its detail page
- * puts its header's end in the middle of the window, where no × is. */
+/* As a window, the ⋮ (and the actions of a VibeosTopBar) at the end of the header moves in so that the × takes its
+ * place: the ⋮'s glyph one 48 dp target from the ×'s, wherever the app's own header put it (a top bar's 22 dp from
+ * the end, as the ×'s; a search pill's further in, which then moves in less), their targets side by side (the owner,
+ * 12-19: "... and x being too close"); anything else, and everything once the window is full screen again, is where
+ * it was. Checked after each frame drawn while it is a window: a page pushed brings a new header, a list beside its
+ * detail page puts its header's end in the middle of the window, where no × is. */
 static void
 sync_ends (WindowMode *self)
 {
   g_autoptr(GPtrArray) found = g_ptr_array_new_with_free_func (g_object_unref);
+  gboolean rtl = FALSE;
+  double close = -1;
+  int width = 0;
 
   if (self->floating && self->overlay)
-    find_ends (self, self->overlay, gtk_widget_get_width (self->overlay),
-               gtk_widget_get_direction (self->overlay) == GTK_TEXT_DIR_RTL, found);
+    {
+      graphene_rect_t b;
+
+      width = gtk_widget_get_width (self->overlay);
+      rtl = gtk_widget_get_direction (self->overlay) == GTK_TEXT_DIR_RTL;
+      find_ends (self, self->overlay, width, rtl, found);
+      if (gtk_widget_get_mapped (self->close) && gtk_widget_compute_bounds (self->close, self->overlay, &b))
+        close = rtl ? b.origin.x + b.size.width / 2 : width - (b.origin.x + b.size.width / 2);
+    }
   for (guint i = 0; i < self->shifted->len; i++)
     {
       GtkWidget *widget = g_ptr_array_index (self->shifted, i);
@@ -431,8 +486,18 @@ sync_ends (WindowMode *self)
   for (guint i = 0; i < found->len; i++)
     {
       GtkWidget *widget = g_ptr_array_index (found, i);
+      double glyph = close < 0 ? -1 : end_glyph (self, widget, width, rtl);
+      int inset = VIBEOS_WINDOW_MODE_CLOSE;
 
-      set_inset (widget, VIBEOS_WINDOW_MODE_CLOSE);
+      if (close >= 0 && glyph < 0 && !is_bar (widget))
+        glyph = from_end (self, widget, width, rtl);
+      /* (where it was full screen: as far from the end less what it is moved in now; a glyph nearer the start than a
+       * target and a half, a bar's back arrow or a pill's search icon with nothing at its end, is not the end's) */
+      if (glyph >= 0)
+        glyph -= inset_of (widget);
+      if (glyph >= 0 && glyph <= 1.5 * VIBEOS_WINDOW_MODE_CLOSE)
+        inset = CLAMP ((int) round (close + VIBEOS_WINDOW_MODE_CLOSE - glyph), 0, 2 * VIBEOS_WINDOW_MODE_CLOSE);
+      set_inset (widget, inset);
     }
   g_ptr_array_set_size (self->shifted, 0);
   for (guint i = 0; i < found->len; i++)
@@ -459,6 +524,8 @@ apply (WindowMode *self, gboolean available, gboolean floating)
   self->tapped = FALSE;
   if (self->close)
     gtk_widget_set_visible (self->close, floating);
+  if (self->band)
+    gtk_widget_set_visible (self->band, floating);
   if (self->grip)
     gtk_widget_set_visible (self->grip, available);
   if (floating)
@@ -523,12 +590,15 @@ detach (WindowMode *self)
   stop_hold (self);
   if (self->close && gtk_widget_get_parent (self->close) == self->overlay)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->close);
+  if (self->band && gtk_widget_get_parent (self->band) == self->overlay)
+    gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->band);
   if (self->anchor && gtk_widget_get_parent (self->anchor) == self->overlay)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->anchor);
   if (self->grip && gtk_widget_get_parent (self->grip) == self->overlay)
     gtk_overlay_remove_overlay (GTK_OVERLAY (self->overlay), self->grip);
   g_clear_object (&self->grip);
   g_clear_object (&self->close);
+  g_clear_object (&self->band);
   g_clear_object (&self->anchor);
   g_clear_object (&self->overlay);
   self->drag = NULL;
@@ -551,22 +621,18 @@ mode_free (gpointer data)
   g_free (self);
 }
 
-/* the grip: a short bar in the middle of the window's top, on a target as tall as a third of the header, over what
- * the app has there; nothing in it takes touches, so the touches there are the window's handle's. Wherever the window
- * can be one of its own, full screen too, as Android's app handle on a tablet's full-screen app: it is the only way
- * in by a double tap or a drag for a header that is all controls */
+/* the grip: a target in the middle of the window's top, as tall as a third of the header, over what the app has there;
+ * nothing in it takes touches, so the touches there are the window's handle's. Wherever the window can be one of its
+ * own, full screen too: it is the only way in by a double tap or a drag for a header that is all controls. Nothing
+ * of it is drawn (the owner, 12-19: "small white bar on top in the middle ... remove it", full screen too; it was
+ * Android's caption handle, a 32 x 4 bar) */
 static void
 add_grip (WindowMode *self)
 {
-  GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-
   self->grip = g_object_ref (gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
   gtk_widget_add_css_class (self->grip, "vibeos-window-grip");
   gtk_widget_set_halign (self->grip, GTK_ALIGN_CENTER);
   gtk_widget_set_valign (self->grip, GTK_ALIGN_START);
-  gtk_widget_set_halign (bar, GTK_ALIGN_CENTER);
-  gtk_widget_set_valign (bar, GTK_ALIGN_START);
-  gtk_box_append (GTK_BOX (self->grip), bar);
   gtk_accessible_update_state (GTK_ACCESSIBLE (self->grip), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
   gtk_widget_set_visible (self->grip, self->available);
   gtk_overlay_add_overlay (GTK_OVERLAY (self->overlay), self->grip);
@@ -593,6 +659,19 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
     }
   detach (self);
   self->overlay = g_object_ref (overlay);
+
+  /* the header band of a window of its own, as a GTK app's title bar on the tablet (the owner, 12-19): a veil of the
+   * text colour over the app's header, which turns its surface to the bar's tone and leaves its title and icons as
+   * they are, the window's edge along its top and a line along its bottom (vibeos.css .vibeos-window-band). Under the
+   * ×, and under whatever the app puts over its content after it; it takes no touches */
+  self->band = g_object_ref (gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
+  gtk_widget_add_css_class (self->band, "vibeos-window-band");
+  gtk_widget_set_valign (self->band, GTK_ALIGN_START);
+  gtk_widget_set_can_target (self->band, FALSE);
+  gtk_widget_set_can_focus (self->band, FALSE);
+  gtk_accessible_update_state (GTK_ACCESSIBLE (self->band), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
+  gtk_widget_set_visible (self->band, self->floating);
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->band);
 
   /* the ×, at the end of the header, where the ⋮ is (vibeos-top-bar.h): under whatever the app puts over its content
    * after it (a menu, a sheet, a dialog's scrim) */

@@ -44,7 +44,7 @@ gboolean vibeos_window_mode_is_double_tap   (guint32 first_up, double first_x, d
 int      vibeos_window_mode_drag            (gboolean floating, double dx, double dy);
 /* whether a widget with `bounds` in a window `width` wide sits at the header's end, where the × goes (`rtl`: the
  * left); `shifted`: it has moved in for the × already, and is measured where it was */
-gboolean vibeos_window_mode_at_end          (const graphene_rect_t *bounds, int width, gboolean rtl, gboolean shifted);
+gboolean vibeos_window_mode_at_end          (const graphene_rect_t *bounds, int width, gboolean rtl, double inset);
 /* the window's state as the compositor would set it, for the tests: `available` on a tablet's screen, `floating` a
  * window of its own */
 void     vibeos_window_mode_set_state_for_test (GtkWindow *window, gboolean available, gboolean floating);
