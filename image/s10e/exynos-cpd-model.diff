@@ -1,0 +1,41 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -29,6 +29,20 @@
+ RFS_UNLINK, RFS_OPEN = 0x0b, 0x11
+ MAX_FRAME = 2044            # one UL slot minus the SIPC5 header
+ 
++
++def phone_model(dt='/proc/device-tree'):
++    """the model AT+CGMM and ATI give: the S10e's package runs the Galaxy S10 and S10+ too, and the devicetree U-Boot
++    picked says which phone this is (as s10e-model reads it); anything else is the S10e"""
++    try:
++        with open(dt + '/compatible', 'rb') as f:
++            c = f.read().split(b'\0')[0]
++    except OSError:
++        c = b''
++    return {b'samsung,beyond1lte': 'SM-G973F', b'samsung,beyond2lte': 'SM-G975F'}.get(c, 'SM-G970F')
++
++
++MODEL = phone_model()
++
+ t0 = time.time()
+ 
+ 
+@@ -631,7 +645,7 @@
+         if body[0] in 'Dd':
+             return self.dial(body[1:])
+         if body[0] in 'Ii':
+-            self.out('\r\nSamsung SM-G970F (Exynos 9820 CP)\r\n')
++            self.out('\r\nSamsung %s (Exynos 9820 CP)\r\n' % MODEL)
+             return self.final(True)
+         for cmd in [c for c in body.split(';') if c]:
+             if not cmd.startswith(('+', '%', '^', '$')):
+@@ -652,7 +666,7 @@
+         if name in ('+CGMI', '+GMI'):
+             info('Samsung')
+         elif name in ('+CGMM', '+GMM'):
+-            info('SM-G970F')
++            info(MODEL)
+         elif name in ('+CGMR', '+GMR'):
+             info(st['version'] or 'unknown')
+         elif name in ('+CGSN', '+GSN'):

@@ -421,6 +421,22 @@ s10e)
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
 	# the big and middle cores' top speeds capped (2026-12-19, the owner: hot while scrolling): the numbers are in the unit
 	install -D -m 644 "$T/s10e/s10e-speed-caps.service" "$P/etc/systemd/system/s10e-speed-caps.service"
+	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
+	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
+	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name
+	# Settings shows (the postinst below), the model exynos-cpd gives ModemManager. s10e-firstboot mounts the vendor
+	# partition as EROFS where it is not ext4 (the S10's LineageOS 23), and no longer says "no audio, Wi-Fi, Bluetooth
+	# or video" when it cannot while the package's firmware is all there. The stage's copies are replaced: each must be
+	# the one these were made from
+	install -m 755 "$T/s10e/s10e-model" "$P/usr/local/sbin/s10e-model"
+	for e in usr/local/sbin/s10e-firstboot:0729f8f5b6a4aab0:s10e-firstboot etc/udev/rules.d/61-s10e-sensors.rules:9d1cc5e035efba61:61-s10e-sensors.rules; do
+		f=${e%%:*} h=${e#*:}; h=${h%%:*}
+		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "$h" ] || { echo "the stage's /$f is not $h: look at it before replacing it" >&2; exit 1; }
+		install -m "$(stat -c %a "$P/$f")" "$T/s10e/${e##*:}" "$P/$f"
+	done
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
+		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
 	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
 	# no sink on it (probed before the link's stream ran: 12-15)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
@@ -466,6 +482,18 @@ s10e)
 		systemctl daemon-reload || true
 		systemctl restart s10e-speed-caps.service || true
 	fi'
+	# the S10's and S10+'s own names (s10, "Galaxy S10"; s10plus, "Galaxy S10+") in place of the S10e's, which the
+	# postinst's first lines set on a new install (and an S10 test zip's package set before this): only while the host
+	# name and machine-info are the S10e's as this package has them, never over a name the user gave
+	POSTINST_SH=$POSTINST_SH'
+	m=$(/usr/local/sbin/s10e-model 2>/dev/null || echo s10e)
+	if [ "$m" != s10e ] && [ "$(cat /etc/hostname 2>/dev/null)" = "$(cat /usr/share/vibeos-device/hostname)" ] &&
+		cmp -s /etc/machine-info /usr/share/vibeos-device/machine-info; then
+		n=$(/usr/local/sbin/s10e-model name)
+		echo "$m" > /etc/hostname
+		sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$m/" /etc/hosts
+		sed "s/\"Galaxy S10e\"/\"$n\"/" /usr/share/vibeos-device/machine-info > /etc/machine-info
+	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
@@ -485,7 +513,7 @@ s10e)
 	# Plymouth's boot.png has it), the two unlocked-bootloader warnings are the kit's (black)
 	cp "$K/tools/s10e-logo" "$W/boot/s10e-logo"; mkdir -p "$W/boot/boot-logo"
 	cp "$T/splash/vibeos/s10e/logo.jpg" "$K/boot-logo/svb_orange.jpg" "$K/boot-logo/booting_warning.jpg" "$W/boot/boot-logo/"
-	DESC="Galaxy S10e (beyond0lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
+	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,

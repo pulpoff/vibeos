@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
+#
+# s10e-model [udev | name]: which of the three phones vibeos-device-s10e runs on. The Galaxy S10e, S10 and S10+ are
+# one board with different panels, batteries and accelerometer mountings, and one package serves the three; U-Boot
+# picks the devicetree by the model S-Boot gives it, and Linux runs that devicetree, whose first compatible says
+# which phone this is:
+#
+#   samsung,beyond0lte   s10e      Galaxy S10e  (SM-G970)
+#   samsung,beyond1lte   s10       Galaxy S10   (SM-G973)
+#   samsung,beyond2lte   s10plus   Galaxy S10+  (SM-G975)
+#
+# Anything else, or no devicetree at all (a chroot on the desk), is the S10e: what the package did before it knew
+# the other two. Prints the key (s10e, s10, s10plus); "udev" prints S10E_MODEL=KEY for IMPORT{program} (the
+# accelerometer's matrix in 61-s10e-sensors.rules); "name" prints the phone's name ("Galaxy S10+"). Used by the
+# postinst (the host name and the name Settings shows) and that rule; exynos-cpd reads the same compatible for the
+# model it tells ModemManager. S10E_DT names another devicetree directory (tests).
+set -u
+c=$(tr '\0' '\n' 2>/dev/null < "${S10E_DT:-/proc/device-tree}/compatible" | head -n 1)
+case $c in
+samsung,beyond1lte) m=s10 n="Galaxy S10" ;;
+samsung,beyond2lte) m=s10plus n="Galaxy S10+" ;;
+*) m=s10e n="Galaxy S10e" ;;
+esac
+case ${1:-} in
+udev) echo "S10E_MODEL=$m" ;;
+name) echo "$n" ;;
+'') echo "$m" ;;
+*) echo "usage: s10e-model [udev | name]" >&2; exit 2 ;;
+esac
