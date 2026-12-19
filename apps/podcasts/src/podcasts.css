@@ -5,7 +5,8 @@
  *
  * Sizes are libvibeos's (vibeos.css) for the same kind of thing, as in the other apps: a row's title 16 sp regular, its
  * second line and other secondary text 14 sp, body text 14 sp, a heading 16 sp medium, a page's title 22 sp, an icon
- * button 48 dp round a 24 dp glyph. Covers, the player's large controls and its scrubber are the app's own. */
+ * button 48 dp round a 24 dp glyph. Buttons with a label, chips and tabs are libvibeos's (vibeos-filled-button,
+ * vibeos-chip, vibeos-tab). Covers, the player's large controls and its scrubber are the app's own. */
 
 window.pod-window,
 .pod-page {
@@ -164,20 +165,4 @@ progressbar.pod-progress progress {
   font-size: 14sp;
   color: @vibeos_on_surface_variant;
   padding: 4dp 24dp 8dp 24dp;
-}
-
-/* a line of filter chips */
-.pod-chip {
-  font-size: 14sp;
-  font-weight: 500;
-  border-radius: 8dp;
-  padding: 6dp 12dp;
-  border: 1dp solid @vibeos_outline;
-  color: @vibeos_on_surface_variant;
-}
-
-.pod-chip.pod-selected {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-  border-color: transparent;
 }

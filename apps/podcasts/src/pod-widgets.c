@@ -1038,7 +1038,7 @@ pod_chip_new (const char *label)
 {
   GtkWidget *chip = gtk_toggle_button_new_with_label (label);
 
-  gtk_widget_add_css_class (chip, "pod-chip");
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   gtk_widget_add_css_class (chip, "flat");
   return chip;
 }

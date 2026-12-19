@@ -910,13 +910,10 @@ sync_chips (GtkWidget *box, guint filter)
       guint bit = GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (chip), "pod-bit"));
       gboolean on = (filter & bit) != 0;
 
+      /* (its look is its :checked, libvibeos's vibeos-chip) */
       g_signal_handlers_block_matched (chip, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, box);
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chip), on);
       g_signal_handlers_unblock_matched (chip, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, box);
-      if (on)
-        gtk_widget_add_css_class (chip, "pod-selected");
-      else
-        gtk_widget_remove_css_class (chip, "pod-selected");
     }
 }
 

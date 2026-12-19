@@ -1,34 +1,15 @@
 /* Settings' and Statistics' styles (pod-settings-ui.c, pod-stats.c). Settings' pages are libvibeos's, with its own
  * styles; Statistics' are here. */
 
-/* ---- Statistics' tabs: each as wide as the others, the one shown in the accent with a line under its name ---- */
+/* ---- Statistics' tabs: libvibeos's (vibeos-tab), each as wide as the others; the line (vibeos-tab-indicator) under
+ * the name of the one shown only ---- */
 
 .pod-tabs {
   border-bottom: 1dp solid @vibeos_outline_variant;
 }
 
-.pod-tab {
-  min-height: 48dp;
-}
-
-.pod-tab-label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface_variant;
-  padding: 0 8dp;
-}
-
-.pod-tab.selected .pod-tab-label {
-  color: @vibeos_primary;
-}
-
-.pod-tab-line {
-  min-height: 3dp;
-  border-radius: 3dp 3dp 0 0;
-}
-
-.pod-tab.selected .pod-tab-line {
-  background-color: @vibeos_primary;
+.vibeos-tab:not(.selected) .vibeos-tab-indicator {
+  opacity: 0;
 }
 
 /* ---- the numbers ---- */

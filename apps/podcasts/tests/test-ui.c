@@ -712,9 +712,10 @@ test_screens (void)
         screen ("preview-big", steps);
         label = find_label (window, NULL, "Subscribe");
         g_assert_nonnull (label);
-        g_signal_emit_by_name (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE), "clicked");
+        /* libvibeos's filled button (vibeos-filled-button), a GtkButton */
+        g_signal_emit_by_name (gtk_widget_get_ancestor (label, GTK_TYPE_BUTTON), "clicked");
         g_assert_true (g_str_has_prefix (gtk_label_get_text (GTK_LABEL (label)), "Subscribing…"));
-        g_assert_false (gtk_widget_get_sensitive (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE)));
+        g_assert_false (gtk_widget_get_sensitive (gtk_widget_get_ancestor (label, GTK_TYPE_BUTTON)));
         end = g_get_monotonic_time () + 60 * G_USEC_PER_SEC;
         while (strcmp (gtk_label_get_text (GTK_LABEL (label)), "Open podcast") && g_get_monotonic_time () < end)
           pump (100);
@@ -722,7 +723,7 @@ test_screens (void)
         /* all of it, beside the cover on a phone too: the button's sides 24 dp each, as a filled button's */
         pump (300);
         g_assert_false (pango_layout_is_ellipsized (gtk_label_get_layout (GTK_LABEL (label))));
-        g_assert_cmpint (gtk_widget_get_width (gtk_widget_get_ancestor (label, VIBEOS_TYPE_PRESSABLE))
+        g_assert_cmpint (gtk_widget_get_width (gtk_widget_get_ancestor (label, GTK_TYPE_BUTTON))
                            - gtk_widget_get_width (label), <=, 48);
         shot ("preview-subscribed");
         feed = pod_store_feed_by_url (pod_store_get_default (), url);
