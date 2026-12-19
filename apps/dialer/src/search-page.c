@@ -24,7 +24,7 @@
 #define ACTION_ICON_BOX 48
 #define ACTION_START    8
 #define ACTION_TEXT     72
-#define BOLD            1000    /* what matched: bold on top of Bold text, as heavy as the font goes */
+#define MATCH_WEIGHT    500     /* what matched: medium, as every emphasis (Bold text adds its 300) */
 
 /* ---- text: folding, and the keypad's letters ---------------------------------------------------------------- */
 
@@ -475,7 +475,7 @@ bold_attributes (const Span *spans, guint n)
 
   for (guint i = 0; i < n; i++)
     {
-      PangoAttribute *weight = pango_attr_weight_new (BOLD);
+      PangoAttribute *weight = pango_attr_weight_new (vibeos_font_weight (MATCH_WEIGHT));
 
       weight->start_index = spans[i].start;
       weight->end_index = spans[i].end;

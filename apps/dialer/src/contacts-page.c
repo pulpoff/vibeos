@@ -35,7 +35,7 @@
 
 #define NAME_STYLE      ((TextStyle) { TEXT_GSF, 16, 700 })
 #define BUBBLE_STYLE    ((TextStyle) { TEXT_GSF, 48, 700 })
-#define HEADER_STYLE    ((TextStyle) { TEXT_GSF, 16, 1000 })    /* a section's letter, as heavy as it goes */
+#define HEADER_STYLE    ((TextStyle) { TEXT_GSF, 16, 800 })     /* a section's letter: medium, as every header */
 
 /* ---- an entry: what a row needs of a contact, which outlives the model's next "changed" --------------------- */
 

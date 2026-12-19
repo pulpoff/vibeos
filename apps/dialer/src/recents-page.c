@@ -51,8 +51,8 @@
 #define TYPE_PLAIN      VIBEOS_ON_SURFACE
 
 #define HEADER_STYLE    TEXT_OVERLINE
-#define NAME_STYLE(bold)  ((TextStyle) { TEXT_ROBOTO, 16, (bold) ? 900 : 700 })  /* bold: an unseen missed call */
-#define DATE_STYLE(bold)  ((TextStyle) { TEXT_ROBOTO, 14, (bold) ? 900 : 700 })
+#define NAME_STYLE(bold)  ((TextStyle) { TEXT_ROBOTO, 16, (bold) ? 800 : 700 })  /* medium: an unseen missed call */
+#define DATE_STYLE(bold)  ((TextStyle) { TEXT_ROBOTO, 14, (bold) ? 800 : 700 })
 
 /* ---- an entry: calls in a row with the same number --------------------------------------------------------- */
 

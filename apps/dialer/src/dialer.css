@@ -66,7 +66,7 @@ window.vibeos.dialer,
   opacity: 1;
 }
 
-/* an empty list's placeholder: a picture, a line of text and an action button */
+/* an empty list's placeholder: a picture, a line of text and an action button (every app's filled button) */
 /* the details side paints nothing of its own: with no call open, the placeholder under it shows */
 .dialer-recents .vibeos-detail-pane {
   background: none;
@@ -82,13 +82,6 @@ window.vibeos.dialer,
   font-weight: 400;
   color: @vibeos_on_surface_variant;
   padding: 8dp 16dp;
-}
-
-.dialer-empty-button {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_primary;
 }
 
 /* the pop-up menus (popup-menu.c) */
@@ -116,7 +109,7 @@ window.vibeos.dialer,
   color: @vibeos_on_surface_variant;
 }
 
-/* Favorites: a tile's name and number type, and the header over the list */
+/* Favorites: a tile's name and number type, and the header over the list (its Add is every app's text button) */
 .favorite-name {
   font-family: "Google Sans Flex", "VibeOS Roboto", sans-serif;
   font-size: 14sp;
@@ -136,14 +129,6 @@ window.vibeos.dialer,
   font-size: 14sp;
   font-weight: 500;
   color: @vibeos_on_surface_variant;
-}
-
-/* the header's borderless Add button, in the accent colour */
-.favorites-add {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
 }
 
 /* the Choose call type dialog: its strips, title and "Remember this choice" */
@@ -168,16 +153,9 @@ window.vibeos.dialer,
   margin: 0 16dp;
 }
 
-/* the contact picker over the window */
+/* the contact picker over the window (its title is every top bar's, .vibeos-top-bar-title) */
 .dialer-picker {
   background-color: @vibeos_surface_container;
-}
-
-.dialer-picker-title {                  /* every top bar's title (VibeosTopBar's) */
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
 }
 
 /* a context menu (a pop-up with a header line), a shade off the plain pop-ups */
@@ -192,7 +170,8 @@ window.vibeos.dialer,
   color: @vibeos_on_surface_variant;
 }
 
-/* Call history (call-history.c): the action bar and the tab strip share one colour, with no seam between them */
+/* Call history (call-history.c): the action bar and the tab strip share one colour, with no seam between them; the
+ * title is every top bar's (.vibeos-top-bar-title), the tabs every app's (.vibeos-tab) */
 .dialer-history {
   background-color: @vibeos_surface_container;
 }
@@ -202,28 +181,9 @@ history-tabs {
   background-color: @vibeos_surface_container_high;
 }
 
-.dialer-history-title {                /* every top bar's title (VibeosTopBar's) */
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
-
 /* the Up arrow and the overflow */
 .dialer-history-icon {
   color: @vibeos_on_surface;
-}
-
-/* the tab labels; the selected one in the accent colour */
-.history-tab {                          /* a tab's label, as Software's tabs (14 sp, medium) */
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
-.history-tab.selected {
-  color: @vibeos_primary;
 }
 
 /* Settings (dialer-settings.c): the bar is Call history's; a row's title and summary, a category's heading in the
@@ -291,7 +251,7 @@ history-tabs {
 }
 
 /* a list setting's dialog (Sort by, Name format): wider than a VibeosDialog, the negative margin widening the card
- * past its allocation, evenly; the rows run edge to edge, CANCEL alone in the button bar */
+ * past its allocation, evenly; the rows run edge to edge, Cancel alone in the button bar */
 .settings-dialog .vibeos-dialog {
   background-color: @vibeos_surface_container_high;
   border-radius: 16dp;
@@ -313,15 +273,8 @@ history-tabs {
   margin-top: 2dp;
 }
 
-/* Call details (call-details.c): the toolbar's title; the large call-type icons, each type in a colour of its own; a
- * missed call's time in the error red */
-.dialer-toolbar-title {                /* every top bar's title (VibeosTopBar's) */
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
-
+/* Call details (call-details.c): the large call-type icons, each type in a colour of its own; a missed call's time in
+ * the error red */
 .details-incoming {
   color: @vibeos_primary;
 }

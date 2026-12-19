@@ -30,10 +30,10 @@
 #include <string.h>
 #include <unistd.h>
 
-#define BAR_HEIGHT      64      /* every top bar's height (vibeos-top-bar.h) */
+#define BAR_HEIGHT      VIBEOS_TOP_BAR_HEIGHT   /* every top bar's height */
 #define UP_SIZE         48      /* every top bar's button */
-#define UP_START        4       /* its inset: the glyph's centre 28 dp in */
-#define TITLE_START     72      /* the title's start, past the Up button */
+#define UP_START        (VIBEOS_TOP_BAR_BACK_CENTRE - UP_SIZE / 2)     /* its inset: the glyph's centre 28 dp in */
+#define TITLE_START     VIBEOS_TOP_BAR_TITLE_BACK_X                    /* the title's start, past the Up button */
 #define ROW_PAD_X       16
 #define ROW_PAD_Y       16      /* the text block's padding */
 #define WIDGET_GAP      16      /* between a row's text and its switch */
@@ -451,7 +451,6 @@ show_choice (DialerSettings *self, const char *title, const char * const *entrie
   VibeosDialog *dialog = vibeos_dialog_new (title);
   GtkWidget *list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   Choice *choice = g_new0 (Choice, 1);
-  g_autofree char *cancel = g_utf8_strup (_("Cancel"), -1);
 
   choice->self = self;
   choice->dialog = dialog;
@@ -481,10 +480,10 @@ show_choice (DialerSettings *self, const char *title, const char * const *entrie
       g_signal_connect (pressable, "clicked", G_CALLBACK (on_choice_clicked), choice);
       gtk_box_append (GTK_BOX (list), pressable);
     }
-  /* a list dialog (dialer.css .settings-dialog): the rows edge to edge, its button in capitals */
+  /* a list dialog (dialer.css .settings-dialog): the rows edge to edge, its one button */
   gtk_widget_add_css_class (GTK_WIDGET (dialog), "settings-dialog");
   vibeos_dialog_set_content (dialog, list);
-  vibeos_dialog_add_button (dialog, cancel, VIBEOS_RESPONSE_CANCEL);
+  vibeos_dialog_add_button (dialog, _("Cancel"), VIBEOS_RESPONSE_CANCEL);
   vibeos_dialog_present (dialog, GTK_WIDGET (self));
 }
 
@@ -1070,7 +1069,7 @@ make_bar (DialerSettings *self)
   gtk_widget_set_hexpand (self->title, TRUE);
   gtk_widget_set_margin_start (self->title, TITLE_START - UP_START - UP_SIZE);
   gtk_widget_set_margin_end (self->title, ROW_PAD_X);
-  gtk_widget_add_css_class (self->title, "dialer-history-title");
+  gtk_widget_add_css_class (self->title, "vibeos-top-bar-title");
   gtk_box_append (GTK_BOX (bar), self->title);
   return bar;
 }

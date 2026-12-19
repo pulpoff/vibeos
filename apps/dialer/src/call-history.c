@@ -8,15 +8,15 @@
 #include <glib/gi18n.h>
 #include <math.h>
 
-#define BAR_HEIGHT      64      /* the action bar: every top bar's height (vibeos-top-bar.h) */
+#define BAR_HEIGHT      VIBEOS_TOP_BAR_HEIGHT   /* the action bar: every top bar's height */
 #define UP_SIZE         48      /* the Up button, at the start: every top bar's button */
-#define UP_START        4       /* its inset: the glyph's centre 28 dp in */
-#define TITLE_START     72      /* the title's start, past Up */
+#define UP_START        (VIBEOS_TOP_BAR_BACK_CENTRE - UP_SIZE / 2)     /* its inset: the glyph's centre 28 dp in */
+#define TITLE_START     VIBEOS_TOP_BAR_TITLE_BACK_X                    /* the title's start, past Up */
 #define OVERFLOW_HEIGHT 48
-#define TAB_HEIGHT      48
-#define TAB_PAD         10      /* a tab label's side padding */
-#define UNDERLINE       2       /* under the selected tab */
-#define UNDERLINE_COLOR VIBEOS_PRIMARY  /* the theme's, read as the strip draws */
+#define TAB_HEIGHT      48      /* every app's tab (vibeos.css .vibeos-tab) */
+#define INDICATOR       3       /* under the selected tab's label: every app's tab indicator, its top corners round */
+#define INDICATOR_PAD   8       /* how far it runs past the label at each end */
+#define INDICATOR_COLOR VIBEOS_PRIMARY  /* the theme's, read as the strip draws */
 #define PAGE_MS         200     /* to the next page, from rest: (1 + 1) × 100 ms */
 #define FLING_VELOCITY  400     /* the slowest fling that turns the page, px/s */
 
@@ -30,9 +30,9 @@ G_DECLARE_FINAL_TYPE (HistoryTabs, history_tabs, HISTORY, TABS, GtkWidget)
 struct _HistoryTabs
 {
   GtkWidget parent;
-  GtkWidget *tabs[N_PAGES];     /* the pressables; their labels carry "selected" */
+  GtkWidget *tabs[N_PAGES];     /* the pressables; the selected one carries "selected" */
   VibeosAnim *anim;
-  double position;              /* the underline's page: between two while the pages slide */
+  double position;              /* the indicator's page: between two while the pages slide */
 };
 
 G_DEFINE_FINAL_TYPE (HistoryTabs, history_tabs, GTK_TYPE_WIDGET)
@@ -40,7 +40,7 @@ G_DEFINE_FINAL_TYPE (HistoryTabs, history_tabs, GTK_TYPE_WIDGET)
 enum { TABS_SELECTED, N_TABS_SIGNALS };
 static guint tabs_signals[N_TABS_SIGNALS];
 
-/* the underline spans the selected tab, both its ends moving toward the next tab's
+/* the indicator spans the selected tab's label and a little more, both its ends moving toward the next tab's
  * while the pager scrolls */
 static void
 history_tabs_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
@@ -48,19 +48,24 @@ history_tabs_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   HistoryTabs *self = HISTORY_TABS (widget);
   int from = CLAMP ((int) floor (self->position), 0, N_PAGES - 1), to = MIN (from + 1, N_PAGES - 1);
   double t = self->position - from;
-  GdkRGBA color = vibeos_color (UNDERLINE_COLOR);
+  GdkRGBA color = vibeos_color (INDICATOR_COLOR);
   graphene_rect_t a, b;
+  GskRoundedRect indicator;
   double left, right;
 
   GTK_WIDGET_CLASS (history_tabs_parent_class)->snapshot (widget, snapshot);
-  if (!gtk_widget_compute_bounds (self->tabs[from], widget, &a)
-      || !gtk_widget_compute_bounds (self->tabs[to], widget, &b))
+  if (!gtk_widget_compute_bounds (vibeos_pressable_get_child (VIBEOS_PRESSABLE (self->tabs[from])), widget, &a)
+      || !gtk_widget_compute_bounds (vibeos_pressable_get_child (VIBEOS_PRESSABLE (self->tabs[to])), widget, &b))
     return;
-  left = a.origin.x + (b.origin.x - a.origin.x) * t;
-  right = a.origin.x + a.size.width + (b.origin.x + b.size.width - a.origin.x - a.size.width) * t;
-  gtk_snapshot_append_color (snapshot, &color,
-                             &GRAPHENE_RECT_INIT (left, gtk_widget_get_height (widget) - UNDERLINE, right - left,
-                                                  UNDERLINE));
+  left = a.origin.x + (b.origin.x - a.origin.x) * t - INDICATOR_PAD;
+  right = a.origin.x + a.size.width + (b.origin.x + b.size.width - a.origin.x - a.size.width) * t + INDICATOR_PAD;
+  gsk_rounded_rect_init (&indicator, &GRAPHENE_RECT_INIT (left, gtk_widget_get_height (widget) - INDICATOR,
+                                                          right - left, INDICATOR),
+                         &GRAPHENE_SIZE_INIT (INDICATOR, INDICATOR), &GRAPHENE_SIZE_INIT (INDICATOR, INDICATOR),
+                         &GRAPHENE_SIZE_INIT (0, 0), &GRAPHENE_SIZE_INIT (0, 0));
+  gtk_snapshot_push_rounded_clip (snapshot, &indicator);
+  gtk_snapshot_append_color (snapshot, &color, &indicator.bounds);
+  gtk_snapshot_pop (snapshot);
 }
 
 static void
@@ -72,18 +77,16 @@ on_tabs_anim (VibeosAnim *anim, double value, gpointer data)
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 
-/* the selected tab's text takes the accent colour at once; the underline follows the page as it slides */
+/* the selected tab's text takes the accent colour at once; the indicator follows the page as it slides */
 static void
 history_tabs_select (HistoryTabs *self, int page)
 {
   for (int i = 0; i < N_PAGES; i++)
     {
-      GtkWidget *label = vibeos_pressable_get_child (VIBEOS_PRESSABLE (self->tabs[i]));
-
       if (i == page)
-        gtk_widget_add_css_class (label, "selected");
+        gtk_widget_add_css_class (self->tabs[i], "selected");
       else
-        gtk_widget_remove_css_class (label, "selected");
+        gtk_widget_remove_css_class (self->tabs[i], "selected");
     }
   vibeos_anim_start (self->anim, self->position, page, PAGE_MS, 0, SPONGY_DECELERATE_QUINT);
 }
@@ -132,11 +135,10 @@ history_tabs_init (HistoryTabs *self)
     {
       GtkWidget *label = gtk_label_new (titles[i]);
 
-      gtk_widget_add_css_class (label, "history-tab");
-      gtk_widget_set_margin_start (label, TAB_PAD);
-      gtk_widget_set_margin_end (label, TAB_PAD);
-      /* a bounded ripple on each tab */
+      /* every app's tab (its height, padding, text and colours), its label in the middle; a bounded ripple */
+      gtk_widget_set_halign (label, GTK_ALIGN_CENTER);
       self->tabs[i] = vibeos_pressable_new (label);
+      gtk_widget_add_css_class (self->tabs[i], "vibeos-tab");
       vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->tabs[i]), VIBEOS_RIPPLE_BOUNDED, 0);
       gtk_widget_set_hexpand (self->tabs[i], TRUE);
       g_object_set_data (G_OBJECT (self->tabs[i]), "page", GINT_TO_POINTER (i));
@@ -348,7 +350,7 @@ make_bar (CallHistory *self)
   gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
   gtk_widget_set_hexpand (title, TRUE);
   gtk_widget_set_margin_start (title, TITLE_START - UP_START - UP_SIZE);
-  gtk_widget_add_css_class (title, "dialer-history-title");
+  gtk_widget_add_css_class (title, "vibeos-top-bar-title");
   gtk_box_append (GTK_BOX (bar), title);
 
   self->overflow = vibeos_icon_button_new ("vibeos-more-symbolic");

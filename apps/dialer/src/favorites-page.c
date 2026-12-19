@@ -486,9 +486,9 @@ open_picker (FavoritesPage *self)
     return;
   self->picker = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (self->picker, "dialer-picker");
-  gtk_widget_set_size_request (bar, -1, 64);
-  /* as the app's other bars: the arrow's centre 28 dp in, the title 72 */
-  gtk_widget_set_margin_start (back, 4);
+  gtk_widget_set_size_request (bar, -1, VIBEOS_TOP_BAR_HEIGHT);
+  /* as every top bar: the arrow's centre 28 dp in, the title 72 */
+  gtk_widget_set_margin_start (back, VIBEOS_TOP_BAR_BACK_CENTRE - 48 / 2);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (back, "dialer-icon");
   /* named "Back", the button the shell's back gesture clicks; "Navigate up" is its description */
@@ -497,8 +497,8 @@ open_picker (FavoritesPage *self)
   g_signal_connect_swapped (back, "clicked", G_CALLBACK (close_picker), self);
   gtk_box_append (GTK_BOX (bar), back);
   gtk_label_set_xalign (GTK_LABEL (title), 0);
-  gtk_widget_set_margin_start (title, 20);
-  gtk_widget_add_css_class (title, "dialer-picker-title");
+  gtk_widget_set_margin_start (title, VIBEOS_TOP_BAR_TITLE_BACK_X - VIBEOS_TOP_BAR_BACK_CENTRE - 48 / 2);
+  gtk_widget_add_css_class (title, "vibeos-top-bar-title");
   gtk_box_append (GTK_BOX (bar), title);
   gtk_box_append (GTK_BOX (self->picker), bar);
   gtk_widget_set_vexpand (list, TRUE);
@@ -523,14 +523,13 @@ on_add_favorite (gpointer data)
   open_picker (data);
 }
 
-/* the header row: "Favorites", and the borderless "Add" at its end */
+/* the header row: "Favorites", and the text button "Add" at its end */
 static GtkWidget *
 make_header (FavoritesPage *self)
 {
   GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *title = gtk_label_new (_("Favorites"));
-  GtkWidget *add_label = gtk_label_new (C_("speed_dial_add_button_text", "Add"));
-  GtkWidget *add;
+  GtkWidget *add = vibeos_text_button_new (C_("speed_dial_add_button_text", "Add"));
 
   gtk_widget_set_margin_start (row, HEADER_MARGIN);
   gtk_widget_set_margin_end (row, HEADER_MARGIN);
@@ -541,14 +540,7 @@ make_header (FavoritesPage *self)
   gtk_widget_add_css_class (title, "favorites-header");
   vibeos_label_set_font_padding_sp (title, 14);
   gtk_box_append (GTK_BOX (row), title);
-  gtk_widget_set_margin_start (add_label, 8);
-  gtk_widget_set_margin_end (add_label, 8);
-  gtk_widget_set_valign (add_label, GTK_ALIGN_CENTER);
-  gtk_widget_add_css_class (add_label, "favorites-add");
-  add = vibeos_pressable_new (add_label);
-  gtk_widget_set_size_request (add, 48, 48);
   gtk_widget_set_valign (add, GTK_ALIGN_CENTER);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (add), VIBEOS_RIPPLE_BOUNDED, 0);
   g_signal_connect_swapped (add, "clicked", G_CALLBACK (on_add_clicked), self);
   gtk_box_append (GTK_BOX (row), add);
   return row;
