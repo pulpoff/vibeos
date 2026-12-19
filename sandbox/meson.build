@@ -5,9 +5,14 @@ gio_unix = dependency('gio-unix-2.0')
 sqlite = dependency('sqlite3')
 udev = dependency('libudev')
 
+# the sandbox's flatpak-spawn (src/vs-spawn.c), alone in a directory that is laid over /usr/bin inside each sandbox
+spawn_dir = get_option('prefix') / get_option('libexecdir') / 'vibeos-sandbox' / 'bin'
+spawn_exe = executable('flatpak-spawn', 'src/vs-spawn.c', install: true, install_dir: spawn_dir)
+
 sandbox_core = static_library('vibeos-sandbox-core',
   'src/vs-perms.c', 'src/vs-bwrap.c', 'src/vs-exec.c', 'src/vs-registry.c', 'src/vs-run.c', 'src/vs-follow.c',
   'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c',
+  c_args: '-DVS_SPAWN_DIR="@0@"'.format(spawn_dir),
   dependencies: [gio, gio_unix, sqlite, udev])
 
 sandbox_exe = executable('vibeos-sandbox', 'src/vs-main.c', link_with: sandbox_core,
@@ -31,6 +36,8 @@ test('sandbox', executable('test-sandbox', 'tests/test-sandbox.c', link_with: sa
                            include_directories: include_directories('src'),
                            dependencies: [gio, gio_unix, sqlite, udev]),
      env: {'G_DEBUG': 'fatal-criticals'})
+# the sandbox's flatpak-spawn: what glycin and other libraries ask of Flatpak's, done in the same sandbox; --host refused
+test('sandbox-spawn', find_program('tests/verify-spawn.sh'), args: [spawn_exe], timeout: 30)
 # the developer's sandbox (vibeos-sandbox dev) with the real bubblewrap: what a build can see, change and reach; skipped
 # (77) where bubblewrap cannot make user namespaces
 test('sandbox-dev', find_program('tests/verify-dev.sh'), args: [sandbox_exe], timeout: 120)

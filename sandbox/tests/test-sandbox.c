@@ -467,6 +467,41 @@ index_of (GPtrArray *a, const char *s)
   return -1;
 }
 
+/* the sandbox's flatpak-spawn over /usr/bin: glycin (GTK's and GdkPixbuf's images) starts its decoders with
+ * flatpak-spawn where /.flatpak-info is, looking in /bin and /usr/bin only, and LibreOffice's GTK 3 window aborted on
+ * its first icon without it (12-19). Read-only, the stand-in's directory the upper layer, after /usr is bound; none
+ * where it cannot be */
+static void
+test_bwrap_spawn (void)
+{
+  VsSandbox sb;
+  fill (&sb);
+  sb.spawn_dir = "/usr/libexec/vibeos-sandbox/bin";
+  g_autoptr (GPtrArray) a = vs_bwrap_args (&sb);
+  int usr = -1, overlay = -1;
+  for (guint i = 0; i + 2 < a->len; i++) {
+    if (usr < 0 && !g_strcmp0 (a->pdata[i], "--ro-bind") && !g_strcmp0 (a->pdata[i + 1], "/usr"))
+      usr = i;
+    if (overlay < 0 && !g_strcmp0 (a->pdata[i], "--overlay-src"))
+      overlay = i;
+  }
+  g_assert_cmpint (usr, >=, 0);
+  g_assert_cmpint (overlay, >, usr);
+  g_assert_cmpstr (a->pdata[overlay + 1], ==, "/usr/bin");
+  g_assert_cmpstr (a->pdata[overlay + 2], ==, "--overlay-src");
+  g_assert_cmpstr (a->pdata[overlay + 3], ==, "/usr/libexec/vibeos-sandbox/bin");
+  g_assert_cmpstr (a->pdata[overlay + 4], ==, "--ro-overlay");
+  g_assert_cmpstr (a->pdata[overlay + 5], ==, "/usr/bin");
+  g_assert_false (has (a, "--tmp-overlay"));
+  g_assert_false (has (a, "--overlay"));
+  /* nothing of it where it cannot be */
+  sb.spawn_dir = NULL;
+  g_autoptr (GPtrArray) b = vs_bwrap_args (&sb);
+  g_assert_false (has (b, "--overlay-src"));
+  g_assert_false (has (b, "--ro-overlay"));
+  g_assert_false (has (b, "/usr/libexec/vibeos-sandbox/bin"));
+}
+
 static void
 test_bwrap_usb (void)
 {
@@ -1617,6 +1652,7 @@ main (int argc, char **argv)
   g_test_add_func ("/bwrap/grants", test_bwrap_grants);
   g_test_add_func ("/bwrap/controllers", test_controllers);
   g_test_add_func ("/bwrap/usb", test_bwrap_usb);
+  g_test_add_func ("/bwrap/spawn", test_bwrap_spawn);
   g_test_add_func ("/usb/ids", test_usb_ids);
   g_test_add_func ("/bwrap/env", test_environment);
   g_test_add_func ("/dev/args", test_dev_args);

@@ -226,6 +226,17 @@ vs_bwrap_args (const VsSandbox *sb)
 
   /* the system, read-only */
   add3 (a, "--ro-bind", "/usr", "/usr");
+  /* and the sandbox's flatpak-spawn in /usr/bin, over it (the later layer wins), read-only too: glycin, which loads
+   * GTK's and GdkPixbuf's images, starts its decoders with flatpak-spawn where /.flatpak-info is, and its environment
+   * cleared, so only /bin and /usr/bin are looked in (vs-spawn.c) */
+  if (sb->spawn_dir) {
+    add (a, "--overlay-src");
+    add (a, "/usr/bin");
+    add (a, "--overlay-src");
+    add (a, sb->spawn_dir);
+    add (a, "--ro-overlay");
+    add (a, "/usr/bin");
+  }
   for (guint i = 0; sb->root && sb->root[i] && sb->root[i + 1]; i += 2) {
     if (*sb->root[i + 1])
       add3 (a, "--symlink", sb->root[i + 1], sb->root[i]);
