@@ -350,7 +350,8 @@ make_pill (MsgSearch *self)
   gtk_widget_set_margin_start (pill, SIDE);
   gtk_widget_set_margin_end (pill, SIDE);
   gtk_widget_set_margin_top (pill, PILL_TOP);
-  return pill;
+  /* on a wide window a phone's pill in the middle, the header free at its sides (vibeos-search.h) */
+  return vibeos_search_clamp_new (pill);
 }
 
 static GtkWidget *
