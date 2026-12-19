@@ -684,7 +684,7 @@ on_activate (GtkApplication *app, gpointer data)
   gtk_overlay_set_child (GTK_OVERLAY (over), box);
   GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
-  /* where every top bar has its ⋮ (vibeos-top-bar.h): centred on the bar's 64 dp, 22.17 dp from the end */
+  /* where every top bar has its ⋮ (vibeos-top-bar.h): centred on the bar's 64 dp, 22 dp from the end */
   gtk_widget_add_css_class (more, "vibeos-top-bar-end");
   gtk_widget_set_halign (more, GTK_ALIGN_END);
   gtk_widget_set_valign (more, GTK_ALIGN_START);
