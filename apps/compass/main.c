@@ -10,7 +10,10 @@
  * Both are claimed only while the window is in front: in the background the sensor hub stops streaming (several
  * DSP and CPU wakeups a second) and the GPS is let go. iio-sensor-proxy crashes on a quick claim / release / claim
  * of the compass, so the sensor is released only after 3 s in the background, and coming back within that time
- * keeps it.
+ * keeps it. Its answer to a claim comes with the compass's first reading, and a release, or the app quitting, before
+ * that left iio-sensor-proxy 3.9-1+vibeos1 waiting for that reading for good and crashing at the next claim (the
+ * Xiaomi Pad 5, 12-19; 3.9-1+vibeos2 fixes it): the release waits for the answer, and a window closed meanwhile keeps
+ * the app running until then (CLAIM_WAIT_S at most).
  *
  * The window and its colours are libvibeos's: the dial is drawn in the theme's colours, light or dark, with north
  * and the pointer in its error red. The dial's text grows with the dial; the line under it follows Font size, and
@@ -29,6 +32,7 @@
 #define GEO_BUS     "org.freedesktop.GeoClue2"
 #define GEO_MANAGER "/org/freedesktop/GeoClue2/Manager"
 #define RELEASE_S   3
+#define CLAIM_WAIT_S 10        /* a closed window waits this long at most for a claim's answer, to release it */
 /* the needle closes 15 % of the gap per 60 Hz frame in the GJS app; as a time constant it is the same at 120 Hz */
 #define EASE_TAU_US 102600.0
 #define GEO_EXACT   8          /* GClueAccuracyLevel: exact (the dial prints tenths of a second) */
@@ -46,7 +50,12 @@ typedef struct {
 
   GDBusProxy   *sensor;
   gboolean      sensor_asked;   /* the proxy is being made */
-  gboolean      claimed;
+  gboolean      claimed;        /* ClaimCompass sent, not released */
+  gboolean      claiming;       /* ... its answer not back yet (iio-sensor-proxy answers with the first reading) */
+  gboolean      release_wanted; /* released meanwhile: ReleaseCompass sent once the answer is back */
+  gboolean      closed;         /* the window closed: no widget to show anything in */
+  GApplication *held;           /* the app, held running until the claim's answer and its release */
+  guint         hold_id;
   double        heading;        /* degrees, < 0 = no reading yet: where the screen's top points */
   double        sensor_heading; /* ... where the device's top points, as the sensor gives it */
   int           rotation;       /* the screen's clockwise turn from the device's own upright, degrees */
@@ -202,6 +211,26 @@ sensor_error_text (const GError *error)
   return _("The compass cannot be read right now.");
 }
 
+/* the app let go once the claim is answered and released (a closed window's) */
+static void
+drop_hold (Compass *c)
+{
+  g_clear_handle_id (&c->hold_id, g_source_remove);
+  if (c->held)
+    g_application_release (g_steal_pointer (&c->held));
+}
+
+static gboolean
+on_hold_timeout (gpointer data)
+{
+  Compass *c = data;
+
+  c->hold_id = 0;
+  g_message ("compass: no answer to the claim in %d s: quitting with it unanswered", CLAIM_WAIT_S);
+  drop_hold (c);
+  return G_SOURCE_REMOVE;
+}
+
 static void
 on_claimed (GObject *src, GAsyncResult *res, gpointer data)
 {
@@ -209,21 +238,36 @@ on_claimed (GObject *src, GAsyncResult *res, gpointer data)
   g_autoptr (GError) error = NULL;
   g_autoptr (GVariant) ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (src), res, &error);
 
+  c->claiming = FALSE;
   if (!ret) {
     c->claimed = FALSE;
+    c->release_wanted = FALSE;
     g_message ("compass: claim failed: %s", error->message);
-    set_status (c, sensor_error_text (error));
+    if (!c->closed)
+      set_status (c, sensor_error_text (error));
+    drop_hold (c);
     return;
   }
-  set_status (c, _("Hold the device flat, away from metal. Move it in a figure 8 to calibrate."));
+  if (c->release_wanted) {
+    c->release_wanted = FALSE;
+    release (c);
+    return;
+  }
+  if (!c->closed)
+    set_status (c, _("Hold the device flat, away from metal. Move it in a figure 8 to calibrate."));
 }
 
 static void
 claim_call (Compass *c)
 {
-  if (!c->active || c->claimed || !c->sensor)
+  if (!c->active || !c->sensor)
+    return;
+  /* back in front before a release asked for meanwhile was sent: the claim kept */
+  c->release_wanted = FALSE;
+  if (c->claimed)
     return;
   c->claimed = TRUE;
+  c->claiming = TRUE;
   g_dbus_proxy_call (c->sensor, "ClaimCompass", NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, on_claimed, c);
 }
 
@@ -265,12 +309,27 @@ claim (Compass *c)
 }
 
 static void
+on_released (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GVariant) ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (src), res, NULL);
+
+  drop_hold (data);
+}
+
+/* not before the claim is answered: sent once it is (on_claimed) */
+static void
 release (Compass *c)
 {
-  if (!c->claimed || !c->sensor)
+  if (!c->claimed || !c->sensor) {
+    drop_hold (c);
     return;
+  }
+  if (c->claiming) {
+    c->release_wanted = TRUE;
+    return;
+  }
   c->claimed = FALSE;
-  g_dbus_proxy_call (c->sensor, "ReleaseCompass", NULL, G_DBUS_CALL_FLAGS_NONE, 1000, NULL, NULL, NULL);
+  g_dbus_proxy_call (c->sensor, "ReleaseCompass", NULL, G_DBUS_CALL_FLAGS_NONE, 1000, NULL, on_released, c);
 }
 
 /* ---- where you are: one GeoClue client, started while in front ---- */
@@ -448,6 +507,14 @@ on_close (GtkWindow *win, gpointer data)
 
   g_clear_handle_id (&c->release_id, g_source_remove);
   stop_tick (c);
+  c->closed = TRUE;
+  c->active = FALSE;
+  /* the app runs on until the claim is answered and released (iio-sensor-proxy: see the top) */
+  if (c->claimed && !c->held) {
+    c->held = G_APPLICATION (gtk_window_get_application (win));
+    g_application_hold (c->held);
+    c->hold_id = g_timeout_add_seconds (CLAIM_WAIT_S, on_hold_timeout, c);
+  }
   release (c);
   geo_stop (c);
   return FALSE;
