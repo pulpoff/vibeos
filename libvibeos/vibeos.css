@@ -238,6 +238,15 @@ button.vibeos-outlined-button:disabled {
   color: alpha(@vibeos_on_surface, 0.38);
 }
 
+/* the keyboard's ring, as on a pressable (above): inside the pill */
+button.vibeos-text-button:focus-visible,
+button.vibeos-filled-button:focus-visible,
+button.vibeos-tonal-button:focus-visible,
+button.vibeos-outlined-button:focus-visible {
+  outline: 3dp solid @vibeos_primary;
+  outline-offset: -3dp;
+}
+
 /* --- chips: filter or suggestion, one style. A 32 dp pill of 8 dp corners, a line round it; picked (:checked, or
  * .selected) it is filled in the secondary container instead */
 
