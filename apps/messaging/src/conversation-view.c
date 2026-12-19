@@ -4,7 +4,6 @@
 #include "blocked-numbers.h"
 #include "msg-action-bar.h"
 #include "msg-add-contact.h"
-#include "msg-avatar.h"
 #include "msg-bubble.h"
 #include "msg-dates.h"
 #include "msg-dialog.h"
@@ -20,11 +19,10 @@
 #include <vibeos.h>
 #include <spongy-gtk.h>
 
-/* the top bar */
-#define BAR_AVATAR 40
-#define BAR_AVATAR_GAP 8        /* from the back arrow to the avatar */
-#define BAR_AVATAR_ALONE 16     /* and from the bar's start, with no back arrow */
-#define BAR_TITLE_GAP 12        /* from the avatar to the name */
+/* the top bar: the name where every top bar's title is, after the back arrow (a 48 px button 4 px in) and without it
+ * (vibeos-top-bar.h) */
+#define BAR_TITLE_AFTER_UP (VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48)
+#define BAR_TITLE_ALONE VIBEOS_TOP_BAR_TITLE_X
 #define MENU_CORNER 20
 /* the messages */
 #define SIDE 8                  /* the bubbles' inset from the container's sides */
@@ -69,7 +67,7 @@ struct _ConversationView {
   SmsConversation *conversation;
   GPtrArray *people;            /* MsgPerson */
 
-  GtkWidget *box, *bar, *select_bar, *call_action, *title_avatar, *title_row;
+  GtkWidget *box, *bar, *select_bar, *call_action, *title_row;
   GtkWidget *forward_action, *copy_action, *resend_action;
   GtkWidget *container, *messages_area, *scroll, *messages;
   GtkWidget *compose, *note, *field, *field_scroll, *hint, *send, *counter;
@@ -629,24 +627,6 @@ update_title (ConversationView *self)
   MsgPerson *only = only_person (self);
 
   msg_action_bar_set_title (self->bar, *name ? name : _("Messages"));
-  if (only)
-    msg_avatar_set_person (MSG_AVATAR (self->title_avatar), only->name, only->identifier, only->photo);
-  else
-    {
-      g_autoptr(GPtrArray) names = g_ptr_array_new (), ids = g_ptr_array_new (), photos = g_ptr_array_new ();
-
-      for (guint i = 0; i < self->people->len; i++)
-        {
-          MsgPerson *person = self->people->pdata[i];
-
-          g_ptr_array_add (names, person->name);
-          g_ptr_array_add (ids, person->identifier);
-          g_ptr_array_add (photos, person->photo);
-        }
-      g_ptr_array_add (names, NULL);
-      msg_avatar_set_group (MSG_AVATAR (self->title_avatar), (const char * const *) names->pdata,
-                            (const char * const *) ids->pdata, (GBytes * const *) photos->pdata);
-    }
   /* Call: one other person with a phone number (a sender's name or a short code cannot be called) */
   gtk_widget_set_visible (self->call_action, only && is_dialable (only->destination));
   /* a sender who cannot be answered: the note in the compose bar's place */
@@ -1077,7 +1057,7 @@ on_overflow (GtkWidget *button, gpointer data)
   dialer_popup_menu_present (menu, button, POPUP_MENU_OVERFLOW);
 }
 
-/* the avatar and the name, after the back arrow: a tap opens the details */
+/* the name, after the back arrow: a tap opens the details */
 static GtkWidget *
 make_title_row (ConversationView *self)
 {
@@ -1085,20 +1065,16 @@ make_title_row (ConversationView *self)
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *row;
 
-  self->title_avatar = msg_avatar_new (BAR_AVATAR);
-  gtk_widget_set_valign (self->title_avatar, GTK_ALIGN_CENTER);
-  gtk_widget_set_name (self->title_avatar, "monogram");
-  gtk_box_append (GTK_BOX (box), self->title_avatar);
   g_object_ref (title);
   gtk_box_remove (GTK_BOX (gtk_widget_get_parent (title)), title);
-  gtk_widget_set_margin_start (title, BAR_TITLE_GAP);
+  gtk_widget_set_margin_start (title, 0);
   gtk_widget_set_hexpand (title, TRUE);
   gtk_box_append (GTK_BOX (box), title);
   g_object_unref (title);
   row = vibeos_pressable_new (box);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (row), VIBEOS_RIPPLE_NONE, 0);
   gtk_widget_set_hexpand (row, TRUE);
-  gtk_widget_set_margin_start (row, BAR_AVATAR_GAP);
+  gtk_widget_set_margin_start (row, BAR_TITLE_AFTER_UP);
   gtk_widget_set_name (row, "top_app_bar_title_row");
   g_signal_connect_swapped (row, "clicked", G_CALLBACK (show_options), self);
   return row;
@@ -1110,7 +1086,7 @@ conversation_view_set_back_shown (ConversationView *self, gboolean shown)
   g_return_if_fail (MSG_IS_CONVERSATION_VIEW (self));
 
   gtk_widget_set_visible (msg_action_bar_get_up (self->bar), shown);
-  gtk_widget_set_margin_start (self->title_row, shown ? BAR_AVATAR_GAP : BAR_AVATAR_ALONE);
+  gtk_widget_set_margin_start (self->title_row, shown ? BAR_TITLE_AFTER_UP : BAR_TITLE_ALONE);
 }
 
 /* --- the page */
@@ -1255,7 +1231,7 @@ conversation_view_new (SmsClient *client, Contacts *contacts, gint64 conversatio
   gtk_widget_set_parent (self->box, GTK_WIDGET (self));
   gtk_widget_add_css_class (self->box, "msg-conversation-page");
 
-  /* back, the avatar and the name, Call, ⋮ */
+  /* back, the name, Call, ⋮ */
   self->bar = msg_action_bar_new (TRUE, _("Messages"));
   gtk_widget_add_css_class (self->bar, "msg-conversation-bar");
   gtk_widget_set_name (self->bar, "top_app_bar");

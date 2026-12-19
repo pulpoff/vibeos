@@ -1,6 +1,6 @@
 /* A conversation's page.
  *
- * A bar with the back arrow, the person's avatar and name (a tap opens the details), Call and ⋮. Under it, on a
+ * A bar with the back arrow, the person's name (a tap opens the details), Call and ⋮. Under it, on a
  * container with round top corners, the messages, oldest at the top and the newest at the bottom, where it opens:
  * incoming bubbles on the left, ours on the right in the primary colour, stacked into runs (msg-thread.h), with a
  * date line where the day or the hour changes and the newest message's time under it. A failed one says so under

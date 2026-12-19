@@ -7,8 +7,10 @@
 #define HEIGHT 64
 #define BUTTON 48               /* every button's target: the back arrow, the actions, the overflow */
 #define EDGE 4                  /* the back arrow's inset from the start, the last button's from the end */
-#define TITLE_AFTER_UP 4        /* the title's inset after the back arrow */
-#define TITLE_ALONE 24          /* and without one: where every top bar has it (vibeos-top-bar.h) */
+/* the title's inset after the back arrow, so that it starts where every top bar's does after one, and its inset
+ * without one (vibeos-top-bar.h) */
+#define TITLE_AFTER_UP (VIBEOS_TOP_BAR_TITLE_BACK_X - EDGE - BUTTON)
+#define TITLE_ALONE VIBEOS_TOP_BAR_TITLE_X
 
 static GtkWidget *
 icon_button (const char *icon, int width, const char *label)
@@ -52,7 +54,7 @@ msg_action_bar_new (gboolean up, const char *title)
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   gtk_label_set_single_line_mode (GTK_LABEL (label), TRUE);
-  gtk_widget_add_css_class (label, "msg-action-title");
+  gtk_widget_add_css_class (label, "vibeos-top-bar-title");
   gtk_accessible_update_property (GTK_ACCESSIBLE (label), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
   gtk_box_append (GTK_BOX (bar), label);
   g_object_set_data (G_OBJECT (bar), "title", label);

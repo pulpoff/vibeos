@@ -10,8 +10,11 @@
 
 #define SIDE 16
 #define PILL_TOP 8
-#define PILL_H 48
+#define PILL_H VIBEOS_SEARCH_BAR_HEIGHT /* every search field's (vibeos-search.h) */
 #define BACK_INSET 4            /* the back arrow's inset in the pill */
+/* after it, the filter's chip or the words start where every open search's query does, a title's start after a back
+ * arrow (vibeos-top-bar.h), from the window's start or the tablet's pane's */
+#define BACK_GAP (VIBEOS_TOP_BAR_TITLE_BACK_X - SIDE - BACK_INSET - 48)
 #define TILE_H 52
 #define TILE_GAP 4
 #define TILE_ICON 20
@@ -307,6 +310,7 @@ make_pill (MsgSearch *self)
   gtk_accessible_update_property (GTK_ACCESSIBLE (back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   gtk_widget_set_size_request (back, 48, 48);
   gtk_widget_set_margin_start (back, BACK_INSET);
+  gtk_widget_set_margin_end (back, BACK_GAP);
   gtk_widget_add_css_class (back, "msg-bar-icon");
   g_signal_connect_swapped (back, "clicked", G_CALLBACK (on_back), self);
   gtk_box_append (GTK_BOX (pill), back);
@@ -320,7 +324,9 @@ make_pill (MsgSearch *self)
     gtk_box_append (GTK_BOX (chip_box), close);
     self->chip = vibeos_pressable_new (chip_box);
     vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->chip), VIBEOS_RIPPLE_BOUNDED, 8);
-    gtk_widget_add_css_class (self->chip, "msg-search-chip");
+    /* every app's chip, picked */
+    gtk_widget_add_css_class (self->chip, "vibeos-chip");
+    gtk_widget_add_css_class (self->chip, "selected");
     gtk_widget_set_valign (self->chip, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_end (self->chip, 8);
     gtk_widget_set_visible (self->chip, FALSE);
@@ -338,7 +344,8 @@ make_pill (MsgSearch *self)
                                   _("Search messages"), -1);
   g_signal_connect_swapped (self->field, "changed", G_CALLBACK (update), self);
   gtk_box_append (GTK_BOX (pill), self->field);
-  gtk_widget_add_css_class (pill, "msg-search-pill");
+  /* every search field's pill: its height, corners, colour and text */
+  gtk_widget_add_css_class (pill, "vibeos-search-field");
   gtk_widget_set_size_request (pill, -1, PILL_H);
   gtk_widget_set_margin_start (pill, SIDE);
   gtk_widget_set_margin_end (pill, SIDE);
