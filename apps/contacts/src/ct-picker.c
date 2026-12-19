@@ -265,7 +265,7 @@ make_toolbar (Picker *picker, const char *title)
 {
   GtkWidget *head = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *frame = gtk_overlay_new ();
-  GtkWidget *actions, *back, *end;
+  GtkWidget *actions, *back, *end, *row;
 
   gtk_widget_add_css_class (frame, "ct-people-toolbar");
   picker->bars = frame;
@@ -287,22 +287,24 @@ make_toolbar (Picker *picker, const char *title)
     }
   gtk_overlay_set_child (GTK_OVERLAY (frame), picker->bar);
 
-  /* the search row, in place of the toolbar: as the list's search (VibeosSearchView's), the bar's height */
+  /* the search row, in place of the toolbar: as the list's search (VibeosSearchView's), the bar's height; on a wide
+   * window a phone's row in the middle, the band across (vibeos-search.h) */
   picker->search_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (picker->search_bar, "ct-search-bar");
+  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   back = ct_icon_button ("ct-arrow-back-symbolic", _("stop searching"), CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_widget_set_margin_start (back, (int) CT_TOOLBAR_START_DP);
   gtk_widget_add_css_class (back, "ct-search-back");
   g_signal_connect (back, "clicked", G_CALLBACK (on_search_back), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), back);
+  gtk_box_append (GTK_BOX (row), back);
   picker->search_entry = gtk_text_new ();
   gtk_text_set_placeholder_text (GTK_TEXT (picker->search_entry), _("Search contacts"));
   gtk_widget_add_css_class (picker->search_entry, "ct-search-entry");
   gtk_widget_set_hexpand (picker->search_entry, TRUE);
   gtk_widget_set_valign (picker->search_entry, GTK_ALIGN_CENTER);
   g_signal_connect (picker->search_entry, "changed", G_CALLBACK (on_search_changed), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), picker->search_entry);
+  gtk_box_append (GTK_BOX (row), picker->search_entry);
   picker->search_clear = ct_icon_button ("ct-close-symbolic", _("Clear search"), CT_TOOLBAR_BUTTON_DP,
                                          CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_valign (picker->search_clear, GTK_ALIGN_CENTER);
@@ -312,7 +314,8 @@ make_toolbar (Picker *picker, const char *title)
   gtk_widget_set_size_request (picker->search_clear, -1, CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_visible (picker->search_clear, FALSE);
   g_signal_connect (picker->search_clear, "clicked", G_CALLBACK (on_search_clear), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), picker->search_clear);
+  gtk_box_append (GTK_BOX (row), picker->search_clear);
+  gtk_box_append (GTK_BOX (picker->search_bar), vibeos_search_clamp_new (row));
   gtk_widget_set_visible (picker->search_bar, FALSE);
   gtk_box_append (GTK_BOX (head), picker->search_bar);
 
