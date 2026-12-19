@@ -17,6 +17,7 @@
 #define END_PAD      8       /* the end widget's inset */
 #define VIEW_BAR_H   VIBEOS_SEARCH_BAR_HEIGHT   /* the view's row with the back button and the entry: the bar's height */
 #define VIEW_BACK_X  4
+#define VIEW_END_X   (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2)   /* the last button's glyph 22 dp from the end, as a bar's */
 #define BUTTON       48
 #define VIEW_TEXT_X  VIBEOS_TOP_BAR_TITLE_BACK_X   /* the query where a title starts after the back arrow */
 #define FADE_IN_MS   250
@@ -260,10 +261,10 @@ vibeos_search_view_size_allocate (GtkWidget *widget, int width, int height, int 
   int w, h, entry_w;
 
   put (self->back, width, VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  put (self->clear, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  put (self->clear, width, width - VIEW_END_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
   if (self->end)
-    put (self->end, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  entry_w = MAX (width - VIEW_TEXT_X - VIEW_BACK_X - BUTTON, 1);
+    put (self->end, width, width - VIEW_END_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  entry_w = MAX (width - VIEW_TEXT_X - VIEW_END_X - BUTTON, 1);
   natural (self->entry, entry_w, &w, &h);
   put (self->entry, width, VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
   if (self->content)

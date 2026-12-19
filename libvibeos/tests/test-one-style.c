@@ -225,6 +225,8 @@ test_search (void)
   double px, field_px, entry_px;
   int weight;
 
+  vibeos_search_view_set_text (VIBEOS_SEARCH_VIEW (open), "a");   /* its ✕ shows */
+
   gtk_widget_add_css_class (field, "vibeos-search-field");
   gtk_widget_add_css_class (entry, "vibeos-entry");
   gtk_widget_set_valign (field, GTK_ALIGN_START);
@@ -238,6 +240,18 @@ test_search (void)
   /* the hint, and the query once the search is open, where a title starts after the back arrow: 72 dp in */
   g_assert_cmpfloat_with_epsilon (bounds (find_class (bar, "vibeos-search-hint"), bar).origin.x, 72, 0.01);
   g_assert_cmpfloat_with_epsilon (bounds (find_type (open, GTK_TYPE_TEXT), open).origin.x, 72, 0.01);
+  /* and its ✕, the row's last button, 22 dp from the end as a bar's */
+  {
+    GtkWidget *clear = NULL;
+    graphene_rect_t r;
+
+    for (GtkWidget *c = gtk_widget_get_first_child (open); c; c = gtk_widget_get_next_sibling (c))
+      if (gtk_widget_get_visible (c) && find_type (c, GTK_TYPE_IMAGE) && bounds (c, open).origin.x > 180)
+        clear = find_type (c, GTK_TYPE_IMAGE);
+    g_assert_nonnull (clear);
+    r = bounds (clear, open);
+    g_assert_cmpfloat_with_epsilon (gtk_widget_get_width (open) - (r.origin.x + r.size.width / 2), 22, 0.01);
+  }
   g_assert_cmpint (gtk_widget_get_height (field), ==, 52);
 #ifdef VIBEOS_SEARCH_BAR_HEIGHT
   g_assert_cmpint (VIBEOS_SEARCH_BAR_HEIGHT, ==, 52);
