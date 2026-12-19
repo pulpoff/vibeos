@@ -78,7 +78,7 @@ test('bluetooth-dropins', find_program('tests/bluetooth-dropins.sh'), args: [mes
 # iio-sensor-proxy started again when it crashes (the Xiaomi Pad 5's died of SIGSEGV as Compass opened, 12-19, and
 # nothing started it again: no rotation, no auto brightness); a service that keeps dying is left stopped (see the file).
 # The test runs services of the user's own systemd with its settings, skipped where there is none (a package build)
-install_data('systemd-system/iio-sensor-proxy.service.d/50-vibeos.conf',
+install_data('systemd-system/iio-sensor-proxy.service.d/40-vibeos.conf',
              install_dir: systemd_system / 'iio-sensor-proxy.service.d')
 test('iio-sensor-proxy-restart', find_program('tests/iio-sensor-proxy-restart.sh'), args: [meson.current_source_dir()],
      timeout: 120, is_parallel: false)

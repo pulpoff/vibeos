@@ -1,15 +1,22 @@
 #!/bin/sh
 # iio-sensor-proxy-restart.sh SOURCE_DIR: the iio-sensor-proxy drop-in (systemd-system/iio-sensor-proxy.service.d/
-# 50-vibeos.conf) on services of the user's own systemd that die as the Xiaomi Pad 5's iio-sensor-proxy did (SIGSEGV,
+# 40-vibeos.conf) on services of the user's own systemd that die as the Xiaomi Pad 5's iio-sensor-proxy did (SIGSEGV,
 # 2026-12-19): with the drop-in's settings one that dies once is started again within a few seconds and runs; one
 # that dies at every start is started StartLimitBurst times and then left stopped (start request repeated too
-# quickly); without them (Debian's unit alone) the one that dies once stays dead. Transient units (systemd-run
-# --user), stopped and forgotten after; no core dumps (LimitCORE=0). Skipped (77) without a running systemd user
-# manager (a package build).
+# quickly); without them (Debian's unit alone) the one that dies once stays dead; and the drop-in is read before the
+# devices' own. Transient units (systemd-run --user), stopped and forgotten after; no core dumps (LimitCORE=0). Skipped
+# (77) without a running systemd user manager (a package build), after the drop-in's order is checked.
 set -u
 src=$1
-conf=$src/systemd-system/iio-sensor-proxy.service.d/50-vibeos.conf
+conf=$src/systemd-system/iio-sensor-proxy.service.d/40-vibeos.conf
 [ -r "$conf" ] || { echo "FAIL: no $conf"; exit 1; }
+# read before the devices' own drop-ins (systemd takes them in the C order of their names, the last setting winning),
+# so theirs keep the last word: the OnePlus 6T's restarts it after a clean exit (Restart=on-success)
+name=${conf##*/}
+for d in 50-fajita-wait-dsp.conf 50-nabu-wait-accel.conf; do
+	[ "$(printf '%s\n%s\n' "$d" "$name" | LC_ALL=C sort | head -n 1)" = "$name" ] ||
+		{ echo "FAIL: $name is read after the device's $d, and would override it"; exit 1; }
+done
 command -v systemd-run > /dev/null || { echo "skipped: no systemd-run"; exit 77; }
 state=$(systemctl --user is-system-running 2> /dev/null)
 case $state in
