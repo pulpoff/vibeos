@@ -266,11 +266,14 @@ if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_r
   test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
     timeout: 180)
   # a shell start keeps the backlight as it is (a saved level put back at one: the S10e's 18 to 102 of 255, the Xiaomi
-  # Pad 5 left at 826 of 2047, 12-19); the first reading that has held after a start or as the screen comes on keeps
-  # the level, and auto eases from there as the light changes (owner, 11-20); auto off moves nothing
-  # (tests/brightness-start.js)
+  # Pad 5 left at 826 of 2047, 12-19), and the shell's own auto brightness on a target of gsd-power's from before the
+  # extension is turned off, the backlight back where the shell started; a level of an older VibeOS's that the shell
+  # put back on its straight line goes back on the curve (87 of 2047 put back as 357); the first reading that has held
+  # as the screen comes on keeps the level, and auto eases from there as the light changes (owner, 11-20); after a
+  # start it eases to the user's distance kept from before, as the level found is no one's; auto off moves nothing
+  # (tests/brightness-start.js). About 100 s of real eases and waits, 280 s under emulation
   test('brightness-start', find_program('tests/brightness-auto.sh'),
-    args: [meson.current_source_dir(), 'brightness-start.js'], timeout: 180)
+    args: [meson.current_source_dir(), 'brightness-start.js'], timeout: 420)
 endif
 
 # the owner's secret (Swipe as root has it in /etc/group, how it is asked for, the count of wrong attempts kept), and the

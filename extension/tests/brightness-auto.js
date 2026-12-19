@@ -5,7 +5,8 @@
 // itself. The owner's rule: only the user and auto brightness change it.
 //
 //   follow    auto on: the shell claims the light (iio-sensor-proxy sends its readings only to the clients that
-//             claimed it), the first reading moves nothing, a brighter room eases the brightness up
+//             claimed it), the first reading moves nothing (the user's distance kept from before puts the level
+//             there), a brighter room eases the brightness up
 //   gone      the service gone: the brightness stays (no hand-over of gsd-power's last target to the shell's own auto
 //             brightness), nothing written
 //   back      started again: the light claimed again; the light appearing (0, "vendor") and a stray first reading
@@ -254,6 +255,9 @@ const written = from => panel.writes.slice(from).join(',') || 'nothing';
 await startSensor();
 read(100);                              // gsd-power's claim had it reading
 power.set_boolean('ambient-enabled', true);
+// the user's distance from auto's curve, kept from the session before: where the start finds the level at 100 lux
+persistent.set('vibeos-auto-brightness-distance',
+    new GLib.Variant('d', ((panel.raw - panel.min) / (panel.max - panel.min)) ** (1 / 1.9) - curve(100)));
 const manager = new BrightnessManager();
 Main.setBrightnessManager(manager);
 const brightness = new Brightness();
