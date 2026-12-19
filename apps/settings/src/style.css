@@ -149,11 +149,9 @@ window.ns-window levelbar block.empty {
   background-color: @vibeos_secondary_container;
 }
 
-/* ---- buttons with a label: filled in the primary colour, tonal in the secondary container, or text alone ---- */
+/* ---- buttons with a label are libvibeos's: vibeos-filled-button, vibeos-tonal-button (ns_button_new) and
+ * vibeos-text-button. The pickers (a colour, a font) are buttons drawn here ---- */
 
-window.ns-window button.ns-filled,
-window.ns-window button.ns-tonal,
-window.ns-window button.vibeos-text-button,
 window.ns-window button.ns-swatch,
 window.ns-window button.ns-font {
   background-image: none;
@@ -164,53 +162,9 @@ window.ns-window button.ns-font {
   -gtk-icon-shadow: none;
 }
 
-window.ns-window button.ns-filled,
-window.ns-window button.ns-tonal {
-  border-radius: 999px;
-  min-height: 40dp;
-  padding: 0 24dp;
-  font-size: 14sp;
-  font-weight: 500;
-}
-
-window.ns-window button.ns-filled {
-  background-color: @vibeos_primary;
-  color: @vibeos_on_primary;
-}
-
-window.ns-window button.ns-tonal {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-}
-
-window.ns-window button.ns-filled:active {
-  background-image: linear-gradient(alpha(@vibeos_on_primary, 0.10), alpha(@vibeos_on_primary, 0.10));
-}
-
-window.ns-window button.ns-tonal:active {
-  background-image: linear-gradient(alpha(@vibeos_on_secondary_container, 0.10),
-                                    alpha(@vibeos_on_secondary_container, 0.10));
-}
-
-window.ns-window button.ns-filled:disabled,
-window.ns-window button.ns-tonal:disabled {
-  background-color: alpha(@vibeos_on_surface, 0.12);
-  color: alpha(@vibeos_on_surface, 0.38);
-}
-
-window.ns-window button.vibeos-text-button {
-  background: none;
-  border-radius: 999px;
-}
-
-window.ns-window button.vibeos-text-button:active {
-  background-color: alpha(@vibeos_primary, 0.10);
-}
-
 /* full width under the last card: an app's Uninstall, its storage's Clear cache */
 window.ns-window button.ns-wide {
   margin: 8dp 16dp 24dp 16dp;
-  min-height: 48dp;
 }
 
 /* ---- rows ---- */
@@ -531,11 +485,6 @@ window.ns-window button.ns-font:checked {
 .ns-search-pill {
   margin-top: 6dp;
   margin-bottom: 6dp;
-}
-
-/* the owner wants the bar compact: its hint at the size of a row's title (owner 2026-11-22) */
-.ns-search-pill .vibeos-search-hint {
-  font-size: 16sp;
 }
 
 /* High contrast (libvibeos hands GTK the setting): each row of a card outlined, as libvibeos outlines its cards */

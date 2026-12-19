@@ -1205,7 +1205,7 @@ GtkWidget *
 ns_button_new (const char *label, gboolean filled)
 {
   GtkWidget *b = gtk_button_new_with_label (label);
-  gtk_widget_add_css_class (b, filled ? "ns-filled" : "ns-tonal");
+  gtk_widget_add_css_class (b, filled ? "vibeos-filled-button" : "vibeos-tonal-button");
   return b;
 }
 

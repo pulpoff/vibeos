@@ -405,10 +405,9 @@ main_page (void)
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (page, "ns-main");
 
+  /* every app's search bar, as libvibeos makes it: 52 dp, filled, the hint 72 dp in (it was Android 17's outlined
+   * pill, its magnifier and hint further in; one search bar, the owner's rule of 2026-12-19) */
   search_bar = vibeos_search_bar_new (_("Search settings"));
-  vibeos_search_bar_set_geometry (VIBEOS_SEARCH_BAR (search_bar), 52, 16, 24, 56);
-  /* Android 17's: a line round the page's own colour, not a filled pill */
-  vibeos_search_bar_set_outlined (VIBEOS_SEARCH_BAR (search_bar), TRUE);
   gtk_widget_add_css_class (search_bar, "ns-search-pill");
   g_signal_connect (search_bar, "activated", G_CALLBACK (search_open), NULL);
   gtk_box_append (GTK_BOX (page), search_bar);
