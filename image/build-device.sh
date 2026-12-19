@@ -52,23 +52,26 @@ mask() { for u; do mkdir -p "$P/etc/systemd/system"; ln -sfn /dev/null "$P/etc/s
 # after_sleep, s10e-minimal, comes from sleepd/ too, in place of the stage's (from 0.1.8 a second "off" with no "on"
 # between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off), and so does its
 # deep_hook, s10e-deep (deep sleep with state=deep, the hook deciding when it is safe; the stage's, of 2026-11-09,
-# reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off)
+# reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off), and
+# s10e-sensors, which after_sleep runs to log that the sensors are back at each screen-on (and repairs them once)
 sleepd() {
 	[ -s "$W/sleepd/sleepd.txt" ] || "$T/sleepd/build.sh" "$W/sleepd" > "$L/sleepd.txt" 2>&1 || { cat "$L/sleepd.txt" >&2; exit 1; }
 	# one copy of each, from sleepd/: what the stage has at the same paths is replaced (said in the log), and a copy
 	# anywhere else in the package fails the build
-	m=${1%-sleepd}-minimal h=${1%-sleepd}-deep
-	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m usr/local/sbin/$h; do
+	m=${1%-sleepd}-minimal h=${1%-sleepd}-deep s=${1%-sleepd}-sensors
+	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m usr/local/sbin/$h usr/local/sbin/$s; do
 		[ "$f" != "usr/local/sbin/$m" ] || [ -f "$T/sleepd/$m" ] || continue
 		[ "$f" != "usr/local/sbin/$h" ] || [ -f "$T/sleepd/$h" ] || continue
+		[ "$f" != "usr/local/sbin/$s" ] || [ -f "$T/sleepd/$s" ] || continue
 		[ ! -f "$P/$f" ] || log "sleep: the stage's /$f ($(sha256sum < "$P/$f" | cut -c1-16)) replaced"
 	done
-	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" -o -name "$h" \) ! -path "./usr/local/sbin/$1" \
-		! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./usr/local/sbin/$h" ! -path "./etc/systemd/*")
+	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" -o -name "$h" -o -name "$s" \) \
+		! -path "./usr/local/sbin/$1" ! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./usr/local/sbin/$h" \
+		! -path "./usr/local/sbin/$s" ! -path "./etc/systemd/*")
 	[ -z "$o" ] || { echo "sleepd: other copies in the package: $o" >&2; exit 1; }
 	install -D -m 755 "$W/sleepd/$1" "$P/usr/local/sbin/$1"
 	install -D -m 644 "$T/sleepd/$1.conf" "$P/etc/$1.conf"
-	for x in $m $h; do
+	for x in $m $h $s; do
 		[ -f "$T/sleepd/$x" ] || continue
 		install -D -m 755 "$T/sleepd/$x" "$P/usr/local/sbin/$x"
 		log "sleep: /usr/local/sbin/$x <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$x" | cut -c1-16))"

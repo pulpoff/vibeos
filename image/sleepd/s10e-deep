@@ -30,11 +30,11 @@
 #   - A Bluetooth device is connected (a car, a watch, a game pad). s2idle keeps the link. Deep sleep with a live link
 #     has not been tried.
 #   - The sensor hub (bcm4775-shub, spi1.0) is bound: s10e-minimal has not taken it down. The hub cannot stay bound
-#     through a SoC sleep, and this hook no longer unbinds it itself: on 7.2.15-s10e-3 #1 (vibeos-device-s10e 0.1.8
-#     to 0.1.8+2) shub_remove() cancels its idle work without disabling it, so an IIO read during the unbind can
-#     re-arm a timer in the freed hub (the 11-19 oops in detach_timer; fixed in #thermal1, never shipped). The one
-#     time this hook unbound it under iio-sensor-proxy's reads on #1, 3 s after the screen went off, the phone died
-#     in that deep sleep (2026-12-19 15:18). s10e-minimal unbinds it later, after the GNSS stop.
+#     through a SoC sleep, and this hook no longer unbinds it itself: s10e-minimal's unbind, after the GNSS stop, is
+#     the one every screen-off has used for weeks, and at the screen-on it binds the hub again (s10e-sensors then
+#     checks that all four sensors are back). The hook's own unbind, 3 s after the screen went off with
+#     iio-sensor-proxy still reading, was part of the run that died in its first deep sleep (2026-12-19 15:18; the
+#     hub module had both guards against an unbind under reads, so not a known fault, but one step fewer).
 # Armed for the sleep, and all put back by resume:
 #   - exynos9820-sleep mode 3. At mode 0 the kernel refuses deep sleep (EPERM), so outside these sleeps a "mem" from
 #     anywhere else is refused, as before.
@@ -264,10 +264,12 @@ resume() {
 		esac
 	done < "$STATE"
 	rm -f "$STATE" "$MARK"
+	# the hub: unbound through every wake with the screen off (s10e-minimal); s10e-sensors checks it at the screen-on
+	[ -e "$SHUB/spi1.0" ] && hub="hub bound" || hub="hub unbound (screen off)"
 	case ${1:-} in
-	0) log "slept: $(last_sleep)" ;;
+	0) log "slept: $(last_sleep); $hub" ;;
 	-1) ;;
-	*) log "no sleep (errno $1): $(last_sleep)" ;;
+	*) log "no sleep (errno $1): $(last_sleep); $hub" ;;
 	esac
 	[ -z "$wifi_idx" ] || [ "$1" = -1 ] || wifi_back "$1" "$wifi_idx"
 	exit 0

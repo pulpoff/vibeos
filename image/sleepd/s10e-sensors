@@ -1,0 +1,207 @@
+#!/bin/sh
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
+#
+# s10e-sensors screen-on | status: are the Galaxy S10e's sensors back after a sleep?
+#
+# With the screen off s10e-minimal unbinds the sensor hub (bcm4775-shub, spi1.0), in s2idle and in deep sleep alike;
+# at the screen-on s10e-sleepd's after_sleep binds it again (s10e-minimal on), and its four IIO devices come back
+# (bcm4775-accel, -light, -prox, -compass), and with them iio-sensor-proxy (udev starts it), which auto-rotate,
+# auto-brightness and the call's proximity blanking read.
+#
+# screen-on   Run by after_sleep at each screen-on, beside s10e-minimal on. Waits until all of it is back (the hub
+#             bound, the four IIO devices, iio-sensor-proxy with HasAccelerometer, HasAmbientLight, HasProximity and
+#             HasCompass), reads each sensor once (a fresh sample from the hub, not a cached value), and logs one line:
+#               s10e-sensors: back in 2.4 s (hub 0.8, iio 0.9, SensorProxy 2.4); accel ... light ... prox ... compass
+#               ...; SensorProxy: orientation normal, light 85, near false
+#             or what is missing after WAIT s. Then, so that no sensor stays missing until a reboot: once, the hub is
+#             unbound and bound again (or bound, if it was left unbound) and iio-sensor-proxy restarted, under
+#             s10e-minimal's lock and only when no screen-off has begun since, and the result is logged too. It gives
+#             up when the screen goes off again (s10e-minimal off has run: the hub is meant to be off then).
+# status      The same check once, at once, without waiting or repairing; exit 0 when all of it is there.
+#
+# The SensorProxy line shows the values iio-sensor-proxy has now: "orientation undefined" means nothing claims the
+# accelerometer (auto-rotate off, or Mutter not back yet), a light level of 0 with the light sensor reading more
+# means nothing claims the light sensor (auto-brightness off).
+#
+# S10E_SENSORS_ROOT (tests only): a directory standing in for / (a fake /sys and /run); S10E_SENSORS_WAIT: the wait.
+set -u
+R=${S10E_SENSORS_ROOT:-}
+WAIT=${S10E_SENSORS_WAIT:-30}
+SHUB=$R/sys/bus/spi/drivers/bcm4775-shub
+IIO=$R/sys/bus/iio/devices
+MIN_STATE=$R/run/s10e-minimal
+MIN_LOCK=$R/run/s10e-minimal.lock
+SP=net.hadess.SensorProxy
+log() { echo "s10e-sensors: $*"; }
+now() { cut -d' ' -f1 /proc/uptime; }
+since() { awk -v a="$1" -v b="$(now)" 'BEGIN { printf "%.1f", b - a }'; }
+
+# dev NAME: the IIO device directory of bcm4775-NAME, or nothing
+dev() {
+	for d in "$IIO"/iio:device*; do
+		[ "$(cat "$d/name" 2>/dev/null)" = "bcm4775-$1" ] && { echo "$d"; return 0; }
+	done
+	return 1
+}
+
+hub_bound() { [ -e "$SHUB/spi1.0" ]; }
+
+# iio_missing: the sensors with no IIO device, space-separated (nothing: all four there)
+iio_missing() {
+	m=
+	for s in accel light prox compass; do
+		dev $s > /dev/null || m="$m $s"
+	done
+	echo "${m# }"
+}
+
+# prop OBJECT INTERFACE PROPERTY: its value as busctl prints it, without the type ("true", "\"normal\"", "85")
+prop() {
+	timeout 3 busctl --system get-property $SP "$1" "$2" "$3" 2>/dev/null | cut -d' ' -f2-
+}
+
+# proxy_missing: what iio-sensor-proxy does not have, space-separated (nothing: all four)
+proxy_missing() {
+	if ! systemctl is-active --quiet iio-sensor-proxy.service; then
+		echo "iio-sensor-proxy (not running)"
+		return
+	fi
+	m=
+	[ "$(prop /net/hadess/SensorProxy $SP HasAccelerometer)" = true ] || m="$m HasAccelerometer"
+	[ "$(prop /net/hadess/SensorProxy $SP HasAmbientLight)" = true ] || m="$m HasAmbientLight"
+	[ "$(prop /net/hadess/SensorProxy $SP HasProximity)" = true ] || m="$m HasProximity"
+	[ "$(prop /net/hadess/SensorProxy/Compass $SP.Compass HasCompass)" = true ] || m="$m HasCompass"
+	echo "${m# }"
+}
+
+# rd NAME FILE: one fresh reading of a sensor's channel from the hub (the driver waits for a new sample), or "?"
+rd() {
+	d=$(dev "$1") || { echo "?"; return; }
+	v=$(timeout 3 cat "$d/$2" 2>/dev/null) && [ -n "$v" ] && echo "$v" || echo "?"
+}
+
+# readings: each sensor read once; 0 when all answered and the accelerometer is live. The accelerometer twice, 0.3 s
+# apart (a live one hardly ever gives the same three numbers twice: its LSB noise), and a third time 1 s later when
+# they were the same: three the same is a stuck one
+accel() { echo "$(rd accel in_accel_x_raw),$(rd accel in_accel_y_raw),$(rd accel in_accel_z_raw)"; }
+readings() {
+	a1=$(accel)
+	sleep 0.3
+	a2=$(accel)
+	[ "$a1" != "$a2" ] || { sleep 1; a2=$(accel); }
+	case "$a1$a2" in
+	*\?*) live="NO READING" ;;
+	*) if [ "$a1" = "$a2" ]; then live="STUCK: the same three times"; else live=live; fi ;;
+	esac
+	p=$(rd prox in_proximity_raw)
+	case $p in 1) p=near ;; 0) p=far ;; esac
+	l=$(rd light in_illuminance_input)
+	c=$(rd compass in_rot_from_north_magnetic_tilt_comp_raw)
+	echo "accel $a1 -> $a2 ($live), light $l lux, prox $p (adc $(rd prox in_proximity1_adc_raw)), compass $c"
+	case "$a1$a2$p$l$c" in *\?*) return 1 ;; esac
+	[ "$live" = live ]
+}
+
+proxy_now() {
+	systemctl is-active --quiet iio-sensor-proxy.service || { echo "SensorProxy: not running"; return; }
+	echo "SensorProxy: orientation $(prop /net/hadess/SensorProxy $SP AccelerometerOrientation | tr -d '"'), light $(prop /net/hadess/SensorProxy $SP LightLevel), near $(prop /net/hadess/SensorProxy $SP ProximityNear)"
+}
+
+# off_since: a screen-off began after this check started (s10e-minimal off marked the hub in its state again)
+off_since() { grep -qx shub "$MIN_STATE" 2>/dev/null && [ "$min_was_empty" = 1 ]; }
+
+# wait_all T0 LIMIT: wait for the hub, the IIO devices and SensorProxy (sets t_hub, t_iio, t_sp); 0 when all are back
+wait_all() {
+	t_hub=; t_iio=; t_sp=
+	end=$(awk -v a="$1" -v w="$2" 'BEGIN { print a + w }')
+	while :; do
+		[ -n "$t_hub" ] || ! hub_bound || t_hub=$(since "$1")
+		[ -n "$t_iio" ] || [ -n "$(iio_missing)" ] || t_iio=$(since "$1")
+		[ -n "$t_sp" ] || [ -z "$t_iio" ] || [ -n "$(proxy_missing)" ] || t_sp=$(since "$1")
+		[ -n "$t_hub" ] && [ -n "$t_iio" ] && [ -n "$t_sp" ] && return 0
+		[ -s "$MIN_STATE" ] || min_was_empty=1
+		off_since && return 2
+		awk -v e="$end" -v n="$(now)" 'BEGIN { exit !(n >= e) }' && return 1
+		sleep 0.25
+	done
+}
+
+missing() {
+	m=
+	hub_bound || m="the hub (spi1.0 unbound)"
+	i=$(iio_missing); [ -z "$i" ] || m="${m:+$m, }no IIO device for: $i"
+	p=$(proxy_missing); [ -z "$p" ] || m="${m:+$m, }SensorProxy without: $p"
+	echo "$m"
+}
+
+# repair: once, under s10e-minimal's lock, only with no screen-off since: the hub bound afresh, iio-sensor-proxy
+# restarted
+repair() {
+	exec 9>>"$MIN_LOCK"
+	flock -w 40 9 || { log "repair: s10e-minimal's lock still held after 40 s, not repaired"; return 1; }
+	if [ -s "$MIN_STATE" ]; then
+		log "repair: not done, a screen-off has begun (s10e-minimal: $(tr '\n' ' ' < "$MIN_STATE"))"
+		flock -u 9
+		return 1
+	fi
+	if hub_bound; then
+		echo spi1.0 > "$SHUB/unbind" || log "repair: the hub's unbind failed"
+		sleep 1
+	fi
+	echo spi1.0 > "$SHUB/bind" || log "repair: the hub's bind failed"
+	flock -u 9
+	sleep 2
+	systemctl restart iio-sensor-proxy.service || log "repair: iio-sensor-proxy did not restart"
+}
+
+screen_on() {
+	t0=$(now)
+	min_was_empty=0
+	wait_all "$t0" "$WAIT"
+	case $? in
+	2) log "the screen went off again after $(since "$t0") s, before all were back: $(missing)"; return 0 ;;
+	0)
+		r=$(readings) && ok=1 || ok=0
+		if [ $ok = 1 ]; then
+			log "back in $t_sp s (hub $t_hub, iio $t_iio, SensorProxy $t_sp); $r; $(proxy_now)"
+			return 0
+		fi
+		log "FAIL: all there in $t_sp s (hub $t_hub, iio $t_iio, SensorProxy $t_sp), but not all read: $r; $(proxy_now)"
+		;;
+	1) log "FAIL: not all back after $WAIT s: $(missing)${t_hub:+; hub at $t_hub s}${t_iio:+, iio at $t_iio s}" ;;
+	esac
+	repair || return 1
+	t1=$(now)
+	min_was_empty=1
+	wait_all "$t1" "$WAIT"
+	case $? in
+	0)
+		r=$(readings) && w=back || w="FAIL: back, but not all read"
+		log "after the repair: $w in $t_sp s (hub $t_hub, iio $t_iio, SensorProxy $t_sp); $r; $(proxy_now)"
+		[ "$w" = back ]
+		;;
+	2) log "after the repair: the screen went off again"; return 0 ;;
+	*) log "FAIL after the repair: still missing after $WAIT s: $(missing)"; return 1 ;;
+	esac
+}
+
+status() {
+	m=$(missing)
+	if [ -n "$m" ]; then
+		echo "missing: $m"
+		return 1
+	fi
+	r=$(readings) && ok=0 || ok=1
+	echo "all there; $r; $(proxy_now)"
+	return $ok
+}
+
+case "${1:-}" in
+screen-on) screen_on ;;
+status) status ;;
+*)
+	echo "usage: s10e-sensors screen-on | status" >&2
+	exit 2
+	;;
+esac
