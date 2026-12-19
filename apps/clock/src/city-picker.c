@@ -549,8 +549,12 @@ city_picker_init (CityPicker *self)
   gtk_widget_set_size_request (more, -1, 48);
   g_signal_connect (more, "clicked", G_CALLBACK (on_overflow), self);
 
-  /* the search field, open: the query (each word capitalised) and its close button */
+  /* the search field, open: every app's search field (52 dp), the query (each word capitalised) and its close
+   * button in it */
   self->search = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (self->search, "vibeos-search-field");
+  gtk_widget_add_css_class (self->search, "city-search-field");
+  gtk_widget_set_valign (self->search, GTK_ALIGN_CENTER);
   self->entry = gtk_text_new ();
   gtk_text_set_placeholder_text (GTK_TEXT (self->entry), _("Search…"));
   gtk_text_set_input_hints (GTK_TEXT (self->entry), GTK_INPUT_HINT_UPPERCASE_WORDS | GTK_INPUT_HINT_NO_SPELLCHECK);
