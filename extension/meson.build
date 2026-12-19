@@ -155,6 +155,15 @@ if gjs.found() and dbus_run_session.found()
     timeout: 180)
 endif
 
+# iio-sensor-proxy gone and started again (it crashed on the Xiaomi Pad 5, 12-19): the panel kept as it is (mutter
+# turned a tablet lying in landscape back to portrait), the first readings after it is back turning nothing until one
+# has held, the rule's own claims made again (tests/rotation-restart.sh); needs gjs, a D-Bus daemon and
+# glib-compile-schemas
+if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
+  test('rotation-restart', find_program('tests/rotation-restart.sh'), args: [meson.current_source_dir()],
+    timeout: 120)
+endif
+
 # the apps' idle inhibitors as the screen's timeout counts them (an app's only while it is in front; a film playing,
 # the Phone, Navi, the shell's own always) and the shell's org.freedesktop.ScreenSaver (forwarded in the caller's
 # app's name), against a stand-in gnome-session and MPRIS player on a bus of the test's own (tests/idle-inhibit.sh);
@@ -248,6 +257,13 @@ endif
 gresource = find_program('gresource', required: false)
 if gjs.found() and gresource.found() and glib_compile_schemas.found()
   test('brightness-keep', find_program('tests/brightness-keep.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+# only the user and auto brightness change the brightness, through iio-sensor-proxy going and coming back: the shell's
+# own claim of the light, readings that have held, nothing written with auto off (tests/brightness-auto.sh); the same
+# needs and a D-Bus daemon
+if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_run_session.found()
+  test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
+    timeout: 180)
 endif
 
 # the owner's secret (Swipe as root has it in /etc/group, how it is asked for, the count of wrong attempts kept), and the

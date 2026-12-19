@@ -98,26 +98,28 @@ gnss() {
 }
 
 # ssc_iio [STAGE-VERSION] (the devices whose sensors are behind Qualcomm's sensor core, SSC: the S5e, the POCO, the Mi
-# Pad): iio-sensor-proxy as VibeOS builds it, 3.9-1+vibeos1 (SSC_IIO: the VibeOS archive's file, refused unless it is
+# Pad): iio-sensor-proxy as VibeOS builds it, 3.9-1+vibeos2 (SSC_IIO: the VibeOS archive's file, refused unless it is
 # byte for byte SSC_IIO_SHA256), in debs/, in place of the system's Debian 3.9-1: the SSC drivers (libssc) wait for the
 # sensor core, and with it a sensor is found and opened while D-Bus calls come in (a claim waits, Has goes to every
-# client), and the SSC light level is smoothed. STAGE-VERSION: the stage's own iio-sensor-proxy of that version, which it
-# replaces; without it debs/ must have none. vibeos-device-setup leaves a +vibeosN build unheld, so the archive updates
-# it. A Nura conversion for an SSC phone (the OnePlus 6T) gives nura-to-vibeos the same file in --device-debs, checked
-# against this sum first. The Exynos phones (the S10e, the S20: sensors on the shub, not SSC) keep Debian's
-SSC_IIO_SHA256=32314796a904b8cebaa69b395ef4a9c198b94716136295dcf731b614d184afce
+# client), the SSC light level is smoothed, and each SSC sensor is opened and closed one call at a time (from vibeos2:
+# a release or claim during an open crashed vibeos1, the Xiaomi Pad 5 on 2026-12-19). STAGE-VERSION: the stage's own
+# iio-sensor-proxy of that version, which it replaces; without it debs/ must have none. vibeos-device-setup leaves a
+# +vibeosN build unheld, so the archive updates it. A Nura conversion for an SSC phone (the OnePlus 6T) gives
+# nura-to-vibeos the same file in --device-debs, checked against this sum first. The Exynos phones (the S10e, the S20:
+# sensors on the shub, not SSC) keep Debian's 3.9-1.
+SSC_IIO_SHA256=d22bbcbd19fad279828d59c66e2713b7555eceb194bd8e9942c865a7395d2730
 ssc_iio() {
-	f=${SSC_IIO:?set SSC_IIO (image/local.conf): iio-sensor-proxy_3.9-1+vibeos1_arm64.deb}
-	[ "$(sha256sum < "$f" | cut -d' ' -f1)" = $SSC_IIO_SHA256 ] || { echo "$f: not iio-sensor-proxy 3.9-1+vibeos1 ($SSC_IIO_SHA256)" >&2; exit 1; }
-	[ "$(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)" = "iio-sensor-proxy 3.9-1+vibeos1" ] ||
-		{ echo "$f: not iio-sensor-proxy 3.9-1+vibeos1" >&2; exit 1; }
+	f=${SSC_IIO:?set SSC_IIO (image/local.conf): iio-sensor-proxy_3.9-1+vibeos2_arm64.deb}
+	[ "$(sha256sum < "$f" | cut -d' ' -f1)" = $SSC_IIO_SHA256 ] || { echo "$f: not iio-sensor-proxy 3.9-1+vibeos2 ($SSC_IIO_SHA256)" >&2; exit 1; }
+	[ "$(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)" = "iio-sensor-proxy 3.9-1+vibeos2" ] ||
+		{ echo "$f: not iio-sensor-proxy 3.9-1+vibeos2" >&2; exit 1; }
 	if [ -n "${1:-}" ]; then
 		[ -f "$W/debs/iio-sensor-proxy_${1}_arm64.deb" ] || { echo "the stage has no iio-sensor-proxy $1" >&2; exit 1; }
 		rm "$W/debs/iio-sensor-proxy_${1}_arm64.deb"
 	fi
 	! ls "$W"/debs/iio-sensor-proxy_*.deb > /dev/null 2>&1 || { echo "debs/ has another iio-sensor-proxy: $(ls "$W"/debs/iio-sensor-proxy_*.deb)" >&2; exit 1; }
-	cp "$f" "$W/debs/iio-sensor-proxy_3.9-1+vibeos1_arm64.deb"
-	log "debs: iio-sensor-proxy 3.9-1+vibeos1 ($(echo $SSC_IIO_SHA256 | cut -c1-16)), in place of ${1:+the stage's $1 and }the system's Debian 3.9-1"
+	cp "$f" "$W/debs/iio-sensor-proxy_3.9-1+vibeos2_arm64.deb"
+	log "debs: iio-sensor-proxy 3.9-1+vibeos2 ($(echo $SSC_IIO_SHA256 | cut -c1-16)), in place of ${1:+the stage's $1 and }the system's Debian 3.9-1"
 }
 
 # boost LINE...: input-boost (vibeos-daemons: the GPU's and CPUs' clock floors while the screen is touched) with this
@@ -657,7 +659,7 @@ poco)
 		case ${f##*/} in linux-image-*) continue ;; gstreamer1.0-libcamera_*) continue ;; esac	# kernel: files only; gst: system's +surya21
 		cp "$f" "$W/debs/"
 	done
-	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos1 (the system's libssc2)
+	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos2 (the system's libssc2)
 	# boot: U-Boot for BOOT, made here by poco/mkrecovery.py from LineageOS 22.2 surya 20261102's boot.img (its
 	# header and DTB byte for byte, gzip(u-boot.bin) as the kernel) and POCO_UBOOT, the U-Boot build whose recovery
 	# image the k22 zip carried (POCOs ran it from recovery since 11-09): checked first, by making that
@@ -843,7 +845,7 @@ s5e)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv"
 	[ -n "${TEST_OUT:-}" ] || cp $O/work/downloads/s5e/*.deb "$W/debs/"
 	cp "$ST"/debs/*.deb "$W/debs/"
-	# iio-sensor-proxy: VibeOS's 3.9-1+vibeos1 (ssc_iio) in place of the stage's 3.9-1+gts4lv3, whose early claim and
+	# iio-sensor-proxy: VibeOS's 3.9-1+vibeos2 (ssc_iio) in place of the stage's 3.9-1+gts4lv3, whose early claim and
 	# light smoothing it has. It runs on this package's libssc.so.2, as +gts4lv3 did.
 	ssc_iio 3.9-1+gts4lv3
 	# boot: the recovery partition as the tablet has it since 11-19 (U-Boot dual + LineageOS recovery in its
@@ -1176,7 +1178,7 @@ nabu)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv, qbootctl"
 	(cd "$ST/debs" && sha256sum -c --quiet ../debs.sha256) || { echo "$ST/debs: not the stage's packages" >&2; exit 1; }
 	cp "$ST"/debs/*.deb "$W/debs/"
-	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos1 (the system's libssc2)
+	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos2 (the system's libssc2)
 	# boot: boot_b's image, byte for byte the one the tablet boots (7.3.8-1, 2026-12-08: this kernel, NABU_MODULES's
 	# nt36523_ts in its initramfs, no bring-up masks on its command line)
 	BI=${NABU_BOOT:?set NABU_BOOT}
