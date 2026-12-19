@@ -27,6 +27,7 @@ inst_deb_free (InstDeb *deb)
   g_free (deb->architecture);
   g_free (deb->maintainer);
   g_free (deb->homepage);
+  g_strfreev (deb->depends);
   g_free (deb->summary);
   g_free (deb->description);
   g_free (deb->app_name);
@@ -165,6 +166,30 @@ inst_deb_read_control (const char *path, GCancellable *cancellable, GError **err
   deb->maintainer = g_strdup (g_hash_table_lookup (fields, "maintainer"));
   deb->homepage = g_strdup (g_hash_table_lookup (fields, "homepage"));
   inst_deb_split_description (g_hash_table_lookup (fields, "description"), &deb->summary, &deb->description);
+  {
+    g_autoptr (GStrvBuilder) names = g_strv_builder_new ();
+    const char *keys[] = { "depends", "pre-depends" };
+
+    /* "libgtk2.0-0t64 (>= 2.24), libc6:any | libc6.1 [arm64]": the names alone */
+    for (guint k = 0; k < G_N_ELEMENTS (keys); k++)
+      {
+        g_auto (GStrv) items = g_strsplit_set (g_hash_table_lookup (fields, keys[k]) ?: "", ",|", -1);
+
+        for (guint i = 0; items[i]; i++)
+          {
+            char *item = g_strstrip (items[i]);
+            gsize n = strcspn (item, " \t(:[<");
+
+            if (n > 0)
+              {
+                g_autofree char *name = g_strndup (item, n);
+
+                g_strv_builder_add (names, name);
+              }
+          }
+      }
+    deb->depends = g_strv_builder_end (names);
+  }
   size = g_hash_table_lookup (fields, "installed-size");
   deb->installed_size = size ? g_ascii_strtoull (size, NULL, 10) * 1024 : 0;
   info = g_file_query_info (file, G_FILE_ATTRIBUTE_STANDARD_SIZE, G_FILE_QUERY_INFO_NONE, cancellable, NULL);

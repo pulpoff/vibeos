@@ -33,6 +33,7 @@ const SPLASH_EXIT_MS = 349;
 const SPLASH_SHIFT_DP = 20;
 const SPLASH_SOLID = 0.8;               // the vanish gradient is opaque to 0.8 R
 const SPLASH_TIMEOUT_MS = 15000;        // no window by then: the splash goes
+const PROCESS_POLL_MS = 200;            // how often the splash looks for an app whose window closed under it
 const SPLASH_RGB = [47, 47, 47];        // the splash's flat background
 const FAIL_FADE_MS = 150;               // the splash of an app that cannot start
 
@@ -166,6 +167,17 @@ class CropEffect extends Clutter.ShaderEffect {
         this.queue_repaint();
     }
 });
+
+// a process that is there and not a zombie
+function running(pid) {
+    try {
+        const [, bytes] = GLib.file_get_contents(`/proc/${pid}/stat`);
+        const stat = new TextDecoder().decode(bytes);
+        return stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) !== 'Z';
+    } catch {
+        return false;
+    }
+}
 
 // ---- the windows files were opened in -----------------------------------------------------------------------------
 
@@ -449,19 +461,65 @@ export class LaunchTransition {
             this._maybeExit(run);
         });
 
+        // no window by the timeout: the splash goes
+        const wait = () => {
+            run.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SPLASH_TIMEOUT_MS * St.Settings.get().slow_down_factor,
+                () => {
+                    run.timeoutId = 0;
+                    this._finish();
+                    return GLib.SOURCE_REMOVE;
+                });
+        };
+        // The window taken may close before the splash goes: LibreOffice's own splash screen, its first window, closes
+        // as its main window opens (12-19). Nothing more is done to that window or its actor: the exit went on moving
+        // the actor mutter had destroyed (GJS's "already disposed" on every frame) and then activated a window mutter
+        // no longer had (a TypeError in Main.activateWindow). The splash waits for the app's next window as for the
+        // first, its timeout again from now; one already leaving goes without a window.
+        // An app whose process ended with its window (one that crashed as it started) takes the splash with it rather
+        // than leave it up over nothing till the timeout, the gestures dead under it. (Not by the app's state: a
+        // Shell.App with no window is STOPPED, LibreOffice too between its two windows.)
+        const lost = () => {
+            run.window?.disconnectObject(run);
+            run.windowActor?.disconnectObject(run);
+            run.window = null;
+            run.windowActor = null;
+            if (run.exiting)
+                return;
+            run.drawn = false;
+            if (!run.timeoutId)
+                wait();
+            const pid = run.pid;
+            if (pid > 0 && !run.pollId) {
+                run.pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PROCESS_POLL_MS, () => {
+                    if (!run.window && running(pid))
+                        return GLib.SOURCE_CONTINUE;
+                    run.pollId = 0;
+                    if (!run.window)
+                        this._finish();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+        };
+        const take = (win, actor) => {
+            run.window = win;
+            run.windowActor = actor;
+            run.pid = win.get_pid();
+            remember(win, opener, box);
+            win.connectObject('unmanaging', lost, run);
+        };
+
         // the app's first window: no map animation, hidden under the splash until it has drawn
         const tracker = Shell.WindowTracker.get_default();
         global.display.connectObject('window-created', (_d, win) => {
-            if (run.window || win.get_window_type() !== Meta.WindowType.NORMAL)
+            // (one opening as the splash leaves without one shows as any window does)
+            if (run.window || run.exiting || win.get_window_type() !== Meta.WindowType.NORMAL)
                 return;
             if (tracker.get_window_app(win) && !isAppWindow(win, app))
                 return;
-            run.window = win;
-            remember(win, opener, box);
             const actor = win.get_compositor_private();
+            take(win, actor);
             Main.wm.skipNextEffect(actor);
             actor.opacity = 0;
-            run.windowActor = actor;
             actor.connectObject('first-frame', () => {
                 run.drawn = true;
                 if (run.timeoutId)
@@ -476,28 +534,25 @@ export class LaunchTransition {
         // one before (12-07)
         global.display.connectObject('notify::focus-window', () => {
             const win = global.display.focus_window;
-            if (run.window || !win || win.get_window_type() !== Meta.WindowType.NORMAL || !isAppWindow(win, app))
+            if (run.window || run.exiting || !win || win.get_window_type() !== Meta.WindowType.NORMAL ||
+                !isAppWindow(win, app))
                 return;
-            run.window = win;
-            remember(win, opener, box);
-            run.windowActor = win.get_compositor_private();
+            take(win, win.get_compositor_private());
             run.drawn = true;
             if (run.timeoutId)
                 GLib.source_remove(run.timeoutId);
             run.timeoutId = 0;
             this._maybeExit(run);
         }, run);
-        const timeout = SPLASH_TIMEOUT_MS * St.Settings.get().slow_down_factor;
-        run.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, timeout, () => {
-            run.timeoutId = 0;
-            this._finish();
-            return GLib.SOURCE_REMOVE;
-        });
+        wait();
         run.finish = () => {
             run.timeline?.stop();
             if (run.timeoutId)
                 GLib.source_remove(run.timeoutId);
+            if (run.pollId)
+                GLib.source_remove(run.pollId);
             global.display.disconnectObject(run);
+            run.window?.disconnectObject(run);
             run.windowActor?.disconnectObject(run);
             if (run.windowActor) {
                 run.windowActor.opacity = 255;
@@ -587,19 +642,23 @@ export class LaunchTransition {
         if (!run.grown || !run.drawn || run.exiting)
             return;
         run.exiting = true;
-        const {actor: splash, effect, iconActor, windowActor} = run;
+        const {actor: splash, effect, iconActor} = run;
         this._reset(splash, effect);
         splash.add_effect_with_name('vibeos-launch', effect);
         const [w, h] = splash.get_size();
         const R = Math.sqrt(h * h + (w / 2) * (w / 2)) / SPLASH_SOLID;
         const shift = this._dp(SPLASH_SHIFT_DP);
-        windowActor.opacity = 255;
-        windowActor.translation_y = shift;
+        // (run.windowActor, not one kept from now: the window may close meanwhile, lost() in _cold)
+        if (run.windowActor) {
+            run.windowActor.opacity = 255;
+            run.windowActor.translation_y = shift;
+        }
         const step = t => {
             iconActor.opacity = Math.round(255 * (1 - ICON_FADE.get(clamp(t / SPLASH_ICON_FADE_MS, 0, 1))));
             const lp = clamp((t - SPLASH_REVEAL_DELAY_MS) / SPLASH_REVEAL_MS, 0, 1);
             const dy = shift * (1 - SHIFT.get(lp));
-            windowActor.translation_y = dy;
+            if (run.windowActor)
+                run.windowActor.translation_y = dy;
             effect.setGeometry(splash, [0, 0, w, h], 0, 1 / this._scale());
             // the hole stops at the window's top while it slides: the splash colour fills the gap (the occluding
             // view WM Shell puts there)
@@ -609,8 +668,10 @@ export class LaunchTransition {
         run.timeline = this._timeline(splash, SPLASH_EXIT_MS, step, () => {
             run.timeline = null;
             this._finish();
-            if (run.window && !run.window.has_focus())
-                Main.activateWindow(run.window);
+            // the window taken, or the app's newest should that one have closed meanwhile
+            const win = run.window ?? this._lastWindow(run.app);
+            if (win && !win.has_focus())
+                Main.activateWindow(win);
         });
     }
 

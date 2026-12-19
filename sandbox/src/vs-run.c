@@ -19,6 +19,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/utsname.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -221,6 +222,47 @@ bwrap_has (const char *option)
   if (!help && !g_spawn_command_line_sync ("bwrap --help", &help, NULL, NULL, NULL))
     help = g_strdup ("");
   return strstr (help, option) != NULL;
+}
+
+/* the sandbox's flatpak-spawn (vs-spawn.c, laid over /usr/bin inside), where it can be: installed, a bubblewrap
+ * that mounts read-only overlays, and overlayfs in the kernel (built in or loaded, or a module the kernel loads as
+ * bubblewrap mounts it) */
+#ifndef VS_SPAWN_DIR
+#define VS_SPAWN_DIR "/usr/libexec/vibeos-sandbox/bin"
+#endif
+
+static gboolean
+kernel_has_overlay (void)
+{
+  g_autofree char *filesystems = NULL;
+  if (g_file_get_contents ("/proc/filesystems", &filesystems, NULL, NULL)) {
+    /* "nodev\toverlay": the name is the line's last field */
+    g_auto (GStrv) lines = g_strsplit (filesystems, "\n", -1);
+    for (guint i = 0; lines[i]; i++) {
+      const char *tab = strrchr (lines[i], '\t');
+      if (!strcmp (g_strstrip (tab ? (char *) tab + 1 : lines[i]), "overlay"))
+        return TRUE;
+    }
+  }
+  struct utsname u;
+  if (uname (&u) < 0)
+    return FALSE;
+  static const char *const names[] = { "overlay.ko", "overlay.ko.xz", "overlay.ko.zst", "overlay.ko.gz", NULL };
+  for (guint i = 0; names[i]; i++) {
+    g_autofree char *path = g_build_filename ("/lib/modules", u.release, "kernel/fs/overlayfs", names[i], NULL);
+    if (g_file_test (path, G_FILE_TEST_EXISTS))
+      return TRUE;
+  }
+  return FALSE;
+}
+
+static const char *
+spawn_dir (void)
+{
+  g_autofree char *spawn = g_build_filename (VS_SPAWN_DIR, "flatpak-spawn", NULL);
+  if (!g_file_test (spawn, G_FILE_TEST_IS_EXECUTABLE) || !bwrap_has ("--ro-overlay") || !kernel_has_overlay ())
+    return NULL;
+  return VS_SPAWN_DIR;
 }
 
 static char *
@@ -523,6 +565,11 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
     g_ptr_array_add (own, g_strdup (((VsApp *) package->apps->pdata[i])->app_id));
   for (guint i = 0; package && i < package->bus_names->len; i++)
     g_ptr_array_add (own, g_strdup (package->bus_names->pdata[i]));
+  /* its toolkit's settings for Wayland (companions.conf), as registering it worked them out: in the sandbox for every
+   * start, the launcher's, a file opened in it, its D-Bus activation and a terminal's vibeos-sandbox run alike */
+  g_autoptr (GPtrArray) app_env = strv_new ();
+  for (guint i = 0; package && i < package->env->len; i++)
+    g_ptr_array_add (app_env, g_strdup (package->env->pdata[i]));
 
   g_auto (GStrv) env = g_get_environ ();
   g_autofree char *machine_id = machine_id_for (package ? package->name : app_id);
@@ -554,9 +601,11 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   sb.usb_devices = usb ? vs_follow_nodes (usb) : NULL;
   sb.home_files = strv_end (home_files);
   sb.extra_ro = options ? options->ro_bind : NULL;
+  sb.app_env = strv_end (app_env);
   sb.chdir = options ? options->chdir : NULL;
   sb.has_opt = g_file_test ("/opt", G_FILE_TEST_IS_DIR);
   sb.disable_userns = bwrap_has ("--disable-userns");
+  sb.spawn_dir = spawn_dir ();
   sb.own_names = strv_end (own);
   sb.env = (const char *const *) env;
   sb.flatpak_info_fd = FD_INFO;

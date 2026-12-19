@@ -28,6 +28,7 @@ typedef struct {
   char    *description;       /* the rest of it, as paragraphs separated by blank lines */
   guint64  installed_size;    /* bytes (Installed-Size is KiB); 0 when the field is missing */
   guint64  file_size;         /* the .deb's own size */
+  GStrv    depends;           /* the names its Depends and Pre-Depends list (what it is made with) */
 
   char    *app_name;          /* the launchable desktop file's Name (in the user's language), or NULL */
   char    *desktop_path;      /* where that file will be installed (/usr/share/applications/foo.desktop), or NULL */

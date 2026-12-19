@@ -164,6 +164,8 @@ test_deb_app (void)
               "Maintainer: Someone <someone@example.org>\n"
               "Installed-Size: 120\n"
               "Homepage: https://example.org/notes\n"
+              "Pre-Depends: dpkg (>= 1.15)\n"
+              "Depends: libgtk-3-0t64 (>= 3.24) | libgtk-3-0, python3:any\n"
               "Description: Take notes\n"
               " Write things down.\n", -1);
   /* two desktop files: a hidden helper, and the app */
@@ -195,6 +197,12 @@ test_deb_app (void)
   g_assert_cmpstr (deb->homepage, ==, "https://example.org/notes");
   g_assert_cmpuint (deb->installed_size, ==, 120 * 1024);
   g_assert_cmpuint (deb->file_size, >, 0);
+  {
+    /* what it is made with, for vibeos-sandbox companions: the names alone */
+    const char *const depends[] = { "libgtk-3-0t64", "libgtk-3-0", "python3", "dpkg", NULL };
+
+    g_assert_cmpstrv (deb->depends, depends);
+  }
   g_assert_cmpstr (deb->app_name, ==, "Notes");
   g_assert_cmpstr (deb->desktop_path, ==, "/usr/share/applications/org.example.Notes.desktop");
   g_assert_nonnull (deb->icon);

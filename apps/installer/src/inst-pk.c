@@ -403,6 +403,12 @@ inst_pk_tx_get_details (InstPkTx *tx, const char *const *ids)
 }
 
 void
+inst_pk_tx_depends_on (InstPkTx *tx, guint64 filters, const char *const *ids, gboolean recursive)
+{
+  start (tx, "DependsOn", g_variant_new ("(t@asb)", filters, strv (ids), recursive));
+}
+
+void
 inst_pk_tx_refresh_cache (InstPkTx *tx, gboolean force)
 {
   start (tx, "RefreshCache", g_variant_new ("(b)", force));
@@ -773,6 +779,24 @@ demo_details (InstPkTx *tx)
   return G_SOURCE_REMOVE;
 }
 
+/* the target's dependencies: depends=A+B (what it depends on directly, for the companions' rules) */
+static gboolean
+demo_depends (InstPkTx *tx)
+{
+  const char *depends = inst_demo_get ("depends");
+  g_auto (GStrv) names = depends ? g_strsplit (depends, "+", -1) : NULL;
+
+  for (guint i = 0; names && names[i]; i++)
+    if (*names[i])
+      {
+        g_autofree char *id = demo_id (names[i], "2.0-1", "debian-unstable-main");
+
+        add_package (tx, INST_PK_INFO_AVAILABLE, id, NULL);
+      }
+  finish (tx, INST_PK_EXIT_SUCCESS);
+  return G_SOURCE_REMOVE;
+}
+
 static gboolean
 demo_refresh (InstPkTx *tx)
 {
@@ -798,6 +822,8 @@ demo_tick (gpointer data)
     more = demo_resolve (tx);
   else if (!strcmp (tx->method, "GetDetails"))
     more = demo_details (tx);
+  else if (!strcmp (tx->method, "DependsOn"))
+    more = demo_depends (tx);
   else if (!strcmp (tx->method, "RefreshCache"))
     more = demo_refresh (tx);
   else if (simulate)
@@ -837,6 +863,10 @@ demo_start (InstPkTx *tx)
       if (p && (tx->demo_flags & INST_PK_FLAG_SIMULATE))
         demo_target (tx, p->name, p->version);
       inst_pk_package_free (p);
+      /* the other packages asked for along with it (an app's companions), installed as PackageKit's dry run says */
+      for (guint i = 1; ids && ids[i] && !strcmp (tx->method, "InstallPackages")
+                        && (tx->demo_flags & INST_PK_FLAG_SIMULATE); i++)
+        add_package (tx, INST_PK_INFO_INSTALLING, ids[i], NULL);
     }
   tx->method_called = TRUE;
   tx->demo_source = g_timeout_add (demo_delay (), demo_tick, tx);
