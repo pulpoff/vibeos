@@ -66,7 +66,7 @@ char       *obd_ecu_name       (guint32 ecu);
 GtkWidget  *obd_empty_new      (const char *icon, const char *title, const char *text);
 /* a label with CSS classes */
 GtkWidget  *obd_label_new      (const char *text, const char *classes);
-/* a filled button (the main action), and a tonal one */
+/* libvibeos's filled button (the main action) and tonal one: GtkButtons, their label the first child */
 GtkWidget  *obd_filled_button_new (const char *label);
 GtkWidget  *obd_tonal_button_new  (const char *label);
 

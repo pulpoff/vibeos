@@ -106,6 +106,7 @@ search_new (Rows *r)
   GtkWidget *entry = gtk_search_entry_new ();
 
   gtk_search_entry_set_placeholder_text (GTK_SEARCH_ENTRY (entry), _("Search sensors"));
+  gtk_widget_add_css_class (entry, "vibeos-search-field");
   gtk_widget_add_css_class (entry, "obd-search");
   g_signal_connect (entry, "search-changed", G_CALLBACK (on_search), r);
   return entry;

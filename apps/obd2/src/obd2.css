@@ -19,10 +19,7 @@ window.obd-window { color: @vibeos_on_surface; background-color: @vibeos_surface
 .obd-on .vibeos-list-row-value, .obd-on.vibeos-list-row-value { color: @vibeos_primary; }
 .obd-off .vibeos-list-row-value, .obd-off.vibeos-list-row-value { color: @vibeos_error; }
 
-/* buttons: Material 3's filled and tonal, 40 dp high */
-.obd-button { min-height: 40dp; border-radius: 20dp; padding: 0 24dp; font-size: 14sp; font-weight: 500; }
-.obd-filled { background-color: @vibeos_primary; color: @vibeos_on_primary; }
-.obd-tonal { background-color: @vibeos_secondary_container; color: @vibeos_on_secondary_container; }
+/* buttons: libvibeos's filled and tonal (.vibeos-filled-button, .vibeos-tonal-button; obd-ui.c) */
 
 /* a card: a gauge, a chart */
 .obd-card { background-color: @vibeos_surface_container; border-radius: 20dp; }
@@ -47,11 +44,9 @@ obd-gauge { color: @vibeos_on_surface; }
 .obd-fail { color: @vibeos_error; }
 .obd-pending { color: @vibeos_on_surface_variant; }
 
-/* All sensors' and the pickers' search: libvibeos's search bar's pill (vibeos-search.c: 56 dp, the 24 dp glyph 16 dp
- * in, the text at 52 dp in 16 sp) */
-.obd-search { margin: 4dp 16dp 4dp 16dp; min-height: 56dp; border-radius: 28dp; padding: 0 16dp; font-size: 16sp;
-              border: none; box-shadow: none; outline: none; border-spacing: 0;
-              background-color: @vibeos_surface_container_high; }
+/* All sensors' and the pickers' search: libvibeos's search field (.vibeos-search-field: the search bar's pill, 52 dp,
+ * its text 16 sp), its 24 dp glyph 16 dp in and the text at 52 dp in, as in the search bar (vibeos-search.c) */
+.obd-search { margin: 4dp 16dp 4dp 16dp; padding: 0 16dp; border-spacing: 0; }
 .obd-search > image { -gtk-icon-size: 24dp; }
 .obd-search > image:first-child { margin-right: 12dp; }
 
