@@ -63,12 +63,6 @@ ct-page.translucent {
 
 /* ---- the list's head: the search pill, the filter row, its chips, "Your info" ---- */
 
-/* the ⋮ button's glyph 28 dp from the pill's end, as the magnifier's centre from its start: closer than the search bar
- * puts an end widget (a size request takes in the margin, so the button grows past its place by as much) */
-.ct-pill-disc {
-  margin-right: -8dp;
-}
-
 .ct-list-filters {
   min-height: 48dp;
   padding: 8dp 16dp 0 16dp;

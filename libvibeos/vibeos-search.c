@@ -15,7 +15,8 @@
 #define BAR_ICON_X   16
 #define BAR_TEXT_X   56      /* the hint 16 dp after the magnifier: with the side's 16, 72 dp in, as a title after ← */
 #define ICON         24
-#define END_PAD      8       /* the end widget's inset */
+#define END_PAD      4       /* the end widget's inset: a 48 dp button's glyph 28 dp from the pill's end, as the
+                                * magnifier's centre from its start */
 #define VIEW_BAR_H   VIBEOS_SEARCH_BAR_HEIGHT   /* the view's row with the back button and the entry: the bar's height */
 #define VIEW_BACK_X  4
 #define VIEW_END_X   (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2)   /* the last button's glyph 22 dp from the end, as a bar's */
