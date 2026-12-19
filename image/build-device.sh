@@ -419,6 +419,8 @@ s10e)
 	# brcmfmac as s10e-minimal does, under its lock (s10e-minimal comes from sleepd/, see sleepd below)
 	install -D -m 755 "$T/s10e/s10e-wifi-revive" "$P/usr/local/sbin/s10e-wifi-revive"
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
+	# the big and middle cores' top speeds capped (2026-12-19, the owner: hot while scrolling): the numbers are in the unit
+	install -D -m 644 "$T/s10e/s10e-speed-caps.service" "$P/etc/systemd/system/s10e-speed-caps.service"
 	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
 	# no sink on it (probed before the link's stream ran: 12-15)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
@@ -458,14 +460,24 @@ s10e)
 		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
 		systemctl try-restart s10e-sleepd.service || true
 	fi'
+	# the speed caps at once (two sysfs writes: harmless during a call)
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		systemctl restart s10e-speed-caps.service || true
+	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
-		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service
+		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
+		s10e-speed-caps.service
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
-	# the Mali-G76 floored at 572 MHz while touched (156 MHz rest: the first frames of a gesture at a quarter of the
-	# clock they needed, 2026-11-04); panfrost is loaded by s10e-gpu-load
-	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=572000000"
+	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
+	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried
+	# on it, "feels fine"). input-boost.c's 5.7 ms of GPU per launcher frame at 572 MHz is about 8 ms at 433 on the same
+	# 156-572 MHz curve, inside the 16.7 ms of a 60 Hz frame (an estimate: the GPU's voltages are not exposed). The
+	# hold stays 1000 ms; panfrost is loaded by s10e-gpu-load
+	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=433000000"
 	# boot: U-Boot (recovery, and boot for a whole-phone install): the first 4 MiB of v51-pinsleep (the S10e
 	# kit's default since 11-1x, r7's zip); the kernel, initramfs and arguments are in /boot/s10e above
 	head -c 4194304 "${S10E_UBOOT:?set S10E_UBOOT}" > "$W/boot/uboot.img"
