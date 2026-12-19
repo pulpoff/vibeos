@@ -64,7 +64,8 @@
 # cfg80211's cache), 5 s at most; if it does not, Wi-Fi is reloaded under s10e-minimal's lock (the RC and brcmfmac,
 # as s10e-minimal does) and NetworkManager connects again, 20 s at most. Either way the log says how long it took.
 #
-# S10E_DEEP_ROOT (tests only): a directory standing in for / (a fake /sys and /run).
+# S10E_DEEP_ROOT (tests only): a directory standing in for / (a fake /sys and /run). S10E_DEEP_EINT_WAKE (the
+# supervised retest only): another eint_wake for a prepare by hand, to try the max77705's and Bluetooth's EINTs.
 set -u
 R=${S10E_DEEP_ROOT:-}
 P=$R/sys/module/exynos9820_sleep/parameters
@@ -87,7 +88,7 @@ STATE=$R/run/s10e-deep.state
 MARK=$R/var/lib/s10e-sleepd/deep-asleep
 CAP=$R/sys/class/power_supply/max170xx_battery/capacity
 WAKEUP_INT_EN=$((0x1500))
-EINT_WAKE=$((0x100002))
+EINT_WAKE=$((${S10E_DEEP_EINT_WAKE:-0x100002}))
 log() { echo "s10e-deep: $*"; }
 
 # why_not: the reason a deep sleep is not safe now, on stdout (exit 1); nothing (exit 0) when it is

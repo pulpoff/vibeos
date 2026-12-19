@@ -376,6 +376,10 @@ S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > /dev/null
 check "a prepare by hand leaves the mark, this boot's" sh -c "[ \"\$(head -n 1 $R/var/lib/s10e-sleepd/deep-asleep)\" = \"\$(cat /proc/sys/kernel/random/boot_id)\" ]"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" resume 0 > /dev/null
 check "and its resume removes it" sh -c "[ ! -e $R/var/lib/s10e-sleepd/deep-asleep ]"
+S10E_DEEP_ROOT=$R S10E_DEEP_EINT_WAKE=0x184002 "$S/s10e-deep" prepare > /dev/null
+check "S10E_DEEP_EINT_WAKE: that eint_wake for a prepare by hand" sh -c "[ \"\$(cat $R/$P/eint_wake)\" = 1589250 ]"
+S10E_DEEP_ROOT=$R "$S/s10e-deep" resume 0 > /dev/null
+check "and resume puts the old one back" sh -c "[ \"\$(cat $R/$P/eint_wake)\" = 1048578 ]"
 mkdir -p "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > "$T/why.txt"; st=$?
 rmdir "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
