@@ -1246,6 +1246,9 @@ update_margins (Window *self)
 
   gtk_text_view_set_left_margin (GTK_TEXT_VIEW (self->view), margin);
   gtk_text_view_set_right_margin (GTK_TEXT_VIEW (self->view), margin);
+  /* the margins are the view's least width, which GTK keeps until asked again: unasked, a window of its own on a
+   * tablet (vibeos-window-mode.h) made narrower stayed as wide as the margins it had when wide */
+  gtk_widget_queue_resize (self->view);
 
   self->fab_row = vibeos_layout_is_tablet (layout) ? FAB_ROW_TABLET : FAB_ROW;
   gtk_text_view_set_bottom_margin (GTK_TEXT_VIEW (self->view), self->fab_row + 16);

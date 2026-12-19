@@ -8,6 +8,7 @@
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 #include "vibeos-text.h"
+#include "vibeos-window-mode.h"
 
 #include "vibeos-sheet.h"
 
@@ -51,10 +52,18 @@ static void
 vibeos_menu_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosMenu *self = VIBEOS_MENU (widget);
+  GtkWidget *anchor = g_object_get_data (G_OBJECT (self), "vibeos-menu-anchor");
   const graphene_rect_t *a = &self->anchor_bounds;
+  graphene_rect_t at;
   int min, nat, w, h;
   double x, y;
 
+  /* where the anchor is now, while it is laid out: one shown with the menu (a long press's, vibeos-window-mode.c) is
+   * laid out only in the pass that lays the menu out, before it (the overlay's children in order), and a ⋮ moves in
+   * for a window's × */
+  if (anchor && gtk_widget_get_mapped (anchor) && gtk_widget_get_width (anchor) > 0
+      && gtk_widget_compute_bounds (anchor, widget, &at))
+    self->anchor_bounds = at;
   gtk_widget_measure (self->card, GTK_ORIENTATION_HORIZONTAL, -1, &min, &nat, NULL, NULL);
   double below, above;
 
@@ -252,6 +261,35 @@ vibeos_menu_append_about (VibeosMenu *self, const VibeosAboutInfo *info)
 {
   g_object_set_data (G_OBJECT (self), "vibeos-menu-about", (gpointer) info);
   vibeos_menu_append (self, _("About"), on_about, self);
+  g_object_set_data (G_OBJECT (self), "vibeos-menu-about-row", gtk_widget_get_last_child (self->card));
+}
+
+/* the window-mode row: the window out of full screen, or back (vibeos-window-mode.h) */
+static void
+on_window_mode (gpointer data)
+{
+  VibeosMenu *self = data;
+  GtkWidget *anchor = g_object_get_data (G_OBJECT (self), "vibeos-menu-anchor");
+  GtkRoot *root = anchor ? gtk_widget_get_root (anchor) : NULL;
+
+  if (GTK_IS_WINDOW (root))
+    vibeos_window_set_floating (GTK_WINDOW (root), !vibeos_window_is_floating (GTK_WINDOW (root)));
+}
+
+/* On a tablet every ⋮ menu has it, before About (or last, in a menu without About) */
+static void
+append_window_mode (VibeosMenu *self, GtkWidget *anchor)
+{
+  GtkRoot *root = gtk_widget_get_root (anchor);
+  const char *label = GTK_IS_WINDOW (root) ? vibeos_window_mode_menu_label (GTK_WINDOW (root)) : NULL;
+  GtkWidget *about = g_object_get_data (G_OBJECT (self), "vibeos-menu-about-row");
+
+  if (!label)
+    return;
+  vibeos_menu_append (self, label, on_window_mode, self);
+  if (about && gtk_widget_get_parent (about) == self->card)
+    gtk_box_reorder_child_after (GTK_BOX (self->card), gtk_widget_get_last_child (self->card),
+                                 gtk_widget_get_prev_sibling (about));
 }
 
 static void
@@ -273,6 +311,7 @@ vibeos_menu_present (VibeosMenu *self, GtkWidget *anchor)
   g_return_if_fail (overlay != NULL);
   /* the About sheet's parent: the anchor while it is in the window */
   g_object_set_data_full (G_OBJECT (self), "vibeos-menu-anchor", g_object_ref (anchor), g_object_unref);
+  append_window_mode (self, anchor);
   /* where the menu is laid out: in the overlay */
   if (!gtk_widget_compute_bounds (anchor, GTK_WIDGET (overlay), &self->anchor_bounds))
     graphene_rect_init (&self->anchor_bounds, 0, 0, 0, 0);

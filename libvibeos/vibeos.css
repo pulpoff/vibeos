@@ -65,6 +65,24 @@ window.vibeos label {
 .vibeos-top-bar-end { min-width: 48dp; }
 .vibeos-top-bar-end:dir(ltr) { margin-right: -2dp; }
 .vibeos-top-bar-end:dir(rtl) { margin-left: -2dp; }
+/* a tablet's app as a window of its own: the ⋮ at the header's end moves in by the width of the window's ×, which
+ * takes the header's last 48 dp, wholly in the window (vibeos-window-mode.h) */
+.vibeos-top-bar-end.vibeos-window-end:dir(ltr) { margin-right: 48dp; }
+.vibeos-top-bar-end.vibeos-window-end:dir(rtl) { margin-left: 48dp; }
+.vibeos-top-bar-end.vibeos-window-close:dir(ltr) { margin-right: 0; }
+.vibeos-top-bar-end.vibeos-window-close:dir(rtl) { margin-left: 0; }
+/* the same for the end of a header an app lays out itself with its own margins (a box of actions) */
+.vibeos-header-end.vibeos-window-end:dir(ltr) { margin-right: 48dp; }
+.vibeos-header-end.vibeos-window-end:dir(rtl) { margin-left: 48dp; }
+/* the grip of a window whose header is all controls (vibeos_window_mode_add_grip): Android's caption handle, 32 x 4 */
+.vibeos-window-grip { min-width: 64dp; min-height: 24dp; }
+.vibeos-window-grip > box {
+  min-width: 32dp;
+  min-height: 4dp;
+  margin-top: 2dp;
+  border-radius: 2dp;
+  background-color: alpha(@vibeos_on_surface_variant, 0.5);
+}
 
 /* --- the keyboard's focus (normal-r1 P1-5): Tab, or a screen reader's keys, moved it here, so a ring in the primary
  * colour says where it is; a tap never shows it. Inside the widget's box, where nothing around it clips it, and in

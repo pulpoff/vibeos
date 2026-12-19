@@ -23,6 +23,7 @@ import {BackProbe} from './a11y.js';
 import {BackPanelController} from './backpanel.js';
 import {MiuiBackController} from './backmiui.js';
 import {TouchClaim} from './claim.js';
+import {frontFreeWindow} from './freewindows.js';
 import {dismissKeyboard, keyboardShown} from './keyboard/keyboard.js';
 import {cubic, openerOf} from './launch.js';
 import {Animator} from './motion.js';
@@ -300,7 +301,12 @@ export class EdgeBack {
     _target() {
         const nav = this._nav;
         // (the phone's: with the focus on a TV, what is in front on the phone's screen)
-        const focus = phoneFront();
+        let focus = phoneFront();
+        // On a tablet, beside a window of its own: the touch on the edge came down on the launcher behind the window,
+        // which took the focus (mutter's, from a touch). Back is the window's in front, as Android's is the top
+        // task's (the critic's I5); its focus is given back to it as the back is done (_perform).
+        if ((!focus || nav.home.isHome(focus)) && !nav.drawerOpen)
+            focus = frontFreeWindow() ?? focus;
         const launcher = !focus || nav.home.isHome(focus);
         // (a keyboard left on the screen closed too: Back takes it away)
         if (keyboardShown())
@@ -569,6 +575,12 @@ export class EdgeBack {
     _perform(g) {
         const nav = this._nav;
         g.performed = true;
+        // the key goes to the window with the focus: the window back is for has it again (a window of its own the
+        // launcher beside it took the focus from: _target)
+        const win = g.target.win;
+        if (win && !win.minimized && !win.has_focus() && !nav.home.isHome(win) && ['key', 'button', 'probe']
+            .includes(g.mode ?? g.target.kind))
+            win.activate(global.get_current_time());
         switch (g.mode) {
         case 'home':
             if (!g.home && g.target.win && !g.target.win.minimized)

@@ -1282,7 +1282,9 @@ on_drag_begin (GtkGestureDrag *drag, double x, double y, CalcMain *self)
   self->dragging = FALSE;
   self->drag_x = x;
   self->drag_y = y;
-  self->drag_inside = graphene_rect_contains_point (&self->display_box, &GRAPHENE_POINT_INIT (x, y));
+  /* on a tablet the header's empty places are the window's handle (libvibeos's vibeos-window-mode.h) */
+  self->drag_inside = graphene_rect_contains_point (&self->display_box, &GRAPHENE_POINT_INIT (x, y)) &&
+                      !vibeos_window_mode_owns_point (GTK_WIDGET (self), x, y);
   spongy_velocity_clear (&self->velocity);
   spongy_velocity_add (&self->velocity, time, x, y);
 }
@@ -1400,6 +1402,13 @@ menu_about (gpointer data)
   vibeos_about_present (GTK_WIDGET (data), &calc_about);
 }
 
+/* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
+static void
+toggle_window_mode (gpointer window)
+{
+  vibeos_window_set_floating (GTK_WINDOW (window), !vibeos_window_is_floating (GTK_WINDOW (window)));
+}
+
 /* the ⋮: History; with a result, its leading digits, and its fraction when it is rational; then the licences and
  * About, VibeOS's About sheet */
 static void
@@ -1414,6 +1423,10 @@ on_overflow_clicked (GtkWidget *button, CalcMain *self)
   if (self->state == STATE_RESULT && result && real_exactly_displayable (result))
     calc_popup_menu_append (menu, _("Answer as fraction"), menu_fraction, self);
   calc_popup_menu_append (menu, _("Open source licenses"), menu_licenses, self);
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))))
+    calc_popup_menu_append (menu, vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))),
+                            toggle_window_mode, gtk_widget_get_root (button));
   calc_popup_menu_append (menu, _("About"), menu_about, self);
   calc_popup_menu_present (menu, button);
 }

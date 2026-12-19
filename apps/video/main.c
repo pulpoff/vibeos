@@ -838,6 +838,10 @@ set_controls (Player *p, gboolean show, gboolean asked)
   else
     gtk_widget_add_css_class (p->controls, "hidden");
   gtk_widget_set_can_target (p->controls, show);
+  /* on a tablet the top bar's empty places are the window's handle while it shows (libvibeos's vibeos-window-mode.h);
+   * hidden, a tap anywhere shows the controls */
+  if (gtk_widget_get_parent (p->controls))
+    vibeos_window_mode_let_through (gtk_widget_get_parent (p->controls), show);
   if (show && !p->paused && !p->ended && p->have_file && !p->audio)
     p->hide_id = g_timeout_add (CONTROLS_HIDE_MS, hide_later, p);
 }
@@ -977,6 +981,10 @@ check_shape (gpointer data)
     return G_SOURCE_REMOVE;
   }
   p->landscape = landscape;
+  /* a tablet's screen is wider than tall as it is held: there the player is a window as the other apps (libvibeos's
+   * vibeos-window-mode.h), full screen by its button */
+  if (vibeos_window_mode_enabled ())
+    return G_SOURCE_REMOVE;
   if (landscape)
     gtk_window_fullscreen (GTK_WINDOW (p->win));
   else
@@ -1401,6 +1409,10 @@ on_video_pressed (GtkGestureClick *click, int n, double x, double y, Player *p)
                                     GTK_PICK_DEFAULT);
   if (hit && gtk_widget_get_ancestor (hit, GTK_TYPE_BUTTON))
     return;
+  /* on a tablet, while the controls show, the top bar's empty places are the window's handle (a double tap there
+   * makes the player a window: libvibeos's vibeos-window-mode.h) */
+  if (vibeos_window_mode_owns_point (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (click)), x, y))
+    return;
   int w = gtk_widget_get_width (p->area);
   if (n >= 2 && p->tap_id && (x < w / 3.0 || x > 2 * w / 3.0)) {
     g_clear_handle_id (&p->tap_id, g_source_remove);
@@ -1649,6 +1661,8 @@ on_level_begin (GtkGestureDrag *drag, double x, double y, Player *p)
     return;
   GtkWidget *hit = gtk_widget_pick (overlay, x, y, GTK_PICK_DEFAULT);
   if (hit && (gtk_widget_get_ancestor (hit, GTK_TYPE_BUTTON) || gtk_widget_get_ancestor (hit, GTK_TYPE_RANGE)))
+    return;
+  if (vibeos_window_mode_owns_point (overlay, x, y))
     return;
   p->drag_x = x;
   p->drag_y = y;
@@ -2003,7 +2017,7 @@ ensure_window (Player *p)
   }
   /* on a screen wider than tall it opens full screen (asked before it shows, so that it shows so at once) */
   p->landscape = screen_landscape (p);
-  if (p->landscape == 1)
+  if (p->landscape == 1 && !vibeos_window_mode_enabled ())
     gtk_window_fullscreen (GTK_WINDOW (p->win));
   gtk_window_present (GTK_WINDOW (p->win));
 }

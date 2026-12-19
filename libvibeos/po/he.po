@@ -85,6 +85,19 @@ msgstr "מידע על %s"
 msgid "About"
 msgstr "מידע על האפליקציה"
 
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "סגירה"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "מסך מלא"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "פתיחה כחלון"
+
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -94,11 +107,6 @@ msgstr "חזרה"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "ניקוי"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "סגירה"
 
 # android: Framework cancel (several translations, short)
 #: vibeos-time-picker.c

@@ -1153,6 +1153,7 @@ typedef enum {
   OVERFLOW_NEW_FOLDER,
   OVERFLOW_REFRESH,
   OVERFLOW_SETTINGS,
+  OVERFLOW_WINDOW_MODE,
   OVERFLOW_ABOUT,
 } OverflowChoice;
 
@@ -1163,7 +1164,7 @@ static void
 on_overflow_chosen (int index, gpointer data)
 {
   FmShell *shell = data;
-  OverflowChoice choices[4];
+  OverflowChoice choices[5];
   int n = 0;
 
   /* the same list on_overflow made */
@@ -1171,10 +1172,11 @@ on_overflow_chosen (int index, gpointer data)
     choices[n++] = OVERFLOW_NEW_FOLDER;
   choices[n++] = OVERFLOW_REFRESH;
   if (shell->page == FM_PAGE_HOME)
-    {
-      choices[n++] = OVERFLOW_SETTINGS;
-      choices[n++] = OVERFLOW_ABOUT;
-    }
+    choices[n++] = OVERFLOW_SETTINGS;
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    choices[n++] = OVERFLOW_WINDOW_MODE;
+  if (shell->page == FM_PAGE_HOME)
+    choices[n++] = OVERFLOW_ABOUT;
   if (index < 0 || index >= n)
     return;
   switch (choices[index])
@@ -1188,6 +1190,10 @@ on_overflow_chosen (int index, gpointer data)
     case OVERFLOW_SETTINGS:
       fm_shell_show_page (shell, FM_PAGE_SETTINGS);
       break;
+    case OVERFLOW_WINDOW_MODE:
+      /* a tablet's window mode (libvibeos's vibeos-window-mode.h) */
+      vibeos_window_set_floating (GTK_WINDOW (shell->window), !vibeos_window_is_floating (GTK_WINDOW (shell->window)));
+      break;
     case OVERFLOW_ABOUT:
       vibeos_about_present (shell->window, &fm_about);
       break;
@@ -1198,17 +1204,19 @@ on_overflow_chosen (int index, gpointer data)
 static void
 on_overflow (VibeosPressable *button, FmShell *shell)
 {
-  const char *labels[4];
+  const char *labels[5];
   int n = 0;
 
   if (shell->page == FM_PAGE_BROWSER && !fm_browser_is_virtual (shell->browser))
     labels[n++] = C_("menu item that makes a folder", "New folder");
   labels[n++] = _("Refresh");
   if (shell->page == FM_PAGE_HOME)
-    {
-      labels[n++] = _("Settings");
-      labels[n++] = _("About");
-    }
+    labels[n++] = _("Settings");
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    labels[n++] = vibeos_window_mode_menu_label (GTK_WINDOW (shell->window));
+  if (shell->page == FM_PAGE_HOME)
+    labels[n++] = _("About");
   fm_popup_show (GTK_WIDGET (button), labels, n, FM_POPUP_OVER_END, 0, 0, on_overflow_chosen, shell);
 }
 

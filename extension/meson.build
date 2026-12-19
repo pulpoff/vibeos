@@ -182,6 +182,12 @@ if gjs.found()
   test('lan-status', find_program('tests/lan-status.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a tablet's app window of its own: its first size and place, its limits, its resize handles and where it goes when
+# the screen turns (tests/free-geometry.sh); needs gjs
+if gjs.found()
+  test('free-geometry', find_program('tests/free-geometry.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the × in the title bars: the layout for each setting, docked and pointer, and the user's own put back
 # (tests/closebutton.sh); needs gjs and glib-compile-schemas
 if gjs.found() and glib_compile_schemas.found()
@@ -205,6 +211,13 @@ endif
 # loader froze the shell for a minute (tests/plate-colour.sh); needs gjs and mkfifo
 if gjs.found()
   test('plate-colour', find_program('tests/plate-colour.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
+# a media player gone from the bus before the shell's two proxies for it are ready: the second's callback does nothing
+# instead of throwing in a promise (an "Unhandled promise rejection" at each of Podcasts' background refreshes), and the
+# shell's own callbacks come back on a disable (tests/mpris-guard.sh); needs gjs
+if gjs.found()
+  test('mpris-guard', find_program('tests/mpris-guard.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
 # a phone's turns as the panel's transforms, on a panel portrait or landscape in its natural orientation

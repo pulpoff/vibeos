@@ -492,6 +492,9 @@ activate (GtkApplication *app, gpointer data)
   g_signal_connect (ld, "notify::split", G_CALLBACK (split_changed), NULL);
   g_signal_connect (ld, "detail-closed", G_CALLBACK (detail_closed), NULL);
   vibeos_window_set_content (GTK_WINDOW (window), ld);
+  /* a search bar runs across the top: as a window of its own on a tablet, a grip at the top's middle is its handle
+   * (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
   g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (theme_changed), window, 0);
   /* About phone or About tablet: a display-size change can make one the other */
   g_signal_connect_swapped (vibeos_layout_get_for_window (GTK_WINDOW (window)), "changed", G_CALLBACK (entry_texts),

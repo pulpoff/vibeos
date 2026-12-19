@@ -44,6 +44,7 @@
 #include "vibeos-top-bar.h"
 #include "vibeos-search.h"
 #include "vibeos-settings-page.h"
+#include "vibeos-window-mode.h"
 
 /* The layouts, for phones and tablets:
  *

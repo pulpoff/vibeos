@@ -4,7 +4,10 @@
  *
  *   the device class   phone or tablet, from the smallest side of the monitor the window is on: 600 dp and more is a
  *                      tablet. Turning the device never changes it; a display-size change can (a tablet at its
- *                      largest display size has a phone's smallest width, and gets the phone layouts).
+ *                      largest display size has a phone's smallest width, and gets the phone layouts). A window of its
+ *                      own (a tablet's app out of full screen, vibeos-window-mode.h, or a docked desktop's window) is
+ *                      classed by its own smallest side, as Android's freeform windows are: a phone-sized window on a
+ *                      tablet gets the phone layouts until it is made larger again.
  *   the width class    compact (under 600 dp), medium (under 840 dp) or expanded, from the window's width.
  *   the orientation    landscape when the window is wider than tall.
  *
@@ -62,7 +65,7 @@ VibeosDeviceClass vibeos_layout_get_device_class     (VibeosLayout *self);
 gboolean          vibeos_layout_is_tablet            (VibeosLayout *self);
 VibeosWidthClass  vibeos_layout_get_width_class      (VibeosLayout *self);
 gboolean          vibeos_layout_is_landscape         (VibeosLayout *self);
-/* the window's size, and the monitor's smallest side, in dp */
+/* the window's size, and the monitor's smallest side (a window of its own: its own smallest side), in dp */
 int               vibeos_layout_get_width            (VibeosLayout *self);
 int               vibeos_layout_get_height           (VibeosLayout *self);
 int               vibeos_layout_get_smallest_width   (VibeosLayout *self);

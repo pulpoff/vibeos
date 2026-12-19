@@ -1,5 +1,6 @@
 /* VibeosTopBar: see vibeos-top-bar.h. */
 #include "vibeos-top-bar.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib/gi18n-lib.h>
 #include "vibeos-fit-label.h"
@@ -23,6 +24,7 @@ struct _VibeosTopBar {
   GtkAdjustment *scroll;
   GdkRGBA        fill;
   gboolean       has_back, compact, large, selecting;
+  int            end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosTopBar, vibeos_top_bar, GTK_TYPE_WIDGET)
@@ -106,7 +108,8 @@ vibeos_top_bar_size_allocate (GtkWidget *widget, int width, int height, int base
   put (self->close, width, BACK_CENTRE_X - BUTTON / 2.0, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
 
   natural (actions, &w, &h);
-  end = width - END_PAD - w;
+  /* as a window, clear of the ×, which has the bar's last 48 dp (with no overhang of its own) */
+  end = width - (self->end_inset ? self->end_inset : END_PAD) - w;
   put (actions, width, end, (bar - h) / 2.0, w, h);
   /* the other set of actions, hidden, keeps a place */
   put (self->selecting ? self->actions : self->selection_actions, width, end, 0, 0, 0);
@@ -278,6 +281,15 @@ vibeos_top_bar_set_selection (VibeosTopBar *self, const char *title)
   self->selecting = title != NULL;
   gtk_label_set_text (GTK_LABEL (self->title), title ? title : gtk_label_get_text (large_label (self)));
   sync_parts (self);
+}
+
+void
+vibeos_top_bar_set_end_inset (VibeosTopBar *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
 }
 
 /* ---- GObject --------------------------------------------------------------------------------------------------- */

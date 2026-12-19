@@ -87,6 +87,19 @@ msgstr "Over %s"
 msgid "About"
 msgstr "Over"
 
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Sluiten"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "Volledig scherm"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Openen als venster"
+
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -96,11 +109,6 @@ msgstr "Terug"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Wissen"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Sluiten"
 
 # android: Framework cancel (several translations, short)
 #: vibeos-time-picker.c

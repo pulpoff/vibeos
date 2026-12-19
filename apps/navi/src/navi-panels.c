@@ -1242,7 +1242,7 @@ open_search (NaviPanels *p, const char *text)
   vibeos_search_view_set_end (VIBEOS_SEARCH_VIEW (view), p->search_mic);
 #endif
   fill_saved (p);
-  if (p->search_host) {
+  if (p->search_host && n->tablet) {
     gtk_widget_set_visible (p->search_host, TRUE);
     vibeos_search_view_open_in (VIBEOS_SEARCH_VIEW (view), GTK_OVERLAY (p->search_host));
   } else
@@ -2788,7 +2788,6 @@ apply_layout (NaviPanels *p)
     gtk_widget_add_css_class (p->search_host, "navi-search-card");
     gtk_widget_set_overflow (p->search_host, GTK_OVERFLOW_HIDDEN);
     gtk_widget_set_halign (p->search_host, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->search_host, TABLET_CARD_DP, -1);
     gtk_widget_set_margin_start (p->search_host, 16);
     gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
@@ -2808,6 +2807,23 @@ navi_panels_relayout (NaviPanels *p)
     close_search (p);
   apply_layout (p);
   navi_panels_set_mode (p, p->navi->mode);
+}
+
+/* Again as a tablet's window of its own is made narrower than a tablet, or wider again (libvibeos's vibeos-layout.h
+ * classes a window of its own by its own size): the other layout (apply_layout), the app going on as it was. A search
+ * open in the tablet's card closes first, the card going with the tablet's layout (as navi_panels_relayout). */
+void
+navi_panels_set_tablet (NaviPanels *p, gboolean tablet)
+{
+  if (p->navi->tablet == tablet)
+    return;
+  if (p->search_view)
+    close_search (p);
+  p->navi->tablet = tablet;
+  apply_layout (p);
+  /* a tablet's map is clean while browsing (Search is in the rail); a phone's has the "Where to?" sheet */
+  gtk_widget_set_visible (p->sheet, !(tablet && !p->navi->car_screen && p->navi->mode == NAVI_MODE_BROWSE));
+  update_floating (p);
 }
 
 void

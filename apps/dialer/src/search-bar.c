@@ -65,7 +65,13 @@ bar_rect (DialerSearchBar *self)
   GtkWidget *widget = GTK_WIDGET (self);
   double margin = px_floor (widget, MARGIN * self->fraction);
 
-  return GRAPHENE_RECT_INIT (margin, margin, gtk_widget_get_width (widget) - 2 * margin, BAR_HEIGHT);
+  GtkRoot *root = gtk_widget_get_root (widget);
+  /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
+   * the window's top, its ⋮ where the × goes */
+  double room = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) ? 48 : 0;
+  double start = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
+
+  return GRAPHENE_RECT_INIT (margin + start, margin, gtk_widget_get_width (widget) - 2 * margin - room, BAR_HEIGHT);
 }
 
 static void

@@ -5,6 +5,7 @@
  * Row heights are worked out in whole device pixels. The toolbar: the back arrow, then the title with its box
  * centred in the bar. */
 #include "calc-history.h"
+#include "calc-display.h"
 #include "calc-formula.h"
 #include "calc-text.h"
 
@@ -570,7 +571,8 @@ calc_history_size_allocate (GtkWidget *widget, int width, int height, int baseli
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (ARROW_X - BUTTON / 2.0,
                                                                             ICON_Y - BUTTON / 2.0)));
   gtk_widget_allocate (self->overflow, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (w - OVERFLOW_X - BUTTON / 2.0,
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (w - OVERFLOW_X - BUTTON / 2.0
+                                                                            - calc_window_close_room (widget),
                                                                             ICON_Y - BUTTON / 2.0)));
   if (self->scroll) {
     /* the list: under the toolbar, as tall as the frame leaves it (the frame grows as the history

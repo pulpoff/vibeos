@@ -368,6 +368,8 @@ incall_window_present (GtkApplication *app)
       gtk_stack_add_child (GTK_STACK (incall.stack), incall.answer);
       gtk_stack_add_child (GTK_STACK (incall.stack), incall.incall);
       vibeos_window_set_content (GTK_WINDOW (incall.window), incall.stack);
+      /* over everything, never a window of its own on a tablet */
+      vibeos_window_set_floatable (GTK_WINDOW (incall.window), FALSE);
       overlay = vibeos_window_get_overlay (incall.window);
       incall.snackbar = vibeos_snackbar_new ();
       gtk_overlay_add_overlay (overlay, incall.snackbar);

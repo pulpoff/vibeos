@@ -1,6 +1,7 @@
 /* vibeos-style: the theme's colours, the stylesheet and the window frame. See vibeos-style.h. */
 #include "vibeos-style.h"
 #include "vibeos-text.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib-unix.h>
 #include <glib/gstdio.h>
@@ -679,6 +680,8 @@ vibeos_window_set_content (GtkWindow *window, GtkWidget *content)
   gtk_overlay_set_child (GTK_OVERLAY (overlay), content);
   g_object_set_data (G_OBJECT (window), "vibeos-overlay", overlay);
   gtk_window_set_child (window, overlay);
+  /* on a tablet, a window of its own from its header (vibeos-window-mode.h) */
+  vibeos_window_mode_attach (window, overlay);
 }
 
 GtkOverlay *
