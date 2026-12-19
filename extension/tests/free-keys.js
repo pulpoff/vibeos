@@ -30,6 +30,9 @@
 //      corner handle there (it stayed under the keys, with the fit's state and no bottom handles, until they went:
 //      one-style's rig, 12-19); and as its app grows it of its own (a least width of the app's), still fitted, its
 //      corner handle at its new corner; as the keys go, that place at its own height, as wide as the app is now.
+//   I  taken out of full screen again with the keys down and put at its place, then the keys up: fitted above them
+//      from that place (from mutter's place for the unmaximize, which the client's late ack of it had the window's
+//      constraint take for the last asked: Dictate at 0,28, one-style's keys run on next-026, 12-19).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -382,6 +385,43 @@ export async function run() {
     f = frame();
     check('H: as the keys go, at that place at its own height, as wide as its app is now', f.x === 100 && f.y === 68 &&
         f.width >= 800 && f.height === 600, fmt(f));
+
+    // I: put elsewhere at the size the shell will give it as it leaves full screen (Dictate's 960 x 600: the place
+    // mutter keeps for its unmaximize is another, its size the same), then full screen
+    await closeKeys();
+    client.send('narrow');
+    client.send('unfocus');
+    await sleep(600);
+    const shellsI = rectOf(win.__vibeosRects?.[G.orientation(free._area(win))] ?? frame());
+    await put(shellsI.x - 120, shellsI.y - 60, shellsI.width, shellsI.height);
+    win.maximize();
+    await until(() => win.maximized_horizontally && win.maximized_vertically, 5000);
+    await sleep(1000);
+    const frameI = frame();
+    await tap(frameI.x + frameI.width * 0.3, frameI.y + 18);
+    // (its unmaximize's configure sent first, as a double tap's is, and the app slow to draw for it: it acks that one
+    // after the shell has asked for its place, then the shell's, before the shell asks again)
+    const goI = `${DIR}/go-I`;
+    client.send(`hold ${goI}`);
+    await sleep(100);
+    win.unmaximize();
+    await sleep(60);
+    const takenI = free.takes(win);
+    GLib.file_set_contents(goI, '');
+    const areaI = free._area(win);
+    const putI = rectOf(win.__vibeosRects?.[G.orientation(areaI)] ?? frame());
+    await sleep(1500);
+    await until(() => !win.__vibeosSettleId, 5000);
+    const atI = frame();
+    await openKeys();
+    f = frame();
+    check('I: out of full screen with the keys down and put at its place, then the keys up: fitted from there',
+        takenI && fmt(atI) === fmt(putI) && fmt(own()) === fmt(putI) && f.x === putI.x && f.y === putI.y &&
+        near(f.y + f.height, keysTop() - room, 2), `put at ${fmt(putI)}, there ${fmt(atI)}; the keys up: ${fmt(f)}, ` +
+        `its own ${fmt(own())}, keys top ${keysTop()}, the last asked ${fmt(win.__vibeosWanted)}`);
+    await closeKeys();
+    await sleep(800);
+    check('I: as the keys go, back at that place', fmt(frame()) === fmt(putI), `${fmt(putI)} -> ${fmt(frame())}`);
 
     await closeKeys();
     client.send('quit');

@@ -119,8 +119,9 @@ export function fitAboveKeys(win, top) {
     // that had the keys up from full screen (its first focus, the first app of a session) was fitted from mutter's
     // own place for its app's first size, which came between the shell's asks for its place as it entered, and that
     // was its own then: flush with the screen's right edge, its corner in the Back edge, and no reach of the shell's
-    // to put it right, as the fit ends that (one-style's rig, 12-19))
-    const kept = win.__vibeosKeys?.rect ?? win.__vibeosReach ?? win.__vibeosWanted ??
+    // to put it right, as the fit ends that (one-style's rig, 12-19). The one asked last only while the window has
+    // not gone elsewhere since (lastAsked))
+    const kept = win.__vibeosKeys?.rect ?? win.__vibeosReach ?? lastAsked(win) ??
         win.__vibeosRects?.[G.orientation(area)] ?? rectOf(win.get_frame_rect());
     const least = Math.round(KEYS_LEAST_DP * dp(1));
     let y = kept.y;
@@ -134,6 +135,19 @@ export function fitAboveKeys(win, top) {
         win.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
     keepFitted(win);
     return true;
+}
+
+// The rect last asked of a window (FreeConstraint's), unless the window has gone somewhere else since: mutter puts a
+// window through its constraints again for each configure its app acks, and an app slow to draw acks an older one
+// after the shell's last ask, which it then takes all the same (next-026's keys run, 12-19: Dictate, taken out of full
+// screen and put at 160,92, had mutter's 0,28 for its unmaximize as the one last asked, and was fitted above the keys
+// from there as they came up 1.5 s later)
+function lastAsked(win) {
+    const wanted = win.__vibeosWanted;
+    if (!wanted)
+        return null;
+    const frame = rectOf(win.get_frame_rect());
+    return same(frame, wanted) || same(frame, win.__vibeosWantedFrom ?? frame) ? wanted : null;
 }
 
 // The fit asked again while it is not there, a few times SETTLE_MS apart, as FreeWindows._reach asks for a place: a
@@ -347,9 +361,11 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
         if (!same(rect, rectOf(info.new_rect)))
             info.set_rect(new Mtk.Rectangle(rect));
         // what was last asked for, which the app may not have drawn yet as a grab ends: a move asks for a place only
+        // (and where the window was then: lastAsked)
         if (flags) {
             const size = move ? win.__vibeosWanted ?? rect : rect;
             win.__vibeosWanted = {...rect, width: size.width, height: size.height};
+            win.__vibeosWantedFrom = rectOf(win.get_frame_rect());
         }
         return true;
     }
