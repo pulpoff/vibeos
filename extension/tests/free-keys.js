@@ -138,6 +138,11 @@ export async function run() {
     touch = global.stage.context.get_backend().get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
     await setScale();
+    // the shell's notice that there is no display manager here ("Screen Lock disabled") stays as a banner over the
+    // window's top until the user is active: put away, so that a tap there is the window's (a header tap of G's took
+    // the banner, which took the key focus and closed the keys)
+    for (const source of Main.messageTray.getSources())
+        source.destroy();
     await sleep(800);
     const kb = await import(`file://${DIR}/ext/keyboard/keyboard.js`);
     const G = await import(`file://${DIR}/ext/freegeometry.js`);

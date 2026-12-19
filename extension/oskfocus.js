@@ -21,15 +21,37 @@
 // keyboard either: once put away, the keyboard did not come back. The same for a page's field that has the focus
 // already (a sign-in page's password box focused by the page itself, or the one whose keys were swiped away). On
 // Android a tap on it brings them up. So a tap (one finger, not moved past the touch slop, lifted before a long
-// press) in the focused window, after which the input focus is still that field's (a terminal; a page's field, when
-// the tap was on the line of its caret), opens it. A tap that moved the focus elsewhere (a header bar's button) does
-// not.
+// press) on the focused window itself, after which the input focus is still that field's (a terminal; a page's
+// field), opens it. A tap that moved the focus elsewhere (a header bar's button) does not, nor one on a menu, a
+// dialog or the shell's own (a notification's banner) over the window.
+//
+// The caret is the one the client tells the input method (its cursor-location-changed), kept for each window.
+// LibreOffice (gtk3) showed what a tap on the focused window cost (the owner, 12-19: "the virtual keyboard keeps
+// popping out when i click anywhere in libreoffice writer"): its whole window is one field for the input method, whose
+// text input (version 1 of the protocol, as GTK 3's) asks for the keyboard each time it is enabled, and GTK 3 enables
+// it on every click in it and on every return of the focus; so a toolbar button, the ruler, the sidebar, a menu
+// closing or a dialog closing all opened the keyboard, and any tap on it counted as one on its field. Its caret it
+// tells only as text is typed (a rectangle of nothing until then, as GTK's is before a widget tells one: WebKit's too,
+// for a moment), and not as a tap moves it. So:
+//  - LibreOffice's own windows' asks for the keyboard are not taken: the taps decide, here. A tap on its field is one
+//    that moved the caret there (the field's text or the caret's place in it changed with the tap; the line of the
+//    tap is then taken as the caret's), or one on the line of the caret it last told, or any tap while it knows no
+//    caret and holds no text (a new document): not a toolbar's button, nor the ruler or the sidebar once something is
+//    typed. Its dialogs' fields are GTK's own, and ask as GTK's do.
+//  - the focus coming back to the window it left, to the caret it left (a menu closed, a dialog closed), is no new
+//    field: it opens the keys only if the tap that brought it back was on the field itself, as a tap on a focused
+//    field does. Android's keyboard does not come back for the focus a menu or a dialog gave back either. A field the
+//    app focuses in answer to a tap on its own window (the browser's address bar, from its pill) is still a new one,
+//    and so is one a tap on its menu focuses (a Rename's name box: its caret, told a moment later, is another).
+//    And the keys a dialog's field had go as the dialog does: the window it gives the focus back to keeps them only if
+//    they were up for it (as the stock keyboard has it for a field losing the focus; GTK 3 asked again at once).
 //
 // And a window over its whole screen is no popover. The shell takes every skip-taskbar window for one and, with the
 // keyboard up, moves popovers up until their bottom clears it: the launcher (full screen, skip-taskbar) went up by the
 // keyboard's height, its drawer's search field under the status bar, and the next tap hit an app (2026-11-13).
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 
 import * as KeyboardUI from 'resource:///org/gnome/shell/ui/keyboard.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -47,6 +69,27 @@ const TAP_SLOP = 8;             // px of the stage (dp): Android's touch slop
 const TAP_MAX_MS = 500;         // a long press is no tap
 const TERMINAL_WAIT_MS = 120;   // a focused field tapped: the app has the tap (and a button it hit, the focus) first
 const FIELD_REACH = 28;         // px of the stage (dp): how far from the caret's line a tap still meets its field
+const CARET_WAIT_MS = 400;      // a field's focus: its caret is told at its window's next commit, 25 to 270 ms on
+
+// the window a touch began on (the actor under the finger is one of its surfaces), or null (the shell's own)
+function windowUnder(actor) {
+    for (let a = actor; a; a = a.get_parent()) {
+        if (a instanceof Meta.WindowActor)
+            return a.meta_window;
+    }
+    return null;
+}
+
+const sameCaret = (a, b) => a === b ||
+    (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
+
+// LibreOffice's own windows (a document's, the Start Center; not its dialogs, whose fields are GTK's): the whole
+// window is one field to the input method, and its text input asks for the keyboard on every click in it and every
+// return of its focus
+function wholeWindowField(win) {
+    return !!win && win.find_root_ancestor() === win &&
+        /^(libreoffice|soffice)/i.test(win.get_wm_class() ?? win.get_gtk_application_id?.() ?? '');
+}
 
 // the one running, for gestureTookTouches ()
 let current = null;
@@ -95,7 +138,37 @@ export class TouchFocusKeyboard {
         this._grabPollId = 0;
         this._noOpenUntil = 0;      // a grab with the keys down just ended: its focus coming back opens nothing
         this._keysWin = null;       // the window whose field the keys last opened for
+        this._keysHome = null;      // and the window of its own that one is a dialog of (or itself)
+        this._home = null;          // {win, caret}: the field of a window of its own last seen with the focus
+        this._watchTap = null;      // the tap the running watch is for
+        this._opening = false;      // the keyboard opened from here (_open)
+        // the field's text around its caret and the caret's place in it, as the client told it last: a tap that moved
+        // the caret changes it. (The input method's own copy goes as a finger comes down on the field: mutter resets
+        // the input focus on every press, and the client tells it again when it has the tap.)
+        this._surr = [null, 0, 0];
         this._holdClose();
+        // each window's caret as its client tells it (stage coordinates): the last one told, and the line of the
+        // field's caret (a tap's, for a client that does not tell it as a tap moves it); an empty one (LibreOffice's
+        // until something is typed) marks a client that does not tell where its caret is
+        Main.inputMethod.connectObject('cursor-location-changed', (_im, rect) => this._onCaret(rect),
+            'surrounding-text-set', im => {
+                this._surr = [im._surroundingText ?? null, im._surroundingTextCursor ?? 0,
+                    im._surroundingTextAnchor ?? 0];
+            }, this);
+        // that window left for another app's (not for a dialog of its own): its field's focus coming back is a new one.
+        // And the keys up for a dialog's field, the dialog closed and its window given the focus back: they go, as the
+        // dialog had them (its window's field, given the focus straight from the dialog's, kept them up; LibreOffice's
+        // Bookmark dialog closed by its X)
+        global.display.connectObject('notify::focus-window', () => {
+            const win = global.display.focus_window;
+            if (this._home && win && win.find_root_ancestor() !== this._home.win)
+                this._home = null;
+            if (win && this._keysHome === win && this._keysWin !== win && this._touches === 0 &&
+                Main.keyboard._keyboard?._keyboardVisible) {
+                this._keysWin = this._keysHome = null;
+                Main.keyboard.close();
+            }
+        }, this);
         this._noFullScreenPopovers();
         // The fingers are counted as mutter has them, not as the stage does: mutter gives a window the focus (and its
         // app the touch) as the event comes in, by its event filter, while the stage's own events wait for the next
@@ -137,6 +210,8 @@ export class TouchFocusKeyboard {
         proto.open = function (...args) {
             if ((self._grab && !self._grab.keys) || GLib.get_monotonic_time() < self._noOpenUntil)
                 return undefined;
+            if (!self._opening && !this._keyboardVisible && self._notAsked())
+                return undefined;
             // (up for the field of the window that has the focus: kept, a close held meanwhile dropped)
             if (self._touches > 0 && (!this._keyboardVisible || global.display.focus_window !== self._keysWin)) {
                 this.__vibeosOpenHeld = args;
@@ -148,6 +223,7 @@ export class TouchFocusKeyboard {
             keyboard.__vibeosCloseHeld = false;
             keyboard.__vibeosOpenHeld = null;
             this._keysWin = global.display.focus_window;
+            this._keysHome = this._keysWin?.find_root_ancestor() ?? null;
             return open.apply(keyboard, args);
         };
         this._unholdClose = () => {
@@ -183,6 +259,45 @@ export class TouchFocusKeyboard {
         this._unwrapPopovers = () => {
             proto._animatePopovers = animatePopovers;
         };
+    }
+
+    _onCaret(rect) {
+        const win = global.display.focus_window;
+        const caret = {x: rect.get_x(), y: rect.get_y(), width: rect.get_width(), height: rect.get_height()};
+        if (!win || !Object.values(caret).every(Number.isFinite))
+            return;
+        if (caret.height > 0 && !sameCaret(caret, win.__vibeosCaret))
+            win.__vibeosLine = {y: caret.y, height: caret.height};
+        win.__vibeosCaret = caret;
+    }
+
+    // the input focus as it is now, in a field of a window of its own (not a dialog's): where it comes back to as a
+    // menu or a dialog over that window goes
+    _observe() {
+        const win = global.display.focus_window;
+        if (Main.inputMethod.currentFocus !== null && win && win.find_root_ancestor() === win)
+            this._home = {win, caret: win.__vibeosCaret ?? null};
+    }
+
+    // the field's focus came back to WIN as it was before it went (the window's own field, its caret where it was;
+    // the focus never in another app's window meanwhile), and not by a tap on that window (one on a menu, a dialog, or
+    // nothing), or in LibreOffice's (a tap there that dismissed its menu)
+    _isBack(win, tap) {
+        const home = this._home;
+        return !!home && home.win === win && sameCaret(win.__vibeosCaret ?? null, home.caret) &&
+            (!tap || tap.under !== win || wholeWindowField(win));
+    }
+
+    // an open the stock keyboard asks for (the client's text input asked for the panel) that no tap on a field asked
+    // for: any from LibreOffice's window (its text input asks on every click and on every focus: the taps decide,
+    // _watch); and the field's focus coming back after a tap elsewhere (a menu's item, a dialog's button)
+    _notAsked() {
+        const win = global.display.focus_window;
+        if (!win)
+            return false;
+        if (wholeWindowField(win))
+            return true;
+        return this._pollId !== 0 && !this._hadFocus && this._isBack(win, this._watchTap);
     }
 
     _gestureTook() {
@@ -287,9 +402,13 @@ export class TouchFocusKeyboard {
             // keyboard again (owner, 11-21)
             const [x, y] = event.get_coords();
             const onKeys = !!actor && Main.layoutManager.keyboardBox.contains(actor);
+            const focusWin = global.display.focus_window;
             this._tap = this._touches === 0 && !onKeys
-                ? {x, y, time: event.get_time(), focus: Main.inputMethod.currentFocus} : null;
+                ? {x, y, time: event.get_time(), focus: Main.inputMethod.currentFocus, win: focusWin,
+                    under: windowUnder(actor), surr: this._surr, caret: focusWin?.__vibeosCaret ?? null}
+                : null;
             if (this._touches === 0) {
+                this._observe();
                 this._grabbedTouch = false;
                 this._noOpenUntil = 0;
             }
@@ -329,45 +448,83 @@ export class TouchFocusKeyboard {
         return Math.hypot(x - tap.x, y - tap.y) > TAP_SLOP;
     }
 
-    // the tap was on the focused window and its field, still focused: a terminal's (which never asks for the keyboard),
-    // or a field a tap on its own line meets with the keyboard put away (a page's, which keeps its focus when the
-    // keys are swiped down, or takes it by itself as a sign-in page does for its password box: the tap lands on a field
-    // that has the focus already, so no focus comes and nothing opened the keys, 2026-12-14). Android's tap on the
-    // focused field brings them back. A tap that took the focus elsewhere (a button, the box's own "show password")
-    // ends the field's focus, and so is no tap on it; a key a page leaves the field's focus alone for (a send button)
-    // is told by the caret: only a tap on the line of the field's own caret (a line of the field above and below it
-    // too) counts.
-    _onFocusedField(tap) {
-        if (Main.inputMethod.currentFocus !== tap.focus)
+    // the tap was on the focused window's field, still focused: a terminal's (which never asks for the keyboard), or a
+    // field a tap on its own line meets with the keyboard put away (a page's, which keeps its focus when the keys are
+    // swiped down, or takes it by itself as a sign-in page does for its password box: the tap lands on a field that has
+    // the focus already, so no focus comes and nothing opened the keys, 2026-12-14). Android's tap on the focused field
+    // brings them back. A tap that took the focus elsewhere (a button, the box's own "show password") ends the field's
+    // focus, and so is no tap on it. A window that does not tell its caret as a tap moves it (LibreOffice, whose
+    // whole window is the field): a tap that moved it (the field's text or the caret's place in it changed) is on it,
+    // and its line is the caret's from then on; or one on the line of the caret (a line of the field above and below
+    // it too); with no caret known at all, a tap on an empty field is (a new document). BACK: the field's focus came
+    // back with the tap (_isBack): only the caret's line, the tap having moved nothing.
+    _onField(tap, back = false) {
+        const win = global.display.focus_window;
+        if (!win || Main.inputMethod.currentFocus === null)
             return false;
-        const rect = global.display.focus_window?.get_frame_rect();
-        if (!rect || tap.x < rect.x || tap.x >= rect.x + rect.width || tap.y < rect.y || tap.y >= rect.y + rect.height)
+        // (on a menu or a dialog over it, or the shell's own: not on the field; nor a tap as the focus went from a
+        // dialog back to its window)
+        if (tap.under !== win || (!back && tap.win !== win))
             return false;
         if (Main.inputMethod.content_purpose === Clutter.InputContentPurpose.TERMINAL)
             return true;
-        const caret = Main.keyboard._keyboard?._focusTracker?._rect;
-        if (!caret || !(caret.height > 0))
+        // (a window of fields of their own: any tap on it. A page's caret is told late, WebKit's the last field's as a
+        // new one takes the focus, so its line would miss the field the tap focused)
+        if (!wholeWindowField(win))
+            return !back;
+        if (!back && this._surr.some((v, i) => v !== tap.surr[i])) {
+            win.__vibeosLine = {y: tap.y, height: 0};
             return true;
-        return tap.y >= caret.y - FIELD_REACH && tap.y < caret.y + caret.height + FIELD_REACH;
+        }
+        const line = win.__vibeosLine;
+        if (line)
+            return tap.y >= line.y - FIELD_REACH && tap.y < line.y + line.height + FIELD_REACH;
+        return !back && !this._surr[0];
     }
 
     _watch(tap = null) {
         this._stop();
+        this._watchTap = tap;
         const start = GLib.get_monotonic_time();
         const end = start + FOCUS_WAIT_MS * 1000;
         // a tap with a field focused already: on it, with the keys put away?
         let held = tap?.focus ? tap : null;
+        // the focus back where it was, in a window of fields of their own: its caret, told late, may yet show another
+        // field (a menu's Rename focusing a name box)
+        let back = null;
         this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
+            const now = GLib.get_monotonic_time();
             if (Main.inputMethod.currentFocus === null) {
                 // the focus left a field: it may come back to another one
                 this._hadFocus = false;
-                held = null;
+                held = back = null;
+            } else if (back) {
+                const win = global.display.focus_window;
+                const moved = win !== back.win || !sameCaret(win?.__vibeosCaret ?? null, back.caret);
+                if (moved || now >= back.until) {
+                    this._observe();
+                    this._pollId = 0;
+                    if (moved)
+                        this._open();
+                    return GLib.SOURCE_REMOVE;
+                }
+                return GLib.SOURCE_CONTINUE;
             } else if (!this._hadFocus) {
+                // a field took the focus: a new one, or the one a menu or a dialog had it from, coming back
+                const win = global.display.focus_window;
+                if (this._isBack(win, tap) && !wholeWindowField(win)) {
+                    this._hadFocus = true;
+                    back = {win, caret: win.__vibeosCaret ?? null, until: now + CARET_WAIT_MS * 1000};
+                    return GLib.SOURCE_CONTINUE;
+                }
+                const isBack = this._isBack(win, tap);
+                this._observe();
                 this._pollId = 0;
-                this._open();
+                if (!isBack || (tap && this._onField(tap, true)))
+                    this._open();
                 return GLib.SOURCE_REMOVE;
             } else if (held && GLib.get_monotonic_time() - start >= TERMINAL_WAIT_MS * 1000) {
-                const terminal = this._onFocusedField(held);
+                const terminal = this._onField(held);
                 held = null;
                 if (terminal) {
                     this._pollId = 0;
@@ -375,7 +532,7 @@ export class TouchFocusKeyboard {
                     return GLib.SOURCE_REMOVE;
                 }
             }
-            if (GLib.get_monotonic_time() < end)
+            if (now < end)
                 return GLib.SOURCE_CONTINUE;
             this._pollId = 0;
             return GLib.SOURCE_REMOVE;
@@ -387,7 +544,12 @@ export class TouchFocusKeyboard {
         if (Main.sessionMode.isLocked || Main.keyboard.visible)
             return;
         const win = global.display.focus_window;
-        Main.keyboard.open(win ? win.get_monitor() : Main.layoutManager.primaryIndex);
+        this._opening = true;
+        try {
+            Main.keyboard.open(win ? win.get_monitor() : Main.layoutManager.primaryIndex);
+        } finally {
+            this._opening = false;
+        }
     }
 
     _stop() {
@@ -402,7 +564,10 @@ export class TouchFocusKeyboard {
         this._stop();
         this._stopGrabPoll();
         this._grab = null;
+        this._home = this._watchTap = null;
         global.stage.disconnectObject(this);
+        global.display.disconnectObject(this);
+        Main.inputMethod.disconnectObject(this);
         if (this._filterId)
             Clutter.Event.remove_filter(this._filterId);
         this._filterId = 0;
