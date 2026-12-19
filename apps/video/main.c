@@ -1761,7 +1761,7 @@ static const char CSS[] =
   ".video-controls.hidden { opacity: 0; }"
   ".video-top { background-image: linear-gradient(to bottom, alpha(black, 0.6), transparent); padding: 8dp 0 32dp 4dp; }"
   ".video-bottom { background-image: linear-gradient(to top, alpha(black, 0.6), transparent); padding: 32dp 16dp 12dp 16dp; }"
-  ".video-title { font-size: 18sp; font-weight: 500; }"
+  ".video-title { color: white; }"
   ".video-notice { font-size: 14sp; color: alpha(white, 0.8); }"
   ".video-time { font-size: 14sp; font-feature-settings: 'tnum'; }"
   ".video-icon { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; }"
@@ -1841,7 +1841,11 @@ build (Player *p)
   gtk_widget_add_css_class (top, "video-top");
   gtk_box_append (GTK_BOX (top), icon_button (p, ICON_BACK, TOP_BUTTON_DP, _("Back"), G_CALLBACK (go_back)));
   p->title = gtk_label_new ("");
+  /* every bar's title (vibeos-top-bar.h): 22 sp regular, 72 dp from the start after the back arrow (4 dp in, 48 dp
+   * wide, then the box's 8 dp); white over the film */
+  gtk_widget_add_css_class (p->title, "vibeos-top-bar-title");
   gtk_widget_add_css_class (p->title, "video-title");
+  gtk_widget_set_margin_start (p->title, VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - TOP_BUTTON_DP - 8);
   gtk_label_set_ellipsize (GTK_LABEL (p->title), PANGO_ELLIPSIZE_END);
   gtk_label_set_xalign (GTK_LABEL (p->title), 0);
   gtk_widget_set_hexpand (p->title, TRUE);
