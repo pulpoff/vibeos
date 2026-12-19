@@ -94,6 +94,10 @@ static const TabletDrawer TAB_DRAWER_PORT = { 648, 21, 80.5f, 158 };
 #define SEARCH_TOP_DP            34
 #define SEARCH_H_DP              52            /* every search bar's in VibeOS, a tablet's too */
 #define SEARCH_SIDE_DP           4.5
+/* on a screen wider than this a search field is no wider than a phone's (libvibeos's VIBEOS_SEARCH_WIDE_WINDOW and
+ * VIBEOS_SEARCH_FIELD_MAX): the drawer's pill is a phone's in the middle of the sheet */
+#define SEARCH_WIDE_SCREEN_DP    720
+#define SEARCH_FIELD_MAX_DP      360
 #define SEARCH_TEXT_SP           16            /* the hint and the query */
 #define LIST_TOP_DP              90            /* the list's window starts here */
                                                /* … or at SEARCH_TOP_DP without the search pill */

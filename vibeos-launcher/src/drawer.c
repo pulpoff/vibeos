@@ -378,10 +378,17 @@ drawer_layout (void)
 static void
 pill_rect (float r[4])
 {
-  float side = dp (N.tablet ? tab ()->search_side : SEARCH_SIDE_DP);
-  r[0] = D.sx + side;
+  float side = dp (N.tablet ? tab ()->search_side : SEARCH_SIDE_DP), x = D.sx, w = D.sw;
+  /* on a wide screen a phone's pill, in the middle of the sheet, as every search field on a tablet (the owner, 12-19:
+   * "can be much smaller input for search") */
+  if (N.W > dp (SEARCH_WIDE_SCREEN_DP) && w > dp (SEARCH_FIELD_MAX_DP)) {
+    x += (w - dp (SEARCH_FIELD_MAX_DP)) / 2;
+    w = dp (SEARCH_FIELD_MAX_DP);
+    side = dp (SEARCH_SIDE_DP);
+  }
+  r[0] = roundf (x + side);
   r[1] = dp (N.tablet ? TAB_SEARCH_TOP_DP : SEARCH_TOP_DP);
-  r[2] = D.sw - 2 * side;
+  r[2] = roundf (w - 2 * side);
   r[3] = dp (SEARCH_H_DP);
 }
 
