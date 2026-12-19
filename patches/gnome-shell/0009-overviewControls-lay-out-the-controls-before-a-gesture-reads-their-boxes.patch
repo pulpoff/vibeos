@@ -25,7 +25,7 @@ Force the stage's layout once, when the cache is empty, as altTab.js
 does for its thumbnails: _overviewGestureBegin() has shown the
 overview group just before.
 
-For gnome-shell-mobile 51.1.mobile.22, after 0009.
+For gnome-shell-mobile 51.1.mobile.22, after 0008.
 ---
  js/ui/overviewControls.js | 7 +++++++
  1 file changed, 7 insertions(+)

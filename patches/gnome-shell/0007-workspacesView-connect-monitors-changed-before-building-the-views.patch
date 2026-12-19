@@ -17,7 +17,7 @@ Seen as a phone with VibeOS 0.1.8 starts locked with a TV plugged in:
 VibeOS's extension turns the TV off until the unlock, the first monitor
 change after the shell started (extension/tests/lock-fail-closed.sh tv).
 
-For gnome-shell-mobile 51.1.mobile.22, after 0007.
+For gnome-shell-mobile 51.1.mobile.22, after 0006.
 ---
 diff --git a/js/ui/workspacesView.js b/js/ui/workspacesView.js
 index f6af4ba..03dc147 100644

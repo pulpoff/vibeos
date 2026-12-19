@@ -252,6 +252,7 @@ monitorManager.backlight.brightness = 140;
 spin(400);
 check('Settings\' slider to 140: the shell follows', near([...manager.scales][0].value, level(s5e, 140)),
     `${[...manager.scales][0].value}`);
+check('... the shade\'s slider too', near(manager.globalScale.value, level(s5e, 140)), `${manager.globalScale.value}`);
 check('... and saves nothing', saved() === undefined, `saved ${saved()}`);
 
 // the owner's scale change
@@ -326,7 +327,7 @@ check('destroyed: the scales\' sync is the shell\'s own again',
     !Object.prototype.hasOwnProperty.call(manager, '_getSavedBrightnesses') &&
     [...manager.scales].every(s => !s._vibeosTracked));
 // (the old manager's own saves from now on are an unpatched shell's: they throw on the panel's null EDID strings,
-// GNOME Shell patch 0007, and are not this test's)
+// and are not this test's)
 manager._setState = () => {};
 s5e.raw = 200;
 writes = s5e.writes.length;

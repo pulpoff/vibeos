@@ -19,7 +19,7 @@ hold old contents just as well.
 
 Pass CLUTTER_PAINT_FLAG_CLEAR on both paths.
 
-For gnome-shell-mobile 51.1.mobile.22, after 0008.
+For gnome-shell-mobile 51.1.mobile.22, after 0007.
 ---
 diff --git a/src/shell-screenshot.c b/src/shell-screenshot.c
 index 4aa52b2..95085e6 100644
