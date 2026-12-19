@@ -5,6 +5,10 @@
 // backlight 255 steps (mutter's minimum 2), and the shell had saved 0.105, adaptive brightness's level at 0 lux.
 // A level set by Settings' slider goes through mutter (SetBacklight): the shell follows it and, before brightness.js
 // kept levels, never saved it; a scale change made the scales again from the saved 0.105.
+//
+// Only the user and auto brightness change the brightness (owner, 12-19): a start keeps the backlight as it is, not a
+// level saved (none is saved any more), and gsd-power's idle dim lowers it through the shell and puts it back exactly,
+// a monitor change while dimmed writing nothing.
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import System from 'system';
@@ -238,23 +242,24 @@ const near = (a, b) => Math.abs(a - b) < 0.002;
 const s5e = panel(255, 71);
 persistent.set('brightnesses', new GLib.Variant('a(sssssd)', [['', '', '', 'default', 'DSI-1', 0.105]]));
 let {manager, brightness} = start(s5e);
-const restored = s5e.raw;
-check('started: the level saved put back', s5e.raw === Math.round(2 + 253 * 0.105 ** 1.9), `backlight ${s5e.raw}`);
+check('started: the backlight kept as it is, not the level saved', s5e.raw === 71 && s5e.writes.length === 0,
+    `backlight ${s5e.raw}, written ${s5e.writes.join(',') || 'nothing'}; ` +
+    `${Math.round(2 + 253 * 0.105 ** 1.9)} is the level saved`);
+check('... the shell\'s store of levels emptied', saved() === undefined, `saved ${saved()}`);
 
 // Settings' slider: SetBacklight, through mutter
 monitorManager.backlight.brightness = 140;
 spin(400);
 check('Settings\' slider to 140: the shell follows', near([...manager.scales][0].value, level(s5e, 140)),
     `${[...manager.scales][0].value}`);
-check('... and saves it', near(saved(), level(s5e, 140)), `saved ${saved()}`);
+check('... and saves nothing', saved() === undefined, `saved ${saved()}`);
 
 // the owner's scale change
 let writes = s5e.writes.length;
 monitorManager.reconfigure();
 spin(400);
-check('scale changed: the backlight stays at 140', s5e.raw === 140,
-    `backlight ${s5e.raw}, written ${s5e.writes.slice(writes).join(',') || 'nothing'}; ${restored} is the old level`);
-check('scale changed: the level saved still 140\'s', near(saved(), level(s5e, 140)), `saved ${saved()}`);
+check('scale changed: the backlight stays at 140', s5e.raw === 140 && s5e.writes.length === writes,
+    `backlight ${s5e.raw}, written ${s5e.writes.slice(writes).join(',') || 'nothing'}; 71 is the old level`);
 
 // a change whose new backlight reads the panel at 0 (coming back up)
 monitorManager.reconfigure(0);
@@ -268,14 +273,30 @@ spin(100);
 monitorManager.backlight.reread(0);
 spin(200);
 check('read at its bottom just after a change: the level before put back', s5e.raw === 140, `backlight ${s5e.raw}`);
-check('... and not saved', near(saved(), level(s5e, 140)), `saved ${saved()}`);
+
+// gsd-power's idle dim (ShellDBus.SetDimming): through the shell, to idle-brightness (30) of the slider at most
+writes = s5e.writes.length;
+manager.dimming = true;
+spin(200);
+const dim = Math.round(2 + 253 * 0.3 ** 1.9);
+check('dimmed: the backlight at idle-brightness of the slider', s5e.raw === dim && s5e.writes.length === writes + 1,
+    `backlight ${s5e.raw}, wanted ${dim}`);
+check('... the slider where it was', near(manager.globalScale.value, level(s5e, 140)),
+    `${manager.globalScale.value}`);
+writes = s5e.writes.length;
+monitorManager.reconfigure();
+spin(400);
+check('dimmed, a monitor change: nothing written (no flash of the level undimmed)', s5e.raw === dim &&
+    s5e.writes.length === writes, `written ${s5e.writes.slice(writes).join(',') || 'nothing'}`);
+manager.dimming = false;
+spin(200);
+check('undimmed: the backlight back exactly', s5e.raw === 140, `backlight ${s5e.raw}`);
 
 // the darkest, by the shade's slider (the shell's own): kept, saved, and a step above 0
 manager.globalScale.value = 0;
 spin(400);
 check('the shade\'s slider at its darkest: the backlight at mutter\'s minimum', s5e.raw === s5e.min,
     `backlight ${s5e.raw}`);
-check('... saved', saved() === 0, `saved ${saved()}`);
 monitorManager.reconfigure();
 spin(400);
 check('... and kept through a change', s5e.raw === s5e.min, `backlight ${s5e.raw}`);
@@ -284,18 +305,17 @@ spin(400);
 const half = s5e.raw;
 check('the shade\'s slider at the middle', half === Math.round(2 + 253 * 0.5 ** 1.9), `backlight ${half}`);
 
-// the panel read at its bottom long after a change (the screen off, say): followed, never saved nor put back
+// the panel read at its bottom long after a change (the screen off, say): followed, never kept nor put back
 spin(2100);
 monitorManager.backlight.reread(0);
 spin(400);
 check('read at its bottom later: followed', [...manager.scales][0].value === 0 &&
     monitorManager.backlight.brightness === s5e.min, `level ${[...manager.scales][0].value}`);
-check('... not saved', near(saved(), 0.5), `saved ${saved()}`);
 monitorManager.reconfigure();
 spin(400);
 check('... and not what a change keeps', s5e.raw === half, `backlight ${s5e.raw}`);
 
-// a new start: what systemd-backlight restored loses to the level saved
+// a new start: the backlight as systemd-backlight restored it, kept
 brightness.destroy();
 check('destroyed: the scales\' sync is the shell\'s own again',
     !Object.prototype.hasOwnProperty.call(manager, '_getSavedBrightnesses') &&
@@ -304,8 +324,10 @@ check('destroyed: the scales\' sync is the shell\'s own again',
 // GNOME Shell patch 0007, and are not this test's)
 manager._setState = () => {};
 s5e.raw = 200;
+writes = s5e.writes.length;
 ({manager, brightness} = start(s5e));
-check('restarted: the level saved', s5e.raw === half, `backlight ${s5e.raw}`);
+check('restarted: the backlight kept as it is', s5e.raw === 200 && s5e.writes.length === writes,
+    `backlight ${s5e.raw}, written ${s5e.writes.slice(writes).join(',') || 'nothing'}`);
 brightness.destroy();
 manager._setState = () => {};
 

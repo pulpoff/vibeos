@@ -238,9 +238,10 @@ if gjs.found()
   test('componentsync', find_program('tests/componentsync.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
-# the brightness kept through a monitor change (a scale, a turn), every level saved, never a backlight at 0, over GNOME
-# Shell's own BrightnessManager on a stand-in EDID-less panel (tests/brightness-keep.sh); needs gjs, gresource and
-# glib-compile-schemas, and an installed GNOME Shell of 49 or later to take its brightnessManager.js from, else skipped
+# the brightness kept through a start, a monitor change (a scale, a turn) and an idle dim, no level saved, never a
+# backlight at 0, over GNOME Shell's own BrightnessManager on a stand-in EDID-less panel (tests/brightness-keep.sh);
+# needs gjs, gresource and glib-compile-schemas, and an installed GNOME Shell of 49 or later to take its
+# brightnessManager.js from, else skipped
 gresource = find_program('gresource', required: false)
 if gjs.found() and gresource.found() and glib_compile_schemas.found()
   test('brightness-keep', find_program('tests/brightness-keep.sh'), args: [meson.current_source_dir()], timeout: 60)
@@ -251,6 +252,11 @@ endif
 if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_run_session.found()
   test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
     timeout: 180)
+  # a shell start keeps the backlight as it is (the Xiaomi Pad 5's went from 145 to 826 of 2047 at one, 12-19), auto
+  # eases only after a reading has held, from the user's own distance, at a start and as the screen comes on; auto
+  # off moves nothing (tests/brightness-start.js)
+  test('brightness-start', find_program('tests/brightness-auto.sh'),
+    args: [meson.current_source_dir(), 'brightness-start.js'], timeout: 180)
 endif
 
 # the owner's secret (Swipe as root has it in /etc/group, how it is asked for, the count of wrong attempts kept), and the

@@ -7,8 +7,12 @@
 # (dbus-run-session, as the system bus too) that sends its readings only to the clients that claimed the light, as the
 # real one does, and is started again as a new process would be (brightness-auto.js). LIGHT_SETTLE_MS is 500 ms here
 # instead of 2 s (2 s emulated). Skipped (77) without a GNOME Shell of 49 or later.
+#
+# brightness-auto.sh SOURCE_DIR brightness-start.js runs the starts' test in the same setting: a shell start keeps
+# the backlight as it is, auto eases only after a reading has held, the screen coming on, auto off (owner, 12-19).
 set -eu
 src=$1
+js=${2:-brightness-auto.js}
 here=$(cd "$(dirname "$0")" && pwd)
 lib=
 for l in ${SHELL_LIB:-} /opt/gnome-mobile/lib/gnome-shell/libshell-*.so /usr/lib/gnome-shell/libshell-*.so \
@@ -50,7 +54,7 @@ grep -qF "from '../ui/main.js'" "$t/ext/brightness.js" || { echo "brightness-aut
 # the old brightness.js has no settle: the test runs on it too (and fails), its waits as they are
 grep -q "^const LIGHT_SETTLE_MS = $ms;\$" "$t/ext/brightness.js" ||
 	echo "brightness-auto: brightness.js has no LIGHT_SETTLE_MS to shorten"
-cp "$here/brightness-auto.js" "$t/"
+cp "$here/$js" "$t/"
 cat > "$t/schemas/test.gschema.xml" <<'EOF'
 <schemalist>
   <schema id="org.gnome.settings-daemon.plugins.power" path="/org/gnome/settings-daemon/plugins/power/">
@@ -65,4 +69,4 @@ glib-compile-schemas "$t/schemas"
 GIO_USE_VFS=local GSETTINGS_BACKEND=memory GSETTINGS_SCHEMA_DIR="$t/schemas" XDG_RUNTIME_DIR="$t/run" \
 	HOME="$t/home" LIGHT_SETTLE_MS=$ms \
 	dbus-run-session -- sh -c 'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS exec gjs -m "$1"' sh \
-	"$t/brightness-auto.js"
+	"$t/$js"
