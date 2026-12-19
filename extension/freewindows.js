@@ -54,7 +54,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as G from './freegeometry.js';
 import {dp} from './units.js';
-import {gestureTookTouches} from './oskfocus.js';
+import {grabEnded, grabTookTouches} from './oskfocus.js';
 
 // an unmaximize of the window with the focus, or the one the last touch or click came down on, this long after the
 // user's last touch, click or key (since the window first showed: not the launcher's tap that started it) is theirs
@@ -97,8 +97,11 @@ export function setWindowMode(on) {
 // too, the header in the work area; the phone's slide of a full-screen app took it off the top of the screen), and
 // its bottom comes up to the keys, as Android's freeform window keeps its bounds and its app lays out above the IME:
 // below the phone's least height while the keys are up. Moved up only as far as KEYS_LEAST_DP of it above the keys
-// needs. Back to its rect as the keys go (unfitFromKeys), unless the user moved or resized it meanwhile; never
-// remembered (Memory).
+// needs. Its bottom stops MARK_ROOM above the keys, as above the gesture strip (freeArea), so that its bottom handles
+// are there, at the edge the user sees, above the keys and never on them (handleFloor; the owner, 12-19: "i cant
+// resize them with bottom corners anymore": with the keys up a terminal's bottom edge was at their top, its handles'
+// outer half under them). Back to its rect as the keys go (unfitFromKeys), unless the user moved or resized it
+// meanwhile; never remembered (Memory).
 const KEYS_LEAST_DP = 200;
 export function fitAboveKeys(win, top) {
     // (under the user's finger: fitted once they let it go, from where they did)
@@ -106,8 +109,14 @@ export function fitAboveKeys(win, top) {
         win.__vibeosGrabbed)
         return false;
     const area = freeArea(win);
-    // (the rect the shell last gave it and kept: the app may not have drawn it yet, as it leaves full screen)
-    const kept = win.__vibeosKeys?.rect ?? win.__vibeosRects?.[G.orientation(area)] ?? rectOf(win.get_frame_rect());
+    top -= Math.round(G.MARK_ROOM * dp(1));
+    // (the rect last asked of it, FreeConstraint's, else the one the shell last gave it and kept (_settle's, of a move
+    // with the keys up): the app may not have drawn it yet, as it leaves full screen. The one kept only, and a move
+    // made since by anything but the user's grab was lost: the Mi Pad, 12-19, a terminal put back by the test's script
+    // went back to where the user's move before had left it as the tap of a double tap on its header brought the keys
+    // up, and the second tap hit what had been under its header)
+    const kept = win.__vibeosKeys?.rect ?? win.__vibeosWanted ?? win.__vibeosRects?.[G.orientation(area)] ??
+        rectOf(win.get_frame_rect());
     const least = Math.round(KEYS_LEAST_DP * dp(1));
     let y = kept.y;
     if (top - y < least)
@@ -145,8 +154,10 @@ export function unfitFromKeys(win) {
     if (!keys)
         return;
     delete win.__vibeosKeys;
-    if (win.__vibeosFree && !win.fullscreen && !win.maximized_horizontally && !win.maximized_vertically)
-        win.move_resize_frame(true, keys.rect.x, keys.rect.y, keys.rect.width, keys.rect.height);
+    if (win.__vibeosFree && !win.fullscreen && !win.maximized_horizontally && !win.maximized_vertically) {
+        const own = G.ownAfterKeys(keys.rect, keys.fitted, rectOf(win.get_frame_rect()));
+        win.move_resize_frame(true, own.x, own.y, own.width, own.height);
+    }
 }
 
 // a window's asking again for a rect (FreeWindows._reach), stopped
@@ -186,6 +197,23 @@ const rectOf = r => ({x: r.x, y: r.y, width: r.width, height: r.height});
 function stripTop(win) {
     const monitor = global.display.get_monitor_geometry(win.get_monitor());
     return monitor.y + monitor.height - Math.round(BAR_DP * dp(1));
+}
+
+// The top of the on-screen keys on the window's screen while they are up there (keyboard/keyboard.js fits a window
+// of its own above them: fitAboveKeys), else null
+function keysTop(win) {
+    const keyboard = Main.keyboard?._keyboard;
+    const monitor = Main.layoutManager.keyboardMonitor;
+    if (!keyboard?._keyboardVisible || !monitor || monitor.index !== win.get_monitor())
+        return null;
+    return monitor.y + monitor.height - keyboard.height;
+}
+
+// Where a window's bottom handles end (freegeometry.js handles' floor): the gesture strip, and the keys' top while
+// they are up, which are the keyboard's (a drag on its top row under a window fitted above it was the window's resize)
+function handleFloor(win) {
+    const keys = keysTop(win);
+    return keys === null ? stripTop(win) : Math.min(stripTop(win), keys);
 }
 
 // Where the shell puts and sizes a window of its own: the work area, less the bottom's gesture strip (Home, recents)
@@ -350,10 +378,10 @@ class Decor {
         const shown = !!actor && actor.visible && !win.minimized && !win.fullscreen && !!win.__vibeosFree &&
             actor.scale_x === 1 && actor.opacity > 0;
         // (no handles with the bottom edge in the gesture strip or under the screen)
-        const handled = shown && G.hasHandles(frame, dp(1), stripTop(win));
+        const handled = shown && G.hasHandles(frame, dp(1), handleFloor(win));
         const monitor = Main.layoutManager.primaryMonitor;
         const u = dp(1);
-        const pads = handled && monitor ? G.handlePads(frame, u, stripTop(win), monitor.x + EDGE_DP * u,
+        const pads = handled && monitor ? G.handlePads(frame, u, handleFloor(win), monitor.x + EDGE_DP * u,
             monitor.x + monitor.width - EDGE_DP * u, framesUnder(win, this._isLauncher)) : [];
         while (this._pads.length < pads.length) {
             const pad = new St.Widget({reactive: true, visible: false});
@@ -548,9 +576,8 @@ export class FreeWindows {
                 // the finger (or pointer) that began it: the last to come down
                 this._grab = {win, op, sprite: this._pressSprite ?? null};
                 this._watchOrphan(this._grab);
-                // The finger is the grab's now: the stage never sees it lift, so a close of the keyboard is not held
-                // for that lift (oskfocus.js), which kept the keys up 2 s after each move or resize
-                gestureTookTouches();
+                const resizing = !!win && ![Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED,
+                    Meta.GrabOp.KEYBOARD_MOVING].includes(op);
                 if (win) {
                     this._unsettle(win);
                     delete win.__vibeosWanted;
@@ -587,9 +614,16 @@ export class FreeWindows {
                         Main.wm.skipNextEffect(win.__vibeosSkipped);
                     }
                 }
+                // The finger is the grab's now: the stage never sees it lift, so a close of the keyboard is not held
+                // for that lift (oskfocus.js), which kept the keys up 2 s after each move or resize; and the keys
+                // stay as they were as it came down (the grab's own focus changes neither close nor open them), but
+                // for a resize, which puts them away (the window already out of their fit, above: its size the
+                // finger's from where it is)
+                grabTookTouches(win, resizing);
             },
             'grab-op-end', (_d, win) => {
                 this._grab = null;
+                grabEnded(win);
                 this._unorphan();
                 if (win) {
                     delete win.__vibeosGrabbed;
@@ -603,6 +637,8 @@ export class FreeWindows {
             'restacked', () => this._restackSoon(),
             'workareas-changed', () => this._turned(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._turned(), this);
+        // the handles' floor (handleFloor) as the keys come and go, under windows they do not fit too
+        Main.keyboard?.connectObject?.('visibility-changed', () => this._restackSoon(), this);
         this._keys = [];
         for (const name of ['unmaximize', 'maximize', 'toggle-maximized']) {
             try {
@@ -967,7 +1003,7 @@ export class FreeWindows {
             const frame = rectOf(win.get_frame_rect());
             // (outside the window, on another app's window under it: that window's, G.handlePads)
             if (win.__vibeosFree && !win.fullscreen) {
-                const hit = G.handles(frame, u, stripTop(win)).find(h => G.inside(h.rect, point));
+                const hit = G.handles(frame, u, handleFloor(win)).find(h => G.inside(h.rect, point));
                 if (hit && (G.inside(frame, point) ||
                     !framesUnder(win, this._isLauncher).some(r => G.inside(r, point))))
                     return {win, op: hit.op};
@@ -1024,6 +1060,7 @@ export class FreeWindows {
         global.stage.disconnectObject(this);
         global.display.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
+        Main.keyboard?.disconnectObject?.(this);
         for (const name of this._keys)
             Meta.keybindings_set_custom_handler(name, null);
         if (this._restackId)

@@ -53,6 +53,30 @@ export function gestureTookTouches() {
     current?._gestureTook();
 }
 
+// A window moved or resized by the finger (mutter's grab, from its header or a handle: freewindows.js). The finger
+// that comes down on a window behind gives it the focus (mutter's), and the grab takes the keyboard's focus from the
+// app while it lasts and gives it back after, which the input method sees as its field's focus coming, going and
+// coming again: none of it a field the user tapped or left. So the keys stay as they were as the finger came down:
+// up for this window's field, through a move (a close the grab asks for waits for its end and is dropped if the
+// field has the focus again then); down, they open neither as the finger comes down (opens wait for its lift: below)
+// nor as the grab ends. Up for another window's field, they go as the grab begins. A resize with them up puts them
+// away: the window fitted above them takes the size the finger gives it from there (the Mi Pad, 12-19: "i can resize
+// calendar, but not terminal window"; a terminal's bottom corner, dragged, had the keys come up under the finger, at
+// its touch on a terminal behind or as its resize ended, and the window fitted above them, its bottom away from where
+// the finger left it; a terminal moved by its header had the keys go as the move began, or come up as it ended: a
+// size change with every move).
+//
+// So the keys never open while a finger is down: an open asked for meanwhile (the stock keyboard's, as a field takes
+// the focus) waits for the lift and is dropped if a grab took the finger, or the field's focus went; a close asked
+// for after it drops it. Android's field, too, brings its keyboard up as the tap ends.
+export function grabTookTouches(win, resizing = false) {
+    current?._grabTook(win, resizing);
+}
+
+export function grabEnded(win) {
+    current?._grabEnded(win);
+}
+
 export class TouchFocusKeyboard {
     constructor() {
         current = this;
@@ -61,9 +85,25 @@ export class TouchFocusKeyboard {
         this._touches = 0;
         this._tap = null;
         this._closeId = 0;
+        this._grab = null;          // {win, keys}: a window's grab and whether the keys were up for its field
+        this._grabbedTouch = false; // the touch that is down began a grab: its lift opens nothing
+        this._grabPollId = 0;
+        this._noOpenUntil = 0;      // a grab with the keys down just ended: its focus coming back opens nothing
+        this._keysWin = null;       // the window whose field the keys last opened for
         this._holdClose();
         this._noFullScreenPopovers();
-        global.stage.connectObject('captured-event', (_stage, event) => this._onEvent(event), this);
+        // The fingers are counted as mutter has them, not as the stage does: mutter gives a window the focus (and its
+        // app the touch) as the event comes in, by its event filter, while the stage's own events wait for the next
+        // frame; so the app's field asked for the keyboard (the stock keyboard's open, as its text input came) up to
+        // 30 ms before the stage's touch began, and the open was not held for the finger (the rig, 12-19: a resize
+        // from the corner of a terminal behind another window had the keys up under the finger 4 times in 8)
+        const addFilter = Clutter.Event?.add_filter;
+        if (addFilter) {
+            this._filterId = addFilter(global.stage, (event, actor) => this._onEvent(event, actor));
+        } else {
+            global.stage.connectObject('captured-event',
+                (_stage, event) => this._onEvent(event, global.stage.get_event_actor(event)), this);
+        }
     }
 
     // Keyboard.close and open, wrapped while the extension runs (the keyboard is made again whenever the OSK setting
@@ -76,6 +116,11 @@ export class TouchFocusKeyboard {
         const open = proto.open;
         const self = this;
         proto.close = function (...args) {
+            if (self._grab?.keys) {
+                this.__vibeosCloseHeld = true;
+                return undefined;
+            }
+            this.__vibeosOpenHeld = null;
             if (self._touches > 0) {
                 this.__vibeosCloseHeld = true;
                 self._closeLater(CLOSE_HELD_MAX_MS);
@@ -85,8 +130,20 @@ export class TouchFocusKeyboard {
             return close.apply(this, args);
         };
         proto.open = function (...args) {
-            this.__vibeosCloseHeld = false;
-            return open.apply(this, args);
+            if ((self._grab && !self._grab.keys) || GLib.get_monotonic_time() < self._noOpenUntil)
+                return undefined;
+            // (up for the field of the window that has the focus: kept, a close held meanwhile dropped)
+            if (self._touches > 0 && (!this._keyboardVisible || global.display.focus_window !== self._keysWin)) {
+                this.__vibeosOpenHeld = args;
+                return undefined;
+            }
+            return self._openNow(this, args);
+        };
+        this._openNow = (keyboard, args) => {
+            keyboard.__vibeosCloseHeld = false;
+            keyboard.__vibeosOpenHeld = null;
+            this._keysWin = global.display.focus_window;
+            return open.apply(keyboard, args);
         };
         this._unholdClose = () => {
             proto.close = close;
@@ -128,9 +185,75 @@ export class TouchFocusKeyboard {
         if (this._closeId)
             GLib.source_remove(this._closeId);
         this._closeId = 0;
-        // a close held for those fingers waits no longer (the keyboard's own swipe down takes them too)
+        // a close held for those fingers waits no longer (the keyboard's own swipe down takes them too); an open, for
+        // a lift that will not come, is dropped
+        if (Main.keyboard._keyboard)
+            Main.keyboard._keyboard.__vibeosOpenHeld = null;
         if (Main.keyboard._keyboard?.__vibeosCloseHeld)
             this._closeLater(0);
+    }
+
+    // (the grab's first close came as it began, under the finger, and is held: _holdClose; an open the finger's
+    // focus asked for is dropped)
+    _grabTook(win, resizing = false) {
+        const keyboard = Main.keyboard._keyboard;
+        const up = !!keyboard?._keyboardVisible;
+        const keys = !!win && !resizing && up && this._keysWin === win;
+        this._touches = 0;
+        if (this._closeId)
+            GLib.source_remove(this._closeId);
+        this._closeId = 0;
+        if (keyboard)
+            keyboard.__vibeosOpenHeld = null;
+        if (up && !keys) {
+            keyboard.__vibeosCloseHeld = true;
+            this._closeHeld?.();
+        }
+        this._stop();
+        this._stopGrabPoll();
+        this._tap = null;
+        this._grabbedTouch = true;
+        this._noOpenUntil = 0;
+        this._grab = {win, keys};
+    }
+
+    _grabEnded(win) {
+        const grab = this._grab;
+        this._grab = null;
+        if (!grab)
+            return;
+        if (!grab.keys) {
+            this._noOpenUntil = GLib.get_monotonic_time() + FOCUS_WAIT_MS * 1000;
+            return;
+        }
+        if ((win && grab.win !== win) || !Main.keyboard._keyboard?.__vibeosCloseHeld)
+            return;
+        // the field's focus back as the grab lets go of the keyboard's: the keys stay; else they go now
+        const end = GLib.get_monotonic_time() + FOCUS_WAIT_MS * 1000;
+        this._grabPollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, POLL_MS, () => {
+            const keyboard = Main.keyboard._keyboard;
+            if (!keyboard?.__vibeosCloseHeld) {
+                this._grabPollId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            if (Main.inputMethod.currentFocus !== null && global.display.focus_window === grab.win) {
+                keyboard.__vibeosCloseHeld = false;
+                this._grabPollId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            if (GLib.get_monotonic_time() < end)
+                return GLib.SOURCE_CONTINUE;
+            this._grabPollId = 0;
+            this._closeHeld?.();
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(this._grabPollId, '[vibeos] keyboard kept through a window grab');
+    }
+
+    _stopGrabPoll() {
+        if (this._grabPollId)
+            GLib.source_remove(this._grabPollId);
+        this._grabPollId = 0;
     }
 
     _closeLater(ms) {
@@ -147,17 +270,20 @@ export class TouchFocusKeyboard {
         GLib.Source.set_name_by_id(this._closeId, '[vibeos] keyboard close after the lift');
     }
 
-    _onEvent(event) {
+    _onEvent(event, actor) {
         const type = event.type();
         if (type === Clutter.EventType.TOUCH_BEGIN) {
             // a finger alone may tap, and not on the keyboard: its hide chevron puts it away on the lift, the window
             // grows back under the spot, and the terminal check found the tap on the terminal and opened the
             // keyboard again (owner, 11-21)
             const [x, y] = event.get_coords();
-            const actor = global.stage.get_event_actor(event);
             const onKeys = !!actor && Main.layoutManager.keyboardBox.contains(actor);
             this._tap = this._touches === 0 && !onKeys
                 ? {x, y, time: event.get_time(), focus: Main.inputMethod.currentFocus} : null;
+            if (this._touches === 0) {
+                this._grabbedTouch = false;
+                this._noOpenUntil = 0;
+            }
             this._touches++;
             this._stop();
             this._hadFocus = Main.inputMethod.currentFocus !== null;
@@ -166,11 +292,19 @@ export class TouchFocusKeyboard {
                 this._tap = null;
         } else if (type === Clutter.EventType.TOUCH_END || type === Clutter.EventType.TOUCH_CANCEL) {
             this._touches = Math.max(0, this._touches - 1);
+            // an open held for the finger: now, the field still focused and no grab having taken the finger
+            const keyboard = Main.keyboard._keyboard;
+            const held = this._touches === 0 ? keyboard?.__vibeosOpenHeld : null;
+            if (held) {
+                keyboard.__vibeosOpenHeld = null;
+                if (type === Clutter.EventType.TOUCH_END && !this._grabbedTouch && Main.inputMethod.currentFocus !== null)
+                    this._openNow(keyboard, held);
+            }
             if (this._touches === 0 && Main.keyboard._keyboard?.__vibeosCloseHeld)
                 this._closeLater(CLOSE_AFTER_LIFT_MS);
             const tap = this._tap;
             this._tap = null;
-            if (type === Clutter.EventType.TOUCH_END) {
+            if (type === Clutter.EventType.TOUCH_END && !this._grabbedTouch) {
                 const tapped = tap && !this._moved(tap, event) && event.get_time() - tap.time < TAP_MAX_MS;
                 this._watch(tapped ? tap : null);
             }
@@ -254,7 +388,12 @@ export class TouchFocusKeyboard {
         if (current === this)
             current = null;
         this._stop();
+        this._stopGrabPoll();
+        this._grab = null;
         global.stage.disconnectObject(this);
+        if (this._filterId)
+            Clutter.Event.remove_filter(this._filterId);
+        this._filterId = 0;
         if (this._closeId)
             GLib.source_remove(this._closeId);
         this._closeId = 0;

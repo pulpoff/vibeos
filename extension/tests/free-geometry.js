@@ -194,6 +194,22 @@ check('memory unreadable', G.memoryFrom('{'), {});
 check('memory other version', G.memoryFrom(JSON.stringify({version: 3, rects: kept})), {});
 check('memory not an object', G.memoryFrom(JSON.stringify({version: 2, rects: []})), {});
 
+// the on-screen keys going (freewindows.js unfitFromKeys): the window's own rect back, at the place it was put while
+// they were up by anything but the fit (the Mi Pad, 12-19: a terminal moved by the test under the keys went back to
+// where it had been as they went); its own size either way
+const own = {x: 140, y: 100, width: 760, height: 660}, fitted = {x: 140, y: 100, width: 760, height: 324};
+check('keys gone: as it was', G.ownAfterKeys(own, fitted, fitted), own);
+check('keys gone: its app at a size of its own', G.ownAfterKeys(own, fitted, {...fitted, height: 400}), own);
+check('keys gone: not drawn fitted yet', G.ownAfterKeys(own, fitted, own), own);
+check('keys gone: moved meanwhile', G.ownAfterKeys(own, fitted, {x: 80, y: 60, width: 760, height: 660}),
+    {x: 80, y: 60, width: 760, height: 660});
+check('keys gone: moved meanwhile, fitted size', G.ownAfterKeys(own, fitted, {x: 80, y: 60, width: 760, height: 324}),
+    {x: 80, y: 60, width: 760, height: 660});
+// fitted higher up than its own place (KEYS_LEAST_DP): back down, unless moved from there
+const ownLow = {x: 100, y: 500, width: 600, height: 280}, lifted = {x: 100, y: 224, width: 600, height: 200};
+check('keys gone: back down', G.ownAfterKeys(ownLow, lifted, lifted), ownLow);
+check('keys gone: back down before drawn', G.ownAfterKeys(ownLow, lifted, ownLow), ownLow);
+
 if (failures) {
     print(`${failures} failed`);
     imports.system.exit(1);

@@ -164,6 +164,19 @@ export function moved(rect, from, to, unit = 1, before = null) {
     }, to, unit);
 }
 
+// A window's own rect as the on-screen keys go (freewindows.js unfitFromKeys): `own`, the one it had before they came
+// (the fit only took its bottom up to them, and its place up as far as that needed), at its place now if something
+// other than the fit moved it while they were up (`fitted`: where the fit put it; `now`: where it is). An app cannot
+// move its own window, nor the user without a grab (which ends the fit first): the shell or a test's script did, and
+// that place is kept (the Mi Pad, 12-19: a terminal put back by the test while the keys were up went back where it had
+// been as they went, and the double tap aimed at it hit the launcher). Its size is its own: the size an app takes
+// under the keys (larger than the fit's, for a least size of its own) is no change of the user's.
+export function ownAfterKeys(own, fitted, now) {
+    if (now.x === fitted.x && now.y === fitted.y)
+        return {...own};
+    return {x: now.x, y: now.y, width: own.width, height: own.height};
+}
+
 // The windows' rects kept across starts (freewindows.js Memory): {app id: {orientation: {rect, area}}}, written as
 // {version: MEMORY_VERSION, rects}. Rects kept under other rules are forgotten: 12-17's (no version) were all at least
 // the phone's 721 dp tall, a window's bottom at the screen's sideways.
