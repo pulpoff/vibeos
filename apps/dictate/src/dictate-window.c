@@ -774,6 +774,8 @@ on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
 
   gtk_widget_set_visible (self->bar, !full);
   gtk_widget_set_visible (self->leave, full);
+  /* what is missing goes under the way out, where the bar was, not under its arrow */
+  gtk_widget_set_margin_top (self->notice, full ? VIBEOS_TOP_BAR_HEIGHT : 0);
   update_marker (self);
 }
 
@@ -1424,6 +1426,9 @@ dictate_content (Window *self)
                                   _("Exit full screen"), -1);
   gtk_widget_set_halign (self->leave, GTK_ALIGN_START);
   gtk_widget_set_valign (self->leave, GTK_ALIGN_START);
+  /* as every bar's back arrow (vibeos-top-bar.h): its glyph's centre 28 dp in, on the 64 dp bar's middle */
+  gtk_widget_set_margin_start (self->leave, VIBEOS_TOP_BAR_BACK_CENTRE - 48 / 2);
+  gtk_widget_set_margin_top (self->leave, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
   gtk_widget_set_visible (self->leave, FALSE);
   g_signal_connect (self->leave, "clicked", G_CALLBACK (on_leave_fullscreen), self);
   gtk_overlay_add_overlay (GTK_OVERLAY (page), self->leave);
