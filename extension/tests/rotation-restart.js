@@ -310,7 +310,9 @@ await spin(2000);
 check('flat: back lying flat: nothing turned', panel.transform === 1 && shellTurns().length === 1,
     JSON.stringify(panel.applied));
 turn(ORIENTATION.RIGHT_UP);
-await spin(900);
+// rotation.js's own timers are not slowed when emulated: between its TURN_SETTLE_MS (450) and RESTART_SETTLE_MS
+// (1500) in real time, not 900 ms times SLOW, which is past both under qemu
+await spin(900 / SLOW);
 check('flat: picked up turned: not yet after TURN_SETTLE_MS', panel.transform === 1, JSON.stringify(panel.applied));
 check('flat: ... turned once it has held RESTART_SETTLE_MS (t3)', await until(() => panel.transform === 3, 1500),
     JSON.stringify(panel.applied));
