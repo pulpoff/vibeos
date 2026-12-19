@@ -79,9 +79,12 @@ bar_rect (DialerSearchBar *self)
 
   GtkRoot *root = gtk_widget_get_root (widget);
   /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
-   * the window's top, its ⋮ where the × goes; a phone's row in the middle of a wide window is clear of it */
+   * the window's top, its ⋮ where the × goes; the ⋮'s centre one 48 dp target before the ×'s, which is a top bar's ⋮'s
+   * place (VIBEOS_TOP_BAR_END_CENTRE), the bar's end then where the ×'s target begins (the owner, 12-19: "... and x
+   * being too close"; 48 alone left it 56 dp from the ×); a phone's row in the middle of a wide window is clear of it */
   double room = row >= gtk_widget_get_width (widget) && GTK_IS_WINDOW (root) &&
-                vibeos_window_is_floating (GTK_WINDOW (root)) ? 48 : 0;
+                vibeos_window_is_floating (GTK_WINDOW (root))
+                  ? VIBEOS_TOP_BAR_END_CENTRE + 48 - margin - BUTTON / 2.0 : 0;
 
   start += gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
   return GRAPHENE_RECT_INIT (start + margin, margin, row - 2 * margin - room, BAR_HEIGHT);
