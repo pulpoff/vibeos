@@ -352,6 +352,10 @@ stop
 mark "11: s10e-deep status, and a prepare left with no resume"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
 check "status" grep -q '^deep sleep: possible now' "$T/status.txt"
+cp "$R/sys/kernel/debug/exynos9820-sleep/last" "$T/last.keep"; echo 'No deep sleep yet' > "$R/sys/kernel/debug/exynos9820-sleep/last"
+S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
+check "status before any deep sleep: the driver's own words" grep -qx 'last: No deep sleep yet' "$T/status.txt"
+cp "$T/last.keep" "$R/sys/kernel/debug/exynos9820-sleep/last"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > /dev/null
 check "prepare armed" sh -c "[ \"\$(cat $R/$P/mode)\" = 3 ]"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > /dev/null

@@ -175,6 +175,7 @@ prepare() {
 # the PMU's word on the last SoC sleep (debugfs), as one line
 last_sleep() {
 	[ -r "$LAST" ] || return 0
+	grep -q '^wakeup stat' "$LAST" || { head -n 1 "$LAST"; return 0; }	# "No deep sleep yet"
 	awk '/^wakeup stat/ { w = $3 } /^APSOC down/ { a = $3 "->" $5 } /^MIF down/ { m = $3 "->" $5 }
 		/^early wake-ups/ { e = $3 "->" $5 }
 		END { printf "PMU wakeup stat %s, APSOC down %s, MIF down %s, early wake-ups %s", w, a, m, e }' "$LAST" | tr -d ','
