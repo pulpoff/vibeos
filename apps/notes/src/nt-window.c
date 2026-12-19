@@ -796,6 +796,9 @@ make_pill (Win *w)
   GtkWidget *more = nt_icon_button ("vibeos-more-symbolic", _ ("More options"));
 
   gtk_widget_add_css_class (pill, "nt-pill");
+  /* the hint gives way (…) rather than widen the pill past its window: as a window of its own the pill also makes
+   * room for the window's × at its end, and a 360 dp window was then 407 dp wide, which a compositor refuses */
+  gtk_label_set_ellipsize (GTK_LABEL (hint), PANGO_ELLIPSIZE_END);
   gtk_widget_set_hexpand (hint_box, TRUE);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (hint_box), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (hint_box), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Search your notes"), -1);
