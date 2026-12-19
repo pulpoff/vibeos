@@ -34,7 +34,7 @@
 
 #define COUNTDOWN_S     10
 #define SEARCH_DELAY_MS 250
-#define TABLET_CARD_DP  416 /* a tablet's cards over the map: the panel's, the search's (the routes' buttons need 416) */
+#define TABLET_CARD_DP  416 /* a tablet's panel over the map (the routes' buttons need 416); its search's is 360 */
 
 typedef enum { CHOOSE_NONE, CHOOSE_HOME, CHOOSE_WORK } Choosing;
 
@@ -2782,12 +2782,15 @@ apply_layout (NaviPanels *p)
     gtk_widget_remove_css_class (n->win, "navi-tablet");
   gtk_widget_set_visible (p->drive_search, !n->tablet || n->car_screen);
   if (cards && !p->search_host) {
-    /* the search's card: as tall as the map, the card's width, at the left */
+    /* the search's card: as tall as the map, at the left, a phone's width: the open search's row in it is a phone's
+     * (its ← 28 dp in, its query 72, its last button 22 from the end), as libvibeos makes it on a wide window
+     * (vibeos-search.h), and not that row in the middle of a wider card */
     p->search_host = gtk_overlay_new ();
     gtk_overlay_set_child (GTK_OVERLAY (p->search_host), gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
     gtk_widget_add_css_class (p->search_host, "navi-search-card");
     gtk_widget_set_overflow (p->search_host, GTK_OVERFLOW_HIDDEN);
     gtk_widget_set_halign (p->search_host, GTK_ALIGN_START);
+    gtk_widget_set_size_request (p->search_host, VIBEOS_SEARCH_FIELD_MAX, -1);
     gtk_widget_set_margin_start (p->search_host, 16);
     gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
