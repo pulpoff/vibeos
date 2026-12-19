@@ -796,6 +796,8 @@ make_pill (Win *w)
   GtkWidget *more = nt_icon_button ("vibeos-more-symbolic", _ ("More options"));
 
   gtk_widget_add_css_class (pill, "nt-pill");
+  /* as a tablet's window of its own the pill's end, its ⋮, moves in by the window's × (vibeos-window-mode.h) */
+  gtk_widget_add_css_class (pill, "vibeos-header-end");
   gtk_widget_set_hexpand (hint_box, TRUE);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (hint_box), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (hint_box), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Search your notes"), -1);
