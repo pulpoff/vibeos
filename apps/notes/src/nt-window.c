@@ -852,7 +852,7 @@ make_select_bar (Win *w)
   GtkWidget *close = nt_icon_button ("nt-fa-xmark-symbolic", _ ("Close the selection"));
 
   gtk_widget_add_css_class (bar, "nt-select-bar");
-  w->select_count = nt_label_new ("", "nt-select-count", FALSE);
+  w->select_count = nt_label_new ("", "nt-select-count vibeos-top-bar-title", FALSE);
   gtk_widget_set_hexpand (w->select_count, TRUE);
   w->select_pin = nt_icon_button ("nt-fa-thumbtack-symbolic", _ ("Pin"));
   w->select_remind = nt_icon_button ("nt-fa-bell-symbolic", _ ("Remind me"));

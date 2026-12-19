@@ -230,9 +230,9 @@ chips (NtCard *self)
       g_autofree char *text = nt_format_reminder (shown, now);
 
       nt_wrap_append (NT_WRAP (flow),
-                           nt_chip_new (self->note->reminder.repeat != NT_REPEAT_NONE ? "nt-fa-repeat-symbolic"
-                                                                                     : "nt-fa-bell-symbolic",
-                                        text, nt_remind_is_past (&self->note->reminder, now)));
+                           nt_tag_new (self->note->reminder.repeat != NT_REPEAT_NONE ? "nt-fa-repeat-symbolic"
+                                                                                    : "nt-fa-bell-symbolic",
+                                       text, nt_remind_is_past (&self->note->reminder, now)));
     }
   for (guint i = 0; i < self->note->labels->len; i++)
     {
@@ -244,10 +244,10 @@ chips (NtCard *self)
         {
           g_autofree char *more = g_strdup_printf ("+%u", self->note->labels->len - 2);
 
-          nt_wrap_append (NT_WRAP (flow), nt_chip_new (NULL, more, FALSE));
+          nt_wrap_append (NT_WRAP (flow), nt_tag_new (NULL, more, FALSE));
           break;
         }
-      nt_wrap_append (NT_WRAP (flow), nt_chip_new (NULL, label->name, FALSE));
+      nt_wrap_append (NT_WRAP (flow), nt_tag_new (NULL, label->name, FALSE));
       labels++;
     }
   if (!gtk_widget_get_first_child (flow))
@@ -300,7 +300,7 @@ nt_card_update (NtCard *self)
         {
           g_autofree char *length = nt_format_duration (a->duration);
 
-          gtk_box_append (GTK_BOX (content), nt_chip_new ("nt-fa-microphone-symbolic", length, FALSE));
+          gtk_box_append (GTK_BOX (content), nt_tag_new ("nt-fa-microphone-symbolic", length, FALSE));
           break;
         }
     }

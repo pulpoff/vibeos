@@ -15,8 +15,12 @@ void       nt_picture_reload       (GtkWidget *picture);
 /* a label with `css` classes (space separated), wrapping when `wrap` */
 GtkWidget *nt_label_new            (const char *text, const char *css, gboolean wrap);
 
-/* a chip: an icon (or none) and a text in a rounded outline; `struck` draws the text struck through */
+/* a chip: an icon (or none) and a text in a rounded outline, libvibeos's (vibeos-chip); `struck` draws the text struck
+ * through */
 GtkWidget *nt_chip_new             (const char *icon_name, const char *text, gboolean struck);
+/* the same on a card, where it is no chip but what the note has (its reminder, a label, a recording's length): smaller,
+ * as Keep's, or a phone's card had room for "Tomorrow,…" only */
+GtkWidget *nt_tag_new              (const char *icon_name, const char *text, gboolean struck);
 
 /* A Font Awesome glyph (nt-fa-*) fills its square, where a Material Symbols one (libvibeos's ⋮ and ☰, the icons of
  * the other apps' bars) keeps inside a 20 dp area of its 24 and is often smaller: drawn this size, in a button or a FAB

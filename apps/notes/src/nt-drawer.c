@@ -283,7 +283,7 @@ nt_drawer_refresh (NtDrawer *drawer)
   GtkWidget *head, *edit;
 
   clear_box (drawer->list);
-  gtk_box_append (GTK_BOX (drawer->list), nt_label_new (_ ("Notes"), "nt-drawer-title", FALSE));
+  gtk_box_append (GTK_BOX (drawer->list), nt_label_new (_ ("Notes"), "nt-drawer-title vibeos-top-bar-title", FALSE));
   gtk_box_append (GTK_BOX (drawer->list),
                   row_new (drawer, "nt-fa-lightbulb-symbolic", _ ("Notes"), NT_DRAWER_VIEW, NT_VIEW_NOTES, NULL));
   gtk_box_append (GTK_BOX (drawer->list),
