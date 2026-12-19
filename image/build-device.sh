@@ -437,6 +437,18 @@ s10e)
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
 		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
 	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
+	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
+	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
+	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
+	# logging any rewrite; an orderly restart still names its own mode. sysrq-c on the S10e, 12-19 23:53: back in
+	# VibeOS in 36 s with the panic's record in pstore. The S10 and S10+ too: the same SoC devicetree (the PMU at
+	# 0x15860000, INFORM2/3 at 0x808/0x80c), the same reset-reason code in Samsung's kernels for all three, and
+	# U-Boot's s10e_normal already writes these values at their every boot (a crash on them not tried yet). In
+	# /etc/systemd/system as the other units, the paths of the copies installed by hand on the S10e on 12-19
+	install -m 755 "$T/s10e/s10e-inform" "$P/usr/local/sbin/s10e-inform"
+	for u in s10e-inform.service s10e-inform-check.service s10e-inform-check.timer; do
+		install -m 644 "$T/s10e/$u" "$P/etc/systemd/system/$u"
+	done
 	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
 	# no sink on it (probed before the link's stream ran: 12-15)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
@@ -476,11 +488,13 @@ s10e)
 		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
 		systemctl try-restart s10e-sleepd.service || true
 	fi'
-	# the speed caps at once (two sysfs writes: harmless during a call)
+	# the speed caps at once (two sysfs writes: harmless during a call); s10e-inform and its timer at once too (three
+	# register writes, U-Boot's own values; a no-op where they run already, as on the S10e that had them by hand)
 	POSTINST_SH=$POSTINST_SH'
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload || true
 		systemctl restart s10e-speed-caps.service || true
+		systemctl start s10e-inform.service s10e-inform-check.timer || true
 	fi'
 	# the S10's and S10+'s own names (s10, "Galaxy S10"; s10plus, "Galaxy S10+") in place of the S10e's, which the
 	# postinst's first lines set on a new install (and an S10 test zip's package set before this): only while the host
@@ -498,7 +512,7 @@ s10e)
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
 		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
-		s10e-speed-caps.service
+		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
 	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried

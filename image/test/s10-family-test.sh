@@ -13,6 +13,7 @@
 #   - the postinst: the S10's and S10+'s names on a new install and over an S10 test zip's S10e names; the S10e's and a
 #     name the user gave left alone
 #   - exynos-cpd: the model for AT+CGMM and ATI
+#   - with DEB: s10e-inform and its units are the repository's, enabled, started by the postinst; inform-test.sh on it
 # Without DEB the repository's files (image/s10e, image/build-device.sh's postinst lines); with DEB (a built
 # vibeos-device-s10e) that package's, which must also be the repository's. Prints one line per check and "all passed"
 # or the failures; exit 0 when all passed. Needs udevadm (systemd 254 or later) and python3.
@@ -236,6 +237,16 @@ if [ -n "$DEB" ]; then
 	check "exynos-cpd: ATI gives MODEL" grep -qF "Samsung %s (Exynos 9820 CP)" "$CPD"
 	check "exynos-cpd: AT+CGMM gives MODEL" grep -qx "            info(MODEL)" "$CPD"
 	check "exynos-cpd: SM-G970F only in phone_model" test "$(grep -c SM-G970F "$CPD")" = 1
+	# the crash-restart fix: the repository's files, enabled as the other units, started by the postinst; its own test
+	for f in usr/local/sbin/s10e-inform etc/systemd/system/s10e-inform.service etc/systemd/system/s10e-inform-check.service \
+		etc/systemd/system/s10e-inform-check.timer; do
+		check "the package's /$f is the repository's" cmp -s "$T/pkg/$f" "$H/s10e/${f##*/}"
+	done
+	check "s10e-inform enabled (sysinit.target.wants, timers.target.wants)" test \
+		"$(readlink "$T/pkg/etc/systemd/system/sysinit.target.wants/s10e-inform.service") $(readlink "$T/pkg/etc/systemd/system/timers.target.wants/s10e-inform-check.timer")" = \
+		"/etc/systemd/system/s10e-inform.service /etc/systemd/system/s10e-inform-check.timer"
+	check "the postinst starts s10e-inform and its timer" grep -q 'systemctl start s10e-inform.service s10e-inform-check.timer' "$PI"
+	check "inform-test.sh on the package's s10e-inform" sh -c "bash '$H/test/inform-test.sh' '$T/pkg/usr/local/sbin/s10e-inform' > '$T/inform-test.out' 2>&1"
 fi
 
 echo
