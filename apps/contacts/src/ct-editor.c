@@ -2013,11 +2013,13 @@ ct_editor_new (GtkWidget *window, const char *uid, EContact *prefill)
   ct_page_set_back_handler (CT_PAGE (page), on_back, editor);
   gtk_widget_add_css_class (page, "ct-editor");
 
-  /* the toolbar: ✕ "Cancel", the title, SAVE flush with the end */
+  /* the toolbar: ✕ "Cancel", the title, Save at the end */
   toolbar = ct_page_toolbar (CT_PAGE (page), "ct-editor-toolbar", "ct-close-symbolic", _("Cancel"),
                              editor->is_new ? _("Create new contact") : _("Edit contact"), &actions, &title);
   editor->save = ct_text_button (_("Save"), "ct-editor-save");
   gtk_widget_set_valign (editor->save, GTK_ALIGN_CENTER);
+  /* in from the end as the navigation button from the start */
+  gtk_widget_set_margin_end (editor->save, (int) CT_TOOLBAR_START_DP);
   g_signal_connect (editor->save, "clicked", G_CALLBACK (on_save), editor);
   gtk_box_append (GTK_BOX (actions), editor->save);
   gtk_box_append (GTK_BOX (root), toolbar);

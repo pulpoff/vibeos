@@ -1,7 +1,8 @@
 /* The Contacts styles, over libvibeos's (vibeos.css). Every colour is a role of the theme (the @vibeos_ names), so
  * light and dark follow the system's scheme and colour. Text sizes are sp and every other size dp
  * (libvibeos converts them for Font size); most of the geometry is set in C, so this file is mainly colours, fonts and
- * backgrounds. Weights are the usual ones (regular 400, medium 500, bold 600), and Bold text draws each 300 heavier. */
+ * backgrounds. Weights are the usual ones (regular 400, medium 500), and Bold text draws each 300 heavier. The titles,
+ * the search pill, the buttons and the chips are every app's (vibeos.css). */
 
 window.ct-window,
 ct-page,
@@ -62,9 +63,10 @@ ct-page.translucent {
 
 /* ---- the list's head: the search pill, the filter row, its chips, "Your info" ---- */
 
-/* the ⋮ button sits 6 px in from the pill's end, closer than the search bar puts an end widget */
+/* the ⋮ button's glyph 28 dp from the pill's end, as the magnifier's centre from its start: closer than the search bar
+ * puts an end widget (a size request takes in the margin, so the button grows past its place by as much) */
 .ct-pill-disc {
-  margin-right: -2dp;
+  margin-right: -8dp;
 }
 
 .ct-list-filters {
@@ -72,57 +74,18 @@ ct-page.translucent {
   padding: 8dp 16dp 0 16dp;
 }
 
-.ct-account-button {
-  min-height: 40dp;
-}
-
-.ct-account-box {
-  padding: 0 12dp;
-  color: @vibeos_on_surface_variant;
-}
-
+/* "All contacts ▾", a text button (vibeos.css) with its icons */
 .ct-account-text {
   margin: 0 8dp;
-  font-size: 14sp;
-  font-weight: 500;
-  letter-spacing: 0.1sp;
-  color: @vibeos_on_surface_variant;
 }
 
 .ct-chips {
   padding: 8dp 16dp;
 }
 
-.ct-chip {
-  min-height: 30dp;
-  border: 1dp solid @vibeos_outline_variant;
-  border-radius: 8dp;
-}
-
-.ct-chip.on {
-  border-color: @vibeos_secondary_container;
-  background-color: @vibeos_secondary_container;
-}
-
-.ct-chip-box {
-  padding: 0 15dp 0 7dp;
-}
-
+/* a chip (vibeos.css) with its icon */
 .ct-chip-icon {
   margin-right: 8dp;
-  color: @vibeos_primary;
-}
-
-.ct-chip-text {
-  font-size: 14sp;
-  font-weight: 500;
-  letter-spacing: 0.1sp;
-  color: @vibeos_on_surface_variant;
-}
-
-.ct-chip.on .ct-chip-icon,
-.ct-chip.on .ct-chip-text {
-  color: @vibeos_on_secondary_container;
 }
 
 .ct-info-card {
@@ -299,13 +262,6 @@ ct-page.translucent {
   background-color: @vibeos_surface_container;
 }
 
-.ct-toolbar-title {                     /* every top bar's title (VibeosTopBar's) */
-  margin-left: 20dp;                   /* after the navigation button: 72 dp from the start */
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
-
 .ct-icon-button image {
   color: @vibeos_on_surface_variant;
 }
@@ -319,38 +275,18 @@ ct-page.translucent {
   background: none;
 }
 
-.ct-text-button label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
-}
-
-.ct-text-button {
-  min-width: 64dp;
-  min-height: 48dp;
-  padding: 0 16dp;
-}
-
-.ct-editor-save,
-.ct-toolbar-text-action {
-  min-height: 48dp;                    /* every text button's (vibeos.css) */
-  padding: 0 16dp;
-}
-
-.ct-editor-save label,
-.ct-toolbar-text-action label {
-  color: @vibeos_primary;
-}
-
 /* ---- the picker's search and selection ---- */
 
+/* the search row, as the list's search (VibeosSearchView): every search bar's height, a line under it, the text 72 dp
+ * from the start (after the back button's 52 dp), where a title starts after the back arrow */
 .ct-search-bar {
-  min-height: 64dp;
+  min-height: 52dp;
+  border-bottom: 1dp solid @vibeos_outline;
   background-color: @vibeos_surface_container_high;
 }
 
 .ct-search-entry {
-  margin: 0 8dp;
+  margin: 0 8dp 0 20dp;
   font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
@@ -366,19 +302,6 @@ ct-page.translucent {
 .ct-selection-bar {
   min-height: 64dp;
   background-color: @vibeos_surface_container_high;
-}
-
-.ct-selection-count {
-  margin-left: 20dp;
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
-
-.ct-selection-add label {               /* every text button's (vibeos.css) */
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
 }
 
 /* ---- QuickContact ---- */
@@ -749,10 +672,6 @@ text.ct-ed-text {
 
 .ct-dialog-buttons {
   padding: 4dp 12dp;
-}
-
-.ct-dialog-button {
-  min-height: 48dp;                    /* every text button's (vibeos.css) */
 }
 
 .ct-dialog-field {

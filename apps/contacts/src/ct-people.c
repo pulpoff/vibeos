@@ -348,9 +348,9 @@ update_head (People *people)
       GtkWidget *icon = gtk_widget_get_first_child (vibeos_pressable_get_child (VIBEOS_PRESSABLE (chip)));
 
       if (on)
-        gtk_widget_add_css_class (chip, "on");
+        gtk_widget_add_css_class (chip, "selected");
       else
-        gtk_widget_remove_css_class (chip, "on");
+        gtk_widget_remove_css_class (chip, "selected");
       gtk_image_set_from_icon_name (GTK_IMAGE (icon), on ? "ct-check-symbolic"
                                                          : i == 0 ? "ct-phone-symbolic" : "ct-email-symbolic");
     }
@@ -557,8 +557,9 @@ make_chip (People *people, const char *icon_name, const char *text, guint filter
   gtk_widget_add_css_class (icon, "ct-chip-icon");
   gtk_box_append (GTK_BOX (box), icon);
   gtk_box_append (GTK_BOX (box), ct_text (text, "ct-chip-text"));
-  gtk_widget_add_css_class (box, "ct-chip-box");
   chip = vibeos_pressable_new (box);
+  /* every app's chip */
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   gtk_widget_add_css_class (chip, "ct-chip");
   gtk_widget_set_valign (chip, GTK_ALIGN_CENTER);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, CT_CHIP_RADIUS_DP);
@@ -690,8 +691,6 @@ make_pill (People *people)
   GtkWidget *bar = vibeos_search_bar_new (_("Search contacts"));
   GtkWidget *more = ct_icon_button ("vibeos-more-symbolic", _("More options"), CT_PILL_DISC_DP, CT_PILL_DISC_DP);
 
-  vibeos_search_bar_set_geometry (VIBEOS_SEARCH_BAR (bar), (int) CT_PILL_H_DP, (int) CT_LIST_SIDE_DP,
-                                  (int) CT_PILL_ICON_X_DP, (int) CT_PILL_TEXT_X_DP);
   gtk_widget_set_margin_top (bar, (int) CT_HEAD_GAP_DP);
   gtk_widget_add_css_class (bar, "ct-pill");
   g_signal_connect (bar, "activated", G_CALLBACK (on_pill_activated), people->root);
@@ -740,13 +739,13 @@ make_head (People *people)
   icon = gtk_image_new_from_icon_name ("ct-drop-down-symbolic");
   gtk_image_set_pixel_size (GTK_IMAGE (icon), (int) CT_ACCOUNT_ICON_DP);
   gtk_box_append (GTK_BOX (account), icon);
-  gtk_widget_add_css_class (account, "ct-account-box");
   people->account_button = vibeos_pressable_new (account);
+  /* every app's text button, its pill ripple too (vibeos_text_button_new) */
+  gtk_widget_add_css_class (people->account_button, "vibeos-text-button");
   gtk_widget_add_css_class (people->account_button, "ct-account-button");
   gtk_widget_set_valign (people->account_button, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (people->account_button, FALSE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (people->account_button), VIBEOS_RIPPLE_BOUNDED,
-                               CT_ACCOUNT_BUTTON_H_DP / 2);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (people->account_button), VIBEOS_RIPPLE_BOUNDED, 20);
   g_signal_connect (people->account_button, "clicked", G_CALLBACK (on_account_button), people);
   gtk_box_append (GTK_BOX (row), people->account_button);
   gtk_box_append (GTK_BOX (row), g_object_new (GTK_TYPE_BOX, "hexpand", TRUE, NULL));
