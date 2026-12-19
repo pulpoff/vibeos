@@ -133,25 +133,7 @@
   margin: 0 -16dp;
 }
 
-/* the CalDAV page's filled pill buttons */
-.cal-filled-button {
+/* the CalDAV page's filled buttons (every app's, .vibeos-filled-button) */
+.cal-caldav-button {
   margin-top: 16dp;
-  min-height: 40dp;
-  border-radius: 20dp;
-  padding: 0 24dp;
-  background-color: @vibeos_primary;
-}
-
-.cal-filled-button label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_primary;
-}
-
-.cal-filled-button:disabled {
-  background-color: alpha(@vibeos_on_surface, 0.12);
-}
-
-.cal-filled-button:disabled label {
-  color: alpha(@vibeos_on_surface, 0.38);
 }

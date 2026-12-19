@@ -285,14 +285,14 @@ build (Page *self)
 {
   GtkWidget *wrapper = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *content = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *title = text (_("Calendar notifications"), "cal-alerts-title", 1);
+  GtkWidget *title = text (_("Calendar notifications"), "vibeos-top-bar-title", 1);
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *label = gtk_label_new (_("Dismiss all"));
 
   self->dialog = vibeos_dialog_new (NULL);
   gtk_widget_add_css_class (GTK_WIDGET (self->dialog), "cal-alerts");
   vibeos_dialog_set_flush (self->dialog, TRUE);
 
+  gtk_widget_add_css_class (title, "cal-alerts-title");
   gtk_box_append (GTK_BOX (content), title);
   gtk_box_append (GTK_BOX (content), divider ("cal-alerts-title-divider"));
   self->list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -301,10 +301,9 @@ build (Page *self)
   gtk_widget_set_vexpand (self->scroll, TRUE);
   gtk_box_append (GTK_BOX (content), self->scroll);
   gtk_box_append (GTK_BOX (content), divider ("cal-alerts-divider"));
-  self->dismiss_all = vibeos_pressable_new (label);
-  gtk_widget_add_css_class (self->dismiss_all, "cal-alerts-button");
+  /* every dialog's text button, across the bar */
+  self->dismiss_all = vibeos_text_button_new (_("Dismiss all"));
   gtk_widget_set_hexpand (self->dismiss_all, TRUE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->dismiss_all), VIBEOS_RIPPLE_BOUNDED, 0);
   g_signal_connect (self->dismiss_all, "clicked", G_CALLBACK (on_dismiss_all), self);
   gtk_box_append (GTK_BOX (bar), self->dismiss_all);
   gtk_box_append (GTK_BOX (content), bar);

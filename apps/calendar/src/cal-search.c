@@ -506,7 +506,6 @@ on_clear (VibeosPressable *button, Search *search)
 static void
 on_focus_enter (GtkEventControllerFocus *focus, Search *search)
 {
-  gtk_widget_add_css_class (search->plate, "focused");
   if (gtk_widget_get_width (search->frame) > 0)
     dropdown_update (search);
   else
@@ -516,7 +515,6 @@ on_focus_enter (GtkEventControllerFocus *focus, Search *search)
 static void
 on_focus_leave (GtkEventControllerFocus *focus, Search *search)
 {
-  gtk_widget_remove_css_class (search->plate, "focused");
   dropdown_hide (search);
 }
 
@@ -535,8 +533,8 @@ on_text_pressed (GtkGestureClick *gesture, int n, double x, double y, Search *se
     dropdown_update (search);
 }
 
-/* the search view: the edit frame; the plate, its underline, holding the text and the X; the hint a magnifier
- * 1.25 × the text size after a space */
+/* the search view: the edit frame; the plate, every app's search field, holding the text and the X; the hint a
+ * magnifier 1.25 × the text size after a space */
 static void
 search_view_build (Search *search)
 {
@@ -560,12 +558,13 @@ search_view_build (Search *search)
   gtk_widget_add_controller (search->text, GTK_EVENT_CONTROLLER (press));
   gtk_overlay_set_child (GTK_OVERLAY (area), search->text);
 
-  /* "   " with the icon on the second space, its bottom on the line's bottom: x after the 8 px padding and a space
+  /* "   " with the icon on the second space, its bottom on the line's bottom: x after the 16 px padding and a space
    * (4.46 px); y with the line (the icon's 22.5 px over the font's 4.9 px descent) centred in the 36 px field, which
-   * is centred in the 48 px plate */
+   * is centred in the plate, every search field's height */
   search->hint = search_icon_new (ICON_SEARCH, 22.5, -1, -1);
-  ((CalSearchIcon *) search->hint)->x = 8 + 4.46;
-  ((CalSearchIcon *) search->hint)->y = (48 - 36) / 2.0 + (36 - (22.5 + 4.9)) / 2 + (22.5 + 4.9) - 22.5;
+  ((CalSearchIcon *) search->hint)->x = 16 + 4.46;
+  ((CalSearchIcon *) search->hint)->y = (VIBEOS_SEARCH_BAR_HEIGHT - 36) / 2.0 + (36 - (22.5 + 4.9)) / 2 + (22.5 + 4.9)
+                                        - 22.5;
   gtk_widget_add_css_class (search->hint, "cal-search-hint");
   gtk_overlay_add_overlay (GTK_OVERLAY (area), search->hint);
   gtk_widget_set_hexpand (area, TRUE);
@@ -577,6 +576,7 @@ search_view_build (Search *search)
   g_signal_connect (search->clear, "clicked", G_CALLBACK (on_clear), search);
 
   search->plate = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (search->plate, "vibeos-search-field");
   gtk_widget_add_css_class (search->plate, "cal-search-plate");
   gtk_widget_set_hexpand (search->plate, TRUE);
   gtk_box_append (GTK_BOX (search->plate), area);

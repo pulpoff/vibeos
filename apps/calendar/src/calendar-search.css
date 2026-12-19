@@ -1,6 +1,7 @@
 /* calendar-search.css: loaded after calendar.css, at its priority (cal-main.c) */
 
-/* --- the search field in the toolbar, right after the collapse button */
+/* --- the search field in the toolbar, right after the collapse button: every app's (.vibeos-search-field on the
+ * plate: a 52 dp pill, its text 16 sp), 4 dp after the button, the query 72 dp from the start as a title */
 
 .cal-search-collapse,
 .cal-search-bar > .cal-toolbar-back {
@@ -8,36 +9,13 @@
   min-height: 48dp;
 }
 
-.cal-search-view {
-  min-height: 48dp;
-}
-
 .cal-search-frame {
-  margin: 0 8dp;
-}
-
-/* the underline: unfocused, thinner than a pixel and just off the bottom, so blended into one pixel row; focused,
- * a full pixel in the primary colour */
-.cal-search-plate {
-  min-height: 48dp;
-  background-image: linear-gradient(to top, transparent 33.3%, mix(@vibeos_surface, @vibeos_on_surface_variant, 0.5) 33.3%,
-                                    mix(@vibeos_surface, @vibeos_on_surface_variant, 0.5) 66.7%,
-                                    @vibeos_on_surface_variant 66.7%);
-  background-size: 100% 1dp;
-  background-position: left bottom;
-  background-repeat: no-repeat;
-}
-
-.cal-search-plate.focused {
-  background-image: linear-gradient(@vibeos_primary, @vibeos_primary);
+  margin: 0 4dp;
 }
 
 .cal-search-text {
   min-height: 36dp;
-  padding: 0 8dp;
-  font-size: 16sp;           /* every search field's (vibeos.css) */
-  color: @vibeos_on_surface;
-  caret-color: @vibeos_primary;
+  padding: 0 16dp;
   background: none;
 }
 

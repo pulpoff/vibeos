@@ -1086,7 +1086,7 @@ make_toolbar (Shell *shell)
 
   shell->title = gtk_label_new (NULL);
   shell->subtitle = gtk_label_new (NULL);
-  gtk_widget_add_css_class (shell->title, "cal-toolbar-title");
+  gtk_widget_add_css_class (shell->title, "vibeos-top-bar-title");
   gtk_widget_add_css_class (shell->subtitle, "cal-toolbar-subtitle");
   gtk_label_set_xalign (GTK_LABEL (shell->title), 0);
   gtk_label_set_xalign (GTK_LABEL (shell->subtitle), 0);
