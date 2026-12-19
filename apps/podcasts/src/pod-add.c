@@ -2038,7 +2038,8 @@ search_page_new (const char *text, Directory only)
   gtk_widget_set_valign (field, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (field, "pod-bar-search");
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), field);
-  page_append (GTK_WIDGET (self), overlay);
+  /* the row as a phone's: on a wide window 360 dp in the middle, the header free on both sides (vibeos-search.h) */
+  page_append (GTK_WIDGET (self), vibeos_search_clamp_new (overlay));
 
   /* a directory that did not answer, over the others' results */
   self->errors = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
@@ -2970,7 +2971,8 @@ pod_add_page_new (void)
   gtk_box_append (GTK_BOX (pill), self->entry);
   gtk_widget_add_css_class (pill, "vibeos-search-field");
   gtk_widget_add_css_class (pill, "pod-search-pill");
-  gtk_box_append (GTK_BOX (column), pill);
+  /* with the room at its sides, as a phone's: on a wide window 360 dp in the middle (vibeos-search.h) */
+  gtk_box_append (GTK_BOX (column), vibeos_search_clamp_new (pill));
 
   /* Apple's top podcasts here, and Discover for the rest */
   self->grid = pod_add_grid_new (76, 96, 8, TRUE);

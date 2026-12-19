@@ -2184,7 +2184,8 @@ pod_search_page_new (const char *text)
   gtk_accessible_update_property (GTK_ACCESSIBLE (list->clear), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Clear"), -1);
   g_signal_connect (list->clear, "clicked", G_CALLBACK (on_search_clear), list);
   gtk_widget_set_visible (list->clear, FALSE);
-  gtk_box_prepend (GTK_BOX (list->page), overlay);
+  /* the row as a phone's: on a wide window 360 dp in the middle, the header free on both sides (vibeos-search.h) */
+  gtk_box_prepend (GTK_BOX (list->page), vibeos_search_clamp_new (overlay));
 
   if (text && *text)
     {
