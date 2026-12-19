@@ -24,6 +24,7 @@ struct _VibeosTopBar {
   GtkAdjustment *scroll;
   GdkRGBA        fill;
   gboolean       has_back, compact, large, selecting;
+  gboolean       in_band;         /* at the top of a window of its own: the band's height (vibeos-window-mode.c) */
   int            end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
 };
 
@@ -32,10 +33,11 @@ G_DEFINE_FINAL_TYPE (VibeosTopBar, vibeos_top_bar, GTK_TYPE_WIDGET)
 enum { BACK_SIGNAL, SELECTION_CLOSED, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
+/* a compact bar is lower, but not in a window's header band, which is every bar's height */
 static int
 bar_height (VibeosTopBar *self)
 {
-  return self->compact ? COMPACT_H : BAR_H;
+  return self->compact && !self->in_band ? COMPACT_H : BAR_H;
 }
 
 static GtkLabel *
@@ -290,6 +292,17 @@ vibeos_top_bar_set_end_inset (VibeosTopBar *self, int inset)
     return;
   self->end_inset = inset;
   gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+void
+vibeos_top_bar_set_in_band (VibeosTopBar *self, gboolean in_band)
+{
+  in_band = !!in_band;
+  if (self->in_band == in_band)
+    return;
+  self->in_band = in_band;
+  if (self->compact)
+    gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
 /* ---- GObject --------------------------------------------------------------------------------------------------- */

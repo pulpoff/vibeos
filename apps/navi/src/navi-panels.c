@@ -2760,6 +2760,18 @@ navi_panels_new (Navi *n)
   return p;
 }
 
+/* A tablet's search card 16 dp from the map's top; as a window of its own, 16 dp below the window's header band
+ * (vibeos-window-mode.h), not under it with its row across the band's line */
+static void
+sync_search_top (NaviPanels *p)
+{
+  GtkRoot *root = p->search_host ? gtk_widget_get_root (p->search_host) : NULL;
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+
+  if (p->search_host)
+    gtk_widget_set_margin_top (p->search_host, 16 + (floating ? VIBEOS_TOP_BAR_HEIGHT : 0));
+}
+
 /* What differs between a phone's layout and a tablet's or a car screen's (cards over the map): set at the start, and
  * again when Navi's window goes to a car's screen or comes back (navi_panels_relayout) */
 static void
@@ -2792,10 +2804,16 @@ apply_layout (NaviPanels *p)
     gtk_widget_set_halign (p->search_host, GTK_ALIGN_START);
     gtk_widget_set_size_request (p->search_host, VIBEOS_SEARCH_FIELD_MAX, -1);
     gtk_widget_set_margin_start (p->search_host, 16);
-    gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
     gtk_widget_set_visible (p->search_host, FALSE);
     gtk_overlay_add_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
+    sync_search_top (p);
+    if (!g_object_get_data (G_OBJECT (n->win), "navi-search-top"))
+      {
+        /* (the window's class vibeos-floating says when it is a window of its own) */
+        g_signal_connect_swapped (n->win, "notify::css-classes", G_CALLBACK (sync_search_top), p);
+        g_object_set_data (G_OBJECT (n->win), "navi-search-top", GINT_TO_POINTER (TRUE));
+      }
   } else if (!cards && p->search_host) {
     gtk_overlay_remove_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
     p->search_host = NULL;

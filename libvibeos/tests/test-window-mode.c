@@ -9,7 +9,12 @@
  *   - full screen again: the × goes, and so do the ⋮'s class and the top bar's room; the row says "Open as window";
  *   - on a phone's screen (not available): no row at all;
  *   - the handle: not on a widget with gestures of its own (a map's pan), unless let through, but on a page whose
- *     gestures only watch (the capture phase), and on a nav rail's room above its items. */
+ *     gestures only watch (the capture phase), and on a nav rail's room above its items;
+ *   - the band: as a window, the header band is the bar's height (VIBEOS_TOP_BAR_HEIGHT) from the window's top, and
+ *     every element of a header is inside it (a two-pane header: a search pill over a list, a compact top bar with a
+ *     back arrow, a title and an action over a page, which is the band's height there, and a drawer's tab bar an app
+ *     marked as a header, which is too); nothing of the content
+ *     crosses its line; the window is client-side decorated, and decorated (GTK's frame) only while a window. */
 #include "vibeos.h"
 #include "vibeos-window-mode-private.h"
 
@@ -177,7 +182,7 @@ test_window (void)
   g_assert_cmpfloat_with_epsilon (gtk_widget_get_width (close), VIBEOS_WINDOW_MODE_CLOSE, 0.5);
   g_assert_cmpfloat_with_epsilon (end_of (own, window), end_of (close, window) - VIBEOS_WINDOW_MODE_CLOSE, 0.5);
   g_assert_false (gtk_widget_has_css_class (inner, "vibeos-window-end"));
-  /* the header band's light and shade (vibeos.css .vibeos-window-band) over the page, under the ×, no touch's */
+  /* the header band's tone and line (draw_band) over the page, under the ×, no touch's */
   {
     GtkWidget *band = NULL;
 
@@ -341,6 +346,152 @@ test_search_and_grip (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* the header band beside the ×, among the root overlay's children */
+static GtkWidget *
+band_of (GtkWidget *close)
+{
+  for (GtkWidget *w = gtk_widget_get_first_child (gtk_widget_get_parent (close)); w; w = gtk_widget_get_next_sibling (w))
+    if (gtk_widget_has_css_class (w, "vibeos-window-band"))
+      return w;
+  return NULL;
+}
+
+static graphene_rect_t
+bounds_of (GtkWidget *widget, GtkWidget *window)
+{
+  graphene_rect_t b;
+
+  g_assert_true (gtk_widget_compute_bounds (widget, window, &b));
+  return b;
+}
+
+/* `widget` and all it shows inside the band, the window's top VIBEOS_TOP_BAR_HEIGHT dp */
+static void
+assert_in_band (GtkWidget *widget, GtkWidget *window)
+{
+  graphene_rect_t b;
+
+  if (!gtk_widget_get_mapped (widget))
+    return;
+  b = bounds_of (widget, window);
+  if (b.size.width > 0 && b.size.height > 0)
+    {
+      g_assert_cmpfloat (b.origin.y, >=, -0.5);
+      g_assert_cmpfloat (b.origin.y + b.size.height, <=, VIBEOS_TOP_BAR_HEIGHT + 0.5);
+    }
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    assert_in_band (c, window);
+}
+
+/* nothing under `widget` crosses the band's line: what starts below the window's top and above the line ends above it
+ * (a page or a pane from the window's top is under the band as a whole) */
+static void
+assert_clear_of_line (GtkWidget *widget, GtkWidget *window)
+{
+  graphene_rect_t b;
+
+  if (!gtk_widget_get_mapped (widget))
+    return;
+  b = bounds_of (widget, window);
+  if (b.origin.y > 0.5 && b.size.height > 0 && b.origin.y < VIBEOS_TOP_BAR_HEIGHT - 0.5)
+    g_assert_cmpfloat (b.origin.y + b.size.height, <=, VIBEOS_TOP_BAR_HEIGHT + 0.5);
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    assert_clear_of_line (c, window);
+}
+
+static gboolean
+is_band_high (gpointer widget)
+{
+  return gtk_widget_get_height (widget) == VIBEOS_TOP_BAR_HEIGHT;
+}
+
+static gboolean
+is_compact (gpointer widget)
+{
+  return gtk_widget_get_height (widget) < VIBEOS_TOP_BAR_HEIGHT;
+}
+
+static void
+test_band (void)
+{
+  GtkWidget *page = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *detail = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *pill = vibeos_search_bar_new ("Search settings");
+  GtkWidget *bar = vibeos_top_bar_new ("Network and Internet"), *row = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *window, *band;
+  GtkWidget *drawer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *tabs = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  GtkWidget *item = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  int compact;
+
+  /* Settings' two panes: the list's search pill, the page's compact bar (a back arrow, a title, a ⋮), a card under
+   * each */
+  vibeos_top_bar_set_compact (VIBEOS_TOP_BAR (bar), TRUE);
+  vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
+  vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "vibeos-more-symbolic");
+  gtk_widget_set_size_request (list, 160, -1);
+  /* (the pill 6 dp from the top and the card, as Settings' style has it: 52 dp in a 64 dp header) */
+  gtk_widget_set_margin_top (pill, (VIBEOS_TOP_BAR_HEIGHT - 52) / 2);
+  gtk_widget_set_margin_bottom (pill, (VIBEOS_TOP_BAR_HEIGHT - 52) / 2);
+  gtk_widget_set_size_request (row, -1, 75);
+  gtk_widget_set_size_request (card, -1, 75);
+  gtk_box_append (GTK_BOX (list), pill);
+  gtk_box_append (GTK_BOX (list), row);
+  gtk_widget_set_hexpand (detail, TRUE);
+  gtk_box_append (GTK_BOX (detail), bar);
+  gtk_box_append (GTK_BOX (detail), card);
+  /* and a drawer's tab bar, a header the app lays out itself, 48 dp full screen (Files') */
+  gtk_widget_set_size_request (drawer, 60, -1);
+  gtk_widget_set_size_request (tabs, -1, 48);
+  gtk_widget_set_size_request (item, -1, 52);
+  vibeos_window_mode_set_header (tabs);
+  gtk_box_append (GTK_BOX (drawer), tabs);
+  gtk_box_append (GTK_BOX (drawer), item);
+  gtk_box_append (GTK_BOX (page), drawer);
+  gtk_box_append (GTK_BOX (page), list);
+  gtk_box_append (GTK_BOX (page), detail);
+  window = window_new (page);
+  band = band_of (vibeos_window_mode_get_close (GTK_WINDOW (window)));
+  g_assert_nonnull (band);
+  frames ();
+
+  /* full screen: the compact bar its own height, the card under it; no band; client-side decorated (for the frame it
+   * has as a window), not decorated */
+  compact = gtk_widget_get_height (bar);
+  g_assert_cmpint (compact, <, VIBEOS_TOP_BAR_HEIGHT);
+  g_assert_cmpfloat_with_epsilon (bounds_of (card, window).origin.y, compact, 0.5);
+  g_assert_cmpint (gtk_widget_get_height (tabs), ==, 48);
+  g_assert_false (gtk_widget_get_visible (band));
+  g_assert_true (gtk_widget_has_css_class (window, "csd"));
+  g_assert_false (gtk_window_get_decorated (GTK_WINDOW (window)));
+
+  /* a window of its own: the band, from the window's top, the bar's height; the bars in it; the cards below its line;
+   * decorated, GTK's frame round it */
+  vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+  run_until (is_band_high, bar);
+  frames ();
+  g_assert_true (gtk_widget_get_visible (band));
+  g_assert_cmpfloat_with_epsilon (bounds_of (band, window).origin.y, 0, 0.5);
+  g_assert_cmpfloat_with_epsilon (bounds_of (band, window).size.height, VIBEOS_TOP_BAR_HEIGHT, 0.5);
+  assert_in_band (bar, window);
+  assert_in_band (pill, window);
+  g_assert_cmpfloat (bounds_of (card, window).origin.y, >=, VIBEOS_TOP_BAR_HEIGHT);
+  g_assert_cmpfloat (bounds_of (row, window).origin.y, >=, VIBEOS_TOP_BAR_HEIGHT);
+  g_assert_cmpint (gtk_widget_get_height (tabs), ==, VIBEOS_TOP_BAR_HEIGHT);
+  g_assert_cmpfloat (bounds_of (item, window).origin.y, >=, VIBEOS_TOP_BAR_HEIGHT);
+  assert_clear_of_line (page, window);
+  g_assert_true (gtk_window_get_decorated (GTK_WINDOW (window)));
+
+  /* full screen again: as it was */
+  vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
+  run_until (is_compact, bar);
+  frames ();
+  g_assert_cmpint (gtk_widget_get_height (bar), ==, compact);
+  g_assert_cmpfloat_with_epsilon (bounds_of (card, window).origin.y, compact, 0.5);
+  g_assert_cmpint (gtk_widget_get_height (tabs), ==, 48);
+  g_assert_false (gtk_widget_get_visible (band));
+  g_assert_false (gtk_window_get_decorated (GTK_WINDOW (window)));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 static void
 test_top_bar (void)
 {
@@ -381,6 +532,7 @@ main (int argc, char **argv)
       g_test_add_func ("/window-mode/top-bar", test_top_bar);
       g_test_add_func ("/window-mode/handle", test_handle);
       g_test_add_func ("/window-mode/search-and-grip", test_search_and_grip);
+      g_test_add_func ("/window-mode/band", test_band);
     }
   else
     g_printerr ("test-window-mode: no display: the rules only\n");

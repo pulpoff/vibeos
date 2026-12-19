@@ -56,6 +56,11 @@ gboolean    vibeos_window_mode_owns_point    (GtkWidget *widget, double x, doubl
  * tablet), full screen and as a window, a grip in the middle of its top, over what is there, a short bar on a
  * 64 x 24 dp target that is the window's handle. Before or after its content. */
 void        vibeos_window_mode_add_grip      (GtkWindow *window);
+/* A part of a header an app lays out itself that is lower than the bar full screen (a drawer's tab bar, a rail's
+ * ☰), or a box round one: at the top of a window of its own it is VIBEOS_TOP_BAR_HEIGHT dp, the header band's
+ * height (what is in it centred, or at its bottom, as its own layout has it), so that nothing under it crosses the
+ * band's line; full screen, its own height. VibeosTopBar does this itself (a compact one too). */
+void        vibeos_window_mode_set_header    (GtkWidget *widget);
 /* the menu row that does it, in the user's language: "Open as window", "Full screen", or NULL where `window` cannot
  * float (for an app's own menu: VibeosMenu has it already) */
 const char *vibeos_window_mode_menu_label    (GtkWindow *window);

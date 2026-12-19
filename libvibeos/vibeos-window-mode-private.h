@@ -53,6 +53,9 @@ GtkWidget *vibeos_window_mode_get_close     (GtkWindow *window);
 
 /* VibeosTopBar's room at its end for the × (0: none) */
 void     vibeos_top_bar_set_end_inset       (VibeosTopBar *self, int inset);
+/* whether a VibeosTopBar is at the top of a window of its own: there it is VIBEOS_TOP_BAR_HEIGHT, the band's height,
+ * a compact one too */
+void     vibeos_top_bar_set_in_band         (VibeosTopBar *self, gboolean in_band);
 void     vibeos_search_bar_set_end_inset    (VibeosSearchBar *self, int inset);
 void     vibeos_search_view_set_end_inset   (VibeosSearchView *self, int inset);
 

@@ -442,6 +442,12 @@ textview.nt-item-text {
   background-color: @vibeos_surface;
 }
 
+/* a tablet's window of its own: the rail's head (the ☰) is the header band's height from the window's top, the ☰
+ * centred in it (nt-drawer.c) */
+.vibeos-floating .nt-rail {
+  padding-top: 0;
+}
+
 .nt-rail-item {
   min-width: 56dp;
   min-height: 48dp;

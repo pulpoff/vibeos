@@ -948,6 +948,34 @@ on_rail_menu (VibeosPressable *button, FmDrawer *drawer)
   fm_drawer_open (drawer, TRUE);
 }
 
+/* the rail's ☰ RAIL_MENU_DROP dp under the rail's header place full screen; as a tablet's window of its own at that
+ * place, the rail's header's (8 dp from the top), in the window's header band (vibeos-window-mode.h) with the places
+ * below it, not across the band's line */
+#define RAIL_MENU_DROP 20
+
+static void
+sync_rail_menu (GtkWidget *menu)
+{
+  GtkRoot *root = gtk_widget_get_root (menu);
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+
+  gtk_widget_set_margin_top (menu, floating ? 0 : RAIL_MENU_DROP);
+}
+
+static void
+on_rail_menu_realize (GtkWidget *menu)
+{
+  GtkRoot *root = gtk_widget_get_root (menu);
+
+  if (!g_object_get_data (G_OBJECT (menu), "fm-rail-menu-synced") && root)
+    {
+      /* (the window's class vibeos-floating says when it is a window of its own) */
+      g_signal_connect_object (root, "notify::css-classes", G_CALLBACK (sync_rail_menu), menu, G_CONNECT_SWAPPED);
+      g_object_set_data (G_OBJECT (menu), "fm-rail-menu-synced", GINT_TO_POINTER (TRUE));
+    }
+  sync_rail_menu (menu);
+}
+
 /* the rail made again with the places there are now: Home, Main storage, the media, System, the Recycle Bin */
 static void
 build_rail (FmDrawer *drawer)
@@ -967,8 +995,10 @@ build_rail (FmDrawer *drawer)
   g_ptr_array_set_size (drawer->rail_places, 0);
   menu = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 48, 48, 24);
   /* ☰ a little lower than the rail's own header: the places start under it where DocumentsUI's do (its glyph's
-   * centre 44 dp down, where the 56 dp button had it) */
-  gtk_widget_set_margin_top (menu, 20);
+   * centre 44 dp down, where the 56 dp button had it); as a tablet's window of its own, in the header band
+   * (sync_rail_menu) */
+  gtk_widget_set_margin_top (menu, RAIL_MENU_DROP);
+  g_signal_connect (menu, "realize", G_CALLBACK (on_rail_menu_realize), NULL);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_rail_menu), drawer);
   vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), menu);
   vibeos_nav_rail_set_top_aligned (VIBEOS_NAV_RAIL (rail), TRUE);
@@ -1109,6 +1139,9 @@ fm_drawer_new (FmShell *shell)
   gtk_overlay_set_child (GTK_OVERLAY (bar), tabs);
   gtk_overlay_add_overlay (GTK_OVERLAY (bar), drawer->tab_line);
   gtk_widget_add_css_class (bar, "fm-nav-tabs");
+  /* at the top of a tablet's window of its own the header band's height, the tabs in it and their line on the band's,
+   * so that the rows under it are below the band (vibeos-window-mode.h) */
+  vibeos_window_mode_set_header (bar);
   gtk_box_append (GTK_BOX (sheet), bar);
 
   drawer->pages = gtk_stack_new ();

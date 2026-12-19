@@ -20,12 +20,25 @@
 
 #define BAND VIBEOS_TOP_BAR_HEIGHT   /* the header: every app's bar is this tall, at the window's top */
 
+/* The header band of a window of its own (the owner, 12-19: "not just black, add some shading on top and bottom of
+ * it to separate it from window content"; "make the vibeos apps have same top bar design in window mode", the GTK
+ * apps' title bar on the tablet): the whole of the band, BAND dp, one step from the content, and a 1 dp line along
+ * its bottom. A veil of the window's text colour over the app's header: what is drawn in that colour (the title, the
+ * icons) is as it was, and the surface under it takes the step, whatever the app's header has there (Video's black
+ * whatever the scheme). Light text is a dark window's: the step lifts its near black to GTK's grey; dark text a light
+ * one's: a light step, not a heavy grey. The line is GTK's title bar's: dark under a dark window's band, a darker
+ * step under a light one's. */
+#define BAND_VEIL_DARK  0.14    /* on a dark window: the content's #0a0f10 to #282d2e, a toolbar's #131b1c to #2f3738 */
+#define BAND_VEIL_LIGHT 0.055   /* on a light window: #f6fafb to #eaeeef */
+#define BAND_LINE_DARK  0.85    /* black */
+#define BAND_LINE_LIGHT 0.2     /* the text colour */
+
 typedef struct
 {
   GtkWindow  *window;           /* the owner: this is its object data */
   GtkWidget  *overlay;          /* the content's root overlay, while there is one */
   GtkWidget  *close;            /* the ×, an overlay of the root overlay */
-  GtkWidget  *band;             /* the header band's tone, top edge and bottom line, while a window (vibeos.css) */
+  GtkWidget  *band;             /* the header band's tone and bottom line, while a window (draw_band) */
   GtkWidget  *grip;             /* the grip at the top's middle, for a header all controls (vibeos_window_mode_add_grip) */
   GtkGesture *drag;             /* on the overlay */
   GdkSurface *surface;          /* while realized */
@@ -44,6 +57,11 @@ typedef struct
   double      tap_x, tap_y;
   /* the ⋮s and top bars moved in for the × (strong references) */
   GPtrArray  *shifted;
+  /* the top bars at the window's top, the band's height while a window (strong references) */
+  GPtrArray  *tall;
+  /* GTK's own frame round a window of its own (an empty title bar of the window's, which makes it client-side
+   * decorated; decorated while a window): its corners, its outline and its shadow, as a GTK app's */
+  gboolean    framed;
   /* a long press on the header: its menu, opened at a point of the overlay's */
   guint       hold_id;
   GtkWidget  *anchor;
@@ -521,11 +539,122 @@ sync_ends (WindowMode *self)
     g_ptr_array_add (self->shifted, g_object_ref (g_ptr_array_index (found, i)));
 }
 
+/* a top bar, or a header an app marked (vibeos_window_mode_set_header) */
+static gboolean
+is_header (GtkWidget *widget)
+{
+  return VIBEOS_IS_TOP_BAR (widget) || g_object_get_data (G_OBJECT (widget), "vibeos-window-header");
+}
+
+/* a header at the window's top the band's height, or its own again: a top bar's own, or the size it asked for */
+static void
+set_in_band (GtkWidget *widget, gboolean in_band)
+{
+  int asked;
+
+  if (VIBEOS_IS_TOP_BAR (widget))
+    {
+      vibeos_top_bar_set_in_band (VIBEOS_TOP_BAR (widget), in_band);
+      return;
+    }
+  if (in_band == !!g_object_get_data (G_OBJECT (widget), "vibeos-window-header-in"))
+    return;
+  if (in_band)
+    {
+      gtk_widget_get_size_request (widget, NULL, &asked);
+      g_object_set_data (G_OBJECT (widget), "vibeos-window-header-asked", GINT_TO_POINTER (asked + 2));
+      gtk_widget_set_size_request (widget, -1, BAND);
+    }
+  else
+    {
+      asked = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (widget), "vibeos-window-header-asked")) - 2;
+      gtk_widget_set_size_request (widget, -1, asked);
+    }
+  g_object_set_data (G_OBJECT (widget), "vibeos-window-header-in", GINT_TO_POINTER (in_band));
+}
+
+/* the top bars at the window's top, found under `widget` (what starts below the band is not looked into) */
+static void
+find_top_bars (WindowMode *self, GtkWidget *widget, GPtrArray *found)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      graphene_rect_t b;
+
+      if (child == self->close || child == self->band || !gtk_widget_get_mapped (child) ||
+          !gtk_widget_compute_bounds (child, self->overlay, &b) || b.origin.y >= BAND)
+        continue;
+      if (is_header (child))
+        {
+          if (fabs (b.origin.y) < 1)
+            g_ptr_array_add (found, g_object_ref (child));
+          continue;
+        }
+      find_top_bars (self, child, found);
+    }
+}
+
+/* As a window, a top bar at the window's top is the band's height, a compact one too (a settings page's 56 dp would
+ * leave its content's first card under the band's line), and so is a header an app marked; full screen again, its
+ * own */
+static void
+sync_top_bars (WindowMode *self)
+{
+  g_autoptr(GPtrArray) found = g_ptr_array_new_with_free_func (g_object_unref);
+
+  if (self->floating && self->overlay)
+    find_top_bars (self, self->overlay, found);
+  for (guint i = 0; i < self->tall->len; i++)
+    {
+      GtkWidget *bar = g_ptr_array_index (self->tall, i);
+
+      if (!g_ptr_array_find (found, bar, NULL))
+        set_in_band (bar, FALSE);
+    }
+  for (guint i = 0; i < found->len; i++)
+    set_in_band (g_ptr_array_index (found, i), TRUE);
+  g_ptr_array_set_size (self->tall, 0);
+  for (guint i = 0; i < found->len; i++)
+    g_ptr_array_add (self->tall, g_object_ref (g_ptr_array_index (found, i)));
+}
+
+/* GTK's frame round a window of its own is its shadow and, round the window, a ring of GTK's own resize from every
+ * edge (12 px, the input region GTK sets on each allocation: update_realized_window_properties). A window of its own
+ * is resized by the shell, from its bottom corners and bottom middle (extension/freewindows.js Handles), and a touch
+ * beside it is what is under it: the input is the window's, its frame's (the shadow's room leaves it out) */
+static void
+clip_input (WindowMode *self)
+{
+  cairo_rectangle_int_t frame;
+  cairo_region_t *region;
+  double x, y;
+
+  if (!self->framed || !self->floating || !self->surface)
+    return;
+  gtk_native_get_surface_transform (GTK_NATIVE (self->window), &x, &y);
+  frame = (cairo_rectangle_int_t) { (int) round (x), (int) round (y), gtk_widget_get_width (GTK_WIDGET (self->window)),
+                                    gtk_widget_get_height (GTK_WIDGET (self->window)) };
+  if (frame.width <= 0 || frame.height <= 0)
+    return;
+  region = cairo_region_create_rectangle (&frame);
+  gdk_surface_set_input_region (self->surface, region);
+  cairo_region_destroy (region);
+}
+
+/* after GTK's layout, before the frame is drawn and committed: GTK's input region is set again with each allocation */
+static void
+on_layout (GdkFrameClock *clock, WindowMode *self)
+{
+  clip_input (self);
+}
+
 static void
 on_after_paint (GdkFrameClock *clock, WindowMode *self)
 {
   if (self->floating || self->shifted->len)
     sync_ends (self);
+  if (self->floating || self->tall->len)
+    sync_top_bars (self);
 }
 
 /* ---- the state ------------------------------------------------------------------------------------------------- */
@@ -549,7 +678,15 @@ apply (WindowMode *self, gboolean available, gboolean floating)
     gtk_widget_add_css_class (GTK_WIDGET (self->window), "vibeos-floating");
   else
     gtk_widget_remove_css_class (GTK_WIDGET (self->window), "vibeos-floating");
+  /* GTK's frame round a window of its own: its shadow outside the window's size (the compositor's window geometry
+   * leaves it out, so the shell's frame is the window's), none full screen */
+  if (self->framed)
+    {
+      gtk_window_set_decorated (self->window, floating);
+      clip_input (self);
+    }
   sync_ends (self);
+  sync_top_bars (self);
   if (self->overlay)
     gtk_widget_queue_draw (self->overlay);
 }
@@ -582,6 +719,7 @@ on_realize (GtkWidget *window, WindowMode *self)
     {
       g_object_ref (self->clock);
       g_signal_connect (self->clock, "after-paint", G_CALLBACK (on_after_paint), self);
+      g_signal_connect_after (self->clock, "layout", G_CALLBACK (on_layout), self);
     }
   sync_state (self);
 }
@@ -634,8 +772,29 @@ mode_free (gpointer data)
     g_signal_handlers_disconnect_by_data (self->clock, self);
   g_clear_object (&self->clock);
   g_ptr_array_unref (self->shifted);
+  g_ptr_array_unref (self->tall);
   modes = g_list_remove (modes, self);
   g_free (self);
+}
+
+static void
+draw_band (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
+{
+  GdkRGBA text;
+  gboolean dark;
+
+  gtk_widget_get_color (GTK_WIDGET (area), &text);
+  /* light text: a dark window */
+  dark = 0.2126 * text.red + 0.7152 * text.green + 0.0722 * text.blue > 0.5;
+  cairo_set_source_rgba (cr, text.red, text.green, text.blue, dark ? BAND_VEIL_DARK : BAND_VEIL_LIGHT);
+  cairo_rectangle (cr, 0, 0, width, height - 1);
+  cairo_fill (cr);
+  if (dark)
+    cairo_set_source_rgba (cr, 0, 0, 0, BAND_LINE_DARK);
+  else
+    cairo_set_source_rgba (cr, text.red, text.green, text.blue, BAND_LINE_LIGHT);
+  cairo_rectangle (cr, 0, height - 1, width, 1);
+  cairo_fill (cr);
 }
 
 /* the grip: a target in the middle of the window's top, as tall as a third of the header, over what the app has there;
@@ -668,6 +827,7 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
       self->floatable = !g_object_get_data (G_OBJECT (window), "vibeos-window-unfloatable");
       modes = g_list_prepend (modes, self);
       self->shifted = g_ptr_array_new_with_free_func (g_object_unref);
+      self->tall = g_ptr_array_new_with_free_func (g_object_unref);
       g_object_set_data_full (G_OBJECT (window), "vibeos-window-mode", self, mode_free);
       g_signal_connect (window, "realize", G_CALLBACK (on_realize), self);
       g_signal_connect (window, "unrealize", G_CALLBACK (on_unrealize), self);
@@ -677,12 +837,26 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
   detach (self);
   self->overlay = g_object_ref (overlay);
 
-  /* the header band of a window of its own, as a GTK app's title bar on the tablet (the owner, 12-19): a veil of the
-   * text colour over the app's header, which turns its surface to the bar's tone and leaves its title and icons as
-   * they are, the window's edge along its top and a line along its bottom (vibeos.css .vibeos-window-band). Under the
-   * ×, and under whatever the app puts over its content after it; it takes no touches */
-  self->band = g_object_ref (gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
+  /* GTK's frame, where there are windows of their own (a tablet; never a phone's): an empty title bar, before the
+   * window is shown, makes it client-side decorated; it is decorated, its frame drawn, only while a window (apply) */
+  if (!self->framed && !gtk_widget_get_realized (GTK_WIDGET (window)) && !gtk_window_get_titlebar (window) &&
+      vibeos_window_mode_enabled ())
+    {
+      GtkWidget *none = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+
+      gtk_widget_set_visible (none, FALSE);
+      gtk_window_set_titlebar (window, none);
+      gtk_window_set_decorated (window, FALSE);
+      self->framed = TRUE;
+    }
+
+  /* the header band of a window of its own, as a GTK app's title bar on the tablet (draw_band): BAND dp, the bar's
+   * height, set here and nowhere else. Under the ×, and under whatever the app puts over its content after it; it
+   * takes no touches */
+  self->band = g_object_ref (gtk_drawing_area_new ());
+  gtk_drawing_area_set_draw_func (GTK_DRAWING_AREA (self->band), draw_band, NULL, NULL);
   gtk_widget_add_css_class (self->band, "vibeos-window-band");
+  gtk_widget_set_size_request (self->band, -1, BAND);
   gtk_widget_set_valign (self->band, GTK_ALIGN_START);
   gtk_widget_set_can_target (self->band, FALSE);
   gtk_widget_set_can_focus (self->band, FALSE);
@@ -861,6 +1035,12 @@ vibeos_window_mode_handle_map (GtkWindow *window)
         g_string_append_c (out, on_handle (self, x, y) ? '#' : '.');
     }
   return g_string_free (out, FALSE);
+}
+
+void
+vibeos_window_mode_set_header (GtkWidget *widget)
+{
+  g_object_set_data (G_OBJECT (widget), "vibeos-window-header", GINT_TO_POINTER (TRUE));
 }
 
 void

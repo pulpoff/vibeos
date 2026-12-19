@@ -12,6 +12,9 @@ window.wx { color: @vibeos_on_surface; background-color: @vibeos_surface; }
 .wx-bar .vibeos-icon-button { color: @vibeos_on_surface; }
 .wx-spinner { color: @vibeos_on_surface; }
 .wx-head { padding: 56dp 18dp 8dp 18dp; }
+/* a tablet's window of its own: the place 8 dp below the header band (VIBEOS_TOP_BAR_HEIGHT, 64), as it is 8 dp below
+ * the bar's buttons full screen, not under the band's line */
+.vibeos-floating .wx-head { padding-top: 72dp; }
 .wx-place { font-size: 26sp; font-weight: 400; }
 .wx-now { font-size: 96sp; font-weight: 400; margin-top: 18dp; }
 .wx-cond { font-size: 26sp; font-weight: 400; }
