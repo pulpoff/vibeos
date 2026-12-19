@@ -18,7 +18,8 @@
  *                        with no double tap and no drag)
  *
  * As a window it has a × at the end of its header, where the ⋮ was (the ⋮ and a VibeosTopBar's actions move in by
- * its width, and a search pill's end): it closes the window as GTK's own × does (gtk_window_close). A header an app
+ * its width, and a search pill's end): it closes the window as GTK's own × does (gtk_window_close), and an app whose
+ * "close-request" is Back's lets it (vibeos_window_mode_closing). A header an app
  * lays out itself marks its end with the class vibeos-top-bar-end (a ⋮), or vibeos-header-end (a box of actions with
  * margins of its own), which moves in as the × shows; one it allocates itself leaves vibeos_window_is_floating's 48 dp. Every VibeosMenu has a row for it, before
  * About: "Open as window", or "Full screen" (vibeos_menu_present adds it). Its size, its place and the resize handles
@@ -56,6 +57,9 @@ gboolean    vibeos_window_mode_owns_point    (GtkWidget *widget, double x, doubl
  * tablet), full screen and as a window, a grip in the middle of its top, over what is there, a short bar on a
  * 64 x 24 dp target that is the window's handle. Before or after its content. */
 void        vibeos_window_mode_add_grip      (GtkWindow *window);
+/* whether `window` is being closed by its × (asked in its "close-request"): the window goes then, whatever Back would
+ * close first in an app whose close-request is Back's (the Dialer's search) */
+gboolean    vibeos_window_mode_closing       (GtkWindow *window);
 /* the menu row that does it, in the user's language: "Open as window", "Full screen", or NULL where `window` cannot
  * float (for an app's own menu: VibeosMenu has it already) */
 const char *vibeos_window_mode_menu_label    (GtkWindow *window);

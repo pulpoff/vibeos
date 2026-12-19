@@ -523,10 +523,12 @@ on_menu_clicked (Shell *shell)
 }
 
 /* Back: Call history or Settings goes first, then the dialpad with digits; otherwise the search closes,
- * dialpad and all */
+ * dialpad and all. The window's × (a tablet's window mode) closes the window, whatever is open */
 static gboolean
 on_close_request (GtkWindow *window, Shell *shell)
 {
+  if (vibeos_window_mode_closing (window))
+    return FALSE;
   if (shell->screens->len)
     {
       close_screen (shell);

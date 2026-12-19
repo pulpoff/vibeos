@@ -346,10 +346,25 @@ on_drag_cancel (GtkGesture *gesture, GdkEventSequence *sequence, WindowMode *sel
 
 /* ---- the × and the end of the header --------------------------------------------------------------------------- */
 
+/* the window goes, as GTK's own × has it. An app whose "close-request" is Back's (the Dialer: its search, then its
+ * screens) asks vibeos_window_mode_closing and lets it go; one that finishes something first (saving, speaking) still
+ * does that. `self` can be gone with the window */
 static void
 on_close_clicked (GtkWidget *button, WindowMode *self)
 {
-  gtk_window_close (self->window);
+  GtkWindow *window = g_object_ref (self->window);
+
+  g_object_set_data (G_OBJECT (window), "vibeos-window-mode-closing", GINT_TO_POINTER (TRUE));
+  gtk_window_close (window);
+  g_object_set_data (G_OBJECT (window), "vibeos-window-mode-closing", NULL);
+  g_object_unref (window);
+}
+
+gboolean
+vibeos_window_mode_closing (GtkWindow *window)
+{
+  g_return_val_if_fail (GTK_IS_WINDOW (window), FALSE);
+  return g_object_get_data (G_OBJECT (window), "vibeos-window-mode-closing") != NULL;
 }
 
 /* a bar that leaves room at its end itself (it lays its end out): a top bar, a search pill, a search's bar */
