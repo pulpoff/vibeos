@@ -26,7 +26,7 @@ draw_fade (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer da
   NbTab *t = data;
   const char *text = gtk_editable_get_text (GTK_EDITABLE (t->entry));
   g_autoptr (PangoLayout) layout = gtk_widget_create_pango_layout (t->entry, text);
-  GdkRGBA card = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGHEST);
+  GdkRGBA card = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGH);   /* the search field's (vibeos.css) */
   int w;
 
   pango_layout_get_pixel_size (layout, &w, NULL);
@@ -459,6 +459,7 @@ url_group (NbTab *t)
   GtkWidget *text = gtk_overlay_new ();
   GtkWidget *fade = gtk_drawing_area_new ();
 
+  gtk_widget_add_css_class (card, "vibeos-search-field");
   gtk_widget_add_css_class (card, "nb-url-card");
   gtk_widget_set_hexpand (card, TRUE);
   /* the pill clips: the fading edge is a rectangle that would otherwise square off its round end */
@@ -528,6 +529,7 @@ find_group (NbTab *t)
   g_signal_connect_swapped (cancel, "clicked", G_CALLBACK (on_find_cancel), t);
   gtk_box_append (GTK_BOX (row), cancel);
 
+  gtk_widget_add_css_class (card, "vibeos-search-field");
   gtk_widget_add_css_class (card, "nb-find-card");
   gtk_widget_set_hexpand (card, TRUE);
   t->find_entry = gtk_entry_new ();
@@ -560,7 +562,8 @@ find_group (NbTab *t)
 
   t->find_prev = bar_icon_button ("jelly-prev-symbolic", _("Previous"), "nb-bar-icon");
   t->find_next = bar_icon_button ("jelly-next-symbolic", _("Next"), "nb-bar-icon");
-  gtk_widget_set_margin_end (t->find_next, 4);
+  /* where every top bar has its last button (vibeos-top-bar.h) */
+  gtk_widget_add_css_class (t->find_next, "vibeos-top-bar-end");
   g_signal_connect (t->find_prev, "clicked", G_CALLBACK (on_find_step), t);
   g_signal_connect (t->find_next, "clicked", G_CALLBACK (on_find_step), t);
   gtk_box_append (GTK_BOX (row), t->find_prev);
@@ -593,9 +596,9 @@ nb_urlbar_new (NbTab *t)
   gtk_widget_add_css_class (t->dropdown, "nb-dropdown");
   gtk_widget_set_valign (t->dropdown, GTK_ALIGN_START);
   gtk_widget_set_margin_start (t->dropdown, 16);
-  /* the card ends before the tab count and the menu button */
+  /* the card ends before the tab count and the menu button, 6 + 52 dp down */
   gtk_widget_set_margin_end (t->dropdown, 104);
-  gtk_widget_set_margin_top (t->dropdown, 56);
+  gtk_widget_set_margin_top (t->dropdown, 6 + VIBEOS_SEARCH_BAR_HEIGHT);
   t->dropdown_rows = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (t->dropdown), t->dropdown_rows);
   gtk_widget_set_visible (t->dropdown, FALSE);

@@ -19,20 +19,14 @@ window.nb {
   min-height: 64dp;
 }
 
-/* the address card: a pill */
+/* the address card and the find-in-page card: every app's search field (.vibeos-search-field: a 52 dp pill, its
+ * text 16 sp), centred on the 64 dp bar */
 .nb-url-card {
-  background-color: @vibeos_surface_container_highest;
-  border-radius: 32dp;
-  margin: 8dp 4dp 8dp 16dp;
-  min-height: 48dp;
+  margin: 6dp 4dp 6dp 16dp;
 }
 
-/* the find-in-page card */
 .nb-find-card {
-  background-color: @vibeos_surface_container_highest;
-  border-radius: 32dp;
-  margin: 8dp 4dp;
-  min-height: 48dp;
+  margin: 6dp 4dp;
 }
 
 .nb-card-icon {
@@ -51,6 +45,7 @@ window.nb {
   -gtk-icon-filter: none;
 }
 
+/* the fields in them: the card's text, no frame of their own */
 entry.nb-url-entry,
 entry.nb-find-entry {
   background: none;
@@ -58,11 +53,8 @@ entry.nb-find-entry {
   border-radius: 0;
   box-shadow: none;
   outline: none;
-  min-height: 48dp;
   padding: 0;
-  color: @vibeos_on_surface;
   caret-color: @vibeos_secondary;
-  font-size: 16sp;
 }
 
 /* the colour as it is: GTK's theme draws a placeholder at 0.55 opacity */
@@ -232,21 +224,6 @@ entry.nb-field-entry selection {
   padding: 8dp 0;
 }
 
-/* filled pills, never too narrow to hit: GTK's min-width leaves the padding out, so this min-width and the padding
- * add up to the minimum */
-.nb-pin-button {
-  background-color: @vibeos_primary_container;
-  border-radius: 24dp;
-  min-height: 48dp;
-  min-width: 56dp;
-  padding: 0 16dp;
-}
-
-.nb-pin-button-text {
-  color: @vibeos_on_primary_container;
-  font-weight: 500;
-}
-
 /* ==== dialogs ==== */
 
 .nb-dialog {
@@ -285,7 +262,7 @@ entry.nb-field-entry selection {
 }
 
 .nb-cert-heading {
-  font-weight: 600;
+  font-weight: 500;
   color: @vibeos_on_surface;
 }
 
@@ -417,7 +394,7 @@ window.nb .vibeos-snackbar .vibeos-text-button {
   background-color: @vibeos_surface;
 }
 
-/* the pages' toolbar: the up arrow, the title (its size set in code), the actions */
+/* the pages' toolbar: the up arrow, the title (every bar's, .vibeos-top-bar-title), the actions */
 .nb-toolbar {
   min-height: 64dp;
   background-color: @vibeos_surface;
@@ -425,10 +402,6 @@ window.nb .vibeos-snackbar .vibeos-text-button {
 
 .nb-up {
   color: @vibeos_on_surface_variant;
-}
-
-.nb-toolbar-title {
-  color: @vibeos_on_surface;
 }
 
 .nb-toolbar-action {
@@ -625,19 +598,10 @@ nb-tab-count {
   -gtk-icon-source: -gtk-recolor(url("resource:///vibeos/libvibeos/handles/text-handle-end-symbolic.svg"));
 }
 
+/* a pill round its text buttons (every app's, 48 dp) */
 .nb-selbar {
   background-color: @vibeos_surface_container_high;
-  border-radius: 24dp;
+  border-radius: 26dp;
   padding: 2dp 4dp;
   box-shadow: 0 2dp 8dp alpha(black, 0.3);
-}
-
-.nb-selbar-button {
-  min-height: 44dp;
-  padding: 0 12dp;
-  border-radius: 22dp;
-}
-
-.nb-selbar-text {
-  color: @vibeos_on_surface;
 }

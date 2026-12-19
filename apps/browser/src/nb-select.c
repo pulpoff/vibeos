@@ -189,9 +189,9 @@ static void on_all (VibeosPressable *b, Sel *s)   { command (s, WEBKIT_EDITING_C
 static GtkWidget *
 bar_button (Sel *s, const char *label, GCallback cb)
 {
-  GtkWidget *button = vibeos_pressable_new (nb_label (label, 14, "nb-selbar-text", FALSE));
+  /* every app's text button */
+  GtkWidget *button = vibeos_text_button_new (label);
 
-  gtk_widget_add_css_class (button, "nb-selbar-button");
   gtk_widget_set_focusable (button, FALSE);
   gtk_widget_set_focus_on_click (button, FALSE);
   g_signal_connect (button, "clicked", cb, s);

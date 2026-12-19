@@ -671,7 +671,7 @@ switcher_new (void)
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (page, "nb-page");
   gtk_widget_add_css_class (page, "nb-switcher");
-  GtkWidget *toolbar = nb_toolbar_new (_("Tabs"), 0, G_CALLBACK (on_up), NULL, actions);
+  GtkWidget *toolbar = nb_toolbar_new (_("Tabs"), G_CALLBACK (on_up), NULL, actions);
   nb->switcher_title = nb_toolbar_get_title (toolbar);
   gtk_box_append (GTK_BOX (page), toolbar);
 

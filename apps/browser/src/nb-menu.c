@@ -609,14 +609,12 @@ on_pin_add (GtkWidget *b, PinRequest *p)
   nb_sheet_dismiss (p->sheet);
 }
 
+/* every app's tonal button (40 dp, 14 sp medium) */
 static GtkWidget *
 pill (const char *label)
 {
-  GtkWidget *l = nb_label (label, 14, "nb-pin-button-text", FALSE);
-  gtk_widget_set_halign (l, GTK_ALIGN_CENTER);
-  GtkWidget *b = vibeos_pressable_new (l);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (b), VIBEOS_RIPPLE_BOUNDED, 24);
-  gtk_widget_add_css_class (b, "nb-pin-button");
+  GtkWidget *b = gtk_button_new_with_label (label);
+  gtk_widget_add_css_class (b, "vibeos-tonal-button");
   return b;
 }
 
