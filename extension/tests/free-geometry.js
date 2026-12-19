@@ -175,6 +175,14 @@ check('unit 2 no room', G.hasHandles({x: 0, y: 58, width: 1920, height: 1456}, 2
     check('pads clear of the left edge', left.every(p => p.rect.x >= 30), true);
     // a window with no handles has no pads
     check('no handles, no pads', G.handlePads({x: 160, y: 400, width: 960, height: 546}, 1, floorWide), []);
+    // another app's window under the bottom right corner (12-19, GNOME's click to focus): none on it, the rest kept
+    const other = {x: 560, y: 500, width: 400, height: 300};
+    const kept = G.handlePads(w, 1, floorWide, 30, 1250, [other]);
+    check('pads off a window under them', kept.every(p => !G.inside(other, {x: p.rect.x, y: p.rect.y}) &&
+        !G.inside(other, {x: p.rect.x + p.rect.width - 1, y: p.rect.y + p.rect.height - 1})), true);
+    check('pads off a window under them: the rest kept', kept.map(p => p.op).sort(), ['s', 'se', 'sw', 'sw']);
+    check('a window under all of them: no pads', G.handlePads(w, 1, floorWide, 30, 1250,
+        [{x: 0, y: 0, width: 1280, height: 800}]), []);
 }
 
 // what is kept across starts: this version's rects; 12-17's (no version, every one 721 dp tall) forgotten
