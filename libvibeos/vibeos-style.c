@@ -679,7 +679,8 @@ vibeos_window_set_content (GtkWindow *window, GtkWidget *content)
   GtkWidget *overlay = gtk_overlay_new ();
   gtk_overlay_set_child (GTK_OVERLAY (overlay), content);
   g_object_set_data (G_OBJECT (window), "vibeos-overlay", overlay);
-  gtk_window_set_child (window, overlay);
+  /* (round it, what draws the window's header band in one tone: vibeos-window-mode.c) */
+  gtk_window_set_child (window, vibeos_window_mode_wrap (overlay));
   /* on a tablet, a window of its own from its header (vibeos-window-mode.h) */
   vibeos_window_mode_attach (window, overlay);
 }
@@ -714,6 +715,8 @@ vibeos_label_set_font_padding (GtkWidget *label, double size)
   gtk_widget_set_margin_top (label, (int) round (size * (2163 - 1900) / 2048.0));
   gtk_widget_set_margin_bottom (label, (int) round (size * (555 - 500) / 2048.0));
   gtk_label_set_yalign (GTK_LABEL (label), 0);
+  /* (in a window's header band its text in the band's middle instead: vibeos-window-mode.c) */
+  g_object_set_data (G_OBJECT (label), "vibeos-font-padding", GINT_TO_POINTER (1));
 }
 
 /* ---- icons ----------------------------------------------------------------------------------------------------- */

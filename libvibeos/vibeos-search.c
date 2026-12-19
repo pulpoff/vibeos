@@ -261,6 +261,7 @@ struct _VibeosSearchView {
   double      opacity;
   gboolean    closing;
   int         end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
+  gboolean    in_band;         /* at the top of a window of its own: its row the band's (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosSearchView, vibeos_search_view, GTK_TYPE_WIDGET)
@@ -268,11 +269,22 @@ G_DEFINE_FINAL_TYPE (VibeosSearchView, vibeos_search_view, GTK_TYPE_WIDGET)
 enum { VIEW_CHANGED, VIEW_CLOSED, VIEW_ACTIVATED, N_VIEW_SIGNALS };
 static guint view_signals[N_VIEW_SIGNALS];
 
+/* the view's row: the bar's height; at the top of a window of its own, the window's header band's, its back arrow, its
+ * query and its buttons in the band's middle with the window's other header parts, the band's tone and line its own
+ * (no bar of its own colour, no line of its own) */
+static int
+view_bar_h (VibeosSearchView *self)
+{
+  return self->in_band ? VIBEOS_TOP_BAR_HEIGHT : VIEW_BAR_H;
+}
+
 static void
 vibeos_search_view_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *min, int *nat,
                             int *min_baseline, int *nat_baseline)
 {
-  *min = *nat = orientation == GTK_ORIENTATION_VERTICAL ? VIEW_BAR_H : VIEW_TEXT_X + 2 * BUTTON;
+  VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
+
+  *min = *nat = orientation == GTK_ORIENTATION_VERTICAL ? view_bar_h (self) : VIEW_TEXT_X + 2 * BUTTON;
 }
 
 static void
@@ -281,19 +293,22 @@ vibeos_search_view_size_allocate (GtkWidget *widget, int width, int height, int 
   VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
   /* the row as a phone's: the whole width, or on a wide window a phone's in the middle (vibeos-search.h) */
   double row = vibeos_search_field_width (widget, width), start = (width - row) / 2;
-  int w, h, entry_w, last, end = width - self->end_inset;
+  int w, h, entry_w, last, end = width - self->end_inset, bar = view_bar_h (self);
 
-  put (self->back, width, start + VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  put (self->back, width, start + VIEW_BACK_X, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
   /* the last button's glyph 22 dp from the row's end, as a bar's; as a window, clear of its × (vibeos-window-mode.c) */
   last = self->end_inset && row >= width ? end - VIEW_BACK_X - BUTTON : start + row - VIEW_END_X - BUTTON;
-  put (self->clear, width, last, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  put (self->clear, width, last, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
   if (self->end)
-    put (self->end, width, last, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+    put (self->end, width, last, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
   entry_w = MAX (last - start - VIEW_TEXT_X, 1);
   natural (self->entry, entry_w, &w, &h);
-  put (self->entry, width, start + VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
+  put (self->entry, width, start + VIEW_TEXT_X, (bar - h) / 2.0, entry_w, h);
   if (self->content)
-    put (self->content, width, 0, VIEW_BAR_H + 1, width, MAX (height - VIEW_BAR_H - 1, 0));
+    {
+      int top = self->in_band ? bar : bar + 1;
+      put (self->content, width, 0, top, width, MAX (height - top, 0));
+    }
 }
 
 static void
@@ -306,8 +321,11 @@ vibeos_search_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 
   gtk_snapshot_push_opacity (snapshot, self->opacity);
   gtk_snapshot_append_color (snapshot, &page, &GRAPHENE_RECT_INIT (0, 0, width, height));
-  gtk_snapshot_append_color (snapshot, &bar, &GRAPHENE_RECT_INIT (0, 0, width, VIEW_BAR_H));
-  gtk_snapshot_append_color (snapshot, &line, &GRAPHENE_RECT_INIT (0, VIEW_BAR_H, width, 1));
+  if (!self->in_band)
+    {
+      gtk_snapshot_append_color (snapshot, &bar, &GRAPHENE_RECT_INIT (0, 0, width, VIEW_BAR_H));
+      gtk_snapshot_append_color (snapshot, &line, &GRAPHENE_RECT_INIT (0, VIEW_BAR_H, width, 1));
+    }
   GTK_WIDGET_CLASS (vibeos_search_view_parent_class)->snapshot (widget, snapshot);
   gtk_snapshot_pop (snapshot);
 }
@@ -533,6 +551,15 @@ vibeos_search_bar_set_end_inset (VibeosSearchBar *self, int inset)
   self->end_inset = inset;
   gtk_widget_queue_allocate (GTK_WIDGET (self));
   gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+void
+vibeos_search_view_set_in_band (VibeosSearchView *self, gboolean in_band)
+{
+  if (self->in_band == !!in_band)
+    return;
+  self->in_band = !!in_band;
+  gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
 void

@@ -18,6 +18,12 @@ window.nt-window,
   padding: 8dp 12dp 6dp 12dp;
 }
 
+/* in a window's header band (64 dp), the pill in its middle with the window's other header parts */
+.vibeos-floating .nt-pill-wrap {
+  padding-top: 6dp;
+  padding-bottom: 6dp;
+}
+
 .nt-pill {
   min-height: 52dp;
   border-radius: 26dp;

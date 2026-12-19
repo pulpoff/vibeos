@@ -59,6 +59,10 @@ typedef struct
   GPtrArray  *shifted;
   /* the top bars at the window's top, the band's height while a window (strong references) */
   GPtrArray  *tall;
+  /* the search pills at the window's top moved to the band's middle while a window (strong references) */
+  GPtrArray  *pills;
+  /* the labels in the band with Android's font padding, their text in its middle while a window (strong references) */
+  GPtrArray  *padded;
   /* GTK's own frame round a window of its own (an empty title bar of the window's, which makes it client-side
    * decorated; decorated while a window): its corners, its outline and its shadow, as a GTK app's */
   gboolean    framed;
@@ -558,7 +562,8 @@ sync_ends (WindowMode *self)
 static gboolean
 is_header (GtkWidget *widget)
 {
-  return VIBEOS_IS_TOP_BAR (widget) || g_object_get_data (G_OBJECT (widget), "vibeos-window-header");
+  return VIBEOS_IS_TOP_BAR (widget) || VIBEOS_IS_SEARCH_VIEW (widget) ||
+         g_object_get_data (G_OBJECT (widget), "vibeos-window-header");
 }
 
 /* a header at the window's top the band's height, or its own again: a top bar's own, or the size it asked for */
@@ -570,6 +575,11 @@ set_in_band (GtkWidget *widget, gboolean in_band)
   if (VIBEOS_IS_TOP_BAR (widget))
     {
       vibeos_top_bar_set_in_band (VIBEOS_TOP_BAR (widget), in_band);
+      return;
+    }
+  if (VIBEOS_IS_SEARCH_VIEW (widget))
+    {
+      vibeos_search_view_set_in_band (VIBEOS_SEARCH_VIEW (widget), in_band);
       return;
     }
   if (in_band == !!g_object_get_data (G_OBJECT (widget), "vibeos-window-header-in"))
@@ -633,6 +643,159 @@ sync_top_bars (WindowMode *self)
     g_ptr_array_add (self->tall, g_object_ref (g_ptr_array_index (found, i)));
 }
 
+/* A search pill at the window's top (a VibeosSearchBar the app put a gap above: Contacts' 8 dp) in the middle of the
+ * band while a window, as the bars' parts are (VIBEOS_TOP_BAR_HEIGHT / 2: the owner, 12-19, "in window header the
+ * texts and ... and x buttons are not vertically centered"); full screen at its own gap again. Its top margin moves
+ * and its bottom one the other way, so what is under it stays where it was. (A gap of the app's style, not a margin
+ * of the widget's, is the app's to move: Software's, Notes') */
+static void
+set_pill_top (GtkWidget *pill, int delta)
+{
+  int saved = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (pill), "vibeos-window-pill-margin"));
+  int top = gtk_widget_get_margin_top (pill), bottom = gtk_widget_get_margin_bottom (pill);
+
+  if (delta)
+    {
+      delta = CLAMP (delta, -top, bottom);
+      if (!delta)
+        return;
+      if (!saved)
+        g_object_set_data (G_OBJECT (pill), "vibeos-window-pill-margin", GINT_TO_POINTER (delta));
+      else
+        g_object_set_data (G_OBJECT (pill), "vibeos-window-pill-margin", GINT_TO_POINTER (saved + delta));
+      gtk_widget_set_margin_top (pill, top + delta);
+      gtk_widget_set_margin_bottom (pill, bottom - delta);
+    }
+  else if (saved)
+    {
+      gtk_widget_set_margin_top (pill, top - saved);
+      gtk_widget_set_margin_bottom (pill, bottom + saved);
+      g_object_set_data (G_OBJECT (pill), "vibeos-window-pill-margin", NULL);
+    }
+}
+
+static void
+find_pills (WindowMode *self, GtkWidget *widget, GPtrArray *found)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      graphene_rect_t b;
+
+      if (child == self->close || child == self->band || !gtk_widget_get_mapped (child) || VIBEOS_IS_TOP_BAR (child) ||
+          !gtk_widget_compute_bounds (child, self->overlay, &b) || b.origin.y >= BAND)
+        continue;
+      if (VIBEOS_IS_SEARCH_BAR (child))
+        {
+          if (b.origin.y > -0.5 && b.origin.y + b.size.height <= BAND + 0.5)
+            g_ptr_array_add (found, g_object_ref (child));
+          continue;
+        }
+      find_pills (self, child, found);
+    }
+}
+
+static void
+sync_pills (WindowMode *self)
+{
+  g_autoptr(GPtrArray) found = g_ptr_array_new_with_free_func (g_object_unref);
+
+  if (self->floating && self->overlay)
+    find_pills (self, self->overlay, found);
+  for (guint i = 0; i < self->pills->len; i++)
+    {
+      GtkWidget *pill = g_ptr_array_index (self->pills, i);
+
+      if (!g_ptr_array_find (found, pill, NULL))
+        set_pill_top (pill, 0);
+    }
+  for (guint i = 0; i < found->len; i++)
+    {
+      GtkWidget *pill = g_ptr_array_index (found, i);
+      graphene_rect_t b;
+      int delta;
+
+      if (!gtk_widget_compute_bounds (pill, self->overlay, &b))
+        continue;
+      delta = (int) round ((BAND - b.size.height) / 2 - b.origin.y);
+      if (delta)
+        set_pill_top (pill, delta);
+    }
+  g_ptr_array_set_size (self->pills, 0);
+  for (guint i = 0; i < found->len; i++)
+    g_ptr_array_add (self->pills, g_object_ref (g_ptr_array_index (found, i)));
+}
+
+/* A label with Android's font padding (vibeos_label_set_font_padding: 3 dp over a 22 sp title, 1 under it) sits 1 dp
+ * low in a bar; in the band as a window, its two margins evened out (the same room: nothing moves but its text), so
+ * its box and its text are in the band's middle with the window's other header parts (the owner, 12-19: "the texts
+ * ... are not vertically centered, lower than center"); full screen, Android's again. Its own margins are kept as
+ * "vibeos-window-padding" (top x 1024 + bottom + 1), and taken again where the label set them anew (a new text
+ * size) */
+static void
+set_padding_even (GtkWidget *label, gboolean even)
+{
+  int kept = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (label), "vibeos-window-padding"));
+  int top = gtk_widget_get_margin_top (label), bottom = gtk_widget_get_margin_bottom (label);
+
+  if (even)
+    {
+      if (kept && top == (top + bottom) / 2 + (top + bottom) % 2 && bottom == (top + bottom) / 2)
+        {
+          int was_top = (kept - 1) / 1024, was_bottom = (kept - 1) % 1024;
+
+          if (was_top + was_bottom == top + bottom)
+            return;
+        }
+      g_object_set_data (G_OBJECT (label), "vibeos-window-padding", GINT_TO_POINTER (top * 1024 + bottom + 1));
+      gtk_widget_set_margin_top (label, (top + bottom) / 2 + (top + bottom) % 2);
+      gtk_widget_set_margin_bottom (label, (top + bottom) / 2);
+    }
+  else if (kept)
+    {
+      gtk_widget_set_margin_top (label, (kept - 1) / 1024);
+      gtk_widget_set_margin_bottom (label, (kept - 1) % 1024);
+      g_object_set_data (G_OBJECT (label), "vibeos-window-padding", NULL);
+    }
+}
+
+static void
+find_padded (WindowMode *self, GtkWidget *widget, GPtrArray *found)
+{
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    {
+      graphene_rect_t b;
+
+      if (child == self->close || child == self->band || !gtk_widget_get_mapped (child) ||
+          !gtk_widget_compute_bounds (child, self->overlay, &b) || b.origin.y >= BAND)
+        continue;
+      if (GTK_IS_LABEL (child))
+        {
+          if (g_object_get_data (G_OBJECT (child), "vibeos-font-padding") && b.origin.y > -0.5 &&
+              b.origin.y + b.size.height <= BAND + 0.5)
+            g_ptr_array_add (found, g_object_ref (child));
+          continue;
+        }
+      find_padded (self, child, found);
+    }
+}
+
+static void
+sync_padded (WindowMode *self)
+{
+  g_autoptr(GPtrArray) found = g_ptr_array_new_with_free_func (g_object_unref);
+
+  if (self->floating && self->overlay)
+    find_padded (self, self->overlay, found);
+  for (guint i = 0; i < self->padded->len; i++)
+    if (!g_ptr_array_find (found, g_ptr_array_index (self->padded, i), NULL))
+      set_padding_even (g_ptr_array_index (self->padded, i), FALSE);
+  for (guint i = 0; i < found->len; i++)
+    set_padding_even (g_ptr_array_index (found, i), TRUE);
+  g_ptr_array_set_size (self->padded, 0);
+  for (guint i = 0; i < found->len; i++)
+    g_ptr_array_add (self->padded, g_object_ref (g_ptr_array_index (found, i)));
+}
+
 /* GTK's frame round a window of its own is its shadow and, round the window, a ring of GTK's own resize from every
  * edge (12 px, the input region GTK sets on each allocation: update_realized_window_properties). A window of its own
  * is resized by the shell, from its bottom corners and bottom middle (extension/freewindows.js Handles), and a touch
@@ -670,9 +833,293 @@ on_after_paint (GdkFrameClock *clock, WindowMode *self)
     sync_ends (self);
   if (self->floating || self->tall->len)
     sync_top_bars (self);
+  if (self->floating || self->pills->len)
+    sync_pills (self);
+  if (self->floating || self->padded->len)
+    sync_padded (self);
+}
+
+/* ---- one tone across the band ---------------------------------------------------------------------------------- */
+
+/* The band is a veil over what the app has at its top: two panes' tops of two colours (a rail of the window's surface
+ * beside a page of a container's, Settings' sidebar beside its page, a search view's bar) made it two tones. As a
+ * window, every surface the app paints across the band's whole height is, in the band, the one at its end, where the
+ * × is (the owner's one top bar, 12-19: "the rail or sidebar heads take the band's veil over the same base as the
+ * rest"); below the band each keeps its own. A surface is an opaque colour as tall as the band from the window's
+ * top: a control (a pill, a button's ripple) is shorter, a picture is not a colour. Done on the content's drawing,
+ * round the root overlay (vibeos_window_mode_wrap), only while a window */
+
+typedef struct { float x, y; } Offset;
+
+/* a walk of the content's drawing, in paint order, up to the band's own (a cairo node at the top, the band's size):
+ * what the app draws over the band after it (a sheet, a drawer, a menu, a dialog) is left as it is */
+typedef struct
+{
+  float    end;           /* where the band's end is: under the × */
+  float    band_w;        /* the band's size */
+  gboolean passed;        /* the band's drawing is behind */
+  gboolean found;         /* base found */
+  GdkRGBA  base;          /* the surface's colour at the end */
+} Walk;
+
+static gboolean
+spans_band (const graphene_rect_t *r)
+{
+  return r->origin.y <= 0.5 && r->origin.y + r->size.height >= BAND - 1 && r->size.width > 0;
+}
+
+/* whether `node`, at `b` in the overlay's coordinates, is the band's drawing: then the walk is past it */
+static gboolean
+is_band_node (GskRenderNode *node, const graphene_rect_t *b, Walk *w)
+{
+  return gsk_render_node_get_node_type (node) == GSK_CAIRO_NODE && fabs (b->origin.x) < 0.5 &&
+         fabs (b->origin.y) < 0.5 && fabs (b->size.width - w->band_w) < 0.5 && fabs (b->size.height - BAND) < 0.5;
+}
+
+/* the opaque colour of the last surface across the band at the end, before the band */
+static void
+find_base (GskRenderNode *node, Offset at, Walk *w)
+{
+  graphene_rect_t b;
+
+  if (w->passed)
+    return;
+  gsk_render_node_get_bounds (node, &b);
+  b.origin.x += at.x;
+  b.origin.y += at.y;
+  if (is_band_node (node, &b, w))
+    {
+      w->passed = TRUE;
+      return;
+    }
+  if (b.origin.y >= BAND || b.origin.y + b.size.height <= 0)
+    return;
+  switch (gsk_render_node_get_node_type (node))
+    {
+    case GSK_COLOR_NODE:
+      if (spans_band (&b) && b.origin.x <= w->end && w->end < b.origin.x + b.size.width &&
+          gsk_color_node_get_color (node)->alpha >= 0.999)
+        {
+          w->base = *gsk_color_node_get_color (node);
+          w->found = TRUE;
+        }
+      break;
+    case GSK_CONTAINER_NODE:
+      for (guint i = 0; i < gsk_container_node_get_n_children (node); i++)
+        find_base (gsk_container_node_get_child (node, i), at, w);
+      break;
+    case GSK_TRANSFORM_NODE:
+      {
+        GskTransform *t = gsk_transform_node_get_transform (node);
+        float dx, dy;
+
+        if (gsk_transform_get_category (t) >= GSK_TRANSFORM_CATEGORY_2D_TRANSLATE)
+          {
+            gsk_transform_to_translate (t, &dx, &dy);
+            find_base (gsk_transform_node_get_child (node), (Offset) { at.x + dx, at.y + dy }, w);
+          }
+      }
+      break;
+    case GSK_CLIP_NODE:
+      find_base (gsk_clip_node_get_child (node), at, w);
+      break;
+    case GSK_ROUNDED_CLIP_NODE:
+      find_base (gsk_rounded_clip_node_get_child (node), at, w);
+      break;
+    case GSK_DEBUG_NODE:
+      find_base (gsk_debug_node_get_child (node), at, w);
+      break;
+    default:
+      break;
+    }
+}
+
+static gboolean
+same_colour (const GdkRGBA *a, const GdkRGBA *b)
+{
+  return fabs (a->red - b->red) < 0.002 && fabs (a->green - b->green) < 0.002 && fabs (a->blue - b->blue) < 0.002 &&
+         fabs (a->alpha - b->alpha) < 0.002;
+}
+
+/* `node` with its surfaces across the band, before the band's drawing, in the base colour there; `node` itself (a
+ * new reference) where nothing changes */
+static GskRenderNode *
+rebase (GskRenderNode *node, Offset at, Walk *w)
+{
+  graphene_rect_t b, local;
+  GskRenderNode *child, *done;
+
+  if (w->passed)
+    return gsk_render_node_ref (node);
+  gsk_render_node_get_bounds (node, &local);
+  b = local;
+  b.origin.x += at.x;
+  b.origin.y += at.y;
+  if (is_band_node (node, &b, w))
+    {
+      w->passed = TRUE;
+      return gsk_render_node_ref (node);
+    }
+  if (b.origin.y >= BAND || b.origin.y + b.size.height <= 0)
+    return gsk_render_node_ref (node);
+  switch (gsk_render_node_get_node_type (node))
+    {
+    case GSK_COLOR_NODE:
+      {
+        const GdkRGBA *colour = gsk_color_node_get_color (node);
+        GskRenderNode *parts[2];
+        float top = BAND - at.y - local.origin.y;   /* the band's height down the node, in its own coordinates */
+
+        if (!spans_band (&b) || colour->alpha < 0.999 || same_colour (colour, &w->base))
+          return gsk_render_node_ref (node);
+        parts[0] = gsk_color_node_new (&w->base, &GRAPHENE_RECT_INIT (local.origin.x, local.origin.y,
+                                                                      local.size.width, MIN (top, local.size.height)));
+        if (top >= local.size.height)
+          return parts[0];
+        parts[1] = gsk_color_node_new (colour, &GRAPHENE_RECT_INIT (local.origin.x, local.origin.y + top,
+                                                                    local.size.width, local.size.height - top));
+        done = gsk_container_node_new (parts, 2);
+        gsk_render_node_unref (parts[0]);
+        gsk_render_node_unref (parts[1]);
+        return done;
+      }
+    case GSK_CONTAINER_NODE:
+      {
+        guint n = gsk_container_node_get_n_children (node);
+        GskRenderNode **children = g_new (GskRenderNode *, n);
+        gboolean changed = FALSE;
+
+        for (guint i = 0; i < n; i++)
+          {
+            children[i] = rebase (gsk_container_node_get_child (node, i), at, w);
+            changed |= children[i] != gsk_container_node_get_child (node, i);
+          }
+        done = changed ? gsk_container_node_new (children, n) : gsk_render_node_ref (node);
+        for (guint i = 0; i < n; i++)
+          gsk_render_node_unref (children[i]);
+        g_free (children);
+        return done;
+      }
+    case GSK_TRANSFORM_NODE:
+      {
+        GskTransform *t = gsk_transform_node_get_transform (node);
+        float dx, dy;
+
+        if (gsk_transform_get_category (t) < GSK_TRANSFORM_CATEGORY_2D_TRANSLATE)
+          return gsk_render_node_ref (node);
+        gsk_transform_to_translate (t, &dx, &dy);
+        child = rebase (gsk_transform_node_get_child (node), (Offset) { at.x + dx, at.y + dy }, w);
+        done = child == gsk_transform_node_get_child (node) ? gsk_render_node_ref (node)
+                                                            : gsk_transform_node_new (child, t);
+        gsk_render_node_unref (child);
+        return done;
+      }
+    case GSK_CLIP_NODE:
+      child = rebase (gsk_clip_node_get_child (node), at, w);
+      done = child == gsk_clip_node_get_child (node) ? gsk_render_node_ref (node)
+                                                     : gsk_clip_node_new (child, gsk_clip_node_get_clip (node));
+      gsk_render_node_unref (child);
+      return done;
+    case GSK_ROUNDED_CLIP_NODE:
+      child = rebase (gsk_rounded_clip_node_get_child (node), at, w);
+      done = child == gsk_rounded_clip_node_get_child (node)
+               ? gsk_render_node_ref (node) : gsk_rounded_clip_node_new (child, gsk_rounded_clip_node_get_clip (node));
+      gsk_render_node_unref (child);
+      return done;
+    case GSK_DEBUG_NODE:
+      child = rebase (gsk_debug_node_get_child (node), at, w);
+      done = child == gsk_debug_node_get_child (node)
+               ? gsk_render_node_ref (node)
+               : gsk_debug_node_new (child, g_strdup (gsk_debug_node_get_message (node)));
+      gsk_render_node_unref (child);
+      return done;
+    default:
+      return gsk_render_node_ref (node);
+    }
+}
+
+/* the window's child, round its root overlay (GtkOverlay is final): draws it with one tone across the band while a
+ * window */
+typedef struct { GtkWidget parent; } VibeosBandBase;
+typedef struct { GtkWidgetClass parent_class; } VibeosBandBaseClass;
+
+static GType vibeos_band_base_get_type (void);
+G_DEFINE_FINAL_TYPE (VibeosBandBase, vibeos_band_base, GTK_TYPE_WIDGET)
+
+static void
+vibeos_band_base_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+  WindowMode *self = GTK_IS_WINDOW (root) ? mode_of (GTK_WINDOW (root)) : NULL;
+  GtkWidget *child = gtk_widget_get_first_child (widget);
+  GtkSnapshot *own;
+  GskRenderNode *node, *done;
+  Walk w = { 0 };
+
+  if (!child)
+    return;
+  if (!self || !self->floating || self->overlay != child || !self->band || !gtk_widget_get_mapped (self->band))
+    {
+      gtk_widget_snapshot_child (widget, child, snapshot);
+      return;
+    }
+  own = gtk_snapshot_new ();
+  gtk_widget_snapshot_child (widget, child, own);
+  node = gtk_snapshot_free_to_node (own);
+  if (!node)
+    return;
+  /* the end: under the ×, the right but in a right-to-left language */
+  w.end = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? 1 : gtk_widget_get_width (widget) - 1;
+  w.band_w = gtk_widget_get_width (self->band);
+  find_base (node, (Offset) { 0, 0 }, &w);
+  w.passed = FALSE;
+  done = w.found ? rebase (node, (Offset) { 0, 0 }, &w) : gsk_render_node_ref (node);
+  gtk_snapshot_append_node (snapshot, done);
+  gsk_render_node_unref (done);
+  gsk_render_node_unref (node);
+}
+
+static void
+vibeos_band_base_dispose (GObject *object)
+{
+  GtkWidget *child;
+
+  while ((child = gtk_widget_get_first_child (GTK_WIDGET (object))))
+    gtk_widget_unparent (child);
+  G_OBJECT_CLASS (vibeos_band_base_parent_class)->dispose (object);
+}
+
+static void
+vibeos_band_base_class_init (VibeosBandBaseClass *klass)
+{
+  G_OBJECT_CLASS (klass)->dispose = vibeos_band_base_dispose;
+  GTK_WIDGET_CLASS (klass)->snapshot = vibeos_band_base_snapshot;
+  gtk_widget_class_set_layout_manager_type (GTK_WIDGET_CLASS (klass), GTK_TYPE_BIN_LAYOUT);
+}
+
+static void
+vibeos_band_base_init (VibeosBandBase *self)
+{
+}
+
+GtkWidget *
+vibeos_window_mode_wrap (GtkWidget *overlay)
+{
+  GtkWidget *base = g_object_new (vibeos_band_base_get_type (), NULL);
+
+  gtk_widget_set_parent (overlay, base);
+  return base;
 }
 
 /* ---- the state ------------------------------------------------------------------------------------------------- */
+
+static void
+relayout (GtkWidget *widget)
+{
+  gtk_widget_queue_allocate (widget);
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    relayout (child);
+}
 
 static void
 apply (WindowMode *self, gboolean available, gboolean floating)
@@ -702,8 +1149,12 @@ apply (WindowMode *self, gboolean available, gboolean floating)
     }
   sync_ends (self);
   sync_top_bars (self);
+  sync_pills (self);
+  sync_padded (self);
+  /* what places its parts by the window's state (a rail's header: vibeos-nav-rail.c; an app's own search bar) laid out
+   * again, as a window's new size would (a state with no new size: the tests') */
   if (self->overlay)
-    gtk_widget_queue_draw (self->overlay);
+    relayout (self->overlay);
 }
 
 static void
@@ -788,6 +1239,8 @@ mode_free (gpointer data)
   g_clear_object (&self->clock);
   g_ptr_array_unref (self->shifted);
   g_ptr_array_unref (self->tall);
+  g_ptr_array_unref (self->pills);
+  g_ptr_array_unref (self->padded);
   modes = g_list_remove (modes, self);
   g_free (self);
 }
@@ -842,6 +1295,8 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
       self->floatable = !g_object_get_data (G_OBJECT (window), "vibeos-window-unfloatable");
       modes = g_list_prepend (modes, self);
       self->shifted = g_ptr_array_new_with_free_func (g_object_unref);
+      self->pills = g_ptr_array_new_with_free_func (g_object_unref);
+      self->padded = g_ptr_array_new_with_free_func (g_object_unref);
       self->tall = g_ptr_array_new_with_free_func (g_object_unref);
       g_object_set_data_full (G_OBJECT (window), "vibeos-window-mode", self, mode_free);
       g_signal_connect (window, "realize", G_CALLBACK (on_realize), self);

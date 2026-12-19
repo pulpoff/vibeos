@@ -18,6 +18,8 @@
 #include "vibeos.h"
 #include "vibeos-window-mode-private.h"
 
+#include <math.h>
+
 static gboolean
 timed_out (gpointer data)
 {
@@ -429,10 +431,85 @@ assert_clear_of_line (GtkWidget *widget, GtkWidget *window)
     assert_clear_of_line (c, window);
 }
 
+/* the header's parts in the band's middle while a window (the owner, 12-19: "in window header the texts and ... and x
+ * buttons are not vertically centered, lower than center"): every control's, icon's, label's and pill's box in the
+ * band at most half a dp from its middle, MIDDLE down the content (the root overlay): the middle of its tone, over
+ * its 1 dp line (a 48 dp button at 8..56 is in it) */
+#define MIDDLE ((VIBEOS_TOP_BAR_HEIGHT - 1) / 2.0)
+static void
+assert_centred (GtkWidget *widget, GtkWidget *top)
+{
+  graphene_rect_t b;
+
+  if (!gtk_widget_get_mapped (widget) || gtk_widget_get_opacity (widget) == 0)
+    return;
+  g_assert_true (gtk_widget_compute_bounds (widget, top, &b));
+  if ((GTK_IS_LABEL (widget) || GTK_IS_IMAGE (widget) || GTK_IS_TEXT (widget) || VIBEOS_IS_PRESSABLE (widget) ||
+       GTK_IS_BUTTON (widget) || VIBEOS_IS_SEARCH_BAR (widget)) &&
+      b.size.height >= 12 && b.origin.y > -0.5 && b.origin.y + b.size.height <= VIBEOS_TOP_BAR_HEIGHT + 0.5)
+    {
+      if (fabs (b.origin.y + b.size.height / 2 - MIDDLE) > 0.51)
+        g_printerr ("off the band's middle: %s %s at %g..%g\n", G_OBJECT_TYPE_NAME (widget),
+                    GTK_IS_LABEL (widget) ? gtk_label_get_text (GTK_LABEL (widget)) : "", b.origin.y,
+                    b.origin.y + b.size.height);
+      g_assert_cmpfloat_with_epsilon (b.origin.y + b.size.height / 2, MIDDLE, 0.51);
+    }
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    assert_centred (c, top);
+}
+
+/* one tone across the band: what is drawn at the band's top (y 2), at the window's start and its end, with no
+ * header part there, is one colour; below the band each pane keeps its own */
+static guint32
+pixel_at (GtkWidget *window, double x, double y)
+{
+  GdkPaintable *paintable = gtk_widget_paintable_new (window);
+  GtkSnapshot *snapshot = gtk_snapshot_new ();
+  int w = gtk_widget_get_width (window), h = gtk_widget_get_height (window);
+  GskRenderNode *node;
+  GskRenderer *renderer;
+  GdkTexture *texture;
+  GdkTextureDownloader *downloader;
+  guchar *data;
+  gsize stride;
+  guint32 pixel;
+
+  gdk_paintable_snapshot (paintable, snapshot, w, h);
+  node = gtk_snapshot_free_to_node (snapshot);
+  renderer = gsk_cairo_renderer_new ();
+  g_assert_true (gsk_renderer_realize_for_display (renderer, gdk_display_get_default (), NULL));
+  texture = gsk_renderer_render_texture (renderer, node, &GRAPHENE_RECT_INIT (0, 0, w, h));
+  downloader = gdk_texture_downloader_new (texture);
+  gdk_texture_downloader_set_format (downloader, GDK_MEMORY_R8G8B8A8);
+  data = g_malloc ((gsize) w * h * 4);
+  stride = (gsize) w * 4;
+  gdk_texture_downloader_download_into (downloader, data, stride);
+  pixel = *(guint32 *) (data + (gsize) y * stride + (gsize) x * 4);
+  g_free (data);
+  gdk_texture_downloader_free (downloader);
+  g_object_unref (texture);
+  gsk_renderer_unrealize (renderer);
+  g_object_unref (renderer);
+  gsk_render_node_unref (node);
+  g_object_unref (paintable);
+  return pixel;
+}
+
 static gboolean
 is_band_high (gpointer widget)
 {
   return gtk_widget_get_height (widget) == VIBEOS_TOP_BAR_HEIGHT;
+}
+
+/* a search view's row the band's: its back arrow in the band's middle */
+static gboolean
+is_band_high_view (gpointer view)
+{
+  graphene_rect_t b;
+  GtkWidget *back = gtk_widget_get_first_child (view);
+
+  return back && gtk_widget_get_mapped (back) && gtk_widget_compute_bounds (back, view, &b) &&
+         fabs (b.origin.y + b.size.height / 2 - VIBEOS_TOP_BAR_HEIGHT / 2.0) < 0.5;
 }
 
 static gboolean
@@ -449,18 +526,21 @@ test_band (void)
   GtkWidget *bar = vibeos_top_bar_new ("Network and Internet"), *row = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *window, *band;
   GtkWidget *drawer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *tabs = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *item = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *item = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0), *rail = vibeos_nav_rail_new ();
+  GtkWidget *fab = gtk_button_new (), *top, *view, *name = gtk_label_new ("Files"), *sheet;
+  GtkCssProvider *css = gtk_css_provider_new ();
   int compact;
+  guint32 start_tone, end_tone;
 
   /* Settings' two panes: the list's search pill, the page's compact bar (a back arrow, a title, a ⋮), a card under
    * each */
   vibeos_top_bar_set_compact (VIBEOS_TOP_BAR (bar), TRUE);
   vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
   vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "vibeos-more-symbolic");
-  gtk_widget_set_size_request (list, 160, -1);
-  /* (the pill 6 dp from the top and the card, as Settings' style has it: 52 dp in a 64 dp header) */
-  gtk_widget_set_margin_top (pill, (VIBEOS_TOP_BAR_HEIGHT - 52) / 2);
-  gtk_widget_set_margin_bottom (pill, (VIBEOS_TOP_BAR_HEIGHT - 52) / 2);
+  gtk_widget_set_size_request (list, 100, -1);
+  /* (the pill 8 dp from the top and 4 above the row, as Contacts has it: moved to the band's middle as a window) */
+  gtk_widget_set_margin_top (pill, 8);
+  gtk_widget_set_margin_bottom (pill, 4);
   gtk_widget_set_size_request (row, -1, 75);
   gtk_widget_set_size_request (card, -1, 75);
   gtk_box_append (GTK_BOX (list), pill);
@@ -469,16 +549,35 @@ test_band (void)
   gtk_box_append (GTK_BOX (detail), bar);
   gtk_box_append (GTK_BOX (detail), card);
   /* and a drawer's tab bar, a header the app lays out itself, 48 dp full screen (Files') */
-  gtk_widget_set_size_request (drawer, 60, -1);
+  gtk_widget_set_size_request (drawer, 20, -1);
   gtk_widget_set_size_request (tabs, -1, 48);
   gtk_widget_set_size_request (item, -1, 52);
   vibeos_window_mode_set_header (tabs);
+  /* its title with Android's font padding (3 dp over it, 1 under), as Files', the Clock's and Calendar's own bars */
+  gtk_label_set_ellipsize (GTK_LABEL (name), PANGO_ELLIPSIZE_END);
+  gtk_widget_set_valign (name, GTK_ALIGN_CENTER);
+  vibeos_label_set_font_padding_sp (name, 22);
+  gtk_box_append (GTK_BOX (tabs), name);
   gtk_box_append (GTK_BOX (drawer), tabs);
   gtk_box_append (GTK_BOX (drawer), item);
+  /* and a nav rail with a 56 dp FAB at its top (Contacts', the Phone's), its own colour: the window's surface beside
+   * the panes' container (one tone in the band as a window) */
+  gtk_widget_set_size_request (fab, 56, 56);
+  vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), fab);
+  vibeos_nav_rail_append (VIBEOS_NAV_RAIL (rail), "vibeos-more-symbolic", "One");
+  gtk_widget_add_css_class (rail, "test-rail");
+  gtk_widget_add_css_class (page, "test-page");
+  gtk_css_provider_load_from_string (css, ".test-rail { background-color: #102030; } "
+                                          ".test-page { background-color: #304050; } "
+                                          ".test-sheet { background-color: #506070; }");
+  gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  gtk_box_append (GTK_BOX (page), rail);
   gtk_box_append (GTK_BOX (page), drawer);
   gtk_box_append (GTK_BOX (page), list);
   gtk_box_append (GTK_BOX (page), detail);
   window = window_new (page);
+  top = GTK_WIDGET (vibeos_window_get_overlay (page));
   band = band_of (vibeos_window_mode_get_close (GTK_WINDOW (window)));
   g_assert_nonnull (band);
   frames ();
@@ -509,6 +608,40 @@ test_band (void)
   g_assert_cmpfloat (bounds_of (item, window).origin.y, >=, VIBEOS_TOP_BAR_HEIGHT);
   assert_clear_of_line (page, window);
   g_assert_true (gtk_window_get_decorated (GTK_WINDOW (window)));
+  /* every header part in the band's middle: the bar's, the pill, the tab bar's, the rail's FAB, the × */
+  frames ();
+  assert_centred (top, top);
+  /* one tone: the rail's top as the page's at the end (above the band's veil, over the rail at x 2 and the page at the
+   * window's end, under no part); below the band, the rail's own colour */
+  {
+    graphene_point_t o;
+
+    g_assert_true (gtk_widget_compute_point (top, window, &GRAPHENE_POINT_INIT (0, 0), &o));
+    start_tone = pixel_at (window, o.x + 2, o.y + 2);
+    end_tone = pixel_at (window, o.x + gtk_widget_get_width (top) - 2, o.y + 2);
+    g_assert_cmphex (start_tone, ==, end_tone);
+    g_assert_cmphex (pixel_at (window, o.x + 2, o.y + gtk_widget_get_height (top) - 2), !=,
+                     pixel_at (window, o.x + gtk_widget_get_width (top) - 2, o.y + gtk_widget_get_height (top) - 2));
+    /* what the app puts over the band after it (a drawer's sheet, from the top) keeps its own colour there */
+    sheet = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_add_css_class (sheet, "test-sheet");
+    gtk_widget_set_size_request (sheet, 40, -1);
+    gtk_widget_set_halign (sheet, GTK_ALIGN_START);
+    gtk_overlay_add_overlay (GTK_OVERLAY (top), sheet);
+    frames ();
+    g_assert_cmphex (pixel_at (window, o.x + 2, o.y + 2), ==,
+                     pixel_at (window, o.x + 2, o.y + gtk_widget_get_height (top) - 2));
+    gtk_overlay_remove_overlay (GTK_OVERLAY (top), sheet);
+    frames ();
+  }
+  /* an open search view at the top: its row the band's, its parts in the band's middle */
+  view = vibeos_search_view_new ("Search settings");
+  vibeos_search_view_open_in (VIBEOS_SEARCH_VIEW (view), GTK_OVERLAY (top));
+  run_until (is_band_high_view, view);
+  frames ();
+  assert_centred (top, top);
+  vibeos_search_view_close (VIBEOS_SEARCH_VIEW (view));
+  frames ();
 
   /* full screen again: as it was */
   vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
@@ -516,10 +649,16 @@ test_band (void)
   frames ();
   g_assert_cmpint (gtk_widget_get_height (bar), ==, compact);
   g_assert_cmpfloat_with_epsilon (bounds_of (card, window).origin.y, compact, 0.5);
+  /* Android's font padding and the pill's 8 dp gap again */
+  g_assert_cmpint (gtk_widget_get_margin_top (name), >, gtk_widget_get_margin_bottom (name));
+  g_assert_cmpint (gtk_widget_get_margin_top (pill), ==, 8);
+  g_assert_cmpint (gtk_widget_get_margin_bottom (pill), ==, 4);
   g_assert_cmpint (gtk_widget_get_height (tabs), ==, 48);
   g_assert_false (gtk_widget_get_visible (band));
   g_assert_false (gtk_window_get_decorated (GTK_WINDOW (window)));
   gtk_window_destroy (GTK_WINDOW (window));
+  gtk_style_context_remove_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css));
+  g_object_unref (css);
 }
 
 static void

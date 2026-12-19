@@ -33,6 +33,9 @@ char    *vibeos_window_mode_handle_map      (GtkWindow *window);
 /* the ×'s touch target, which is what the ⋮ moves in by */
 #define VIBEOS_WINDOW_MODE_CLOSE           48
 
+/* the window's child round the root overlay vibeos_window_set_content puts the content in: it draws it with one tone
+ * across the band while a window */
+GtkWidget *vibeos_window_mode_wrap          (GtkWidget *overlay);
 /* `window`'s window mode, on `overlay`, its content's root overlay (vibeos_window_set_content); again for a new one */
 void     vibeos_window_mode_attach          (GtkWindow *window, GtkWidget *overlay);
 /* whether a second tap down at `time` (ms) at (x, y) makes a double tap with a first one lifted at `first_up` at
@@ -58,5 +61,7 @@ void     vibeos_top_bar_set_end_inset       (VibeosTopBar *self, int inset);
 void     vibeos_top_bar_set_in_band         (VibeosTopBar *self, gboolean in_band);
 void     vibeos_search_bar_set_end_inset    (VibeosSearchBar *self, int inset);
 void     vibeos_search_view_set_end_inset   (VibeosSearchView *self, int inset);
+/* whether a VibeosSearchView is at the top of a window of its own: its row the band's height, in the band's tone */
+void     vibeos_search_view_set_in_band     (VibeosSearchView *self, gboolean in_band);
 
 G_END_DECLS

@@ -140,6 +140,12 @@ button.vibeos-filled-button.sw-danger:not(:disabled) {
   margin: 8dp 0 4dp 0;
 }
 
+/* in a window's header band (64 dp), the pill in its middle with the window's other header parts */
+.vibeos-floating .sw-search-bar {
+  margin-top: 6dp;
+  margin-bottom: 6dp;
+}
+
 .sw-home-column {
   padding-bottom: 24dp;
 }

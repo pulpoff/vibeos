@@ -70,6 +70,22 @@ row_start (GtkWidget *widget, double *row)
   return px_floor (widget, (width - *row) / 2);
 }
 
+/* at the top of a tablet's window of its own (libvibeos's vibeos-window-mode.h): the bar, collapsed or expanded, in
+ * the middle of the window's header band with the window's other header parts (the owner, 12-19: "in window header
+ * the texts and ... and x buttons are not vertically centered"), and the open row the band's tone, with no colour of
+ * its own (one top bar) */
+static gboolean
+in_band (GtkWidget *widget)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+  GtkOverlay *overlay = vibeos_window_get_overlay (widget);
+  graphene_point_t top;
+
+  return GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) && overlay &&
+         gtk_widget_compute_point (widget, GTK_WIDGET (overlay), &GRAPHENE_POINT_INIT (0, 0), &top) &&
+         fabs (top.y) < 1;
+}
+
 static graphene_rect_t
 bar_rect (DialerSearchBar *self)
 {
@@ -87,7 +103,8 @@ bar_rect (DialerSearchBar *self)
                   ? VIBEOS_TOP_BAR_END_CENTRE + 48 - margin - BUTTON / 2.0 : 0;
 
   start += gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
-  return GRAPHENE_RECT_INIT (start + margin, margin, row - 2 * margin - room, BAR_HEIGHT);
+  return GRAPHENE_RECT_INIT (start + margin, in_band (widget) ? (VIBEOS_TOP_BAR_HEIGHT - BAR_HEIGHT) / 2.0 : margin,
+                             row - 2 * margin - room, BAR_HEIGHT);
 }
 
 /* the background: the bar, and as it expands on a wide window out to the widget's sides, the open row's band across
@@ -157,6 +174,9 @@ dialer_search_bar_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   GskRoundedRect shape;
   GdkRGBA background = text_rgb (BACKGROUND);
 
+  /* in a window's header band, the open row has the band's tone: the pill's colour fades out as it opens */
+  if (in_band (widget))
+    background.alpha *= 1 - self->progress;
   /* fully round ends */
   gsk_rounded_rect_init_from_rect (&shape, &band, self->rounded ? CORNER : 0);
   gtk_snapshot_push_rounded_clip (snapshot, &shape);
