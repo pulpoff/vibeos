@@ -1,4 +1,4 @@
-// The shell's brightness, five changes (2026-11-09, 12-05, 12-19).
+// The shell's brightness, six changes (2026-11-09, 12-05, 12-19).
 //
 // Only the user and auto brightness change it (owner, 12-19: "check that nothing changes brightness if user did not
 // ask for it, only user or automatic brightness sensor can change brightness"), and the shell owns it, through
@@ -34,6 +34,11 @@
 // where it is. iio-sensor-proxy sends readings only to the clients that claimed the light: gsd-power's claim gave the
 // shell none. The shell claims the light itself while auto follows it, and again from a new start of the service
 // (gsd-power does not).
+//
+// A backlight set outside the shell (Settings' slider, through mutter) is the user's: the shade's slider follows it,
+// and auto takes it as their distance from its curve. The shell followed it into that monitor's scale only, not into
+// the slider the shade shows and auto moves, so the next change of the light put the backlight back where the slider
+// was (the Xiaomi Pad 5, 12-19: from 826 to 118 of 2047). Any other writer is logged with the level it set.
 //
 // A monitor change (another scale, a turn, a display plugged in or out): mutter makes every monitor's backlight
 // again, and the shell its scales. On the Tab S5e (owner, 12-05: "if I change screen scale, brightness drops to
@@ -83,6 +88,7 @@ export class Brightness {
         this._rebuilding = false;       // the shell making its scales again (a monitor change): no finger on them
         this._outsideId = 0;
         this._sliderId = 0;
+        this._outside = false;          // the slider following a backlight set outside the shell (_followOutside)
         this._dropSavedLevels();
         this._keepLevels();
         this._patchScales();
@@ -111,8 +117,8 @@ export class Brightness {
     // --- no level saved
 
     // The shell's store of levels (persistent state 'brightnesses', put back by BrightnessManager at its next start
-    // and at each monitor change) is emptied and kept empty: a start takes each backlight as it is. A shell built
-    // with GNOME Shell patch 0007 saves the levels it read at its own start before this runs; they go here too.
+    // and at each monitor change) is emptied and kept empty: a start takes each backlight as it is. The levels saved
+    // before (0.2.5 and earlier) go here too.
     _dropSavedLevels() {
         this._manager._getState = () => [];
         this._manager._setState = () => {};
@@ -183,9 +189,33 @@ export class Brightness {
         }
         this._levels.set(key, value);
         // the backlight set outside the shell (Settings' slider through mutter, or written behind mutter's back and
-        // read again on its uevent): followed, and logged once it has stayed
-        if (scale._vibeosReading)
+        // read again on its uevent): followed by the slider too, and logged once it has stayed
+        if (scale._vibeosReading) {
+            this._followOutside();
             this._logOutside(scale, key);
+        }
+    }
+
+    // The shell's sync follows a backlight read into that monitor's scale only (BrightnessManager._sync): the slider
+    // (the shade's, the one auto moves) is set as the sync sets it when a scale moves, to the brightest monitor's level
+    // with the others' factors from it. This runs inside that sync, which writes nothing again and leaves the slider's
+    // own handler out; auto's (_onScale) takes it as the user's.
+    _followOutside() {
+        const slider = this._manager.globalScale;
+        const scales = [...this._manager._monitorScales.values()];
+        if (!slider || scales.length === 0)
+            return;
+        const max = Math.max(...scales.map(s => s.value));
+        if (max > 0.01) {
+            for (const scale of scales)
+                scale.updateScaleFactor(max);
+        }
+        this._outside = true;
+        try {
+            slider.value = max;
+        } finally {
+            this._outside = false;
+        }
     }
 
     _logOutside(scale, key) {
@@ -523,12 +553,14 @@ export class Brightness {
         this._easeTo(target, false);
     }
 
-    // the user moved the slider (the shade's, a key): auto keeps that distance from its curve from now on. Before a
-    // reading has held, the first one takes it from where they left the slider, also just after auto was turned on.
+    // the user moved the slider (the shade's, a key, Settings' through mutter): auto keeps that distance from its
+    // curve from now on. Before a reading has held, the first one takes it from where they left the slider, also just
+    // after auto was turned on.
     _onScale() {
         if (this._setting || this._rebuilding)
             return;
-        this._logSlider();
+        if (!this._outside)
+            this._logSlider();
         if (!this._active)
             return;
         this._stopEase();

@@ -15,6 +15,8 @@
 //   wake      the screen off (gsd-power lets the light go) and on again: nothing written while off, nothing before a
 //             reading has held, nothing once it has held, in the room as it was or in a brighter morning; the light
 //             changing from there eases the level by as much, and the user's slider is a new distance from the curve
+//   settings  Settings' slider, through mutter, with auto on: the shade's slider follows it, and the light changing
+//             eases from Settings' level, never back to the one before
 //   on        the user turns auto on: nothing before the light has held, then auto's curve; the setting written again
 //             as it was turns nothing on; the user's slider before the light has held is kept
 //   off       auto off: the start keeps the backlight, readings to everyone and a stale target of gsd-power's move
@@ -349,6 +351,29 @@ check('wake: the user\'s slider, then daylight: eased from their level by as muc
 `${manager.globalScale.value.toFixed(4)}, wanted ${daylight.toFixed(4)}`);
 check('wake: ... never beyond it', panel.writes.slice(from).every(v => v > rawOf(mine) && v <= rawOf(daylight)),
     `written ${written(from)}`);
+await stop();
+
+// ---- settings: Settings' slider, through mutter (SetBacklight), with auto on ---------------------------------------
+read(10);
+await start();
+manager.autoBrightnessTarget = 0.667;
+await spin(SETTLE + 600);               // the light held at 10 lux: the level kept
+const startLevel = manager.globalScale.value;
+from = panel.writes.length;
+backlight.brightness = 400;             // mutter setting Settings' level, not the shell
+await spin(300);
+check('settings: Settings\' slider with auto on: the shade\'s slider follows it, nothing written over it',
+    Math.abs(manager.globalScale.value - levelOf(400)) < 1e-9 && panel.raw === 400 &&
+    panel.writes.length === from + 1, `slider ${manager.globalScale.value.toFixed(4)}, wanted ` +
+    `${levelOf(400).toFixed(4)} (it was ${startLevel.toFixed(4)}); written ${written(from)}`);
+// from Settings' level: the user's distance from the curve at 10 lux
+const lamp = Math.clamp(curve(30) + (levelOf(400) - curve(10)), 0, 1);
+read(30);
+check('settings: ... the light changing: eased from Settings\' level by as much as the curve', await until(() =>
+    Math.abs(manager.globalScale.value - lamp) < 1e-9, 10000),
+`${manager.globalScale.value.toFixed(4)}, wanted ${lamp.toFixed(4)}`);
+check('settings: ... eased up from it, never back to the level before it', panel.writes.length - from > 3 &&
+    panel.writes.slice(from + 1).every(v => v >= 400 && v <= rawOf(lamp)), `written ${written(from)}`);
 await stop();
 
 // ---- on: the user turns auto on --------------------------------------------------------------------------------
