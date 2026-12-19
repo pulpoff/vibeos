@@ -59,19 +59,44 @@ px_floor (GtkWidget *widget, double dp)
   return floor (dp * scale) / scale;
 }
 
+/* the bar's row: the widget's width, or on a wide window a phone's in the middle of it, the header free at its sides
+ * (libvibeos's vibeos-search.h); only the row takes touches */
+static double
+row_start (GtkWidget *widget, double *row)
+{
+  double width = gtk_widget_get_width (widget);
+
+  *row = vibeos_search_field_width (widget, width);
+  return px_floor (widget, (width - *row) / 2);
+}
+
 static graphene_rect_t
 bar_rect (DialerSearchBar *self)
 {
   GtkWidget *widget = GTK_WIDGET (self);
   double margin = px_floor (widget, MARGIN * self->fraction);
+  double row, start = row_start (widget, &row);
 
   GtkRoot *root = gtk_widget_get_root (widget);
   /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
-   * the window's top, its ⋮ where the × goes */
-  double room = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) ? 48 : 0;
-  double start = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
+   * the window's top, its ⋮ where the × goes; a phone's row in the middle of a wide window is clear of it */
+  double room = row >= gtk_widget_get_width (widget) && GTK_IS_WINDOW (root) &&
+                vibeos_window_is_floating (GTK_WINDOW (root)) ? 48 : 0;
 
-  return GRAPHENE_RECT_INIT (margin + start, margin, gtk_widget_get_width (widget) - 2 * margin - room, BAR_HEIGHT);
+  start += gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
+  return GRAPHENE_RECT_INIT (start + margin, margin, row - 2 * margin - room, BAR_HEIGHT);
+}
+
+/* the background: the bar, and as it expands on a wide window out to the widget's sides, the open row's band across
+ * as on a phone */
+static graphene_rect_t
+band_rect (DialerSearchBar *self, const graphene_rect_t *bar)
+{
+  GtkWidget *widget = GTK_WIDGET (self);
+  double row, start = row_start (widget, &row);
+  double before = start * self->progress, after = (gtk_widget_get_width (widget) - start - row) * self->progress;
+
+  return GRAPHENE_RECT_INIT (bar->origin.x - before, bar->origin.y, bar->size.width + before + after, BAR_HEIGHT);
 }
 
 static void
@@ -125,14 +150,14 @@ static void
 dialer_search_bar_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
   DialerSearchBar *self = DIALER_SEARCH_BAR (widget);
-  graphene_rect_t bar = bar_rect (self);
+  graphene_rect_t bar = bar_rect (self), band = band_rect (self, &bar);
   GskRoundedRect shape;
   GdkRGBA background = text_rgb (BACKGROUND);
 
   /* fully round ends */
-  gsk_rounded_rect_init_from_rect (&shape, &bar, self->rounded ? CORNER : 0);
+  gsk_rounded_rect_init_from_rect (&shape, &band, self->rounded ? CORNER : 0);
   gtk_snapshot_push_rounded_clip (snapshot, &shape);
-  gtk_snapshot_append_color (snapshot, &background, &bar);
+  gtk_snapshot_append_color (snapshot, &background, &band);
   /* the bar's ripple, the theme's */
   if (vibeos_ripple_is_active (&self->ripple))
     {
@@ -332,6 +357,16 @@ on_stopped (GtkGestureClick *click, DialerSearchBar *self)
   vibeos_ripple_release (&self->ripple);
 }
 
+/* the row only: on a wide window a touch beside it is the header's, the window's handle (vibeos-window-mode.h) */
+static gboolean
+dialer_search_bar_contains (GtkWidget *widget, double x, double y)
+{
+  double row, start = row_start (widget, &row);
+
+  return x >= start && x < start + row &&
+         GTK_WIDGET_CLASS (dialer_search_bar_parent_class)->contains (widget, x, y);
+}
+
 /* ---- GObject -------------------------------------------------------------------------------------------------- */
 
 static void
@@ -357,6 +392,7 @@ dialer_search_bar_class_init (DialerSearchBarClass *klass)
   widget_class->measure = dialer_search_bar_measure;
   widget_class->size_allocate = dialer_search_bar_size_allocate;
   widget_class->snapshot = dialer_search_bar_snapshot;
+  widget_class->contains = dialer_search_bar_contains;
   gtk_widget_class_set_css_name (widget_class, "dialer-search-bar");
   signals[SEARCH_CLICKED] = g_signal_new ("search-clicked", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL,
                                           NULL, NULL, G_TYPE_NONE, 0);
