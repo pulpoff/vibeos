@@ -813,6 +813,8 @@ make_pill (Win *w)
     GtkWidget *wrap = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
     gtk_widget_add_css_class (wrap, "nt-pill-wrap");
+    /* on a tablet's window of its own the pill ends short of the window's ×, its ⋮ with it (vibeos-window-mode.h) */
+    gtk_widget_add_css_class (wrap, "vibeos-header-end");
     gtk_box_append (GTK_BOX (wrap), pill);
     return wrap;
   }
