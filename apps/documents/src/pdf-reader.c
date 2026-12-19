@@ -643,6 +643,7 @@ contents_list (PdfReader *self, GtkWidget **focus)
       GtkWidget *filter = gtk_search_entry_new ();
 
       gtk_search_entry_set_placeholder_text (GTK_SEARCH_ENTRY (filter), _("Filter the contents"));
+      gtk_widget_add_css_class (filter, "vibeos-search-field");
       gtk_widget_add_css_class (filter, "pdf-filter");
       g_signal_connect (filter, "search-changed", G_CALLBACK (on_filter), list);
       gtk_box_append (GTK_BOX (box), filter);
@@ -1294,6 +1295,7 @@ search_bar_new (PdfReader *self)
   gtk_entry_set_placeholder_text (GTK_ENTRY (self->search_entry), _("Search in the document"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->search_entry), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("Search in the document"), -1);
+  gtk_widget_add_css_class (self->search_entry, "vibeos-search-field");
   gtk_widget_add_css_class (self->search_entry, "pdf-search-entry");
   gtk_widget_set_hexpand (self->search_entry, TRUE);
   gtk_widget_set_valign (self->search_entry, GTK_ALIGN_CENTER);
@@ -1501,7 +1503,9 @@ pdf_reader_new (PdfShell *shell, PdfDoc *doc, const char *uri, const char *name,
   /* after a link: back to where it was */
   chip_label = gtk_label_new (NULL);
   self->chip = vibeos_pressable_new (chip_label);
+  gtk_widget_add_css_class (self->chip, "vibeos-chip");
   gtk_widget_add_css_class (self->chip, "pdf-chip");
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->chip), VIBEOS_RIPPLE_BOUNDED, 8);
   gtk_widget_set_halign (self->chip, GTK_ALIGN_START);
   gtk_widget_set_valign (self->chip, GTK_ALIGN_END);
   gtk_widget_set_visible (self->chip, FALSE);
