@@ -22,7 +22,7 @@ import * as KeyboardUI from 'resource:///org/gnome/shell/ui/keyboard.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as InputSources from 'resource:///org/gnome/shell/ui/status/keyboard.js';
 
-import {fitAboveKeys, unfitFromKeys} from '../freewindows.js';
+import {fitAboveKeys, keysChanged, unfitFromKeys} from '../freewindows.js';
 import {click} from '../haptics.js';
 import {pgettext} from '../l10n.js';
 import {sounds} from '../sounds.js';
@@ -687,15 +687,16 @@ class VibeosKeyboard extends KeyboardUI.Keyboard {
                     this._animateWindow(window, true);
             };
             // moved or resized by the user with the keys up (the fit is theirs then: unfitted), fitted again from
-            // where they let it go, once the shell has settled it
+            // where they let it go, once the shell has settled it; and fitted again as anything else puts it
+            // elsewhere or resizes it once the fit has settled (keysChanged: a script's put, an app's own resize)
             const again = () => {
                 const free = this._kbFree;
-                if (free?.window !== window || free.later || window.__vibeosKeys || window.__vibeosGrabbed)
+                if (free?.window !== window || free.later || window.__vibeosGrabbed)
                     return;
                 free.later = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
                     free.later = 0;
-                    if (this._kbFree === free && window.__vibeosFree && !window.__vibeosKeys &&
-                        !window.__vibeosGrabbed && this._keyboardVisible)
+                    if (this._kbFree === free && window.__vibeosFree && !window.__vibeosGrabbed &&
+                        this._keyboardVisible && (!window.__vibeosKeys || keysChanged(window)))
                         this._kbFreeFit(window);
                     return GLib.SOURCE_REMOVE;
                 });

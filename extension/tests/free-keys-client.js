@@ -1,7 +1,7 @@
 // free-keys.js's window: a header bar (a drag on it moves the window), a text field under it, and a page that takes no
 // focus (a touch on it leaves the field's). Run as `gjs -m free-keys-client.js APP_ID`. Says "client up" once its
 // window is shown and "field has the focus" when the field takes it. Driven by lines on stdin: focus (the field takes
-// the focus), unfocus (nothing has it), quit.
+// the focus), unfocus (nothing has it), wide (its content's least width 800 px: the window grows of its own), quit.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -37,6 +37,9 @@ app.connect('activate', () => {
             break;
         case 'unfocus':
             win.set_focus(null);
+            break;
+        case 'wide':
+            box.set_size_request(800, -1);
             break;
         default:
             app.quit();
