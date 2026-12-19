@@ -346,6 +346,8 @@ make_pill (MsgSearch *self)
   gtk_box_append (GTK_BOX (pill), self->field);
   /* every search field's pill: its height, corners, colour and text */
   gtk_widget_add_css_class (pill, "vibeos-search-field");
+  /* on a tablet's window of its own, where the pill reaches the header's end: short of the window's × */
+  gtk_widget_add_css_class (pill, "vibeos-header-end");
   gtk_widget_set_size_request (pill, -1, PILL_H);
   gtk_widget_set_margin_start (pill, SIDE);
   gtk_widget_set_margin_end (pill, SIDE);

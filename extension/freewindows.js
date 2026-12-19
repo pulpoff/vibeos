@@ -293,22 +293,45 @@ const FreeConstraint = Meta.ExternalConstraint ? GObject.registerClass({
     }
 }) : null;
 
+// The app windows under `win` that a touch there would come down on (shown, under it in the stack, down to the
+// launcher, which is the shell's): their frames
+function framesUnder(win, isLauncher) {
+    const windows = global.display.sort_windows_by_stacking(global.display.list_all_windows()).reverse();
+    const out = [];
+    for (const w of windows.slice(windows.indexOf(win) + 1)) {
+        if (!shownWindow(w))
+            continue;
+        if (isLauncher(w) || w.get_window_type() === Meta.WindowType.DESKTOP)
+            break;
+        out.push(rectOf(w.get_frame_rect()));
+    }
+    return out;
+}
+
+function shownWindow(win) {
+    const actor = win.get_compositor_private();
+    return !!actor?.visible && !win.minimized && win.showing_on_its_workspace() && !win.is_override_redirect();
+}
+
 // The shadow of a window of its own and its handles' pads, in the window group with its actor: the shadow under it,
 // the pads over it, under any window over it. Nothing marks the handles (the owner, 12-19).
 class Decor {
-    constructor(win) {
+    // @changed: called as the window moves or changes size, which can move the pads of the others
+    constructor(win, isLauncher, changed) {
         this._win = win;
+        this._isLauncher = isLauncher;
         this._actor = win.get_compositor_private();
-        // the handles' parts outside the window, the shell's (G.handlePads): a touch there is the resize's (Handles),
-        // never a raise of the window behind; nothing drawn
-        this._pads = [0, 1, 2, 3, 4].map(() => new St.Widget({reactive: true, visible: false}));
+        // the handles' parts outside the window, on no other app's window (G.handlePads): a touch there is the
+        // resize's (Handles), nothing drawn; as many as they are in pieces
+        this._pads = [];
         // the window's own shadow where its client draws none (a libvibeos window: no decorations); a GTK window with
         // client-side decorations draws its own, outside its frame
         this._shadow = new St.Widget({reactive: false});
-        const group = global.window_group;
-        group.add_child(this._shadow);
-        this._pads.forEach(p => group.add_child(p));
-        const sync = () => this.sync();
+        global.window_group.add_child(this._shadow);
+        const sync = () => {
+            this.sync();
+            changed();
+        };
         win.connectObject('position-changed', sync, 'size-changed', sync, 'notify::minimized', sync,
             'notify::fullscreen', sync, 'notify::appears-focused', sync, this);
         this._actor?.connectObject('notify::visible', sync, 'notify::scale-x', sync, 'notify::opacity', sync,
@@ -331,7 +354,13 @@ class Decor {
         const monitor = Main.layoutManager.primaryMonitor;
         const u = dp(1);
         const pads = handled && monitor ? G.handlePads(frame, u, stripTop(win), monitor.x + EDGE_DP * u,
-            monitor.x + monitor.width - EDGE_DP * u) : [];
+            monitor.x + monitor.width - EDGE_DP * u, framesUnder(win, this._isLauncher)) : [];
+        while (this._pads.length < pads.length) {
+            const pad = new St.Widget({reactive: true, visible: false});
+            global.window_group.add_child(pad);
+            this._pads.push(pad);
+            this._restackPad(pad);
+        }
         this._pads.forEach((p, i) => {
             const pad = pads[i];
             p.visible = !!pad;
@@ -363,10 +392,15 @@ class Decor {
         const actor = this._actor;
         if (!actor || actor.get_parent() !== global.window_group)
             return;
-        const group = global.window_group;
-        group.set_child_below_sibling(this._shadow, actor);
+        global.window_group.set_child_below_sibling(this._shadow, actor);
         for (const p of this._pads)
-            group.set_child_above_sibling(p, actor);
+            this._restackPad(p);
+    }
+
+    _restackPad(pad) {
+        const actor = this._actor;
+        if (actor && actor.get_parent() === global.window_group)
+            global.window_group.set_child_above_sibling(pad, actor);
     }
 
     destroy() {
@@ -610,6 +644,9 @@ export class FreeWindows {
             'notify::fullscreen', () => this._fullscreen(win),
             'notify::wm-class', grab, 'notify::gtk-application-id', grab, 'notify::transient-for', grab,
             'notify::resizeable', grab,
+            // (what is under the pads of the windows of their own)
+            'notify::minimized', () => this._restackSoon(), 'size-changed', () => this._restackSoon(),
+            'position-changed', () => this._restackSoon(),
             'unmanaged', () => this._forget(win), this);
         grab();
         sync();
@@ -697,7 +734,7 @@ export class FreeWindows {
             this._reach(win, rect);
         }
         if (!this._decor.has(win))
-            this._decor.set(win, new Decor(win));
+            this._decor.set(win, new Decor(win, this._isLauncher, () => this._restackSoon()));
         this._restackSoon();
         this._keysSoon(win);
     }
@@ -894,13 +931,17 @@ export class FreeWindows {
         }
     }
 
+    // the decor in the stack with its window, and the pads off what is under it now: as the stack changes, a window
+    // moves, changes size, comes, goes or is hidden
     _restackSoon() {
         if (this._restackId)
             return;
         this._restackId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._restackId = 0;
-            for (const decor of this._decor.values())
+            for (const decor of this._decor.values()) {
                 decor.restack();
+                decor.sync();
+            }
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -924,9 +965,11 @@ export class FreeWindows {
             if (this._isLauncher(win) || win.get_window_type() === Meta.WindowType.DESKTOP)
                 return null;
             const frame = rectOf(win.get_frame_rect());
+            // (outside the window, on another app's window under it: that window's, G.handlePads)
             if (win.__vibeosFree && !win.fullscreen) {
                 const hit = G.handles(frame, u, stripTop(win)).find(h => G.inside(h.rect, point));
-                if (hit)
+                if (hit && (G.inside(frame, point) ||
+                    !framesUnder(win, this._isLauncher).some(r => G.inside(r, point))))
                     return {win, op: hit.op};
             }
             if (G.inside(frame, point))

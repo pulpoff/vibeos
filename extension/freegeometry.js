@@ -236,13 +236,14 @@ export function handles(rect, unit = 1, floor = Infinity) {
 }
 
 // The parts of the handles (handles()) outside the window at `rect`, between `left` and `right` (the screen's sides
-// less the Back gesture's edges): {op, rect}. A touch that comes down on another window behind them is that
-// window's first: mutter raises it and gives it the focus before the shell's gesture sees the touch (the Mi Pad 5,
-// 12-19: a small window's corner, over a bigger window, could not be dragged, and the bigger one came to the front).
-// The shell puts pads of its own there, which no window is under (freewindows.js Decor). Inside the window the
-// handles' parts are its own, where a tap stays the app's.
-export function handlePads(rect, unit = 1, floor = Infinity, left = -Infinity, right = Infinity) {
-    const pads = [];
+// less the Back gesture's edges), and on no app's window under it (`under`, their frames): {op, rect}. There the
+// shell puts pads of its own (freewindows.js Decor), so that a touch on nothing else, or on the launcher, is the
+// resize's. A touch on another app's window is that window's, as GNOME's click to focus has it, the handles there
+// or not (the owner, 12-19: "just like normal windows in gnome with focus switching with tap on another window
+// content"): mutter raises it, gives it the focus and the app has the touch. Inside the window the handles' parts
+// are its own, where a tap stays the app's.
+export function handlePads(rect, unit = 1, floor = Infinity, left = -Infinity, right = Infinity, under = []) {
+    let pads = [];
     for (const h of handles(rect, unit, floor)) {
         for (const p of outside(h.rect, rect)) {
             const x0 = Math.max(p.x, left), x1 = Math.min(p.x + p.width, right);
@@ -250,7 +251,9 @@ export function handlePads(rect, unit = 1, floor = Infinity, left = -Infinity, r
                 pads.push({op: h.op, rect: {x: x0, y: p.y, width: x1 - x0, height: p.height}});
         }
     }
-    return pads;
+    for (const w of under)
+        pads = pads.flatMap(p => outside(p.rect, w).map(r => ({op: p.op, rect: r})));
+    return pads.filter(p => p.rect.width > 0 && p.rect.height > 0);
 }
 
 // `a` less `r`: the bands of it above, below, left and right of their overlap

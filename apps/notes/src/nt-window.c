@@ -796,8 +796,6 @@ make_pill (Win *w)
   GtkWidget *more = nt_icon_button ("vibeos-more-symbolic", _ ("More options"));
 
   gtk_widget_add_css_class (pill, "nt-pill");
-  /* as a tablet's window of its own the pill's end, its ⋮, moves in by the window's × (vibeos-window-mode.h) */
-  gtk_widget_add_css_class (pill, "vibeos-header-end");
   gtk_widget_set_hexpand (hint_box, TRUE);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (hint_box), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (hint_box), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Search your notes"), -1);
@@ -815,6 +813,8 @@ make_pill (Win *w)
     GtkWidget *wrap = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
     gtk_widget_add_css_class (wrap, "nt-pill-wrap");
+    /* on a tablet's window of its own the pill ends short of the window's ×, its ⋮ with it (vibeos-window-mode.h) */
+    gtk_widget_add_css_class (wrap, "vibeos-header-end");
     gtk_box_append (GTK_BOX (wrap), pill);
     /* on a wide window a phone's pill in the middle, the header free at its sides (vibeos-search.h) */
     return vibeos_search_clamp_new (wrap);

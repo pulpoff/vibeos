@@ -107,6 +107,12 @@ static const struct {
   const char *light, *dark;
 } css_colors[] = {
   { "vibeos_nav_item", "@vibeos_on_surface_variant", "alpha(@vibeos_white, 0.5)" },
+  /* a tablet's app as a window of its own: its header band as a GTK app's title bar on the tablet's GTK theme
+   * (GTK 4.24's Default: the bar #dedad6 light, #292929 dark; its bottom line #bfb8b1, #070707; the window's edge
+   * black at 23%, 75%), from the theme's roles (vibeos.css .vibeos-window-band): the bar a veil of the text colour */
+  { "vibeos_window_header", "alpha(@vibeos_on_surface, 0.14)", "alpha(@vibeos_on_surface, 0.14)" },
+  { "vibeos_window_header_line", "@vibeos_outline_variant", "@vibeos_surface_container_lowest" },
+  { "vibeos_window_edge", "alpha(@vibeos_shadow, 0.23)", "alpha(@vibeos_shadow, 0.75)" },
 };
 
 /* the theme without settings: the colours the apps had before they had a theme */

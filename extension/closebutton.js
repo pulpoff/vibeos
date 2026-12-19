@@ -7,13 +7,17 @@
 // vibeos.Interface window-close-button:
 //   never   no buttons: the layout ":" (GtkWindowControls hides itself when the layout has none)
 //   always  the layout the user had: their own, or GNOME's default ("appmenu:close") where they never set one
-//   auto    always while a mouse or a touchpad is there or the session is the docked one, never otherwise
+//   auto    always while a mouse or a touchpad is there, the session is the docked one or a tablet's apps can be
+//           windows of their own (vibeos.Interface window-mode, freewindows.js), never otherwise
 //
 // A mouse: mutter's touch mode (ClutterSeat touch-mode, meta-seat-impl.c update_touch_mode) is off without a
 // touchscreen, off while a pointer or a touchpad is there (a phone has no tablet-mode switch), on otherwise. So it
 // follows a USB or Bluetooth mouse as it comes and goes, and a machine with no touchscreen at all (a tablet-less
 // desktop, a VM) always shows the ×. Docked: the docked session is a session of its own (dock.js), and the extension
-// is told which one it runs in; a session never changes from one to the other while it runs.
+// is told which one it runs in; a session never changes from one to the other while it runs. A tablet's window mode:
+// a GNOME app made a window of its own needs its × as much as VibeOS's apps do (the owner, 12-19: "all gnome apps
+// should also get it in window mode"). GTK reads the layout for every app at once, not for one window, so it is
+// shown on a tablet full screen too; a phone is as before.
 //
 // Dialogs: libadwaita's AdwDialog, shown in a window over its parent (a sheet or a floating one), has a header bar
 // whose buttons are AdwSheetControls: one × however the layout reads, only its side follows the layout (the left
@@ -34,6 +38,7 @@ const LAYOUT_KEY = 'button-layout';
 const INTERFACE_SCHEMA = 'vibeos.Interface';
 const MODE_KEY = 'window-close-button';
 const SAVED_KEY = 'saved-button-layout';
+const WINDOW_MODE_KEY = 'window-mode';
 
 // a layout with no button at all
 export const NO_BUTTONS = ':';
@@ -42,12 +47,13 @@ export const NO_BUTTONS = ':';
 // @mode 'auto', 'always' or 'never' (anything else is 'auto')
 // @docked the session is the docked one
 // @pointer a mouse or a touchpad is there
-export function closeButtonShown(mode, {docked, pointer}) {
+// @windows a tablet's apps can be windows of their own
+export function closeButtonShown(mode, {docked, pointer, windows = false}) {
     if (mode === 'never')
         return false;
     if (mode === 'always')
         return true;
-    return docked || pointer;
+    return docked || pointer || windows;
 }
 
 export class CloseButton {
@@ -65,6 +71,7 @@ export class CloseButton {
         if (schema?.has_key(MODE_KEY))
             this._interface = new Gio.Settings({schema_id: INTERFACE_SCHEMA});
         this._keeps = !!schema?.has_key(SAVED_KEY);
+        this._hasWindowMode = !!schema?.has_key(WINDOW_MODE_KEY);
 
         // ":" at the start is ours, left by a session that did not end through destroy(): theirs is in the saved key
         if (this._user?.get_string()[0] === NO_BUTTONS) {
@@ -73,6 +80,8 @@ export class CloseButton {
         }
 
         this._interface?.connectObject(`changed::${MODE_KEY}`, () => this._apply(), this);
+        if (this._hasWindowMode)
+            this._interface?.connectObject(`changed::${WINDOW_MODE_KEY}`, () => this._apply(), this);
         this._seat?.connectObject('notify::touch-mode', () => this._apply(), this);
         // a layout the user sets meanwhile (GNOME Tweaks) is theirs: it is what is put back, and what shows again
         this._wm.connectObject(`changed::${LAYOUT_KEY}`, () => this._changed(), this);
@@ -84,7 +93,8 @@ export class CloseButton {
     }
 
     get shown() {
-        return closeButtonShown(this.mode, {docked: this._docked, pointer: this._pointer});
+        return closeButtonShown(this.mode, {docked: this._docked, pointer: this._pointer,
+            windows: this._hasWindowMode && !!this._interface?.get_boolean(WINDOW_MODE_KEY)});
     }
 
     get _pointer() {

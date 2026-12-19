@@ -107,6 +107,11 @@ for (const [mode, docked, pointer, shown] of TABLE) {
     button.destroy();
     check(`destroy: ${name}`, layout() === DEFAULT && wm.get_user_value('button-layout') === null, layout());
 }
+// a tablet's window mode (vibeos.Interface window-mode): the × as with a pointer, unless "never"
+for (const [mode, shown] of [['auto', true], ['always', true], ['never', false]]) {
+    check(`rule: ${mode}, a tablet's window mode, touchscreen alone`,
+        closeButtonShown(mode, {docked: false, pointer: false, windows: true}) === shown);
+}
 check('an unknown mode is "auto"', closeButtonShown('sometimes', {docked: false, pointer: false}) === false &&
     closeButtonShown('sometimes', {docked: false, pointer: true}) === true);
 
@@ -137,6 +142,18 @@ check('live: "never" with a mouse', layout() === NO_BUTTONS, layout());
 setMode('auto');
 await sleep(20);
 check('live: back to "auto" with the mouse', layout() === DEFAULT, layout());
+mouse.touch_mode = true;
+await sleep(20);
+interfaceSettings.set_boolean('window-mode', true);
+await sleep(20);
+check('live: a tablet\'s window mode on, touchscreen alone: the ×', layout() === DEFAULT, layout());
+setMode('never');
+await sleep(20);
+check('live: window mode, "never"', layout() === NO_BUTTONS, layout());
+setMode('auto');
+interfaceSettings.set_boolean('window-mode', false);
+await sleep(20);
+check('live: window mode off again: no buttons', layout() === NO_BUTTONS, layout());
 live.destroy();
 mouse.touch_mode = true;
 await sleep(20);

@@ -90,13 +90,13 @@ test_rules (void)
   g_assert_cmpint (vibeos_window_mode_drag (TRUE, -30, 2), ==, 1);
 
   /* the ⋮ at the end of a window 360 wide, not in the middle nor under the header; moved in, where it was */
-  g_assert_true (vibeos_window_mode_at_end (&more, 360, FALSE, FALSE));
-  g_assert_false (vibeos_window_mode_at_end (&middle, 360, FALSE, FALSE));
-  g_assert_false (vibeos_window_mode_at_end (&low, 360, FALSE, FALSE));
-  g_assert_false (vibeos_window_mode_at_end (&shifted, 360, FALSE, FALSE));
-  g_assert_true (vibeos_window_mode_at_end (&shifted, 360, FALSE, TRUE));
-  g_assert_true (vibeos_window_mode_at_end (&start, 360, TRUE, FALSE));
-  g_assert_false (vibeos_window_mode_at_end (&more, 360, TRUE, FALSE));
+  g_assert_true (vibeos_window_mode_at_end (&more, 360, FALSE, 0));
+  g_assert_false (vibeos_window_mode_at_end (&middle, 360, FALSE, 0));
+  g_assert_false (vibeos_window_mode_at_end (&low, 360, FALSE, 0));
+  g_assert_false (vibeos_window_mode_at_end (&shifted, 360, FALSE, 0));
+  g_assert_true (vibeos_window_mode_at_end (&shifted, 360, FALSE, VIBEOS_WINDOW_MODE_CLOSE));
+  g_assert_true (vibeos_window_mode_at_end (&start, 360, TRUE, 0));
+  g_assert_false (vibeos_window_mode_at_end (&more, 360, TRUE, 0));
 }
 
 /* a ⋮ as an app lays its own header out (vibeos-top-bar.h) */
@@ -171,11 +171,27 @@ test_window (void)
   g_assert_cmpstr (vibeos_window_mode_menu_label (GTK_WINDOW (window)), ==, "Full screen");
   run_until (has_end_class, own);
   frames ();
-  /* the × wholly in the window, at its end (not 2 dp past it, where no touch reaches it), the ⋮ just before it */
-  g_assert_cmpfloat_with_epsilon (end_of (close, window), gtk_widget_get_width (window), 0.5);
+  /* the × in the end's slot, its glyph's centre 22 dp from the end as a top bar's ⋮ (VIBEOS_TOP_BAR_END_CENTRE), the
+   * ⋮'s 48 dp before it, their targets side by side (the owner, 12-19: "... and x being too close") */
+  g_assert_cmpfloat_with_epsilon (end_of (close, window), gtk_widget_get_width (window) + 2, 0.5);
   g_assert_cmpfloat_with_epsilon (gtk_widget_get_width (close), VIBEOS_WINDOW_MODE_CLOSE, 0.5);
   g_assert_cmpfloat_with_epsilon (end_of (own, window), end_of (close, window) - VIBEOS_WINDOW_MODE_CLOSE, 0.5);
   g_assert_false (gtk_widget_has_css_class (inner, "vibeos-window-end"));
+  /* the header band's light and shade (vibeos.css .vibeos-window-band) over the page, under the ×, no touch's */
+  {
+    GtkWidget *band = NULL;
+
+    for (GtkWidget *w = gtk_widget_get_first_child (gtk_widget_get_parent (close)); w; w = gtk_widget_get_next_sibling (w))
+      if (gtk_widget_has_css_class (w, "vibeos-window-band"))
+        band = w;
+    g_assert_nonnull (band);
+    g_assert_true (gtk_widget_get_visible (band));
+    g_assert_false (gtk_widget_get_can_target (band));
+    vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
+    g_assert_false (gtk_widget_get_visible (band));
+    vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+    frames ();
+  }
 
   /* back to full screen: all of it goes */
   vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
@@ -301,6 +317,8 @@ test_search_and_grip (void)
     if (gtk_widget_has_css_class (w, "vibeos-window-grip"))
       grip = w;
   g_assert_nonnull (grip);
+  /* a target only: nothing of it drawn (the owner, 12-19: "small white bar on top in the middle ... remove it") */
+  g_assert_null (gtk_widget_get_first_child (grip));
   frames ();
   g_assert_true (gtk_widget_get_visible (grip));
   g_assert_true (vibeos_window_mode_owns_point (page, gtk_widget_get_width (page) / 2.0, 12));
@@ -338,8 +356,11 @@ test_top_bar (void)
   g_assert_cmpfloat (before, >=, gtk_widget_get_width (window) - 2);
   vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
   frames ();
-  /* the bar's actions clear of the ×, which ends at the window's end */
-  g_assert_cmpfloat_with_epsilon (end_of (more, window), gtk_widget_get_width (window) - VIBEOS_WINDOW_MODE_CLOSE, 1);
+  /* the bar's actions clear of the ×, which takes the ⋮'s place: the ⋮ one 48 dp target before it */
+  g_assert_cmpfloat_with_epsilon (end_of (more, window),
+                                  end_of (vibeos_window_mode_get_close (GTK_WINDOW (window)), window) -
+                                  VIBEOS_WINDOW_MODE_CLOSE, 1);
+  g_assert_cmpfloat_with_epsilon (end_of (more, window), before - VIBEOS_WINDOW_MODE_CLOSE, 1);
   vibeos_window_set_floating (GTK_WINDOW (window), FALSE);
   frames ();
   g_assert_cmpfloat_with_epsilon (end_of (more, window), before, 1);
