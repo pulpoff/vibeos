@@ -17,6 +17,9 @@
 //   D  the keys up, the window put elsewhere (by the shell or a script): it keeps that place as the keys go.
 //   E  a move by the header keeps the window's size and the keys as they were: down, they do not come up as the move
 //      ends; up, they stay up, and the window's own size moves with it.
+//   F  the least size (360 x 400 dp) holds, for this window that is no VibeOS app's too: asked of it by the shell, or
+//      by a drag of its corner; below it only while fitted above the keys (gtk-apps, 12-19: Thunderbird came out
+//      960 x 200, the fit's least height above the keys, KEYS_LEAST_DP), its own size back as they go.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -158,7 +161,7 @@ export async function run() {
     const taken = free.takes(win);
     await until(() => !win.maximized_vertically, 5000);
     await sleep(1500);
-    check('the window is a window of its own', taken && free.isFree(win), fmt(win.get_frame_rect()));
+    check('the window is a window of its own', taken && free.isFree(win), `${fmt(win.get_frame_rect())}, keys ${keysUp()}`);
 
     const frame = () => rectOf(win.get_frame_rect());
     const own = () => win.__vibeosKeys?.rect ?? frame();
@@ -281,6 +284,34 @@ export async function run() {
     check('E: a move with the keys up: the keys still up, its own size moved whole', keysUp() && !!win.__vibeosKeys &&
         o.width === ownBefore.width && o.height === ownBefore.height && near(o.x, ownBefore.x + 60, 6) &&
         near(o.y, ownBefore.y + 40, 6), `own ${fmt(ownBefore)} -> ${fmt(o)}; frame ${fmt(frame())} keys ${keysUp()}`);
+
+    // F: the least size (360 x 400 dp) holds for a window of its own whatever asks it to be smaller, the app (this one
+    // is no VibeOS app) or the shell, but for the keys' fit; and as they go
+    const [minW, minH] = G.minSize(free._area(win), dp(1));
+    await put(160, 92, 960, 600);
+    win.move_resize_frame(true, 160, 92, 960, 200);
+    await sleep(1200);
+    f = frame();
+    check('F: asked to be 960 x 200, it is the least height', f.width === 960 && f.height === minH, fmt(f));
+    win.move_resize_frame(true, 160, 92, 200, 600);
+    await sleep(1200);
+    f = frame();
+    check('F: asked to be 200 x 600, it is the least width', f.width === minW && f.height === 600, fmt(f));
+    await put(160, 92, 960, 600);
+    let r = frame();
+    await drag([r.x + r.width + 4, r.y + r.height + 5], [r.x + r.width - 800, r.y + r.height - 400]);
+    await sleep(1800);
+    f = frame();
+    check('F: a corner dragged up and in past it stops at the least size', f.x === r.x && f.y === r.y &&
+        f.width === minW && f.height === minH, `${fmt(r)} -> ${fmt(f)}`);
+    await put(160, 92, 960, 600);
+    await openKeys();
+    const fittedLow = frame();
+    await closeKeys();
+    await sleep(800);
+    f = frame();
+    check('F: fitted above the keys lower than it, its own size again as they go', fittedLow.height < minH &&
+        f.width === 960 && f.height === 600, `${fmt(fittedLow)} -> ${fmt(f)}`);
 
     await closeKeys();
     client.send('quit');
