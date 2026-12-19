@@ -236,6 +236,13 @@ gresource = find_program('gresource', required: false)
 if gjs.found() and gresource.found() and glib_compile_schemas.found()
   test('brightness-keep', find_program('tests/brightness-keep.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
+# only the user and auto brightness change the brightness, through iio-sensor-proxy going and coming back: the shell's
+# own claim of the light, readings that have held, nothing written with auto off (tests/brightness-auto.sh); the same
+# needs and a D-Bus daemon
+if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_run_session.found()
+  test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
+    timeout: 180)
+endif
 
 # the owner's secret (Swipe as root has it in /etc/group, how it is asked for, the count of wrong attempts kept), and the
 # admin prompts' flow against stand-ins of polkit's helper, the lock screen and the views (tests/owner-secret.sh,
