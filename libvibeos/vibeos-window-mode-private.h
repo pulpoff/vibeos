@@ -61,6 +61,9 @@ void     vibeos_top_bar_set_end_inset       (VibeosTopBar *self, int inset);
 void     vibeos_top_bar_set_in_band         (VibeosTopBar *self, gboolean in_band);
 void     vibeos_search_bar_set_end_inset    (VibeosSearchBar *self, int inset);
 void     vibeos_search_view_set_end_inset   (VibeosSearchView *self, int inset);
+/* `child`, just put in the window's root overlay, moved under the window's header band and its × (a search view
+ * over the whole content: as a window, the × closes the window while it shows too) */
+void     vibeos_window_mode_put_under_band  (GtkWidget *child);
 /* whether a VibeosSearchView is at the top of a window of its own: its row the band's height, in the band's tone */
 void     vibeos_search_view_set_in_band     (VibeosSearchView *self, gboolean in_band);
 

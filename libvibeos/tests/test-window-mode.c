@@ -640,6 +640,14 @@ test_band (void)
   run_until (is_band_high_view, view);
   frames ();
   assert_centred (top, top);
+  /* in the root overlay, under the band and the × (the × still closes the window) */
+  {
+    gboolean under = FALSE;
+
+    for (GtkWidget *c = gtk_widget_get_next_sibling (view); c; c = gtk_widget_get_next_sibling (c))
+      under |= c == vibeos_window_mode_get_close (GTK_WINDOW (window));
+    g_assert_true (under);
+  }
   vibeos_search_view_close (VIBEOS_SEARCH_VIEW (view));
   frames ();
 

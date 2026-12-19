@@ -457,6 +457,8 @@ vibeos_search_view_open_in (VibeosSearchView *self, GtkOverlay *overlay)
       gtk_widget_set_halign (GTK_WIDGET (self), GTK_ALIGN_FILL);
       gtk_widget_set_valign (GTK_WIDGET (self), GTK_ALIGN_FILL);
       gtk_overlay_add_overlay (overlay, GTK_WIDGET (self));
+      /* in the window's root overlay, under a window's header band and its × (vibeos-window-mode.c) */
+      vibeos_window_mode_put_under_band (GTK_WIDGET (self));
     }
   vibeos_anim_start (self->fade, self->opacity, 1, FADE_IN_MS, 0, SPONGY_LINEAR_OUT_SLOW_IN);
   gtk_widget_grab_focus (self->entry);

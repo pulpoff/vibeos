@@ -1376,6 +1376,17 @@ vibeos_window_mode_attach (GtkWindow *window, GtkWidget *overlay)
   sync_ends (self);
 }
 
+void
+vibeos_window_mode_put_under_band (GtkWidget *child)
+{
+  GtkRoot *root = gtk_widget_get_root (child);
+  WindowMode *self = GTK_IS_WINDOW (root) ? mode_of (GTK_WINDOW (root)) : NULL;
+
+  if (self && self->band && self->overlay && gtk_widget_get_parent (child) == self->overlay &&
+      gtk_widget_get_parent (self->band) == self->overlay)
+    gtk_widget_insert_before (child, self->overlay, self->band);
+}
+
 /* ---- the API --------------------------------------------------------------------------------------------------- */
 
 gboolean
