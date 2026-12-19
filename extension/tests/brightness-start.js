@@ -2,21 +2,30 @@
 // and misc/signalTracker.js and brightness.js (ext/), with a stand-in backlight and a stand-in iio-sensor-proxy.
 //
 // The Xiaomi Pad 5 (12-19), auto brightness on in a 10 lux room: after a shell start the backlight stood at 826 of
-// 2047, the level the shell had saved then, where it had been 145. The owner's rule: only the user and auto brightness
-// change the brightness; and theirs of 11-20: the first reading after a start or after the screen comes on leaves the
+// 2047, the level the shell had saved then, where it had been 145; at a later start, in the dark, 357 where it had
+// been 87, which auto then kept as the user's distance from its curve. The owner's rule: only the user and auto
+// brightness change the brightness; and theirs of 11-20: the first reading after the screen comes on leaves the
 // brightness as it was, auto takes its distance from its curve there and follows the light from that point, by
-// easing; only turning auto on starts it from the curve. Its panel: 2047 steps, mutter's minimum 20. Its levels that
-// day with auto on: 145 at 10 lux, 118 at 7, 153 at 11.
+// easing; only turning auto on starts it from the curve. The level a start finds is no one's: its first reading eases
+// to the user's distance kept from before. Its panel: 2047 steps, mutter's minimum 20. Its levels that day with auto
+// on: 145 at 10 lux, 118 at 7, 153 at 11, all at one distance from the curve.
 //
 //   start     auto on: the backlight kept as it is at the start, not the level saved (none is saved any more), and
-//             once the light has held; the light going down to 7 lux eases it down to 118
+//             once the light has held, where the user's distance puts it; 7 lux eases it down to 118
 //   restart   the shell started again: the backlight kept as it is, through the held reading; 11 lux eases it up to
-//             153, and nothing is kept for a next start
+//             153, and nothing is kept for a next start but that distance
 //   wake      the screen off (gsd-power lets the light go) and on again: nothing written while off, nothing before a
 //             reading has held, nothing once it has held, in the room as it was or in a brighter morning; the light
 //             changing from there eases the level by as much, and the user's slider is a new distance from the curve
 //   settings  Settings' slider, through mutter, with auto on: the shade's slider follows it, and the light changing
 //             eases from Settings' level, never back to the one before
+//   handed    gsd-power's first target before the extension was enabled, to the shell's own auto brightness, which
+//             moved the backlight: turned off first, the backlight back where the shell started
+//   found     the backlight at 826 as the shell starts (written while it was down): the held reading eases it to the
+//             user's distance kept from before, 145, or to the curve with none kept, also from a level read from
+//             outside before it; the user's slider before the light has held is theirs
+//   put back  a level an older VibeOS saved on its curve, put back by a GNOME Shell with the old patch 0007 on its
+//             straight line (87 of 2047 as 357): back on the curve, 87; a reading the shell saved itself is left
 //   on        the user turns auto on: nothing before the light has held, then auto's curve; the setting written again
 //             as it was turns nothing on; the user's slider before the light has held is kept
 //   off       auto off: the start keeps the backlight, readings to everyone and a stale target of gsd-power's move
@@ -119,8 +128,9 @@ const Backlight = GObject.registerClass({
         return panel.raw;
     }
 
+    // mutter's is an int: the shell's own straight line is cut to it, as gjs converts it
     set brightness(v) {
-        v = Math.clamp(v, panel.min, panel.max);
+        v = Math.trunc(Math.clamp(v, panel.min, panel.max));
         if (v === panel.raw)
             return;
         panel.raw = v;
@@ -160,6 +170,10 @@ globalThis.global = {
 const SAVED = ((826 - 20) / 2027) ** (1 / 1.9);
 const saveLevel = () => persistent.set('brightnesses',
     new GLib.Variant('a(sssssd)', [['', '', '', 'default', 'DSI-1', SAVED]]));
+// the user's distance from auto's curve, kept for a next start
+const DISTANCE = 'vibeos-auto-brightness-distance';
+const keepDistance = d => persistent.set(DISTANCE, new GLib.Variant('d', d));
+const keptDistance = () => persistent.get(DISTANCE)?.unpack();
 
 // ---- iio-sensor-proxy, as in brightness-auto.js: readings only to the clients that claimed the light --------------
 const SENSOR_BUS = 'net.hadess.SensorProxy';
@@ -233,10 +247,12 @@ const levelOf = raw => ((raw - panel.min) / (panel.max - panel.min)) ** (1 / 1.9
 const written = from => panel.writes.slice(from).join(',') || 'nothing';
 
 // the shell starting: its manager, then the extension's brightness.js, then gsd-power's first target if auto is on
+// (BEFORE: a call to the shell's own before the extension is enabled)
 let manager = null, brightness = null;
-async function start() {
+async function start(before = () => {}) {
     manager = new BrightnessManager();
     Main.setBrightnessManager(manager);
+    before();
     brightness = new Brightness();
     await spin(300);
 }
@@ -256,6 +272,9 @@ sensor.level = 10;                       // gsd-power's claim had the light read
 power.set_boolean('ambient-enabled', true);
 
 // ---- start: the Xiaomi Pad 5 at 10:47 ------------------------------------------------------------------------------
+// its levels that day: one distance from the curve, kept from the session before
+const distance = levelOf(145) - curve(10);
+keepDistance(distance);
 saveLevel();
 let from = panel.writes.length;
 await start();
@@ -267,10 +286,9 @@ manager.autoBrightnessTarget = 0.667;    // gsd-power's first target: auto on, t
 await spinReal(SETTLE - 200);
 check('start: nothing before the light has held', panel.writes.length === from, `written ${written(from)}`);
 await spin(SETTLE + 600);
-check('start: the light held: the level kept as it was, nothing written (owner, 11-20)', panel.writes.length === from &&
-    panel.raw === 145, `backlight ${panel.raw}, written ${written(from)}`);
-// 10:50, the light down to 7 lux: from the distance the start's level had from the curve
-const distance = levelOf(145) - curve(10);
+check('start: the light held: the level where the user\'s distance kept from before puts it, nothing written',
+    panel.writes.length === from && panel.raw === 145, `backlight ${panel.raw}, written ${written(from)}`);
+// 10:50, the light down to 7 lux: by as much as the curve
 const dusk = Math.clamp(curve(7) + distance, 0, 1);
 read(7);
 check('start: 7 lux: eased down to the light\'s level plus that distance, 118', await until(() =>
@@ -289,17 +307,17 @@ manager.autoBrightnessTarget = 0.667;
 await spin(SETTLE + 600);
 check('restart: the light held at 7 lux: nothing written', panel.writes.length === from && panel.raw === 118,
     `backlight ${panel.raw}, written ${written(from)}`);
-// 11:13, 11 lux: from the distance the level had at the held reading
-const noon = Math.clamp(curve(11) + (levelOf(118) - curve(7)), 0, 1);
+// 11:13, 11 lux: the same distance from the curve
+const noon = Math.clamp(curve(11) + distance, 0, 1);
 read(11);
 check('restart: 11 lux: eased up to the light\'s level plus that distance, 153', await until(() =>
     manager.globalScale.value === noon, 10000) && panel.raw === 153,
 `${manager.globalScale.value.toFixed(4)}, wanted ${noon.toFixed(4)}; backlight ${panel.raw}`);
 check('restart: ... eased, never beyond it', panel.writes.length - from > 3 &&
     panel.writes.slice(from).every(v => v > 118 && v <= 153), `written ${written(from)}`);
-check('restart: nothing kept for a next start but the emptied store of levels',
-    [...persistent.keys()].every(k => k === 'brightnesses' && persistent.get(k) === null),
-    `${[...persistent.keys()].join(', ')}`);
+check('restart: nothing kept for a next start but the emptied store of levels and the user\'s distance',
+    [...persistent.keys()].every(k => (k === 'brightnesses' && persistent.get(k) === null) || k === DISTANCE) &&
+    keptDistance() === distance, `${[...persistent.keys()].join(', ')}; distance ${keptDistance()}`);
 
 // ---- wake: the screen off and on (the S10e's AOD, the panel's low power mode, in between) -----------------------
 const beforeOff = panel.raw;
@@ -355,6 +373,8 @@ await stop();
 
 // ---- settings: Settings' slider, through mutter (SetBacklight), with auto on ---------------------------------------
 read(10);
+panel.raw = 145;
+keepDistance(distance);
 await start();
 manager.autoBrightnessTarget = 0.667;
 await spin(SETTLE + 600);               // the light held at 10 lux: the level kept
@@ -375,6 +395,123 @@ check('settings: ... the light changing: eased from Settings\' level by as much 
 check('settings: ... eased up from it, never back to the level before it', panel.writes.length - from > 3 &&
     panel.writes.slice(from + 1).every(v => v >= 400 && v <= rawOf(lamp)), `written ${written(from)}`);
 await stop();
+
+// ---- handed: gsd-power's first target before the extension, to the shell's own auto brightness (10:47) ------------
+read(10);
+panel.raw = 145;
+keepDistance(distance);
+from = panel.writes.length;
+let handed = 0;
+await start(() => {
+    manager.autoBrightnessTarget = 0.667;
+    handed = panel.raw;
+});
+check('handed: (the shell\'s own auto brightness had moved the backlight: two thirds less a half over the start\'s ' +
+    'level, on its straight line)', handed === Math.trunc(20 + 2027 * (0.667 + 125 / 2027 - 0.5)), `${handed}`);
+check('handed: turned off first: the backlight back at 145, where the shell started', panel.raw === 145 &&
+    written(from) === `${handed},145`, `backlight ${panel.raw}, written ${written(from)}`);
+check('handed: ... auto on all the same: the light claimed', await until(() => sensor.clients.size === 1, 2000),
+    `${sensor.clients.size} claimants`);
+await spin(SETTLE + 600);
+check('handed: ... and held at 10 lux: nothing more written', panel.raw === 145 &&
+    written(from) === `${handed},145`, `backlight ${panel.raw}, written ${written(from)}`);
+await stop();
+
+// ---- found: the backlight at 826 as the shell starts, written while it was down ---------------------------------
+panel.raw = 826;
+keepDistance(distance);
+from = panel.writes.length;
+await start();
+check('found: the start keeps the backlight, 826', panel.raw === 826 && panel.writes.length === from,
+    `backlight ${panel.raw}, written ${written(from)}`);
+manager.autoBrightnessTarget = 0.667;
+await spinReal(SETTLE - 200);
+check('found: nothing before the light has held', panel.writes.length === from, `written ${written(from)}`);
+const kept = Math.clamp(curve(10) + distance, 0, 1);
+check('found: the light held: not the user\'s distance, eased to theirs kept from before, 145', await until(() =>
+    manager.globalScale.value === kept, 30000) && panel.raw === 145,
+`${manager.globalScale.value.toFixed(4)}, wanted ${kept.toFixed(4)}; backlight ${panel.raw}`);
+check('found: ... eased, never beyond it', panel.writes.length - from > 3 &&
+    panel.writes.slice(from).every(v => v >= 145 && v < 826), `written ${written(from)}`);
+check('found: ... the distance kept as it was', keptDistance() === distance, `${keptDistance()}`);
+await stop();
+
+// a first start: no distance kept, the curve
+panel.raw = 826;
+persistent.delete(DISTANCE);
+from = panel.writes.length;
+await start();
+manager.autoBrightnessTarget = 0.667;
+check('found: none kept: eased to auto\'s curve', await until(() => manager.globalScale.value === curve(10), 30000) &&
+    panel.raw === rawOf(curve(10)), `${manager.globalScale.value.toFixed(4)}, wanted ${curve(10).toFixed(4)}; ` +
+    `backlight ${panel.raw}`);
+await stop();
+
+// the backlight read again from outside before the light has held (mutter's uevent of the shell's own write from
+// before VibeOS): still no one's
+panel.raw = 826;
+keepDistance(distance);
+await start();
+manager.autoBrightnessTarget = 0.667;
+backlight.brightness = 700;
+from = panel.writes.length;
+check('found: a level read from outside before the light has held: eased to the user\'s distance all the same',
+    await until(() => manager.globalScale.value === kept, 30000) && panel.raw === 145,
+    `${manager.globalScale.value.toFixed(4)}, wanted ${kept.toFixed(4)}; backlight ${panel.raw}`);
+check('found: ... from 700, never beyond the user\'s level', panel.writes.length - from > 3 &&
+    panel.writes.slice(from).every(v => v >= 145 && v < 700), `written ${written(from)}`);
+await stop();
+
+// the user's slider before the light has held: theirs
+panel.raw = 826;
+keepDistance(distance);
+await start();
+manager.autoBrightnessTarget = 0.667;
+manager.globalScale.value = levelOf(600);
+await spin(100);
+from = panel.writes.length;
+await spin(SETTLE + 600);
+check('found: the user\'s slider before the light has held: their level kept', panel.raw === 600 &&
+    panel.writes.length === from, `backlight ${panel.raw}, written ${written(from)}`);
+await stop();
+check('found: ... and their distance kept for a next start', Math.abs(keptDistance() - (levelOf(600) - curve(10))) <
+    1e-9, `${keptDistance()}, wanted ${levelOf(600) - curve(10)}`);
+
+// ---- put back: a GNOME Shell with the old patch 0007 finds a level an older VibeOS saved (the Xiaomi Pad 5, 15:07) --
+// its lookup takes '' and the EDID's nulls as equal; the panel's strings '' do the same with the shell under test
+const edid = [monitor.get_vendor, monitor.get_product, monitor.get_serial];
+monitor.get_vendor = monitor.get_product = monitor.get_serial = () => '';
+const saveAs = level => persistent.set('brightnesses',
+    new GLib.Variant('a(sssssd)', [['', '', '', 'default', 'DSI-1', level]]));
+read(2);
+panel.raw = 87;
+keepDistance(levelOf(87) - curve(2));
+saveAs(0.1665);                          // 87 on the slider's curve, as fb8b5c41's brightness.js saved it
+from = panel.writes.length;
+await start();
+check('put back: (the shell had put the level back on its straight line, 357)', panel.writes[from] === 357,
+    `written ${written(from)}`);
+check('put back: on the curve again, the backlight as it was saved, 87', panel.raw === 87 &&
+    written(from) === '357,87', `backlight ${panel.raw}, written ${written(from)}`);
+check('put back: ... the shell\'s store of levels emptied', persistent.get('brightnesses') === null,
+    `${persistent.get('brightnesses')?.print(true)}`);
+manager.autoBrightnessTarget = 0.667;
+await spin(SETTLE + 600);
+check('put back: ... and the light held at 2 lux: nothing more written', panel.raw === 87 &&
+    written(from) === '357,87', `backlight ${panel.raw}, written ${written(from)}`);
+await stop();
+
+// a reading the shell saved itself (300 ms into a start, before VibeOS empties the store): on its steps, as it is
+read(10);
+panel.raw = 145;
+keepDistance(distance);
+saveAs(125 / 2027);
+from = panel.writes.length;
+await start();
+check('put back: a reading the shell saved itself: nothing written', panel.raw === 145 && panel.writes.length === from,
+    `backlight ${panel.raw}, written ${written(from)}`);
+await stop();
+[monitor.get_vendor, monitor.get_product, monitor.get_serial] = edid;
 
 // ---- on: the user turns auto on --------------------------------------------------------------------------------
 power.set_boolean('ambient-enabled', false);
