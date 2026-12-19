@@ -219,6 +219,36 @@ test_window (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* an app whose close-request is Back's (the Dialer: its search closes first): Back keeps the window, its × does not */
+static gboolean
+on_back_request (GtkWindow *window, int *asked)
+{
+  (*asked)++;
+  return !vibeos_window_mode_closing (window);
+}
+
+static void
+test_close (void)
+{
+  GtkWidget *window = window_new (more_new ()), *close;
+  int asked = 0;
+
+  g_object_add_weak_pointer (G_OBJECT (window), (gpointer *) &window);
+  g_signal_connect (window, "close-request", G_CALLBACK (on_back_request), &asked);
+  vibeos_window_set_floating (GTK_WINDOW (window), TRUE);
+  close = vibeos_window_mode_get_close (GTK_WINDOW (window));
+  g_assert_true (gtk_widget_get_visible (close));
+  /* Back (the shell's, a key): the app's first step, the window stays */
+  gtk_window_close (GTK_WINDOW (window));
+  g_assert_cmpint (asked, ==, 1);
+  g_assert_nonnull (window);
+  g_assert_false (vibeos_window_mode_closing (GTK_WINDOW (window)));
+  /* the ×: the app is asked, told it is the ×'s, and the window goes */
+  g_signal_emit_by_name (close, "clicked");
+  g_assert_cmpint (asked, ==, 2);
+  g_assert_null (window);
+}
+
 /* a top bar lays its actions out itself: they move in by the ×'s width, and back */
 /* the handle map's row at y 24 (vibeos_window_mode_handle_map): its character at x, a # where the header is a handle */
 static char
@@ -529,6 +559,7 @@ main (int argc, char **argv)
       g_log_set_always_fatal (G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
       vibeos_init ();
       g_test_add_func ("/window-mode/window", test_window);
+      g_test_add_func ("/window-mode/close", test_close);
       g_test_add_func ("/window-mode/top-bar", test_top_bar);
       g_test_add_func ("/window-mode/handle", test_handle);
       g_test_add_func ("/window-mode/search-and-grip", test_search_and_grip);
