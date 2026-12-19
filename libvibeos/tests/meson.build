@@ -64,6 +64,10 @@ test('locale', test_locale, env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.cur
 test_one_style = executable('test-one-style', 'test-one-style.c', test_schemas, dependencies: vibeos_dep)
 test('one-style', find_program('test-live-theme.sh'), args: [test_one_style],
   env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
+# and on a tablet's wide screen: a search field a phone's, in the middle (VIBEOS_TEST_WIDTH: the display's width)
+test('one-style-wide', find_program('test-live-theme.sh'), args: [test_one_style],
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'VIBEOS_TEST_WIDTH=1280',
+                   'VIBEOS_TEST_HEIGHT=800'], timeout: 60)
 
 # a program starting over in the session's new language (vibeos-restart.c): in place, or by systemd for a Type=dbus
 # service, on a bus of the test's own with a mock systemd user manager

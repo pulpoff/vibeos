@@ -60,14 +60,28 @@ natural (GtkWidget *widget, int for_width, int *width, int *height)
                       NULL, NULL);
 }
 
-/* the pill: `side` in from both ends, and at the end clear of the window's × (8 dp from it) when it has one */
+/* ---- the width ------------------------------------------------------------------------------------------------- */
+
+double
+vibeos_search_field_width (GtkWidget *widget, double available)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+
+  if (root && gtk_widget_get_width (GTK_WIDGET (root)) > VIBEOS_SEARCH_WIDE_WINDOW)
+    return MIN (available, VIBEOS_SEARCH_FIELD_MAX);
+  return available;
+}
+
+/* the pill: `side` in from both ends of the field's row (the bar's width, or on a wide window a phone's in the middle
+ * of it), and at the end clear of the window's × (8 dp from it) when it has one there */
 static graphene_rect_t
 pill_rect (VibeosSearchBar *self)
 {
-  int end = self->end_inset ? MAX (self->side, self->end_inset + 8) : self->side;
+  double width = gtk_widget_get_width (GTK_WIDGET (self));
+  double row = vibeos_search_field_width (GTK_WIDGET (self), width);
+  int end = self->end_inset && row >= width ? MAX (self->side, self->end_inset + 8) : self->side;
 
-  return GRAPHENE_RECT_INIT (self->side, 0, MAX (gtk_widget_get_width (GTK_WIDGET (self)) - self->side - end, 0),
-                             self->height);
+  return GRAPHENE_RECT_INIT ((width - row) / 2 + self->side, 0, MAX (row - self->side - end, 0), self->height);
 }
 
 static void
@@ -264,17 +278,19 @@ static void
 vibeos_search_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
+  /* the row as a phone's: the whole width, or on a wide window a phone's in the middle (vibeos-search.h) */
+  double row = vibeos_search_field_width (widget, width), start = (width - row) / 2;
   int w, h, entry_w, last, end = width - self->end_inset;
 
-  put (self->back, width, VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  /* the last button's glyph 22 dp from the end, as a bar's; as a window, clear of its × (vibeos-window-mode.c) */
-  last = self->end_inset ? end - VIEW_BACK_X - BUTTON : width - VIEW_END_X - BUTTON;
+  put (self->back, width, start + VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  /* the last button's glyph 22 dp from the row's end, as a bar's; as a window, clear of its × (vibeos-window-mode.c) */
+  last = self->end_inset && row >= width ? end - VIEW_BACK_X - BUTTON : start + row - VIEW_END_X - BUTTON;
   put (self->clear, width, last, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
   if (self->end)
     put (self->end, width, last, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  entry_w = MAX (last - VIEW_TEXT_X, 1);
+  entry_w = MAX (last - start - VIEW_TEXT_X, 1);
   natural (self->entry, entry_w, &w, &h);
-  put (self->entry, width, VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
+  put (self->entry, width, start + VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
   if (self->content)
     put (self->content, width, 0, VIEW_BAR_H + 1, width, MAX (height - VIEW_BAR_H - 1, 0));
 }

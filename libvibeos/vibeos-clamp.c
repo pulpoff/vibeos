@@ -1,10 +1,12 @@
 /* VibeosClamp: see vibeos-clamp.h. */
 #include "vibeos-clamp.h"
+#include "vibeos-search.h"
 
 struct _VibeosClamp {
   GtkWidget  parent;
   GtkWidget *child;
   int        maximum;           /* px, or -1 */
+  gboolean   search;            /* a search field's (vibeos_search_clamp_new): its maximum from the window's width */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosClamp, vibeos_clamp, GTK_TYPE_WIDGET)
@@ -18,6 +20,8 @@ child_width (VibeosClamp *self, int width)
   gtk_widget_measure (self->child, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, NULL, NULL, NULL);
   if (self->maximum >= 0)
     width = MIN (width, self->maximum);
+  if (self->search)
+    width = (int) vibeos_search_field_width (GTK_WIDGET (self), width);
   return MAX (width, minimum);
 }
 
@@ -133,4 +137,14 @@ vibeos_clamp_get_child (VibeosClamp *self)
 {
   g_return_val_if_fail (VIBEOS_IS_CLAMP (self), NULL);
   return self->child;
+}
+
+GtkWidget *
+vibeos_search_clamp_new (GtkWidget *child)
+{
+  GtkWidget *clamp = vibeos_clamp_new (child, -1);
+
+  VIBEOS_CLAMP (clamp)->search = TRUE;
+  gtk_widget_add_css_class (clamp, "vibeos-search-clamp");
+  return clamp;
 }

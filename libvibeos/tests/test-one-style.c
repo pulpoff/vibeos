@@ -9,7 +9,9 @@
  *     row 72), their text 16 sp, as every field's (an entry's was 18 sp);
  *   - a filled, a tonal and an outlined button are 40 dp tall, a text button 48 (the dialog's), all 14 sp medium;
  *     a chip is 32 dp, a tab 48, both 14 sp medium;
- *   - one back arrow, libvibeos's (the apps' Material arrow; the bar's was the icon theme's chevron). */
+ *   - one back arrow, libvibeos's (the apps' Material arrow; the bar's was the icon theme's chevron);
+ *   - on a tablet's wide screen (the one-style-wide run, 1280 x 800) a search field is a phone's, 360 dp, in the
+ *     middle of its row (it took the whole width). */
 #include "vibeos.h"
 
 static gboolean
@@ -305,6 +307,62 @@ test_back (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* a search field: on a phone its row's width; on a tablet's wide screen a phone's, in the middle of its row, where the
+ * header keeps room on both sides to take hold of the window by (the owner, 12-19), the bar's pill, an app's own
+ * (vibeos_search_clamp_new) and the open search's row alike; the display is the test's (VIBEOS_TEST_WIDTH) */
+static void
+test_search_width (void)
+{
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *bar = vibeos_search_bar_new ("Search settings"), *open = vibeos_search_view_new ("Search settings");
+  GtkWidget *pill = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0), *clamp = vibeos_search_clamp_new (pill), *window;
+  graphene_rect_t r;
+  double width, row, start;
+
+  gtk_widget_set_hexpand (pill, TRUE);
+  gtk_widget_set_size_request (pill, -1, 52);
+  vibeos_search_view_set_text (VIBEOS_SEARCH_VIEW (open), "a");
+  gtk_box_append (GTK_BOX (box), bar);
+  gtk_box_append (GTK_BOX (box), clamp);
+  gtk_box_append (GTK_BOX (box), open);
+  window = window_with (box);
+  width = gtk_widget_get_width (window);
+  row = width > VIBEOS_SEARCH_WIDE_WINDOW ? VIBEOS_SEARCH_FIELD_MAX : width;
+  start = (width - row) / 2;
+  g_assert_cmpint (VIBEOS_SEARCH_WIDE_WINDOW, ==, 720);
+  g_assert_cmpint (VIBEOS_SEARCH_FIELD_MAX, ==, 360);
+  g_test_message ("window %g wide: the field's row %g, from %g", width, row, start);
+
+  /* the bar's pill: 16 dp in from its row's ends */
+  r = bounds (find_class (bar, "vibeos-search-pill"), bar);
+  g_assert_cmpfloat_with_epsilon (r.origin.x, start + 16, 0.01);
+  g_assert_cmpfloat_with_epsilon (r.size.width, row - 32, 0.01);
+  g_assert_cmpfloat_with_epsilon (bounds (find_class (bar, "vibeos-search-hint"), bar).origin.x, start + 72, 0.01);
+  /* an app's own */
+  r = bounds (pill, clamp);
+  g_assert_cmpfloat_with_epsilon (r.origin.x, start, 0.01);
+  g_assert_cmpfloat_with_epsilon (r.size.width, row, 0.01);
+  /* the open search: a phone's row, in the middle on a tablet: the back arrow's glyph 28 dp in, the query 72, the ✕'s
+   * glyph 22 dp from the row's end */
+  r = bounds (find_type (open, GTK_TYPE_IMAGE), open);
+  g_assert_cmpfloat_with_epsilon (r.origin.x + r.size.width / 2, start + 28, 0.01);
+  g_assert_cmpfloat_with_epsilon (bounds (find_type (open, GTK_TYPE_TEXT), open).origin.x, start + 72, 0.01);
+  {
+    GtkWidget *clear = NULL;
+
+    for (GtkWidget *c = gtk_widget_get_first_child (open); c; c = gtk_widget_get_next_sibling (c))
+      if (gtk_widget_get_visible (c) && find_type (c, GTK_TYPE_IMAGE) && bounds (c, open).origin.x > 180)
+        clear = find_type (c, GTK_TYPE_IMAGE);
+    g_assert_nonnull (clear);
+    r = bounds (clear, open);
+    g_assert_cmpfloat_with_epsilon (start + row - (r.origin.x + r.size.width / 2), 22, 0.01);
+  }
+  /* on a tablet the header keeps more than 200 dp beside the field */
+  if (row < width)
+    g_assert_cmpfloat (width - row, >=, 200);
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* one set of buttons, one chip, one tab */
 static void
 test_buttons (void)
@@ -368,11 +426,23 @@ main (int argc, char **argv)
   /* (as test-live-theme: libvibeos's @media rules are a warning on GTK before 4.20, not the test's failure) */
   g_log_set_always_fatal (G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
   vibeos_init ();
-  g_test_add_func ("/one-style/title", test_title);
-  g_test_add_func ("/one-style/end-inset", test_end_inset);
-  g_test_add_func ("/one-style/medium", test_medium);
-  g_test_add_func ("/one-style/search", test_search);
-  g_test_add_func ("/one-style/buttons", test_buttons);
-  g_test_add_func ("/one-style/back", test_back);
+  {
+    g_autoptr(GdkMonitor) monitor = g_list_model_get_item (gdk_display_get_monitors (gdk_display_get_default ()), 0);
+    GdkRectangle screen = { 0 };
+
+    if (monitor)
+      gdk_monitor_get_geometry (monitor, &screen);
+    /* on a tablet's screen (the one-style-wide run) the search's width only: the rest is a phone's */
+    if (screen.width <= VIBEOS_SEARCH_WIDE_WINDOW)
+      {
+        g_test_add_func ("/one-style/title", test_title);
+        g_test_add_func ("/one-style/end-inset", test_end_inset);
+        g_test_add_func ("/one-style/medium", test_medium);
+        g_test_add_func ("/one-style/search", test_search);
+        g_test_add_func ("/one-style/buttons", test_buttons);
+        g_test_add_func ("/one-style/back", test_back);
+      }
+    g_test_add_func ("/one-style/search-width", test_search_width);
+  }
   return g_test_run ();
 }

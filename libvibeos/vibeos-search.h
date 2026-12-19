@@ -8,7 +8,7 @@
  *
  * VibeosSearchView covers the window (vibeos_search_view_open puts it in the window's overlay, fading in): a back
  * button, the entry, a clear button once there is text, in a row the bar's height, and under them whatever the app
- * shows the results in. It
+ * shows the results in. On a wide window that row is a phone's, in the middle (the bar across the window). It
  * emits "search-changed" with the text as it is typed, "search-activated" with it when Enter is pressed (a search
  * that runs only when asked for), and "closed" when the back button or Escape closes it. */
 #pragma once
@@ -19,6 +19,22 @@ G_BEGIN_DECLS
 
 /* every search bar's and search field's height, dp */
 #define VIBEOS_SEARCH_BAR_HEIGHT 52
+
+/* On a wide window (wider than VIBEOS_SEARCH_WIDE_WINDOW dp: a tablet's, full screen or a window of its own) a search
+ * field is a phone's, no wider than VIBEOS_SEARCH_FIELD_MAX dp (the pill with the room at its sides, as a phone's
+ * screen has it), in the middle of its row: the header keeps room on both sides to take hold of, to make the app a
+ * window of its own and to move it (vibeos-window-mode.h). On a phone and in a narrow window a field has its row's
+ * width. VibeosSearchBar and VibeosSearchView keep to it themselves; an app's own pill or field is put in a
+ * vibeos_search_clamp_new. Both follow the window's size as it changes. */
+#define VIBEOS_SEARCH_WIDE_WINDOW 720
+#define VIBEOS_SEARCH_FIELD_MAX   360
+/* the width a search field in `widget` (a search bar, an app's pill with the room at its sides) takes of `available`:
+ * all of it, or on a wide window no more than VIBEOS_SEARCH_FIELD_MAX */
+double     vibeos_search_field_width (GtkWidget *widget, double available);
+/* `child`, an app's own search pill or field with the room at its sides, so: as wide as the clamp, or on a wide window
+ * no wider than VIBEOS_SEARCH_FIELD_MAX, in the middle of the clamp (which takes what its row gives it: a button
+ * beside it stays where it is) */
+GtkWidget *vibeos_search_clamp_new   (GtkWidget *child);
 
 #define VIBEOS_TYPE_SEARCH_BAR (vibeos_search_bar_get_type ())
 G_DECLARE_FINAL_TYPE (VibeosSearchBar, vibeos_search_bar, VIBEOS, SEARCH_BAR, GtkWidget)
