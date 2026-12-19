@@ -477,7 +477,7 @@ vibeos_search_view_init (VibeosSearchView *self)
   GtkWidget *widget = GTK_WIDGET (self);
   GtkEventController *keys = gtk_event_controller_key_new ();
 
-  self->back = vibeos_icon_button_new ("go-previous-symbolic");
+  self->back = vibeos_icon_button_new ("vibeos-back-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back), self);
   gtk_widget_set_parent (self->back, widget);

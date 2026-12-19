@@ -335,7 +335,7 @@ vibeos_top_bar_init (VibeosTopBar *self)
   gtk_widget_add_css_class (widget, "vibeos-top-bar");
 
   /* a plain arrow, as every app's back arrow (it was in a tonal circle, the title 84 dp in) */
-  self->back = vibeos_icon_button_new ("go-previous-symbolic");
+  self->back = vibeos_icon_button_new ("vibeos-back-symbolic");
   gtk_widget_add_css_class (self->back, "vibeos-top-bar-back");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back_clicked), self);

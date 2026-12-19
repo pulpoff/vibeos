@@ -1021,7 +1021,7 @@ dictate_onboarding_new (GtkWidget *window, GSettings *settings, DictateTalk *tal
   {
     GtkWidget *start = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
-    in->back = vibeos_icon_button_new ("go-previous-symbolic");
+    in->back = vibeos_icon_button_new ("vibeos-back-symbolic");
     gtk_widget_add_css_class (in->back, "dictate-intro-back");
     gtk_widget_set_valign (in->back, GTK_ALIGN_CENTER);
     gtk_accessible_update_property (GTK_ACCESSIBLE (in->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);

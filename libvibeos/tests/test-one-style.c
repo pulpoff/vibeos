@@ -8,7 +8,8 @@
  *   - a search bar, the open search's row and a search field an app makes itself are 52 dp tall (the bar was 56, the
  *     row 72), their text 16 sp, as every field's (an entry's was 18 sp);
  *   - a filled, a tonal and an outlined button are 40 dp tall, a text button 48 (the dialog's), all 14 sp medium;
- *     a chip is 32 dp, a tab 48, both 14 sp medium. */
+ *     a chip is 32 dp, a tab 48, both 14 sp medium;
+ *   - one back arrow, libvibeos's (the apps' Material arrow; the bar's was the icon theme's chevron). */
 #include "vibeos.h"
 
 static gboolean
@@ -277,6 +278,33 @@ test_search (void)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* one back arrow: the top bar's and the open search's are libvibeos's own, the apps' Material arrow (not the icon
+ * theme's chevron), found, and its mirror image in a right-to-left language */
+static void
+test_back (void)
+{
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *bar = vibeos_top_bar_new ("Display"), *open = vibeos_search_view_new ("Search settings"), *window;
+  GtkIconTheme *theme = gtk_icon_theme_get_for_display (gdk_display_get_default ());
+
+  vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), TRUE);
+  gtk_box_append (GTK_BOX (box), bar);
+  gtk_box_append (GTK_BOX (box), open);
+  window = window_with (box);
+  g_assert_cmpstr (gtk_image_get_icon_name (GTK_IMAGE (find_type (find_class (bar, "vibeos-top-bar-back"),
+                                                                  GTK_TYPE_IMAGE))), ==, "vibeos-back-symbolic");
+  g_assert_cmpstr (gtk_image_get_icon_name (GTK_IMAGE (find_type (open, GTK_TYPE_IMAGE))), ==, "vibeos-back-symbolic");
+  for (int rtl = 0; rtl < 2; rtl++)
+    {
+      g_autoptr(GtkIconPaintable) icon = gtk_icon_theme_lookup_icon (theme, "vibeos-back-symbolic", NULL, 24, 1,
+                                                                     rtl ? GTK_TEXT_DIR_RTL : GTK_TEXT_DIR_LTR, 0);
+      g_autofree char *name = g_file_get_basename (gtk_icon_paintable_get_file (icon));
+
+      g_assert_cmpstr (name, ==, rtl ? "vibeos-back-symbolic-rtl.svg" : "vibeos-back-symbolic.svg");
+    }
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* one set of buttons, one chip, one tab */
 static void
 test_buttons (void)
@@ -345,5 +373,6 @@ main (int argc, char **argv)
   g_test_add_func ("/one-style/medium", test_medium);
   g_test_add_func ("/one-style/search", test_search);
   g_test_add_func ("/one-style/buttons", test_buttons);
+  g_test_add_func ("/one-style/back", test_back);
   return g_test_run ();
 }

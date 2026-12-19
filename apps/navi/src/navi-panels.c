@@ -2206,7 +2206,7 @@ build_routes_header (NaviPanels *p)
   GtkWidget *card = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_widget_add_css_class (card, "navi-card");
   gtk_widget_set_valign (card, GTK_ALIGN_START);
-  GtkWidget *back = vibeos_icon_button_new ("go-previous-symbolic");
+  GtkWidget *back = vibeos_icon_button_new ("vibeos-back-symbolic");
   g_signal_connect (back, "clicked", G_CALLBACK (header_back_clicked), p);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (card), back);

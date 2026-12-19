@@ -1713,7 +1713,7 @@ toolbar_new (Shell *s)
   gtk_stack_add_named (GTK_STACK (stack), normal, "normal");
 
   /* search: ←, the field with its hint, the spinner while the folders are searched */
-  button = fm_icon_button ("go-previous-symbolic", _("Back"), 48, 48);
+  button = fm_icon_button ("vibeos-back-symbolic", _("Back"), 48, 48);
   gtk_widget_set_margin_start (button, 4);
   g_signal_connect (button, "clicked", G_CALLBACK (on_back_button), shell);
   gtk_box_append (GTK_BOX (search), button);

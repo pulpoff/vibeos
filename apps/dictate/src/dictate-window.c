@@ -1424,7 +1424,7 @@ dictate_content (Window *self)
   gtk_overlay_add_overlay (GTK_OVERLAY (page), GTK_WIDGET (self->snackbar));
 
   /* the way out of full screen, where the bar was: Back does it too */
-  self->leave = vibeos_icon_button_new ("go-previous-symbolic");
+  self->leave = vibeos_icon_button_new ("vibeos-back-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->leave), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                   _("Exit full screen"), -1);
   gtk_widget_set_halign (self->leave, GTK_ALIGN_START);
