@@ -51,8 +51,8 @@ mask() { for u; do mkdir -p "$P/etc/systemd/system"; ln -sfn /dev/null "$P/etc/s
 # minutes, is in the source and on in both files). gnss below checks that file's hooks. The S10e's before_sleep and
 # after_sleep, s10e-minimal, comes from sleepd/ too, in place of the stage's (from 0.1.8 a second "off" with no "on"
 # between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off), and so does its
-# deep_hook, s10e-deep (from 0.1.8+3: deep sleep by default, the hook deciding when it is safe; the stage's, of
-# 2026-11-09, reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off)
+# deep_hook, s10e-deep (deep sleep with state=deep, the hook deciding when it is safe; the stage's, of 2026-11-09,
+# reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off)
 sleepd() {
 	[ -s "$W/sleepd/sleepd.txt" ] || "$T/sleepd/build.sh" "$W/sleepd" > "$L/sleepd.txt" 2>&1 || { cat "$L/sleepd.txt" >&2; exit 1; }
 	# one copy of each, from sleepd/: what the stage has at the same paths is replaced (said in the log), and a copy
@@ -449,7 +449,7 @@ s10e)
 	gnss s10e "$P/etc/s10e-sleepd.conf"
 	# logind's suspend stays off (the masks below), and says so: "Sleep verb 'suspend' is disabled by config"
 	install -D -m 644 "$T/s10e/60-s10e-sleepd.conf" "$P/etc/systemd/sleep.conf.d/60-s10e-sleepd.conf"
-	# the new daemon and its settings at once, not at the next boot (deep sleep from 0.1.8+3); never during a call
+	# the new daemon and its settings at once, not at the next boot; never during a call
 	POSTINST_SH=$POSTINST_SH'
 	if [ -d /run/systemd/system ] &&
 		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then

@@ -48,11 +48,11 @@ v() { cat "$R/$1" 2>/dev/null; }
 # ---- the fake root ----
 P=sys/module/exynos9820_sleep/parameters
 mkdir -p "$R/$P" "$R/sys/module/s10e_mif_sleep/parameters" "$R/sys/module/s3c2410_wdt/parameters" \
-	"$R/sys/bus/platform/devices/13d60000.ufs" "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0" "$R/sys/power" \
+	"$R/sys/bus/platform/devices/13d60000.ufs" "$R/sys/bus/spi/drivers/bcm4775-shub" "$R/sys/power" \
 	"$R/sys/class/power_supply/max170xx_battery" "$R/sys/class/power_supply/max77705-charger" "$R/sys/class/bluetooth" \
 	"$R/sys/class/drm/card0-DSI-1" "$R/sys/kernel/debug/exynos9820-sleep" "$R/proc" "$R/run" "$R/etc" "$R/fake" \
 	"$R/run/user/$U" "$R/home/user/.config/systemd/user" "$R/var/lib"
-echo 0 > "$R/$P/mode"; echo 1048578 > "$R/$P/eint_wake"; echo 4096 > "$R/$P/wakeup_int_en"
+echo 0 > "$R/$P/mode"; echo 1048578 > "$R/$P/eint_wake"; echo 4096 > "$R/$P/wakeup_int_en"; echo N > "$R/$P/pstore_console"
 echo 421 > "$R/sys/module/s10e_mif_sleep/parameters/sleep_mhz"
 echo N > "$R/sys/module/s3c2410_wdt/parameters/keep_in_suspend"
 echo 3 > "$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl"
@@ -81,7 +81,7 @@ cat > "$T/fake-suspend" << EOF
 line=\$(head -n 1 "$R/fake/queue")
 [ -z "\$line" ] || sed -i 1d "$R/fake/queue"
 set -- "\$1" \${line:-0 1 129}
-echo "\$1 errno=\$2 mode=\$(cat $R/$P/mode) eint=\$(cat $R/$P/eint_wake) int_en=\$(cat $R/$P/wakeup_int_en) mif=\$(cat $R/sys/module/s10e_mif_sleep/parameters/sleep_mhz) ufs=\$(cat $R/sys/bus/platform/devices/13d60000.ufs/spm_lvl) mem_sleep=\$(cat $R/sys/power/mem_sleep) mark=\$([ -s $R/var/lib/s10e-sleepd/deep-asleep ] && echo yes || echo no)" >> "$R/fake/log"
+echo "\$1 errno=\$2 mode=\$(cat $R/$P/mode) pstore=\$(cat $R/$P/pstore_console) eint=\$(cat $R/$P/eint_wake) int_en=\$(cat $R/$P/wakeup_int_en) mif=\$(cat $R/sys/module/s10e_mif_sleep/parameters/sleep_mhz) ufs=\$(cat $R/sys/bus/platform/devices/13d60000.ufs/spm_lvl) mem_sleep=\$(cat $R/sys/power/mem_sleep) mark=\$([ -s $R/var/lib/s10e-sleepd/deep-asleep ] && echo yes || echo no)" >> "$R/fake/log"
 echo "\$4" > "$R/sys/power/pm_wakeup_irq"
 sleep "\$3"
 exit "\$2"
@@ -186,7 +186,7 @@ start() { # start [ARGS...]: the daemon, with the screen on
 }
 stop() { [ -z "$SPID" ] || { kill "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null; SPID=; }; }
 : > "$T/sleepd.log"; MARK=1; FMARK=1
-armed_back() { [ "$(v $P/mode)" = 0 ] && [ "$(v sys/module/s10e_mif_sleep/parameters/sleep_mhz)" = 421 ] &&
+armed_back() { [ "$(v $P/mode)" = 0 ] && [ "$(v $P/pstore_console)" = N ] && [ "$(v sys/module/s10e_mif_sleep/parameters/sleep_mhz)" = 421 ] &&
 	[ "$(v sys/bus/platform/devices/13d60000.ufs/spm_lvl)" = 3 ] && [ "$(v $P/eint_wake)" = 1048578 ] &&
 	[ "$(v $P/wakeup_int_en)" = 4096 ] && [ ! -e "$R/run/s10e-deep.state" ]; }
 
@@ -198,19 +198,20 @@ check "the start line names deep sleep" wait_log "on: deep sleep when deep_hook 
 screen off
 check "a deep sleep, woken by the RTC" wait_log "deep 1\.[0-9] s, woken by IRQ 129 \(s2mps19\)" 15
 screen on; sleep 1.5
-check "armed during it: mode 3, 0x184002, 0x1500, MIF step off, UFS 5, mem_sleep deep, the mark on disk" \
-	sh -c "since_fake() { tail -n +$FMARK '$R/fake/log'; }; since_fake | grep -q '^mem errno=0 mode=3 eint=1589250 int_en=5376 mif=0 ufs=5 mem_sleep=deep mark=yes'"
+check "armed during it: mode 3, pstore console on, 0x100002, 0x1500, MIF step off, UFS 5, mem_sleep deep, the mark on disk" \
+	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 mode=3 pstore=Y eint=1048578 int_en=5376 mif=0 ufs=5 mem_sleep=deep mark=yes'"
 check "all put back after it, mem_sleep s2idle, no mark" sh -c "[ \"\$(cat $R/sys/power/mem_sleep)\" = s2idle ] && [ ! -e $R/var/lib/s10e-sleepd/deep-asleep ]"
 check "settings back as they were" armed_back
-check "the hub unbound for it" sh -c "[ \"\$(cat $R/sys/bus/spi/drivers/bcm4775-shub/unbind)\" = spi1.0 ]"
+check "the hub left alone" sh -c "[ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/unbind ] && [ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/bind ]"
 check "the hook's line on the PMU's word" wait_log "s10e-deep: slept: PMU wakeup stat 00001000 APSOC down 13->14 MIF down 13->14" 2
 echo '[s2idle] deep' > "$R/sys/power/mem_sleep"
-rm -rf "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"; : > "$R/sys/bus/spi/drivers/bcm4775-shub/bind"
-mark "1b: the hub unbound already (s10e-minimal): left alone"
+mark "1b: the hub still bound (s10e-minimal has not run): s2idle, the hub left alone"
+mkdir "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
 screen off
-wait_log "deep 1\.[0-9] s" 15
+check "s2idle, with the reason" wait_log "s2idle \(deep not now: the sensor hub is bound \(s10e-minimal has not taken it down\)\) 1\.[0-9] s" 15
 screen on; sleep 1.5
-check "not bound by the hook" sh -c "[ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/bind ]"
+check "not unbound by the hook" sh -c "[ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/unbind ] && [ -d $R/sys/bus/spi/drivers/bcm4775-shub/spi1.0 ]"
+rmdir "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
 echo '[s2idle] deep' > "$R/sys/power/mem_sleep"
 
 # ---- 2: the charger ----
@@ -219,7 +220,7 @@ echo 1 > "$R/sys/class/power_supply/max77705-charger/online"
 screen off
 check "s2idle, with the reason" wait_log "s2idle \(deep not now: the charger or a USB cable is in\) 1\.[0-9] s, woken by IRQ 129" 15
 screen on; sleep 1.5
-check "freeze, nothing armed" sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^freeze errno=0 mode=0 eint=1048578 int_en=4096 mif=421 ufs=3'"
+check "freeze, nothing armed" sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^freeze errno=0 mode=0 pstore=N eint=1048578 int_en=4096 mif=421 ufs=3'"
 check "nothing changed" armed_back
 echo 0 > "$R/sys/class/power_supply/max77705-charger/online"
 
@@ -371,11 +372,14 @@ S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > /dev/null 2>&1; st=$?
 chmod 644 "$R/sys/module/s10e_mif_sleep/parameters/sleep_mhz"
 check "an unreadable setting: a failure (not 0, not 3), nothing changed" sh -c "[ $st != 0 ] && [ $st != 3 ] && [ ! -e $R/run/s10e-deep.state.new ]"
 check "and nothing armed" armed_back
-mkdir -p "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"; : > "$R/sys/bus/spi/drivers/bcm4775-shub/bind"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > /dev/null
-rmdir "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"	# as the kernel's unbind does
+check "a prepare by hand leaves the mark, this boot's" sh -c "[ \"\$(head -n 1 $R/var/lib/s10e-sleepd/deep-asleep)\" = \"\$(cat /proc/sys/kernel/random/boot_id)\" ]"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" resume 0 > /dev/null
-check "a hub this unbound is bound again" sh -c "[ \"\$(cat $R/sys/bus/spi/drivers/bcm4775-shub/bind)\" = spi1.0 ]"
+check "and its resume removes it" sh -c "[ ! -e $R/var/lib/s10e-sleepd/deep-asleep ]"
+mkdir -p "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
+S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > "$T/why.txt"; st=$?
+rmdir "$R/sys/bus/spi/drivers/bcm4775-shub/spi1.0"
+check "the hub bound: not now, nothing unbound" sh -c "[ $st = 3 ] && grep -q 'sensor hub is bound' $T/why.txt && [ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/unbind ]"
 mv "$R/$P/mode" "$R/$P/mode.away"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
 check "a kernel without it: not now" grep -q '^deep sleep: not now (this kernel has no deep sleep)' "$T/status.txt"

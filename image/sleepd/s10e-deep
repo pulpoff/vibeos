@@ -29,22 +29,34 @@
 #     not wake a SoC sleep, so a call over Wi-Fi would not either.
 #   - A Bluetooth device is connected (a car, a watch, a game pad). s2idle keeps the link. Deep sleep with a live link
 #     has not been tried.
+#   - The sensor hub (bcm4775-shub, spi1.0) is bound: s10e-minimal has not taken it down. The hub cannot stay bound
+#     through a SoC sleep, and this hook no longer unbinds it itself: on 7.2.15-s10e-3 #1 (vibeos-device-s10e 0.1.8
+#     to 0.1.8+2) shub_remove() cancels its idle work without disabling it, so an IIO read during the unbind can
+#     re-arm a timer in the freed hub (the 11-19 oops in detach_timer; fixed in #thermal1, never shipped). The one
+#     time this hook unbound it under iio-sensor-proxy's reads on #1, 3 s after the screen went off, the phone died
+#     in that deep sleep (2026-12-19 15:18). s10e-minimal unbinds it later, after the GNSS stop.
 # Armed for the sleep, and all put back by resume:
 #   - exynos9820-sleep mode 3. At mode 0 the kernel refuses deep sleep (EPERM), so outside these sleeps a "mem" from
 #     anywhere else is refused, as before.
 #   - The wake-up sources. WAKEUP_INT_EN 0x1500: the EINTs and the modem's mailboxes (a call, an SMS). eint_wake
-#     0x184002 (bit 8 * the gpa bank + the pin): the PMIC (gpa0-1: its RTC, so the AOD's clock and the Clock app's
-#     alarms through vibeos-wakeup), the max77705 (gpa1-6: a charger or USB cable plugged or pulled), Bluetooth's
-#     host wake (gpa2-3: a paired device connecting) and the power key (gpa2-4). These are what wake s2idle, too.
-#     Not the touchscreen (gpa1-0): its driver powers it down for any system sleep, so the double tap wakes neither.
+#     0x100002 (bit 8 * the gpa bank + the pin): the PMIC (gpa0-1: its RTC, so the AOD's clock and the Clock app's
+#     alarms through vibeos-wakeup) and the power key (gpa2-4), the set all 13 deep sleeps of 12-15 ran with. Not
+#     yet the max77705 (gpa1-6: a cable plugged or pulled) nor Bluetooth's host wake (gpa2-3: a paired device
+#     connecting), which wake s2idle: both were in the set of the 12-19 run that died, untried on their own.
+#     Not the touchscreen (gpa1-0): with the screen off its line pulses every ~6-8 s (2026-11-09), and the double tap
+#     wakes neither sleep.
 #     Not Wi-Fi's host wake (gpa0-7): every frame for the phone raised it (TCP ACKs, 2026-11-09). With Wi-Fi up
 #     through a deep sleep, the dongle stays associated (WoWLAN) and what came for the phone is fetched at the wake.
 #   - s10e_mif_sleep sleep_mhz 0. Its step of the MIF down to 421 MHz is for s2idle. The SoC sleep takes the MIF
 #     down itself; a deep sleep with the step on hung the phone (12-13), and all 13 deep sleeps of 12-15 ran without
 #     it.
 #   - UFS spm_lvl 5 (link off, the device powered down).
-#   - The sensor hub (bcm4775-shub, spi1.0) unbound, if it is bound. s10e-minimal unbinds it at the screen-off, and
-#     then it is left alone: bound again only if this hook unbound it.
+#   - exynos9820-sleep pstore_console Y: the ramoops console keeps printing through the sleep, so a sleep that does
+#     not come back leaves its last lines in console-ramoops (systemd-pstore moves them to /var/lib/systemd/pstore at
+#     the next boot). All 13 deep sleeps of 12-15 ran with it.
+#   - The mark /var/lib/s10e-sleepd/deep-asleep (this boot, the time, the battery), written and synced here, removed
+#     by resume: s10e-sleepd writes the same one around its own deep sleeps, and a boot that finds it from an earlier
+#     boot turns deep sleep off (deep-off). Here it covers a deep sleep made by hand, too.
 #   - The HW watchdog: keep_in_suspend N. The driver stops it for the sleep and starts it after; left running, the
 #     SoC sleep resets the block and it bites ~5 s after the wake.
 # s10e-sleepd writes mem_sleep itself ("deep" just before the sleep, "s2idle" after it).
@@ -72,8 +84,10 @@ GATEWAY=$R/home/user/.config/systemd/user/calls-daemon.service
 MEM_SLEEP=$R/sys/power/mem_sleep
 LAST=$R/sys/kernel/debug/exynos9820-sleep/last
 STATE=$R/run/s10e-deep.state
+MARK=$R/var/lib/s10e-sleepd/deep-asleep
+CAP=$R/sys/class/power_supply/max170xx_battery/capacity
 WAKEUP_INT_EN=$((0x1500))
-EINT_WAKE=$((0x184002))
+EINT_WAKE=$((0x100002))
 log() { echo "s10e-deep: $*"; }
 
 # why_not: the reason a deep sleep is not safe now, on stdout (exit 1); nothing (exit 0) when it is
@@ -102,6 +116,10 @@ why_not() {
 			return 1
 		fi
 	done
+	if [ -e "$SHUB/spi1.0" ]; then
+		echo "the sensor hub is bound (s10e-minimal has not taken it down)"
+		return 1
+	fi
 	return 0
 }
 
@@ -153,23 +171,29 @@ prepare() {
 	why=$(why_not) || { echo "$why"; exit 3; }
 	rm -f "$STATE.new"
 	keep mode "$P/mode" && keep wakeup_int_en "$P/wakeup_int_en" && keep eint_wake "$P/eint_wake" &&
-		keep wdt "$WDT" && keep ufs "$UFS" || { log "cannot read the settings"; rm -f "$STATE.new"; exit 1; }
+		keep pstore_console "$P/pstore_console" && keep wdt "$WDT" && keep ufs "$UFS" ||
+		{ log "cannot read the settings"; rm -f "$STATE.new"; exit 1; }
 	[ ! -e "$MIF" ] || keep mif "$MIF" || { log "cannot read the MIF step"; rm -f "$STATE.new"; exit 1; }
-	[ ! -e "$SHUB/spi1.0" ] || echo "shub 1" >> "$STATE.new"
 	[ ! -e "$NET/ifindex" ] || echo "wifi $(cat "$NET/ifindex")" >> "$STATE.new"
 	mv -f "$STATE.new" "$STATE" || exit 1
 	ok=0
 	set_to "$P/wakeup_int_en" $WAKEUP_INT_EN || ok=1
 	set_to "$P/eint_wake" $EINT_WAKE || ok=1
+	set_to "$P/pstore_console" Y || ok=1
 	set_to "$WDT" N || ok=1
 	[ ! -e "$MIF" ] || set_to "$MIF" 0 || ok=1
 	set_to "$UFS" 5 || ok=1
-	if grep -qx 'shub 1' "$STATE"; then
-		set_to "$SHUB/unbind" spi1.0 || ok=1
-	fi
+	mark || ok=1
 	# last: from here the kernel takes a "mem"
 	[ $ok = 0 ] && set_to "$P/mode" 3 || exit 1
 	exit 0
+}
+
+# mark: the deep-asleep mark, as s10e-sleepd writes it (boot id, time, battery %), synced to the disk
+mark() {
+	mkdir -p "${MARK%/*}" || return 1
+	{ cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo "?"; date '+%F %T'; cat "$CAP" 2>/dev/null || echo -1; } \
+		> "$MARK.new" && mv -f "$MARK.new" "$MARK" && sync "$MARK" "${MARK%/*}" || { log "cannot write ${MARK#"$R"}"; return 1; }
 }
 
 # the PMU's word on the last SoC sleep (debugfs), as one line
@@ -229,6 +253,7 @@ resume() {
 	while read -r k v; do
 		case $k in
 		mode) set_to "$P/mode" "$v" ;;
+		pstore_console) set_to "$P/pstore_console" "$v" ;;
 		wakeup_int_en) set_to "$P/wakeup_int_en" "$v" ;;
 		eint_wake) set_to "$P/eint_wake" "$v" ;;
 		wdt) set_to "$WDT" "$v" ;;
@@ -238,7 +263,7 @@ resume() {
 		wifi) wifi_idx=$v ;;
 		esac
 	done < "$STATE"
-	rm -f "$STATE"
+	rm -f "$STATE" "$MARK"
 	case ${1:-} in
 	0) log "slept: $(last_sleep)" ;;
 	-1) ;;
@@ -249,7 +274,7 @@ resume() {
 }
 
 status() {
-	echo "mode $(cat "$P/mode" 2>/dev/null), eint_wake $(cat "$P/eint_wake" 2>/dev/null), wakeup_int_en $(cat "$P/wakeup_int_en" 2>/dev/null)"
+	echo "mode $(cat "$P/mode" 2>/dev/null), eint_wake $(cat "$P/eint_wake" 2>/dev/null), wakeup_int_en $(cat "$P/wakeup_int_en" 2>/dev/null), pstore_console $(cat "$P/pstore_console" 2>/dev/null)"
 	echo "mem_sleep $(cat "$MEM_SLEEP" 2>/dev/null), MIF sleep $(cat "$MIF" 2>/dev/null) MHz, UFS spm_lvl $(cat "$UFS" 2>/dev/null), watchdog in suspend $(cat "$WDT" 2>/dev/null)"
 	if [ -s "$STATE" ]; then echo "armed (prepare without resume): $(tr '\n' ' ' < "$STATE")"; fi
 	if why=$(why_not); then echo "deep sleep: possible now"; else echo "deep sleep: not now ($why)"; fi
