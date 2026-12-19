@@ -80,7 +80,7 @@ gal-viewer {
   color: white;
 }
 
-/* when it was taken: the day in title medium, the time under it in body medium */
+/* when it was taken: the day in the bar's title (vibeos-top-bar-title), the time under it in body medium */
 .gal-viewer-title {
   color: white;
 }
