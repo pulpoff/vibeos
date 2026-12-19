@@ -138,7 +138,8 @@ export function fitAboveKeys(win, top) {
 
 // The fit asked again while it is not there, a few times SETTLE_MS apart, as FreeWindows._reach asks for a place: a
 // window just made a window of its own from full screen has its app's size and mutter's own place for it come after
-// the fit's (the critic's I7: back at 960x721 under the keys, the fit lost). Ends with the fit, a grab, full screen.
+// the fit's (the critic's I7: back at 960x721 under the keys, the fit lost). Ends with the fit, a grab, full screen;
+// where the window is then is where the fit settled (`settled`: larger than the fit's for an app's least size).
 function keepFitted(win) {
     let tries = SETTLE_TRIES;
     win.__vibeosSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
@@ -146,12 +147,39 @@ function keepFitted(win) {
         if (!fitted || !win.__vibeosFree || win.__vibeosGrabbed || win.fullscreen || win.maximized_horizontally ||
             win.maximized_vertically || --tries < 0) {
             win.__vibeosSettleId = 0;
+            if (win.__vibeosKeys)
+                win.__vibeosKeys.settled = rectOf(win.get_frame_rect());
             return GLib.SOURCE_REMOVE;
         }
         if (!same(rectOf(win.get_frame_rect()), fitted))
             win.move_resize_frame(true, fitted.x, fitted.y, fitted.width, fitted.height);
         return GLib.SOURCE_CONTINUE;
     });
+}
+
+// Whether a window fitted above the keys was put elsewhere or resized since the fit settled (keepFitted), by anything
+// but the user's grab (which ends the fit) and the fit's own asks: the shell's or a script's put, an app's own resize
+// (a dialog grown, its size restored). It is to be fitted again (the keyboard's _kbFreeFit), from its own rect: where
+// the put took it, at the put's size (its own height kept if the put left the fit's); an app's resize alone leaves
+// its own rect as it was. Left as it was, it stayed where the change took it, under the keys with the fit's state
+// and no bottom handles, until they went (one-style's rig, 12-19: a terminal put back by the test's script). Not
+// while the fit is still asking (that puts it back itself), nor for its getting to the fit's rect late.
+export function keysChanged(win) {
+    const keys = win?.__vibeosKeys;
+    if (!keys || win.__vibeosSettleId || win.__vibeosGrabbed || !win.__vibeosFree || win.fullscreen ||
+        win.maximized_horizontally || win.maximized_vertically)
+        return false;
+    const now = rectOf(win.get_frame_rect());
+    const was = keys.settled ?? keys.fitted;
+    if (same(now, was) || same(now, keys.fitted)) {
+        keys.settled = now;
+        return false;
+    }
+    if (now.x !== was.x || now.y !== was.y) {
+        keys.rect = {x: now.x, y: now.y, width: now.width,
+            height: now.height === was.height ? keys.rect.height : now.height};
+    }
+    return true;
 }
 
 export function unfitFromKeys(win) {

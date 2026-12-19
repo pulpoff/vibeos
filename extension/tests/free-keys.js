@@ -25,6 +25,11 @@
 //      the shell puts it at, though mutter's own place for the app's first size comes between the shell's asks for it
 //      (it was fitted from that, flush with the screen's right edge, its corner in the Back edge, and kept there);
 //      its corner handle there, and that place at its own size as the keys go.
+//   H  the keys up and the window fitted above them, then put elsewhere and resized by something other than the
+//      user's hand (a script's put, the shell's), its bottom under the keys: fitted above them again from there, its
+//      corner handle there (it stayed under the keys, with the fit's state and no bottom handles, until they went:
+//      one-style's rig, 12-19); and as its app grows it of its own (a least width of the app's), still fitted, its
+//      corner handle at its new corner; as the keys go, that place at its own height, as wide as the app is now.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -348,6 +353,35 @@ export async function run() {
     f = frame();
     check('F: fitted above the keys lower than it, its own size again as they go', fittedLow.height < minH &&
         f.width === 960 && f.height === 600, `${fmt(fittedLow)} -> ${fmt(f)}`);
+
+    // H
+    await put(160, 92, 960, 600);
+    await openKeys();
+    await until(() => !win.__vibeosSettleId, 5000);
+    win.move_resize_frame(true, 100, 68, 640, 600);
+    await sleep(600);
+    await until(() => frame().height < 600 && !win.__vibeosSettleId, 5000);
+    f = frame();
+    check('H: put elsewhere and resized under the keys by a script, it is fitted above them again from there',
+        keysUp() && f.x === 100 && f.y === 68 && f.width === 640 && near(f.y + f.height, keysTop() - room, 2) &&
+        fmt(own()) === '100,68 640x600', `${fmt(f)}, its own ${fmt(own())}, keys ${keysUp()}, top ${keysTop()}`);
+    let cornerH = free.handleAt(f.x + f.width + 4, f.y + f.height + 5);
+    check('H: its bottom right handle there', cornerH?.op === 'se' && cornerH.win === win,
+        `${cornerH?.op ?? null} at ${f.x + f.width + 4},${f.y + f.height + 5}`);
+    client.send('wide');
+    await until(() => frame().width >= 800, 3000);
+    await sleep(600);
+    await until(() => !win.__vibeosSettleId, 5000);
+    f = frame();
+    cornerH = free.handleAt(f.x + f.width + 4, f.y + f.height + 5);
+    check('H: grown wider by its app with the keys up, still fitted above them, its handle at the new corner',
+        keysUp() && f.x === 100 && f.y === 68 && f.width >= 800 && near(f.y + f.height, keysTop() - room, 2) &&
+        cornerH?.op === 'se' && cornerH.win === win, `${fmt(f)}, ${cornerH?.op ?? null} at the corner`);
+    await closeKeys();
+    await sleep(800);
+    f = frame();
+    check('H: as the keys go, at that place at its own height, as wide as its app is now', f.x === 100 && f.y === 68 &&
+        f.width >= 800 && f.height === 600, fmt(f));
 
     await closeKeys();
     client.send('quit');
