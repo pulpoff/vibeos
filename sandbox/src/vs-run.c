@@ -565,6 +565,11 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
     g_ptr_array_add (own, g_strdup (((VsApp *) package->apps->pdata[i])->app_id));
   for (guint i = 0; package && i < package->bus_names->len; i++)
     g_ptr_array_add (own, g_strdup (package->bus_names->pdata[i]));
+  /* its toolkit's settings for Wayland (companions.conf), as registering it worked them out: in the sandbox for every
+   * start, the launcher's, a file opened in it, its D-Bus activation and a terminal's vibeos-sandbox run alike */
+  g_autoptr (GPtrArray) app_env = strv_new ();
+  for (guint i = 0; package && i < package->env->len; i++)
+    g_ptr_array_add (app_env, g_strdup (package->env->pdata[i]));
 
   g_auto (GStrv) env = g_get_environ ();
   g_autofree char *machine_id = machine_id_for (package ? package->name : app_id);
@@ -596,6 +601,7 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   sb.usb_devices = usb ? vs_follow_nodes (usb) : NULL;
   sb.home_files = strv_end (home_files);
   sb.extra_ro = options ? options->ro_bind : NULL;
+  sb.app_env = strv_end (app_env);
   sb.chdir = options ? options->chdir : NULL;
   sb.has_opt = g_file_test ("/opt", G_FILE_TEST_IS_DIR);
   sb.disable_userns = bwrap_has ("--disable-userns");

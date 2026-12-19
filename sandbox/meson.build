@@ -11,7 +11,7 @@ spawn_exe = executable('flatpak-spawn', 'src/vs-spawn.c', install: true, install
 
 sandbox_core = static_library('vibeos-sandbox-core',
   'src/vs-perms.c', 'src/vs-bwrap.c', 'src/vs-exec.c', 'src/vs-registry.c', 'src/vs-run.c', 'src/vs-follow.c',
-  'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c',
+  'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c', 'src/vs-companions.c',
   c_args: '-DVS_SPAWN_DIR="@0@"'.format(spawn_dir),
   dependencies: [gio, gio_unix, sqlite, udev])
 
@@ -26,6 +26,9 @@ configure_file(input: 'data/vibeos-sandbox-follow.service.in', output: 'vibeos-s
                configuration: {'path': sandbox_path}, install_dir: user_units)
 install_data('data/vibeos-sandbox-sync.path', install_dir: user_units)
 
+# what an app's toolkit needs here, by the package it is made with (src/vs-companions.h)
+install_data('data/companions.conf', install_dir: get_option('prefix') / get_option('datadir') / 'vibeos-sandbox')
+
 wp_dir = get_option('prefix') / get_option('datadir') / 'wireplumber'
 install_data('data/sandbox-access.lua', install_dir: wp_dir / 'scripts' / 'vibeos')
 install_data('data/60-vibeos-sandbox.conf', install_dir: wp_dir / 'wireplumber.conf.d')
@@ -35,7 +38,8 @@ install_data('data/60-vibeos-sandbox-pulse.conf', rename: '60-vibeos-sandbox.con
 test('sandbox', executable('test-sandbox', 'tests/test-sandbox.c', link_with: sandbox_core,
                            include_directories: include_directories('src'),
                            dependencies: [gio, gio_unix, sqlite, udev]),
-     env: {'G_DEBUG': 'fatal-criticals'})
+     env: {'G_DEBUG': 'fatal-criticals',
+           'VIBEOS_SANDBOX_COMPANIONS': meson.current_source_dir() / 'data' / 'companions.conf'})
 # the sandbox's flatpak-spawn: what glycin and other libraries ask of Flatpak's, done in the same sandbox; --host refused
 test('sandbox-spawn', find_program('tests/verify-spawn.sh'), args: [spawn_exe], timeout: 30)
 # the developer's sandbox (vibeos-sandbox dev) with the real bubblewrap: what a build can see, change and reach; skipped

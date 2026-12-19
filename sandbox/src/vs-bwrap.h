@@ -62,6 +62,8 @@ typedef struct {
                                     * fonts */
   const char *const *extra_ro;  /* host directories made readable at the same path (a developer's preview of a
                                  * project: its build and its files); normally none */
+  const char *const *app_env;   /* NAME=VALUE its toolkit needs here (vs-companions.h: LibreOffice's plugin for
+                                 * Wayland), each set unless the launcher's environment has it */
   const char *chdir;          /* where it starts; NULL: its home */
   gboolean has_opt;
   gboolean disable_userns;    /* bubblewrap can stop the app making user namespaces of its own */

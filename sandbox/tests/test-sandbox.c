@@ -2,6 +2,7 @@
  * the Exec lines, bubblewrap's and xdg-dbus-proxy's arguments, /.flatpak-info, the files written for a package, and
  * PackageKit's history. */
 #include "vs-bwrap.h"
+#include "vs-companions.h"
 #include "vs-dev.h"
 #include "vs-exec.h"
 #include "vs-input.h"
@@ -709,6 +710,130 @@ test_environment (void)
   g_assert_true (has3 (a, "--setenv", "GSETTINGS_BACKEND", "keyfile"));
 }
 
+/* the app's environment from its record (companions.conf): set unless the launcher's has it, toolkit settings only */
+static void
+test_app_environment (void)
+{
+  static const char *const app_env[] = {
+    "SAL_USE_VCLPLUGIN=gtk3", "QT_QPA_PLATFORM=wayland", "GDK_BACKEND=wayland", "HOME=/elsewhere",
+    "DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/x", "GTK_USE_PORTAL=0", "=x", "NOEQUALS", NULL,
+  };
+  VsSandbox sb;
+  fill (&sb);
+  sb.app_env = app_env;
+  g_autoptr (GPtrArray) env = vs_sandbox_env (&sb);
+  g_assert_cmpstr (env_value (env, "SAL_USE_VCLPLUGIN"), ==, "gtk3");
+  /* over the sandbox's own default for Qt */
+  g_assert_cmpstr (env_value (env, "QT_QPA_PLATFORM"), ==, "wayland");
+  g_assert_cmpstr (env_value (env, "GDK_BACKEND"), ==, "wayland");
+  /* never what the sandbox decides */
+  g_assert_cmpstr (env_value (env, "HOME"), ==, "/home/user");
+  g_assert_cmpstr (env_value (env, "DBUS_SESSION_BUS_ADDRESS"), ==, "unix:path=/run/user/1000/bus");
+  g_assert_cmpstr (env_value (env, "GTK_USE_PORTAL"), ==, "1");
+  g_assert_null (env_value (env, ""));
+
+  /* the launcher's own choice (someone trying LibreOffice's Qt plugin from a terminal) is kept */
+  g_autoptr (GPtrArray) launcher = g_ptr_array_new ();
+  for (guint i = 0; test_env[i]; i++)
+    g_ptr_array_add (launcher, (gpointer) test_env[i]);
+  g_ptr_array_add (launcher, "SAL_USE_VCLPLUGIN=qt6");
+  g_ptr_array_add (launcher, NULL);
+  sb.env = (const char *const *) launcher->pdata;
+  g_autoptr (GPtrArray) env2 = vs_sandbox_env (&sb);
+  g_assert_cmpstr (env_value (env2, "SAL_USE_VCLPLUGIN"), ==, "qt6");
+  g_assert_cmpstr (env_value (env2, "GDK_BACKEND"), ==, "wayland");
+
+  /* none: as before */
+  fill (&sb);
+  g_autoptr (GPtrArray) env3 = vs_sandbox_env (&sb);
+  g_assert_null (env_value (env3, "SAL_USE_VCLPLUGIN"));
+  g_assert_cmpstr (env_value (env3, "QT_QPA_PLATFORM"), ==, "wayland;xcb");
+}
+
+/* ---- what an app needs here: companions.conf ---- */
+
+/* the shipped rules (VIBEOS_SANDBOX_COMPANIONS, the source tree's, as meson runs the test) */
+static GKeyFile *
+shipped_rules (void)
+{
+  if (!g_getenv ("VIBEOS_SANDBOX_COMPANIONS"))
+    return NULL;
+  return vs_companions_load (NULL);
+}
+
+static gboolean
+has_item (GPtrArray *a, const char *item)
+{
+  return g_ptr_array_find_with_equal_func (a, item, g_str_equal, NULL);
+}
+
+static void
+test_depends_names (void)
+{
+  g_auto (GStrv) a = vs_depends_names ("libc6 (>= 2.38), libgtk-3-0t64 (>= 3.24) | libgtk-3-0, python3:any, "
+                                       "foo [arm64], bar <!nocheck>,  ");
+  const char *const want[] = { "libc6", "libgtk-3-0t64", "libgtk-3-0", "python3", "foo", "bar", NULL };
+  g_assert_cmpstrv (a, want);
+  g_auto (GStrv) b = vs_depends_names ("");
+  g_assert_cmpuint (g_strv_length (b), ==, 0);
+  g_auto (GStrv) c = vs_depends_names (NULL);
+  g_assert_cmpuint (g_strv_length (c), ==, 0);
+}
+
+static void
+test_companions_rules (void)
+{
+  g_autoptr (GKeyFile) rules = shipped_rules ();
+  if (!rules) {
+    g_test_skip ("no VIBEOS_SANDBOX_COMPANIONS");
+    return;
+  }
+  /* LibreOffice: its GTK 3 plugin, and told to use it on Wayland */
+  const char *const writer[] = { "libreoffice-core", "libc6", NULL };
+  g_autoptr (VsNeeds) lo = vs_needs_for (rules, "libreoffice-writer", writer);
+  g_assert_cmpuint (lo->install->len, ==, 1);
+  g_assert_cmpstr (lo->install->pdata[0], ==, "libreoffice-gtk3");
+  g_assert_true (has_item (lo->env, "SAL_USE_VCLPLUGIN=gtk3"));
+  g_assert_true (has_item (lo->env, "GDK_BACKEND=wayland"));
+  g_assert_null (lo->x11_only);
+  /* the plugin's own package needs nothing besides itself */
+  const char *const plugin[] = { "libreoffice-core", "libgtk-3-0t64", NULL };
+  g_autoptr (VsNeeds) gtk3plugin = vs_needs_for (rules, "libreoffice-gtk3", plugin);
+  g_assert_cmpuint (gtk3plugin->install->len, ==, 0);
+  /* Qt 6 and Qt 5: their Wayland plugins */
+  const char *const kcalc[] = { "libqt6gui6", "libkf6coreaddons6", NULL };
+  g_autoptr (VsNeeds) qt6 = vs_needs_for (rules, "kcalc", kcalc);
+  g_assert_true (has_item (qt6->install, "qt6-wayland"));
+  g_assert_true (has_item (qt6->env, "QT_QPA_PLATFORM=wayland"));
+  const char *const juffed[] = { "libqt5gui5t64", "libqscintilla2-qt5-15", NULL };
+  g_autoptr (VsNeeds) qt5 = vs_needs_for (rules, "juffed", juffed);
+  g_assert_true (has_item (qt5->install, "qtwayland5"));
+  /* GTK 3 and 4: nothing */
+  const char *const pad[] = { "libgtk-3-0t64", "libc6", NULL };
+  g_autoptr (VsNeeds) gtk3 = vs_needs_for (rules, "mousepad", pad);
+  g_assert_cmpuint (gtk3->install->len + gtk3->env->len, ==, 0);
+  g_assert_null (gtk3->x11_only);
+  /* GTK 2 and Tk alone: X11 only */
+  const char *const gtk2_app[] = { "libgtk2.0-0t64", "libc6", NULL };
+  g_autoptr (VsNeeds) gtk2 = vs_needs_for (rules, "gtk2app", gtk2_app);
+  g_assert_cmpstr (gtk2->x11_only, ==, "GTK 2");
+  g_assert_cmpuint (gtk2->install->len, ==, 0);
+  const char *const tk_app[] = { "python3-tk", "python3", NULL };
+  g_autoptr (VsNeeds) tk = vs_needs_for (rules, "tkapp", tk_app);
+  g_assert_cmpstr (tk->x11_only, ==, "Tk");
+  /* GTK 2 next to GTK 3 (a plugin of it): runs */
+  const char *const both_app[] = { "libgtk2.0-0t64", "libgtk-3-0t64", NULL };
+  g_autoptr (VsNeeds) both = vs_needs_for (rules, "bothapp", both_app);
+  g_assert_null (both->x11_only);
+  /* nothing known, or no rules at all: nothing */
+  g_autoptr (VsNeeds) none = vs_needs_for (rules, "cli-tool", NULL);
+  g_assert_cmpuint (none->install->len + none->env->len, ==, 0);
+  g_assert_null (none->x11_only);
+  g_autoptr (GKeyFile) empty = g_key_file_new ();
+  g_autoptr (VsNeeds) no_rules = vs_needs_for (empty, "libreoffice-writer", writer);
+  g_assert_cmpuint (no_rules->install->len, ==, 0);
+}
+
 static void
 test_proxy_rules (void)
 {
@@ -1314,6 +1439,230 @@ exec_sql (sqlite3 *db, const char *sql)
     g_error ("%s: %s", sql, err);
 }
 
+/* LibreOffice Writer installed in the tree, in VERSION (and its GTK 3 plugin with `plugin`), and rules for it in
+ * VIBEOS_SANDBOX_COMPANIONS: the shipped rules' path, to be put back with rules_done */
+static const char lo_rules[] =
+  "[LibreOffice]\nMatch=libreoffice-core\nInstall=libreoffice-gtk3\n"
+  "Environment=SAL_USE_VCLPLUGIN=gtk3;GDK_BACKEND=wayland\n";
+
+static void
+write_lo (Tree *t, const char *version, gboolean plugin)
+{
+  g_autofree char *root = g_strdup (t->dirs->sysroot);
+  g_autofree char *status = g_strdup_printf ("%s\n"
+                                             "Package: libreoffice-writer\nStatus: install ok installed\n"
+                                             "Version: %s\nArchitecture: arm64\nPre-Depends: dpkg (>= 1.15)\n"
+                                             "Depends: libreoffice-core (= %s), libc6 (>= 2.38) | libc6.1\n"
+                                             "Description: x\n%s", status_text, version, version,
+                                             plugin ? "\nPackage: libreoffice-gtk3\nStatus: install ok installed\n"
+                                                      "Version: 4:26.8.0-1\nArchitecture: arm64\n" : "");
+  write_file (root, "var/lib/dpkg/status", status);
+  write_file (root, "var/lib/dpkg/info/libreoffice-writer.list", "/usr/share/applications/writer.desktop\n");
+  write_file (root, "usr/share/applications/writer.desktop",
+              "[Desktop Entry]\nType=Application\nName=Writer\nExec=/usr/bin/libreoffice --writer %U\n");
+}
+
+static char *
+use_rules (Tree *t)
+{
+  char *shipped = g_strdup (g_getenv ("VIBEOS_SANDBOX_COMPANIONS"));
+  g_autofree char *rules_path = g_build_filename (t->tmp, "companions.conf", NULL);
+  g_assert_true (g_file_set_contents (rules_path, lo_rules, -1, NULL));
+  g_setenv ("VIBEOS_SANDBOX_COMPANIONS", rules_path, TRUE);
+  return shipped;
+}
+
+static void
+rules_done (char *shipped)
+{
+  if (shipped)
+    g_setenv ("VIBEOS_SANDBOX_COMPANIONS", shipped, TRUE);
+  else
+    g_unsetenv ("VIBEOS_SANDBOX_COMPANIONS");
+  g_free (shipped);
+}
+
+/* an app's record keeps what its toolkit needs here; vibeos-sandbox sync finds what is missing, asked for once a
+ * version */
+static void
+test_registry_companions (Tree *t, gconstpointer data)
+{
+  char *shipped = use_rules (t);
+  write_lo (t, "4:26.8.0-1", FALSE);
+
+  g_autoptr (GHashTable) installed = vs_dpkg_installed (t->dirs, NULL);
+  const VsDpkgPackage *d = g_hash_table_lookup (installed, "libreoffice-writer");
+  g_assert_nonnull (d);
+  const char *const depends[] = { "dpkg", "libreoffice-core", "libc6", "libc6.1", NULL };
+  g_assert_cmpstrv (d->depends, depends);
+
+  /* the record: its environment */
+  g_autoptr (VsPackage) p = vs_package_scan (t->dirs, d, NULL);
+  g_assert_nonnull (p);
+  g_assert_true (has_item (p->env, "SAL_USE_VCLPLUGIN=gtk3"));
+  VsChanges changes = { 0 };
+  g_assert_true (vs_registry_write (t->dirs, p, FALSE, &changes, NULL));
+  g_autoptr (VsPackage) loaded = vs_registry_load (t->dirs, "libreoffice-writer");
+  g_assert_nonnull (loaded);
+  g_assert_cmpuint (loaded->env->len, ==, 2);
+  g_assert_true (has_item (loaded->env, "GDK_BACKEND=wayland"));
+  /* an app without a rule: none */
+  g_autoptr (VsPackage) mines = scan (t, "gnome-mines");
+  g_assert_cmpuint (mines->env->len, ==, 0);
+
+  /* what sync asks App Installer for */
+  g_autoptr (GKeyFile) rules = vs_companions_load (t->dirs);
+  g_autoptr (GPtrArray) missing = vs_companions_missing (t->dirs, rules, installed);
+  g_assert_cmpuint (missing->len, ==, 1);
+  VsMissing *m = missing->pdata[0];
+  g_assert_cmpstr (m->companion, ==, "libreoffice-gtk3");
+  g_assert_cmpstr (m->package, ==, "libreoffice-writer");
+  g_assert_cmpstr (m->version, ==, "4:26.8.0-1");
+  g_assert_false (vs_companion_asked (t->dirs, m));
+  vs_companion_mark (t->dirs, m);
+  g_assert_true (vs_companion_asked (t->dirs, m));
+  /* the app updated: asked again */
+  VsMissing updated = { .companion = m->companion, .package = m->package, .version = "4:26.8.1-1" };
+  g_assert_false (vs_companion_asked (t->dirs, &updated));
+
+  /* once it is installed: nothing missing */
+  write_lo (t, "4:26.8.0-1", TRUE);
+  g_autoptr (GHashTable) installed2 = vs_dpkg_installed (t->dirs, NULL);
+  g_autoptr (GPtrArray) missing2 = vs_companions_missing (t->dirs, rules, installed2);
+  g_assert_cmpuint (missing2->len, ==, 0);
+  /* not registered (not sandboxed by VibeOS): not asked for */
+  g_autofree char *record = g_build_filename (t->dirs->data_home, "vibeos-sandbox", "packages", "libreoffice-writer", NULL);
+  g_assert_cmpint (g_unlink (record), ==, 0);
+  g_autoptr (GPtrArray) missing3 = vs_companions_missing (t->dirs, rules, installed);
+  g_assert_cmpuint (missing3->len, ==, 0);
+  rules_done (shipped);
+}
+
+/* a stand-in App Installer on a test bus, in a thread of its own (vs_companions_ask's call waits for the answer) */
+typedef struct {
+  char         *address;
+  GMainContext *context;
+  GMainLoop    *loop;
+  GMutex        lock;
+  GCond         cond;
+  gboolean      up;
+  GPtrArray    *asked;      /* char *: what InstallPackage was asked for */
+} FakeInstaller;
+
+static const char installer_xml[] =
+  "<node><interface name='vibeos.Installer1'><method name='InstallPackage'>"
+  "<arg name='name' type='s' direction='in'/><arg name='options' type='a{sv}' direction='in'/>"
+  "<arg name='id' type='u' direction='out'/></method></interface></node>";
+
+static void
+fake_install (GDBusConnection *c, const char *sender, const char *path, const char *iface, const char *method,
+              GVariant *params, GDBusMethodInvocation *invocation, gpointer data)
+{
+  FakeInstaller *f = data;
+  const char *name;
+  g_variant_get (params, "(&s@a{sv})", &name, NULL);
+  g_mutex_lock (&f->lock);
+  g_ptr_array_add (f->asked, g_strdup (name));
+  guint id = f->asked->len;
+  g_mutex_unlock (&f->lock);
+  g_dbus_method_invocation_return_value (invocation, g_variant_new ("(u)", id));
+}
+
+static gpointer
+fake_installer (gpointer data)
+{
+  static const GDBusInterfaceVTable vtable = { fake_install, NULL, NULL, { 0 } };
+  FakeInstaller *f = data;
+  g_main_context_push_thread_default (f->context);
+  g_autoptr (GDBusConnection) c = g_dbus_connection_new_for_address_sync (
+      f->address, G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION, NULL,
+      NULL, NULL);
+  g_assert_nonnull (c);
+  g_autoptr (GDBusNodeInfo) info = g_dbus_node_info_new_for_xml (installer_xml, NULL);
+  g_assert_cmpuint (g_dbus_connection_register_object (c, "/vibeos/Installer", info->interfaces[0], &vtable, f, NULL,
+                                                       NULL), >, 0);
+  g_autoptr (GVariant) r = g_dbus_connection_call_sync (c, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                                        "org.freedesktop.DBus", "RequestName",
+                                                        g_variant_new ("(su)", "vibeos.Installer", 4),
+                                                        G_VARIANT_TYPE ("(u)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL);
+  g_assert_nonnull (r);
+  g_mutex_lock (&f->lock);
+  f->up = TRUE;
+  g_cond_signal (&f->cond);
+  g_mutex_unlock (&f->lock);
+  g_main_loop_run (f->loop);
+  g_main_context_pop_thread_default (f->context);
+  return NULL;
+}
+
+static gboolean
+quit_loop (gpointer loop)
+{
+  g_main_loop_quit (loop);
+  return G_SOURCE_REMOVE;
+}
+
+/* after apt (sync --wait): App Installer asked for what a sandboxed app is missing, once a version of the app, and
+ * again when it was not reached */
+static void
+test_companions_ask (Tree *t, gconstpointer data)
+{
+  g_autofree char *daemon = g_find_program_in_path ("dbus-daemon");
+  if (!daemon) {
+    g_test_skip ("no dbus-daemon");
+    return;
+  }
+  char *shipped = use_rules (t);
+  write_lo (t, "4:26.8.0-1", FALSE);
+  g_autoptr (GHashTable) installed = vs_dpkg_installed (t->dirs, NULL);
+  g_autoptr (VsPackage) p = vs_package_scan (t->dirs, g_hash_table_lookup (installed, "libreoffice-writer"), NULL);
+  VsChanges changes = { 0 };
+  g_assert_true (vs_registry_write (t->dirs, p, FALSE, &changes, NULL));
+
+  g_autoptr (GTestDBus) bus = g_test_dbus_new (G_TEST_DBUS_NONE);
+  g_test_dbus_up (bus);
+  FakeInstaller f = { 0 };
+  f.address = g_strdup (g_test_dbus_get_bus_address (bus));
+  f.asked = g_ptr_array_new_with_free_func (g_free);
+  g_autoptr (GDBusConnection) c = g_dbus_connection_new_for_address_sync (
+      f.address, G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION, NULL,
+      NULL, NULL);
+  g_assert_nonnull (c);
+
+  /* App Installer not there: nothing marked, so asked at the next sync */
+  g_assert_cmpuint (vs_companions_ask (t->dirs, c), ==, 0);
+  f.context = g_main_context_new ();
+  f.loop = g_main_loop_new (f.context, FALSE);
+  GThread *thread = g_thread_new ("fake-installer", fake_installer, &f);
+  g_mutex_lock (&f.lock);
+  while (!f.up)
+    g_cond_wait (&f.cond, &f.lock);
+  g_mutex_unlock (&f.lock);
+  g_assert_cmpuint (vs_companions_ask (t->dirs, c), ==, 1);
+  g_assert_cmpuint (f.asked->len, ==, 1);
+  g_assert_cmpstr (f.asked->pdata[0], ==, "libreoffice-gtk3");
+  /* the next sync (another dpkg run, the user said no): not again for this version */
+  g_assert_cmpuint (vs_companions_ask (t->dirs, c), ==, 0);
+  /* the app updated: asked again */
+  write_lo (t, "4:26.8.1-1", FALSE);
+  g_assert_cmpuint (vs_companions_ask (t->dirs, c), ==, 1);
+  /* installed: nothing to ask */
+  write_lo (t, "4:26.8.1-1", TRUE);
+  g_assert_cmpuint (vs_companions_ask (t->dirs, c), ==, 0);
+  g_assert_cmpuint (f.asked->len, ==, 2);
+
+  g_main_context_invoke (f.context, quit_loop, f.loop);
+  g_thread_join (thread);
+  g_main_loop_unref (f.loop);
+  g_main_context_unref (f.context);
+  g_ptr_array_unref (f.asked);
+  g_free (f.address);
+  g_object_unref (c);
+  c = NULL;
+  g_test_dbus_down (bus);
+  rules_done (shipped);
+}
+
 static void
 test_history (Tree *t, gconstpointer data)
 {
@@ -1655,6 +2004,9 @@ main (int argc, char **argv)
   g_test_add_func ("/bwrap/spawn", test_bwrap_spawn);
   g_test_add_func ("/usb/ids", test_usb_ids);
   g_test_add_func ("/bwrap/env", test_environment);
+  g_test_add_func ("/bwrap/app-env", test_app_environment);
+  g_test_add_func ("/companions/depends-names", test_depends_names);
+  g_test_add_func ("/companions/rules", test_companions_rules);
   g_test_add_func ("/dev/args", test_dev_args);
   g_test_add_func ("/dev/bind-order", test_dev_bind_order);
   g_test_add_func ("/dev/session", test_dev_session);
@@ -1670,6 +2022,8 @@ main (int argc, char **argv)
   g_test_add ("/registry/write", Tree, NULL, tree_setup, test_registry_write, tree_teardown);
   g_test_add ("/registry/renamed", Tree, NULL, tree_setup, test_registry_renamed, tree_teardown);
   g_test_add ("/registry/update", Tree, NULL, tree_setup, test_registry_update, tree_teardown);
+  g_test_add ("/registry/companions", Tree, NULL, tree_setup, test_registry_companions, tree_teardown);
+  g_test_add ("/companions/ask", Tree, NULL, tree_setup, test_companions_ask, tree_teardown);
   g_test_add ("/history", Tree, NULL, tree_setup, test_history, tree_teardown);
   return g_test_run ();
 }

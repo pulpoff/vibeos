@@ -48,6 +48,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC (VsDirs, vs_dirs_free)
 
 typedef struct {
   char *name, *version, *arch;
+  char **depends;   /* the names its Depends and Pre-Depends list (vs_depends_names) */
 } VsDpkgPackage;
 
 /* the installed packages, by name */
@@ -88,6 +89,8 @@ typedef struct {
   /* in the record */
   GPtrArray *written;     /* char *: the files written for it */
   GPtrArray *masked;      /* char *: the units masked for it */
+  GPtrArray *env;         /* char *: NAME=VALUE its toolkit needs in the sandbox (vs-companions.h), set as it is
+                           * registered (the record's Environment) */
 } VsPackage;
 
 void       vs_package_free     (VsPackage *package);

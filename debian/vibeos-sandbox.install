@@ -11,3 +11,4 @@ usr/share/dbus-1/services/vibeos.Device.Wifi.service
 usr/share/dbus-1/services/vibeos.Device.WifiScan.service
 usr/share/dbus-1/services/vibeos.Device.Bluetooth.service
 usr/share/dbus-1/services/vibeos.Device.Modem.service
+usr/share/vibeos-sandbox/companions.conf

@@ -92,7 +92,7 @@ static const char *const pass_names[] = {
 };
 static const char *const pass_prefixes[] = {
   "LC_", "GDK_", "GSK_", "GTK_", "QT_", "SDL_", "MESA_", "PAN_", "VK_", "LIBGL_", "__GL", "LIBCAMERA_", "MOZ_",
-  "SPONGY_", "XCURSOR_", "CLUTTER_", "COGL_", "ADW_", NULL,
+  "SPONGY_", "XCURSOR_", "CLUTTER_", "COGL_", "ADW_", "SAL_", NULL,
 };
 /* set by the sandbox itself, whatever the launcher had */
 static const char *const own_names[] = { "GTK_USE_PORTAL", NULL };
@@ -189,6 +189,17 @@ vs_sandbox_env (const VsSandbox *sb)
   /* Qt picks X11 first on GNOME unless told; there is no X11 in here */
   if (!env_get (sb->env, "QT_QPA_PLATFORM"))
     env_set (env, "QT_QPA_PLATFORM", "wayland;xcb");
+  /* what the app's toolkit needs to take Wayland (companions.conf: LibreOffice's SAL_USE_VCLPLUGIN), unless the
+   * launcher's environment says otherwise (someone trying another plugin). Only what the launcher could pass in:
+   * never the home, the paths or the bus address, which are the sandbox's */
+  for (guint i = 0; sb->app_env && sb->app_env[i]; i++) {
+    const char *eq = strchr (sb->app_env[i], '=');
+    if (!eq || eq == sb->app_env[i])
+      continue;
+    g_autofree char *name = g_strndup (sb->app_env[i], eq - sb->app_env[i]);
+    if (passes (name) && !env_get (sb->env, name))
+      env_set (env, name, eq + 1);
+  }
   /* WebKit would start its web processes in a sandbox of its own through Flatpak's portal, which is not there: they
    * run in this one */
   env_set (env, "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1");
