@@ -135,8 +135,9 @@ button.vibeos-filled-button.sw-danger:not(:disabled) {
 
 /* ---- the tabs' homes ---- */
 
+/* every app's search bar where Settings' and Contacts' are: the pill 16 dp from the sides (its own), the hint 72 dp in */
 .sw-search-bar {
-  margin: 8dp 16dp 4dp 16dp;
+  margin: 8dp 0 4dp 0;
 }
 
 .sw-home-column {
