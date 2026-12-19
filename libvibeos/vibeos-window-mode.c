@@ -401,6 +401,17 @@ from_end (WindowMode *self, GtkWidget *widget, int width, gboolean rtl)
   return rtl ? b.origin.x + b.size.width / 2 : width - (b.origin.x + b.size.width / 2);
 }
 
+/* the distance from the overlay's end of the end of `widget` in the header, or -1 */
+static double
+edge_from_end (WindowMode *self, GtkWidget *widget, int width, gboolean rtl)
+{
+  graphene_rect_t b;
+
+  if (!gtk_widget_compute_bounds (widget, self->overlay, &b) || b.origin.y >= BAND)
+    return -1;
+  return rtl ? b.origin.x : width - (b.origin.x + b.size.width);
+}
+
 /* the same of the glyph nearest the end in `widget` (its ⋮), or -1 where it shows none */
 static double
 end_glyph (WindowMode *self, GtkWidget *widget, int width, gboolean rtl)
@@ -487,16 +498,22 @@ sync_ends (WindowMode *self)
     {
       GtkWidget *widget = g_ptr_array_index (found, i);
       double glyph = close < 0 ? -1 : end_glyph (self, widget, width, rtl);
+      /* the glyph's centre one target from the ×'s; an end with no glyph (a text button: Vibe's Skip) by its own end,
+       * its target beside the ×'s (the same for a target of 48 dp; a wider one does not reach under the ×) */
+      double to = VIBEOS_WINDOW_MODE_CLOSE;
       int inset = VIBEOS_WINDOW_MODE_CLOSE;
 
       if (close >= 0 && glyph < 0 && !is_bar (widget))
-        glyph = from_end (self, widget, width, rtl);
+        {
+          glyph = edge_from_end (self, widget, width, rtl);
+          to = VIBEOS_WINDOW_MODE_CLOSE / 2.0;
+        }
       /* (where it was full screen: as far from the end less what it is moved in now; a glyph nearer the start than a
        * target and a half, a bar's back arrow or a pill's search icon with nothing at its end, is not the end's) */
       if (glyph >= 0)
         glyph -= inset_of (widget);
       if (glyph >= 0 && glyph <= 1.5 * VIBEOS_WINDOW_MODE_CLOSE)
-        inset = CLAMP ((int) round (close + VIBEOS_WINDOW_MODE_CLOSE - glyph), 0, 2 * VIBEOS_WINDOW_MODE_CLOSE);
+        inset = CLAMP ((int) round (close + to - glyph), 0, 2 * VIBEOS_WINDOW_MODE_CLOSE);
       set_inset (widget, inset);
     }
   g_ptr_array_set_size (self->shifted, 0);
