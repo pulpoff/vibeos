@@ -1637,7 +1637,8 @@ set_city (gpointer data)
   gtk_widget_set_visible (s->clear, FALSE);
   g_signal_connect (s->clear, "clicked", G_CALLBACK (on_clear), s);
   gtk_box_append (GTK_BOX (field), s->clear);
-  gtk_box_append (GTK_BOX (content), field);
+  /* with the room at its sides, as a phone's: on a wide window 360 dp in the middle of the card (vibeos-search.h) */
+  gtk_box_append (GTK_BOX (content), vibeos_search_clamp_new (field));
 
   /* why no cities show, when none do */
   s->status = label (NULL, "wx-city-status", 0);
