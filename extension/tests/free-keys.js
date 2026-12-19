@@ -20,6 +20,11 @@
 //   F  the least size (360 x 400 dp) holds, for this window that is no VibeOS app's too: asked of it by the shell, or
 //      by a drag of its corner; below it only while fitted above the keys (gtk-apps, 12-19: Thunderbird came out
 //      960 x 200, the fit's least height above the keys, KEYS_LEAST_DP), its own size back as they go.
+//   G  (first, as the window is taken out of full screen) the keys up from its first focus, in full screen, as a
+//      terminal's are when it is the first app of a session (one-style's rig, 12-19): fitted above them from the place
+//      the shell puts it at, though mutter's own place for the app's first size comes between the shell's asks for it
+//      (it was fitted from that, flush with the screen's right edge, its corner in the Back edge, and kept there);
+//      its corner handle there, and that place at its own size as the keys go.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -152,18 +157,50 @@ export async function run() {
     win.maximize();
     await until(() => win.maximized_horizontally && win.maximized_vertically, 10000);
     await sleep(1000);
-    // out of full screen by the user's hand (a touch on it, then its unmaximize, as a double tap on its header has it),
-    // which the stack hands to FreeWindows.takes before it would maximize the window again
-    const frame0 = win.get_frame_rect();
+    // G: out of full screen by the user's hand, with the keys up from its first focus: a touch on it, its field
+    // focused and the keys asked for (as the stock keyboard does as a field takes the focus), then a touch on its
+    // header and its unmaximize (as a double tap there has it), which the stack hands to FreeWindows.takes before it
+    // would maximize the window again. Mutter's own place for the app's first size (its ack of the unmaximize, at
+    // the size it drew last) comes before the keys fit it, the shell still asking for its place
+    const frame = () => rectOf(win.get_frame_rect());
+    const room = Math.round(G.MARK_ROOM * dp(1));
+    const frame0 = frame();
     await tap(frame0.x + frame0.width / 2, frame0.y + frame0.height / 2);
+    client.send('focus');
+    await until(() => Main.inputMethod.currentFocus !== null, 5000);
+    if (!keysUp())
+        Main.keyboard.open(win.get_monitor());
+    await until(() => keysUp(), 5000);
+    await sleep(800);
+    const fullUp = keysUp() && win.maximized_vertically;
+    await tap(frame0.x + frame0.width * 0.3, frame0.y + 18);
     await sleep(100);
     win.unmaximize();
     const taken = free.takes(win);
+    const area = free._area(win);
+    const entered = rectOf(win.__vibeosRects?.[G.orientation(area)] ?? frame());
+    win.move_frame(true, area.x + area.width - entered.width + 40, area.y);
     await until(() => !win.maximized_vertically, 5000);
-    await sleep(1500);
-    check('the window is a window of its own', taken && free.isFree(win), `${fmt(win.get_frame_rect())}, keys ${keysUp()}`);
+    await sleep(2500);
+    check('the window is a window of its own', taken && free.isFree(win), `${fmt(frame())}, keys ${keysUp()}`);
+    let f = frame();
+    const keptG = win.__vibeosKeys?.rect;
+    check('G: the keys up from its first focus in full screen, it is fitted above them from the shell\'s place for it',
+        fullUp && keysUp() && fmt(keptG) === fmt(entered) && f.x === entered.x && f.y === entered.y &&
+        f.width === entered.width && near(f.y + f.height, keysTop() - room, 2),
+        `full screen with the keys ${fullUp}; put at ${fmt(entered)}, its own ${fmt(keptG)}, frame ${fmt(f)}, ` +
+        `keys top ${keysTop()}`);
+    const cornerG = free.handleAt(f.x + f.width + 4, f.y + f.height + 5);
+    check('G: its bottom right handle there', cornerG?.op === 'se' && cornerG.win === win,
+        `${cornerG?.op ?? null} at ${f.x + f.width + 4},${f.y + f.height + 5}`);
+    if (keysUp()) {
+        Main.keyboard.close();
+        await until(() => !keysUp(), 3000);
+    }
+    await sleep(1200);
+    check('G: as the keys go, at that place at its own size', fmt(frame()) === fmt(entered),
+        `${fmt(entered)} -> ${fmt(frame())}`);
 
-    const frame = () => rectOf(win.get_frame_rect());
     const own = () => win.__vibeosKeys?.rect ?? frame();
     // put where the test wants it, the keys down, asked again until the app has taken it
     async function put(x, y, w, h) {
@@ -203,7 +240,7 @@ export async function run() {
     client.send('focus');
     await until(() => Main.inputMethod.currentFocus !== null, 5000);
     await closeKeys();
-    let f = frame();
+    f = frame();
     down(f.x + f.width / 2, f.y + f.height / 2);
     await sleep(200);
     keyboard().open();
@@ -233,7 +270,6 @@ export async function run() {
     await put(160, 92, 960, 600);
     await openKeys();
     const fitted = frame();
-    const room = Math.round(G.MARK_ROOM * dp(1));
     const right = fitted.x + fitted.width, bottom = fitted.y + fitted.height;
     check('B: fitted above the keys, MARK_ROOM above their top', keysUp() && bottom + room <= keysTop() + 1 &&
         near(bottom, keysTop() - room, 2) && own().height === 600, `${fmt(fitted)} own ${fmt(own())} keys top ${keysTop()}`);

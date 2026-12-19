@@ -110,13 +110,18 @@ export function fitAboveKeys(win, top) {
         return false;
     const area = freeArea(win);
     top -= Math.round(G.MARK_ROOM * dp(1));
-    // (the rect last asked of it, FreeConstraint's, else the one the shell last gave it and kept (_settle's, of a move
-    // with the keys up): the app may not have drawn it yet, as it leaves full screen. The one kept only, and a move
-    // made since by anything but the user's grab was lost: the Mi Pad, 12-19, a terminal put back by the test's script
-    // went back to where the user's move before had left it as the tap of a double tap on its header brought the keys
-    // up, and the second tap hit what had been under its header)
-    const kept = win.__vibeosKeys?.rect ?? win.__vibeosWanted ?? win.__vibeosRects?.[G.orientation(area)] ??
-        rectOf(win.get_frame_rect());
+    // (the rect the shell is still putting it at (FreeWindows._reach: just taken out of full screen, or let go),
+    // else the rect last asked of it, FreeConstraint's, else the one the shell last gave it and kept (_settle's, of a
+    // move with the keys up): the app may not have drawn it yet, as it leaves full screen. The one kept only, and a
+    // move made since by anything but the user's grab was lost: the Mi Pad, 12-19, a terminal put back by the test's
+    // script went back to where the user's move before had left it as the tap of a double tap on its header brought
+    // the keys up, and the second tap hit what had been under its header. The one asked last only, and a terminal
+    // that had the keys up from full screen (its first focus, the first app of a session) was fitted from mutter's
+    // own place for its app's first size, which came between the shell's asks for its place as it entered, and that
+    // was its own then: flush with the screen's right edge, its corner in the Back edge, and no reach of the shell's
+    // to put it right, as the fit ends that (one-style's rig, 12-19))
+    const kept = win.__vibeosKeys?.rect ?? win.__vibeosReach ?? win.__vibeosWanted ??
+        win.__vibeosRects?.[G.orientation(area)] ?? rectOf(win.get_frame_rect());
     const least = Math.round(KEYS_LEAST_DP * dp(1));
     let y = kept.y;
     if (top - y < least)
@@ -165,6 +170,7 @@ function unsettle(win) {
     if (win.__vibeosSettleId)
         GLib.source_remove(win.__vibeosSettleId);
     win.__vibeosSettleId = 0;
+    delete win.__vibeosReach;
 }
 
 // The window of its own in front, on a tablet: the top of the stack that is one, shown. Back's (back.js), when the
@@ -913,6 +919,8 @@ export class FreeWindows {
             !!win.__vibeosKeys;
         let frame = rectOf(win.get_frame_rect());
         let to = target(frame);
+        // (the rect it is on its way to: its own, should the keys come up meanwhile, fitAboveKeys)
+        win.__vibeosReach = to;
         if (!same(frame, to))
             win.move_resize_frame(true, to.x, to.y, to.width, to.height);
         win.__vibeosSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
@@ -920,10 +928,12 @@ export class FreeWindows {
             to = target(frame);
             if (settled() || same(frame, to) || --tries < 0) {
                 win.__vibeosSettleId = 0;
+                delete win.__vibeosReach;
                 if (!settled() && !this._grab)
                     this._remember(win, frame);
                 return GLib.SOURCE_REMOVE;
             }
+            win.__vibeosReach = to;
             win.move_resize_frame(true, to.x, to.y, to.width, to.height);
             return GLib.SOURCE_CONTINUE;
         });
