@@ -155,6 +155,15 @@ if gjs.found() and dbus_run_session.found()
     timeout: 180)
 endif
 
+# iio-sensor-proxy gone and started again (it crashed on the Xiaomi Pad 5, 12-19): the panel kept as it is (mutter
+# turned a tablet lying in landscape back to portrait), the first readings after it is back turning nothing until one
+# has held, the rule's own claims made again (tests/rotation-restart.sh); needs gjs, a D-Bus daemon and
+# glib-compile-schemas
+if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
+  test('rotation-restart', find_program('tests/rotation-restart.sh'), args: [meson.current_source_dir()],
+    timeout: 120)
+endif
+
 # the apps' idle inhibitors as the screen's timeout counts them (an app's only while it is in front; a film playing,
 # the Phone, Navi, the shell's own always) and the shell's org.freedesktop.ScreenSaver (forwarded in the caller's
 # app's name), against a stand-in gnome-session and MPRIS player on a bus of the test's own (tests/idle-inhibit.sh);

@@ -46,6 +46,14 @@
 // the phone's own panel alone (not on a TV, nor beside one), in touch mode, and never for a phone upside down. The
 // accelerometer is claimed for it on a connection of its own (as for a tag's turn) only then: never while the screen
 // is off, locked, or the lock is off (mutter's own claim follows the phone then).
+//
+// iio-sensor-proxy can go away and come back (the Xiaomi Pad 5's crashed as Compass opened, 12-19; systemd did not
+// start it again then, and does now: session/systemd-system). Mutter, its accelerometer gone, no longer managed the
+// panel's way and turned it back to its natural one at once: portrait on a tablet lying in landscape on a table, stuck
+// there until the service was started again by hand. The accelerometer's going is held from mutter now, and the panel
+// stays as it is; its coming back is passed on. The first readings after it is back turn the panel only once one has
+// held RESTART_SETTLE_MS (a reading from before it went, or the first of a sensor just opened, turns nothing), and the
+// claims of this file's own (a tag's turn, the suggestion) are made again on the new one.
 import Gio from 'gi://Gio';
 import GIRepository from 'gi://GIRepository?version=3.0';
 import GLib from 'gi://GLib';
@@ -132,6 +140,10 @@ const SETTLE_MS = 400;
 const TURN_SETTLE_MS = 450;
 // how long the rotation suggestion shows before it fades out, as Android's does
 const SUGGEST_MS = 3000;
+// iio-sensor-proxy back after it went away: a reading turns the panel once it has held this long
+const RESTART_SETTLE_MS = 1500;
+// mutter's handlers of its orientation manager's has-accelerometer (its monitor manager's: the panel's way managed)
+const ACCEL_NOTIFY = {signalId: 'notify', detail: 'has-accelerometer'};
 
 export const STATE_TYPE = '(ua((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv})';
 
@@ -226,13 +238,17 @@ export function displayConfig(method, params, type = null) {
 // a phone that is held), with AccelerometerTilt 'face-up' or 'face-down': that is no way it is held, and is read as
 // 'undefined' (the S10e on a table offered a turn to the way it last stood). The accelerometer is claimed on a system bus connection of the watch's own: iio-sensor-proxy keeps
 // claims per connection, and the shell's own (mutter's, released while its tracking is held, claimed again as it is
-// let go) must not be released with the watch's. Closing the connection releases it. @what: what it is for, for the
-// journal when there is no accelerometer.
+// let go) must not be released with the watch's. Closing the connection releases it. iio-sensor-proxy gone (it
+// crashed) is ONREADING(null): no reading, and the next is the first of a new claim, made again as it comes back.
+// @what: what it is for, for the journal when there is no accelerometer.
 class SensorWatch {
     constructor(onReading, what) {
         this._onReading = onReading;
+        this._what = what;
         this._cancellable = new Gio.Cancellable();
         this._bus = null;
+        this._watchId = 0;
+        this._claims = 0;               // a claim's reply after a newer one (or the service gone) is not the watch's
         this._open().catch(e => {
             if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
                 console.log(`vibeos: rotation: no accelerometer for ${what} (${e.message})`);
@@ -264,17 +280,38 @@ class SensorWatch {
                 if (orientation || tilt)
                     this._emit();
             });
-        await this._call('ClaimAccelerometer', SENSOR_BUS, null);
-        if (this._cancellable.is_cancelled())
+        // claimed on iio-sensor-proxy as it runs, and again on a new start of it (its claims went with the old one)
+        this._watchId = Gio.bus_watch_name_on_connection(this._bus, SENSOR_BUS, Gio.BusNameWatcherFlags.NONE,
+            (_c, _n, owner) => this._claim(owner).catch(e => {
+                if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                    console.log(`vibeos: rotation: no accelerometer for ${this._what} (${e.message})`);
+            }), () => this._lost());
+    }
+
+    async _claim(owner) {
+        const claim = ++this._claims;
+        await this._call(owner, 'ClaimAccelerometer', SENSOR_BUS, null);
+        if (this._cancellable.is_cancelled() || claim !== this._claims)
             return;
         // the property as it is once claimed (a reading from before the claim may be stale)
-        const [all] = (await this._call('GetAll', 'org.freedesktop.DBus.Properties',
+        const [all] = (await this._call(owner, 'GetAll', 'org.freedesktop.DBus.Properties',
             new GLib.Variant('(s)', [SENSOR_BUS]))).deepUnpack();
-        if (this._cancellable.is_cancelled())
+        if (this._cancellable.is_cancelled() || claim !== this._claims)
             return;
         this._orientation = all.AccelerometerOrientation?.deepUnpack() ?? 'undefined';
         this._tilt = all.AccelerometerTilt?.deepUnpack() ?? '';
         this._emit();
+    }
+
+    // iio-sensor-proxy gone: no reading until a claim on its next start has one
+    _lost() {
+        this._claims++;
+        this._orientation = 'undefined';
+        this._tilt = '';
+        if (this._last === undefined)
+            return;             // none read yet (the service not running as the watch began)
+        this._last = undefined;
+        this._read(null);
     }
 
     // the reading as the phone is held: none lying face up or face down
@@ -287,8 +324,8 @@ class SensorWatch {
         }
     }
 
-    _call(method, iface, params) {
-        return new Promise((resolve, reject) => this._bus.call(SENSOR_BUS, SENSOR_PATH, iface, method, params, null,
+    _call(owner, method, iface, params) {
+        return new Promise((resolve, reject) => this._bus.call(owner, SENSOR_PATH, iface, method, params, null,
             Gio.DBusCallFlags.NO_AUTO_START, -1, this._cancellable, (bus, res) => {
                 try {
                     resolve(bus.call_finish(res));
@@ -303,6 +340,9 @@ class SensorWatch {
     }
 
     _close() {
+        if (this._watchId)
+            Gio.bus_unwatch_name(this._watchId);
+        this._watchId = 0;
         this._bus?.close(null, null);
         this._bus = null;
     }
@@ -324,6 +364,12 @@ class TurnWatch {
     }
 
     _read(reading) {
+        // iio-sensor-proxy gone: the way the phone is held read again from the first reading once it is back, not
+        // from one before it went
+        if (reading === null) {
+            this._from = null;
+            return;
+        }
         if (!READINGS.has(reading) || !this._onTurn)
             return;
         if (this._from === null) {
@@ -420,6 +466,14 @@ export class Rotation {
         this._note(`mutter's own turns held (${this._mutterHeld.join(' + ')} handlers)`);
         this._sensor.connectObject('orientation-changed', () => this._sensorChanged(false),
             'sensor-active', () => this._sensorChanged(true), this);
+        // iio-sensor-proxy gone (it crashed: the Xiaomi Pad 5, 12-19): mutter's monitor manager, the accelerometer
+        // gone, no longer manages the panel's way and turns it back to its natural one at once. Its handlers of
+        // has-accelerometer are held, and only its coming back is passed on (_accelChanged): the panel stays as it is.
+        this._accelLost = false;        // gone since, and no reading after its coming back has held yet
+        this._accelPassId = 0;          // its coming back, to be passed on to mutter's handlers
+        this._note(`mutter's handlers of the accelerometer's going held (${
+            GObject.signal_handlers_block_matched(this._sensor, ACCEL_NOTIFY)})`);
+        this._accelId = this._sensor.connect('notify::has-accelerometer', () => this._accelChanged());
         // Touch mode back (a keyboard or mouse put away): the panel follows the sensor again, at once. Mutter got
         // there through its own inhibit of the sensor while it did not manage the panel's way, set up by its first
         // handling of a reading, which may now never run.
@@ -825,6 +879,10 @@ export class Rotation {
         if (this._turnSettleId)
             GLib.source_remove(this._turnSettleId);
         this._turnSettleId = 0;
+        if (this._accelLost) {
+            this._restartReading();
+            return;
+        }
         this._note(`sensor: ${turnName(this._sensorTransform())}${active ? ', just on' : ''}${this._held ? ', held'
             : active ? ': turning now' : `: turning if it holds ${TURN_SETTLE_MS} ms`}`);
         if (this._held)
@@ -838,6 +896,59 @@ export class Rotation {
             this._followTurn();
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // A reading since iio-sensor-proxy came back (mutter's, once it has claimed the accelerometer again): it turns
+    // the panel only once it has held RESTART_SETTLE_MS, whether or not the sensor has just come on; none while the
+    // service is still gone, or lying flat. The first one that holds ends the wait (_accelLost).
+    _restartReading() {
+        const reading = this._sensor.has_accelerometer ? this._sensorTransform() : null;
+        this._note(`sensor: ${turnName(reading)}, iio-sensor-proxy ${this._sensor.has_accelerometer
+            ? `back: turning if it holds ${RESTART_SETTLE_MS} ms` : 'gone: the panel stays'}${this._held ? ', held'
+            : ''}`);
+        if (reading === null || this._held)
+            return;
+        this._turnSettleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RESTART_SETTLE_MS, () => {
+            this._turnSettleId = 0;
+            this._accelLost = false;
+            this._followTurn();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // The accelerometer gone or back (iio-sensor-proxy stopped, crashed or started). Gone: mutter does not hear of it
+    // (its handlers are held), the panel stays, and readings wait to hold once it is back. Back: mutter's handlers
+    // hear of it once, this one not with them, so that a panel mutter stopped managing meanwhile (touch mode ended
+    // and came back while it was gone) is managed again. That is outside this emission: GObject's notify does not
+    // recurse, it starts over, and would run this handler again.
+    _accelChanged() {
+        if (!this._sensor.has_accelerometer) {
+            this._accelLost = true;
+            if (this._turnSettleId)
+                GLib.source_remove(this._turnSettleId);
+            this._turnSettleId = 0;
+            this._note('the accelerometer gone (iio-sensor-proxy stopped): the panel stays as it is');
+            return;
+        }
+        this._note(`the accelerometer back${this._accelLost ? `: a reading turns the panel once it has held ${
+            RESTART_SETTLE_MS} ms` : ''}`);
+        this._accelPassId ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._accelPassId = 0;
+            if (this._accelId && this._sensor.has_accelerometer)
+                this._passAccel();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _passAccel() {
+        this._sensor.disconnect(this._accelId);
+        GObject.signal_handlers_unblock_matched(this._sensor, ACCEL_NOTIFY);
+        try {
+            this._sensor.notify('has-accelerometer');
+        } finally {
+            GObject.signal_handlers_block_matched(this._sensor, ACCEL_NOTIFY);
+            this._accelId = this._sensor.connect('notify::has-accelerometer', () => this._accelChanged());
+        }
     }
 
     // where the sensor's reading turns a panel that follows it: none lying flat, none for a phone held upside down
@@ -1156,6 +1267,16 @@ export class Rotation {
         // mutter's own turns back (this one's handlers are gone: unholding matches every handler of the signal)
         for (const signalId of ['orientation-changed', 'sensor-active'])
             GObject.signal_handlers_unblock_matched(this._sensor, {signalId});
+        // and its handlers of the accelerometer's going: told once how it is now
+        if (this._accelPassId)
+            GLib.source_remove(this._accelPassId);
+        this._accelPassId = 0;
+        if (this._accelId) {
+            this._sensor.disconnect(this._accelId);
+            this._accelId = 0;
+            GObject.signal_handlers_unblock_matched(this._sensor, ACCEL_NOTIFY);
+            this._sensor.notify('has-accelerometer');
+        }
         Main.layoutManager.disconnectObject(this);
         this._keyguard?.disconnectObject(this);
         this._prompts?.disconnectObject(this);
