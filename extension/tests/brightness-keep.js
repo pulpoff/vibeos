@@ -7,8 +7,8 @@
 // kept levels, never saved it; a scale change made the scales again from the saved 0.105.
 //
 // Only the user and auto brightness change the brightness (owner, 12-19): a start keeps the backlight as it is, not a
-// level saved (none is saved any more), and gsd-power's idle dim lowers it through the shell and puts it back exactly,
-// a monitor change while dimmed writing nothing.
+// level saved (none is saved any more, nor auto's distance from its curve), and gsd-power's idle dim lowers it through
+// the shell and puts it back exactly, a monitor change while dimmed writing nothing.
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import System from 'system';
@@ -314,6 +314,11 @@ check('read at its bottom later: followed', [...manager.scales][0].value === 0 &
 monitorManager.reconfigure();
 spin(400);
 check('... and not what a change keeps', s5e.raw === half, `backlight ${s5e.raw}`);
+
+// nothing kept for a next start: no level, and no distance of auto's (the next start's first reading takes it)
+check('nothing kept for a next start but the emptied store of levels',
+    [...persistent.entries()].every(([k, v]) => k === 'brightnesses' && v === null),
+    `${[...persistent.keys()].join(', ')}`);
 
 // a new start: the backlight as systemd-backlight restored it, kept
 brightness.destroy();

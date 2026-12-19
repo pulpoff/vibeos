@@ -7,11 +7,10 @@
 // assertions it logs are its keyboard backlight's, UPower's KbdBacklight with no LED behind it).
 //
 // A start keeps the backlight exactly as it is. The shell saved each monitor's slider level (persistent state
-// 'brightnesses') and put it back at its next start: on the Xiaomi Pad 5 (12-19) a shell start moved the backlight
-// from 145 to 826 of 2047 in a 10 lux room, a level saved while the backlight showed another (dimmed, or with
-// gsd-power's target added by the shell's own auto brightness after iio-sensor-proxy went). No level is saved any
-// more: the shell's store is emptied, each scale takes its backlight as mutter reads it, at a start and at every
-// monitor change, and a monitor there before a change gets its level back from memory (below).
+// 'brightnesses') and put it back at its next start, over the backlight as it was: a Galaxy S10e start on 12-19 went
+// from 18 to 102 of 255, and on the Xiaomi Pad 5 the same day a start left 826 of 2047 in a 10 lux room. No level is
+// saved any more: the shell's store is emptied, each scale takes its backlight as mutter reads it, at a start and at
+// every monitor change, and a monitor there before a change gets its level back from memory (below).
 //
 // The slider: the shell sets the backlight in proportion to it, and the S10e panel's light is in proportion to its
 // level (AOR only), so every level comfortable indoors sat in the slider's first fifth. The backlight now follows the
@@ -21,13 +20,13 @@
 // Auto: gsd-power's target is two thirds at whatever light there is when it starts or the slider moves, then follows
 // the light's ratio to that, and the shell adds the slider to it as a +-0.5 bias: auto sat bright in a dark room, and
 // the slider at its start did not darken it. Now auto moves the slider itself, as on Android: to a level per decade of
-// lux, plus the user's own distance from it, taken when they last moved the slider with auto on and kept from one
-// start to the next (persistent state OFFSET_KEY); with none known yet, the level a first reading finds is the user's.
-// gsd-power's targets only say when auto is on (the setting, the screen on, its sensor claimed), and the shell stays
-// in its manual mode. Nothing moves before a reading has held: at a start, as the screen comes on, and when
-// iio-sensor-proxy started again, the level stays where it is until one of the claim's readings has held
-// LIGHT_SETTLE_MS, and auto then eases to the light's level plus the user's distance. Turning auto on starts it from
-// its curve, at once (the user asked for it). With auto off no reading is followed, and nothing is claimed.
+// lux, plus the user's distance from it. The first reading after a start or after the screen comes on leaves the
+// level as it is (owner, 11-20): auto takes its distance from the curve there and follows the light from that point,
+// by easing; the user moving the slider with auto on sets a new distance. Only turning auto on starts it from its
+// curve, at once (the user asked for it). gsd-power's targets only say when auto is on (the setting, the screen on, its
+// sensor claimed), and the shell stays in its manual mode. Nothing moves before a reading has held: at a start, as the
+// screen comes on, and when iio-sensor-proxy started again, a reading counts once it has held LIGHT_SETTLE_MS. With
+// auto off no reading is followed, and nothing is claimed.
 //
 // The Xiaomi Pad 5's brightness rose by itself when iio-sensor-proxy crashed (12-19): with the sensor gone the shell's
 // own auto brightness was handed gsd-power's last target, which moved the backlight at once. That hand-over is now
@@ -63,8 +62,6 @@ const EASE_DONE = 0.002;
 const LIGHT_SETTLE_MS = 2000;
 const BOTTOM = 0.001;           // a level at the bottom of the slider: the backlight at its minimum
 const SETTLE_US = 2000000;      // after a monitor change: a backlight read at its bottom is the panel coming up
-const OFFSET_KEY = 'vibeos-auto-brightness-offset';    // the user's distance from auto's curve (persistent state)
-const OFFSET_SAVE_MS = 1000;    // after the slider last moved
 const OUTSIDE_LOG_MS = 1000;    // a backlight set outside the shell: logged once it has stayed this long
 
 const SENSOR_BUS = 'net.hadess.SensorProxy';
@@ -102,8 +99,7 @@ export class Brightness {
             this._rebuilding = false;
         }, this);
         console.log(`vibeos: brightness: started: the backlight kept as it is (${this._raw()}), auto ` +
-            `${this._power.get_boolean('ambient-enabled') ? 'on' : 'off'}, the user's distance from auto's level ` +
-            `${this._offset === null ? 'not known yet' : this._offset.toFixed(3)}`);
+            `${this._autoOn ? 'on' : 'off'}`);
     }
 
     // the first monitor's backlight, as mutter has it: "RAW of MAX"
@@ -295,11 +291,7 @@ export class Brightness {
         this._active = false;       // auto follows the light: the setting on, gsd-power's target (the screen on)
         this._gsdTarget = this._manager._abTarget;
         this._luxGoal = -1;          // the slider for the light, -1 until a reading has held
-        // the user's distance from it, as they last left the slider with auto on, kept from one start to the next;
-        // null until known
-        this._offset = global.get_persistent_state('d', OFFSET_KEY)?.unpack() ?? null;
-        this._offsetId = 0;
-        this._userPending = false;   // the user moved the slider before a reading had held: their level, at that one
+        this._offset = 0;            // the user's distance from it: taken where the first held reading finds the level
         this._target = -1;           // where the slider is easing to
         this._setting = false;
         this._easeId = 0;
@@ -311,11 +303,16 @@ export class Brightness {
         this._settleLux = 0;
         this._settleId = 0;
 
-        // a new choice of auto starts it from its curve; auto turned off follows no reading from then on
+        // auto turned on starts from its curve; auto turned off follows no reading from then on. The setting written
+        // again as it was (a write signals a change all the same) turns nothing on.
         this._fromCurve = false;
         this._power = new Gio.Settings({schema_id: 'org.gnome.settings-daemon.plugins.power'});
+        this._autoOn = this._power.get_boolean('ambient-enabled');
         this._power.connectObject('changed::ambient-enabled', () => {
-            this._fromCurve = true;
+            const on = this._power.get_boolean('ambient-enabled');
+            if (on !== this._autoOn)
+                this._fromCurve = on;
+            this._autoOn = on;
             this._update();
         }, this);
 
@@ -495,32 +492,28 @@ export class Brightness {
             return;
         const level = this._scale.value;
         const light = `${lux < 10 ? lux.toFixed(1) : Math.round(lux)} lux`;
-        // The first reading that has held since the shell started, the screen came on or auto was turned on. Until
-        // now the level stayed as it was; auto eases it to the light's level plus the user's distance (owner's rule,
-        // 12-19). Only turning auto on starts it from the curve, at once. A level the user set before this reading
-        // (or one found with no distance of theirs known yet) is theirs: auto keeps its distance from the curve.
+        // The first reading that has held since the shell started or the screen came on leaves the level as it is
+        // (owner, 11-20): auto takes its distance from the curve here and follows the light from this point. Only
+        // turning auto on starts it from the curve, at once. After iio-sensor-proxy started again a reading is a
+        // change of the light from the one before it went.
         if (this._luxGoal < 0) {
             this._luxGoal = goal;
-            if (this._userPending || (this._offset === null && !this._fromCurve)) {
-                this._userPending = false;
-                this._fromCurve = false;
-                this._setOffset(level - goal);
-                console.log(`vibeos: brightness: auto: the light held at ${light}: the level kept at ` +
-                    `${level.toFixed(3)} (${this._raw()}), the user's distance from auto's ${this._offset.toFixed(3)}`);
-                return;
-            }
             if (this._fromCurve) {
                 this._fromCurve = false;
-                this._setOffset(0);
+                this._offset = 0;
                 console.log(`vibeos: brightness: auto turned on: the light held at ${light}: the level from ` +
-                    `${level.toFixed(3)} to its curve, ${goal.toFixed(3)}`);
+                    `${level.toFixed(3)} (${this._raw()}) to its curve, ${goal.toFixed(3)}`);
                 this._easeTo(goal, true);
                 return;
             }
-        } else if (Math.abs(goal - this._luxGoal) < LUX_HYSTERESIS) {
+            this._offset = level - goal;
+            console.log(`vibeos: brightness: auto: the light held at ${light}: the level kept at ${level.toFixed(3)} ` +
+                `(${this._raw()}), the user's distance from auto's ${this._offset.toFixed(3)}`);
             return;
         }
-        // the light held, or changed: eased
+        if (Math.abs(goal - this._luxGoal) < LUX_HYSTERESIS)
+            return;
+        // the light changed: eased
         this._luxGoal = goal;
         const target = Math.clamp(goal + this._offset, 0, 1);
         if (Math.abs(target - level) >= EASE_DONE) {
@@ -530,8 +523,8 @@ export class Brightness {
         this._easeTo(target, false);
     }
 
-    // the user moved the slider (the shade's, Settings' through mutter, a key): auto keeps that distance from its
-    // curve from now on, and from one start to the next
+    // the user moved the slider (the shade's, a key): auto keeps that distance from its curve from now on. Before a
+    // reading has held, the first one takes it from where they left the slider, also just after auto was turned on.
     _onScale() {
         if (this._setting || this._rebuilding)
             return;
@@ -539,31 +532,19 @@ export class Brightness {
         if (!this._active)
             return;
         this._stopEase();
-        if (this._luxGoal < 0) {
-            this._userPending = true;
-            return;
-        }
-        this._setOffset(this._scale.value - this._luxGoal);
+        if (this._luxGoal < 0)
+            this._fromCurve = false;
+        else
+            this._offset = this._scale.value - this._luxGoal;
     }
 
-    // a finger's move (or a key's, or Settings' followed): one line once the slider has stayed OUTSIDE_LOG_MS
+    // a finger's move on the shell's slider (or a key's): one line once the slider has stayed OUTSIDE_LOG_MS
     _logSlider() {
         if (this._sliderId)
             GLib.source_remove(this._sliderId);
         this._sliderId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OUTSIDE_LOG_MS, () => {
             this._sliderId = 0;
             console.log(`vibeos: brightness: the slider moved to ${this._scale?.value.toFixed(3)}: ${this._raw()}`);
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    _setOffset(v) {
-        this._offset = v;
-        if (this._offsetId)
-            GLib.source_remove(this._offsetId);
-        this._offsetId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OFFSET_SAVE_MS, () => {
-            this._offsetId = 0;
-            global.set_persistent_state(OFFSET_KEY, new GLib.Variant('d', this._offset));
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -616,11 +597,6 @@ export class Brightness {
         this._cancellable.cancel();
         this._stopEase();
         this._stopSettle();
-        if (this._offsetId) {
-            GLib.source_remove(this._offsetId);
-            this._offsetId = 0;
-            global.set_persistent_state(OFFSET_KEY, new GLib.Variant('d', this._offset));
-        }
         for (const id of [this._outsideId, this._sliderId]) {
             if (id)
                 GLib.source_remove(id);

@@ -252,9 +252,10 @@ endif
 if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_run_session.found()
   test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
     timeout: 180)
-  # a shell start keeps the backlight as it is (the Xiaomi Pad 5's went from 145 to 826 of 2047 at one, 12-19), auto
-  # eases only after a reading has held, from the user's own distance, at a start and as the screen comes on; auto
-  # off moves nothing (tests/brightness-start.js)
+  # a shell start keeps the backlight as it is (a saved level put back at one: the S10e's 18 to 102 of 255, the Xiaomi
+  # Pad 5 left at 826 of 2047, 12-19); the first reading that has held after a start or as the screen comes on keeps
+  # the level, and auto eases from there as the light changes (owner, 11-20); auto off moves nothing
+  # (tests/brightness-start.js)
   test('brightness-start', find_program('tests/brightness-auto.sh'),
     args: [meson.current_source_dir(), 'brightness-start.js'], timeout: 180)
 endif
