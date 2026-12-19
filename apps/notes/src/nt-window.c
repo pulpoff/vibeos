@@ -816,7 +816,8 @@ make_pill (Win *w)
 
     gtk_widget_add_css_class (wrap, "nt-pill-wrap");
     gtk_box_append (GTK_BOX (wrap), pill);
-    return wrap;
+    /* on a wide window a phone's pill in the middle, the header free at its sides (vibeos-search.h) */
+    return vibeos_search_clamp_new (wrap);
   }
 }
 
