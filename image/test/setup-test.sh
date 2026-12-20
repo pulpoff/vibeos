@@ -236,7 +236,7 @@ if [ -n "${OLD:-}" ]; then
 	debfiles "$(ls "$OLD"/debs/vibeos-device-*.deb)" > "$W/old-files.txt"
 	debfiles "$(ls "$D"/debs/vibeos-device-*.deb)" > "$W/new-files.txt"
 	dpkg-deb -I "$(ls "$OLD"/debs/vibeos-device-*.deb)" conffiles 2>/dev/null | LC_ALL=C sort > "$W/old-conffiles.txt"
-	comm -23 "$W/old-files.txt" "$W/new-files.txt" | comm -23 - "$W/old-conffiles.txt" > "$W/old-only.txt"
+	LC_ALL=C comm -23 "$W/old-files.txt" "$W/new-files.txt" | LC_ALL=C comm -23 - "$W/old-conffiles.txt" > "$W/old-only.txt"
 	# as the device zip does it: its payload over the root, the debs replaced, no result
 	rm -rf "$M/var/lib/vibeos/device/debs"; rm -f "$M/var/lib/vibeos/device/result"
 fi
@@ -256,7 +256,9 @@ if { [ -s "$M/etc/vibeos/zip-divert.list" ] || [ -s "$M/etc/vibeos/zip-remove.li
 	[ ! -s "$M/etc/vibeos/zip-divert.list" ] ||
 		while read -r x to; do case $x in /*) echo "$(sha256sum < "$M$x" | cut -d' ' -f1) $x${to:+ $to}" ;; esac; done < "$M/etc/vibeos/zip-divert.list" > "$W/zipdivert-before.txt"
 	[ ! -s "$M/etc/vibeos/zip-remove.list" ] || cp "$M/etc/vibeos/zip-remove.list" "$W/zipremove.txt"
-	n=0; while IFS= read -r x; do [ ! -e "$M$x" ] || { bad "$x (left out) is in the payload"; n=1; }; done < "$W/zipremove.txt"
+	# the payload's own list, not the root: with OLD, the earlier device package's setup may have put the path there
+	tar -tf "$D/payload.tar" | sed -n 's|^\./|/|p' | sed 's|/$||' | LC_ALL=C sort -u > "$W/payload-files.txt"
+	n=0; while IFS= read -r x; do ! grep -qxF -- "$x" "$W/payload-files.txt" || { bad "$x (left out) is in the payload"; n=1; }; done < "$W/zipremove.txt"
 	[ $n = 0 ] && [ -s "$W/zipremove.txt" ] && ok "left out of the payload: $(tr '\n' ' ' < "$W/zipremove.txt")"
 	chroot "$M" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/local/sbin/vibeos-zip-divert > "$W/zipdivert.out" 2>&1 ||
 		bad "vibeos-zip-divert failed: $(cat "$W/zipdivert.out")"
