@@ -14,6 +14,7 @@ body:
       label: Device
       options:
         - Samsung Galaxy S10e
+        - Samsung Galaxy S10 or S10+
         - Samsung Galaxy S20 FE (Exynos)
         - POCO X3 NFC
         - Samsung Galaxy Tab S5e (Wi-Fi)
@@ -26,7 +27,7 @@ body:
     attributes:
       label: Zip
       description: The file you installed.
-      placeholder: vibeos-0.2.4-s10e.zip
+      placeholder: vibeos-0.2.5-s10-family.zip
     validations:
       required: true
   - type: input
