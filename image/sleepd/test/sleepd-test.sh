@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 #
 # image/sleepd/test/sleepd-test.sh [WORKDIR]: s10e-sleepd with deep sleep, and s10e-deep, on a desk, against a

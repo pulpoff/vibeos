@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 #
 # sensors-test.sh [DIR]: s10e-sensors on the desk, against a fake /sys and /run (S10E_SENSORS_ROOT), a fake kernel

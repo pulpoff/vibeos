@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 """mock-bus.py system|session: the D-Bus services sleepd talks to, for sleepd-test.sh (on that test's private buses).
 

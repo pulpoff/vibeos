@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 #
 # s10e-model [udev | name]: which of the three phones vibeos-device-s10e runs on. The Galaxy S10e, S10 and S10+ are

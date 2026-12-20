@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
 #
 # s10-family-test.sh [DEB [WORKDIR]]: on the desk, what vibeos-device-s10e does differently on the Galaxy S10e, S10
