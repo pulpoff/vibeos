@@ -97,6 +97,13 @@ if gjs.found()
   test('scale-class', find_program('tests/scale-class.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# the Material top shade's maths and its layout (shadematerial.js, shadelayout.js) against what a POCO X3 NFC showed
+# frame by frame (tests/shade-material.sh); needs gjs. Its run in a whole shell is tests/shade-material-shell.sh, not
+# run here (it starts one)
+if gjs.found()
+  test('shade-material', find_program('tests/shade-material.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the click and the volume sound really played, through a PipeWire of the test's own with two null sinks, each
 # recorded (tests/sounds-pipewire.sh); needs PipeWire, WirePlumber, pipewire-pulse, libcanberra-pulse and GSound, and
 # is skipped without them. Alone: what it records and how long a play takes are what it checks
