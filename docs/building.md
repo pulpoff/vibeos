@@ -158,7 +158,7 @@ then Apply from ADB, and run:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
-adb sideload vibeos-0.2.4-s10e.zip
+adb sideload vibeos-0.2.5-s10-family.zip
 ```
 
 **To build one** from a release's system image and device package, on Debian 13 or later:

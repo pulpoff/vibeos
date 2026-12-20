@@ -40,6 +40,7 @@ runs on it, and updates come through apt. VibeOS is free and open source.
 | Device | State | Install |
 |---|---|---|
 | Samsung Galaxy S10e | Daily use: calls, texts, mobile data, camera, GPS, TV out | [Install](https://vibeos.top/releases#s10e) |
+| Samsung Galaxy S10 and S10+ (Exynos) | Testing: the S10e's zip installs on them too | [Install](https://vibeos.top/releases#s10) |
 | POCO X3 NFC | Daily use: calls, mobile data, camera, GPS, fingerprint | [Install](https://vibeos.top/releases#poco) |
 | Samsung Galaxy S20 FE 4G (Exynos) | Daily use: incoming calls, mobile data, GPS. No Bluetooth or cameras yet | [Install](https://vibeos.top/releases#s20-fe) |
 | Samsung Galaxy Tab S5e (Wi-Fi) | Daily use, laid out as a tablet. Its zip is still in testing | [Install](https://vibeos.top/releases#tab-s5e) |
@@ -57,13 +58,13 @@ What works on each, in detail: [Devices](#devices) below. Your phone isn't liste
 2. **Download** your phone's zip, `SHA256SUMS` and `INSTALL-<device>.txt` from
    [vibeos.top/releases](https://vibeos.top/releases#download).
 3. **In recovery**, choose **Apply update → Apply from ADB**, and on your computer run
-   `adb sideload vibeos-0.2.4-<device>.zip`. About 10 to 20 minutes later the phone starts VibeOS.
+   `adb sideload vibeos-0.2.5-<device>.zip`. About 10 to 20 minutes later the phone starts VibeOS.
 
 > [!WARNING]
 > **This erases Android and everything on the phone.** Copy off what you want to keep first. LineageOS's recovery
 > stays on the phone, and each `INSTALL` text says how to go back to Android.
 
-The zips install VibeOS 0.2.4; Software's System update then brings the phone up to the current release.
+The zips install VibeOS 0.2.5, the current release; later ones come with Software's System update.
 The Xiaomi Pad 5 installs from TWRP instead of LineageOS's recovery: its `INSTALL` text has the steps. Already
 running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with apt](docs/building.md#install-with-apt).
 
@@ -95,7 +96,7 @@ running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with
 
 VibeOS has 27 apps of its own, written for touch in C and GTK 4. 23 come with it; the four marked *Software* are
 there to install when you want them. A phone installed from a 0.2.4 zip gets the Gallery, Documents, Notes and Info
-with its first System update.
+with its first System update; the 0.2.5 zips have them already.
 
 **Calls and messages**
 - <img src="docs/icons/dialer.png" width="20" height="20" alt=""> **Phone**: favourites, recents, the dialpad, blocked numbers; calls ring with the app closed
