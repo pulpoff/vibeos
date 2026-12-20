@@ -1,0 +1,61 @@
+name: Install problem
+description: Installing VibeOS on a phone or tablet didn't work.
+title: "Install: "
+labels: ["install"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sorry it didn't go smoothly. Each device's `INSTALL-<device>.txt` on [vibeos.top/releases](https://vibeos.top/releases#install)
+        has its steps, what a stop means, and the way back to Android.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Samsung Galaxy S10e
+        - Samsung Galaxy S20 FE (Exynos)
+        - POCO X3 NFC
+        - Samsung Galaxy Tab S5e (Wi-Fi)
+        - Xiaomi Pad 5
+        - Another device
+    validations:
+      required: true
+  - type: input
+    id: zip
+    attributes:
+      label: Zip
+      description: The file you installed.
+      placeholder: vibeos-0.2.4-s10e.zip
+    validations:
+      required: true
+  - type: input
+    id: recovery
+    attributes:
+      label: Recovery and its version
+      placeholder: LineageOS 23 recovery
+    validations:
+      required: true
+  - type: dropdown
+    id: checksum
+    attributes:
+      label: Did the zip match SHA256SUMS?
+      options:
+        - "Yes"
+        - "No"
+        - I didn't check
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What the recovery or the phone said, word for word if you can, and at which step.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Recovery log
+      description: Optional. `adb pull /tmp/recovery.log` from the recovery right after the install.
+      render: text

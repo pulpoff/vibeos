@@ -1,0 +1,46 @@
+name: Device request
+description: Ask for VibeOS on a phone or tablet it doesn't run on yet.
+title: "Device request: "
+labels: ["device-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking! VibeOS needs a mainline-based Linux kernel for a device, so the more we know about yours,
+        the faster we can tell whether it can work. You can also vote for it on [vibeos.top](https://vibeos.top/#potential).
+  - type: input
+    id: model
+    attributes:
+      label: Device
+      description: Maker and model, as sold.
+      placeholder: Samsung Galaxy S9 (SM-G960F)
+    validations:
+      required: true
+  - type: input
+    id: codename
+    attributes:
+      label: Codename
+      description: LineageOS and postmarketOS name devices by a codename. Leave it empty if you don't know it.
+      placeholder: starlte
+  - type: dropdown
+    id: mainline
+    attributes:
+      label: Does it run a mainline-based Linux kernel?
+      description: For example a postmarketOS port that boots with a mainline kernel.
+      options:
+        - I don't know
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: The device's postmarketOS wiki page, its LineageOS page, a kernel tree, anything that helps.
+  - type: checkboxes
+    id: test
+    attributes:
+      label: Can you help?
+      options:
+        - label: I own this device and can test a build on it.
