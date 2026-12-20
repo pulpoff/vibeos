@@ -398,7 +398,7 @@ reads the table back; the source before it gives `0809e754…`).
   The zip gets its version from the image (`/etc/vibeos/system-image`), and the device package has to be the same
   release.
 - **The device package** (S10e, S20 FE): the release's `vibeos-device-s10e` or `vibeos-device-s20` `.deb`, exactly
-  as the archive has it. With the vibeos.top archive set up as the top README's "Install" says, run
+  as the archive has it. With the vibeos.top archive set up as "Install with apt" in docs/building.md says, run
   `apt-get download vibeos-device-s10e=0.1.8`.
 - **The GNSS packages** (optional; the 0.1.8 zips carry them): a folder with `vibeos-gnss_*.deb` and
   `vibeos-gnss-box-DEVICE_*.deb`, as the release's zips have them in `debs/`.
@@ -628,7 +628,7 @@ sudo image/build-base.sh "$O/base.img"           # Debian sid + Mobian staging: 
 sudo image/build-chroot.sh "$O/work/build-chroot" # the arm64 build chroot: mutter's and gnome-shell's build-deps
 sudo image/build-mutter.sh "$O/mutter"           # MUTTER: Debian's mutter 51.0-3 + patches/mutter = 51.0-3+gp1
 sudo image/build-mobile.sh "$O/gnome-mobile.tar" # MOBILE: mutter-mobile + gnome-shell-mobile 51.1.mobile.22 + patches
-# VDEBS: this repository's packages (dpkg-buildpackage -b -uc -us, see "Build from source" in the top README),
+# VDEBS: this repository's packages (dpkg-buildpackage -b -uc -us, see "Build from source" in docs/building.md),
 # SPEECH: tools/vibeos-dictate-speech/build-debs.sh "$O/speech"
 mkdir -p "$O/system" && cp --sparse=always "$O/base.img" "$O/system/rootfs.img"
 sudo env MUTTER="$O/mutter" MOBILE="$O/gnome-mobile.tar" image/build-system.sh "$O/system/rootfs.img"
