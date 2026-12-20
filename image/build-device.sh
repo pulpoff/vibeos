@@ -451,6 +451,15 @@ s10e)
 	# No speed caps (the owner, 2026-12-24: every core up to its full speed, with schedutil taking them down at idle):
 	# s10e-speed-caps.service (2026-12-19: big cores 1976 MHz, middle 2002) is gone; the postinst below lifts the caps
 	# an upgrade from a package with it leaves set
+	# The cameras' tuning files (2026-12-20, the owner: Samsung's colour matrices): image/s10e/libcamera's in place of
+	# the stage's (10-30: the black level and a set borrowed from postmarketOS's s5kjn1/imx800). Their CCMs come from
+	# the stock camera HAL's calibration; each file says from where. The stage's copies must be the ones replaced
+	for e in s5k2l4:9af417c00e649a26 s5k3j1:c98161a4806e5530 s5k3p9:232792a46afa2b13; do
+		f=usr/share/libcamera/ipa/simple/${e%%:*}.yaml
+		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "${e#*:}" ] || { echo "the stage's /$f is not ${e#*:}: look at it before replacing it" >&2; exit 1; }
+		install -m 644 "$T/s10e/libcamera/${e%%:*}.yaml" "$P/$f"
+	done
+	log "camera tuning S10e: s5k2l4, s5k3j1, s5k3p9 <- s10e/libcamera (the stock HAL's colour matrices)"
 	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
 	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
 	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name

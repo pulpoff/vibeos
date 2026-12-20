@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: CC0-1.0
+# Samsung Galaxy S10e (beyond0lte) s5k3j1, front, AK7375 AF. The sensor's black level (64 at 10 bits = 4096)
+# and the colour matrices of Samsung's own calibration; not calibrated against a chart on this phone yet.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Ccm:
+      # From the stock camera HAL's calibration: Samsung's libexynoscamera3.so (the SM-G970F's vendor/lib64,
+      # sha256 e886c9f32297485f7a385306b53eaae11a84477973c7696339a3b7a80765665d), the two forward matrices the
+      # HAL's S5K3J1 entry points to, at 0x24cd70 (Standard A) and 0x24cdb8 (D65). Each is turned into a CCM as
+      # XYZ(D50) -> linear sRGB (Bradford-adapted) x forward matrix, so white stays white (each row sums to 1).
+      # Which matrix belongs to which light is taken from their order (DNG's ForwardMatrix1, 2), not measured.
+      ccms:
+        - ct: 2856
+          ccm: [    1.831,   -0.912,    0.083,
+                   -0.172,    1.366,   -0.194,
+                   -0.012,   -0.739,    1.752 ]
+        - ct: 6504
+          ccm: [    1.582,   -0.617,    0.035,
+                   -0.206,    1.265,   -0.060,
+                   -0.023,   -1.094,    2.117 ]
+  - Adjust:
+  - Agc:
+  # contrast autofocus through the AK7375 VCM (0..511)
+  - Af:
+      maxDioptres: 10.0
+      coarseStep: 32
+...
