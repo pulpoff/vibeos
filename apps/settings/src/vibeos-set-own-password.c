@@ -31,7 +31,7 @@
  * (not run by pkexec, root, no such user, the input malformed); 4 the screen lock could not leave Swipe (nothing
  * changed). pkexec itself exits 126 or 127 when polkit refuses.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include <errno.h>
 #include <fcntl.h>

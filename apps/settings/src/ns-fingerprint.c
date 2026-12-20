@@ -40,7 +40,7 @@
  * Swipe from a PIN or pattern deletes the fingerprints, as Android's "Remove all types of device unlock?" says
  * (ns-shell.c asks, ns_fingerprint_delete_all deletes them).
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ns-fingerprint.h"
 #include "ns-dots.h"

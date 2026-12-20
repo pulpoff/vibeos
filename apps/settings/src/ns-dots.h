@@ -2,7 +2,7 @@
  * the tick a newly joined dot gives there (extension/haptics.js: vibrateRaw (DOT_TICK)). Settings' pattern
  * (ns-pattern.c) draws with these, so that drawing a pattern in Settings feels as it does on the lock screen.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
 

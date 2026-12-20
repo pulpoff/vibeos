@@ -2,7 +2,7 @@
  * methods and EnrollStatus signal through one proxy. fprintd is started by D-Bus activation and goes once no client
  * has held a device for a while; the proxy follows its name. Nothing here blocks.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ns-fprint.h"
 

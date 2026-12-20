@@ -1,6 +1,7 @@
 # The vibeos GNOME Shell extension, installed system-wide (debian/: gnome-shell-extension-vibeos).
 # Its own project, like libvibeos and the apps. Everything in this directory is the extension except the generators in
-# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs) and Python's caches.
+# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs), Python's caches and
+# COPYING (the GPL-2.0's text; the package's copyright file carries the licence).
 project('gnome-shell-extension-vibeos', version: '0.1.0', meson_version: '>= 1.0')
 
 uuid = 'shell@vibeos'
@@ -9,7 +10,7 @@ bindir = get_option('prefix') / get_option('bindir')
 
 install_subdir('.', install_dir: extdir, strip_directory: true,
   exclude_directories: ['tools', 'tests', 'po', '__pycache__'],
-  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README'])
+  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README', 'COPYING'])
 
 # appmem.py runs as a program of its own (recents.js)
 install_data('appmem.py', install_dir: extdir, install_mode: 'rwxr-xr-x')

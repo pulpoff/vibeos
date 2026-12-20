@@ -31,10 +31,10 @@
  * the old PIN in a text field), and a PIN or pattern set again gives it that one (--current-empty). A rekey that fails
  * leaves the keyring with the password it had, which the owner knows: the PIN or pattern just entered, or none.
  *
- * Taken from a Mobile Settings plugin written for the Poco X3 (ms-plugin-surya), VibeOS's author's own code. It was
- * GPL-3.0-or-later there because Phosh's Mobile Settings loaded it; its author relicensed it here (2026-12-17).
+ * Taken from a Mobile Settings plugin written for the Poco X3 (ms-plugin-surya), VibeOS's author's own code, which was
+ * GPL-3.0-or-later there too, as Phosh's Mobile Settings loaded it.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 

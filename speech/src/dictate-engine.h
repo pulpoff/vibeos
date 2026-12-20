@@ -4,9 +4,10 @@
  * is the one for the chosen language's model (dictate-recogniser.h, dictate-models.h), run on a thread of its own:
  * it hears the speech as it comes, and every UPDATE_MS reports what it has so far.
  *
- * libvibeos-speech: source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app
- * exception (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use it and ship it in their
- * own bundle. */
+ * libvibeos-speech: LGPL-2.1-or-later (speech/COPYING): apps under any license, closed ones included, may use it and
+ * ship it in their own bundle.
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later */
 #pragma once
 
 #include <glib-object.h>

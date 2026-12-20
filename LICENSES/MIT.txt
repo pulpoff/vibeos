@@ -1,5 +1,8 @@
-Everything of VibeOS published before 10 December 2026 was released under this license, and those versions stay under it.
-Code that others contributed under it is included in VibeOS with this notice.
+VibeOS was published under this license until 10 December 2026, and the versions published then stay under it.
+
+The notice stays in the tree because the MIT License asks that it go with every substantial portion of the code it
+covered, and VibeOS still contains code first published under it, some of it contributed by others. That code is
+under VibeOS's current licences too (see LICENSING.md).
 
 MIT License
 

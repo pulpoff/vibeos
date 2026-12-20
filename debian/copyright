@@ -16,25 +16,36 @@ Comment:
 Files: *
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
            2026 Pascal Garber <pascal@artandcode.studio>
-License: PolyForm-Noncommercial-1.0.0
+License: GPL-3+
 Comment:
- Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10).
- VibeOS's own code is under the PolyForm Noncommercial License 1.0.0 since
- 2026-12-10; what was published before that date stays under the MIT
- License (LICENSE.MIT), and commercial licenses are in COMMERCIAL.md.
+ VibeOS's own code is GPL-3.0-or-later (LICENSE), its libraries for apps
+ LGPL-2.1-or-later and its GNOME Shell extension GPL-2.0-or-later (the
+ stanzas below); LICENSING.md sums it up. What was published before
+ 2026-12-10 stays under the MIT License (LICENSES/MIT.txt), and from
+ 2026-12-10 to 2026-12-20 VibeOS was under the PolyForm Noncommercial
+ License 1.0.0. Everything here is under the licences these stanzas name.
 
 Files: libvibeos/*
        speech/*
        libspongy/*
-       devtools/vibeos-sdk/templates/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
            2026 Pascal Garber <pascal@artandcode.studio>
-License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception
+License: LGPL-2.1+
 Comment:
  VibeOS's libraries for apps (libvibeos-1, libvibeos-speech-1, libspongy-1,
- libspongy-gtk-1) and the SDK's app templates: apps under any license may use
- them and ship the libraries in their own bundle (LICENSE-EXCEPTION). The
- files below that have stanzas of their own keep their licenses.
+ libspongy-gtk-1), so that apps under any licence may use them and ship them
+ in their own bundle. The files below that have stanzas of their own keep
+ their licences: libvibeos-speech-1 has the Russian voice's text front end
+ (Apache-2.0) built in, and Apache-2.0 code goes with version 3 of the LGPL,
+ so that library as built is under the LGPL-3.0-or-later's terms.
+
+Files: devtools/vibeos-sdk/templates/*
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: 0BSD
+Comment:
+ The SDK's app templates, which other people's apps start from: an app made
+ from one is its author's, under the licence its author chooses, and needs no
+ notice from the template (devtools/vibeos-sdk/templates/LICENSE).
 
 Files: extension/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
@@ -127,27 +138,26 @@ Copyright: 2026 pulpoff <pashkovsky@gmail.com>
            2026 Pascal Garber <pascal@artandcode.studio>
            The Android Open Source Project
            The LineageOS Project
-License: PolyForm-Noncommercial-1.0.0 and Expat and Apache-2.0
+License: GPL-3+ and Expat and Apache-2.0
 Comment:
  The translations whose translator comment says "android: <app> <resource>"
  are that AOSP or LineageOS app's translations of the same English string
  (lineage-24.0, at the commits tools/i18n/android-sources.json pins), some of
  them adapted as the comment says; they are under the Apache License 2.0. The
- other translations are VibeOS's own: source-available, PolyForm
- Noncommercial 1.0.0 (MIT before 2026-12-10, and what others contributed
- before that date stays under the Expat licence). tools/i18n/NOTICE repeats
- the notice.
+ other translations are VibeOS's own: GPL-3.0-or-later, as the code they
+ belong to (what others contributed before 2026-12-10 came under the Expat
+ licence). tools/i18n/NOTICE repeats the notice.
 
 Files: libvibeos/po/*.po
        speech/po/*.po
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
            The Android Open Source Project
            The LineageOS Project
-License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception and Apache-2.0
+License: LGPL-2.1+ and Apache-2.0
 Comment:
  The libraries' translations: those of AOSP and LineageOS as the paragraph
- above says, and VibeOS's own with the VibeOS app exception
- (LICENSE-EXCEPTION).
+ above says, and VibeOS's own under the LGPL-2.1-or-later, as the libraries
+ are.
 
 Files: apps/dialer/data/sounds/call-recording-en.opus
 Copyright: Bryce Beattie (Piper voice en_GB-cori-high, rhasspy/piper-voices)
@@ -223,14 +233,12 @@ Comment:
 
 Files: apps/documents/src/pdf-qt.cpp
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
-License: PolyForm-Noncommercial-1.0.0
+License: GPL-3+
 Comment:
  Documents reads PDFs with PDFium (BSD-3-Clause) through Qt's PDF module
  (libqt6pdf6, LGPL-3), linked dynamically; this file is the only one that
- uses it. VibeOS's licence rules out linking poppler (GPL) or MuPDF (AGPL):
- either would put the program under its licence's terms, which do not allow
- the noncommercial condition. Debian has no PDFium of its own outside Qt.
- Comic books are read with libarchive (BSD-2-Clause), TIFF with LibTIFF.
+ uses it. Debian has no PDFium of its own outside Qt. Comic books are read
+ with libarchive (BSD-2-Clause), TIFF with LibTIFF.
 
 Files: apps/software/data/icons/*
 Copyright: Google LLC (Material Symbols)
@@ -426,7 +434,7 @@ Comment:
 
 Files: apps/car/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
-License: PolyForm-Noncommercial-1.0.0
+License: GPL-3+
 Comment:
  Car is VibeOS's own code: the projection protocol's messages, framing, TLS
  handshake, Bluetooth and Wi-Fi set-up and USB accessory mode are written for
@@ -1007,123 +1015,14 @@ License: BSD-3-clause
  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  POSSIBILITY OF SUCH DAMAGE.
 
-License: PolyForm-Noncommercial-1.0.0 with VibeOS-app exception
- The PolyForm Noncommercial License 1.0.0, whose text is in its own paragraph
- (License: PolyForm-Noncommercial-1.0.0), with this exception (LICENSE-EXCEPTION):
+License: 0BSD
+ Permission to use, copy, modify, and/or distribute this software for any
+ purpose with or without fee is hereby granted.
  .
- VibeOS app exception
- .
- An additional permission to the PolyForm Noncommercial License 1.0.0 (LICENSE), given by VibeOS's licensor,
- pulpoff <pashkovsky@gmail.com>.
- .
- The Libraries are libvibeos-1, libvibeos-speech-1, libspongy-1 and libspongy-gtk-1, as VibeOS publishes them (in its
- source: libvibeos/, speech/ and libspongy/). The Interfaces are the Libraries' public headers, pkg-config files and
- GObject introspection data (GIR files and typelibs), and the app templates of the VibeOS SDK
- (devtools/vibeos-sdk/templates/).
- .
- An Application is a program that uses the Libraries only through the Interfaces: by linking to the Libraries' shared
- libraries, through GObject introspection, or over D-Bus. It may contain what compiling against the headers puts in it
- (declarations, macros, inline functions, and the types and constants defined there) and code that comes from the
- SDK's templates. It contains no other part of the Libraries or of VibeOS.
- .
- As an exception to the PolyForm Noncommercial License 1.0.0, the licensor grants you these permissions, for any
- purpose, commercial ones included:
- .
- 1. to use the Interfaces to make an Application;
- 2. to use, copy, distribute, sell and license that Application under terms of your choice, free or proprietary, open
-    source or not, and to run it on any device. Those terms need not be the PolyForm Noncommercial License, and the
-    Application does not become subject to that license by using the Libraries as this exception describes;
- 3. to distribute, with the Application and for its use alone, unmodified copies of the Libraries built from VibeOS's
-    published source: their shared libraries and the files installed with them (translations, settings schemas,
-    fonts and the like), for example in a Flatpak bundle or in an app package for another system, under the PolyForm
-    Noncommercial License 1.0.0 with this exception.
- .
- This exception does not grant:
- - a license to distribute the Libraries changed, except under the PolyForm Noncommercial License 1.0.0;
- - any license to the rest of VibeOS, or to its name and logo;
- - the right to ship VibeOS, or the Libraries apart from an Application, on devices that are sold or leased, or to
-   deploy them in a business apart from an Application: that still needs a commercial license (COMMERCIAL.md).
- .
- The parts of the Libraries that debian/copyright puts under other licenses (the Roboto font, icons from the Android
- Open Source Project, the Russian voice's text front end and the rest) stay under those licenses. Versions of the
- Libraries published before 2026-12-10 are under the MIT License (LICENSE.MIT).
- .
- Whoever changes the Libraries may extend this exception to the changed version, and need not.
-
-License: PolyForm-Noncommercial-1.0.0
- Required Notice: Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
- (https://vibeos.top)
- .
- # PolyForm Noncommercial License 1.0.0
- .
- <https://polyformproject.org/licenses/noncommercial/1.0.0>
- .
- ## Acceptance
- .
- In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
- .
- ## Copyright License
- .
- The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
- .
- ## Distribution License
- .
- The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
- .
- ## Notices
- .
- You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
- .
- > Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
- .
- ## Changes and New Works License
- .
- The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
- .
- ## Patent License
- .
- The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
- .
- ## Noncommercial Purposes
- .
- Any noncommercial purpose is a permitted purpose.
- .
- ## Personal Uses
- .
- Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
- .
- ## Noncommercial Organizations
- .
- Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
- .
- ## Fair Use
- .
- You may have "fair use" rights for the software under the law. These terms do not limit them.
- .
- ## No Other Rights
- .
- These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
- .
- ## Patent Defense
- .
- If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
- .
- ## Violations
- .
- The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
- .
- ## No Liability
- .
- ***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
- .
- ## Definitions
- .
- The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
- .
- **You** refers to the individual or entity agreeing to these terms.
- .
- **Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
- .
- **Your licenses** are all the licenses granted to you for the software under these terms.
- .
- **Use** means anything you do with the software requiring one of your licenses.
+ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+ REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+ AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+ PERFORMANCE OF THIS SOFTWARE.

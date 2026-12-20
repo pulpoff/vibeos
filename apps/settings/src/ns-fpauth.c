@@ -22,7 +22,7 @@
  * The authorization is polkit's temporary one: kept for this process (polkitd keys it by the process, the bus name
  * fprintd checks included) for polkit's few minutes, and gone with the process.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #define POLKIT_AGENT_I_KNOW_API_IS_SUBJECT_TO_CHANGE
 #include "ns-fpauth.h"
