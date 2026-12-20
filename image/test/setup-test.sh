@@ -321,6 +321,24 @@ if [ -n "${RELDEBS:-}" ]; then
 	[ $n = 0 ] && ok "the release's $(ls "$RELDEBS"/*.deb | wc -l) debs: held or not as the 0.1.8 setup had them"
 fi
 [ "$(cat "$M/etc/hostname")" != vibeos ] && ok "hostname $(cat "$M/etc/hostname")" || bad "hostname still vibeos"
+# the system users and groups of the device's debs (their sysusers.d files), there after the setup: a postinst made by
+# dh_installsysusers makes its own, vibeos-gnss's none, and at the setup's restart systemd-sysusers.service runs only
+# when /usr changed (ConditionNeedsUpdate), so the setup runs systemd-sysusers. On the GNSS devices vibeos-gnss's
+# gnss-host and gnss-vendor by name: without them vibeos-gnss.socket fails on every boot ("Failed to resolve user
+# 'gnss-host'") and there is no GPS (the 0.1.8 and first 0.2.4 images)
+SUF=$(for f in "$D"/debs/*.deb; do { dpkg-deb --fsys-tarfile "$f" | tar -xOf - --wildcards './usr/lib/sysusers.d/*.conf' 2> /dev/null; } || true; done)
+SU=$(echo "$SUF" | awk '$1 == "u" || $1 == "u!" {print $2}' | LC_ALL=C sort -u | tr '\n' ' ')
+SG=$(echo "$SUF" | awk '$1 == "g" {print $2}' | LC_ALL=C sort -u | tr '\n' ' ')
+n=0
+for u in $SU; do chroot "$M" getent passwd "$u" > /dev/null || { bad "user $u (sysusers.d of the device's debs) missing: getent passwd finds nothing"; n=1; }; done
+for g in $SG; do chroot "$M" getent group "$g" > /dev/null || { bad "group $g (sysusers.d of the device's debs) missing: getent group finds nothing"; n=1; }; done
+[ $n = 0 ] && ok "the device's debs' sysusers.d: users (${SU:-none }) and groups (${SG:-none }) there (getent)"
+case $DEV in
+s10e|s20)
+	g=$(chroot "$M" getent passwd gnss-host gnss-vendor | cut -d: -f1 | tr '\n' ' ')
+	[ "$g" = "gnss-host gnss-vendor " ] && ok "GNSS: getent passwd gnss-host gnss-vendor finds both (vibeos-gnss.socket can start)" ||
+		bad "GNSS: getent passwd gnss-host gnss-vendor finds '${g% }', not both (vibeos-gnss.socket fails: no GPS)" ;;
+esac
 ls "$M/var/lib/initramfs-tools" > /dev/null 2>&1 && bad "an initramfs-tools state appeared: $(ls "$M/var/lib/initramfs-tools")" || ok "no initramfs state"
 ls "$M"/boot/initrd.img-* > /dev/null 2>&1 && bad "an initrd in /boot: update-initramfs would rebuild it on the device" || ok "no initrd in /boot (update-initramfs has nothing to rebuild)"
 grep -q "update-initramfs: Generating" "$W/setup.out" && bad "update-initramfs generated an initramfs" || true

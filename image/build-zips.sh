@@ -269,7 +269,10 @@ full)
 	# the system's part, then the device's (its installer as dinstall.sh), one updater-script for both
 	sys_files 0.76
 	dev_files $FDEV dinstall.sh
-	[ "$V" = "$SV" ] || { echo "full $FDEV: the device package is $V, the system image $SV: not one release" >&2; exit 1; }
+	# DEVICE_RELEASE (0.2.4's one-zips, owner 2026-12-17): the device package's release when it is not the system
+	# image's: the 0.2.4 system with each device's 0.1.8 package (the newest the archive has; no device built again)
+	# is the intended pair. Unset, the two must be one release, as before
+	[ "$V" = "${DEVICE_RELEASE:-$SV}" ] || { echo "full $FDEV: the device package is $V, the system image $SV${DEVICE_RELEASE:+ (DEVICE_RELEASE $DEVICE_RELEASE)}: not one release" >&2; exit 1; }
 	# the end of a one-zip install: VibeOS starts at once. The S10e's U-Boot is in BOOT alone (RECOVERY keeps
 	# LineageOS's recovery), so power-on starts VibeOS, not "restart to recovery" as its device zip's
 	case $FDEV in

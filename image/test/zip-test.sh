@@ -519,7 +519,11 @@ if [ -n "${HELD:-}" ]; then
 	echo "  (harness: $VTH maps userdata and stays, as a recovery with metadata encryption keeps its map)"
 	run sys.zip held; SRC=$?
 	echo "  prop: $(tr '\n' ' ' < $R/tmp/vibeos.prop)"
-	[ $SRC != 0 ] && grep -q '^error=.*restart into recovery and install' $R/tmp/vibeos.prop &&
+	# a recovery that can restart into itself: restart into recovery and install again; the Pad 5's TWRP, which is
+	# booted from the computer (0.1.8's wording, checked in full with the held run's screen below): "Step 1 of 2 is
+	# done (not an error)", and sideload the same zip again
+	[ $SRC != 0 ] && grep -q -e '^error=.*restart into recovery and install' \
+		-e '^error=Step 1 of 2 is done (not an error): .*sideload the same zip' $R/tmp/vibeos.prop &&
 		ok "held: stopped, telling to restart and install again: $(grep '^error=' $R/tmp/vibeos.prop | cut -c7-80)..." ||
 		bad "held: exit $SRC, $(grep '^error=' $R/tmp/vibeos.prop)"
 	ch=$(changed | tr ' ' '\n' | grep -vx -e "$PNEW" -e '' | tr '\n' ' ')	# (PRE existing: the earlier PNAME behind userdata is gone)
