@@ -1,6 +1,6 @@
 # libvibeos: the phone apps' shared widgets (Material 3's look, dark), on GTK 4 and libspongy.
 # Its own project, like the apps that use it: build and install libspongy (the top-level project) first.
-project('libvibeos', 'c', version: '0.1.0', meson_version: '>= 1.0',
+project('libvibeos', 'c', version: '0.1.0', license: 'LGPL-2.1-or-later', meson_version: '>= 1.0',
         default_options: ['warning_level=2', 'c_std=gnu11', 'buildtype=release'])
 add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers', language: 'c')
 # libvibeos's own strings, in their gettext domain (vibeos-i18n.c binds it)

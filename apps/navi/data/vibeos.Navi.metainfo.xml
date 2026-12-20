@@ -3,7 +3,7 @@
 <component type="desktop-application">
   <id>vibeos.Navi</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>Navi</name>
   <summary>Turn-by-turn directions for driving</summary>
   <description>

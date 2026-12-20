@@ -1,7 +1,7 @@
 /* ns-lockstep: a change of the screen lock as Settings makes it, one step after the other (see ns-lockstep.c): the
  * root side, then the login keyring, and the keyring only once the root side said yes.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
 

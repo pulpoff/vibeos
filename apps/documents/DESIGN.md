@@ -3,12 +3,13 @@
 A reader for PDFs, comic books and TIFF scans on phones and tablets, in VibeOS's look (libvibeos), with ideas from
 MJ PDF (an Android PDF reader, GPL-3.0): its features, not its name, artwork or code. It replaces GNOME's Papers.
 
-**Licences.** VibeOS is under the PolyForm Noncommercial License; MJ PDF is GPL-3.0 (and Kotlin): nothing of it is
-used. PDF: poppler (GPL) and MuPDF (AGPL) would bind the app to their licences; PDFium (BSD-3-Clause) is in Debian on
-every architecture inside Qt's PDF module (libqt6pdf6, LGPL-3), linked dynamically as GTK and VTE are, called from one
-C++ file (src/pdf-qt.cpp) on a worker thread without a Qt event loop. Cost: ~30 MB of Qt 6 libraries on the phone.
-Comic books: libarchive (BSD-2-Clause) and gdk-pixbuf; TIFF: libtiff. DjVu is left out: DjVuLibre, its only library,
-is GPL-2+ (running its djvulibre-bin tools as separate programs would be the way, the owner's call).
+**Licences.** Documents is GPL-3.0-or-later, as VibeOS is; MJ PDF is GPL-3.0 (and Kotlin): nothing of it is used.
+PDF: poppler (GPL) and MuPDF (AGPL) were ruled out while VibeOS was under the PolyForm Noncommercial License (10 to 20
+December 2026). PDFium (BSD-3-Clause) is in Debian on every architecture inside Qt's PDF module (libqt6pdf6, LGPL-3),
+linked dynamically as GTK and VTE are, called from one C++ file (src/pdf-qt.cpp) on a worker thread without a Qt
+event loop. Cost: ~30 MB of Qt 6 libraries on the phone. Comic books: libarchive (BSD-2-Clause) and gdk-pixbuf; TIFF:
+libtiff. DjVu is left out: DjVuLibre, its only library, is GPL-2+, which the earlier licence ruled out; under the GPL
+it could be linked (the owner's call).
 
 **Papers' formats** (49.8: PDF, also .pdf.gz/.bz2/.xz and Illustrator; DjVu; CBZ/CBR/CB7/CBT; TIFF): all but DjVu.
 The engine (src/pdf-engine.c) picks a backend by the file's first bytes; pictures are never shown inverted, and have

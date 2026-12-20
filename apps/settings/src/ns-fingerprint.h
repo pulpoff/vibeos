@@ -1,7 +1,7 @@
 /* Fingerprint (Lock screen): its row, and Android's pages for setting fingerprints up and keeping them
  * (ns-fingerprint.c).
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
 
