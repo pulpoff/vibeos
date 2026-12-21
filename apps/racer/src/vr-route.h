@@ -55,6 +55,9 @@ int       vr_routes_path   (VrRoutes *routes, float x, float z, int pin, const V
 int32_t   vr_routes_dist   (const VrRoutes *routes, int pin, float x, float z);
 /* the same for the node (x, z) is in, exactly: VR_UNREACHABLE where no car can drive from it to the pin */
 int32_t   vr_routes_dist_exact (const VrRoutes *routes, int pin, float x, float z);
+/* the middle of the open node nearest (x, z), within `reach` nodes, from which a car can drive to pin `pin`: false
+ * if there is none */
+bool      vr_routes_nearest_reaching (const VrRoutes *routes, int pin, float x, float z, int reach, VrVec2 *out);
 /* the point `distance` units along the best way from (x, z) toward pin `pin` (the pin, or (x, z), when nearer) */
 VrVec2    vr_routes_ahead  (const VrRoutes *routes, int pin, float x, float z, float distance);
 /* the node of a point, and whether a car can be there */

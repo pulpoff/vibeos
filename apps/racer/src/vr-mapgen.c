@@ -1268,12 +1268,12 @@ vr_map_new (uint64_t seed)
     return vr_map_new_in (seed, VR_REGION_OPEN);
 }
 
-VrMap *
-vr_map_new_in (uint64_t seed, VrRegion region)
+static VrMap *
+generate (uint64_t seed, VrRegion region)
 {
     VrMap *map = calloc (1, sizeof *map);
     map->seed = seed;
-    map->region = region < VR_N_REGIONS ? region : VR_REGION_OPEN;
+    map->region = region;
     make_land (map);
     place_villages (map);
     lay_roads (map);
@@ -1287,6 +1287,26 @@ vr_map_new_in (uint64_t seed, VrRegion region)
     build_buckets (map);
     fix_traps (map);
     check_course (map);
+    return map;
+}
+
+/* a map whose land leaves too little room for the whole course (some in ten of the delta's, the lakes' and the
+ * highland's, fewer of the others: a course of a pin or two, or none) is made again from a seed of its own seed's,
+ * until it has every pin: the same seed always comes to the same map, and a map that had them is as it was */
+VrMap *
+vr_map_new_in (uint64_t seed, VrRegion region)
+{
+    region = region < VR_N_REGIONS ? region : VR_REGION_OPEN;
+    VrMap *map = generate (seed, region);
+    for (uint64_t again = 1; again <= 8 && map->n_pins < COURSE_PINS + 1; again++) {
+        VrMap *other = generate (vr_mix64 (seed ^ (again * 0x9e3779b97f4a7c15ull)), region);
+        if (other->n_pins > map->n_pins) {
+            vr_map_free (map);
+            map = other;
+        } else {
+            vr_map_free (other);
+        }
+    }
     return map;
 }
 

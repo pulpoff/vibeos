@@ -95,6 +95,8 @@ typedef struct {
     int32_t replan_step;
     float stuck, reverse, reverse_steer;
     int32_t best_dist, best_step;
+    int stalls;                         /* put on again along its way on this leg: further each time */
+    float lost;                         /* seconds with no way to the pin from where it is */
     uint64_t rng;
     bool boost_was;
 } VrDriver;

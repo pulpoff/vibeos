@@ -1,6 +1,7 @@
 /* test-mapgen: a seed is always the same map, on every device (the golden hashes were made on amd64 and hold on
  * arm64), different seeds make different maps, and every map can be raced: each pin can be driven to from the start
- * and from the pin before it. */
+ * and from the pin before it; maps whose first try left too little room for the course (one with a pin or two) are
+ * made again until it has every pin. */
 #include "vr-map.h"
 #include "vr-route.h"
 
@@ -29,9 +30,35 @@ static const struct {
     { 20261221, 0x30eeec1cc9a99bffull },
 };
 
+/* seeds whose land first came out with too short a course, each region's */
+static const struct {
+    VrRegion region;
+    uint32_t seed;
+} short_first[] = {
+    { VR_REGION_OPEN, 71272 },    { VR_REGION_OPEN, 554331 },  { VR_REGION_MEADOW, 182138 },
+    { VR_REGION_DELTA, 31677 },   { VR_REGION_DELTA, 56433 },  { VR_REGION_DUNES, 483060 },
+    { VR_REGION_LAKES, 1 },       { VR_REGION_LAKES, 39596 },  { VR_REGION_HIGHLAND, 71272 },
+};
+
+static void
+full_courses (void)
+{
+    for (size_t i = 0; i < sizeof short_first / sizeof short_first[0]; i++) {
+        VrMap *a = vr_map_new_in (short_first[i].seed, short_first[i].region);
+        VrMap *b = vr_map_new_in (short_first[i].seed, short_first[i].region);
+        printf ("region %d seed %u: %d pins\n", short_first[i].region, short_first[i].seed, a->n_pins);
+        CHECK (a->n_pins == 9, "region %d seed %u: %d pins", short_first[i].region, short_first[i].seed, a->n_pins);
+        CHECK (vr_map_hash (a) == vr_map_hash (b), "region %d seed %u made two different maps", short_first[i].region,
+               short_first[i].seed);
+        vr_map_free (a);
+        vr_map_free (b);
+    }
+}
+
 int
 main (void)
 {
+    full_courses ();
     uint64_t seen[16];
     int n_seen = 0;
     for (size_t i = 0; i < sizeof golden / sizeof golden[0]; i++) {

@@ -32,7 +32,22 @@ struct VrHud {
     int batch_mode;
     int width, height;
     float badge[4];                     /* the pin count's card: x, y, w, h, pixels */
+    float cards[6][4];                  /* this frame's cards at the top (x, y, w, h): the pins' numbers keep off them */
+    int n_cards;
 };
+
+/* a card drawn at (cx, cy), w × h: the pins' numbers are kept off it */
+static void
+card_at (VrHud *hud, float cx, float cy, float w, float h)
+{
+    if (hud->n_cards < 6) {
+        float *c = hud->cards[hud->n_cards++];
+        c[0] = cx - w * 0.5f;
+        c[1] = cy - h * 0.5f;
+        c[2] = w;
+        c[3] = h;
+    }
+}
 
 static void
 sprite_free (gpointer p)
@@ -618,6 +633,13 @@ pin_marks (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, in
         Sprite *sp = sprite (hud, key, size, size, draw_badge, &b);
         bool inside = on && sx > margin && sx < width - margin && sy > margin + f->top_inset && sy < height - margin;
         if (inside) {
+            /* under a card at the top: just below it instead */
+            float r = (float) size * 0.5f;
+            for (int c = 0; c < hud->n_cards; c++) {
+                const float *cd = hud->cards[c];
+                if (sx + r > cd[0] && sx - r < cd[0] + cd[2] && sy + r > cd[1] && sy - r < cd[1] + cd[3])
+                    sy = cd[1] + cd[3] + r + 3.0f * u;
+            }
             quad (hud, sp, sx, sy, 0.0f, k == next ? 1.0f : 0.85f);
             continue;
         }
@@ -761,7 +783,7 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
     glBlendFunc (GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     glViewport (0, 0, width, height);
 
-    pin_marks (hud, f, u, margin, width, height);
+    hud->n_cards = 0;
 
     int k = f->focus;
     if (race->phase != VR_PHASE_COUNTDOWN || true) {
@@ -774,6 +796,7 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
         Sprite *s = text (hud, &place);
         float top = margin + f->top_inset;
         quad (hud, s, margin + s->w * 0.5f, top + s->h * 0.5f, 0.0f, 1.0f);
+        card_at (hud, margin + s->w * 0.5f, top + s->h * 0.5f, s->w, s->h);
         float below = top + s->h + 4 * u;
 
         g_snprintf (buf, sizeof buf, _("Pin %d of %d"), MIN (done + 1, pins), pins);
@@ -782,6 +805,7 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
         TextSpec pin = { buf, 14.0 * u, 500, VR_INK, 6.0 * u, true, 1.5 * u };
         Sprite *ps = text (hud, &pin);
         quad (hud, ps, margin + ps->w * 0.5f, below + ps->h * 0.5f, 0.0f, 1.0f);
+        card_at (hud, margin + ps->w * 0.5f, below + ps->h * 0.5f, ps->w, ps->h);
         hud->badge[0] = margin;
         hud->badge[1] = top;
         hud->badge[2] = fmaxf (ps->w, s->w);
@@ -797,6 +821,7 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
             Sprite *ts = text (hud, &tag);
             float ty = below + ps->h + 4 * u;
             quad (hud, ts, margin + ts->w * 0.5f, ty + ts->h * 0.5f, 0.0f, 1.0f);
+            card_at (hud, margin + ts->w * 0.5f, ty + ts->h * 0.5f, ts->w, ts->h);
         }
 
         /* the clock */
@@ -815,8 +840,12 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
             cy = margin + cs->h * 0.5f;
         }
         quad (hud, cs, cx, cy, 0.0f, 1.0f);
+        card_at (hud, cx, cy, cs->w, cs->h);
 
     }
+
+    /* the pins' numbers (and the arrow to the next, off the screen), drawn after the cards they keep off */
+    pin_marks (hud, f, u, margin, width, height);
 
     /* the touch controls, and the pad's buttons, at the bottom */
     float drops_y = (float) height - margin - 20 * u, drops_right = (float) width - margin;

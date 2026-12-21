@@ -497,6 +497,42 @@ vr_routes_dist_exact (const VrRoutes *r, int pin, float x, float z)
     return r->fields[(size_t) pin * N * N + (size_t) vr_routes_node (x, z)];
 }
 
+bool
+vr_routes_nearest_reaching (const VrRoutes *r, int pin, float x, float z, int reach, VrVec2 *out)
+{
+    if (pin < 1 || pin >= r->n_fields)
+        return false;
+    const int32_t *f = r->fields + (size_t) pin * N * N;
+    int n = vr_routes_node (x, z), i0 = n % N, j0 = n / N;
+    /* ring by ring outwards; in a ring the nearest to the point first */
+    for (int ring = 0; ring <= reach; ring++) {
+        int best = -1;
+        float best_d = 1e30f;
+        for (int dj = -ring; dj <= ring; dj++)
+            for (int di = -ring; di <= ring; di++) {
+                if (abs (di) != ring && abs (dj) != ring)
+                    continue;
+                int i = i0 + di, j = j0 + dj;
+                if (i < 0 || j < 0 || i >= N || j >= N)
+                    continue;
+                int m = j * N + i;
+                if (f[m] == VR_UNREACHABLE || !vr_routes_open (r, m))
+                    continue;
+                VrVec2 c = node_middle (m);
+                float d = vr_v2_len2 (vr_v2_sub (c, vr_v2 (x, z)));
+                if (d < best_d) {
+                    best_d = d;
+                    best = m;
+                }
+            }
+        if (best >= 0) {
+            *out = node_middle (best);
+            return true;
+        }
+    }
+    return false;
+}
+
 VrVec2
 vr_routes_ahead (const VrRoutes *r, int pin, float x, float z, float distance)
 {

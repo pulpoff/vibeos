@@ -3,9 +3,10 @@
  * Each AI car keeps an A* way to its next pin (vr_routes_path, weighed by its skill) and drives it by pure pursuit:
  * it steers for a point a little way along the way, further the faster it goes, and slows where a point further
  * still says the way bends. It plans again at each pin, when it has been knocked off the way, and every few seconds.
- * Stuck against something, it backs off with the wheels turned the other way; making no progress for long, it holds
- * reset as a player would. It spends a drop when the way ahead runs straight. No rubber band: a rival is never
- * faster for being behind. */
+ * Stuck against something, it backs off with the wheels turned the other way; making no progress for long, it is
+ * put on again a little way along its way, as a player's reset would, further each time it stalls on the same leg;
+ * with no way to the pin at all from where it is (a hollow it fell into), at the nearest place a way starts from.
+ * It spends a drop when the way ahead runs straight. No rubber band: a rival is never faster for being behind. */
 #include "vr-race.h"
 
 #include "vr-rng.h"
@@ -77,6 +78,7 @@ plan (VrRace *race, int k)
     if (d->path_pin != race->next_pin[k]) {
         d->best_dist = VR_UNREACHABLE;
         d->best_step = race->step;
+        d->stalls = 0;
     }
     d->path_pin = race->next_pin[k];
     d->n_path = vr_routes_path (race->routes, car->x, car->z, d->path_pin, &d->style, d->path, MAX_PATH);
@@ -135,9 +137,27 @@ vr_driver_input (VrRace *race, int k, VrCarInput *in)
     if (d->path_pin != race->next_pin[k] || race->step >= d->replan_step || d->n_path == 0)
         plan (race, k);
     if (d->n_path == 0) {
-        in->reset = true;
+        /* no way to the pin from here (a hollow it fell into, cut off from the course): reset, held as a player
+         * would (back on the nearest road), let go and held again while that does not help; then on again at the
+         * nearest place a way starts from, facing along it */
+        d->lost += VR_DT;
+        if (d->lost < 2.0f) {
+            in->reset = race->reset_hold[k] >= 0.0f;
+            return;
+        }
+        if (!car->airborne) {
+            d->lost = 0.0f;
+            VrVec2 p;
+            if (vr_routes_nearest_reaching (race->routes, race->next_pin[k], car->x, car->z, 40, &p)) {
+                VrVec2 q = vr_routes_ahead (race->routes, race->next_pin[k], p.x, p.z, 4.0f);
+                if (vr_v2_len2 (vr_v2_sub (q, p)) < 1e-4f)
+                    q = vr_v2_add (p, vr_dir (car->heading));
+                vr_race_respawn (race, k, p.x, p.z, vr_atan2 (q.z - p.z, q.x - p.x));
+            }
+        }
         return;
     }
+    d->lost = 0.0f;
     /* where on the path the car is: the nearest point a little behind to well ahead of the last one */
     int best = d->path_i;
     float best_d = 1e30f;
@@ -219,8 +239,11 @@ vr_driver_input (VrRace *race, int k, VrCarInput *in)
         d->reverse_steer = a > 0.0f ? -1.0f : 1.0f;
     }
     if (race->step - d->best_step > 7 * VR_HZ) {
-        /* stalled: on again a little way along its own way, as a reset would, past what held it */
-        VrVec2 p = along (d, pos, 9.0f), q = along (d, p, 4.0f);
+        /* stalled: on again a little way along its own way, as a reset would, past what held it; stalled again on
+         * the same leg (a climb it keeps missing), further on each time */
+        float ahead = vr_minf (9.0f + 14.0f * (float) d->stalls, 60.0f);
+        d->stalls++;
+        VrVec2 p = along (d, pos, ahead), q = along (d, p, 4.0f);
         if (vr_v2_len2 (vr_v2_sub (q, p)) < 1e-4f)
             q = vr_v2_add (p, vr_dir (car->heading));
         vr_race_respawn (race, k, p.x, p.z, vr_atan2 (q.z - p.z, q.x - p.x));
