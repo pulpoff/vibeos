@@ -99,10 +99,10 @@ grass (vec3 c, vec4 d, vec2 p, float px, float n)
     // near the roads, fields mown in stripes; further off long grass, a lighter sheen where the wind runs over it
     vec2 field = floor ((p + vec2 (11.0, 5.0)) / 26.0);
     float fh = hash (field);
-    float mown = step (fh, 0.45) * smoothstep (0.45, 0.7, road) * (1.0 - woods);
+    float mown = step (fh, 0.4) * smoothstep (0.55, 0.75, road) * (1.0 - woods);
     float along = fract (fh * 13.7) > 0.5 ? p.x : p.y;
     float stripe = smoothstep (-0.25, 0.25, sin (along * 1.96)) - 0.5;
-    c *= 1.0 + mown * stripe * 0.035 * amount * (1.0 - smoothstep (0.3, 0.9, px));
+    c *= 1.0 + mown * stripe * 0.025 * amount * (1.0 - smoothstep (0.3, 0.9, px));
     float gust = sin (dot (p, vec2 (0.105, 0.07)) - u_time * 1.15 + n * 4.0 + patches * 3.0);
     c *= 1.0 + smoothstep (0.35, 1.0, gust) * 0.05 * (1.0 - mown) * amount;
     float streak = texture (u_grain, vec2 (p.x * 0.22 + p.y * 0.12, p.y * 0.05 - p.x * 0.03)).r;

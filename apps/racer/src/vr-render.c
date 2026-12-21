@@ -472,18 +472,30 @@ build_detail (VrRender *r, const VrMap *map, const float *road, const float *woo
     enum { S = VR_RASTER };
     uint8_t *px = malloc ((size_t) S * S * 4);
     uint64_t salt = map->seed * 31u + (uint64_t) map->region;
+    /* the patches' noise on a lattice every 4 units, in between bilinear: smooth anyway, and 16 times cheaper */
+    enum { Q = 4, PN = S / Q + 2 };
+    float *pat = malloc (sizeof (float) * PN * PN);
+    for (int j = 0; j < PN; j++)
+        for (int i = 0; i < PN; i++) {
+            float fx = (float) (i * Q), fz = (float) (j * Q);
+            pat[j * PN + i] = vr_noise2 (salt + 1, fx / 34.0f, fz / 34.0f) * 0.6f
+                              + vr_noise2 (salt + 2, fx / 12.0f, fz / 12.0f) * 0.4f;
+        }
     for (int z = 0; z < S; z++)
         for (int x = 0; x < S; x++) {
             float fx = (float) x + 0.5f, fz = (float) z + 0.5f;
             float f = vr_map_field (map, fx, fz);
-            float patches = vr_noise2 (salt + 1, fx / 34.0f, fz / 34.0f) * 0.6f
-                            + vr_noise2 (salt + 2, fx / 12.0f, fz / 12.0f) * 0.4f;
+            int i = (int) (fx / Q), j = (int) (fz / Q);
+            float u = fx / Q - (float) i, v = fz / Q - (float) j;
+            float patches = (pat[j * PN + i] * (1.0f - u) + pat[j * PN + i + 1] * u) * (1.0f - v)
+                            + (pat[(j + 1) * PN + i] * (1.0f - u) + pat[(j + 1) * PN + i + 1] * u) * v;
             uint8_t *o = &px[(z * S + x) * 4];
             o[0] = (uint8_t) vr_clampf (128.0f + (VR_WATER_F - f) * 244.0f, 0.0f, 255.0f);
             o[1] = (uint8_t) vr_clampf (255.0f * (1.0f - road[z * S + x] / 24.0f), 0.0f, 255.0f);
             o[2] = (uint8_t) vr_clampf (255.0f * woods[z * S + x], 0.0f, 255.0f);
             o[3] = (uint8_t) vr_clampf (255.0f * vr_smooth (vr_clampf ((patches - 0.2f) / 0.6f, 0.0f, 1.0f)), 0.0f, 255.0f);
         }
+    free (pat);
     if (r->detail_tex)
         glDeleteTextures (1, &r->detail_tex);
     r->detail_tex = texture_new (GL_RGBA8, S, GL_RGBA, px, true);
@@ -1412,8 +1424,8 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
             float s = t->canopy, hgt = t->height / 2.42f;
             float var = 0.93f + 0.14f * (float) ((vr_mix64 ((uint64_t) i + 991u) >> 40) & 255) / 255.0f;
             if (kind == VR_TREE_CONIFER) {
-                s *= 0.82f;
-                hgt *= 1.1f;
+                s *= 0.9f;
+                hgt *= 1.15f;
             } else if (kind == VR_TREE_BIRCH) {
                 s *= 0.8f;
                 hgt *= 1.05f;

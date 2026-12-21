@@ -9,15 +9,30 @@ villages and the sea. Any way to the next pin counts. Every car leaves an ink li
 fresh line fills the boost, three drops at most, and each press of boost spends one for a second. Holding reset puts
 the car back on the nearest road.
 .PP
+The
+.B Atlas
+has five regions of six maps each: Meadow Hills, River Delta, Dune Coast, Lake Country and Highland Steps. Each map
+has three stamps for its times, worked out from the sharpest rival's run on it alone. Stamps open the further
+regions, the map styles (day, sepia, winter and blueprint, chosen in Options) and the garage's bodies, colours and
+patterns for the player's car.
 .B Quick race
 draws a new map each time;
 .B Map of the day
-uses the date as its seed, so that it is the same map everywhere on that day. The rivals are relaxed (they keep to
-the roads), steady or sharp (they cut across, jump and drift).
+uses the date as its seed, so that it is the same map everywhere on that day. Every map has a six-letter code, shown
+on its card, when paused and with the results (where Copy puts it on the clipboard); Map code races a friend's map.
+The rivals are relaxed (they keep to the roads), steady or sharp (they cut across, jump and drift).
+.PP
+The whole course comes into view at a race's start and while Tab (or M), a pad's Share, View or \- is held, or for a
+few seconds after a tap on the pin count.
+.PP
+Water is coloured by its depth and moves; rings spread where cars go through it. Meadows have patches, flowers, mown
+fields near the roads and long grass in the wind; trees are broadleaves, firs, birches and bushes, mixed by region;
+cars sliding leave marks on the grass.
 .SH CONTROLS
 .TP
 Keyboard
-The arrows or A and D steer, W gas, S brake (and reverse), Space drift, Shift boost, R held reset, Escape or P pause.
+The arrows or A and D steer, W gas, S brake (and reverse), Space drift, Shift boost, R held reset, Tab or M held the
+whole map, Escape or P pause.
 .TP
 Touch
 The left thumb slides to steer; the gas is on by itself. The right thumb held drifts, pulled down brakes, flicked up
@@ -26,14 +41,15 @@ the pause card sets how faint (faint, medium or clear). The corner button pauses
 .TP
 Game pad
 The left stick (or the d-pad) steers, R2 gas, L2 brake, Cross or L1 drift, Square or R1 boost, Triangle held reset,
-Options pause: an Xbox pad's RT, LT, A, X and Y, a Nintendo pad's ZR, ZL, B, Y and X at the same places. A pad with no
-L2 and R2 has R1 for the gas and L1 for the brake. In the menus the d-pad or the stick moves, Cross chooses and Circle
-goes back; the prompts show the pad's own marks. A pad turned on takes over from the touch controls; one turned off
+Share held the whole map, Options pause: an Xbox pad's RT, LT, A, X, Y and View, a Nintendo pad's ZR, ZL, B, Y, X and
+\- at the same places. A pad with no L2 and R2 has R1 for the gas and L1 for the brake. In the menus the d-pad or the
+stick moves, Cross chooses and Circle goes back; on the map code card up and down turn a letter, left and right move
+along. The prompts show the pad's own marks. A pad turned on takes over from the touch controls; one turned off
 mid-race pauses it. Home is the shell's.
 .TP
 Television
 On a display plugged into the phone, Racer goes full screen there, keeps 5% from its edges, makes everything larger
-and shows the menu as a row of big cards. Plugged in or out mid-race, the race pauses.
+and shows the menu as rows of big cards. Plugged in or out mid-race, the race pauses.
 .PP
 The music is made from the map's seed as it plays: a key, a tempo and four chords for an electric piano, a bass and
 brushed drums.
@@ -41,8 +57,24 @@ brushed drums.
 .TP
 .B RACER_START
 .BR quick ,
-.B daily
-or a seed: straight into a race, without the menu.
+.BR daily ,
+a map code or a seed: straight into a race, without the menu.
+.TP
+.B RACER_CARD
+.BR atlas ,
+.BI region N\fR,
+.BI map N . M\fR,
+.BR garage ,
+.B code
+or
+.BR options :
+that card over the menu at the start.
+.TP
+.B RACER_STAMPS
+Opens what this many stamps open, without touching the maps' records.
+.TP
+.B RACER_STYLE
+The map style by its number, 0 to 3, whatever is chosen.
 .TP
 .B RACER_AUTOPILOT
 The player's car drives itself.

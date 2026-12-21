@@ -1274,6 +1274,11 @@ on_pad (VrPadButton b, void *user)
     case VR_PAD_BACK:
         card_back (g);
         break;
+    case VR_PAD_PEEK:
+        /* (held: the whole map, read from the pad's state each frame) */
+        if (g->mode == MODE_RACE)
+            g_message ("peek: pad");
+        break;
     case VR_PAD_CHOOSE:
         if (g->mode != MODE_RACE && focus && g->screen && gtk_widget_is_ancestor (focus, g->screen))
             gtk_widget_activate (focus);
@@ -1853,7 +1858,7 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         VrShowroom sh = { 1, { { 0 } }, { g->body }, { g->colour }, { g->pattern }, 0.0f, 0.0f, 0.0f, 0.62f, 0.0f };
         bool tall = height > width;
         sh.yaw = 0.0f;
-        sh.span = tall ? 5.5f : 5.0f;
+        sh.span = tall ? 5.5f : 6.5f;
         VrVec2 fwd = vr_v2 (cosf (sh.yaw), sinf (sh.yaw)), right = vr_v2 (-fwd.z, fwd.x);
         /* the car clear of the card: higher up on a phone, to the right on a wide screen */
         VrVec2 at = tall ? vr_v2_scale (fwd, -sh.span * 0.6f) : vr_v2_scale (right, -sh.span * 0.45f);

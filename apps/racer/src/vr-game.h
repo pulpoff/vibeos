@@ -15,7 +15,10 @@
  * focus (the shell's Home) pauses it too.
  *
  * For tests and for trying it on a device without touching it, from the environment:
- *   RACER_START=quick|daily|<seed>   straight into a race
+ *   RACER_START=quick|daily|<code>|<seed>  straight into a race
+ *   RACER_CARD=atlas|region<n>|map<n>.<m>|garage|code|options   that card at the start, over the menu
+ *   RACER_STAMPS=<n>                  opens what n stamps open (the records untouched)
+ *   RACER_STYLE=<0..3>                the map style, whatever is chosen
  *   RACER_AUTOPILOT=1                 the player's car drives itself
  *   RACER_FPS=1                       the frame rate and times, every five seconds, in the log
  *   RACER_QUIT=<seconds>              quits after that long

@@ -1,9 +1,10 @@
 #!/bin/sh
 # pad-test.sh RACER VIRTUAL_PAD: Racer played with virtual game pads (virtual-pad.c) on a headless weston of its own:
 #
-#   ds4   a DualShock 4, there from the start, Racer on a television (RACER_TV=1, 1920x1080): the menu's row of cards
-#         worked with the d-pad and Cross, a quick race driven with the stick, R2 and Square, Options to pause and
-#         Circle to go on, then the pad switched off mid-race: "Controller disconnected"
+#   ds4   a DualShock 4, there from the start, Racer on a television (RACER_TV=1, 1920x1080): the menu's rows of
+#         cards worked with the d-pad, Cross and Circle (the Atlas, a region and back, the options' rivals), a quick
+#         race driven with the stick, R2 and Square, Share held for the whole map, Options to pause and Circle to go
+#         on, then the pad switched off mid-race: "Controller disconnected"
 #   xbox  an Xbox Series pad plugged in while the menu shows: it takes over from the keys; the stick moves the focus,
 #         A starts the map of the day, RT and the stick drive
 #   snes  an SNES-style pad with no triggers: R1 is the gas
@@ -126,18 +127,48 @@ sleep 1
 shot ds4-menu
 send tap dright
 expect 3 'focus: Map of the day'
-send tap dright
-expect 3 'focus: Rivals'
+send tap dleft
+expect 3 'focus: Atlas'
 send tap south
-expect 3 'chose: rivals'
-send tap dleft
+expect 3 'chose: Atlas'
+expect 3 'card: atlas'
+send tap south
+expect 3 'chose: Meadow Hills'
+expect 3 'card: region'
+send tap dright
+expect 3 'focus: Meadow Hills 2'
+shot ds4-region
+send tap east
+expect 3 'card: atlas'
+send tap east
+expect 3 'card: menu'
+send tap ddown
+expect 3 'focus: Garage'
+send tap dright
+expect 3 'focus: Map code'
+send tap dright
+expect 3 'focus: Options'
+send tap south
+expect 3 'card: options'
+send tap dright
+expect 3 'focus: rivals 2'
+send tap south
+expect 3 'chose: rivals 2'
+send tap east
+expect 3 'card: menu'
+send tap dright
 send sleep 200
-send tap dleft
+send tap dright
 expect 3 'focus: Quick race'
 send tap south
 expect 3 'chose: Quick race'
 expect 20 'card: none, the race'
 sleep 4
+send press select
+expect 3 'peek: pad'
+sleep 1
+shot ds4-peek
+send release select
 send axis r2 1
 send axis x -0.7
 send sleep 1200

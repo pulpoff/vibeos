@@ -382,8 +382,11 @@ big_card (Ctx *c, const char *title, const char *sub, Action fn, bool primary)
     GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
     gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
     gtk_box_append (GTK_BOX (box), label (title, "vr-big-title"));
-    GtkWidget *sl = label (sub ? sub : "", "vr-big-sub");
-    gtk_box_append (GTK_BOX (box), sl);
+    GtkWidget *sl = NULL;
+    if (sub) {
+        sl = label (sub, "vr-big-sub");
+        gtk_box_append (GTK_BOX (box), sl);
+    }
     gtk_button_set_child (GTK_BUTTON (b), box);
     gtk_widget_add_css_class (b, "vr-big");
     gtk_widget_add_css_class (b, primary ? "vr-primary" : "vr-secondary");
@@ -956,12 +959,13 @@ vr_screen_options (const VrScreenActions *a, void *user, VrLook look, const VrOp
     gtk_box_append (GTK_BOX (box), label (_("Map style"), "vr-section"));
     gtk_box_append (GTK_BOX (box), choice_row (c, VR_SET_STYLE, "style", 4, info->style, info->stamps, style_need,
                                                text_face, (void *) styles, NULL));
-    int locked = 0;
-    for (int i = 0; i < 4; i++)
-        locked += info->stamps < vr_unlock_style (i);
-    if (locked > 0) {
-        g_autofree char *more = g_strdup_printf (_("Sepia opens at %d stamps, Winter at %d, Blueprint at %d."),
-                                                 vr_unlock_style (1), vr_unlock_style (2), vr_unlock_style (3));
+    /* when the styles not open yet open */
+    for (int i = 1; i < 4; i++) {
+        if (info->stamps >= vr_unlock_style (i))
+            continue;
+        /* TRANSLATORS: a map style and the stamps it needs, "Winter opens at 20 stamps." */
+        g_autofree char *more = g_strdup_printf (ngettext ("%s opens at %d stamp.", "%s opens at %d stamps.",
+                                                           vr_unlock_style (i)), styles[i], vr_unlock_style (i));
         gtk_box_append (GTK_BOX (box), label (more, "vr-hint"));
     }
     static const char *music[2];
@@ -1154,8 +1158,11 @@ vr_screen_results (const VrScreenActions *a, void *user, VrLook look, const VrRa
             g_autofree char *b = vr_time_text (info->best);
             what = g_strdup_printf (_("Your best: %s"), b);
         }
-        if (what)
-            gtk_box_append (GTK_BOX (row), label (what, "vr-section"));
+        if (what) {
+            GtkWidget *wl = label (what, "vr-section");
+            gtk_label_set_wrap (GTK_LABEL (wl), FALSE);
+            gtk_box_append (GTK_BOX (row), wl);
+        }
         gtk_box_append (GTK_BOX (box), row);
         g_autofree char *times = times_text (info->times);
         gtk_box_append (GTK_BOX (box), label (times, "vr-hint"));
@@ -1181,7 +1188,9 @@ vr_screen_results (const VrScreenActions *a, void *user, VrLook look, const VrRa
         gtk_widget_set_halign (row, GTK_ALIGN_CENTER);
         g_autofree char *ct = code_text (info->code);
         g_autofree char *line = g_strdup_printf (_("Map code %s"), ct);
-        gtk_box_append (GTK_BOX (row), label (line, "vr-code-line"));
+        GtkWidget *cl = label (line, "vr-code-line");
+        gtk_label_set_wrap (GTK_LABEL (cl), FALSE);
+        gtk_box_append (GTK_BOX (row), cl);
         GtkWidget *copy = go_button (c, _("Copy"), NULL, VR_GO_COPY_CODE, 0, 0, false);
         gtk_widget_add_css_class (copy, "vr-small");
         gtk_widget_set_tooltip_text (copy, _("Copy the code, to send it to a friend"));
