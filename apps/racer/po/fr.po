@@ -1,0 +1,737 @@
+# French translations of vibeos-racer.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-racer\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-22 00:03+0100\n"
+"PO-Revision-Date: 2026-12-22 00:03+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/vibeos.Racer.desktop.in
+msgid "Racer"
+msgstr "Racer"
+
+#: data/vibeos.Racer.desktop.in
+msgid "An arcade rally across a paper map"
+msgstr "Un rallye d’arcade sur une carte en papier"
+
+#: data/vibeos.Racer.desktop.in
+msgid "race;racing;rally;car;arcade;game;map;"
+msgstr "race;racing;rally;car;arcade;game;map;course;rallye;voiture;jeu;carte;"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The rivals"
+msgstr "Les adversaires"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift."
+msgstr "Comment roulent les cinq voitures adverses : les détendues restent sur les routes, les vives coupent et dérapent."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How clearly the touch controls show"
+msgstr "La netteté des commandes tactiles"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The steering slider and the right thumb's pad, drawn over the race while it is played by touch: fainter or clearer. A thumb on one shows it clearer still."
+msgstr "Le curseur de direction et la zone du pouce droit, dessinés sur la course quand on joue au toucher : plus pâles ou plus nets. Un pouce posé dessus les rend plus nets encore."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Races started"
+msgstr "Courses lancées"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How many races have been started, so that the controls are explained in words in the first two only."
+msgstr "Le nombre de courses lancées, pour que les commandes ne soient expliquées en mots que dans les deux premières."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The map's look"
+msgstr "L’aspect de la carte"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the paper map is printed: day, sepia, winter or blueprint. All but day open with the Atlas's stamps."
+msgstr "Comment la carte en papier est imprimée : jour, sépia, hiver ou plan. Tous sauf jour s’ouvrent avec les tampons de l’Atlas."
+
+#: data/vibeos.Racer.gschema.xml src/vr-screens.c
+msgid "Music"
+msgstr "Musique"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Whether the races have their music; the cars and the bumps are heard either way."
+msgstr "Si les courses ont leur musique ; les voitures et les chocs s’entendent dans tous les cas."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car"
+msgstr "La voiture du joueur"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Its body: 0 the buggy, 1 the van, 2 the roadster, 3 the bubble car."
+msgstr "Sa carrosserie : 0 le buggy, 1 le van, 2 le roadster, 3 la voiture bulle."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's colour"
+msgstr "La couleur de la voiture du joueur"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 orange, 1 blue, 2 amber, 3 green, 4 violet, 5 pink. The rivals take the other colours."
+msgstr "0 orange, 1 bleu, 2 ambre, 3 vert, 4 violet, 5 rose. Les adversaires prennent les autres couleurs."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's pattern"
+msgstr "Le motif de la voiture du joueur"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 plain, 1 a stripe, 2 dots, 3 a zigzag."
+msgstr "0 uni, 1 une bande, 2 des pois, 3 un zigzag."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The maps raced"
+msgstr "Les cartes courues"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "By each map's six-letter code: the best time on it, in seconds, and the stamps earned there (0 to 3)."
+msgstr "Par le code de six lettres de chaque carte : le meilleur temps, en secondes, et les tampons gagnés (0 à 3)."
+
+#. TRANSLATORS: the map of the day's date, strftime-style: "21 December"
+#: src/vr-game.c
+msgid "%-d %B"
+msgstr "%-d %B"
+
+#. TRANSLATORS: %s is the date, "21 December"
+#: src/vr-game.c
+#, c-format
+msgid "Map of the day, %s"
+msgstr "Carte du jour, %s"
+
+#. TRANSLATORS: a map by its code, "Map KMT RAP"
+#: src/vr-game.c
+#, c-format
+msgid "Map %.3s %.3s"
+msgstr "Carte %.3s %.3s"
+
+#: src/vr-game.c
+msgid "the Sepia map style"
+msgstr "le style de carte Sépia"
+
+#: src/vr-game.c
+msgid "the Winter map style"
+msgstr "le style de carte Hiver"
+
+#: src/vr-game.c
+msgid "the Blueprint map style"
+msgstr "le style de carte Plan"
+
+#: src/vr-game.c
+msgid "the van"
+msgstr "le van"
+
+#: src/vr-game.c
+msgid "the roadster"
+msgstr "le roadster"
+
+#: src/vr-game.c
+msgid "the bubble car"
+msgstr "la voiture bulle"
+
+#: src/vr-game.c
+msgid "a new colour"
+msgstr "une nouvelle couleur"
+
+#: src/vr-game.c
+msgid "a new pattern"
+msgstr "un nouveau motif"
+
+#: src/vr-game.c
+msgid "Drawing the map…"
+msgstr "Dessin de la carte…"
+
+#: src/vr-game.c
+msgid "Paused"
+msgstr "En pause"
+
+#: src/vr-game.c
+msgid "Controller disconnected"
+msgstr "Manette déconnectée"
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on by touch."
+msgstr "Rallumez-la, ou continuez au toucher."
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on with the keys."
+msgstr "Rallumez-la, ou continuez au clavier."
+
+#: src/vr-game.c
+msgid "Tap for the menu"
+msgstr "Touchez pour le menu"
+
+#: src/vr-game.c
+msgid "Any button: the menu"
+msgstr "Un bouton : le menu"
+
+#: src/vr-game.c
+msgid "Any key: the menu"
+msgstr "Une touche : le menu"
+
+#: src/vr-game.c
+msgid "Pause; hold to get back on the road"
+msgstr "Pause ; maintenir pour revenir sur la route"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Back"
+msgstr "Retour"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Pause"
+msgstr "Pause"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Steer"
+msgstr "Diriger"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Gas"
+msgstr "Accélérer"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Brake"
+msgstr "Freiner"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Drift"
+msgstr "Drift"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Boost"
+msgstr "Turbo"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: the whole map"
+msgstr "Maintenir : toute la carte"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: back on the road"
+msgstr "Maintenir : retour sur la route"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "1st"
+msgstr "1er"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "2nd"
+msgstr "2e"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "3rd"
+msgstr "3e"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "4th"
+msgstr "4e"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "5th"
+msgstr "5e"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "6th"
+msgstr "6e"
+
+#: src/vr-hud.c
+msgid ""
+"Flick up: boost\n"
+"Hold: drift\n"
+"Pull down: brake"
+msgstr ""
+"Glisser vers le haut : turbo\n"
+"Maintenir : drift\n"
+"Tirer vers le bas : freiner"
+
+#. TRANSLATORS: the cars in the race
+#: src/vr-hud.c
+msgid "of 6"
+msgstr "sur 6"
+
+#: src/vr-hud.c
+#, c-format
+msgid "Pin %d of %d"
+msgstr "Épingle %d sur %d"
+
+#: src/vr-hud.c
+msgid "Finished"
+msgstr "Arrivé"
+
+#. TRANSLATORS: the tag over the demo's race
+#: src/vr-hud.c src/vr-screens.c
+msgid "Demo"
+msgstr "Démo"
+
+#: src/vr-hud.c
+msgid "Go!"
+msgstr "Partez !"
+
+#: src/vr-screens.c
+msgid "Left thumb steers; the gas is on. Right thumb: flick up to boost, hold to drift, pull down to brake. Tap the pin count for the whole map."
+msgstr "Le pouce gauche dirige ; l’accélérateur est automatique. Pouce droit : glisser vers le haut pour le turbo, maintenir pour drifter, tirer vers le bas pour freiner. Touchez le compteur d’épingles pour toute la carte."
+
+#: src/vr-screens.c
+msgid "Arrows steer, W gas, S brake, Space drift, Shift boost. Hold R to get back on the road, Tab for the whole map; P pauses."
+msgstr "Flèches pour diriger, W accélérer, S freiner, Espace drift, Maj turbo. Maintenir R pour revenir sur la route, Tab pour toute la carte ; P met en pause."
+
+#: src/vr-screens.c
+msgid "Choose"
+msgstr "Choisir"
+
+#: src/vr-screens.c
+msgid "Meadow Hills"
+msgstr "Collines des Prés"
+
+#: src/vr-screens.c
+msgid "River Delta"
+msgstr "Delta du Fleuve"
+
+#: src/vr-screens.c
+msgid "Dune Coast"
+msgstr "Côte des Dunes"
+
+#: src/vr-screens.c
+msgid "Lake Country"
+msgstr "Pays des Lacs"
+
+#: src/vr-screens.c
+msgid "Highland Steps"
+msgstr "Gradins des Hautes Terres"
+
+#: src/vr-screens.c
+msgid "Open country"
+msgstr "Rase campagne"
+
+#. TRANSLATORS: an Atlas map: the region's name and the map's number, "Meadow Hills 3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s %d"
+msgstr "%s %d"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d stamp of 3"
+msgid_plural "%d stamps of 3"
+msgstr[0] "%d tampon sur 3"
+msgstr[1] "%d tampons sur 3"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opens at %d stamp"
+msgid_plural "Opens at %d stamps"
+msgstr[0] "S’ouvre à %d tampon"
+msgstr[1] "S’ouvre à %d tampons"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Relaxed"
+msgstr "Détendus"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Steady"
+msgstr "Réguliers"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Sharp"
+msgstr "Vifs"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d of %d stamp"
+msgid_plural "%d of %d stamps"
+msgstr[0] "%d tampon sur %d"
+msgstr[1] "%d tampons sur %d"
+
+#. TRANSLATORS: the map of the day's date and today's best time on it, "21 December · best 1:02.3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s · best %s"
+msgstr "%s · record %s"
+
+#: src/vr-screens.c
+msgid "Race across a paper map. Any way to the next pin counts."
+msgstr "Foncez sur une carte en papier. Tous les chemins vers l’épingle suivante sont bons."
+
+#: src/vr-screens.c
+msgid "The cars race by themselves"
+msgstr "Les voitures courent seules"
+
+#: src/vr-screens.c
+msgid "Atlas"
+msgstr "Atlas"
+
+#: src/vr-screens.c
+msgid "Map of the day"
+msgstr "Carte du jour"
+
+#: src/vr-screens.c
+msgid "Quick race"
+msgstr "Course rapide"
+
+#: src/vr-screens.c
+msgid "A new map"
+msgstr "Une nouvelle carte"
+
+#: src/vr-screens.c
+msgid "Garage"
+msgstr "Garage"
+
+#: src/vr-screens.c
+msgid "Map code"
+msgstr "Code de carte"
+
+#: src/vr-screens.c
+msgid "Options"
+msgstr "Options"
+
+#: src/vr-screens.c
+msgid "Code"
+msgstr "Code"
+
+#: src/vr-screens.c
+msgid "Each map's stamps open the next regions, map styles and the garage's cars."
+msgstr "Les tampons de chaque carte ouvrent les régions suivantes, les styles de carte et les voitures du garage."
+
+#: src/vr-screens.c
+msgid "Not raced yet"
+msgstr "Pas encore courue"
+
+#: src/vr-screens.c
+msgid "Working out the stamps' times…"
+msgstr "Calcul des temps des tampons…"
+
+#. TRANSLATORS: the times to beat for one, two and three stamps
+#: src/vr-screens.c
+#, c-format
+msgid "Stamps at %s, %s and %s"
+msgstr "Tampons à %s, %s et %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Your best: %s"
+msgstr "Votre record : %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Map code %s"
+msgstr "Code de carte %s"
+
+#: src/vr-screens.c
+msgid "Race"
+msgstr "Courir"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Buggy"
+msgstr "Buggy"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Van"
+msgstr "Van"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Roadster"
+msgstr "Roadster"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Bubble"
+msgstr "Bulle"
+
+#: src/vr-screens.c
+msgid "Orange"
+msgstr "Orange"
+
+#: src/vr-screens.c
+msgid "Blue"
+msgstr "Bleu"
+
+#: src/vr-screens.c
+msgid "Amber"
+msgstr "Ambre"
+
+#: src/vr-screens.c
+msgid "Green"
+msgstr "Vert"
+
+#: src/vr-screens.c
+msgid "Violet"
+msgstr "Violet"
+
+#: src/vr-screens.c
+msgid "Pink"
+msgstr "Rose"
+
+#: src/vr-screens.c
+msgid "Plain"
+msgstr "Uni"
+
+#: src/vr-screens.c
+msgid "Stripe"
+msgstr "Bande"
+
+#: src/vr-screens.c
+msgid "Dots"
+msgstr "Pois"
+
+#: src/vr-screens.c
+msgid "Zigzag"
+msgstr "Zigzag"
+
+#: src/vr-screens.c
+msgid "Body"
+msgstr "Carrosserie"
+
+#: src/vr-screens.c
+msgid "Colour"
+msgstr "Couleur"
+
+#: src/vr-screens.c
+msgid "Pattern"
+msgstr "Motif"
+
+#: src/vr-screens.c
+msgid "More bodies, colours and patterns open with the Atlas's stamps."
+msgstr "D’autres carrosseries, couleurs et motifs s’ouvrent avec les tampons de l’Atlas."
+
+#: src/vr-screens.c
+msgid "No map has this code. Six letters, as a friend sent them."
+msgstr "Aucune carte n’a ce code. Six lettres, telles qu’un ami les a envoyées."
+
+#: src/vr-screens.c
+msgid "Six letters for a map: a friend's, sent from their results. Race the same map."
+msgstr "Six lettres pour une carte : celle d’un ami, envoyée depuis ses résultats. Courez la même carte."
+
+#: src/vr-screens.c
+msgid "With a pad: up and down change a letter, left and right move along."
+msgstr "Avec une manette : haut et bas changent une lettre, gauche et droite se déplacent."
+
+#: src/vr-screens.c
+msgid "Race this map"
+msgstr "Courir cette carte"
+
+#: src/vr-screens.c
+msgid "Rivals"
+msgstr "Adversaires"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Day"
+msgstr "Jour"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Sepia"
+msgstr "Sépia"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Winter"
+msgstr "Hiver"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Blueprint"
+msgstr "Plan"
+
+#: src/vr-screens.c
+msgid "Map style"
+msgstr "Style de carte"
+
+#. TRANSLATORS: a map style and the stamps it needs, "Winter opens at 20 stamps."
+#: src/vr-screens.c
+#, c-format
+msgid "%s opens at %d stamp."
+msgid_plural "%s opens at %d stamps."
+msgstr[0] "%s s’ouvre à %d tampon."
+msgstr[1] "%s s’ouvre à %d tampons."
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "Off"
+msgstr "Non"
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "On"
+msgstr "Oui"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Faint"
+msgstr "Pâles"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Medium"
+msgstr "Moyennes"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Clear"
+msgstr "Nettes"
+
+#: src/vr-screens.c
+msgid "Touch controls"
+msgstr "Commandes tactiles"
+
+#: src/vr-screens.c
+msgid "Resume"
+msgstr "Reprendre"
+
+#: src/vr-screens.c
+msgid "Restart"
+msgstr "Recommencer"
+
+#: src/vr-screens.c
+msgid "Leave the race"
+msgstr "Quitter la course"
+
+#: src/vr-screens.c
+msgid "You"
+msgstr "Vous"
+
+#: src/vr-screens.c
+msgid "Orange buggy"
+msgstr "Buggy orange"
+
+#: src/vr-screens.c
+msgid "Blue van"
+msgstr "Van bleu"
+
+#: src/vr-screens.c
+msgid "Amber roadster"
+msgstr "Roadster ambre"
+
+#: src/vr-screens.c
+msgid "Green bubble"
+msgstr "Microcar vert"
+
+#: src/vr-screens.c
+msgid "Violet buggy"
+msgstr "Buggy violet"
+
+#: src/vr-screens.c
+msgid "Pink van"
+msgstr "Van rose"
+
+#. TRANSLATORS: a car's body, only in "Orange %s" and the like below (a rival given another colour than its
+#. * own): capitalised where the body comes first
+#: src/vr-screens.c
+msgid "buggy"
+msgstr "Buggy"
+
+#: src/vr-screens.c
+msgid "van"
+msgstr "Van"
+
+#: src/vr-screens.c
+msgid "roadster"
+msgstr "Roadster"
+
+#: src/vr-screens.c
+msgid "bubble"
+msgstr "Microcar"
+
+#. TRANSLATORS: a rival by its colour and body, "Orange van": %s is one of buggy, van, roadster and bubble above;
+#. * words that agree with all four
+#: src/vr-screens.c
+#, c-format
+msgid "Orange %s"
+msgstr "%s orange"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Blue %s"
+msgstr "%s bleu"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Amber %s"
+msgstr "%s ambre"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Green %s"
+msgstr "%s vert"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Violet %s"
+msgstr "%s violet"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Pink %s"
+msgstr "%s rose"
+
+#: src/vr-screens.c
+msgid "Results"
+msgstr "Résultats"
+
+#: src/vr-screens.c
+msgid "Still on the way: timed from how far it had to go"
+msgstr "Encore en route : temps estimé d’après la distance restante"
+
+#: src/vr-screens.c
+#, c-format
+msgid "A new best (it was %s)"
+msgstr "Nouveau record (c’était %s)"
+
+#: src/vr-screens.c
+msgid "Your first time here"
+msgstr "Votre premier temps ici"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opened: %s"
+msgstr "Ouvert : %s"
+
+#: src/vr-screens.c
+msgid "Race again"
+msgstr "Recourir"
+
+#: src/vr-screens.c
+msgid "The same map"
+msgstr "La même carte"
+
+#: src/vr-screens.c
+msgid "Next map"
+msgstr "Carte suivante"
+
+#: src/vr-screens.c
+msgid "New map"
+msgstr "Nouvelle carte"
+
+#: src/vr-screens.c
+msgid "Menu"
+msgstr "Menu"
+
+#: src/vr-screens.c
+msgid "Copy"
+msgstr "Copier"
+
+#: src/vr-screens.c
+msgid "Copy the code, to send it to a friend"
+msgstr "Copier le code pour l’envoyer à un ami"

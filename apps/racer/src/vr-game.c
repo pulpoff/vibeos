@@ -2180,6 +2180,8 @@ vr_game_new (GtkWindow *window)
     gtk_widget_add_css_class (g->pause_button, "vr-pause");
     gtk_widget_set_halign (g->pause_button, GTK_ALIGN_END);
     gtk_widget_set_valign (g->pause_button, GTK_ALIGN_START);
+    /* the right corner in Hebrew too: the race's cards (place, pins) are drawn from the left in every language */
+    gtk_widget_set_direction (g->pause_button, GTK_TEXT_DIR_LTR);
     gtk_widget_set_margin_top (g->pause_button, 14);
     gtk_widget_set_margin_end (g->pause_button, 14);
     gtk_widget_set_tooltip_text (g->pause_button, _("Pause; hold to get back on the road"));

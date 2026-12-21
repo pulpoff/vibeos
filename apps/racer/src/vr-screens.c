@@ -92,7 +92,13 @@ header (GtkWidget *back, const char *title)
     GtkWidget *o = gtk_center_box_new ();
     if (back)
         gtk_center_box_set_start_widget (GTK_CENTER_BOX (o), back);
-    gtk_center_box_set_center_widget (GTK_CENTER_BOX (o), label (title, "vr-title"));
+    GtkWidget *t = label (title, "vr-title");
+    if (back) {
+        /* clear of the arrow when a long one (a translation) fills the middle */
+        gtk_widget_set_margin_start (t, 10);
+        gtk_widget_set_margin_end (t, 10);
+    }
+    gtk_center_box_set_center_widget (GTK_CENTER_BOX (o), t);
     if (back) {
         /* as wide as the arrow, so that the title stays in the middle */
         GtkWidget *pad = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
@@ -1056,7 +1062,11 @@ vr_car_name (const VrRace *race, int k)
         return _("You");
     static const char *names[6] = { N_ ("Orange buggy"), N_ ("Blue van"),     N_ ("Amber roadster"),
                                      N_ ("Green bubble"), N_ ("Violet buggy"), N_ ("Pink van") };
+    /* TRANSLATORS: a car's body, only in "Orange %s" and the like below (a rival given another colour than its
+     * own): capitalised where the body comes first */
     static const char *bodies[4] = { N_ ("buggy"), N_ ("van"), N_ ("roadster"), N_ ("bubble") };
+    /* TRANSLATORS: a rival by its colour and body, "Orange van": %s is one of buggy, van, roadster and bubble above;
+     * words that agree with all four */
     static const char *colours[6] = { N_ ("Orange %s"), N_ ("Blue %s"), N_ ("Amber %s"), N_ ("Green %s"),
                                       N_ ("Violet %s"), N_ ("Pink %s") };
     /* the usual six by their names; a rival given another colour (the player took its own) by colour and body */

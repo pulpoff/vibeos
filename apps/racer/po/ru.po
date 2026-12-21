@@ -1,0 +1,742 @@
+# Russian translations of vibeos-racer.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-racer\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-22 00:03+0100\n"
+"PO-Revision-Date: 2026-12-22 00:03+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.Racer.desktop.in
+msgid "Racer"
+msgstr "Racer"
+
+#: data/vibeos.Racer.desktop.in
+msgid "An arcade rally across a paper map"
+msgstr "Аркадное ралли по бумажной карте"
+
+#: data/vibeos.Racer.desktop.in
+msgid "race;racing;rally;car;arcade;game;map;"
+msgstr "race;racing;rally;car;arcade;game;map;гонка;ралли;машина;игра;карта;"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The rivals"
+msgstr "Соперники"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift."
+msgstr "Как ездят пять машин соперников: спокойные держатся дорог, резкие срезают и уходят в занос."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How clearly the touch controls show"
+msgstr "Насколько заметно сенсорное управление"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The steering slider and the right thumb's pad, drawn over the race while it is played by touch: fainter or clearer. A thumb on one shows it clearer still."
+msgstr "Ползунок руля и площадка для правого большого пальца поверх гонки, пока играют касанием: бледнее или чётче. Под пальцем они ещё чётче."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Races started"
+msgstr "Начато гонок"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How many races have been started, so that the controls are explained in words in the first two only."
+msgstr "Сколько гонок начато, чтобы управление объяснялось словами только в первых двух."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The map's look"
+msgstr "Вид карты"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the paper map is printed: day, sepia, winter or blueprint. All but day open with the Atlas's stamps."
+msgstr "Как напечатана бумажная карта: день, сепия, зима или чертёж. Все, кроме дня, открываются штампами атласа."
+
+#: data/vibeos.Racer.gschema.xml src/vr-screens.c
+msgid "Music"
+msgstr "Музыка"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Whether the races have their music; the cars and the bumps are heard either way."
+msgstr "Есть ли в гонках музыка; машины и удары слышны в любом случае."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car"
+msgstr "Машина игрока"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Its body: 0 the buggy, 1 the van, 2 the roadster, 3 the bubble car."
+msgstr "Её кузов: 0 багги, 1 фургон, 2 родстер, 3 микрокар."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's colour"
+msgstr "Цвет машины игрока"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 orange, 1 blue, 2 amber, 3 green, 4 violet, 5 pink. The rivals take the other colours."
+msgstr "0 оранжевый, 1 синий, 2 янтарный, 3 зелёный, 4 фиолетовый, 5 розовый. Соперникам достаются остальные цвета."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's pattern"
+msgstr "Рисунок машины игрока"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 plain, 1 a stripe, 2 dots, 3 a zigzag."
+msgstr "0 без рисунка, 1 полоса, 2 горошек, 3 зигзаг."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The maps raced"
+msgstr "Пройденные карты"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "By each map's six-letter code: the best time on it, in seconds, and the stamps earned there (0 to 3)."
+msgstr "По шестибуквенному коду каждой карты: лучшее время на ней в секундах и заработанные там штампы (от 0 до 3)."
+
+#. TRANSLATORS: the map of the day's date, strftime-style: "21 December"
+#: src/vr-game.c
+msgid "%-d %B"
+msgstr "%-d %B"
+
+#. TRANSLATORS: %s is the date, "21 December"
+#: src/vr-game.c
+#, c-format
+msgid "Map of the day, %s"
+msgstr "Карта дня, %s"
+
+#. TRANSLATORS: a map by its code, "Map KMT RAP"
+#: src/vr-game.c
+#, c-format
+msgid "Map %.3s %.3s"
+msgstr "Карта %.3s %.3s"
+
+#: src/vr-game.c
+msgid "the Sepia map style"
+msgstr "стиль карты «Сепия»"
+
+#: src/vr-game.c
+msgid "the Winter map style"
+msgstr "стиль карты «Зима»"
+
+#: src/vr-game.c
+msgid "the Blueprint map style"
+msgstr "стиль карты «Чертёж»"
+
+#: src/vr-game.c
+msgid "the van"
+msgstr "фургон"
+
+#: src/vr-game.c
+msgid "the roadster"
+msgstr "родстер"
+
+#: src/vr-game.c
+msgid "the bubble car"
+msgstr "микрокар"
+
+#: src/vr-game.c
+msgid "a new colour"
+msgstr "новый цвет"
+
+#: src/vr-game.c
+msgid "a new pattern"
+msgstr "новый рисунок"
+
+#: src/vr-game.c
+msgid "Drawing the map…"
+msgstr "Рисуем карту…"
+
+#: src/vr-game.c
+msgid "Paused"
+msgstr "Пауза"
+
+#: src/vr-game.c
+msgid "Controller disconnected"
+msgstr "Геймпад отключён"
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on by touch."
+msgstr "Включите его снова или продолжайте касанием."
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on with the keys."
+msgstr "Включите его снова или продолжайте с клавиатуры."
+
+#: src/vr-game.c
+msgid "Tap for the menu"
+msgstr "Коснитесь, чтобы открыть меню"
+
+#: src/vr-game.c
+msgid "Any button: the menu"
+msgstr "Любая кнопка: меню"
+
+#: src/vr-game.c
+msgid "Any key: the menu"
+msgstr "Любая клавиша: меню"
+
+#: src/vr-game.c
+msgid "Pause; hold to get back on the road"
+msgstr "Пауза; удерживайте, чтобы вернуться на дорогу"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Pause"
+msgstr "Пауза"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Steer"
+msgstr "Руль"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Gas"
+msgstr "Газ"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Brake"
+msgstr "Тормоз"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Drift"
+msgstr "Занос"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Boost"
+msgstr "Ускорение"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: the whole map"
+msgstr "Удерживать: вся карта"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: back on the road"
+msgstr "Удерживать: обратно на дорогу"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "1st"
+msgstr "1-й"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "2nd"
+msgstr "2-й"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "3rd"
+msgstr "3-й"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "4th"
+msgstr "4-й"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "5th"
+msgstr "5-й"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "6th"
+msgstr "6-й"
+
+#: src/vr-hud.c
+msgid ""
+"Flick up: boost\n"
+"Hold: drift\n"
+"Pull down: brake"
+msgstr ""
+"Смахнуть вверх: ускорение\n"
+"Удерживать: занос\n"
+"Потянуть вниз: тормоз"
+
+#. TRANSLATORS: the cars in the race
+#: src/vr-hud.c
+msgid "of 6"
+msgstr "из 6"
+
+#: src/vr-hud.c
+#, c-format
+msgid "Pin %d of %d"
+msgstr "Метка %d из %d"
+
+#: src/vr-hud.c
+msgid "Finished"
+msgstr "Финиш"
+
+#. TRANSLATORS: the tag over the demo's race
+#: src/vr-hud.c src/vr-screens.c
+msgid "Demo"
+msgstr "Демо"
+
+#: src/vr-hud.c
+msgid "Go!"
+msgstr "Марш!"
+
+#: src/vr-screens.c
+msgid "Left thumb steers; the gas is on. Right thumb: flick up to boost, hold to drift, pull down to brake. Tap the pin count for the whole map."
+msgstr "Левый большой палец рулит; газ нажат сам. Правый: смахните вверх для ускорения, удерживайте для заноса, потяните вниз, чтобы тормозить. Коснитесь счётчика меток, чтобы увидеть всю карту."
+
+#: src/vr-screens.c
+msgid "Arrows steer, W gas, S brake, Space drift, Shift boost. Hold R to get back on the road, Tab for the whole map; P pauses."
+msgstr "Стрелки — руль, W — газ, S — тормоз, пробел — занос, Shift — ускорение. Удерживайте R, чтобы вернуться на дорогу, Tab — вся карта; P — пауза."
+
+#: src/vr-screens.c
+msgid "Choose"
+msgstr "Выбрать"
+
+#: src/vr-screens.c
+msgid "Meadow Hills"
+msgstr "Луговые холмы"
+
+#: src/vr-screens.c
+msgid "River Delta"
+msgstr "Речная дельта"
+
+#: src/vr-screens.c
+msgid "Dune Coast"
+msgstr "Берег дюн"
+
+#: src/vr-screens.c
+msgid "Lake Country"
+msgstr "Озёрный край"
+
+#: src/vr-screens.c
+msgid "Highland Steps"
+msgstr "Нагорные уступы"
+
+#: src/vr-screens.c
+msgid "Open country"
+msgstr "Открытая местность"
+
+#. TRANSLATORS: an Atlas map: the region's name and the map's number, "Meadow Hills 3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s %d"
+msgstr "%s %d"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d stamp of 3"
+msgid_plural "%d stamps of 3"
+msgstr[0] "%d штамп из 3"
+msgstr[1] "%d штампа из 3"
+msgstr[2] "%d штампов из 3"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opens at %d stamp"
+msgid_plural "Opens at %d stamps"
+msgstr[0] "Откроется при %d штампе"
+msgstr[1] "Откроется при %d штампах"
+msgstr[2] "Откроется при %d штампах"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Relaxed"
+msgstr "Спокойные"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Steady"
+msgstr "Ровные"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Sharp"
+msgstr "Резкие"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d of %d stamp"
+msgid_plural "%d of %d stamps"
+msgstr[0] "%d из %d штампов"
+msgstr[1] "%d из %d штампов"
+msgstr[2] "%d из %d штампов"
+
+#. TRANSLATORS: the map of the day's date and today's best time on it, "21 December · best 1:02.3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s · best %s"
+msgstr "%s · лучшее %s"
+
+#: src/vr-screens.c
+msgid "Race across a paper map. Any way to the next pin counts."
+msgstr "Гонка по бумажной карте. К следующей метке можно ехать любым путём."
+
+#: src/vr-screens.c
+msgid "The cars race by themselves"
+msgstr "Машины гоняют сами"
+
+#: src/vr-screens.c
+msgid "Atlas"
+msgstr "Атлас"
+
+#: src/vr-screens.c
+msgid "Map of the day"
+msgstr "Карта дня"
+
+#: src/vr-screens.c
+msgid "Quick race"
+msgstr "Быстрая гонка"
+
+#: src/vr-screens.c
+msgid "A new map"
+msgstr "Новая карта"
+
+#: src/vr-screens.c
+msgid "Garage"
+msgstr "Гараж"
+
+#: src/vr-screens.c
+msgid "Map code"
+msgstr "Код карты"
+
+#: src/vr-screens.c
+msgid "Options"
+msgstr "Настройки"
+
+#: src/vr-screens.c
+msgid "Code"
+msgstr "Код"
+
+#: src/vr-screens.c
+msgid "Each map's stamps open the next regions, map styles and the garage's cars."
+msgstr "Штампы каждой карты открывают следующие края, стили карт и машины в гараже."
+
+#: src/vr-screens.c
+msgid "Not raced yet"
+msgstr "Ещё не пройдена"
+
+#: src/vr-screens.c
+msgid "Working out the stamps' times…"
+msgstr "Считаем время для штампов…"
+
+#. TRANSLATORS: the times to beat for one, two and three stamps
+#: src/vr-screens.c
+#, c-format
+msgid "Stamps at %s, %s and %s"
+msgstr "Штампы за %s, %s и %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Your best: %s"
+msgstr "Ваше лучшее: %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Map code %s"
+msgstr "Код карты %s"
+
+#: src/vr-screens.c
+msgid "Race"
+msgstr "В путь"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Buggy"
+msgstr "Багги"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Van"
+msgstr "Фургон"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Roadster"
+msgstr "Родстер"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Bubble"
+msgstr "Микрокар"
+
+#: src/vr-screens.c
+msgid "Orange"
+msgstr "Оранжевый"
+
+#: src/vr-screens.c
+msgid "Blue"
+msgstr "Синий"
+
+#: src/vr-screens.c
+msgid "Amber"
+msgstr "Янтарный"
+
+#: src/vr-screens.c
+msgid "Green"
+msgstr "Зелёный"
+
+#: src/vr-screens.c
+msgid "Violet"
+msgstr "Фиолетовый"
+
+#: src/vr-screens.c
+msgid "Pink"
+msgstr "Розовый"
+
+#: src/vr-screens.c
+msgid "Plain"
+msgstr "Без рисунка"
+
+#: src/vr-screens.c
+msgid "Stripe"
+msgstr "Полоса"
+
+#: src/vr-screens.c
+msgid "Dots"
+msgstr "Горошек"
+
+#: src/vr-screens.c
+msgid "Zigzag"
+msgstr "Зигзаг"
+
+#: src/vr-screens.c
+msgid "Body"
+msgstr "Кузов"
+
+#: src/vr-screens.c
+msgid "Colour"
+msgstr "Цвет"
+
+#: src/vr-screens.c
+msgid "Pattern"
+msgstr "Рисунок"
+
+#: src/vr-screens.c
+msgid "More bodies, colours and patterns open with the Atlas's stamps."
+msgstr "Другие кузова, цвета и рисунки открываются штампами атласа."
+
+#: src/vr-screens.c
+msgid "No map has this code. Six letters, as a friend sent them."
+msgstr "Ни у одной карты нет такого кода. Шесть букв — как их прислал друг."
+
+#: src/vr-screens.c
+msgid "Six letters for a map: a friend's, sent from their results. Race the same map."
+msgstr "Шесть букв для карты: карты друга, присланной из его результатов. Проедьте ту же карту."
+
+#: src/vr-screens.c
+msgid "With a pad: up and down change a letter, left and right move along."
+msgstr "С геймпадом: вверх и вниз меняют букву, влево и вправо — переход."
+
+#: src/vr-screens.c
+msgid "Race this map"
+msgstr "Ехать по этой карте"
+
+#: src/vr-screens.c
+msgid "Rivals"
+msgstr "Соперники"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Day"
+msgstr "День"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Sepia"
+msgstr "Сепия"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Winter"
+msgstr "Зима"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Blueprint"
+msgstr "Чертёж"
+
+#: src/vr-screens.c
+msgid "Map style"
+msgstr "Стиль карты"
+
+#. TRANSLATORS: a map style and the stamps it needs, "Winter opens at 20 stamps."
+#: src/vr-screens.c
+#, c-format
+msgid "%s opens at %d stamp."
+msgid_plural "%s opens at %d stamps."
+msgstr[0] "«%s» откроется при %d штампе."
+msgstr[1] "«%s» откроется при %d штампах."
+msgstr[2] "«%s» откроется при %d штампах."
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "Off"
+msgstr "Выкл."
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "On"
+msgstr "Вкл."
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Faint"
+msgstr "Бледно"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Medium"
+msgstr "Средне"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Clear"
+msgstr "Чётко"
+
+#: src/vr-screens.c
+msgid "Touch controls"
+msgstr "Сенсорное управление"
+
+#: src/vr-screens.c
+msgid "Resume"
+msgstr "Продолжить"
+
+#: src/vr-screens.c
+msgid "Restart"
+msgstr "Заново"
+
+#: src/vr-screens.c
+msgid "Leave the race"
+msgstr "Выйти из гонки"
+
+#: src/vr-screens.c
+msgid "You"
+msgstr "Вы"
+
+#: src/vr-screens.c
+msgid "Orange buggy"
+msgstr "Оранжевый багги"
+
+#: src/vr-screens.c
+msgid "Blue van"
+msgstr "Синий фургон"
+
+#: src/vr-screens.c
+msgid "Amber roadster"
+msgstr "Янтарный родстер"
+
+#: src/vr-screens.c
+msgid "Green bubble"
+msgstr "Зелёный микрокар"
+
+#: src/vr-screens.c
+msgid "Violet buggy"
+msgstr "Фиолетовый багги"
+
+#: src/vr-screens.c
+msgid "Pink van"
+msgstr "Розовый фургон"
+
+#. TRANSLATORS: a car's body, only in "Orange %s" and the like below (a rival given another colour than its
+#. * own): capitalised where the body comes first
+#: src/vr-screens.c
+msgid "buggy"
+msgstr "багги"
+
+#: src/vr-screens.c
+msgid "van"
+msgstr "фургон"
+
+#: src/vr-screens.c
+msgid "roadster"
+msgstr "родстер"
+
+#: src/vr-screens.c
+msgid "bubble"
+msgstr "микрокар"
+
+#. TRANSLATORS: a rival by its colour and body, "Orange van": %s is one of buggy, van, roadster and bubble above;
+#. * words that agree with all four
+#: src/vr-screens.c
+#, c-format
+msgid "Orange %s"
+msgstr "Оранжевый %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Blue %s"
+msgstr "Синий %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Amber %s"
+msgstr "Янтарный %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Green %s"
+msgstr "Зелёный %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Violet %s"
+msgstr "Фиолетовый %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Pink %s"
+msgstr "Розовый %s"
+
+#: src/vr-screens.c
+msgid "Results"
+msgstr "Результаты"
+
+#: src/vr-screens.c
+msgid "Still on the way: timed from how far it had to go"
+msgstr "Ещё в пути: время оценено по оставшемуся пути"
+
+#: src/vr-screens.c
+#, c-format
+msgid "A new best (it was %s)"
+msgstr "Новое лучшее время (было %s)"
+
+#: src/vr-screens.c
+msgid "Your first time here"
+msgstr "Ваше первое время здесь"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opened: %s"
+msgstr "Открыто: %s"
+
+#: src/vr-screens.c
+msgid "Race again"
+msgstr "Ещё раз"
+
+#: src/vr-screens.c
+msgid "The same map"
+msgstr "Та же карта"
+
+#: src/vr-screens.c
+msgid "Next map"
+msgstr "Следующая карта"
+
+#: src/vr-screens.c
+msgid "New map"
+msgstr "Новая карта"
+
+#: src/vr-screens.c
+msgid "Menu"
+msgstr "Меню"
+
+#: src/vr-screens.c
+msgid "Copy"
+msgstr "Копировать"
+
+#: src/vr-screens.c
+msgid "Copy the code, to send it to a friend"
+msgstr "Скопировать код, чтобы отправить его другу"
