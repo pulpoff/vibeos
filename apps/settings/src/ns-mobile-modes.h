@@ -12,6 +12,7 @@
 typedef struct {
   guint32 allowed, preferred;
   char    *label;
+  char    *summary;     /* what the row says while this is the modem's mode: the label, or the label and a warning */
 } NsMobileMode;
 
 typedef GPtrArray NsMobileModes;
@@ -19,6 +20,7 @@ typedef GPtrArray NsMobileModes;
 NsMobileModes *ns_mobile_modes_new (GVariant *supported, GVariant *current, GError **error);
 void           ns_mobile_modes_free (NsMobileModes *m);
 gchar        **ns_mobile_modes_labels (NsMobileModes *m);
+gchar        **ns_mobile_modes_summaries (NsMobileModes *m);
 guint          ns_mobile_modes_current (NsMobileModes *m, GVariant *current);
 GVariant      *ns_mobile_mode_value (const NsMobileMode *mode);
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (NsMobileModes, ns_mobile_modes_free)

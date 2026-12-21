@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 01:01+0100\n"
+"POT-Creation-Date: 2026-12-21 14:00+0100\n"
 "PO-Revision-Date: 2026-11-24 03:44+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -623,6 +623,8 @@ msgid "hardware keyboard slow keys bounce keys"
 msgstr "физическая клавиатура долгие нажатия повторное нажатие"
 
 # android: Settings homepage_search (adapted)
+#. every app's search bar, as libvibeos makes it: 52 dp, filled, the hint 72 dp in (it was Android 17's outlined
+#. * pill, its magnifier and hint further in; one search bar, the owner's rule of 2026-12-19)
 #: src/main.c
 msgid "Search settings"
 msgstr "Поиск настроек"
@@ -3040,6 +3042,12 @@ msgstr "Только %s"
 #, c-format
 msgid "%s, prefer %s"
 msgstr "%1$s, предпочтительно %2$s"
+
+#. TRANSLATORS: the Network mode row while the modem uses only 4G (or 5G): %s is the mode, as "4G only"
+#: src/ns-mobile-modes.c
+#, c-format
+msgid "%s: calls may not get through"
+msgstr "%s: звонки могут не проходить"
 
 #: src/ns-pages.c
 msgid "Networks, saved networks"
