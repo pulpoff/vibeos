@@ -1,5 +1,6 @@
 /* The car screen's dashboard and its apps (home.h). */
 #include "home.h"
+#include "home-software.h"
 
 #include <gio/gdesktopappinfo.h>
 #include <glib/gi18n.h>
@@ -12,6 +13,16 @@ static void
 open_navi (GtkButton *b, Home *home)
 {
     home_open_app (home, NAVI_ID);
+}
+
+void
+home_dash_navi_update (Home *home)
+{
+    if (!home->dash_navi_sub)
+        return;
+    gtk_label_set_text (GTK_LABEL (home->dash_navi_sub), home_app_installed (NAVI_ID) ? _("Navi")
+                        /* TRANSLATORS: the car screen's "Where to?" card when Navi, the maps app, is not installed */
+                        : _("Get Navi from Software on the phone"));
 }
 
 GtkWidget *
@@ -33,9 +44,13 @@ home_dash_page (Home *home)
     GtkWidget *title = gtk_label_new (_("Where to?"));
     gtk_widget_add_css_class (title, "car-title-big");
     gtk_box_append (GTK_BOX (nbox), title);
-    GtkWidget *sub = gtk_label_new (_("Navi"));
+    GtkWidget *sub = gtk_label_new (NULL);
     gtk_widget_add_css_class (sub, "car-dim");
+    gtk_label_set_wrap (GTK_LABEL (sub), TRUE);
+    gtk_label_set_justify (GTK_LABEL (sub), GTK_JUSTIFY_CENTER);
     gtk_box_append (GTK_BOX (nbox), sub);
+    home->dash_navi_sub = sub;
+    home_dash_navi_update (home);
     gtk_button_set_child (GTK_BUTTON (navi), nbox);
     gtk_widget_set_vexpand (navi, TRUE);
     g_signal_connect (navi, "clicked", G_CALLBACK (open_navi), home);
