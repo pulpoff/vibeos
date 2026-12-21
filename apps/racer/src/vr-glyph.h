@@ -18,6 +18,7 @@ typedef enum {
     VR_GLYPH_BRAKE,                     /* L2, LT, ZL; L1, LB, L */
     VR_GLYPH_START,                     /* Options, Menu, + */
     VR_GLYPH_STICK,                     /* the left stick */
+    VR_GLYPH_SELECT,                    /* Share, View, - */
 } VrGlyph;
 
 /* the glyph's width for a height of `size` (the pills are wider than the caps) */

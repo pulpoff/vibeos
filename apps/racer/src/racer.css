@@ -291,3 +291,83 @@ button.vr-big:focus-visible {
   min-width: 40px;
   min-height: 40px;
 }
+
+/* the menu's row of three smaller buttons, the region's map tiles */
+.vr-small-row button.vr-secondary {
+  padding: 4px 6px;
+}
+
+.vr-card button.vr-tile {
+  border-radius: 22px;
+  padding: 6px 6px;
+}
+
+.vr-segmented button {
+  padding: 2px 6px;
+}
+
+/* what the stamps have not opened yet */
+.vr-card button.vr-locked,
+.vr-segmented button.vr-locked {
+  opacity: 0.5;
+}
+
+.vr-code-line {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.vr-card button.vr-small {
+  min-height: 32px;
+  padding: 2px 14px;
+}
+
+entry.vr-code-entry {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  min-height: 52px;
+  border: 2px solid #26324d;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #26324d;
+}
+
+.vr-error {
+  color: #c0322b;
+  font-weight: 700;
+}
+
+.vr-card label.vr-error {
+  color: #c0322b;
+}
+
+.vr-card label.vr-opened {
+  color: #c0322b;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.vr-tv .vr-code-line {
+  font-size: 30px;
+}
+
+.vr-tv entry.vr-code-entry {
+  font-size: 60px;
+  min-height: 110px;
+  border-width: 4px;
+}
+
+.vr-tv .vr-card label.vr-opened {
+  font-size: 32px;
+}
+
+.vr-tv button.vr-big.vr-small-card {
+  min-height: 0;
+  padding: 16px 24px;
+}
+
+.vr-tv .vr-small-card .vr-button-title {
+  font-size: 34px;
+}

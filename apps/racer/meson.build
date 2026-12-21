@@ -16,14 +16,14 @@ src = include_directories('src')
 # the game itself: the map from a seed, the cars, the routes, the rivals and the race's rules. Plain C, no GTK and
 # no GL, deterministic: the tests link it alone
 core = static_library('racer-core', 'src/vr-rng.c', 'src/vr-mapgen.c', 'src/vr-route.c', 'src/vr-car.c',
-                      'src/vr-race.c', 'src/vr-ai.c', 'src/vr-music.c',
+                      'src/vr-race.c', 'src/vr-ai.c', 'src/vr-music.c', 'src/vr-atlas.c',
                       dependencies: m)
 
 gtk = dependency('gtk4', version: '>= 4.14')
 resources = gnome.compile_resources('racer-resources', 'src/racer.gresource.xml',
                                     source_dir: ['src', 'data'])
 racer = executable('vibeos-racer', 'src/vr-main.c', 'src/vr-game.c', 'src/vr-screens.c', 'src/vr-render.c',
-           'src/vr-mesh.c', 'src/vr-gl.c', 'src/vr-hud.c', 'src/vr-audio.c', 'src/vr-pad.c', 'src/vr-glyph.c',
+           'src/vr-mesh.c', 'src/vr-palette.c', 'src/vr-gl.c', 'src/vr-hud.c', 'src/vr-audio.c', 'src/vr-pad.c', 'src/vr-glyph.c',
            resources,
            link_with: core, install: true, include_directories: src,
            dependencies: [gtk, m, dependency('glesv2'), dependency('libpipewire-0.3'),
@@ -48,7 +48,7 @@ test('pads', find_program('tests/pad-test.sh'),
      args: [racer, executable('virtual-pad', 'tests/virtual-pad.c')],
      env: test_env, timeout: 240, is_parallel: false)
 
-foreach name : ['mapgen', 'race', 'rules', 'music']
+foreach name : ['mapgen', 'race', 'rules', 'music', 'atlas']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', include_directories: src, link_with: core,
                         dependencies: m),
        env: test_env, timeout: 300)

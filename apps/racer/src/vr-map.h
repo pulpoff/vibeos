@@ -34,6 +34,18 @@
 #define VR_MAX_PINS 12
 #define VR_GRID_SLOTS 6                 /* places on the start grid */
 
+/* the kinds of land a map is made in: the open country of quick races, the map of the day and most codes, and the
+ * Atlas's five regions, each the same generator with its own weights (vr-mapgen.c) */
+typedef enum {
+    VR_REGION_OPEN,
+    VR_REGION_MEADOW,                   /* Meadow Hills: gentle, green, long roads */
+    VR_REGION_DELTA,                    /* River Delta: low land cut by shallow channels */
+    VR_REGION_DUNES,                    /* Dune Coast: the sea along one side, sand everywhere */
+    VR_REGION_LAKES,                    /* Lake Country: lakes inland, deep woods */
+    VR_REGION_HIGHLAND,                 /* Highland Steps: many terraces, steep, ramps */
+    VR_N_REGIONS
+} VrRegion;
+
 typedef enum {
     VR_SURF_ROAD,
     VR_SURF_MEADOW,
@@ -84,6 +96,7 @@ typedef struct {
 
 typedef struct {
     uint64_t seed;
+    VrRegion region;
     float field[(VR_MAP_N + 1) * (VR_MAP_N + 1)];       /* at the cells' corners */
     uint8_t surface[VR_RASTER * VR_RASTER];             /* VrSurface, at each unit square's middle */
     uint8_t road_id[VR_RASTER * VR_RASTER];             /* 0 none, road + 1, 255 two roads meet */
@@ -113,8 +126,9 @@ typedef struct {
     uint8_t ramp_cell[VR_MAP_N * VR_MAP_N][2];
 } VrMap;
 
-/* a map from a seed (vr-mapgen.c); never fails */
+/* a map from a seed (vr-mapgen.c), in the open country or a region; never fails */
 VrMap     *vr_map_new          (uint64_t seed);
+VrMap     *vr_map_new_in       (uint64_t seed, VrRegion region);
 void       vr_map_free         (VrMap *map);
 /* a hash of everything the generator made, for the tests: the same seed gives the same hash on every device */
 uint64_t   vr_map_hash         (const VrMap *map);

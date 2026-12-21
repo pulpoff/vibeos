@@ -39,6 +39,9 @@ typedef struct {
     float speed;                        /* the followed car's speed, smoothed */
     float place;                        /* where the car sits: 1 low on the screen (racing), -1 high (over a card) */
     bool ready;
+    /* the whole map: how far the view has gone out to the course (0 .. 1, the game's), and where that is */
+    float peek;
+    float ox, oz, ospan;
 } VrCamera;
 
 typedef struct {

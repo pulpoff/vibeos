@@ -25,7 +25,7 @@ struct VrPad {
     int hat_x, hat_y;
     bool btn_gas, btn_brake, shoulder_l, shoulder_r;
     bool dpad_left, dpad_right, dpad_up, dpad_down;
-    bool drift, boost, reset;
+    bool drift, boost, reset, peek;
     bool trig_signed;                   /* an axis trigger that rests at -1 */
     bool triggers;                      /* the pad played last has L2 and R2 */
     VrPadFamily family;
@@ -187,6 +187,11 @@ button (VrPad *pad, guint16 code, bool down)
         if (down)
             press (pad, VR_PAD_PAUSE);
         return;
+    case BTN_SELECT:
+        pad->peek = down;
+        if (down)
+            press (pad, VR_PAD_PEEK);
+        return;
     case BTN_MODE:
         /* Home: the shell's */
         return;
@@ -325,7 +330,7 @@ drop_device (VrPad *pad, ManetteDevice *dev)
         pad->stick_dir_x = pad->stick_dir_y = 0;
         pad->btn_gas = pad->btn_brake = pad->shoulder_l = pad->shoulder_r = false;
         pad->dpad_left = pad->dpad_right = pad->dpad_up = pad->dpad_down = false;
-        pad->drift = pad->boost = pad->reset = false;
+        pad->drift = pad->boost = pad->reset = pad->peek = false;
         direction (pad);
     } else {
         played (pad, g_ptr_array_index (pad->devices, pad->devices->len - 1));
@@ -401,6 +406,7 @@ vr_pad_state (VrPad *pad, VrPadState *out)
     out->drift = pad->drift || (pad->triggers && pad->shoulder_l);
     out->boost = pad->boost || (pad->triggers && pad->shoulder_r);
     out->reset = pad->reset;
+    out->peek = pad->peek;
     out->family = pad->family;
     out->triggers = pad->triggers;
 }

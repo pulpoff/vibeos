@@ -11,7 +11,11 @@
  *   pins         the start line on a road, then the course: pins 75 to 125 units apart, mixed road and meadow
  *   trees        woods where a noise is high, and a few alone; never on a road, a ramp, a pin or an edge
  * and last a check that a car can drive from each pin to the next (a pin no car can reach moves to the nearest
- * road). */
+ * road).
+ *
+ * A region (vr-map.h) weighs the same steps its own way: the land's scale and height, how much of it is dry, sand and
+ * woods, and adds channels, lakes or a coast, each from a stream of its own. The open country draws exactly what it
+ * always drew, so its maps (the map of the day, the codes already sent) stay the same. */
 #include "vr-map.h"
 
 #include "vr-rng.h"
@@ -25,6 +29,29 @@
 #define COURSE_PINS 8
 
 static bool clear_of_houses (const VrMap *map, VrVec2 p, float margin);
+
+/* ---- the regions' weights ---- */
+
+typedef struct {
+    float scale_lo, scale_hi;           /* the land's noise: its size, */
+    float amp_lo, amp_hi;               /* its height (terraces), */
+    float land_lo, land_hi;             /* how much of the middle is dry */
+    float sand_shift;                   /* added to the sand's threshold: less than 0, more sand */
+    float wood_shift;                   /* added to the woods' threshold: less than 0, more trees */
+    int channels;                       /* shallow channels across the land */
+    int lakes;                          /* how lake-ful (0 none) */
+    bool coast;                         /* the sea along one side */
+    int ramps_extra;                    /* lone ramps beyond the usual */
+} Shape;
+
+static const Shape shapes[VR_N_REGIONS] = {
+    [VR_REGION_OPEN] = { 95.0f, 130.0f, 8.0f, 10.5f, 0.74f, 0.86f, 0.0f, 0.0f, 0, 0, false, 0 },
+    [VR_REGION_MEADOW] = { 120.0f, 150.0f, 6.5f, 8.0f, 0.86f, 0.92f, 0.07f, 0.02f, 0, 0, false, 0 },
+    [VR_REGION_DELTA] = { 110.0f, 140.0f, 5.0f, 6.5f, 0.84f, 0.9f, 0.02f, 0.04f, 2, 0, false, 2 },
+    [VR_REGION_DUNES] = { 100.0f, 130.0f, 7.0f, 8.5f, 0.84f, 0.9f, -0.16f, 0.07f, 0, 0, true, 2 },
+    [VR_REGION_LAKES] = { 100.0f, 130.0f, 7.0f, 9.0f, 0.86f, 0.92f, 0.04f, -0.05f, 0, 1, false, 0 },
+    [VR_REGION_HIGHLAND] = { 85.0f, 110.0f, 10.0f, 11.5f, 0.88f, 0.93f, 0.06f, 0.0f, 0, 0, false, 8 },
+};
 
 /* ---- the queries ---- */
 
@@ -204,15 +231,73 @@ vr_map_nearest_road (const VrMap *map, float x, float z, VrVec2 *dir)
 
 /* ---- the land ---- */
 
+/* the delta's channels and the lake country's lakes: the field lowered to shallow water (a channel's bed), or under
+ * it (a lake's middle, too deep to drive) */
+static void
+carve_water (VrMap *map, const Shape *sh)
+{
+    if (sh->channels > 0) {
+        VrRng rng;
+        vr_rng_init (&rng, map->seed, "channels");
+        for (int c = 0; c < sh->channels; c++) {
+            uint64_t cs = vr_rng_next (&rng);
+            float width = vr_rng_range (&rng, 0.016f, 0.024f);
+            float size = vr_rng_range (&rng, 80.0f, 120.0f);
+            for (int j = 0; j < V; j++)
+                for (int i = 0; i < V; i++) {
+                    float x = (float) i * VR_CELL, z = (float) j * VR_CELL;
+                    float n = vr_fbm2 (cs, x / size, z / size, 3, 0.5f);
+                    float d = vr_absf (n - 0.5f);
+                    if (d >= width * 2.2f)
+                        continue;
+                    float t = 1.0f - vr_smooth (vr_clampf ((d - width) / (width * 1.2f), 0.0f, 1.0f));
+                    float *f = &map->field[j * V + i];
+                    if (*f > 0.55f)
+                        *f = *f + (0.55f - *f) * t;
+                }
+        }
+    }
+    if (sh->lakes > 0) {
+        VrRng rng;
+        vr_rng_init (&rng, map->seed, "lakes");
+        uint64_t ls = vr_rng_next (&rng);
+        float thr = vr_rng_range (&rng, 0.645f, 0.675f);
+        float half = VR_MAP_SIZE * 0.5f;
+        for (int j = 0; j < V; j++)
+            for (int i = 0; i < V; i++) {
+                float x = (float) i * VR_CELL, z = (float) j * VR_CELL;
+                float l = vr_fbm2 (ls, x / 60.0f, z / 60.0f, 3, 0.5f);
+                /* none at the start's likely middle, none at the island's rim */
+                float rim = vr_maxf (vr_absf (x - half), vr_absf (z - half)) / half;
+                if (l <= thr || rim > 0.8f)
+                    continue;
+                float *f = &map->field[j * V + i];
+                float floor_f = vr_minf (*f, 1.0f);
+                float t = vr_smooth (vr_clampf ((l - thr) / 0.08f, 0.0f, 1.0f));
+                float want = 0.75f - (l - thr) * 9.0f;
+                *f = *f + (vr_minf (want, floor_f) - *f) * t;
+            }
+    }
+}
+
 static void
 make_land (VrMap *map)
 {
     VrRng rng;
     vr_rng_init (&rng, map->seed, "land");
     uint64_t noise_seed = vr_rng_next (&rng), wobble_seed = vr_rng_next (&rng);
-    float scale = vr_rng_range (&rng, 95.0f, 130.0f);
-    float amp = vr_rng_range (&rng, 8.0f, 10.5f);
-    float land = vr_rng_range (&rng, 0.74f, 0.86f);
+    const Shape *sh = &shapes[map->region];
+    float scale = vr_rng_range (&rng, sh->scale_lo, sh->scale_hi);
+    float amp = vr_rng_range (&rng, sh->amp_lo, sh->amp_hi);
+    float land = vr_rng_range (&rng, sh->land_lo, sh->land_hi);
+    /* the coast: the sea beyond a line across one side */
+    float coast_a = 0.0f;
+    if (sh->coast) {
+        VrRng crng;
+        vr_rng_init (&crng, map->seed, "coast");
+        coast_a = vr_rng_range (&crng, 0.0f, VR_TAU);
+    }
+    float coast_x = vr_cos (coast_a), coast_z = vr_sin (coast_a);
     float *base = malloc (sizeof (float) * V * V), *island = malloc (sizeof (float) * V * V);
     float half = VR_MAP_SIZE * 0.5f;
     for (int j = 0; j < V; j++)
@@ -224,6 +309,11 @@ make_land (VrMap *map)
             r = sqrtf (r) + (vr_noise2 (wobble_seed, x / 55.0f, z / 55.0f) - 0.5f) * 0.22f;
             float t = vr_clampf ((r - 0.66f) / 0.28f, 0.0f, 1.0f);
             island[j * V + i] = 1.0f - vr_smooth (t);
+            if (sh->coast) {
+                float along = dx * coast_x + dz * coast_z
+                              + (vr_noise2 (wobble_seed, x / 40.0f + 17.0f, z / 40.0f) - 0.5f) * 0.3f;
+                island[j * V + i] *= 1.0f - vr_smooth (vr_clampf ((along - 0.12f) / 0.3f, 0.0f, 1.0f));
+            }
             base[j * V + i] = (vr_fbm2 (noise_seed, x / scale, z / scale, 4, 0.5f) - 0.5f) * amp;
         }
     /* the sea level: so much of the middle is land */
@@ -248,11 +338,12 @@ make_land (VrMap *map)
     }
     free (base);
     free (island);
+    carve_water (map, sh);
 
     VrRng srng;
     vr_rng_init (&srng, map->seed, "sand");
     uint64_t sand_seed = vr_rng_next (&srng);
-    float thr = vr_rng_range (&srng, 0.6f, 0.68f);
+    float thr = vr_rng_range (&srng, 0.6f, 0.68f) + sh->sand_shift;
     for (int j = 0; j < V; j++)
         for (int i = 0; i < V; i++) {
             float x = (float) i * VR_CELL, z = (float) j * VR_CELL;
@@ -351,13 +442,17 @@ road_cost (int from, int to, int dir, void *user)
 {
     RoadCost *rc = user;
     float ft = cell_field (rc->map, to), ff = cell_field (rc->map, from);
-    if (ft < 1.05f)
+    /* the delta's roads ford its channels, the shortest way across */
+    bool fords = shapes[rc->map->region].channels > 0;
+    if (ft < (fords ? 0.5f : 1.05f))
         return -1;
     int i = to % N, j = to / N;
     if (i < 6 || j < 6 || i >= N - 6 || j >= N - 6)
         return -1;
     int len = dir < 4 ? 10 : 14;
     int c = len * (rc->road[to] ? 55 : 100);
+    if (ft < 1.05f)
+        c += len * 400;
     int dl = abs (vr_map_level (ft) - vr_map_level (ff));
     c += dl * 2600;
     /* keep off the very edges of terraces: a ramp needs room */
@@ -658,7 +753,7 @@ lone_ramps (VrMap *map)
 {
     VrRng rng;
     vr_rng_init (&rng, map->seed, "ramps");
-    int want = 6 + vr_rng_int (&rng, 6), made = 0;
+    int want = 6 + vr_rng_int (&rng, 6) + shapes[map->region].ramps_extra, made = 0;
     for (int attempt = 0; attempt < 600 && made < want; attempt++) {
         /* one draw a statement: the order of a call's arguments is the compiler's (amd64's gcc and arm64's differ) */
         float px = vr_rng_range (&rng, 30.0f, VR_MAP_SIZE - 30.0f);
@@ -697,12 +792,14 @@ lone_ramps (VrMap *map)
 static void
 raster_surface (VrMap *map)
 {
+    /* a ford stays water: slow, and a splash */
+    bool fords = shapes[map->region].channels > 0;
     for (int z = 0; z < VR_RASTER; z++)
         for (int x = 0; x < VR_RASTER; x++) {
             float px = (float) x + 0.5f, pz = (float) z + 0.5f;
             float f = vr_map_field (map, px, pz);
             VrSurface s;
-            if (map->road_id[z * VR_RASTER + x])
+            if (map->road_id[z * VR_RASTER + x] && !(fords && f < VR_WATER_F))
                 s = VR_SURF_ROAD;
             else if (f < VR_DEEP_F)
                 s = VR_SURF_DEEP;
@@ -986,7 +1083,7 @@ plant_trees (VrMap *map)
     VrRng rng;
     vr_rng_init (&rng, map->seed, "trees");
     uint64_t wood_seed = vr_rng_next (&rng);
-    float thr = vr_rng_range (&rng, 0.55f, 0.61f);
+    float thr = vr_rng_range (&rng, 0.55f, 0.61f) + shapes[map->region].wood_shift;
     int cap = 6000;
     map->trees = calloc ((size_t) cap, sizeof (VrTree));
     for (int j = 2; j < N - 2; j++)
@@ -1168,8 +1265,15 @@ check_course (VrMap *map)
 VrMap *
 vr_map_new (uint64_t seed)
 {
+    return vr_map_new_in (seed, VR_REGION_OPEN);
+}
+
+VrMap *
+vr_map_new_in (uint64_t seed, VrRegion region)
+{
     VrMap *map = calloc (1, sizeof *map);
     map->seed = seed;
+    map->region = region < VR_N_REGIONS ? region : VR_REGION_OPEN;
     make_land (map);
     place_villages (map);
     lay_roads (map);
@@ -1204,6 +1308,9 @@ uint64_t
 vr_map_hash (const VrMap *map)
 {
     uint64_t h = VR_HASH_START;
+    /* (the open country's hashes as they were) */
+    if (map->region != VR_REGION_OPEN)
+        h = vr_hash_int (h, map->region);
     for (int k = 0; k < V * V; k++) {
         h = vr_hash_float (h, map->field[k]);
         h = vr_hash_float (h, map->sand[k]);

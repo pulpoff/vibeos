@@ -31,6 +31,7 @@ struct VrHud {
     GLuint batch_tex;
     int batch_mode;
     int width, height;
+    float badge[4];                     /* the pin count's card: x, y, w, h, pixels */
 };
 
 static void
@@ -514,6 +515,7 @@ prompts_list (Prompt *out)
     out[n++] = (Prompt) { VR_GLYPH_BRAKE, _("Brake") };
     out[n++] = (Prompt) { VR_GLYPH_SOUTH, _("Drift") };
     out[n++] = (Prompt) { VR_GLYPH_WEST, _("Boost") };
+    out[n++] = (Prompt) { VR_GLYPH_SELECT, _("Hold: the whole map") };
     out[n++] = (Prompt) { VR_GLYPH_NORTH, _("Hold: back on the road") };
     return n;
 }
@@ -780,6 +782,10 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
         TextSpec pin = { buf, 14.0 * u, 500, VR_INK, 6.0 * u, true, 1.5 * u };
         Sprite *ps = text (hud, &pin);
         quad (hud, ps, margin + ps->w * 0.5f, below + ps->h * 0.5f, 0.0f, 1.0f);
+        hud->badge[0] = margin;
+        hud->badge[1] = top;
+        hud->badge[2] = fmaxf (ps->w, s->w);
+        hud->badge[3] = below + ps->h - top;
 
         /* the clock */
         float t = race->finish_step[k] >= 0 ? (float) (race->finish_step[k] - VR_COUNTDOWN_STEPS) / VR_HZ
@@ -851,4 +857,12 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
     glDisable (GL_BLEND);
     glBindVertexArray (0);
     g_hash_table_foreach_remove (hud->sprites, stale, &hud->frame);
+}
+
+bool
+vr_hud_on_badge (VrHud *hud, float x, float y)
+{
+    float pad = 12.0f;
+    return hud && hud->badge[2] > 0.0f && x >= hud->badge[0] - pad && x <= hud->badge[0] + hud->badge[2] + pad
+           && y >= hud->badge[1] - pad && y <= hud->badge[1] + hud->badge[3] + pad;
 }

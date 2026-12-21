@@ -1,4 +1,6 @@
-/* vr-palette: the paper map's colours (sRGB, 0..1). Day atlas, the first map style. */
+/* vr-palette: the paper map's colours (sRGB, 0..1). The constants are the Day atlas's, the first map style, and the
+ * cards' and the cars' in every style; VrPalette is a style's colours for the map itself (its land, water, roads,
+ * trees and houses, its ink), which vr-mesh.c and vr-render.c take from vr_pal. */
 #pragma once
 
 typedef struct {
@@ -33,3 +35,25 @@ static const unsigned vr_roof_hex[4] = { 0xc8674f, 0x5b7896, 0xd29d3e, 0x8a6b9c 
 static const unsigned vr_wall_hex[3] = { 0xf7f2e5, 0xefe5cf, 0xf4e8d8 };
 /* the cars' markers: each also has a pattern, so that no car is told apart by colour alone */
 static const unsigned vr_car_hex[6] = { 0xe4572e, 0x2a7fc1, 0xf0a830, 0x2fa66a, 0x8460b8, 0xe0559b };
+
+/* the map styles, in the order they open (vr-atlas.h) */
+typedef enum {
+    VR_STYLE_DAY,                       /* Day atlas */
+    VR_STYLE_SEPIA,                     /* an old atlas: browns on yellowed paper */
+    VR_STYLE_WINTER,                    /* snow on the terraces, ice-blue water, cleared roads */
+    VR_STYLE_BLUEPRINT,                 /* the night map: white lines on blueprint blue */
+    VR_N_STYLES
+} VrStyle;
+
+typedef struct {
+    VrRgb paper;                        /* the haze far off, the garage's floor */
+    VrRgb ink;                          /* the map's lines and the objects' outlines */
+    VrRgb shadow;                       /* the soft shadows under things */
+    VrRgb sea, sea_deep, sea_line, beach, sand, road, road_line, ramp, ramp_side, trunk;
+    VrRgb level[6];
+    VrRgb canopy[4], roof[4], wall[3];
+} VrPalette;
+
+/* the style the map is drawn in (vr-palette.c); vr_pal is it */
+extern const VrPalette *vr_pal;
+void vr_palette_use (VrStyle style);

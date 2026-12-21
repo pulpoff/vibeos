@@ -514,6 +514,28 @@ vr_camera_update (VrCamera *cam, const VrFrame *f, int width, int height, float 
     float ground = vr_map_ground (map, cam->tx, cam->tz);
     float ty = vr_maxf (ground, p->y * 0.5f + ground * 0.5f);
     cam->ty += (ty - cam->ty) * (1.0f - expf (-dt / 0.5f));
+
+    /* the whole course in view: its pins and the car, framed the way the screen is turned */
+    if (cam->peek > 0.0f) {
+        VrVec2 right = vr_v2 (-fwd.z, fwd.x);
+        float a0 = 1e9f, a1 = -1e9f, r0 = 1e9f, r1 = -1e9f;
+        for (int k = 0; k <= map->n_pins; k++) {
+            VrVec2 q = k < map->n_pins ? vr_v2 (map->pins[k].x, map->pins[k].z) : vr_v2 (p->x, p->z);
+            float a = vr_v2_dot (q, fwd), r = vr_v2_dot (q, right);
+            a0 = vr_minf (a0, a);
+            a1 = vr_maxf (a1, a);
+            r0 = vr_minf (r0, r);
+            r1 = vr_maxf (r1, r);
+        }
+        float along = (a1 - a0) + 30.0f, across = (r1 - r0) + 30.0f;
+        float tall = portrait ? (float) height / (float) width : (float) width / (float) height;
+        /* the screen's short side spans `span`; seen at a slant, the ground along the view shows a little longer */
+        float span = portrait ? vr_maxf (across, along / (tall * 1.15f)) : vr_maxf (across / tall, along / 1.15f);
+        VrVec2 c = vr_v2_add (vr_v2_scale (fwd, (a0 + a1) * 0.5f), vr_v2_scale (right, (r0 + r1) * 0.5f));
+        cam->ox = c.x;
+        cam->oz = c.z;
+        cam->ospan = span;
+    }
 }
 
 /* ---- drawing ---- */
@@ -774,19 +796,22 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     float aspect = (float) width / (float) height;
     float half = tanf (FOV_SHORT * 0.5f);
     float fovy = portrait ? 2.0f * atanf (half / aspect) : FOV_SHORT;
-    float dist = cam->span * 0.5f / half;
+    /* out to the whole course as far as the peek goes */
+    float e = vr_smooth (vr_clampf (cam->peek, 0.0f, 1.0f));
+    float span = cam->span + (cam->ospan - cam->span) * e;
+    float tx = cam->tx + (cam->ox - cam->tx) * e, tz = cam->tz + (cam->oz - cam->tz) * e;
+    float dist = span * 0.5f / half;
     VrVec2 fwd = vr_v2 (cosf (cam->yaw), sinf (cam->yaw));
-    float eye[3] = { cam->tx - fwd.x * dist * cosf (PITCH), cam->ty + dist * sinf (PITCH),
-                     cam->tz - fwd.z * dist * cosf (PITCH) };
-    float at[3] = { cam->tx, cam->ty, cam->tz }, up[3] = { 0, 1, 0 };
+    float eye[3] = { tx - fwd.x * dist * cosf (PITCH), cam->ty + dist * sinf (PITCH), tz - fwd.z * dist * cosf (PITCH) };
+    float at[3] = { tx, cam->ty, tz }, up[3] = { 0, 1, 0 };
     VrMat4 proj = vr_mat4_perspective (fovy, aspect, dist * 0.25f, dist * 4.5f);
     r->vp = vr_mat4_mul (proj, vr_mat4_look_at (eye, at, up));
     float haze[2] = { dist * 1.25f, dist * 3.2f };
-    VrRgb paper = VR_PAPER;
+    VrRgb paper = vr_pal->paper;
 
     glBindFramebuffer (GL_FRAMEBUFFER, r->msaa_fb);
     glViewport (0, 0, w, h);
-    VrRgb sea = VR_SEA_DEEP;
+    VrRgb sea = vr_pal->sea_deep;
     glClearColor (sea.r * 0.5f + paper.r * 0.5f, sea.g * 0.5f + paper.g * 0.5f, sea.b * 0.5f + paper.b * 0.5f, 1.0f);
     glClearDepthf (1.0f);
     glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -845,10 +870,10 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     }
 
     /* soft shadows */
-    VrRgb ink = VR_INK;
+    VrRgb ink = vr_pal->ink, shadow = vr_pal->shadow;
     glUseProgram (r->blob);
     glUniformMatrix4fv (r->b_vp, 1, GL_FALSE, r->vp.m);
-    glUniform3f (r->b_ink, ink.r * 0.6f, ink.g * 0.6f, ink.b * 0.6f);
+    glUniform3f (r->b_ink, shadow.r, shadow.g, shadow.b);
     glBindVertexArray (r->blob_vao);
     glBindBuffer (GL_ARRAY_BUFFER, r->blob_quad);
     glEnableVertexAttribArray (0);
@@ -918,8 +943,8 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
         Inst *in = &r->inst[n++];
         float s = t->canopy;
         *in = (Inst) { { t->x, g, t->z }, { (float) (i % 7), 0, 0 }, { s, t->height / 2.42f, s }, { 0 }, { 0 } };
-        set_rgb (in->ca, VR_RGB (vr_canopy_hex[t->shade % 4]));
-        set_rgb (in->cb, VR_TRUNK);
+        set_rgb (in->ca, vr_pal->canopy[t->shade % 4]);
+        set_rgb (in->cb, vr_pal->trunk);
     }
     draw_mesh (r, MESH_TREE, r->inst, n, outline);
 
@@ -932,8 +957,8 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
             continue;
         Inst *in = &r->inst[n++];
         *in = (Inst) { { hs->x, g, hs->z }, { hs->angle, 0, 0 }, { hs->hw, hs->wall, hs->hd }, { 0 }, { 0 } };
-        set_rgb (in->ca, VR_RGB (vr_wall_hex[i % 3]));
-        set_rgb (in->cb, VR_RGB (vr_roof_hex[hs->roof_colour % 4]));
+        set_rgb (in->ca, vr_pal->wall[i % 3]);
+        set_rgb (in->cb, vr_pal->roof[hs->roof_colour % 4]);
     }
     draw_mesh (r, MESH_HOUSE, r->inst, n, outline);
 
@@ -1006,7 +1031,7 @@ vr_render_draw_showroom (VrRender *r, const VrShowroom *sh, int width, int heigh
     VrMat4 proj = vr_mat4_perspective (fovy, aspect, dist * 0.2f, dist * 4.0f);
     r->vp = vr_mat4_mul (proj, vr_mat4_look_at (eye, at, up));
     float haze[2] = { dist * 3.0f, dist * 6.0f };
-    VrRgb paper = VR_PAPER, ink = VR_INK;
+    VrRgb paper = vr_pal->paper, ink = vr_pal->ink, shadow = vr_pal->shadow;
 
     glBindFramebuffer (GL_FRAMEBUFFER, r->msaa_fb);
     glViewport (0, 0, w, h);
@@ -1024,7 +1049,7 @@ vr_render_draw_showroom (VrRender *r, const VrShowroom *sh, int width, int heigh
     glDepthMask (GL_FALSE);
     glUseProgram (r->blob);
     glUniformMatrix4fv (r->b_vp, 1, GL_FALSE, r->vp.m);
-    glUniform3f (r->b_ink, ink.r * 0.6f, ink.g * 0.6f, ink.b * 0.6f);
+    glUniform3f (r->b_ink, shadow.r, shadow.g, shadow.b);
     glBindVertexArray (r->blob_vao);
     glBindBuffer (GL_ARRAY_BUFFER, r->blob_quad);
     glEnableVertexAttribArray (0);

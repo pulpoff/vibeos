@@ -61,6 +61,26 @@ vr_race_new (const VrMap *map, uint64_t seed, VrSkill skill, bool with_player)
 }
 
 void
+vr_race_set_look (VrRace *race, int body, int colour, int pattern)
+{
+    if (race->player < 0)
+        return;
+    int p = race->player;
+    race->body[p] = body & 3;
+    race->colour[p] = colour % 6;
+    race->pattern[p] = pattern & 3;
+    /* the rivals: the five colours left, in order, each its own body and pattern as before */
+    int c = 0;
+    for (int k = 0; k < VR_CARS; k++) {
+        if (k == p)
+            continue;
+        if (c == race->colour[p])
+            c++;
+        race->colour[k] = c++;
+    }
+}
+
+void
 vr_race_free (VrRace *race)
 {
     if (!race)
@@ -301,8 +321,10 @@ vr_race_step (VrRace *race, const VrCarInput *input)
         return;
     }
 
+    /* alone: only car 0 runs */
+    int cars = race->solo ? 1 : VR_CARS;
     VrCarInput in[VR_CARS];
-    for (int k = 0; k < VR_CARS; k++) {
+    for (int k = 0; k < cars; k++) {
         if (race->finish_step[k] >= 0) {
             /* over the line: rolling to a stop */
             in[k] = (VrCarInput) { 0 };
@@ -313,7 +335,7 @@ vr_race_step (VrRace *race, const VrCarInput *input)
             in[k] = input ? *input : (VrCarInput) { 0 };
         }
     }
-    for (int k = 0; k < VR_CARS; k++) {
+    for (int k = 0; k < cars; k++) {
         VrCar *car = &race->cars[k];
         /* boost: a press spends a drop */
         if (in[k].boost && !race->boost_held[k] && race->drops[k] >= 1.0f && race->finish_step[k] < 0) {
@@ -344,8 +366,9 @@ vr_race_step (VrRace *race, const VrCarInput *input)
             race->reset_hold[k] = 0.0f;
         }
     }
-    bumps (race);
-    for (int k = 0; k < VR_CARS; k++) {
+    if (!race->solo)
+        bumps (race);
+    for (int k = 0; k < cars; k++) {
         VrCar *car = &race->cars[k];
         ink_add (race, k);
         if (race->finish_step[k] >= 0)
@@ -405,6 +428,19 @@ vr_race_step (VrRace *race, const VrCarInput *input)
         race->phase = VR_PHASE_DONE;
         event (race, VR_EV_DONE, -1, 0.0f);
     }
+}
+
+float
+vr_race_target_time (const VrMap *map, uint64_t seed)
+{
+    VrRace *race = vr_race_new (map, seed, VR_SKILL_SHARP, true);
+    race->solo = true;
+    vr_race_autopilot (race, true);
+    while (race->finish_step[0] < 0 && vr_race_time (race) < 400.0f)
+        vr_race_step (race, NULL);
+    float t = race->finish_step[0] >= 0 ? race->finish_time[0] : estimate (race, 0);
+    vr_race_free (race);
+    return t;
 }
 
 uint64_t

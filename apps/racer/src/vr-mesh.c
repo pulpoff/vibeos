@@ -184,7 +184,7 @@ strip (VrVerts *b, const float a[2], const float e[2], const float dir[2], float
 static VrRgb
 level_colour (int k)
 {
-    return VR_RGB (vr_level_hex[k]);
+    return vr_pal->level[k];
 }
 
 static void
@@ -198,7 +198,7 @@ land_triangle (VrVerts *b, const PV t[3])
     if (n >= 3) {
         int m = clip (p, n, q, 0, VR_WATER_F, 1.0f);
         if (m >= 3)
-            fan_beach (b, q, m, VR_RGB (0xecdcaa));
+            fan_beach (b, q, m, vr_pal->beach);
     }
     /* the terraces' tops, each split into sand and meadow */
     for (int k = 1; k < VR_LEVELS; k++) {
@@ -215,7 +215,7 @@ land_triangle (VrVerts *b, const PV t[3])
         float y = vr_level_y (k);
         int m = clip (p, n, q, 1, 0.5f, 1.0f);
         if (m >= 3 && k <= 3)
-            fan_flat (b, q, m, y, mix (VR_SAND, level_colour (k), 0.25f), VR_MAT_LAND);
+            fan_flat (b, q, m, y, mix (vr_pal->sand, level_colour (k), 0.25f), VR_MAT_LAND);
         else if (m >= 3)
             fan_flat (b, q, m, y, level_colour (k), VR_MAT_LAND);
         m = clip (p, n, r, 1, 0.5f, -1.0f);
@@ -234,14 +234,14 @@ land_triangle (VrVerts *b, const PV t[3])
             float yb = vr_level_y (k - 1);
             float wall[4][3] = { { a[0], yb, a[1] }, { e[0], yb, e[1] }, { e[0], yt, e[1] }, { a[0], yt, a[1] } };
             float facing = -(g[0] * LIGHT[0] + g[1] * LIGHT[2]);
-            VrRgb wc = mix (shade (level_colour (k), 0.74f), VR_INK, 0.08f);
+            VrRgb wc = mix (shade (level_colour (k), 0.74f), vr_pal->ink, 0.08f);
             quad (b, wall, shade (wc, facing > 0.05f ? 1.0f : 0.8f), VR_MAT_LAND);
-            strip (b, a, e, g, 0.3f, yt + 0.012f, VR_INK, VR_MAT_INK);
+            strip (b, a, e, g, 0.3f, yt + 0.012f, vr_pal->ink, VR_MAT_INK);
             /* and a fine line at its foot */
             float out[2] = { -g[0], -g[1] };
-            strip (b, a, e, out, 0.1f, yb + 0.012f, mix (VR_INK, level_colour (k - 1), 0.45f), VR_MAT_INK);
+            strip (b, a, e, out, 0.1f, yb + 0.012f, mix (vr_pal->ink, level_colour (k - 1), 0.45f), VR_MAT_INK);
         } else {
-            strip (b, a, e, g, 0.16f, yt + 0.012f, mix (VR_INK, level_colour (1), 0.5f), VR_MAT_INK);
+            strip (b, a, e, g, 0.16f, yt + 0.012f, mix (vr_pal->ink, level_colour (1), 0.5f), VR_MAT_INK);
         }
     }
     /* the water, shallow and deep, and two coastlines on it */
@@ -249,16 +249,16 @@ land_triangle (VrVerts *b, const PV t[3])
     if (n >= 3) {
         int m = clip (p, n, q, 0, VR_DEEP_F, -1.0f);
         if (m >= 3)
-            fan_flat (b, q, m, VR_WATER_Y, VR_SEA_DEEP, VR_MAT_WATER);
+            fan_flat (b, q, m, VR_WATER_Y, vr_pal->sea_deep, VR_MAT_WATER);
         m = clip (p, n, r, 0, VR_DEEP_F, 1.0f);
         if (m >= 3)
-            fan_flat (b, r, m, VR_WATER_Y, VR_SEA, VR_MAT_WATER);
+            fan_flat (b, r, m, VR_WATER_Y, vr_pal->sea, VR_MAT_WATER);
     }
     float a[2], e[2], down[2] = { -g[0], -g[1] };
     if (crossing (t, VR_WATER_F, a, e))
-        strip (b, a, e, down, 0.38f, VR_WATER_Y + 0.012f, mix (VR_INK, VR_SEA_LINE, 0.45f), VR_MAT_INK);
+        strip (b, a, e, down, 0.38f, VR_WATER_Y + 0.012f, mix (vr_pal->ink, vr_pal->sea_line, 0.45f), VR_MAT_INK);
     if (crossing (t, VR_WATER_F - 0.17f, a, e))
-        strip (b, a, e, down, 0.16f, VR_WATER_Y + 0.012f, VR_SEA_LINE, VR_MAT_INK);
+        strip (b, a, e, down, 0.16f, VR_WATER_Y + 0.012f, vr_pal->sea_line, VR_MAT_INK);
 }
 
 static PV
@@ -318,11 +318,11 @@ vr_mesh_land (const VrMap *map, VrVerts *out)
             if (code == -2 || code == -3) {
                 float p[4][3] = { { x0, VR_WATER_Y, z0 }, { x1, VR_WATER_Y, z0 }, { x1, VR_WATER_Y, z1 },
                                   { x0, VR_WATER_Y, z1 } };
-                quad (out, p, VR_SEA_DEEP, VR_MAT_WATER);
+                quad (out, p, vr_pal->sea_deep, VR_MAT_WATER);
             } else {
                 int level = code / 2;
                 float y = vr_level_y (level);
-                VrRgb c = (code & 1) ? mix (VR_SAND, level_colour (level), 0.25f) : level_colour (level);
+                VrRgb c = (code & 1) ? mix (vr_pal->sand, level_colour (level), 0.25f) : level_colour (level);
                 float p[4][3] = { { x0, y, z0 }, { x1, y, z0 }, { x1, y, z1 }, { x0, y, z1 } };
                 quad (out, p, c, VR_MAT_LAND);
             }
@@ -338,7 +338,7 @@ vr_mesh_land (const VrMap *map, VrVerts *out)
         { { s, y, 0 }, { s + far, y, 0 }, { s + far, y, s }, { s, y, s } },
     };
     for (int k = 0; k < 4; k++)
-        quad (out, rings[k], VR_SEA_DEEP, VR_MAT_WATER);
+        quad (out, rings[k], vr_pal->sea_deep, VR_MAT_WATER);
 }
 
 /* ---- roads and ramps ---- */
@@ -360,13 +360,13 @@ ramp_mesh (const VrMap *map, const VrRamp *r, VrVerts *out)
     VrVec2 fl = vr_v2_sub (far, vr_v2_scale (side, hw)), fr = vr_v2_add (far, vr_v2_scale (side, hw));
     float y0 = r->y0 + 0.02f, y1 = r->y1 + 0.02f, base = r->y0 - 0.05f;
     float slope[4][3] = { { ll.x, y0, ll.z }, { lr.x, y0, lr.z }, { hr.x, y1, hr.z }, { hl.x, y1, hl.z } };
-    quad (out, slope, VR_RAMP, VR_MAT_RAMP);
+    quad (out, slope, vr_pal->ramp, VR_MAT_RAMP);
     float top[4][3] = { { hl.x, y1, hl.z }, { hr.x, y1, hr.z }, { fr.x, y1, fr.z }, { fl.x, y1, fl.z } };
-    quad (out, top, VR_RAMP, VR_MAT_LAND);
+    quad (out, top, vr_pal->ramp, VR_MAT_LAND);
     for (int s = 0; s < 2; s++) {
         VrVec2 a = s ? lr : ll, h = s ? hr : hl, f = s ? fr : fl;
         float facing = (s ? 1.0f : -1.0f) * (side.x * LIGHT[0] + side.z * LIGHT[2]);
-        VrRgb c = shade (VR_RAMP_SIDE, facing > 0.0f ? 1.0f : 0.82f);
+        VrRgb c = shade (vr_pal->ramp_side, facing > 0.0f ? 1.0f : 0.82f);
         put (out, a.x, base, a.z, c, VR_MAT_LAND);
         put (out, h.x, y1, h.z, c, VR_MAT_LAND);
         put (out, h.x, base, h.z, c, VR_MAT_LAND);
@@ -378,8 +378,8 @@ ramp_mesh (const VrMap *map, const VrRamp *r, VrVerts *out)
         float p[4][3] = { { e0[0], y0 + 0.01f, e0[1] }, { e1[0], y1 + 0.01f, e1[1] },
                           { e1[0] + d[0] * 0.16f, y1 + 0.01f, e1[1] + d[1] * 0.16f },
                           { e0[0] + d[0] * 0.16f, y0 + 0.01f, e0[1] + d[1] * 0.16f } };
-        quad (out, p, VR_INK, VR_MAT_INK);
-        strip (out, e1, e2, d, 0.16f, y1 + 0.01f, VR_INK, VR_MAT_INK);
+        quad (out, p, vr_pal->ink, VR_MAT_INK);
+        strip (out, e1, e2, d, 0.16f, y1 + 0.01f, vr_pal->ink, VR_MAT_INK);
     }
     (void) map;
 }
@@ -412,7 +412,7 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
                 { left[i + 1].x, ground_at (map, left[i + 1].x, left[i + 1].z) + 0.05f, left[i + 1].z },
             };
             float slope = vr_absf (p[3][1] - p[0][1]) + vr_absf (p[2][1] - p[1][1]);
-            quad (out, p, shade (VR_ROAD, slope > 0.05f ? 0.95f : 1.0f), VR_MAT_LAND);
+            quad (out, p, shade (vr_pal->road, slope > 0.05f ? 0.95f : 1.0f), VR_MAT_LAND);
         }
         /* round ends */
         for (int end = 0; end < 2; end++) {
@@ -420,9 +420,9 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
             float y = ground_at (map, c.x, c.z) + 0.05f;
             for (int s = 0; s < 16; s++) {
                 float a0 = (float) s * VR_TAU / 16.0f, a1 = (float) (s + 1) * VR_TAU / 16.0f;
-                put (out, c.x, y, c.z, VR_ROAD, VR_MAT_LAND);
-                put (out, c.x + hw * cosf (a0), y, c.z + hw * sinf (a0), VR_ROAD, VR_MAT_LAND);
-                put (out, c.x + hw * cosf (a1), y, c.z + hw * sinf (a1), VR_ROAD, VR_MAT_LAND);
+                put (out, c.x, y, c.z, vr_pal->road, VR_MAT_LAND);
+                put (out, c.x + hw * cosf (a0), y, c.z + hw * sinf (a0), vr_pal->road, VR_MAT_LAND);
+                put (out, c.x + hw * cosf (a1), y, c.z + hw * sinf (a1), vr_pal->road, VR_MAT_LAND);
             }
         }
         /* dashed edges, none where another road joins */
@@ -442,7 +442,7 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
                     { a.x + w.x, ya, a.z + w.z }, { e.x + w2.x, ye, e.z + w2.z },
                     { e.x - w2.x, ye, e.z - w2.z }, { a.x - w.x, ya, a.z - w.z },
                 };
-                quad (out, p, VR_INK_SOFT, VR_MAT_INK);
+                quad (out, p, mix (vr_pal->road_line, vr_pal->road, 0.3f), VR_MAT_INK);
             }
         }
         free (left);
@@ -469,7 +469,7 @@ vr_mesh_start (const VrMap *map, VrVerts *out)
                 { a.x, y, a.z }, { b.x, y, b.z },
                 { b.x + d.x * 0.32f, y, b.z + d.z * 0.32f }, { a.x + d.x * 0.32f, y, a.z + d.z * 0.32f },
             };
-            quad (out, p, VR_INK, VR_MAT_INK);
+            quad (out, p, vr_pal->road_line, VR_MAT_INK);
         }
     }
 }

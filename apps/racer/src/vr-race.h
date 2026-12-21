@@ -124,6 +124,7 @@ typedef struct {
     int n_events;
     /* the look of each car */
     int body[VR_CARS], colour[VR_CARS], pattern[VR_CARS];
+    bool solo;                          /* car 0 alone: the rest stand still where nothing meets them (targets) */
 } VrRace;
 
 VrRace   *vr_race_new      (const VrMap *map, uint64_t seed, VrSkill skill, bool with_player);
@@ -136,6 +137,14 @@ float     vr_race_time     (const VrRace *race);
 uint64_t  vr_race_hash     (const VrRace *race);
 /* the player's car driven by the AI from now on (the demo behind the menus, the tests), or not */
 void      vr_race_autopilot (VrRace *race, bool on);
+
+/* the player's car in the garage's look; the rivals keep clear of its colour and pattern */
+void      vr_race_set_look (VrRace *race, int body, int colour, int pattern);
+
+/* the map's target time: the sharpest AI alone on it, from the player's place on the grid with the player's car, to
+ * the finish (from how far it still had to go, if it never gets there in 400 s). Deterministic, some tenths of a
+ * second of a phone's core. The stamps' times are made from it (vr-atlas.h). */
+float     vr_race_target_time (const VrMap *map, uint64_t seed);
 
 /* puts car k at (x, z) facing `heading`, stopped: a reset */
 void      vr_race_respawn  (VrRace *race, int k, float x, float z, float heading);

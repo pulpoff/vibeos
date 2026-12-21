@@ -9,7 +9,7 @@
 static bool
 pill (VrGlyph g)
 {
-    return g == VR_GLYPH_GAS || g == VR_GLYPH_BRAKE || g == VR_GLYPH_START;
+    return g == VR_GLYPH_GAS || g == VR_GLYPH_BRAKE || g == VR_GLYPH_START || g == VR_GLYPH_SELECT;
 }
 
 /* what is written on it: a letter, or a trigger's name; NULL for the PlayStation shapes and the drawn ones */
@@ -33,6 +33,8 @@ mark (VrGlyph g, VrPadFamily f, bool triggers)
                                           : (triggers ? "LT" : "LB");
     case VR_GLYPH_START:
         return f == VR_FAMILY_NINTENDO ? "+" : NULL;
+    case VR_GLYPH_SELECT:
+        return f == VR_FAMILY_NINTENDO ? "−" : NULL;
     default:
         return NULL;
     }
@@ -41,7 +43,7 @@ mark (VrGlyph g, VrPadFamily f, bool triggers)
 double
 vr_glyph_width (VrGlyph glyph, VrPadFamily family, bool triggers, double size)
 {
-    if (glyph == VR_GLYPH_START)
+    if (glyph == VR_GLYPH_START || glyph == VR_GLYPH_SELECT)
         return size * 1.5;
     return pill (glyph) ? size * 1.45 : size;
 }
@@ -107,6 +109,26 @@ vr_glyph_draw (cairo_t *cr, double x, double y, double size, VrGlyph glyph, VrPa
             cairo_line_to (cr, cx + s * 0.9, cy + k * s * 0.62);
         }
         cairo_set_line_width (cr, l * 1.1);
+        cairo_stroke (cr);
+    } else if (glyph == VR_GLYPH_SELECT && family == VR_FAMILY_PLAYSTATION) {
+        /* Share's: a bar with three rays over it */
+        cairo_move_to (cr, cx - s * 0.6, cy + s * 0.55);
+        cairo_line_to (cr, cx + s * 0.6, cy + s * 0.55);
+        for (int k = -1; k <= 1; k++) {
+            cairo_move_to (cr, cx + k * s * 0.55, cy - s * 0.05);
+            cairo_line_to (cr, cx + k * s * 0.85, cy - s * 0.65);
+        }
+        cairo_set_line_width (cr, l * 1.1);
+        cairo_stroke (cr);
+    } else if (glyph == VR_GLYPH_SELECT) {
+        /* View's: two squares, one over the other's corner */
+        cairo_set_line_width (cr, l * 0.95);
+        cairo_rectangle (cr, cx - s * 0.75, cy - s * 0.55, s * 0.95, s * 0.8);
+        cairo_stroke (cr);
+        cairo_rectangle (cr, cx - s * 0.2, cy - s * 0.15, s * 0.95, s * 0.8);
+        set (cr, paper, 1.0);
+        cairo_fill_preserve (cr);
+        set (cr, ink, 1.0);
         cairo_stroke (cr);
     } else if (glyph == VR_GLYPH_STICK) {
         /* the stick's top, seen from above, and its way left and right */

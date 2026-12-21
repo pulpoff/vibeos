@@ -7,6 +7,7 @@
  *   L2 / LT      brake, reverse              north (Triangle, Y)   held: back on the road
  *   R1 / RB      boost                       east (Circle, B)      in menus, back
  *   L1 / LB      drift                       Options, Menu, +      pause
+ *                                            Share, View, -        held: the whole map
  *   d-pad        steer; in menus, move (the stick too)
  *
  * A pad with no L2 and R2 (an SNES-style one) has R1 for the gas and L1 for the brake instead. The triggers come as
@@ -19,6 +20,7 @@ typedef enum {
     VR_PAD_CHOOSE,                      /* south */
     VR_PAD_BACK,                        /* east */
     VR_PAD_PAUSE,                       /* Options, Menu, + */
+    VR_PAD_PEEK,                        /* Share, View, -: pressed (held: VrPadState's peek) */
     VR_PAD_UP,                          /* the d-pad or the stick, again while held */
     VR_PAD_DOWN,
     VR_PAD_LEFT,
@@ -40,6 +42,7 @@ typedef struct {
     bool connected;
     float steer, gas, brake;
     bool drift, boost, reset;
+    bool peek;                          /* Share, View or - held */
     VrPadFamily family;                 /* the pad played last */
     bool triggers;                      /* it has L2 and R2 (without: L1 and R1 brake and gas) */
 } VrPadState;

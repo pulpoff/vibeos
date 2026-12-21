@@ -40,3 +40,5 @@ typedef struct {
 VrHud *vr_hud_new  (void);
 void   vr_hud_free (VrHud *hud);
 void   vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height);
+/* whether a point (pixels) is on the place and pin count's cards, the last frame drawn: a tap there shows the whole map */
+bool   vr_hud_on_badge (VrHud *hud, float x, float y);

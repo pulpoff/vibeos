@@ -1,6 +1,7 @@
 /* vr-game: the game in a window (vr-game.h). */
 #include "vr-game.h"
 
+#include "vr-atlas.h"
 #include "vr-audio.h"
 #include "vr-hud.h"
 #include "vr-mesh.h"
@@ -16,12 +17,23 @@
 #include <vibeos.h>
 
 typedef enum {
-    MODE_MENU,                          /* the demo behind the menu */
+    MODE_MENU,                          /* the demo behind the cards: the menu, the Atlas, the garage, the options */
     MODE_LOADING,
     MODE_RACE,
     MODE_PAUSED,
     MODE_RESULTS,
 } Mode;
+
+/* the card shown over the demo, to build it again (a television plugged in, a setting changed) */
+typedef enum {
+    CARD_MENU,
+    CARD_ATLAS,
+    CARD_REGION,
+    CARD_MAP,
+    CARD_GARAGE,
+    CARD_CODE,
+    CARD_OPTIONS,
+} Card;
 
 /* a map and who holds it: the game, and a race being made on a thread (a cancelled one runs to its end) */
 typedef struct {
@@ -41,6 +53,12 @@ map_box_release (MapBox *box)
         g_atomic_rc_box_release_full (box, map_box_clear);
 }
 
+/* a map's best time and stamps, kept in the settings by its code */
+typedef struct {
+    float best;
+    int stamps;
+} Record;
+
 typedef struct {
     GtkWindow *window;
     GtkWidget *overlay, *area, *pause_button, *screen;
@@ -54,16 +72,36 @@ typedef struct {
 
     MapBox *map_box;
     VrMap *map;                         /* map_box's */
-    uint64_t map_seed;
+    VrMapId map_id;
     bool map_daily;
     int px_width, px_height;            /* the GL area's, from its resize */
     bool map_dirty;                     /* the renderer has not got it yet */
     VrRace *race;
+    VrMapId race_id;                    /* the race's map */
     bool race_daily;                    /* the race's map is the map of the day */
+    float times[3];                     /* a map's stamps' times, from the AI's run on it (0: not yet) */
+    VrMapId times_id;                   /* that map */
     Mode mode;
+    Card card;
     VrSkill skill;
     GCancellable *loading;
     float done_wait;                    /* since the race ended */
+
+    /* the player's things */
+    GHashTable *records;                /* code → Record */
+    VrStyle style;
+    int body, colour, pattern;
+    bool music;
+    VrRegion region;                    /* the Atlas's region and map last shown */
+    int map_index;
+    VrMapId card_map;                   /* the map card's map */
+    bool card_map_daily;
+    int stamps_fake;                    /* RACER_STAMPS: the Atlas's stamps as if earned (the pictures), -1 not */
+    /* the results' */
+    int got_stamps;
+    float best_before;
+    bool new_best;
+    char *opened;
 
     gint64 last_us;
     double acc;
@@ -81,9 +119,11 @@ typedef struct {
     bool started_tv_check;
     int placed_w, placed_h;
     bool was_active;
+    float garage_yaw;                   /* the garage's car turning */
+    float peek_touch;                   /* a tap on the pin count: seconds of the whole map left */
 
     /* input */
-    bool k_left, k_right, k_gas, k_brake, k_drift, k_boost, k_reset;
+    bool k_left, k_right, k_gas, k_brake, k_drift, k_boost, k_reset, k_peek;
     float k_steer;
     VrThumb left, right;
     GdkEventSequence *seq_left, *seq_right;
@@ -123,16 +163,17 @@ typedef struct {
 } Game;
 
 static void show_screen (Game *g, GtkWidget *screen);
-static void load (Game *g, uint64_t seed, bool daily, bool with_player);
+static void load (Game *g, VrMapId id, bool daily, bool with_player);
 
 /* ---- the map of the day ---- */
 
-static uint64_t
-daily_seed (void)
+static VrMapId
+daily_id (void)
 {
     g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-    return (uint64_t) (g_date_time_get_year (now) * 10000 + g_date_time_get_month (now) * 100
-                       + g_date_time_get_day_of_month (now));
+    uint32_t seed = (uint32_t) (g_date_time_get_year (now) * 10000 + g_date_time_get_month (now) * 100
+                                + g_date_time_get_day_of_month (now));
+    return (VrMapId) { VR_REGION_OPEN, seed };
 }
 
 static char *
@@ -143,27 +184,148 @@ daily_date (void)
     return g_date_time_format (now, _("%-d %B"));
 }
 
-static char *
-map_label (Game *g)
+static bool
+same_map (VrMapId a, VrMapId b)
 {
-    if (g->race_daily) {
+    return a.region == b.region && a.seed == b.seed;
+}
+
+/* the map's name on the cards */
+static char *
+map_title (VrMapId id, bool daily)
+{
+    VrRegion region;
+    int index;
+    if (daily) {
         g_autofree char *date = daily_date ();
         /* TRANSLATORS: %s is the date, "21 December" */
         return g_strdup_printf (_("Map of the day, %s"), date);
     }
-    /* TRANSLATORS: a map's number */
-    return g_strdup_printf (_("Map %06u"), (unsigned) (g->map_seed % 1000000));
+    if (vr_atlas_find (id, &region, &index))
+        return vr_atlas_map_name (region, index);
+    char code[VR_CODE_LEN + 1];
+    vr_code_encode (id, code);
+    /* TRANSLATORS: a map by its code, "Map KMT RAP" */
+    return g_strdup_printf (_("Map %.3s %.3s"), code, code + 3);
+}
+
+/* ---- the player's records ---- */
+
+static void
+records_load (Game *g)
+{
+    g->records = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
+    if (!g->settings)
+        return;
+    g_autoptr (GVariant) v = g_settings_get_value (g->settings, "records");
+    GVariantIter iter;
+    const char *code;
+    double best;
+    guint32 stamps;
+    g_variant_iter_init (&iter, v);
+    while (g_variant_iter_next (&iter, "{&s(du)}", &code, &best, &stamps)) {
+        Record *r = g_new (Record, 1);
+        r->best = (float) best;
+        r->stamps = (int) MIN (stamps, 3u);
+        g_hash_table_insert (g->records, g_strdup (code), r);
+    }
+}
+
+static void
+records_save (Game *g)
+{
+    if (!g->settings || g->autopilot)
+        return;
+    GVariantBuilder b;
+    g_variant_builder_init (&b, G_VARIANT_TYPE ("a{s(du)}"));
+    GHashTableIter iter;
+    gpointer key, value;
+    g_hash_table_iter_init (&iter, g->records);
+    while (g_hash_table_iter_next (&iter, &key, &value)) {
+        const Record *r = value;
+        g_variant_builder_add (&b, "{s(du)}", (const char *) key, (double) r->best, (guint32) r->stamps);
+    }
+    g_settings_set_value (g->settings, "records", g_variant_builder_end (&b));
+}
+
+static const Record *
+record_of (Game *g, VrMapId id)
+{
+    char code[VR_CODE_LEN + 1];
+    if (!vr_code_encode (id, code))
+        return NULL;
+    return g_hash_table_lookup (g->records, code);
+}
+
+/* the stamps on the Atlas's maps: in one region, or all (VR_REGION_OPEN) */
+static int
+atlas_stamps (Game *g, VrRegion only)
+{
+    if (g->stamps_fake >= 0 && only == VR_REGION_OPEN)
+        return g->stamps_fake;
+    int n = 0;
+    for (int r = VR_REGION_MEADOW; r <= VR_REGION_HIGHLAND; r++)
+        for (int i = 0; i < VR_ATLAS_MAPS; i++) {
+            if (only != VR_REGION_OPEN && only != (VrRegion) r)
+                continue;
+            const Record *rec = record_of (g, vr_atlas_map ((VrRegion) r, i));
+            n += rec ? rec->stamps : 0;
+        }
+    return n;
+}
+
+/* what opens between two stamp counts, said in a line ("Sepia map style, the roadster"), or NULL */
+static char *
+opened_between (int before, int after)
+{
+    GPtrArray *what = g_ptr_array_new_with_free_func (g_free);
+    for (int r = VR_REGION_MEADOW; r <= VR_REGION_HIGHLAND; r++) {
+        int need = vr_unlock_region ((VrRegion) r);
+        if (need > before && need <= after)
+            g_ptr_array_add (what, g_strdup (vr_region_name ((VrRegion) r)));
+    }
+    const char *styles[4] = { NULL, N_ ("the Sepia map style"), N_ ("the Winter map style"),
+                              N_ ("the Blueprint map style") };
+    for (int s = 1; s < 4; s++) {
+        int need = vr_unlock_style (s);
+        if (need > before && need <= after)
+            g_ptr_array_add (what, g_strdup (_(styles[s])));
+    }
+    const char *bodies[4] = { NULL, N_ ("the van"), N_ ("the roadster"), N_ ("the bubble car") };
+    for (int b = 1; b < 4; b++) {
+        int need = vr_unlock_body (b);
+        if (need > before && need <= after)
+            g_ptr_array_add (what, g_strdup (_(bodies[b])));
+    }
+    int colours = 0, patterns = 0;
+    for (int c = 0; c < 6; c++)
+        colours += vr_unlock_colour (c) > before && vr_unlock_colour (c) <= after;
+    for (int p = 0; p < 4; p++)
+        patterns += vr_unlock_pattern (p) > before && vr_unlock_pattern (p) <= after;
+    if (colours)
+        g_ptr_array_add (what, g_strdup (_("a new colour")));
+    if (patterns)
+        g_ptr_array_add (what, g_strdup (_("a new pattern")));
+    if (what->len == 0) {
+        g_ptr_array_free (what, TRUE);
+        return NULL;
+    }
+    g_ptr_array_add (what, NULL);
+    char *line = g_strjoinv (", ", (char **) what->pdata);
+    g_ptr_array_free (what, TRUE);
+    return line;
 }
 
 /* ---- loading a map and a race, on a thread ---- */
 
 typedef struct {
-    uint64_t seed;
+    VrMapId id;
     VrSkill skill;
-    bool with_player, daily;
+    bool with_player, daily, want_target;
     MapBox *box;                        /* a reference: the game's map again, or one made here */
     bool made;
     VrRace *race;
+    float target;
 } Load;
 
 static void
@@ -183,13 +345,17 @@ load_thread (GTask *task, gpointer source, gpointer data, GCancellable *cancel)
     gint64 t0 = g_get_monotonic_time ();
     if (!l->box) {
         l->box = g_atomic_rc_box_new0 (MapBox);
-        l->box->map = vr_map_new (l->seed);
+        l->box->map = vr_map_new_in (l->id.seed, l->id.region);
         l->made = true;
     }
     gint64 t1 = g_get_monotonic_time ();
-    l->race = vr_race_new (l->box->map, l->seed, l->skill, l->with_player);
-    g_message ("map %" G_GUINT64_FORMAT ": %.0f ms, race %.0f ms", l->seed, (t1 - t0) / 1000.0,
-               (g_get_monotonic_time () - t1) / 1000.0);
+    l->race = vr_race_new (l->box->map, l->id.seed, l->skill, l->with_player);
+    gint64 t2 = g_get_monotonic_time ();
+    /* the stamps' times: the sharpest AI alone on the map */
+    if (l->want_target && !g_cancellable_is_cancelled (cancel))
+        l->target = vr_race_target_time (l->box->map, l->id.seed);
+    g_message ("map %d/%u: %.0f ms, race %.0f ms, target %.1f s in %.0f ms", (int) l->id.region, l->id.seed,
+               (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, l->target, (g_get_monotonic_time () - t2) / 1000.0);
     g_task_return_boolean (task, TRUE);
 }
 
@@ -227,15 +393,24 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         g->map_box = l->box;
         l->box = NULL;
         g->map = g->map_box->map;
-        g->map_seed = l->seed;
+        g->map_id = l->id;
         g->map_daily = l->daily;
         g->map_dirty = true;
     }
     g->race = l->race;
     l->race = NULL;
     g->race_daily = l->daily;
+    g->race_id = l->id;
+    if (l->want_target) {
+        vr_stamp_times (l->target, g->times);
+        g->times_id = l->id;
+        if (g->screen && g->card == CARD_MAP && same_map (g->card_map, l->id))
+            vr_screen_map_set_times (g->screen, g->times);
+    }
     if (g->autopilot && g->race->player >= 0)
         vr_race_autopilot (g->race, true);
+    if (g->race->player >= 0)
+        vr_race_set_look (g->race, g->body, g->colour, g->pattern);
     place_poses (g);
     g->last_us = 0;
     g->k_steer = 0;
@@ -244,6 +419,9 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         g->mode = MODE_RACE;
         g->focus = g->race->player;
         g->race_wall = 0;
+        g->peek_touch = 0;
+        /* the camera starts over the whole course and comes down to the car in the countdown */
+        g->cam.peek = 1.0f;
         /* the controls explained in words in the first two races */
         g->hints = g->races < 2 || g_getenv ("RACER_HINTS");
         /* (the autopilot's races, the tests' and the measurements', not counted) */
@@ -257,23 +435,28 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
     } else {
         g->focus = g->race->order[0];
     }
-    gtk_widget_set_visible (g->pause_button, g->mode == MODE_RACE);
+    gtk_widget_set_visible (g->pause_button, g->mode == MODE_RACE && g->input != VR_INPUT_PAD);
     gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
 }
 
 static void
-load (Game *g, uint64_t seed, bool daily, bool with_player)
+load (Game *g, VrMapId id, bool daily, bool with_player)
 {
     if (g->loading) {
         g_cancellable_cancel (g->loading);
         g_clear_object (&g->loading);
     }
     Load *l = g_new0 (Load, 1);
-    l->seed = seed;
+    l->id = id;
     l->skill = with_player ? g->skill : VR_SKILL_STEADY;
     l->with_player = with_player;
     l->daily = daily;
-    if (g->map_box && g->map_seed == seed)
+    /* a race's map has its stamps' times; the map card's too, before it is raced (once a map) */
+    bool known = g->times[0] > 0.0f && same_map (g->times_id, id);
+    l->want_target = !known && (with_player || (g->card == CARD_MAP && same_map (g->card_map, id)));
+    if (l->want_target)
+        memset (g->times, 0, sizeof g->times);
+    if (g->map_box && same_map (g->map_id, id))
         l->box = g_atomic_rc_box_acquire (g->map_box);
     if (with_player) {
         g->mode = MODE_LOADING;
@@ -346,24 +529,28 @@ set_input (Game *g, VrInput input)
     g_message ("input: %s", names[input]);
     g->input = (int) input;
     refresh_input (g);
+    /* the corner pause button is for a thumb: a pad has its own */
+    if (g->mode == MODE_RACE)
+        gtk_widget_set_visible (g->pause_button, input != VR_INPUT_PAD);
 }
 
 /* ---- the cards ---- */
 
 static void act_quick (void *user);
 static void act_daily (void *user);
-static void act_skill (void *user, VrSkill skill);
 static void act_resume (void *user);
 static void act_restart (void *user);
 static void act_quit_race (void *user);
 static void act_again (void *user);
 static void act_new_map (void *user);
 static void act_menu (void *user);
-static void act_opacity (void *user, int level);
+static void act_go (void *user, VrGo where, int a, int b);
+static void act_set (void *user, VrSet what, int value);
+static bool act_code (void *user, const char *text);
 
 static const VrScreenActions actions = {
-    act_quick, act_daily, act_skill, act_resume, act_restart, act_quit_race, act_again, act_new_map, act_menu,
-    act_opacity,
+    act_quick, act_daily, act_resume, act_restart, act_quit_race, act_again, act_new_map, act_menu,
+    act_go, act_set, act_code,
 };
 
 static void
@@ -371,8 +558,9 @@ place_screen (Game *g)
 {
     if (!g->screen)
         return;
-    bool menu = g->mode == MODE_MENU;
-    /* a television's: inside its safe area, 5% in from each edge; the menu a row of cards along the bottom */
+    bool demo = g->mode == MODE_MENU;
+    bool wide = g_object_get_data (G_OBJECT (g->screen), "vr-wide") != NULL && g->look != VR_LOOK_HANDHELD;
+    /* a television's: inside its safe area, 5% in from each edge; the menu rows of cards along the bottom */
     int mx = 20, mt = 20, mb = 28;
     if (g->look != VR_LOOK_HANDHELD) {
         mx = (int) (gtk_widget_get_width (g->overlay) * 0.05f) + 8;
@@ -382,16 +570,18 @@ place_screen (Game *g)
     gtk_widget_set_margin_end (g->screen, mx);
     gtk_widget_set_margin_top (g->screen, mt);
     gtk_widget_set_margin_bottom (g->screen, mb);
-    if (menu && g->look != VR_LOOK_HANDHELD) {
+    if (demo && wide) {
         gtk_widget_set_halign (g->screen, GTK_ALIGN_FILL);
         gtk_widget_set_valign (g->screen, GTK_ALIGN_END);
-    } else if (menu && !g->portrait) {
+    } else if (demo && (!g->portrait || g->look != VR_LOOK_HANDHELD)) {
+        /* at the side, the map (or the garage's car) beside it */
         gtk_widget_set_halign (g->screen, GTK_ALIGN_START);
         gtk_widget_set_valign (g->screen, GTK_ALIGN_CENTER);
     } else {
         gtk_widget_set_halign (g->screen, GTK_ALIGN_CENTER);
-        gtk_widget_set_valign (g->screen, menu ? GTK_ALIGN_END : GTK_ALIGN_CENTER);
+        gtk_widget_set_valign (g->screen, demo ? GTK_ALIGN_END : GTK_ALIGN_CENTER);
     }
+    gtk_widget_queue_resize (g->overlay);
 }
 
 static void
@@ -405,7 +595,9 @@ show_screen (Game *g, GtkWidget *screen)
         gtk_widget_grab_focus (g->area);
         return;
     }
-    gtk_widget_set_size_request (screen, g->look == VR_LOOK_TV_LARGE ? 720 : g->look == VR_LOOK_TV ? 420 : 300, -1);
+    bool wide = g_object_get_data (G_OBJECT (screen), "vr-wide") != NULL && g->look != VR_LOOK_HANDHELD;
+    gtk_widget_set_size_request (screen, wide ? -1 : g->look == VR_LOOK_TV_LARGE ? 720 : g->look == VR_LOOK_TV ? 420
+                                                                                                                : 300, -1);
     gtk_overlay_add_overlay (GTK_OVERLAY (g->overlay), screen);
     place_screen (g);
     refresh_input (g);
@@ -414,11 +606,76 @@ show_screen (Game *g, GtkWidget *screen)
         gtk_widget_grab_focus (first);
 }
 
+static int
+stamps_now (Game *g)
+{
+    return atlas_stamps (g, VR_REGION_OPEN);
+}
+
+/* the card over the demo, for g->card */
+static void
+show_card (Game *g)
+{
+    GtkWidget *w = NULL;
+    switch (g->card) {
+    case CARD_MENU: {
+        g_autofree char *date = daily_date ();
+        const Record *today = record_of (g, daily_id ());
+        VrMenuInfo info = { date, today ? today->best : 0.0f, stamps_now (g) };
+        w = vr_screen_menu (&actions, g, g->look, &info);
+        break;
+    }
+    case CARD_ATLAS: {
+        VrAtlasInfo info = { stamps_now (g), { 0 } };
+        for (int r = 0; r < VR_ATLAS_REGIONS; r++)
+            info.region_stamps[r] = atlas_stamps (g, (VrRegion) (VR_REGION_MEADOW + r));
+        w = vr_screen_atlas (&actions, g, g->look, &info);
+        break;
+    }
+    case CARD_REGION: {
+        VrRegionInfo info = { g->region, { 0 }, { 0 }, g->map_index };
+        for (int i = 0; i < VR_ATLAS_MAPS; i++) {
+            const Record *rec = record_of (g, vr_atlas_map (g->region, i));
+            info.stamps[i] = rec ? rec->stamps : 0;
+            info.best[i] = rec ? rec->best : 0.0f;
+        }
+        w = vr_screen_region (&actions, g, g->look, &info);
+        break;
+    }
+    case CARD_MAP: {
+        char code[VR_CODE_LEN + 1];
+        vr_code_encode (g->card_map, code);
+        g_autofree char *title = map_title (g->card_map, g->card_map_daily);
+        const Record *rec = record_of (g, g->card_map);
+        VrMapInfo info = { title, code, vr_atlas_find (g->card_map, NULL, NULL), g->card_map.region,
+                           rec ? rec->stamps : 0, rec ? rec->best : 0.0f, { 0 } };
+        if (g->times[0] > 0.0f && same_map (g->times_id, g->card_map))
+            memcpy (info.times, g->times, sizeof info.times);
+        w = vr_screen_map (&actions, g, g->look, &info);
+        break;
+    }
+    case CARD_GARAGE: {
+        VrGarageInfo info = { g->body, g->colour, g->pattern, stamps_now (g) };
+        w = vr_screen_garage (&actions, g, g->look, &info);
+        break;
+    }
+    case CARD_CODE:
+        w = vr_screen_code (&actions, g, g->look);
+        break;
+    case CARD_OPTIONS: {
+        VrOptionsInfo info = { g->skill, g->style, g->music, g->touch_device ? g->opacity : -1, stamps_now (g) };
+        w = vr_screen_options (&actions, g, g->look, &info);
+        break;
+    }
+    }
+    show_screen (g, w);
+}
+
 static void
 show_menu (Game *g)
 {
-    g_autofree char *date = daily_date ();
-    show_screen (g, vr_screen_menu (&actions, g, g->look, date, g->skill));
+    g->card = CARD_MENU;
+    show_card (g);
 }
 
 static void
@@ -427,32 +684,35 @@ to_menu (Game *g)
     g->mode = MODE_MENU;
     gtk_widget_set_visible (g->pause_button, FALSE);
     show_menu (g);
-    load (g, daily_seed (), true, false);
+    if (!same_map (g->map_id, daily_id ()) || !g->race || g->race->player >= 0)
+        load (g, daily_id (), true, false);
+}
+
+/* a card over the demo; the demo on the map card's map while that card is up */
+static void
+to_card (Game *g, Card card)
+{
+    g->mode = MODE_MENU;
+    g->card = card;
+    gtk_widget_set_visible (g->pause_button, FALSE);
+    show_card (g);
+    if (card == CARD_MAP && (!same_map (g->map_id, g->card_map) || !g->race || g->race->player >= 0))
+        load (g, g->card_map, g->card_map_daily, false);
 }
 
 static void
 act_quick (void *user)
 {
     Game *g = user;
-    uint64_t seed = (uint64_t) g_random_int_range (1, 1000000);
-    load (g, seed, false, true);
+    VrMapId id = { VR_REGION_OPEN, (uint32_t) g_random_int_range (1, 1000000) };
+    load (g, id, false, true);
 }
 
 static void
 act_daily (void *user)
 {
     Game *g = user;
-    load (g, daily_seed (), true, true);
-}
-
-static void
-act_skill (void *user, VrSkill skill)
-{
-    Game *g = user;
-    g->skill = skill;
-    static const char *const names[3] = { "relaxed", "steady", "sharp" };
-    if (g->settings)
-        g_settings_set_string (g->settings, "skill", names[skill]);
+    load (g, daily_id (), true, true);
 }
 
 static void
@@ -463,14 +723,16 @@ act_resume (void *user)
         return;
     g->mode = MODE_RACE;
     g->last_us = 0;
-    gtk_widget_set_visible (g->pause_button, TRUE);
+    gtk_widget_set_visible (g->pause_button, g->input != VR_INPUT_PAD);
     show_screen (g, NULL);
 }
 
 static void
 show_pause (Game *g)
 {
-    show_screen (g, vr_screen_pause (&actions, g, g->look, g->pause_title, g->pause_note,
+    char code[VR_CODE_LEN + 1];
+    vr_code_encode (g->race_id, code);
+    show_screen (g, vr_screen_pause (&actions, g, g->look, g->pause_title, g->pause_note, code,
                                      input_now (g) == VR_INPUT_TOUCH ? g->opacity : -1));
 }
 
@@ -499,7 +761,7 @@ static void
 act_restart (void *user)
 {
     Game *g = user;
-    load (g, g->map_seed, g->race_daily, true);
+    load (g, g->race_id, g->race_daily, true);
 }
 
 static void
@@ -527,13 +789,219 @@ act_menu (void *user)
 }
 
 static void
-act_opacity (void *user, int level)
+act_go (void *user, VrGo where, int a, int b)
 {
     Game *g = user;
-    static const char *const names[3] = { "low", "medium", "high" };
-    g->opacity = CLAMP (level, 0, 2);
-    if (g->settings)
-        g_settings_set_string (g->settings, "controls-opacity", names[g->opacity]);
+    VrRegion region;
+    int index;
+    switch (where) {
+    case VR_GO_MENU:
+        to_menu (g);
+        break;
+    case VR_GO_ATLAS:
+        to_card (g, CARD_ATLAS);
+        break;
+    case VR_GO_REGION:
+        if (g->region != (VrRegion) a)
+            g->map_index = 0;
+        g->region = (VrRegion) a;
+        to_card (g, CARD_REGION);
+        break;
+    case VR_GO_MAP:
+        g->region = (VrRegion) a;
+        g->map_index = b;
+        g->card_map = vr_atlas_map ((VrRegion) a, b);
+        g->card_map_daily = false;
+        to_card (g, CARD_MAP);
+        break;
+    case VR_GO_RACE_MAP:
+        load (g, g->card_map, g->card_map_daily, true);
+        break;
+    case VR_GO_GARAGE:
+        g->garage_yaw = 0.0f;
+        to_card (g, CARD_GARAGE);
+        break;
+    case VR_GO_CODE:
+        to_card (g, CARD_CODE);
+        break;
+    case VR_GO_OPTIONS:
+        to_card (g, CARD_OPTIONS);
+        break;
+    case VR_GO_NEXT_MAP:
+        if (vr_atlas_find (g->race_id, &region, &index)) {
+            /* the region's next map; after its sixth, the next region's first if open */
+            if (index + 1 < VR_ATLAS_MAPS) {
+                index++;
+            } else if (region < VR_REGION_HIGHLAND && stamps_now (g) >= vr_unlock_region (region + 1)) {
+                region = region + 1;
+                index = 0;
+            }
+            g->region = region;
+            g->map_index = index;
+            load (g, vr_atlas_map (region, index), false, true);
+        }
+        break;
+    case VR_GO_COPY_CODE: {
+        char code[VR_CODE_LEN + 1];
+        if (vr_code_encode (g->race_id, code)) {
+            gdk_clipboard_set_text (gtk_widget_get_clipboard (GTK_WIDGET (g->window)), code);
+            g_message ("copied: %s", code);
+        }
+        break;
+    }
+    }
+}
+
+/* the garage's card made again (its swatches show the colour and the pattern chosen), the focus where it was */
+static GtkWidget *
+find_choice (GtkWidget *w, const char *what, int value)
+{
+    const char *wn = g_object_get_data (G_OBJECT (w), "vr-what");
+    if (wn && g_str_equal (wn, what) && GPOINTER_TO_INT (g_object_get_data (G_OBJECT (w), "vr-value")) == value)
+        return w;
+    for (GtkWidget *c = gtk_widget_get_first_child (w); c; c = gtk_widget_get_next_sibling (c)) {
+        GtkWidget *found = find_choice (c, what, value);
+        if (found)
+            return found;
+    }
+    return NULL;
+}
+
+static gboolean
+refocus_idle (gpointer data)
+{
+    Game *g = data;
+    const char *what = g_object_get_data (G_OBJECT (g->overlay), "vr-refocus");
+    int value = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (g->overlay), "vr-refocus-value"));
+    show_card (g);
+    GtkWidget *w = what && g->screen ? find_choice (g->screen, what, value) : NULL;
+    if (w)
+        gtk_widget_grab_focus (w);
+    return G_SOURCE_REMOVE;
+}
+
+static void
+refocus_choice (Game *g, const char *what, int value)
+{
+    /* not from inside the toggle's own signal: the card it is on goes */
+    g_object_set_data (G_OBJECT (g->overlay), "vr-refocus", (gpointer) what);
+    g_object_set_data (G_OBJECT (g->overlay), "vr-refocus-value", GINT_TO_POINTER (value));
+    g_idle_add (refocus_idle, g);
+}
+
+static void
+apply_style (Game *g)
+{
+    vr_palette_use (g->style);
+    g->map_dirty = g->map != NULL;
+}
+
+static void
+act_set (void *user, VrSet what, int value)
+{
+    Game *g = user;
+    static const char *const skills[3] = { "relaxed", "steady", "sharp" };
+    static const char *const styles[4] = { "day", "sepia", "winter", "blueprint" };
+    static const char *const levels[3] = { "low", "medium", "high" };
+    switch (what) {
+    case VR_SET_SKILL:
+        g->skill = (VrSkill) CLAMP (value, 0, 2);
+        if (g->settings)
+            g_settings_set_string (g->settings, "skill", skills[g->skill]);
+        break;
+    case VR_SET_STYLE:
+        g->style = (VrStyle) CLAMP (value, 0, VR_N_STYLES - 1);
+        if (g->settings)
+            g_settings_set_string (g->settings, "map-style", styles[g->style]);
+        apply_style (g);
+        break;
+    case VR_SET_MUSIC:
+        g->music = value != 0;
+        if (g->settings)
+            g_settings_set_boolean (g->settings, "music", g->music);
+        break;
+    case VR_SET_OPACITY:
+        g->opacity = CLAMP (value, 0, 2);
+        if (g->settings)
+            g_settings_set_string (g->settings, "controls-opacity", levels[g->opacity]);
+        break;
+    case VR_SET_BODY:
+        g->body = value & 3;
+        if (g->settings)
+            g_settings_set_int (g->settings, "car-body", g->body);
+        break;
+    case VR_SET_COLOUR:
+        g->colour = value % 6;
+        if (g->settings)
+            g_settings_set_int (g->settings, "car-colour", g->colour);
+        /* the patterns' swatches in the new colour */
+        if (g->card == CARD_GARAGE && g->mode == MODE_MENU)
+            refocus_choice (g, "colour", g->colour);
+        break;
+    case VR_SET_PATTERN:
+        g->pattern = value & 3;
+        if (g->settings)
+            g_settings_set_int (g->settings, "car-pattern", g->pattern);
+        if (g->card == CARD_GARAGE && g->mode == MODE_MENU)
+            refocus_choice (g, "pattern", g->pattern);
+        break;
+    }
+}
+
+static bool
+act_code (void *user, const char *text)
+{
+    Game *g = user;
+    VrMapId id;
+    if (!vr_code_decode (text, &id))
+        return false;
+    bool daily = same_map (id, daily_id ());
+    g->card_map = id;
+    g->card_map_daily = daily;
+    VrRegion region;
+    int index;
+    if (vr_atlas_find (id, &region, &index)) {
+        g->region = region;
+        g->map_index = index;
+    }
+    to_card (g, CARD_MAP);
+    return true;
+}
+
+/* the race over: the player's time against the map's stamps' times, the best kept, what the stamps opened */
+static void
+finish_race (Game *g)
+{
+    g->got_stamps = -1;
+    g->best_before = 0.0f;
+    g->new_best = false;
+    g_clear_pointer (&g->opened, g_free);
+    int me = g->race->player;
+    if (me < 0 || g->times[0] <= 0.0f || !same_map (g->times_id, g->race_id))
+        return;
+    float t = g->race->finish_step[me] >= 0 ? g->race->finish_time[me] : 0.0f;
+    g->got_stamps = vr_stamps_for (t, g->times);
+    char code[VR_CODE_LEN + 1];
+    if (!vr_code_encode (g->race_id, code))
+        return;
+    Record *rec = g_hash_table_lookup (g->records, code);
+    g->best_before = rec ? rec->best : 0.0f;
+    if (t <= 0.0f || g->autopilot)
+        return;
+    int before = stamps_now (g);
+    if (!rec) {
+        rec = g_new0 (Record, 1);
+        g_hash_table_insert (g->records, g_strdup (code), rec);
+    }
+    if (rec->best <= 0.0f || t < rec->best) {
+        g->new_best = true;
+        rec->best = t;
+    }
+    rec->stamps = MAX (rec->stamps, g->got_stamps);
+    records_save (g);
+    g->opened = opened_between (before, stamps_now (g));
+    g_message ("finished in %.1f s: %d stamps%s%s%s", t, g->got_stamps, g->new_best ? ", a new best" : "",
+               g->opened ? "; opened: " : "", g->opened ? g->opened : "");
 }
 
 static void
@@ -541,8 +1009,14 @@ show_results (Game *g)
 {
     g->mode = MODE_RESULTS;
     gtk_widget_set_visible (g->pause_button, FALSE);
-    g_autofree char *label = map_label (g);
-    show_screen (g, vr_screen_results (&actions, g, g->look, g->race, label, !g->race_daily));
+    g_autofree char *label = map_title (g->race_id, g->race_daily);
+    char code[VR_CODE_LEN + 1];
+    vr_code_encode (g->race_id, code);
+    VrResultsInfo info = { label, code, g->got_stamps, { 0 }, g->best_before, g->new_best,
+                           vr_atlas_find (g->race_id, NULL, NULL), g->race_id.region == VR_REGION_OPEN && !g->race_daily,
+                           g->opened };
+    memcpy (info.times, g->times, sizeof info.times);
+    show_screen (g, vr_screen_results (&actions, g, g->look, g->race, &info));
 }
 
 /* ---- input ---- */
@@ -584,21 +1058,46 @@ compose_input (Game *g, VrCarInput *in, float dt)
     in->reset = g->k_reset || pad.reset || g->reset_pulse > 0.0f;
 }
 
+/* a card's back: the card before it (false on the menu: the app's own back, the shell's) */
+static bool
+card_back (Game *g)
+{
+    if (g->mode == MODE_PAUSED) {
+        act_resume (g);
+        return true;
+    }
+    if (g->mode == MODE_RESULTS) {
+        to_menu (g);
+        return true;
+    }
+    if (g->mode != MODE_MENU)
+        return false;
+    switch (g->card) {
+    case CARD_MENU:
+        return false;
+    case CARD_REGION:
+        act_go (g, VR_GO_ATLAS, 0, 0);
+        return true;
+    case CARD_MAP:
+        if (vr_atlas_find (g->card_map, NULL, NULL))
+            act_go (g, VR_GO_REGION, g->region, 0);
+        else
+            to_menu (g);
+        return true;
+    default:
+        to_menu (g);
+        return true;
+    }
+}
+
 static gboolean
 on_key (GtkEventControllerKey *c, guint keyval, guint keycode, GdkModifierType state, Game *g, bool down)
 {
     if (down)
         set_input (g, VR_INPUT_KEYS);
     if (g->mode != MODE_RACE) {
-        if (down && keyval == GDK_KEY_Escape) {
-            if (g->mode == MODE_PAUSED)
-                act_resume (g);
-            else if (g->mode == MODE_RESULTS)
-                to_menu (g);
-            else
-                return FALSE;
-            return TRUE;
-        }
+        if (down && keyval == GDK_KEY_Escape)
+            return card_back (g);
         return FALSE;
     }
     switch (keyval) {
@@ -632,6 +1131,11 @@ on_key (GtkEventControllerKey *c, guint keyval, guint keycode, GdkModifierType s
     case GDK_KEY_r:
     case GDK_KEY_R:
         g->k_reset = down;
+        break;
+    case GDK_KEY_Tab:
+    case GDK_KEY_m:
+    case GDK_KEY_M:
+        g->k_peek = down;
         break;
     case GDK_KEY_Escape:
     case GDK_KEY_p:
@@ -673,6 +1177,13 @@ on_touch (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
     gdk_event_get_position (e, &x, &y);
     float width = (float) gtk_widget_get_width (g->area);
     if (t == GDK_TOUCH_BEGIN) {
+        /* a tap on the place and pin count: the whole map for a few seconds (again: back) */
+        float scale = (float) g->px_width / fmaxf (width, 1.0f);
+        if (vr_hud_on_badge (g->hud, (float) x * scale, (float) y * scale)) {
+            g->peek_touch = g->peek_touch > 0.0f ? 0.0f : 3.0f;
+            g_message ("peek: %s", g->peek_touch > 0.0f ? "on" : "off");
+            return TRUE;
+        }
         if (x < width * 0.5f && !g->seq_left) {
             g->seq_left = seq;
             g->left = (VrThumb) { true, (float) x, (float) y, (float) x, (float) y };
@@ -748,6 +1259,9 @@ on_pad (VrPadButton b, void *user)
         set_input (g, VR_INPUT_PAD);
     else if (b == VR_PAD_CONNECTED)
         refresh_input (g);
+    /* on the code card, up and down turn the letter */
+    if (g->mode == MODE_MENU && g->card == CARD_CODE && vr_screen_code_pad (g->screen, b))
+        return;
     switch (b) {
     case VR_PAD_PAUSE:
         if (g->mode == MODE_RACE)
@@ -756,10 +1270,7 @@ on_pad (VrPadButton b, void *user)
             act_resume (g);
         break;
     case VR_PAD_BACK:
-        if (g->mode == MODE_PAUSED)
-            act_resume (g);
-        else if (g->mode == MODE_RESULTS)
-            to_menu (g);
+        card_back (g);
         break;
     case VR_PAD_CHOOSE:
         if (g->mode != MODE_RACE && focus && g->screen && gtk_widget_is_ancestor (focus, g->screen))
@@ -793,9 +1304,16 @@ on_pad (VrPadButton b, void *user)
                     gtk_widget_grab_focus (first);
             }
             GtkWidget *now = gtk_root_get_focus (GTK_ROOT (g->window));
-            while (now && !g_object_get_data (G_OBJECT (now), "vr-label") && !GTK_IS_TOGGLE_BUTTON (now))
+            /* a soft tick as the focus moves: the sofa hears where it is */
+            if (now != focus && g->audio)
+                vr_audio_play (g->audio, VR_SND_CLICK, 0.35f);
+            while (now && !g_object_get_data (G_OBJECT (now), "vr-label") && !g_object_get_data (G_OBJECT (now), "vr-what")
+                   && !GTK_IS_TOGGLE_BUTTON (now))
                 now = gtk_widget_get_parent (now);
-            if (now)
+            if (now && g_object_get_data (G_OBJECT (now), "vr-what"))
+                g_message ("focus: %s %d", (const char *) g_object_get_data (G_OBJECT (now), "vr-what"),
+                           GPOINTER_TO_INT (g_object_get_data (G_OBJECT (now), "vr-value")));
+            else if (now)
                 g_message ("focus: %s", g_object_get_data (G_OBJECT (now), "vr-label")
                                             ? (const char *) g_object_get_data (G_OBJECT (now), "vr-label")
                                             : gtk_button_get_label (GTK_BUTTON (now)));
@@ -1040,7 +1558,7 @@ rebuild_screen (Game *g)
 {
     switch (g->mode) {
     case MODE_MENU:
-        show_menu (g);
+        show_card (g);
         break;
     case MODE_PAUSED:
         show_pause (g);
@@ -1179,7 +1697,7 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         if (lead != g->focus && g->race->step % (VR_HZ * 4) == 0)
             g->focus = lead;
         if (g->race->phase == VR_PHASE_DONE && !g->loading)
-            load (g, g->map_seed, g->map_daily, false);
+            load (g, g->map_id, g->map_daily, false);
     }
     update_poses (g, (float) (g->acc / VR_DT), dt);
     VrFrame f = { g->race, { { 0 } }, g->focus, g->clock };
@@ -1187,6 +1705,22 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     /* over the menu's card (low on a phone, at the left on a wide screen) the car is shown clear of it */
     float place = g->mode == MODE_MENU ? ((portrait || g->look != VR_LOOK_HANDHELD) ? -0.75f : 0.3f) : 1.0f;
     g->cam.place += (place - g->cam.place) * fminf (1.0f, dt * 2.0f);
+    /* the whole map: held (Tab, a pad's Share or View), a tap on the pin count, and the countdown's first second */
+    {
+        VrPadState pad = { 0 };
+        if (g->pad)
+            vr_pad_state (g->pad, &pad);
+        g->peek_touch = fmaxf (0.0f, g->peek_touch - dt);
+        bool racing = g->mode == MODE_RACE && g->race->player >= 0;
+        bool counting = racing && g->race->phase == VR_PHASE_COUNTDOWN && g->race->step < VR_HZ;
+        float want = racing && (counting || g->k_peek || pad.peek || g->peek_touch > 0.0f) ? 1.0f : 0.0f;
+        /* out quickly, back down a little slower */
+        float rate = want > g->cam.peek ? 3.0f : 1.4f;
+        g->cam.peek += vr_clampf (want - g->cam.peek, -rate * dt, rate * dt);
+        if (g->mode == MODE_MENU)
+            g->cam.peek = 0.0f;
+    }
+    g->garage_yaw += dt * 0.45f;
     vr_camera_update (&g->cam, &f, MAX (width, 1), MAX (height, 1), dt);
     if (g_getenv ("RACER_CLOSEUP")) {
         g->cam.span = (float) g_ascii_strtod (g_getenv ("RACER_CLOSEUP"), NULL);
@@ -1195,8 +1729,10 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
 
     if (g->mode == MODE_RACE && g->race->phase == VR_PHASE_DONE) {
         g->done_wait += dt;
-        if (g->done_wait > 1.2f)
+        if (g->done_wait > 1.2f) {
+            finish_race (g);
             show_results (g);
+        }
     }
 
     /* what is heard */
@@ -1218,12 +1754,12 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
             s.volume = g->mode == MODE_RACE ? 1.0f : 0.4f;
         }
         /* the map's music: calm under the menu and the results, the band in the race, busier on the last stretch */
-        s.music_seed = g->map_seed;
+        s.music_seed = g->map_id.seed * 8u + (uint64_t) g->map_id.region;
         s.music = g->mode == MODE_PAUSED ? 3 : g->mode == MODE_RACE ? 1 : 0;
         if (g->mode == MODE_RACE && me >= 0 && g->race->next_pin[me] >= g->race->map->n_pins - 1
             && g->race->finish_step[me] < 0)
             s.music = 2;
-        if (g_getenv ("RACER_NO_MUSIC"))
+        if (g_getenv ("RACER_NO_MUSIC") || !g->music)
             s.music = -1;
         vr_audio_set (g->audio, &s);
     }
@@ -1276,7 +1812,7 @@ on_resize (GtkGLArea *area, int width, int height, Game *g)
 static gboolean
 on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
 {
-    VrRgb paper = VR_PAPER;
+    VrRgb paper = vr_pal->paper;
     if (g->gl_failed || !g->render)
         return FALSE;
     GLint fb = 0;
@@ -1306,6 +1842,21 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
     gint64 t0 = g_get_monotonic_time ();
     VrFrame f = { g->race, { { 0 } }, g->focus, g->clock };
     memcpy (f.poses, g->pose, sizeof f.poses);
+    if (g->mode == MODE_MENU && g->card == CARD_GARAGE) {
+        /* the garage: the player's car alone on the paper, turning, beside or above the card */
+        VrShowroom sh = { 1, { { 0 } }, { g->body }, { g->colour }, { g->pattern }, 0.0f, 0.0f, 0.0f, 0.62f, 0.0f };
+        bool tall = height > width;
+        sh.yaw = 0.0f;
+        sh.span = tall ? 5.5f : 5.0f;
+        VrVec2 fwd = vr_v2 (cosf (sh.yaw), sinf (sh.yaw)), right = vr_v2 (-fwd.z, fwd.x);
+        /* the car clear of the card: higher up on a phone, to the right on a wide screen */
+        VrVec2 at = tall ? vr_v2_scale (fwd, -sh.span * 0.6f) : vr_v2_scale (right, -sh.span * 0.45f);
+        sh.tx = at.x;
+        sh.tz = at.z;
+        sh.poses[0] = (VrPose) { 0.0f, 0.0f, 0.0f, g->garage_yaw, 0, 0, 0.25f * sinf (g->clock * 0.7f), 0, 0, 0 };
+        vr_render_draw_showroom (g->render, &sh, width, height, (GLuint) fb);
+        return TRUE;
+    }
     if (g_getenv ("RACER_SHOWROOM")) {
         /* the four bodies in a row, each its own colour and pattern, seen from the front quarter, wheels rolling */
         int shift = g_getenv ("RACER_SHOWROOM_PATTERN") ? atoi (g_getenv ("RACER_SHOWROOM_PATTERN")) : 1;
@@ -1385,6 +1936,8 @@ game_free (gpointer p)
         vr_race_free (g->race);
     map_box_release (g->map_box);
     g_clear_object (&g->settings);
+    g_clear_pointer (&g->records, g_hash_table_destroy);
+    g_free (g->opened);
     g_free (g);
 }
 
@@ -1458,6 +2011,39 @@ vr_game_new (GtkWindow *window)
         g->opacity = g_str_equal (o, "low") ? 0 : g_str_equal (o, "high") ? 2 : 1;
         g->races = g_settings_get_int (g->settings, "races");
     }
+    /* the player's things: the style, the music, the car, the maps raced */
+    g->music = true;
+    g->style = VR_STYLE_DAY;
+    g->body = 0;
+    g->colour = 0;
+    g->pattern = 1;
+    if (g->settings) {
+        g_autofree char *style = g_settings_get_string (g->settings, "map-style");
+        static const char *const styles[VR_N_STYLES] = { "day", "sepia", "winter", "blueprint" };
+        for (int i = 0; i < VR_N_STYLES; i++)
+            if (g_str_equal (style, styles[i]))
+                g->style = (VrStyle) i;
+        g->music = g_settings_get_boolean (g->settings, "music");
+        g->body = CLAMP (g_settings_get_int (g->settings, "car-body"), 0, 3);
+        g->colour = CLAMP (g_settings_get_int (g->settings, "car-colour"), 0, 5);
+        g->pattern = CLAMP (g_settings_get_int (g->settings, "car-pattern"), 0, 3);
+    }
+    records_load (g);
+    g->stamps_fake = g_getenv ("RACER_STAMPS") ? atoi (g_getenv ("RACER_STAMPS")) : -1;
+    /* (what is chosen but not open yet, the settings edited by hand: back to what is) */
+    int stamps = stamps_now (g);
+    if (stamps < vr_unlock_style (g->style))
+        g->style = VR_STYLE_DAY;
+    if (stamps < vr_unlock_body (g->body))
+        g->body = 0;
+    if (stamps < vr_unlock_colour (g->colour))
+        g->colour = 0;
+    if (stamps < vr_unlock_pattern (g->pattern))
+        g->pattern = 1;
+    if (g_getenv ("RACER_STYLE"))
+        g->style = (VrStyle) CLAMP (atoi (g_getenv ("RACER_STYLE")), 0, VR_N_STYLES - 1);
+    vr_palette_use (g->style);
+    g->region = VR_REGION_MEADOW;
 
     g->overlay = gtk_overlay_new ();
     gtk_widget_add_css_class (g->overlay, "vr-game");
@@ -1520,13 +2106,32 @@ vr_game_new (GtkWindow *window)
     g_signal_connect (window, "map", G_CALLBACK (on_map), g);
     g_signal_connect (window, "notify::is-active", G_CALLBACK (on_active), g);
 
-    const char *start = g_getenv ("RACER_START");
+    const char *start = g_getenv ("RACER_START"), *card = g_getenv ("RACER_CARD");
+    VrMapId id;
     if (start && g_str_equal (start, "daily")) {
-        load (g, daily_seed (), true, true);
+        load (g, daily_id (), true, true);
     } else if (start && g_str_equal (start, "quick")) {
         act_quick (g);
-    } else if (start && *start) {
-        load (g, g_ascii_strtoull (start, NULL, 10), false, true);
+    } else if (start && vr_code_decode (start, &id)) {
+        load (g, id, same_map (id, daily_id ()), true);
+    } else if (start && *start && g_ascii_isdigit (*start)) {
+        load (g, (VrMapId) { VR_REGION_OPEN, (uint32_t) g_ascii_strtoull (start, NULL, 10) }, false, true);
+    } else if (card && *card) {
+        /* a card straight away, for the pictures: atlas, region<n>, map<n>.<m>, garage, code, options */
+        to_menu (g);
+        int a = 0, b = 0;
+        if (g_str_equal (card, "atlas"))
+            act_go (g, VR_GO_ATLAS, 0, 0);
+        else if (sscanf (card, "region%d", &a) == 1)
+            act_go (g, VR_GO_REGION, CLAMP (a, 1, 5), 0);
+        else if (sscanf (card, "map%d.%d", &a, &b) == 2)
+            act_go (g, VR_GO_MAP, CLAMP (a, 1, 5), CLAMP (b, 0, 5));
+        else if (g_str_equal (card, "garage"))
+            act_go (g, VR_GO_GARAGE, 0, 0);
+        else if (g_str_equal (card, "code"))
+            act_go (g, VR_GO_CODE, 0, 0);
+        else if (g_str_equal (card, "options"))
+            act_go (g, VR_GO_OPTIONS, 0, 0);
     } else {
         to_menu (g);
     }
