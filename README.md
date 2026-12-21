@@ -94,9 +94,10 @@ running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with
 
 ## The apps
 
-VibeOS has 27 apps of its own, written for touch in C and GTK 4. 23 come with it; the four marked *Software* are
-there to install when you want them. A phone installed from a 0.2.4 zip gets the Gallery, Documents, Notes and Info
-with its first System update; the 0.2.5 zips have them already.
+VibeOS has 27 apps of its own, written for touch in C and GTK 4. 22 come with it; the five marked *Software* are
+there to install when you want them. Navi came with VibeOS up to 0.2.5: a phone that has it keeps it, and System
+update keeps it up to date. A phone installed from a 0.2.4 zip gets the Gallery, Documents, Notes and Info with its
+first System update; the 0.2.5 zips have them already.
 
 **Calls and messages**
 - <img src="docs/icons/dialer.png" width="20" height="20" alt=""> **Phone**: favourites, recents, the dialpad, blocked numbers; calls ring with the app closed
@@ -119,7 +120,7 @@ with its first System update; the 0.2.5 zips have them already.
 - <img src="docs/icons/podcasts.png" width="20" height="20" alt=""> **Podcasts** (*Software*): find, subscribe, download and play, with a sleep timer
 
 **On the road**
-- <img src="docs/icons/navi.png" width="20" height="20" alt=""> **Navi**: turn-by-turn directions with lanes, speed limits and spoken prompts
+- <img src="docs/icons/navi.png" width="20" height="20" alt=""> **Navi** (*Software*): turn-by-turn directions with lanes, speed limits and spoken prompts
 - <img src="docs/icons/car.png" width="20" height="20" alt=""> **Car** (*Software*): the phone on a car's screen, for cars that take phones without Google's certificate
 - <img src="docs/icons/obd2.png" width="20" height="20" alt=""> **OBD2** (*Software*): a car's own sensors and trouble codes, through an ELM327 adapter
 
