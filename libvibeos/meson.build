@@ -114,6 +114,8 @@ import('pkgconfig').generate(vibeos_lib, name: 'vibeos-1', subdirs: 'vibeos-1', 
 # Roboto as Android ships it (variable: weight 100-900, width 75-100), under its own family name so that the
 # system's static Roboto cut can never stand in for it
 install_data('fonts/VibeosRoboto.ttf', install_dir: get_option('datadir') / 'fonts' / 'vibeos')
+# VibeOS Roboto behind the user's font for the scripts it lacks, in every app (fonts-vibeos-roboto links it in)
+install_data('fonts/56-vibeos-roboto.conf', install_dir: get_option('datadir') / 'fontconfig' / 'conf.avail')
 
 # the theme without a display: its colours from vibeos.Theme, light and dark, and without the schema; dates in each
 # language

@@ -435,6 +435,10 @@ Description: Roboto variable font as Android ships it, for the VibeOS apps
  ships it, under the family name "VibeOS Roboto" so that a static Roboto
  installed on the system never stands in for it. libvibeos draws the VibeOS
  apps' text with it.
+ .
+ It also comes before DejaVu Sans wherever text falls back to sans-serif,
+ so that Cyrillic and Greek, which the user's font may lack, look the same
+ in the shell, every app and web pages as in the launcher.
 
 Package: fonts-vibeos-sansflex
 Architecture: all
