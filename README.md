@@ -160,6 +160,29 @@ with its first System update; the 0.2.5 zips have them already.
 These were taken on a Galaxy S10e in November 2026; some apps look a little different now.
 </details>
 
+## On a tablet
+
+The same VibeOS on a Xiaomi Pad 5: Settings in two panes, apps in windows you can resize, and a taskbar in Recents.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/home.webp" width="100%" alt="The tablet home screen: a clock, six columns of apps and the dock over the solar-system wallpaper"><br>Home screen</td>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/terminal-window.webp" width="100%" alt="The Terminal as a window over the Browser, showing uname and inxi on the Xiaomi Pad 5"><br>The Terminal in a window, over the Browser</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/two-windows.webp" width="100%" alt="The Calculator and the Terminal as two windows side by side, over the Browser"><br>Two windows side by side</td>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/recents-taskbar.webp" width="100%" alt="Recents: app cards with each app's memory use, over the taskbar with the dock and the open apps"><br>Recents, with the taskbar</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/settings-display.webp" width="100%" alt="Settings: the list of sections on the left and Display on the right"><br>Settings in two panes</td>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/software.webp" width="100%" alt="Software with its navigation rail: new and updated apps, popular apps and popular games"><br>Software, the app store</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/info-soc.webp" width="100%" alt="Info: the Snapdragon 860, its cores, clusters and topology"><br>Info: the Snapdragon 860</td>
+<td width="50%" valign="top"><img src="docs/screenshots/tablet/podcasts-player.webp" width="100%" alt="The Podcasts player in landscape: speed, back 10 s, ahead 30 s and the sleep timer"><br>The Podcasts player</td>
+</tr>
+</table>
+
 ## Devices
 
 Tested on our own devices, or as reported by the person who runs it. [vibeos.top](https://vibeos.top/#devices) has
