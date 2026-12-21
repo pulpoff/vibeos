@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 03:02+0100\n"
+"POT-Creation-Date: 2026-12-21 03:02+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Italian\n"
@@ -371,7 +371,7 @@ msgstr ""
 "che non sono su questo telefono. Software li offre, e non viene installato "
 "nulla finché non li installi lì."
 
-#: src/dictate-dev-page.c src/dictate-models-page.c
+#: src/dictate-dev-page.c src/dictate-models-page.c src/dictate-tools-phone.c
 msgid "Open Software"
 msgstr "Apri Software"
 
@@ -2568,6 +2568,25 @@ msgstr "Attivo, non connesso"
 #: src/dictate-tools-phone.c
 msgid "Bluetooth"
 msgstr "Bluetooth"
+
+#. TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed
+#: src/dictate-tools-phone.c
+msgid ""
+"Navi, the maps app, is not on this phone. Software has it, and nothing is "
+"installed until you install it there."
+msgstr ""
+"Navi, l'app delle mappe, non è su questo telefono. Software la offre, e non "
+"viene installato nulla finché non la installi lì."
+
+#. TRANSLATORS: the title of Vibe's card when Navi, the maps app, is not installed
+#: src/dictate-tools-phone.c
+msgid "Get Navi from Software?"
+msgstr "Ottenere Navi da Software?"
+
+#. TRANSLATORS: Vibe's card once its button opened Software
+#: src/dictate-tools-phone.c
+msgid "Software opened"
+msgstr "Software aperto"
 
 #. TRANSLATORS: the phone's signal; %1$d is the bars of four (3 or 4), %2$s the network type: 4G
 #: src/dictate-tools-phone.c

@@ -2558,6 +2558,63 @@ saved_place (const char *which, char **name, double *lat, double *lon)
   return TRUE;
 }
 
+/* Navi's id in the store (its AppStream id), and what Software searches for while the store has no app of that id */
+#define NAVI_STORE_ID "vibeos.Navi"
+#define NAVI_STORE_SEARCH "Navi"
+
+/* the card's button: Software on an app's page in the store (its "show-app" action, as Vibe's settings open it on
+ * the developer tools), or as it is when it is a Software from before that action. Installing is the user's tap
+ * there, never Vibe's */
+static gboolean
+show_in_software (const char *id, const char *search, GError **error)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, error);
+  g_autoptr (GVariant) reply = NULL;
+  g_autoptr (GError) old = NULL;
+
+  if (!bus)
+    return FALSE;
+  /* D-Bus starts Software when it is not running: its start is in the timeout */
+  reply = g_dbus_connection_call_sync (bus, "vibeos.Software", "/vibeos/Software", "org.freedesktop.Application",
+                                       "ActivateAction",
+                                       g_variant_new_parsed ("(%s, [<(%s, %s)>], @a{sv} {})", "show-app", id, search),
+                                       NULL, G_DBUS_CALL_FLAGS_NONE, 20000, NULL, &old);
+  if (reply)
+    return TRUE;
+  g_message ("tools: Software did not open on %s: %s", id, old->message);
+  reply = g_dbus_connection_call_sync (bus, "vibeos.Software", "/vibeos/Software", "org.freedesktop.Application",
+                                       "Activate", g_variant_new_parsed ("(@a{sv} {},)"), NULL,
+                                       G_DBUS_CALL_FLAGS_NONE, 20000, NULL, error);
+  return reply != NULL;
+}
+
+/* Navi is an app from Software, not on every phone (from 0.2.6; it came with VibeOS before, and a phone that has it
+ * keeps it): where it is not installed, a card offers its page in Software, and nothing happens before the tap */
+static JsonNode *
+offer_navi (ToolRun *run)
+{
+  g_autoptr (JsonBuilder) b = json_builder_new ();
+  g_autoptr (DictateAction) action = NULL;
+  /* TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed */
+  const char *lines[] = { _("Navi, the maps app, is not on this phone. Software has it, and nothing is installed "
+                            "until you install it there."), NULL };
+
+  action = dictate_action_new ("open Navi's page in Software",
+                               /* TRANSLATORS: the title of Vibe's card when Navi, the maps app, is not installed */
+                               _("Get Navi from Software?"), lines, _("Open Software"),
+                               /* TRANSLATORS: Vibe's card once its button opened Software */
+                               _("Software opened"), "opening Navi's page in Software", show_in_software,
+                               NAVI_STORE_ID, NAVI_STORE_SEARCH);
+  dictate_action_set_log (action, "navigate_to", "Navi's page, asked of VibeOS's store by Software");
+  tool_run_propose (run, action);
+  json_builder_begin_object (b);
+  add_string (b, "not_installed", "Navi, the maps app, is not installed on this phone. It comes from Software.");
+  add_string (b, "note", "A card offers to open Navi's page in Software, where the user installs it with a tap. "
+                         "Nothing was opened and no route was looked up. Say so in one short sentence; once Navi is "
+                         "installed, the user can ask again.");
+  return finish (b);
+}
+
 static JsonNode *
 navigate_to (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -2578,11 +2635,9 @@ navigate_to (JsonObject *args, ToolRun *run, GError **error)
       tool_error (error, "Where to is missing: ask the user.");
       return NULL;
     }
+  /* (a dry run, the test set's, goes on as if it were installed) */
   if (!navi && !tool_run_dry (run))
-    {
-      tool_error (error, "Navi, the maps app, is not installed on this phone.");
-      return NULL;
-    }
+    return offer_navi (run);
   if (saved)
     {
       /* the saved place's position is on the phone: nothing is looked up, and its address is not the model's */
@@ -4608,7 +4663,8 @@ static const DictateTool TOOLS[] = {
     DICTATE_TIER_READ, N_("looked up opening hours"), TRUE },
   { "navigate_to", "access-location", N_("Finding the way…"),
     "Opens Navi, the maps app, with routes to a place: an address or the name of a place, or the user's Home or "
-    "Work as saved in Navi (\"take me home\", \"navigate to work\").",
+    "Work as saved in Navi (\"take me home\", \"navigate to work\"). Navi comes from Software: where it is not "
+    "installed, this offers it there instead.",
     "{\"type\":\"object\",\"properties\":{"
     "\"place\":{\"type\":\"string\",\"description\":\"The address or the place's name, with the town if known.\"},"
     "\"saved\":{\"type\":\"string\",\"enum\":[\"home\",\"work\"],"

@@ -9,6 +9,7 @@
 #include "dictate-tools-private.h"
 #include "dictate-vision.h"
 
+#include <gio/gdesktopappinfo.h>
 #include <gio/gunixsocketaddress.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
@@ -301,6 +302,62 @@ test_navigate_saved (void)
   g_assert_nonnull (strstr (work, "No Work is saved in Navi"));
   g_unsetenv ("NAVI_SERVER");
   g_unsetenv ("DICTATE_TEST_DRY_RUN");
+}
+
+static void keep_action (DictateAction *action, gpointer data);
+
+/* Navi comes from Software (from 0.2.6): on a phone without it (the test's own data directories have no
+ * vibeos.Navi.desktop) a card offers Navi's page in Software, for a place and for Home alike; nothing is looked up,
+ * nothing opens before the card's tap, and the log says a card waits. Not a dry run: nothing is done anyway */
+static void
+test_navigate_no_navi (void)
+{
+  DictateAction *action = NULL;
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .propose = keep_action,
+                             .data = &action };
+  g_autoptr (GDesktopAppInfo) navi = g_desktop_app_info_new ("vibeos.Navi.desktop");
+  g_autofree char *place = NULL, *home = NULL, *nowhere = NULL;
+
+  g_assert_null (navi);
+  /* the place search is not there: a lookup would fail as "cannot be looked up" */
+  g_setenv ("NAVI_SERVER", "http://127.0.0.1:9", TRUE);
+
+  place = dictate_tools_run ("navigate_to", "{\"place\":\"Bode Museum\"}", &ctx, 5000);
+  g_assert_null (strstr (place, "\"error\""));
+  g_assert_nonnull (strstr (place, "not installed"));
+  g_assert_nonnull (strstr (place, "Software"));
+  g_assert_null (strstr (place, "cannot be looked up"));
+  g_assert_nonnull (action);
+  g_assert_cmpstr (dictate_action_get_title (action), ==, "Get Navi from Software?");
+  g_assert_cmpstr (dictate_action_get_button (action), ==, "Open Software");
+  g_assert_nonnull (dictate_action_get_lines (action));
+  g_assert_nonnull (strstr (dictate_action_get_lines (action)[0], "Software has it"));
+  g_assert_cmpstr (dictate_action_get_tool (action), ==, "navigate_to");
+  /* it sends nothing to anyone and waits for the tap */
+  g_assert_false (dictate_action_get_outward (action));
+  g_assert_cmpuint (dictate_action_get_countdown (action), ==, 0);
+  {
+    g_autoptr (GPtrArray) last = dictate_actions_recent (1);
+
+    g_assert_cmpuint (last->len, ==, 1);
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "tool"), ==, "navigate_to");
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "outcome"), ==,
+                     "card shown, waiting for the user's tap");
+  }
+  g_clear_pointer (&action, dictate_action_unref);
+
+  /* "take me home": the same card, not "no Home is saved" (Navi's settings are not there either) */
+  home = dictate_tools_run ("navigate_to", "{\"saved\":\"home\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (home, "not installed"));
+  g_assert_null (strstr (home, "No Home is saved"));
+  g_assert_nonnull (action);
+  g_clear_pointer (&action, dictate_action_unref);
+
+  /* where to, still asked first */
+  nowhere = dictate_tools_run ("navigate_to", "{}", &ctx, 5000);
+  g_assert_nonnull (strstr (nowhere, "Where to is missing"));
+  g_assert_null (action);
+  g_unsetenv ("NAVI_SERVER");
 }
 
 static void
@@ -1116,6 +1173,7 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/locked", test_locked);
   g_test_add_func ("/tools/risk", test_risk);
   g_test_add_func ("/tools/navigate-saved", test_navigate_saved);
+  g_test_add_func ("/tools/navigate-no-navi", test_navigate_no_navi);
   g_test_add_func ("/tools/device", test_device);
   g_test_add_func ("/tools/files", test_files);
   g_test_add_func ("/tools/cards", test_cards);
