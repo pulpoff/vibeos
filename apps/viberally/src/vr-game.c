@@ -91,7 +91,7 @@ typedef struct {
     bool fps_finish;                    /* VIBERALLY_FPS=2: each frame waits for the GPU, to time it whole */
     gint64 stat_start_us;
     int stat_frames;
-    double stat_max_ms, stat_render_ms;
+    double stat_max_ms, stat_render_ms, stat_render_max_ms, stat_sim_max_ms;
     float auto_scale_from;
     bool scale_fixed;
     double win_sum;
@@ -751,14 +751,17 @@ stats (Game *g, gint64 now, double frame_ms)
         return;
     double fps = g->stat_frames / span;
     if (g->fps_log && g->render)
-        g_message ("fps %.1f, frame %.1f ms (slowest %.1f), drawing %.1f ms%s, scene at %.2f of the pixels",
+        g_message ("fps %.1f, frame %.1f ms (slowest %.1f), drawing %.1f ms%s (slowest %.1f), the race's steps at "
+                   "most %.1f ms a frame, scene at %.2f of the pixels",
                    fps, 1000.0 / fps, g->stat_max_ms, g->stat_render_ms / g->stat_frames,
-                   g->fps_finish ? " (CPU and GPU)" : " on the CPU",
+                   g->fps_finish ? " (CPU and GPU)" : " on the CPU", g->stat_render_max_ms, g->stat_sim_max_ms,
                    vr_render_get_scale (g->render) * vr_render_get_scale (g->render));
     g->stat_start_us = now;
     g->stat_frames = 0;
     g->stat_max_ms = 0;
     g->stat_render_ms = 0;
+    g->stat_render_max_ms = 0;
+    g->stat_sim_max_ms = 0;
 }
 
 /* fewer pixels when the frames come late, more again when they come early for long. Each two seconds' frames are
@@ -872,6 +875,7 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     if (running) {
         g->acc += dt * g->speed;
         int steps = 0, max_steps = (int) (12 * g->speed);
+        gint64 sim_t0 = g_get_monotonic_time ();
         while (g->acc >= VR_DT && steps < max_steps) {
             VrCarInput in;
             compose_input (g, &in, VR_DT);
@@ -888,6 +892,7 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         }
         if (steps == max_steps)
             g->acc = 0;
+        g->stat_sim_max_ms = fmax (g->stat_sim_max_ms, (g_get_monotonic_time () - sim_t0) / 1000.0);
     }
     if (g->mode == MODE_MENU) {
         /* the camera on the demo's leader, changing only when the lead does for a while */
@@ -1038,7 +1043,9 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
     }
     if (g->fps_finish)
         glFinish ();
-    g->stat_render_ms += (g_get_monotonic_time () - t0) / 1000.0;
+    double render_ms = (g_get_monotonic_time () - t0) / 1000.0;
+    g->stat_render_ms += render_ms;
+    g->stat_render_max_ms = fmax (g->stat_render_max_ms, render_ms);
     return TRUE;
 }
 
