@@ -358,8 +358,8 @@ msgstr "Vifs"
 #, c-format
 msgid "%d of %d stamp"
 msgid_plural "%d of %d stamps"
-msgstr[0] "%d tampon sur %d"
-msgstr[1] "%d tampons sur %d"
+msgstr[0] "%d sur %d tampon"
+msgstr[1] "%d sur %d tampons"
 
 #. TRANSLATORS: the map of the day's date and today's best time on it, "21 December · best 1:02.3"
 #: src/vr-screens.c

@@ -338,8 +338,8 @@ msgstr[2] "%d штампів із 3"
 #, c-format
 msgid "Opens at %d stamp"
 msgid_plural "Opens at %d stamps"
-msgstr[0] "Відкриється за %d штампа"
-msgstr[1] "Відкриється за %d штампів"
+msgstr[0] "Відкриється за %d штамп"
+msgstr[1] "Відкриється за %d штампи"
 msgstr[2] "Відкриється за %d штампів"
 
 #: src/vr-screens.c
@@ -568,8 +568,8 @@ msgstr "Стиль мапи"
 #, c-format
 msgid "%s opens at %d stamp."
 msgid_plural "%s opens at %d stamps."
-msgstr[0] "«%s» відкриється за %d штампа."
-msgstr[1] "«%s» відкриється за %d штампів."
+msgstr[0] "«%s» відкриється за %d штамп."
+msgstr[1] "«%s» відкриється за %d штампи."
 msgstr[2] "«%s» відкриється за %d штампів."
 
 #: src/vr-screens.c
