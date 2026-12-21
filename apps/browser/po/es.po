@@ -133,9 +133,17 @@ msgid "Print"
 msgstr "Imprimir"
 
 # android: Jelly menu_desktop_shortcuts
-#: src/nb-menu.c src/nb-pages.c
+#: src/nb-pages.c
 msgid "Desktop shortcuts"
 msgstr "Accesos directos del escritorio"
+
+#: src/nb-menu.c
+msgid "Exit fullscreen mode"
+msgstr "Salir del modo de pantalla completa"
+
+#: src/nb-menu.c
+msgid "Fullscreen mode"
+msgstr "Modo de pantalla completa"
 
 # android: Jelly menu_settings
 #. the pinned toolbar: the up arrow, and the collapsed title
@@ -664,6 +672,24 @@ msgstr "Actualizar"
 #: src/nb-tab.c
 msgid "No app can handle this link"
 msgstr "Ninguna aplicación puede abrir este enlace"
+
+#. TRANSLATORS: the full screen notice's button: out of full screen
+#: src/nb-tab.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Salir"
+
+#. the page asked for it on a tap of the user's (a video's full screen button): back leaves it (step_back)
+#. TRANSLATORS: a notice when a web page (a video) goes full screen
+#: src/nb-tab.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Pantalla completa. Desliza desde el borde hacia dentro para salir."
+
+#. TRANSLATORS: a notice when the browser goes full screen by its menu's "Fullscreen mode"; "Exit fullscreen mode"
+#. is that row's name then, as the menu says it
+#: src/nb-tab.c
+msgid "Fullscreen mode. To leave, choose Exit fullscreen mode in the menu."
+msgstr "Modo de pantalla completa. Para salir, elige «Salir del modo de pantalla completa» en el menú."
 
 #: src/nb-tab.c
 msgid "Playing full screen"
