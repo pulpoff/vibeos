@@ -34,7 +34,7 @@ parse = static_library('podcasts-parse', 'src/pod-feed.c', 'src/pod-parse.c', de
 core_deps = [glib, gio, xml, json, sqlite, soup, gst, pixbuf, m]
 core = static_library('podcasts-core', 'src/pod-store.c', 'src/pod-net.c', 'src/pod-download.c',
                       'src/pod-refresh.c', 'src/pod-player.c', 'src/pod-mpris.c', 'src/pod-focus.c',
-                      'src/pod-settings.c',
+                      'src/pod-inhibit.c', 'src/pod-settings.c',
                       link_with: parse, dependencies: core_deps)
 
 gtk = dependency('gtk4', version: '>= 4.14')
