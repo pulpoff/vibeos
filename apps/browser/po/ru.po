@@ -140,10 +140,6 @@ msgid "Desktop shortcuts"
 msgstr "Ярлыки рабочего стола"
 
 #: src/nb-menu.c
-msgid "Exit fullscreen mode"
-msgstr "Выйти из полноэкранного режима"
-
-#: src/nb-menu.c
 msgid "Fullscreen mode"
 msgstr "Полноэкранный режим"
 
@@ -685,12 +681,6 @@ msgstr "Выйти"
 #: src/nb-tab.c
 msgid "Full screen. Swipe in from the side to leave."
 msgstr "Полноэкранный режим. Чтобы выйти, проведите от края к центру."
-
-#. TRANSLATORS: a notice when the browser goes full screen by its menu's "Fullscreen mode"; "Exit fullscreen mode"
-#. is that row's name then, as the menu says it
-#: src/nb-tab.c
-msgid "Fullscreen mode. To leave, choose Exit fullscreen mode in the menu."
-msgstr "Полноэкранный режим. Чтобы выйти, выберите в меню «Выйти из полноэкранного режима»."
 
 #: src/nb-tab.c
 msgid "Playing full screen"

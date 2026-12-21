@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the full screen button's icons, Material's fullscreen and fullscreen_exit as the Terminal and the Video Player draw
-     them, where GtkApplication looks for icons: the resource base path + /icons -->
+<!-- the full screen button's icon, Material's fullscreen as the Terminal and the Video Player draw it, where
+     GtkApplication looks for icons: the resource base path + /icons -->
 <gresources>
   <gresource prefix="/vibeos/Compass">
     <file alias="icons/scalable/actions/compass-fullscreen-symbolic.svg">icons/compass-fullscreen-symbolic.svg</file>
-    <file alias="icons/scalable/actions/compass-fullscreen-exit-symbolic.svg">icons/compass-fullscreen-exit-symbolic.svg</file>
   </gresource>
 </gresources>

@@ -138,10 +138,6 @@ msgid "Desktop shortcuts"
 msgstr "Accesos directos del escritorio"
 
 #: src/nb-menu.c
-msgid "Exit fullscreen mode"
-msgstr "Salir del modo de pantalla completa"
-
-#: src/nb-menu.c
 msgid "Fullscreen mode"
 msgstr "Modo de pantalla completa"
 
@@ -684,12 +680,6 @@ msgstr "Salir"
 #: src/nb-tab.c
 msgid "Full screen. Swipe in from the side to leave."
 msgstr "Pantalla completa. Desliza desde el borde hacia dentro para salir."
-
-#. TRANSLATORS: a notice when the browser goes full screen by its menu's "Fullscreen mode"; "Exit fullscreen mode"
-#. is that row's name then, as the menu says it
-#: src/nb-tab.c
-msgid "Fullscreen mode. To leave, choose Exit fullscreen mode in the menu."
-msgstr "Modo de pantalla completa. Para salir, elige «Salir del modo de pantalla completa» en el menú."
 
 #: src/nb-tab.c
 msgid "Playing full screen"

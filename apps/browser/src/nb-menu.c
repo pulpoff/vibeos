@@ -226,7 +226,7 @@ run_option (NbTab *t, Option o)
     nb_tab_print (t);
     break;
   case OPT_FULLSCREEN:
-    nb_set_fullscreen_mode (t, !nb->fullscreen_mode);
+    nb_set_fullscreen_mode (t, TRUE);
     break;
   case OPT_SETTINGS:
     nb_tab_push_page (t, nb_settings_page_new (t));
@@ -373,10 +373,8 @@ nb_menu_open (NbTab *t)
   gtk_box_append (GTK_BOX (list), desktop_item (t));
   gtk_box_append (GTK_BOX (list), item (t, "jelly-print-symbolic", _("Print"), OPT_PRINT));
   gtk_box_append (GTK_BOX (list), divider ());
-  /* the window full screen with its URL bar kept (nb_set_fullscreen_mode), and out of it again */
-  gtk_box_append (GTK_BOX (list), nb->fullscreen_mode
-                  ? item (t, "jelly-fullscreen-exit-symbolic", _("Exit fullscreen mode"), OPT_FULLSCREEN)
-                  : item (t, "jelly-fullscreen-symbolic", _("Fullscreen mode"), OPT_FULLSCREEN));
+  /* the window full screen, the URL bar gone with the status bar; back leaves it (nb_set_fullscreen_mode) */
+  gtk_box_append (GTK_BOX (list), item (t, "jelly-fullscreen-symbolic", _("Fullscreen mode"), OPT_FULLSCREEN));
   gtk_box_append (GTK_BOX (list), item (t, "jelly-settings-symbolic", _("Settings"), OPT_SETTINGS));
   /* on a tablet: "Open as window" or "Full screen" (libvibeos's words, as every VibeosMenu has them) */
   if (vibeos_window_mode_menu_label (GTK_WINDOW (t->win)))

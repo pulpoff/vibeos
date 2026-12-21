@@ -137,10 +137,6 @@ msgid "Desktop shortcuts"
 msgstr "קיצורי דרך בשולחן העבודה"
 
 #: src/nb-menu.c
-msgid "Exit fullscreen mode"
-msgstr "יציאה ממצב מסך מלא"
-
-#: src/nb-menu.c
 msgid "Fullscreen mode"
 msgstr "מצב מסך מלא"
 
@@ -649,12 +645,6 @@ msgstr "יציאה"
 #: src/nb-tab.c
 msgid "Full screen. Swipe in from the side to leave."
 msgstr "מסך מלא. כדי לצאת, יש להחליק פנימה מהצד."
-
-#. TRANSLATORS: a notice when the browser goes full screen by its menu's "Fullscreen mode"; "Exit fullscreen mode"
-#. is that row's name then, as the menu says it
-#: src/nb-tab.c
-msgid "Fullscreen mode. To leave, choose Exit fullscreen mode in the menu."
-msgstr "מצב מסך מלא. כדי לצאת, יש לבחור \"יציאה ממצב מסך מלא\" בתפריט."
 
 #: src/nb-tab.c
 msgid "Playing full screen"

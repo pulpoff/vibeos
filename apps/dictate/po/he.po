@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 01:00+0100\n"
+"POT-Creation-Date: 2026-12-21 03:08+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -138,6 +138,11 @@ msgstr "מסך מלא"
 #: src/dictate-window.c
 msgid "More options"
 msgstr "אפשרויות נוספות"
+
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
+#: src/dictate-window.c
+msgid "Back"
+msgstr "חזרה"
 
 #: src/dictate-window.c
 msgid "Exit full screen"

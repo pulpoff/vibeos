@@ -20,8 +20,9 @@
  * all of it Bold text.
  *
  * ⋮ in the top end corner, over the dial, opens the menu: About, VibeOS's About sheet. Beside it, as the Terminal
- * has it, full screen: the dial over the whole screen, the shell's status bar gone. A notice says the way out, as
- * Vibe's does, and back (the shell's gesture) or the button again leaves it. */
+ * has it, full screen: the dial over the whole screen, the shell's status bar gone and the two buttons with it (they
+ * slide up out of the way, as the Terminal's bar). A notice says the way out, as Vibe's does; back (the shell's
+ * gesture) leaves full screen, and only that: the buttons come back, and the next back takes the app home. */
 #include <vibeos.h>
 #include <glib/gi18n.h>
 #include <locale.h>
@@ -40,6 +41,7 @@
 #define GEO_EXACT   8          /* GClueAccuracyLevel: exact (the dial prints tenths of a second) */
 #define PHONE_RADIUS 155.0     /* the dial's radius on an upright phone, which the ticks and pointer are drawn for */
 #define NOTICE_MS   6000       /* the full screen notice, as long as Vibe's */
+#define FULLSCREEN_MS 250       /* the buttons sliding away into full screen and back, as the Terminal's bar */
 
 /* TRANSLATORS: the compass points, as the dial and the heading ("245°SW") show them */
 static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"), NC_("direction", "E"),
@@ -49,6 +51,7 @@ static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"
 typedef struct {
   GtkWidget    *win, *area, *status;
   GtkWidget    *full;           /* the full screen button, beside the ⋮ */
+  GtkWidget    *end;            /* both, sliding away in full screen */
   GtkWidget    *back;           /* full screen's unseen Back button, for the shell's back gesture */
   VibeosSnackbar *snackbar;     /* the notice on going full screen */
   gboolean      active;         /* in front: the sensor and the GPS are wanted */
@@ -761,20 +764,16 @@ on_back (GtkButton *button, gpointer data)
   leave_fullscreen (data);
 }
 
-/* the button shows the way back out while full screen; the shell's back gesture clicks the showing button named
- * "Back" in the window's top band (extension/a11y.js), so full screen has one that no one sees or touches, as the
- * Terminal's; out of full screen there is none, and back takes the app home as ever */
+/* Full screen, as the Terminal's: no buttons on top, the dial alone. The shell's back gesture clicks the showing button
+ * named "Back" in the window's top band (extension/a11y.js), so full screen has one that no one sees or touches, as
+ * the Terminal's; out of full screen there is none, and back takes the app home as ever */
 static void
 on_fullscreened (GtkWindow *window, GParamSpec *pspec, gpointer data)
 {
   Compass *c = data;
   gboolean full = gtk_window_is_fullscreen (window);
 
-  /* the icon button's child is its GtkImage, as a FAB's */
-  vibeos_fab_set_icon (VIBEOS_PRESSABLE (c->full),
-                       full ? "compass-fullscreen-exit-symbolic" : "compass-fullscreen-symbolic");
-  gtk_accessible_update_property (GTK_ACCESSIBLE (c->full), GTK_ACCESSIBLE_PROPERTY_LABEL,
-                                  full ? _("Exit full screen") : _("Full screen"), -1);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), !full);
   gtk_widget_set_visible (c->back, full);
   if (!full)
     vibeos_snackbar_dismiss (c->snackbar);
@@ -816,8 +815,6 @@ on_activate (GtkApplication *app, gpointer data)
    * 22 dp from the end, the box's class putting it there (and moving both in beside a window's ×) */
   GtkWidget *end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (end, "vibeos-top-bar-end");
-  gtk_widget_set_halign (end, GTK_ALIGN_END);
-  gtk_widget_set_valign (end, GTK_ALIGN_START);
   gtk_widget_set_margin_top (end, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
   c->full = vibeos_icon_button_new ("compass-fullscreen-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (c->full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
@@ -827,7 +824,15 @@ on_activate (GtkApplication *app, gpointer data)
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), NULL);
   gtk_box_append (GTK_BOX (end), more);
-  gtk_overlay_add_overlay (GTK_OVERLAY (over), end);
+  /* in full screen they slide up out of the way, as the Terminal's bar does (over the dial, they take no room) */
+  c->end = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (c->end), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (c->end), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (c->end), end);
+  gtk_widget_set_halign (c->end, GTK_ALIGN_END);
+  gtk_widget_set_valign (c->end, GTK_ALIGN_START);
+  gtk_overlay_add_overlay (GTK_OVERLAY (over), c->end);
   c->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
   gtk_overlay_add_overlay (GTK_OVERLAY (over), GTK_WIDGET (c->snackbar));
   vibeos_window_set_content (GTK_WINDOW (c->win), over);
