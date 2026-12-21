@@ -1,0 +1,16 @@
+# The sound card closed before a suspend (nabu-sleep-audio): PipeWire's ALSA nodes suspended, so that no PCM keeps
+# the ADSP streaming through the sleep. Started by each suspend, stopped when the tablet is back.
+[Unit]
+Description=Xiaomi Pad 5: the sound card closed before a suspend
+Before=sleep.target
+After=nabu-sleep-screen.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/vibeos-device/nabu-sleep-audio
+TimeoutSec=15
+
+[Install]
+WantedBy=sleep.target

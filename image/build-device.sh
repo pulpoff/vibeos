@@ -1164,15 +1164,23 @@ nabu)
 	# Around a suspend (2026-12-08). The power key that wakes the tablet reaches the shell once it thaws, so the shell
 	# goes to sleep ahead of every suspend, and the outputs gnome-settings-daemon turns on at each resume go off again
 	# while it sleeps on (nabu/nabu-sleep-screen). The SLPI's FastRPC servers, which stop for every suspend, start again
-	# after it, and iio-sensor-proxy restarts when the SLPI did (nabu/nabu-sensors-resume). The sleep settings are this
-	# repository's (nabu/50-nabu-sleep.conf), in place of the stage's: s2idle, as the SoC's deep sleep comes straight back
-	for f in nabu-sleep-screen nabu-sensors-resume; do
+	# after it, and iio-sensor-proxy restarts when the SLPI did (nabu/nabu-sensors-resume). PipeWire's ALSA nodes are
+	# suspended before it, so that no open PCM keeps the ADSP streaming to the amps all through the sleep (2026-12-21,
+	# nabu/nabu-sleep-audio). The sleep settings are this repository's (nabu/50-nabu-sleep.conf), in place of the
+	# stage's: suspend allowed (2026-12-21), s2idle, as the SoC's deep sleep comes straight back
+	for f in nabu-sleep-screen nabu-sensors-resume nabu-sleep-audio; do
 		install -D -m 755 "$T/nabu/$f" "$P/usr/libexec/vibeos-device/$f"
 		install -D -m 644 "$T/nabu/$f.service" "$P/usr/lib/systemd/system/$f.service"
 	done
-	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service nabu-sleep-audio.service"
 	[ -f "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf" ] || { echo "$ST/root: no etc/systemd/sleep.conf.d/50-nabu-sleep.conf" >&2; exit 1; }
 	install -m 644 "$T/nabu/50-nabu-sleep.conf" "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf"
+	# iio-sensor-proxy waits for the accelerometer, and is started once more when it found none (2026-12-21, in place of
+	# the stage's drop-in, which only waited): nabu/50-nabu-wait-accel.conf, nabu/nabu-iio-sensor-proxy
+	A=etc/systemd/system/iio-sensor-proxy.service.d/50-nabu-wait-accel.conf
+	[ -f "$P/$A" ] || { echo "$ST/root: no $A" >&2; exit 1; }
+	install -m 644 "$T/nabu/50-nabu-wait-accel.conf" "$P/$A"
+	install -D -m 755 "$T/nabu/nabu-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/nabu-iio-sensor-proxy"
 	identity nabu "Xiaomi Pad 5" Xiaomi "Xiaomi Pad 5"
 	video h264		# iris; HEVC stopped the firmware (sys error, 7.3.6-nabu, 2026-11-25), VP9 decodes in software (60-nabu-gst-iris.conf ranks the V4L2 VP9 and HEVC decoders down)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv, qbootctl"
@@ -1185,7 +1193,7 @@ nabu)
 	[ "$(sha256sum < "$BI" | cut -c1-16)" = e6440222516aaf58 ] || { echo "$BI: not the boot_b image 7.3.8-1" >&2; exit 1; }
 	install -m 644 "$BI" "$W/boot/boot_b.img"	# readable: the input is root's 0600 (test/device-audit.sh)
 	log "boot_b $(sha256sum < "$W/boot/boot_b.img" | cut -c1-16)"
-	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the screen and the sensors around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
+	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the screen, the sensors and the sound card around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
 	;;
 *) echo "unknown device $DEV" >&2; exit 1 ;;
 esac
