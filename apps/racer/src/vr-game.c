@@ -246,9 +246,12 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         g->race_wall = 0;
         /* the controls explained in words in the first two races */
         g->hints = g->races < 2 || g_getenv ("RACER_HINTS");
-        g->races++;
-        if (g->settings)
-            g_settings_set_int (g->settings, "races", MIN (g->races, 1000));
+        /* (the autopilot's races, the tests' and the measurements', not counted) */
+        if (!g->autopilot) {
+            g->races++;
+            if (g->settings)
+                g_settings_set_int (g->settings, "races", MIN (g->races, 1000));
+        }
         g->guide = 0.0f;
         show_screen (g, NULL);
     } else {
