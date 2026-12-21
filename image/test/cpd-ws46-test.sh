@@ -4,13 +4,13 @@
 #
 # cpd-ws46-test.sh [DEB | EXYNOS-CPD]: on the desk, exynos-cpd's network mode (s10e/exynos-cpd-ws46.diff) against a
 # fake CP, and the AT port's ID_MM_WS46_MODES tag (s10e/78-exynos-cp-net.rules):
-#   - AT+WS46=? lists 12, 22, 25, 28, 29 and 31
+#   - AT+WS46=? lists 12, 25, 28 and 29: Settings' Automatic, 2G only, 4G only and 2G/3G (the owner, 2026-12-21)
 #   - AT+WS46? sends NET 08:0a GET and answers each mode byte the CP may hold (GSM 01, WCDMA 02, LTE 08 and their
 #     unions; the RATs not this phone's ignored), an error for none of them; a GET refused or unanswered is asked once
 #     more, then an error
-#   - AT+WS46=<n> sends NET 08:0a SET with the byte Samsung's RIL sends for that set (LTE/WCDMA/GSM 0b, LTE/WCDMA 0a,
-#     LTE 08, WCDMA 02, GSM 01, GSM/WCDMA 03): OK on the CP's 0x8000, an error on a refusal or no answer in 10 s;
-#     anything else (30, 13, none, text) refused without a frame, as is any change during a call
+#   - AT+WS46=<n> sends NET 08:0a SET with the byte Samsung's RIL sends for that set (LTE/WCDMA/GSM 0b, LTE 08, GSM
+#     01, GSM/WCDMA 03): OK on the CP's 0x8000, an error on a refusal or no answer in 10 s; anything else (22 and 31,
+#     which are read but not offered, 30, 13, none, text) refused without a frame, as is any change during a call
 #   - a GET's 80:01 0x8000 waits for the data; other frames and other answers still go where they went
 #   - the rule: udevadm verify; the tag on the CP's wwan AT port only, rmnet0's +CGACT tag as it was
 # EXYNOS-CPD: an exynos-cpd with or without the network mode (without, the repository's diff is applied to a copy);
@@ -113,7 +113,7 @@ def lines(out):
 
 
 out = cmd('AT+WS46=?')
-check('AT+WS46=? lists the six modes', lines(out) == ['+WS46: (12,22,25,28,29,31)', 'OK'] and not cp.sent, repr(out))
+check('AT+WS46=? lists the four modes', lines(out) == ['+WS46: (12,25,28,29)', 'OK'] and not cp.sent, repr(out))
 
 for byte, ws46 in ((0x01, 12), (0x02, 22), (0x08, 28), (0x03, 29), (0x0a, 31), (0x0b, 25), (0x09, 30),
                    (0x2f, 25), (0x4b, 25), (0x4a, 31), (0x13, 29)):
@@ -187,7 +187,7 @@ check('an unanswered GET: asked again at 1.5 s, an error at 3 s, late answers ig
 check('nothing left waiting', not at.pending and not at.pending_get and not at.give_up,
       repr((at.pending, at.pending_get, at.give_up)))
 
-for ws46, byte in ((12, 0x01), (22, 0x02), (28, 0x08), (29, 0x03), (31, 0x0a), (25, 0x0b)):
+for ws46, byte in ((12, 0x01), (28, 0x08), (29, 0x03), (25, 0x0b)):
     out = cmd('AT+WS46=%d' % ws46)
     sent = list(cp.sent)
     ok = out == '' and len(sent) == 1 and sent[0][1:] == (0x08, 0x0a, cpd.SET, bytes([byte]))
@@ -207,7 +207,7 @@ clock.off += 1.0; at.tick(); o2 = read()
 check('a SET unanswered for 10 s: an error', o1 == '' and lines(o2) == ['+CME ERROR: 100'], '%r %r' % (o1, o2))
 check('nothing left waiting after the SETs', not at.pending and not at.give_up, repr((at.pending, at.give_up)))
 
-for bad in ('30', '13', '2', '', 'x', '25,1', '-1'):
+for bad in ('22', '31', '30', '13', '2', '', 'x', '25,1', '-1'):
     out = cmd('AT+WS46=%s' % bad)
     check('AT+WS46=%s refused without a frame' % bad, lines(out) == ['+CME ERROR: 50'] and not cp.sent, '%r %r' % (out, cp.sent))
 
@@ -225,7 +225,7 @@ out = read()
 check('with +CMEE=0 a refusal is a plain ERROR', lines(out) == ['ERROR'], repr(out))
 
 # the rest of cpd's answers still flow: a SET elsewhere answered 0x8000 is OK (wait_res), a SIM read waits for its data
-cmd('AT+WS46=31')
+cmd('AT+WS46=29')
 GEN_RES(cp.sent[0][0], 0x08, 0x0a, cpd.SET, 0x8000)
 out = read()
 check('a SET after the GETs and errors still OK', lines(out) == ['OK'], repr(out))

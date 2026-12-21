@@ -102,7 +102,7 @@
      # --- actions
      def wait_res(self, mseq, then=None):
          def cb(code):
-@@ -1033,6 +1091,19 @@
+@@ -1033,6 +1091,22 @@
          else:                           # 0x80xx: RP cause xx (0x801d: no credit on this SIM)
              self.out('\r\n+CMS ERROR: %d\r\n' % (ack & 0xff if ack != 0xffff else 500))
  
@@ -113,10 +113,13 @@
 +# only 02, GSM only 01, GSM/WCDMA 03). rild reads it with a GET after each modem boot and sets it (SET, the byte) only
 +# when the user picks another type; the CP keeps it (kit/modem/private/rfsboot.decoded.txt: GET answered 0b,
 +# rild-1and1.decoded.txt: 0a). ModemManager reads and sets it as AT+WS46 (3GPP TS 27.007 5.9), whose values name the
-+# same sets: 12 GERAN, 22 UTRAN, 28 E-UTRAN, 29 GERAN and UTRAN, 31 UTRAN and E-UTRAN, 25 all three. GSM with LTE
-+# and no WCDMA (30) is no Android type: read as what it is, never offered or set.
-+WS46_MODE = {12: 0x01, 22: 0x02, 28: 0x08, 29: 0x03, 31: 0x0a, 25: 0x0b}
-+WS46_READ = {**{v: k for k, v in WS46_MODE.items()}, 0x09: 30}
++# same sets: 12 GERAN, 22 UTRAN, 28 E-UTRAN, 29 GERAN and UTRAN, 31 UTRAN and E-UTRAN, 25 all three. Offered and set
++# (the owner, 2026-12-21): all three (Settings' Automatic), GSM only, GSM/WCDMA and LTE only. Not WCDMA only or
++# LTE/WCDMA: where 3G is switched off (Germany) they are no network and LTE only, and calls fall back from LTE to
++# GSM or WCDMA (cpd has no VoLTE). A mode the CP holds from Android (02, 0a) or GSM with LTE (30, no Android type)
++# is still read as what it is.
++WS46_MODE = {12: 0x01, 28: 0x08, 29: 0x03, 25: 0x0b}
++WS46_READ = {0x01: 12, 0x02: 22, 0x08: 28, 0x03: 29, 0x0a: 31, 0x0b: 25, 0x09: 30}
 +MODE_RATS = 0x0b
 +
  # rild's opening on ipc0 after a modem boot (kit/modem/private/rfsboot.decoded.txt)

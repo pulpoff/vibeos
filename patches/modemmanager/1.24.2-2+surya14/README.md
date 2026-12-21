@@ -2,7 +2,8 @@
 
 [1.24.2-2+surya11](../1.24.2-2+surya11/)'s eleven patches, byte for byte (the build the apt archive's `forky/system`
 and the Galaxy S10e had on 2026-12-21), and 0012, which gives the Galaxy S10 family a network mode: Settings' Mobile
-network > Network mode (Automatic, 2G only, 3G only, 4G only, 2G/3G, 3G/4G), as on the POCO X3 NFC.
+network > Network mode, as on the POCO X3 NFC. Which modes are offered is the device's choice, from what `+WS46=?`
+lists: on the S10 family exynos-cpd lists Automatic, 2G only, 2G/3G and 4G only.
 
 | Patch | What it does |
 | --- | --- |

@@ -439,8 +439,9 @@ s10e)
 	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
 	# Network mode (2026-12-21): Settings' Mobile network > Network mode on the S10 family. exynos-cpd answers +WS46
 	# (test, read, set) with the CP's own mode, Samsung IPC NET 08:0a as Samsung's RIL sends it, and the AT port is
-	# tagged ID_MM_WS46_MODES, so ModemManager (+surya14, 0012-generic-ws46-network-modes.patch) offers and switches 2G,
-	# 3G, 4G and their combinations. Either half alone switches nothing: an older ModemManager ignores the tag, and
+	# tagged ID_MM_WS46_MODES, so ModemManager (+surya14, 0012-generic-ws46-network-modes.patch) offers and switches
+	# Automatic, 2G only, 2G/3G and 4G only (not 3G only or 3G/4G: Germany has no 3G, and calls fall back from LTE to
+	# GSM; the owner, 2026-12-21). Either half alone switches nothing: an older ModemManager ignores the tag, and
 	# without the tag ModemManager never asks for +WS46? or sets it (it only adds LTE to the modem's capabilities, from
 	# +WS46=?, and so follows the EPS registration with +CEREG). The stage's rule must be the one this was made from
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-ws46.diff" ||
