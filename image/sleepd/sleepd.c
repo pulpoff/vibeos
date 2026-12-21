@@ -27,8 +27,17 @@
  * through it (s10e-deep).  deep_tries deep sleeps in a row that did not happen
  * (a refusal, an early wake-up, the hook failing) mean s2idle for deep_backoff
  * seconds, twice that after the next such run, up to an hour; a deep sleep that
- * works resets it.  A kernel with no "mem" state (ENODEV, EACCES) means s2idle
- * until the daemon restarts.  Before each deep sleep it leaves a mark on disk
+ * works resets it.  A sleep cancelled by a wakeup event (one came between the
+ * wakeup_count read and the state write, or during the way down) is tried
+ * again a second later; but with a charger in, cancel_tries of them in a row
+ * mean a wait of cancel_backoff seconds, twice that after the next such run
+ * and no more: a full battery on a charger raises the charger's and the fuel
+ * gauge's interrupts every second or two, and a sleep tried each second was
+ * cancelled each time (246 times in 30 min at 96-99 %, the S10e, 2026-12-21),
+ * each try freezing and thawing every task for nothing.  A sleep that happens,
+ * the screen coming on or the charger going out ends the wait.  A kernel with
+ * no "mem" state (ENODEV, EACCES) means s2idle until the daemon restarts.
+ * Before each deep sleep it leaves a mark on disk
  * (/var/lib/NAME/deep-asleep, NAME the daemon's) and removes it at the wake: a
  * boot that finds the mark of an earlier boot ended in a deep sleep that never
  * came back (a hang, or the user's forced restart of a phone that would not
@@ -130,6 +139,8 @@
 #define HOOK_NOT_NOW 3
 /* the longest a backoff from deep sleep lasts, in seconds */
 #define DEEP_BACKOFF_MAX 3600
+/* the longest first wait after sleeps cancelled in a row on a charger (cancel_backoff), in seconds */
+#define CANCEL_BACKOFF_MAX 600
 
 /* Desk tests only (sleepd-test.sh): ROOT stands in for / for the files it reads and writes, the session bus is
  * ROOT's, the AOD's alarm a plain CLOCK_REALTIME timer (CLOCK_REALTIME_ALARM needs CAP_WAKE_ALARM), files are
@@ -162,6 +173,11 @@ static struct {
 	guint backoff_now;	/* the last backoff's length (0: none since the last deep sleep that worked) */
 	gint64 deep_retry_at;	/* monotonic µs: no deep sleep before this */
 	char *not_now;		/* deep_hook's last "not now", logged when it changes */
+	guint cancel_tries;	/* this many sleeps in a row cancelled by wakeup events, on a charger: a wait */
+	guint cancel_backoff;	/* its first length, in seconds; the next one is twice that, and no more */
+	guint cancels;		/* sleeps cancelled in a row since the last sleep or wait */
+	guint cancel_wait;	/* the last wait's length (0: none since a sleep, the screen on or no charger) */
+	gint64 cancel_until;	/* monotonic µs: no try before this while the charger is in */
 	char *mark;		/* the deep-asleep mark's path */
 
 	GMainLoop *loop;
@@ -188,6 +204,7 @@ static struct {
 } d = { .aod_fd = -1 };
 
 static void try_sleep (void);
+static void hold (guint seconds);
 
 static void
 schedule (guint ms)
@@ -239,6 +256,9 @@ set_screen_off (gboolean off)
 	} else {
 		d.gen++;
 		unschedule ();
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		d.cancel_until = 0;
 		if (d.before_ran) {
 			d.before_ran = FALSE;
 			after_start ();
@@ -800,6 +820,45 @@ battery_capacity (void)
 	return cap;
 }
 
+/* TRUE if a charger or a USB cable is in: any power supply but a battery that says online */
+static gboolean
+charger_online (void)
+{
+	glob_t g;
+	gboolean on = FALSE;
+	if (glob (ROOT "/sys/class/power_supply/*/type", 0, NULL, &g))
+		return FALSE;
+	for (size_t i = 0; i < g.gl_pathc && !on; i++) {
+		g_autofree char *type = NULL, *dir = g_path_get_dirname (g.gl_pathv[i]), *o = NULL;
+		g_autofree char *opath = g_build_filename (dir, "online", NULL);
+		if (g_file_get_contents (g.gl_pathv[i], &type, NULL, NULL) && strcmp (g_strstrip (type), "Battery") &&
+		    g_file_get_contents (opath, &o, NULL, NULL))
+			on = atoi (o) == 1;
+	}
+	globfree (&g);
+	return on;
+}
+
+/* a sleep cancelled by a wakeup event: the next try in a second, or after a wait (try_sleep) */
+static void
+cancelled (const char *why)
+{
+	g_debug ("sleep cancelled by a wakeup event (%s)", why);
+	hold (1);
+	if (!charger_online ()) {
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		return;
+	}
+	if (++d.cancels < d.cancel_tries)
+		return;
+	d.cancel_wait = d.cancel_wait ? MIN (d.cancel_wait * 2, d.cancel_backoff * 2) : d.cancel_backoff;
+	d.cancel_until = g_get_monotonic_time () + (gint64)d.cancel_wait * G_USEC_PER_SEC;
+	g_message ("%u sleeps in a row cancelled by wakeup events with the charger in: the next try in %u s",
+		   d.cancels, d.cancel_wait);
+	d.cancels = 0;
+}
+
 static char *
 boot_id (void)
 {
@@ -1032,8 +1091,7 @@ on_slept (GObject *src, GAsyncResult *res, gpointer data)
 		deep_failed ("deep_hook prepare failed");
 	if (s->err && s->count_err) {
 		/* a wakeup event in between: whatever it was gets its time; no sleep was tried */
-		g_debug ("sleep cancelled by a wakeup event (%s)", g_strerror (s->err));
-		hold (1);
+		cancelled (g_strerror (s->err));
 	} else if (s->deep && (s->err == ENODEV || s->err == EACCES)) {
 		g_warning ("deep: refused by the kernel (%s): s2idle from now on", g_strerror (s->err));
 		d.deep = FALSE;
@@ -1045,10 +1103,9 @@ on_slept (GObject *src, GAsyncResult *res, gpointer data)
 							 s->err == EBUSY ? ", a wakeup event came first"
 							 : s->err == EOPNOTSUPP ? ", the firmware did not take the SoC down" : "");
 		deep_failed (why);
-		hold (1);
+		cancelled (why);
 	} else if (s->err == EINVAL || s->err == EBUSY) {
-		g_debug ("sleep cancelled by a wakeup event (%s)", g_strerror (s->err));
-		hold (1);
+		cancelled (g_strerror (s->err));
 	} else if (s->err) {
 		g_warning ("suspend: %s", g_strerror (s->err));
 		hold (d.poll);
@@ -1065,6 +1122,9 @@ on_slept (GObject *src, GAsyncResult *res, gpointer data)
 			d.deep_fails = 0;
 			d.backoff_now = 0;
 		}
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		d.cancel_until = 0;
 		/* its own alarm: draw the new minute and sleep on */
 		hold (own ? d.aod_hold : wifi ? d.wifi_hold : d.wake_hold);
 	}
@@ -1168,6 +1228,15 @@ try_sleep (void)
 		schedule ((guint)((d.hold_until - now) / 1000) + 1);
 		return;
 	}
+	/* sleeps cancelled in a row on the charger: wait, looking every poll seconds whether it is still in */
+	if (now < d.cancel_until) {
+		if (charger_online ()) {
+			schedule ((guint)MIN ((d.cancel_until - now) / 1000 + 1, (gint64)d.poll * 1000));
+			return;
+		}
+		d.cancel_until = 0;
+		d.cancel_wait = 0;
+	}
 	g_autofree char *why = blocker ();
 	note_held (why);
 	if (why) {
@@ -1233,6 +1302,8 @@ load_conf (void)
 	d.poll = MAX (conf_uint (kf, "poll", 10), 1);
 	d.deep_tries = MAX (conf_uint (kf, "deep_tries", 3), 1);
 	d.deep_backoff = CLAMP (conf_uint (kf, "deep_backoff", 600), 10, DEEP_BACKOFF_MAX);
+	d.cancel_tries = MAX (conf_uint (kf, "cancel_tries", 3), 1);
+	d.cancel_backoff = CLAMP (conf_uint (kf, "cancel_backoff", 30), 1, CANCEL_BACKOFF_MAX);
 	g_free (d.before_sleep);
 	d.before_sleep = g_key_file_get_string (kf, "sleep", "before_sleep", NULL);
 	if (d.before_sleep && !*g_strstrip (d.before_sleep))
@@ -1314,13 +1385,16 @@ on_usr1 (gpointer data)
 	g_autofree char *why = blocker ();
 	gint64 left = d.hold_until - g_get_monotonic_time ();
 	g_autofree char *hold = left > 0 ? g_strdup_printf (", held after a wake for %.1f s more", left / 1e6) : NULL;
+	gint64 cwait = d.cancel_until - g_get_monotonic_time ();
+	g_autofree char *cancel = cwait > 0 ? g_strdup_printf (", waiting %.0f s more after cancelled sleeps", cwait / 1e6)
+				   : NULL;
 	gint64 back = d.deep_retry_at - g_get_monotonic_time ();
 	g_autofree char *deep = !d.deep ? g_strdup ("")
 		: back > 0 ? g_strdup_printf ("; deep: s2idle for %.0f s more (backoff)", back / 1e6)
 		: d.not_now ? g_strdup_printf ("; deep: last not now: %s", d.not_now)
 		: g_strdup_printf ("; deep: on, %u failed in a row", d.deep_fails);
-	g_message ("screen %s, %s%s%s%s", d.screen_off ? "off" : d.sess ? "on" : "unknown (no session)",
-		   why ? "held by " : "nothing holds it", why ? why : "", hold ? hold : "", deep);
+	g_message ("screen %s, %s%s%s%s%s", d.screen_off ? "off" : d.sess ? "on" : "unknown (no session)",
+		   why ? "held by " : "nothing holds it", why ? why : "", hold ? hold : "", cancel ? cancel : "", deep);
 	return G_SOURCE_CONTINUE;
 }
 

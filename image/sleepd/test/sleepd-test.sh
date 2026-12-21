@@ -349,6 +349,48 @@ screen on; sleep 1.5
 check "no prepare (no s10e-deep line, no mem)" sh -c "! tail -n +$FMARK '$R/fake/log' | grep -q '^mem' && ! tail -n +$MARK '$T/sleepd.log' | grep -q 'not now'"
 stop
 
+# ---- 10b: sleeps cancelled on a charger: a wait ----
+mark "10b: sleeps cancelled by wakeup events on a charger: cancel_tries tries, then a wait, twice that, no more"
+conf freeze
+printf 'cancel_tries=3\ncancel_backoff=2\n' >> "$R/etc/s10e-sleepd.conf"
+echo 1 > "$R/sys/class/power_supply/max77705-charger/online"
+printf '16 0 129\n16 0 129\n16 0 129\n16 0 129\n16 0 129\n16 0 129\n16 0 129\n16 0 129\n16 0 129\n' > "$R/fake/queue"
+start
+screen off
+check "3 cancelled: a wait of 2 s" wait_log "3 sleeps in a row cancelled by wakeup events with the charger in: the next try in 2 s" 15
+n1=$(since_fake | grep -c '^freeze errno=16'); sleep 1.5; n2=$(since_fake | grep -c '^freeze errno=16')
+check "no try during the wait ($n1 then $n2)" sh -c "[ $n1 = 3 ] && [ $n2 = 3 ]"
+check "3 more: twice that" wait_log "the charger in: the next try in 4 s" 15
+check "3 more: no longer than that" sh -c "sleep 9; tail -n +$MARK '$T/sleepd.log' | grep -c 'the charger in: the next try in 4 s' | grep -qx 2"
+check "then a sleep" wait_log "s2idle 1\.[0-9] s, woken by IRQ 129" 15
+check "9 tries in all" sh -c "[ \$(tail -n +$FMARK '$R/fake/log' | grep -c '^freeze errno=16') = 9 ]"
+mark "10b: the charger out during a wait: a sleep at once (within poll)"
+screen on; sleep 1.5
+printf 'cancel_tries=3\ncancel_backoff=20\n' >> "$R/etc/s10e-sleepd.conf"
+stop; start
+printf '16 0 129\n16 0 129\n16 0 129\n' > "$R/fake/queue"
+screen off
+check "3 cancelled: a wait of 20 s" wait_log "the charger in: the next try in 20 s" 15
+echo 0 > "$R/sys/class/power_supply/max77705-charger/online"
+check "the charger out: a sleep within a few seconds" wait_log "s2idle 1\.[0-9] s, woken by IRQ 129" 5
+echo 1 > "$R/sys/class/power_supply/max77705-charger/online"
+printf '16 0 129\n16 0 129\n16 0 129\n' > "$R/fake/queue"
+screen on; sleep 1.5
+mark "10b: the screen on during a wait ends it"
+screen off
+check "3 cancelled: a wait of 20 s again (a sleep in between started it afresh)" wait_log "the charger in: the next try in 20 s" 15
+screen on; sleep 1; screen off
+check "screen on and off: a sleep at once" wait_log "s2idle 1\.[0-9] s, woken by IRQ 129" 6
+mark "10b: on battery, cancelled sleeps are tried again a second later, as before"
+screen on; sleep 1.5
+echo 0 > "$R/sys/class/power_supply/max77705-charger/online"
+printf '16 0 129\n16 0 129\n16 0 129\n16 0 129\n' > "$R/fake/queue"
+screen off
+check "a sleep after 4 cancelled" wait_log "s2idle 1\.[0-9] s, woken by IRQ 129" 15
+check "no wait on battery" sh -c "! tail -n +$MARK '$T/sleepd.log' | grep -q 'the next try in'"
+screen on; sleep 1.5
+stop
+
 # ---- 11: the hook by itself ----
 mark "11: s10e-deep status, and a prepare left with no resume"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
