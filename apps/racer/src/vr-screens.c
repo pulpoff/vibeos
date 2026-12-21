@@ -110,7 +110,7 @@ vr_screen_menu (const VrScreenActions *a, void *user, const char *daily_date, Vr
 {
     GtkWidget *box = card ();
     Ctx *c = ctx_new (a, user, box);
-    gtk_box_append (GTK_BOX (box), label ("VibeRally", "vr-logo"));
+    gtk_box_append (GTK_BOX (box), label ("Racer", "vr-logo"));
     gtk_box_append (GTK_BOX (box), label (_("Race across a paper map. Any way to the next pin counts."), "vr-dim"));
     GtkWidget *quick = button (c, _("Quick race"), _("A new map"), a->quick, true);
     gtk_box_append (GTK_BOX (box), quick);

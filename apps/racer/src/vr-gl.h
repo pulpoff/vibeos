@@ -17,7 +17,7 @@ VrMat4 vr_mat4_ortho       (float left, float right, float bottom, float top);
 /* p (x, y, z, 1) through m, then the perspective divide; false behind the eye */
 bool   vr_mat4_project     (VrMat4 m, const float p[3], float out[3]);
 
-/* a program from two shaders in the app's resources (/vibeos/VibeRally/shaders/NAME.vert and .frag); 0 on error,
+/* a program from two shaders in the app's resources (/vibeos/Racer/shaders/NAME.vert and .frag); 0 on error,
  * which is logged */
 GLuint vr_gl_program       (const char *name);
 GLuint vr_gl_buffer        (GLenum target, const void *data, GLsizeiptr size, GLenum usage);

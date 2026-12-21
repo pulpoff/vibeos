@@ -43,7 +43,7 @@
 #      a developer image only (VIBEOS_DEV=1): the USB network on the gadget port, which a release image never has
 #   4. VibeOS SYSTEM_VERSION (apt in an arm64 chroot, local .debs + Debian for new dependencies: libmpv2; never mpv): every
 #      package of the build except -dev and -dbgsym and the apps from Software (FROM_SOFTWARE below: Navi, OBD2, Car,
-#      Podcasts, Getit, VibeRally); mutter gp1 held; GNOME's own
+#      Podcasts, Getit, Racer); mutter gp1 held; GNOME's own
 #      apps out (the ROM list), Showtime out, GNOME Settings out (vibeos-settings replaces it), Files and Vim
 #      hidden; the home screen and the drawer list of the POCO ROM (Showtime's place: Video Player); user's
 #      session vibeos
@@ -105,7 +105,7 @@ PU=	# the point updates (1:SV+N) among them
 # the apps from Software (owner, 2026-12-18: OBD2, Car, Podcasts, Getit; 2026-12-21: Navi, from 0.2.6): never on an
 # image, even when VDEBS has them (a dpkg-buildpackage of this tree builds the first four, Navi's own build the
 # fifth). A phone installs them from Software; once installed, its System update moves them with the release
-FROM_SOFTWARE="vibeos-navi vibeos-obd2 vibeos-car vibeos-podcasts vibeos-getit vibeos-viberally"
+FROM_SOFTWARE="vibeos-navi vibeos-obd2 vibeos-car vibeos-podcasts vibeos-getit vibeos-racer"
 LEFT=
 for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*_*.deb; do
 	[ -f "$f" ] || continue

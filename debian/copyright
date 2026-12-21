@@ -306,24 +306,24 @@ Comment:
  tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
  docs/icons/obd2.png, for the README, is the pack's icon at 128 px.
 
-Files: apps/viberally/data/vibeos.VibeRally.svg
+Files: apps/racer/data/vibeos.Racer.svg
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- VibeRally's icon is the VibeOS icon pack's icon for it: Font Awesome Free's
- "route" glyph (solid style, unchanged; https://fontawesome.com) in white on
- the pack's squircle in an olive green, made by
+ Racer's icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "flag-checkered" glyph (solid style, unchanged; https://fontawesome.com) in
+ white on the pack's squircle in an olive green, made by
  tools/iconpack-vibeos/make-vibeos-pack.py (its apps mode).
 
-Files: apps/viberally/data/fontawesome/*
+Files: apps/racer/data/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
 License: CC-BY-4.0
 Comment:
- VibeRally's back and pause buttons are Font Awesome Free 7.0.0's
+ Racer's back and pause buttons are Font Awesome Free 7.0.0's
  "chevron-left" and "pause" glyphs (solid style, unchanged;
  https://fontawesome.com), each used as a symbolic icon. Font Awesome's
- licence text: apps/viberally/data/fontawesome/LICENSE.txt.
+ licence text: apps/racer/data/fontawesome/LICENSE.txt.
 
 Files: apps/obd2/data/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
@@ -570,16 +570,16 @@ Files: vibeos-launcher/iconpacks/vibeos/icons/phone.png
        vibeos-launcher/iconpacks/vibeos/icons/getit.png
        vibeos-launcher/iconpacks/gnome-free/icons/getit.png
        vibeos-launcher/iconpacks/vibeos/icons/podcasts.png
-       vibeos-launcher/iconpacks/vibeos/icons/viberally.png
+       vibeos-launcher/iconpacks/vibeos/icons/racer.png
        tools/iconpack-vibeos/fontawesome/*
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0, and 7.3.1 for "magnet")
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
  The VibeOS pack's phone, messaging, camera, App Installer, store (Software),
- OBD2, Getit, podcasts and VibeRally icons are Font Awesome Free's "phone",
+ OBD2, Getit, podcasts and Racer icons are Font Awesome Free's "phone",
  "comment", "camera", "box-open", "bag-shopping", "car-on", "magnet",
- "podcast" and "route" glyphs
+ "podcast" and "flag-checkered" glyphs
  (solid style, unchanged; https://fontawesome.com) on squircles, made by
  tools/iconpack-vibeos/make-vibeos-pack.py. The gnome-free pack's Getit icon
  is the same "magnet" glyph on its gradient disc, made by

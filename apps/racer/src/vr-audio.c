@@ -245,7 +245,7 @@ vr_audio_new (void)
     VrAudio *a = calloc (1, sizeof *a);
     a->noise = 0x9e3779b9u;
     a->want.volume = 1.0f;
-    a->loop = pw_thread_loop_new ("viberally-audio", NULL);
+    a->loop = pw_thread_loop_new ("racer-audio", NULL);
     if (!a->loop || pw_thread_loop_start (a->loop) < 0) {
         if (a->loop)
             pw_thread_loop_destroy (a->loop);
@@ -253,10 +253,10 @@ vr_audio_new (void)
         return NULL;
     }
     pw_thread_loop_lock (a->loop);
-    a->stream = pw_stream_new_simple (pw_thread_loop_get_loop (a->loop), "VibeRally",
+    a->stream = pw_stream_new_simple (pw_thread_loop_get_loop (a->loop), "Racer",
                                       pw_properties_new (PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Playback",
-                                                         PW_KEY_MEDIA_ROLE, "Game", PW_KEY_APP_NAME, "VibeRally",
-                                                         PW_KEY_APP_ID, "vibeos.VibeRally", PW_KEY_NODE_LATENCY,
+                                                         PW_KEY_MEDIA_ROLE, "Game", PW_KEY_APP_NAME, "Racer",
+                                                         PW_KEY_APP_ID, "vibeos.Racer", PW_KEY_NODE_LATENCY,
                                                          "720/48000", NULL),
                                       &events, a);
     uint8_t buffer[1024];

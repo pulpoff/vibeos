@@ -2,8 +2,8 @@
 <!-- the stylesheet, the shaders, the app's icon and its glyphs, where GtkApplication looks for icons: the resource
      base path + /icons. data/fontawesome: Font Awesome Free 7.0.0 glyphs (CC BY 4.0, data/fontawesome/LICENSE.txt) -->
 <gresources>
-  <gresource prefix="/vibeos/VibeRally">
-    <file>viberally.css</file>
+  <gresource prefix="/vibeos/Racer">
+    <file>racer.css</file>
     <file>shaders/world.vert</file>
     <file>shaders/world.frag</file>
     <file>shaders/object.vert</file>
@@ -12,7 +12,7 @@
     <file>shaders/blob.frag</file>
     <file>shaders/hud.vert</file>
     <file>shaders/hud.frag</file>
-    <file alias="icons/scalable/apps/vibeos.VibeRally.svg">vibeos.VibeRally.svg</file>
+    <file alias="icons/scalable/apps/vibeos.Racer.svg">vibeos.Racer.svg</file>
     <file alias="icons/scalable/actions/vr-back-symbolic.svg">fontawesome/chevron-left.svg</file>
     <file alias="icons/scalable/actions/vr-pause-symbolic.svg">fontawesome/pause.svg</file>
   </gresource>

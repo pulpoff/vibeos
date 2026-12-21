@@ -88,7 +88,7 @@ typedef struct {
 
     /* the frame rate */
     bool fps_log;
-    bool fps_finish;                    /* VIBERALLY_FPS=2: each frame waits for the GPU, to time it whole */
+    bool fps_finish;                    /* RACER_FPS=2: each frame waits for the GPU, to time it whole */
     gint64 stat_start_us;
     int stat_frames;
     double stat_max_ms, stat_render_ms, stat_render_max_ms, stat_sim_max_ms;
@@ -937,7 +937,7 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         vr_audio_set (g->audio, &s);
     }
 
-    if (g->touch_used || g_getenv ("VIBERALLY_TOUCH")) {
+    if (g->touch_used || g_getenv ("RACER_TOUCH")) {
         float t = vr_race_time (g->race);
         float want = (t < 6.0f && g->mode == MODE_RACE) ? 1.0f : 0.0f;
         g->guide += (want - g->guide) * fminf (1.0f, dt * 2.0f);
@@ -995,7 +995,7 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         return FALSE;
     if (!g->auto_scale_from) {
         /* the scene's pixels: about 1.6 million at most at first, fewer if the frames come late */
-        const char *forced = g_getenv ("VIBERALLY_SCALE");
+        const char *forced = g_getenv ("RACER_SCALE");
         float s = forced ? (float) g_ascii_strtod (forced, NULL) : fminf (1.0f, sqrtf (1.6e6f / (float) (width * height)));
         g->scale_fixed = forced != NULL;
         g->auto_scale_from = vr_clampf (s, 0.4f, 1.0f);
@@ -1025,7 +1025,7 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         h.tv = g->hud_tv ? 1.0f : 0.0f;
         h.vp = vr_render_view_proj (g->render);
         h.clock = g->clock;
-        h.touch = g->touch_used || g_getenv ("VIBERALLY_TOUCH");
+        h.touch = g->touch_used || g_getenv ("RACER_TOUCH");
         h.guide = g->guide;
         h.left = g->left;
         h.right = g->right;
@@ -1071,7 +1071,7 @@ static GSettings *
 settings_new (void)
 {
     GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
-    g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.VibeRally", TRUE)
+    g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Racer", TRUE)
                                                 : NULL;
     return schema ? g_settings_new_full (schema, NULL, NULL) : NULL;
 }
@@ -1096,12 +1096,12 @@ vr_game_new (GtkWindow *window)
         g->skill = g_str_equal (s, "relaxed") ? VR_SKILL_RELAXED : g_str_equal (s, "sharp") ? VR_SKILL_SHARP
                                                                                             : VR_SKILL_STEADY;
     }
-    g->autopilot = g_getenv ("VIBERALLY_AUTOPILOT") != NULL;
-    g->fps_log = g_getenv ("VIBERALLY_FPS") != NULL;
-    g->fps_finish = g->fps_log && g_str_equal (g_getenv ("VIBERALLY_FPS"), "2");
-    g->quit_at = g_getenv ("VIBERALLY_QUIT") ? g_ascii_strtod (g_getenv ("VIBERALLY_QUIT"), NULL) : 0;
-    g->pause_at = g_getenv ("VIBERALLY_PAUSE") ? g_ascii_strtod (g_getenv ("VIBERALLY_PAUSE"), NULL) : 0;
-    g->speed = g_getenv ("VIBERALLY_SPEED") ? vr_clampf ((float) g_ascii_strtod (g_getenv ("VIBERALLY_SPEED"), NULL), 0.25f, 16.0f)
+    g->autopilot = g_getenv ("RACER_AUTOPILOT") != NULL;
+    g->fps_log = g_getenv ("RACER_FPS") != NULL;
+    g->fps_finish = g->fps_log && g_str_equal (g_getenv ("RACER_FPS"), "2");
+    g->quit_at = g_getenv ("RACER_QUIT") ? g_ascii_strtod (g_getenv ("RACER_QUIT"), NULL) : 0;
+    g->pause_at = g_getenv ("RACER_PAUSE") ? g_ascii_strtod (g_getenv ("RACER_PAUSE"), NULL) : 0;
+    g->speed = g_getenv ("RACER_SPEED") ? vr_clampf ((float) g_ascii_strtod (g_getenv ("RACER_SPEED"), NULL), 0.25f, 16.0f)
                                             : 1.0;
     g->portrait = true;
 
@@ -1159,7 +1159,7 @@ vr_game_new (GtkWindow *window)
     g->touch_device = seat && (gdk_seat_get_capabilities (seat) & GDK_SEAT_CAPABILITY_TOUCH);
     g_signal_connect (window, "map", G_CALLBACK (on_map), g);
 
-    const char *start = g_getenv ("VIBERALLY_START");
+    const char *start = g_getenv ("RACER_START");
     if (start && g_str_equal (start, "daily")) {
         load (g, daily_seed (), true, true);
     } else if (start && g_str_equal (start, "quick")) {

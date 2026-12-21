@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=VibeRally
+Name=Racer
 Comment=An arcade rally across a paper map
-Exec=vibeos-viberally
-Icon=vibeos.VibeRally
+Exec=vibeos-racer
+Icon=vibeos.Racer
 Terminal=false
 Categories=Game;
 Keywords=race;racing;rally;car;arcade;game;map;

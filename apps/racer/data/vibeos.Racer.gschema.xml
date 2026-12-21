@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<schemalist gettext-domain="vibeos-viberally">
-  <schema id="vibeos.VibeRally" path="/vibeos/VibeRally/">
+<schemalist gettext-domain="vibeos-racer">
+  <schema id="vibeos.Racer" path="/vibeos/Racer/">
     <key name="skill" type="s">
       <choices>
         <choice value="relaxed"/>

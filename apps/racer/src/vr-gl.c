@@ -128,8 +128,8 @@ compile (GLenum type, const char *path)
 GLuint
 vr_gl_program (const char *name)
 {
-    g_autofree char *vp = g_strdup_printf ("/vibeos/VibeRally/shaders/%s.vert", name);
-    g_autofree char *fp = g_strdup_printf ("/vibeos/VibeRally/shaders/%s.frag", name);
+    g_autofree char *vp = g_strdup_printf ("/vibeos/Racer/shaders/%s.vert", name);
+    g_autofree char *fp = g_strdup_printf ("/vibeos/Racer/shaders/%s.frag", name);
     GLuint v = compile (GL_VERTEX_SHADER, vp), f = compile (GL_FRAGMENT_SHADER, fp);
     if (!v || !f)
         return 0;

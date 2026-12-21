@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- VibeRally's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<!-- Racer's AppStream entry: what the store (vibeos.top) and software centres show for it -->
 <component type="desktop-application">
-  <id>vibeos.VibeRally</id>
+  <id>vibeos.Racer</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>VibeRally</name>
+  <name>Racer</name>
   <summary>An arcade rally across a paper map</summary>
   <description>
     <p>Six little kit cars race from pin to pin across a relief map drawn like paper: terraces with inked edges, roads, woods, villages and the sea. Any way to the next pin counts: the road, across a meadow, or off a terrace's edge in a jump.</p>
@@ -18,7 +18,7 @@
   <developer id="top.vibeos">
     <name>VibeOS Project</name>
   </developer>
-  <launchable type="desktop-id">vibeos.VibeRally.desktop</launchable>
+  <launchable type="desktop-id">vibeos.Racer.desktop</launchable>
   <url type="homepage">https://github.com/pulpoff/vibeos</url>
   <supports>
     <control>touch</control>

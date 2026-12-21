@@ -9,14 +9,14 @@
  * pauses; held, it puts the car back on the road.
  *
  * For tests and for trying it on a device without touching it, from the environment:
- *   VIBERALLY_START=quick|daily|<seed>   straight into a race
- *   VIBERALLY_AUTOPILOT=1                 the player's car drives itself
- *   VIBERALLY_FPS=1                       the frame rate and times, every five seconds, in the log
- *   VIBERALLY_QUIT=<seconds>              quits after that long
- *   VIBERALLY_TOUCH=1                     the touch controls' guides shown from the start
- *   VIBERALLY_SCALE=<0.4..1>              the scene's resolution, fixed
- *   VIBERALLY_PAUSE=<seconds>             the pause card after that long in the race
- *   VIBERALLY_SPEED=<n>                   the race run n times as fast (to reach the results) */
+ *   RACER_START=quick|daily|<seed>   straight into a race
+ *   RACER_AUTOPILOT=1                 the player's car drives itself
+ *   RACER_FPS=1                       the frame rate and times, every five seconds, in the log
+ *   RACER_QUIT=<seconds>              quits after that long
+ *   RACER_TOUCH=1                     the touch controls' guides shown from the start
+ *   RACER_SCALE=<0.4..1>              the scene's resolution, fixed
+ *   RACER_PAUSE=<seconds>             the pause card after that long in the race
+ *   RACER_SPEED=<n>                   the race run n times as fast (to reach the results) */
 #pragma once
 
 #include <gtk/gtk.h>

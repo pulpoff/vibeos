@@ -1,6 +1,6 @@
 # the files with translatable strings
-data/vibeos.VibeRally.desktop.in
-data/vibeos.VibeRally.gschema.xml
+data/vibeos.Racer.desktop.in
+data/vibeos.Racer.gschema.xml
 src/vr-game.c
 src/vr-hud.c
 src/vr-screens.c

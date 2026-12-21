@@ -627,12 +627,12 @@ Description: car diagnostics through an ELM327 adapter for VibeOS
  are not read. It is installed from Software: the vibeos metapackage does not
  bring it.
 
-Package: vibeos-viberally
+Package: vibeos-racer
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
 Description: arcade rally across a paper map for VibeOS
- VibeRally races six little kit cars from pin to pin across a relief map
+ In Racer, six little kit cars race from pin to pin across a relief map
  drawn like paper: terraces with inked edges, roads, woods, villages and the
  sea. Any way to the next pin counts: the road, across a meadow, or off a
  terrace's edge in a jump. Every car leaves an ink line behind it; driving in
