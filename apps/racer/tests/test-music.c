@@ -97,7 +97,9 @@ main (void)
     /* 24 renders of 20 s: well under real time */
     double per_second = cpu / (24.0 * SECONDS);
     printf ("%.2f ms of CPU a second of music\n", per_second * 1000.0);
-    check (per_second < 0.05, "too slow", per_second);
+    /* (under emulation, VIBEOS_TEST_EMULATED: the arm64 package build under qemu-user, the CPU time says nothing) */
+    if (!getenv ("VIBEOS_TEST_EMULATED"))
+        check (per_second < 0.05, "too slow", per_second);
 
     /* the menu, the last stretch, a pause: all within bounds */
     for (int level = 0; level <= 3; level++) {
