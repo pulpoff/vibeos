@@ -6,7 +6,12 @@
  *
  * The camera looks down at about 58 degrees and turns course-up: the screen's up follows the way to the next pin,
  * slowly, not the car's every twitch. It pulls back a little with speed. All of this is the view's, not the race's:
- * nothing drawn feeds back into the simulation. */
+ * nothing drawn feeds back into the simulation.
+ *
+ * The ground's detail comes from a texture made with the map (how deep the water, how near a road, how wooded, light
+ * and dark patches) and one of the wheels' marks, drawn into as cars slide; the water moves, rings spread where cars
+ * go through it, trees and grass tufts sway. Tufts are drawn per tile in view, fewer when the scene is drawn at fewer
+ * pixels or seen from further off. */
 #pragma once
 
 #include "vr-gl.h"
@@ -55,6 +60,8 @@ VrRender *vr_render_new        (void);
 void      vr_render_free       (VrRender *r);
 /* builds and uploads a map's meshes (some 50-150 ms) */
 void      vr_render_set_map    (VrRender *r, const VrMap *map);
+/* the wheels' marks on the ground and the rings on the water wiped: a new race */
+void      vr_render_clear_marks (VrRender *r);
 /* the share of the screen's pixels the scene is drawn at, 0.4 .. 1 */
 void      vr_render_set_scale  (VrRender *r, float scale);
 float     vr_render_get_scale  (VrRender *r);

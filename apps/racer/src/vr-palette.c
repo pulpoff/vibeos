@@ -6,13 +6,16 @@
 static const VrPalette palettes[VR_N_STYLES] = {
     [VR_STYLE_DAY] = {
         .paper = H (0xf3ead6), .ink = H (0x26324d), .shadow = H (0x171e2e),
-        .sea = H (0x9ccbdc), .sea_deep = H (0x84b9d0), .sea_line = H (0x6f9fbd), .beach = H (0xecdcaa),
+        .sea = H (0x8fc5da), .sea_deep = H (0x6aa7cc), .sea_line = H (0x5f93b8), .beach = H (0xecdcaa),
         .sand = H (0xeedd9f), .road = H (0xf8f3e6), .road_line = H (0x26324d), .ramp = H (0xe8d4ab),
         .ramp_side = H (0xc4ab7f), .trunk = H (0x8a6a4a),
         .level = { H (0xecdcaa), H (0xd2e3a8), H (0xbad792), H (0xa2c97f), H (0xd9c37f), H (0xe8d49c) },
         .canopy = { H (0x6fae5b), H (0x5d9d52), H (0x82bd63), H (0x4e8c4b) },
         .roof = { H (0xc8674f), H (0x5b7896), H (0xd29d3e), H (0x8a6b9c) },
         .wall = { H (0xf7f2e5), H (0xefe5cf), H (0xf4e8d8) },
+        .sea_shallow = H (0xa9ddd2), .foam = H (0xfbf8ef), .dirt = H (0xcbb68a),
+        .flower = { H (0xfbf8f0), H (0xf3cd4f), H (0xd98fb8) }, .tuft = { 0.74f, 0.84f, 0.70f },
+        .detail = 1.0f, .flowers = 1.0f,
     },
     [VR_STYLE_SEPIA] = {
         .paper = H (0xefe0bf), .ink = H (0x4a3420), .shadow = H (0x2c1f13),
@@ -23,6 +26,9 @@ static const VrPalette palettes[VR_N_STYLES] = {
         .canopy = { H (0x9a8452), H (0x8a7546), H (0xa8925e), H (0x7a683e) },
         .roof = { H (0xa0573a), H (0x7a6a58), H (0xb38440), H (0x8c6448) },
         .wall = { H (0xf4ead3), H (0xeadcbd), H (0xf0e2c6) },
+        .sea_shallow = H (0xd9c9a2), .foam = H (0xf6ecd4), .dirt = H (0xb39a6e),
+        .flower = { H (0xf6eedb), H (0xcfa555), H (0xa8735a) }, .tuft = { 0.82f, 0.78f, 0.70f },
+        .detail = 0.85f, .flowers = 0.5f,
     },
     [VR_STYLE_WINTER] = {
         .paper = H (0xeef2f6), .ink = H (0x2b3956), .shadow = H (0x1a2234),
@@ -33,6 +39,9 @@ static const VrPalette palettes[VR_N_STYLES] = {
         .canopy = { H (0x3d6b57), H (0x335f4c), H (0x4a7a63), H (0x2c5444) },
         .roof = { H (0xf2f5f8), H (0xe6edf3), H (0xf7f9fa), H (0xdfe7ee) },
         .wall = { H (0xc98a6a), H (0x9fb2c4), H (0xd8b46a) },
+        .sea_shallow = H (0xd3e8ef), .foam = H (0xffffff), .dirt = H (0xbcb2a6),
+        .flower = { H (0xffffff), H (0xffffff), H (0xffffff) }, .tuft = { 0.66f, 0.62f, 0.54f },
+        .detail = 0.6f, .flowers = 0.0f,
     },
     [VR_STYLE_BLUEPRINT] = {
         .paper = H (0x1f4f8a), .ink = H (0xe9f1ff), .shadow = H (0x0b1f3d),
@@ -43,6 +52,9 @@ static const VrPalette palettes[VR_N_STYLES] = {
         .canopy = { H (0x5b8fd0), H (0x4f84c6), H (0x6a9bd8), H (0x4579bb) },
         .roof = { H (0x9dbde6), H (0x86acdc), H (0xb3cdee), H (0x7aa1d4) },
         .wall = { H (0xcfe0f6), H (0xc2d7f2), H (0xdbe8f8) },
+        .sea_shallow = H (0x1e4b82), .foam = H (0x8fb3e0), .dirt = H (0x2f63a3),
+        .flower = { H (0xe9f1ff), H (0xe9f1ff), H (0xe9f1ff) }, .tuft = { 1.22f, 1.22f, 1.2f },
+        .detail = 0.3f, .flowers = 0.0f,
     },
 };
 

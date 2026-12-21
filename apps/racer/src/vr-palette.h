@@ -52,6 +52,11 @@ typedef struct {
     VrRgb sea, sea_deep, sea_line, beach, sand, road, road_line, ramp, ramp_side, trunk;
     VrRgb level[6];
     VrRgb canopy[4], roof[4], wall[3];
+    /* the ground's detail (world.frag): the shallows' colour, the surf, bare earth by the roads and under wheels,
+     * the meadows' flowers, the grass tufts' shade (times the land's colour); how much of the texture shows and
+     * how many flowers (0 .. 1: the blueprint keeps to its lines, winter has snow, not flowers) */
+    VrRgb sea_shallow, foam, dirt, flower[3], tuft;
+    float detail, flowers;
 } VrPalette;
 
 /* the style the map is drawn in (vr-palette.c); vr_pal is it */

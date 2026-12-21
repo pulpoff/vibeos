@@ -42,7 +42,8 @@ typedef struct {
 } Tile;
 
 enum {
-    MESH_TREE,
+    MESH_TREE,                          /* VR_N_TREES of them, one a kind */
+    MESH_TUFT = MESH_TREE + VR_N_TREES,
     MESH_HOUSE,
     MESH_PIN,
     MESH_FLAG,
@@ -61,14 +62,34 @@ typedef struct {
     int kind;
 } Puff;
 
+#define N_RIPPLES 12
+#define WEAR 768                        /* the wheels' marks: two texels a unit */
+
 struct VrRender {
     GLuint world, object, blob;
     GLint w_vp, w_grain, w_paper, w_eye, w_haze, w_ink;
-    GLint o_vp, o_outline, o_light, o_ink, o_grain, o_paper, o_eye, o_haze;
+    GLint w_detail, w_wear, w_time, w_sea_shallow, w_sea, w_sea_deep, w_foam, w_dirt, w_flower, w_amount, w_ripple;
+    GLint w_ripples;
+    GLint o_vp, o_outline, o_light, o_ink, o_grain, o_paper, o_eye, o_haze, o_time, o_sway;
     GLint b_vp, b_ink;
     GLuint grain;
 
     const VrMap *map;
+    /* the map's detail for the ground (world.frag) and the wheels' marks on it */
+    GLuint detail_tex, wear_tex;
+    uint8_t *wear;
+    int wear_z0, wear_z1;               /* the rows changed since the last upload */
+    /* the grass tufts and the woods' undergrowth: instances, by tile, each tile's in no order (any first part of
+     * it is a fair sample: fewer when the pixels are few) */
+    GLuint tuft_vao, tuft_ibo;
+    GLint tuft_first[N_TILES];
+    GLsizei tuft_count[N_TILES];
+    uint8_t *tree_kind;
+    /* rings on the water where the cars went through it */
+    float ripple[N_RIPPLES][4];
+    int ripple_next;
+    float ripple_due[VR_CARS];
+    float last_x[VR_CARS], last_z[VR_CARS], last_t;
     GLuint land_vao, land_vbo;
     GLsizei land_count;
     Tile tiles[N_TILES];
@@ -223,6 +244,20 @@ vr_render_new (void)
     r->w_eye = glGetUniformLocation (r->world, "u_eye");
     r->w_haze = glGetUniformLocation (r->world, "u_haze");
     r->w_ink = glGetUniformLocation (r->world, "u_ink");
+    r->w_detail = glGetUniformLocation (r->world, "u_detail");
+    r->w_wear = glGetUniformLocation (r->world, "u_wear");
+    r->w_time = glGetUniformLocation (r->world, "u_time");
+    r->w_sea_shallow = glGetUniformLocation (r->world, "u_sea_shallow");
+    r->w_sea = glGetUniformLocation (r->world, "u_sea");
+    r->w_sea_deep = glGetUniformLocation (r->world, "u_sea_deep");
+    r->w_foam = glGetUniformLocation (r->world, "u_foam");
+    r->w_dirt = glGetUniformLocation (r->world, "u_dirt");
+    r->w_flower = glGetUniformLocation (r->world, "u_flower");
+    r->w_amount = glGetUniformLocation (r->world, "u_amount");
+    r->w_ripple = glGetUniformLocation (r->world, "u_ripple");
+    r->w_ripples = glGetUniformLocation (r->world, "u_ripples");
+    r->o_time = glGetUniformLocation (r->object, "u_time");
+    r->o_sway = glGetUniformLocation (r->object, "u_sway");
     r->o_vp = glGetUniformLocation (r->object, "u_vp");
     r->o_outline = glGetUniformLocation (r->object, "u_outline");
     r->o_light = glGetUniformLocation (r->object, "u_light");
@@ -236,8 +271,12 @@ vr_render_new (void)
     r->grain = make_grain ();
 
     VrObjMesh m = { 0 };
-    vr_mesh_tree (&m);
-    upload_obj (&r->meshes[MESH_TREE], &m);
+    for (int k = 0; k < VR_N_TREES; k++) {
+        vr_mesh_tree (&m, (VrTreeKind) k);
+        upload_obj (&r->meshes[MESH_TREE + k], &m);
+    }
+    vr_mesh_tuft (&m);
+    upload_obj (&r->meshes[MESH_TUFT], &m);
     vr_mesh_house (&m);
     upload_obj (&r->meshes[MESH_HOUSE], &m);
     vr_mesh_pin (&m, false);
@@ -310,6 +349,12 @@ vr_render_free (VrRender *r)
     glDeleteBuffers (1, &r->blob_static);
     glDeleteBuffers (1, &r->blob_dyn);
     glDeleteTextures (1, &r->grain);
+    glDeleteTextures (1, &r->detail_tex);
+    glDeleteTextures (1, &r->wear_tex);
+    glDeleteVertexArrays (1, &r->tuft_vao);
+    glDeleteBuffers (1, &r->tuft_ibo);
+    free (r->wear);
+    free (r->tree_kind);
     glDeleteProgram (r->world);
     glDeleteProgram (r->object);
     glDeleteProgram (r->blob);
@@ -318,10 +363,351 @@ vr_render_free (VrRender *r)
     free (r);
 }
 
+/* ---- the ground's detail ---- */
+
+/* a tree's kind: by the region's mix, the same each time for the same map */
+static VrTreeKind
+tree_kind_of (const VrMap *map, int i)
+{
+    /* round, conifer, birch, bush: out of 100 */
+    static const uint8_t mix[VR_N_REGIONS][VR_N_TREES] = {
+        [VR_REGION_OPEN] = { 55, 15, 10, 20 },   [VR_REGION_MEADOW] = { 55, 5, 15, 25 },
+        [VR_REGION_DELTA] = { 50, 0, 15, 35 },   [VR_REGION_DUNES] = { 5, 50, 0, 45 },
+        [VR_REGION_LAKES] = { 20, 45, 30, 5 },   [VR_REGION_HIGHLAND] = { 5, 65, 10, 20 },
+    };
+    const uint8_t *m = mix[(unsigned) map->region < VR_N_REGIONS ? map->region : 0];
+    int roll = (int) (vr_mix64 ((uint64_t) i * 0x9e3779b97f4a7c15ull ^ (map->seed + 77)) % 100);
+    for (int k = 0; k < VR_N_TREES; k++) {
+        if (roll < m[k])
+            return (VrTreeKind) k;
+        roll -= m[k];
+    }
+    return VR_TREE_ROUND;
+}
+
+/* the distance (units, to 24) from each raster square to the nearest road's: two chamfer passes */
+static float *
+road_distance (const VrMap *map)
+{
+    enum { S = VR_RASTER };
+    float *d = malloc (sizeof (float) * S * S);
+    for (int i = 0; i < S * S; i++)
+        d[i] = map->surface[i] == VR_SURF_ROAD ? 0.0f : 1e6f;
+    const float D = 1.41421f;
+    for (int z = 0; z < S; z++)
+        for (int x = 0; x < S; x++) {
+            float v = d[z * S + x];
+            if (x > 0)
+                v = fminf (v, d[z * S + x - 1] + 1.0f);
+            if (z > 0) {
+                v = fminf (v, d[(z - 1) * S + x] + 1.0f);
+                if (x > 0)
+                    v = fminf (v, d[(z - 1) * S + x - 1] + D);
+                if (x + 1 < S)
+                    v = fminf (v, d[(z - 1) * S + x + 1] + D);
+            }
+            d[z * S + x] = v;
+        }
+    for (int z = S - 1; z >= 0; z--)
+        for (int x = S - 1; x >= 0; x--) {
+            float v = d[z * S + x];
+            if (x + 1 < S)
+                v = fminf (v, d[z * S + x + 1] + 1.0f);
+            if (z + 1 < S) {
+                v = fminf (v, d[(z + 1) * S + x] + 1.0f);
+                if (x + 1 < S)
+                    v = fminf (v, d[(z + 1) * S + x + 1] + D);
+                if (x > 0)
+                    v = fminf (v, d[(z + 1) * S + x - 1] + D);
+            }
+            d[z * S + x] = fminf (v, 24.0f);
+        }
+    return d;
+}
+
+/* how wooded each raster square is, 0 .. 1: each crown's ground and a little round it */
+static float *
+woods_density (const VrMap *map)
+{
+    enum { S = VR_RASTER };
+    float *w = calloc ((size_t) S * S, sizeof (float));
+    for (int i = 0; i < map->n_trees; i++) {
+        const VrTree *t = &map->trees[i];
+        float rad = t->canopy * 1.9f + 1.0f;
+        int x0 = vr_clampi ((int) (t->x - rad), 0, S - 1), x1 = vr_clampi ((int) (t->x + rad), 0, S - 1);
+        int z0 = vr_clampi ((int) (t->z - rad), 0, S - 1), z1 = vr_clampi ((int) (t->z + rad), 0, S - 1);
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                float dx = (float) x + 0.5f - t->x, dz = (float) z + 0.5f - t->z;
+                float q = 1.0f - sqrtf (dx * dx + dz * dz) / rad;
+                if (q > 0.0f)
+                    w[z * S + x] += q * q * 0.75f;
+            }
+    }
+    for (int i = 0; i < S * S; i++)
+        w[i] = fminf (w[i], 1.0f);
+    return w;
+}
+
+static GLuint
+texture_new (GLenum internal, int size, GLenum format, const void *px, bool linear)
+{
+    GLuint t;
+    glGenTextures (1, &t);
+    glBindTexture (GL_TEXTURE_2D, t);
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D (GL_TEXTURE_2D, 0, (GLint) internal, size, size, 0, format, GL_UNSIGNED_BYTE, px);
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return t;
+}
+
+/* the detail texture: r the field from the water's line, g near a road, b the woods, a light and dark patches */
+static void
+build_detail (VrRender *r, const VrMap *map, const float *road, const float *woods)
+{
+    enum { S = VR_RASTER };
+    uint8_t *px = malloc ((size_t) S * S * 4);
+    uint64_t salt = map->seed * 31u + (uint64_t) map->region;
+    for (int z = 0; z < S; z++)
+        for (int x = 0; x < S; x++) {
+            float fx = (float) x + 0.5f, fz = (float) z + 0.5f;
+            float f = vr_map_field (map, fx, fz);
+            float patches = vr_noise2 (salt + 1, fx / 34.0f, fz / 34.0f) * 0.6f
+                            + vr_noise2 (salt + 2, fx / 12.0f, fz / 12.0f) * 0.4f;
+            uint8_t *o = &px[(z * S + x) * 4];
+            o[0] = (uint8_t) vr_clampf (128.0f + (VR_WATER_F - f) * 244.0f, 0.0f, 255.0f);
+            o[1] = (uint8_t) vr_clampf (255.0f * (1.0f - road[z * S + x] / 24.0f), 0.0f, 255.0f);
+            o[2] = (uint8_t) vr_clampf (255.0f * woods[z * S + x], 0.0f, 255.0f);
+            o[3] = (uint8_t) vr_clampf (255.0f * vr_smooth (vr_clampf ((patches - 0.2f) / 0.6f, 0.0f, 1.0f)), 0.0f, 255.0f);
+        }
+    if (r->detail_tex)
+        glDeleteTextures (1, &r->detail_tex);
+    r->detail_tex = texture_new (GL_RGBA8, S, GL_RGBA, px, true);
+    free (px);
+}
+
+void
+vr_render_clear_marks (VrRender *r)
+{
+    if (!r->wear)
+        r->wear = malloc ((size_t) WEAR * WEAR);
+    memset (r->wear, 0, (size_t) WEAR * WEAR);
+    if (!r->wear_tex)
+        r->wear_tex = texture_new (GL_R8, WEAR, GL_RED, r->wear, true);
+    else {
+        glBindTexture (GL_TEXTURE_2D, r->wear_tex);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+        glTexSubImage2D (GL_TEXTURE_2D, 0, 0, 0, WEAR, WEAR, GL_RED, GL_UNSIGNED_BYTE, r->wear);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+    }
+    r->wear_z0 = WEAR;
+    r->wear_z1 = 0;
+    memset (r->ripple, 0, sizeof r->ripple);
+    for (int k = 0; k < VR_CARS; k++)
+        r->ripple_due[k] = 0.0f;
+}
+
+/* a wheel's mark: a soft round dab, added to what is there */
+static void
+wear_dab (VrRender *r, float x, float z, float amount)
+{
+    float cx = x * (WEAR / VR_MAP_SIZE), cz = z * (WEAR / VR_MAP_SIZE);
+    int x0 = (int) floorf (cx - 1.0f), z0 = (int) floorf (cz - 1.0f);
+    for (int j = z0; j <= z0 + 2; j++)
+        for (int i = x0; i <= x0 + 2; i++) {
+            if (i < 0 || j < 0 || i >= WEAR || j >= WEAR)
+                continue;
+            float dx = (float) i + 0.5f - cx, dz = (float) j + 0.5f - cz;
+            float q = 1.0f - (dx * dx + dz * dz) / 1.1f;
+            if (q <= 0.0f)
+                continue;
+            uint8_t *w = &r->wear[j * WEAR + i];
+            *w = (uint8_t) vr_minf (255.0f, (float) *w + q * amount * 255.0f);
+            r->wear_z0 = j < r->wear_z0 ? j : r->wear_z0;
+            r->wear_z1 = j + 1 > r->wear_z1 ? j + 1 : r->wear_z1;
+        }
+}
+
+typedef struct {
+    uint64_t key;                       /* the tile, then a random order */
+    Inst in;
+} Tuft;
+
+static int
+tuft_cmp (const void *a, const void *b)
+{
+    uint64_t x = ((const Tuft *) a)->key, y = ((const Tuft *) b)->key;
+    return x < y ? -1 : x > y;
+}
+
+static void
+tuft_add (Tuft **list, size_t *n, size_t *cap, float x, float y, float z, float yaw, float sx, float sy, VrRgb c,
+          uint64_t h)
+{
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 4096;
+        *list = realloc (*list, sizeof (Tuft) * *cap);
+    }
+    int tx = vr_clampi ((int) (x / TILE), 0, TILES - 1), tz = vr_clampi ((int) (z / TILE), 0, TILES - 1);
+    Tuft *t = &(*list)[(*n)++];
+    t->key = ((uint64_t) (tz * TILES + tx) << 32) | (h >> 32);
+    t->in = (Inst) { { x, y, z }, { yaw, 0, 0 }, { sx, sy, sx }, { c.r, c.g, c.b, 1 }, { 0, 0, 0, 1 } };
+}
+
+static int
+level_at (const VrMap *map, float x, float z)
+{
+    return vr_map_level (vr_map_field (map, x, z));
+}
+
+/* tufts along the roads' edges, at the terraces' feet and edges and the woods' edges, a few scattered; ferns under
+ * the woods; dune grass on the dunes */
+static void
+build_tufts (VrRender *r, const VrMap *map, const float *road, const float *woods)
+{
+    enum { S = VR_RASTER };
+    Tuft *list = NULL;
+    size_t n = 0, cap = 0;
+    const float step = 1.6f;
+    const int cells = (int) (VR_MAP_SIZE / step);
+    uint64_t salt = vr_mix64 (map->seed * 0x2545f4914f6cdd1dull + (uint64_t) map->region + 5);
+    VrRgb mul = vr_pal->tuft;
+    for (int gz = 0; gz < cells; gz++)
+        for (int gx = 0; gx < cells; gx++) {
+            uint64_t h = vr_mix64 (salt ^ ((uint64_t) gz << 20 | (uint64_t) gx));
+            float x = ((float) gx + (float) (h & 0xffff) / 65536.0f) * step;
+            float z = ((float) gz + (float) (h >> 16 & 0xffff) / 65536.0f) * step;
+            float roll = (float) (h >> 32 & 0xffff) / 65536.0f, roll2 = (float) (h >> 48) / 65536.0f;
+            int ix = vr_clampi ((int) x, 0, S - 1), iz = vr_clampi ((int) z, 0, S - 1);
+            VrSurface surf = (VrSurface) map->surface[iz * S + ix];
+            if (surf != VR_SURF_MEADOW && surf != VR_SURF_SAND)
+                continue;
+            float f = vr_map_field (map, x, z);
+            int level = vr_map_level (f);
+            float ground = vr_map_ground (map, x, z);
+            /* not on a ramp, nor on the beach's slope */
+            if (f < 1.0f || ground > vr_level_y (level) + 0.02f)
+                continue;
+            float p = 0.035f;
+            float rd = road[iz * S + ix];
+            if (rd > 0.5f && rd < 2.8f)
+                p += 0.55f;
+            /* a terrace's edge near: its foot (a higher one next to it), or its brink */
+            bool foot = false, brink = false;
+            static const float probe[4][2] = { { 1.6f, 0 }, { -1.6f, 0 }, { 0, 1.6f }, { 0, -1.6f } };
+            for (int k = 0; k < 4; k++) {
+                int l = level_at (map, x + probe[k][0], z + probe[k][1]);
+                foot |= l > level;
+                brink |= l < level;
+            }
+            p += foot ? 0.5f : brink ? 0.22f : 0.0f;
+            float w = woods[iz * S + ix];
+            if (w > 0.12f && w < 0.6f)
+                p += 0.3f;
+            if (surf == VR_SURF_SAND)
+                p = map->region == VR_REGION_DUNES ? 0.16f : 0.04f;
+            if (roll >= p * vr_pal->detail)
+                continue;
+            VrRgb base = surf == VR_SURF_SAND ? vr_pal->sand : vr_pal->level[vr_clampi (level, 0, VR_LEVELS - 1)];
+            float shadev = 0.9f + 0.2f * roll2;
+            VrRgb c = { base.r * mul.r * shadev, base.g * mul.g * shadev, base.b * mul.b * shadev };
+            if (surf == VR_SURF_SAND)
+                c = (VrRgb) { c.r * 0.92f, c.g * 0.95f, c.b * 0.7f };
+            float s = 0.75f + 0.6f * roll2;
+            tuft_add (&list, &n, &cap, x, ground, z, roll2 * VR_TAU * 7.0f, s, s * (0.85f + 0.4f * roll), c, h);
+        }
+    /* ferns under the woods: low, wide, dark */
+    for (int i = 0; i < map->n_trees; i++) {
+        const VrTree *t = &map->trees[i];
+        int ix = vr_clampi ((int) t->x, 0, S - 1), iz = vr_clampi ((int) t->z, 0, S - 1);
+        if (woods[iz * S + ix] < 0.45f || vr_pal->detail < 0.5f)
+            continue;
+        for (int k = 0; k < 2; k++) {
+            uint64_t h = vr_mix64 (salt ^ (uint64_t) (i * 2 + k + 1) * 0x9e3779b97f4a7c15ull);
+            float a = (float) (h & 0xffff) / 65536.0f * VR_TAU, d = t->canopy * (0.9f + 0.8f * (float) (h >> 16 & 0xffff) / 65536.0f);
+            float x = t->x + cosf (a) * d, z = t->z + sinf (a) * d;
+            int jx = vr_clampi ((int) x, 0, S - 1), jz = vr_clampi ((int) z, 0, S - 1);
+            if (map->surface[jz * S + jx] != VR_SURF_MEADOW)
+                continue;
+            float f = vr_map_field (map, x, z), ground = vr_map_ground (map, x, z);
+            if (f < 1.0f || ground > vr_level_y (vr_map_level (f)) + 0.02f)
+                continue;
+            VrRgb g = vr_pal->canopy[t->shade % 4];
+            VrRgb c = { g.r * 0.8f, g.g * 0.86f, g.b * 0.78f };
+            tuft_add (&list, &n, &cap, x, ground, z, a * 3.0f, 2.1f, 0.55f, c, h);
+        }
+    }
+    qsort (list, n, sizeof (Tuft), tuft_cmp);
+    Inst *inst = malloc (sizeof (Inst) * (n ? n : 1));
+    memset (r->tuft_count, 0, sizeof r->tuft_count);
+    for (size_t i = 0; i < n; i++) {
+        inst[i] = list[i].in;
+        int t = (int) (list[i].key >> 32);
+        if (r->tuft_count[t] == 0)
+            r->tuft_first[t] = (GLint) i;
+        r->tuft_count[t]++;
+    }
+    if (!r->tuft_vao) {
+        glGenVertexArrays (1, &r->tuft_vao);
+        glGenBuffers (1, &r->tuft_ibo);
+    }
+    glBindVertexArray (r->tuft_vao);
+    glBindBuffer (GL_ARRAY_BUFFER, r->meshes[MESH_TUFT].vbo);
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, pos));
+    glEnableVertexAttribArray (1);
+    glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, normal));
+    glEnableVertexAttribArray (2);
+    glVertexAttribPointer (2, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, ext));
+    glEnableVertexAttribArray (3);
+    glVertexAttribPointer (3, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, color));
+    glEnableVertexAttribArray (4);
+    glVertexAttribPointer (4, 1, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, part));
+    glBindBuffer (GL_ARRAY_BUFFER, r->tuft_ibo);
+    glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (Inst) * (n ? n : 1)), inst, GL_STATIC_DRAW);
+    for (int loc = 5; loc <= 9; loc++) {
+        glEnableVertexAttribArray ((GLuint) loc);
+        glVertexAttribDivisor ((GLuint) loc, 1);
+    }
+    glBindVertexArray (0);
+    free (inst);
+    free (list);
+}
+
+/* the instance attributes of the tufts' buffer, from instance `first` on */
+static void
+tuft_pointers (GLint first)
+{
+    const struct {
+        int loc, size;
+        size_t off;
+    } attrs[] = {
+        { 5, 3, offsetof (Inst, off) }, { 6, 3, offsetof (Inst, rot) }, { 7, 3, offsetof (Inst, scale) },
+        { 8, 4, offsetof (Inst, ca) },  { 9, 4, offsetof (Inst, cb) },
+    };
+    for (size_t i = 0; i < sizeof attrs / sizeof attrs[0]; i++)
+        glVertexAttribPointer ((GLuint) attrs[i].loc, attrs[i].size, GL_FLOAT, GL_FALSE, sizeof (Inst),
+                               (void *) (attrs[i].off + (size_t) first * sizeof (Inst)));
+}
+
 void
 vr_render_set_map (VrRender *r, const VrMap *map)
 {
     r->map = map;
+    free (r->tree_kind);
+    r->tree_kind = malloc ((size_t) (map->n_trees ? map->n_trees : 1));
+    for (int i = 0; i < map->n_trees; i++)
+        r->tree_kind[i] = (uint8_t) tree_kind_of (map, i);
+    float *road = road_distance (map), *woods = woods_density (map);
+    build_detail (r, map, road, woods);
+    build_tufts (r, map, road, woods);
+    free (road);
+    free (woods);
+    vr_render_clear_marks (r);
     VrVerts v = { 0 };
     vr_mesh_land (map, &v);
     vr_mesh_roads (map, &v);
@@ -386,9 +772,11 @@ vr_render_set_map (VrRender *r, const VrMap *map)
     size_t k = 0;
     for (int i = 0; i < map->n_trees; i++) {
         const VrTree *t = &map->trees[i];
-        float c = t->canopy;
-        b[k++] = (Blob) { { t->x + 0.45f * c, vr_map_ground (map, t->x, t->z) + 0.03f, t->z + 0.42f * c },
-                          { c * 1.1f, c * 1.1f, 0.2f } };
+        static const float size[VR_N_TREES] = { 1.1f, 0.9f, 0.85f, 1.0f }, off[VR_N_TREES] = { 1.0f, 1.15f, 1.0f, 0.5f };
+        VrTreeKind kind = (VrTreeKind) r->tree_kind[i];
+        float c = t->canopy * size[kind], o = t->canopy * off[kind];
+        b[k++] = (Blob) { { t->x + 0.45f * o, vr_map_ground (map, t->x, t->z) + 0.03f, t->z + 0.42f * o },
+                          { c, c, kind == VR_TREE_BUSH ? 0.24f : 0.2f } };
     }
     for (int i = 0; i < map->n_houses; i++) {
         const VrHouse *h = &map->houses[i];
@@ -823,10 +1211,80 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     glActiveTexture (GL_TEXTURE0);
     glBindTexture (GL_TEXTURE_2D, r->grain);
 
+    /* the wheels' marks where they slid, the rings where they went through water */
+    float dt = vr_clampf (f->clock - r->last_t, 0.0f, 0.1f);
+    r->last_t = f->clock;
+    for (int k = 0; k < VR_CARS && dt > 0.0f && r->wear; k++) {
+        const VrPose *p = &f->poses[k];
+        float speed = sqrtf ((p->x - r->last_x[k]) * (p->x - r->last_x[k]) + (p->z - r->last_z[k]) * (p->z - r->last_z[k])) / dt;
+        r->last_x[k] = p->x;
+        r->last_z[k] = p->z;
+        float ground = vr_map_ground (map, p->x, p->z);
+        bool down = p->y < ground + 0.25f;
+        VrWheelSpec ws;
+        vr_car_wheels (race->body[k], &ws);
+        float c = cosf (p->heading), s = sinf (p->heading);
+        if (down && p->dust > 0.15f && p->dust_kind != VR_DUST_WATER && p->dust_kind != VR_DUST_INK) {
+            for (int side = -1; side <= 1; side += 2) {
+                float lx = ws.rear, lz = (float) side * ws.z;
+                wear_dab (r, p->x + c * lx - s * lz, p->z + s * lx + c * lz, 0.08f + 0.2f * p->dust);
+            }
+        }
+        if (down && speed > 2.0f && speed < 80.0f && vr_map_field (map, p->x, p->z) < VR_WATER_F) {
+            r->ripple_due[k] -= dt;
+            if (r->ripple_due[k] <= 0.0f) {
+                r->ripple_due[k] = 0.16f;
+                float *rp = r->ripple[r->ripple_next];
+                r->ripple_next = (r->ripple_next + 1) % N_RIPPLES;
+                rp[0] = p->x + c * ws.rear;
+                rp[1] = p->z + s * ws.rear;
+                rp[2] = f->clock;
+                rp[3] = vr_clampf (speed / 20.0f, 0.3f, 1.0f);
+            }
+        }
+    }
+    for (int i = 0; i < N_RIPPLES; i++)
+        if (r->ripple[i][3] > 0.0f && f->clock - r->ripple[i][2] > 2.0f)
+            r->ripple[i][3] = 0.0f;
+    if (r->wear && r->wear_z1 > r->wear_z0) {
+        glBindTexture (GL_TEXTURE_2D, r->wear_tex);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+        glTexSubImage2D (GL_TEXTURE_2D, 0, 0, r->wear_z0, WEAR, r->wear_z1 - r->wear_z0, GL_RED, GL_UNSIGNED_BYTE,
+                         r->wear + (size_t) r->wear_z0 * WEAR);
+        glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+        r->wear_z0 = WEAR;
+        r->wear_z1 = 0;
+    }
+    glActiveTexture (GL_TEXTURE1);
+    glBindTexture (GL_TEXTURE_2D, r->detail_tex);
+    glActiveTexture (GL_TEXTURE2);
+    glBindTexture (GL_TEXTURE_2D, r->wear_tex);
+    glActiveTexture (GL_TEXTURE0);
+    glBindTexture (GL_TEXTURE_2D, r->grain);
+
     /* the land, roads and ramps */
     glUseProgram (r->world);
     glUniformMatrix4fv (r->w_vp, 1, GL_FALSE, r->vp.m);
     glUniform1i (r->w_grain, 0);
+    glUniform1i (r->w_detail, 1);
+    glUniform1i (r->w_wear, 2);
+    glUniform1f (r->w_time, f->clock);
+    glUniform3f (r->w_sea_shallow, vr_pal->sea_shallow.r, vr_pal->sea_shallow.g, vr_pal->sea_shallow.b);
+    glUniform3f (r->w_sea, vr_pal->sea.r, vr_pal->sea.g, vr_pal->sea.b);
+    glUniform3f (r->w_sea_deep, vr_pal->sea_deep.r, vr_pal->sea_deep.g, vr_pal->sea_deep.b);
+    glUniform3f (r->w_foam, vr_pal->foam.r, vr_pal->foam.g, vr_pal->foam.b);
+    glUniform3f (r->w_dirt, vr_pal->dirt.r, vr_pal->dirt.g, vr_pal->dirt.b);
+    glUniform3fv (r->w_flower, 3, &vr_pal->flower[0].r);
+    glUniform2f (r->w_amount, vr_pal->detail, vr_pal->flowers);
+    /* the live ones first: the water's loop stops at their count */
+    float live[N_RIPPLES][4];
+    int n_live = 0;
+    for (int i = 0; i < N_RIPPLES; i++)
+        if (r->ripple[i][3] > 0.0f && f->clock - r->ripple[i][2] < 1.8f)
+            memcpy (live[n_live++], r->ripple[i], sizeof live[0]);
+    if (n_live)
+        glUniform4fv (r->w_ripple, n_live, &live[0][0]);
+    glUniform1i (r->w_ripples, n_live);
     glUniform3f (r->w_paper, paper.r, paper.g, paper.b);
     glUniform3fv (r->w_eye, 1, eye);
     glUniform2fv (r->w_haze, 1, haze);
@@ -915,6 +1373,8 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     glUniform3f (r->o_paper, paper.r, paper.g, paper.b);
     glUniform3fv (r->o_eye, 1, eye);
     glUniform2fv (r->o_haze, 1, haze);
+    glUniform1f (r->o_time, f->clock);
+    glUniform1f (r->o_sway, 0.0f);
     float outline = 0.0021f * dist;
 
     /* the next pin's ring, on the ground */
@@ -933,20 +1393,60 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     glDepthMask (GL_TRUE);
     glEnable (GL_CULL_FACE);
 
-    /* trees */
+    /* trees, a kind at a time, swaying a little; each its own shade of its kind's green */
     size_t n = 0;
-    for (int i = 0; i < map->n_trees; i++) {
-        const VrTree *t = &map->trees[i];
-        float g = vr_map_ground (map, t->x, t->z);
-        if (!visible (r->vp, t->x, g + 1.5f, t->z, t->canopy + 2.0f))
-            continue;
-        Inst *in = &r->inst[n++];
-        float s = t->canopy;
-        *in = (Inst) { { t->x, g, t->z }, { (float) (i % 7), 0, 0 }, { s, t->height / 2.42f, s }, { 0 }, { 0 } };
-        set_rgb (in->ca, vr_pal->canopy[t->shade % 4]);
-        set_rgb (in->cb, vr_pal->trunk);
+    glUniform1f (r->o_sway, 0.022f);
+    for (int kind = 0; kind < VR_N_TREES; kind++) {
+        static const float tint[VR_N_TREES][3] = {
+            { 1.0f, 1.0f, 1.0f }, { 0.8f, 0.9f, 0.9f }, { 1.1f, 1.08f, 0.9f }, { 0.96f, 1.02f, 0.92f },
+        };
+        n = 0;
+        for (int i = 0; i < map->n_trees; i++) {
+            if (r->tree_kind[i] != kind)
+                continue;
+            const VrTree *t = &map->trees[i];
+            float g = vr_map_ground (map, t->x, t->z);
+            if (!visible (r->vp, t->x, g + 1.5f, t->z, t->canopy + 2.0f))
+                continue;
+            Inst *in = &r->inst[n++];
+            float s = t->canopy, hgt = t->height / 2.42f;
+            float var = 0.93f + 0.14f * (float) ((vr_mix64 ((uint64_t) i + 991u) >> 40) & 255) / 255.0f;
+            if (kind == VR_TREE_CONIFER) {
+                s *= 0.82f;
+                hgt *= 1.1f;
+            } else if (kind == VR_TREE_BIRCH) {
+                s *= 0.8f;
+                hgt *= 1.05f;
+            } else if (kind == VR_TREE_BUSH) {
+                hgt = 0.85f + 0.3f * (var - 0.93f) / 0.14f;
+            }
+            *in = (Inst) { { t->x, g, t->z }, { (float) (i % 7), 0, 0 }, { s, hgt, s }, { 0 }, { 0 } };
+            VrRgb green = vr_pal->canopy[t->shade % 4];
+            VrRgb c = { vr_minf (1.0f, green.r * tint[kind][0] * var), vr_minf (1.0f, green.g * tint[kind][1] * var),
+                        vr_minf (1.0f, green.b * tint[kind][2] * var) };
+            set_rgb (in->ca, c);
+            set_rgb (in->cb, vr_pal->trunk);
+        }
+        draw_mesh (r, MESH_TREE + kind, r->inst, n, outline);
     }
-    draw_mesh (r, MESH_TREE, r->inst, n, outline);
+
+    /* the grass tufts and ferns: the tiles in view, fewer when the scene is drawn small or seen from far */
+    if (r->tuft_vao) {
+        glUniform1f (r->o_sway, 0.16f);
+        glUniform1f (r->o_outline, 0.0f);
+        glCullFace (GL_BACK);
+        glBindVertexArray (r->tuft_vao);
+        glBindBuffer (GL_ARRAY_BUFFER, r->tuft_ibo);
+        float share = vr_clampf (r->scale * 1.15f, 0.35f, 1.0f) * vr_clampf (48.0f / span, 0.15f, 1.0f);
+        for (int t = 0; t < TILES * TILES; t++) {
+            if (r->tuft_count[t] == 0 || !box_visible (r->vp, r->tiles[t].lo, r->tiles[t].hi))
+                continue;
+            GLsizei count = (GLsizei) ceilf ((float) r->tuft_count[t] * share);
+            tuft_pointers (r->tuft_first[t]);
+            glDrawArraysInstanced (GL_TRIANGLES, 0, r->meshes[MESH_TUFT].count, count);
+        }
+    }
+    glUniform1f (r->o_sway, 0.0f);
 
     /* houses */
     n = 0;
@@ -1079,6 +1579,7 @@ vr_render_draw_showroom (VrRender *r, const VrShowroom *sh, int width, int heigh
     glUniform3f (r->o_paper, paper.r, paper.g, paper.b);
     glUniform3fv (r->o_eye, 1, eye);
     glUniform2fv (r->o_haze, 1, haze);
+    glUniform1f (r->o_sway, 0.0f);
     glEnable (GL_CULL_FACE);
     draw_cars (r, sh->poses, n, sh->body, sh->colour, sh->pattern, 0.0021f * dist);
     glDisable (GL_CULL_FACE);

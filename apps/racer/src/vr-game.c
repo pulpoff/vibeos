@@ -76,6 +76,7 @@ typedef struct {
     bool map_daily;
     int px_width, px_height;            /* the GL area's, from its resize */
     bool map_dirty;                     /* the renderer has not got it yet */
+    bool marks_dirty;                   /* a new race: the old one's wheel marks to wipe */
     VrRace *race;
     VrMapId race_id;                    /* the race's map */
     bool race_daily;                    /* the race's map is the map of the day */
@@ -401,6 +402,7 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
     l->race = NULL;
     g->race_daily = l->daily;
     g->race_id = l->id;
+    g->marks_dirty = true;
     if (l->want_target) {
         vr_stamp_times (l->target, g->times);
         g->times_id = l->id;
@@ -1833,6 +1835,10 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         vr_render_set_map (g->render, g->map);
         g_message ("map's meshes: %.0f ms", (g_get_monotonic_time () - t0) / 1000.0);
         g->map_dirty = false;
+    }
+    if (g->marks_dirty && !g->map_dirty) {
+        vr_render_clear_marks (g->render);
+        g->marks_dirty = false;
     }
     if (!g->race || g->map_dirty) {
         glClearColor (paper.r, paper.g, paper.b, 1.0f);

@@ -3,8 +3,10 @@
  * The land is cut from the map's field by marching triangles on the very halves of cells the physics uses
  * (vr-map.h), so an edge drawn is an edge met: each terrace's top at its height, a wall down to the one below with
  * an inked line along its top, the beach sloping into the water, sand patches cut out the same way, and the water
- * hatched with two coastlines. Cells wholly on one terrace are merged into long quads. Roads are ribbons with dashed
- * edges; ramps are paper wedges. Trees, houses, pins and cars are small meshes drawn per instance. */
+ * with its coastline (world.frag colours it by its depth and moves it). Cells wholly on one terrace are merged into
+ * long quads. Each piece says its material (meadow, sand, road, water) for the shader's detail. Roads are ribbons
+ * with dashed edges; ramps are paper wedges. Trees of four kinds, grass tufts, houses, pins and cars are small meshes
+ * drawn per instance. */
 #pragma once
 
 #include "vr-map.h"
@@ -27,6 +29,9 @@ typedef struct {
 #define VR_MAT_WATER 1
 #define VR_MAT_INK 2
 #define VR_MAT_RAMP 3
+#define VR_MAT_GRASS 4                  /* a terrace's meadow: patches, flowers, the wind, wheel marks */
+#define VR_MAT_SAND 5                   /* beaches and sand: ripples, wet by the water */
+#define VR_MAT_ROAD 6
 
 /* the per-instance mesh's vertex (object.vert) */
 typedef struct {
@@ -52,7 +57,17 @@ void vr_mesh_roads  (const VrMap *map, VrVerts *out);
 void vr_mesh_start  (const VrMap *map, VrVerts *out);
 
 /* the meshes drawn per instance, each about its own origin */
-void vr_mesh_tree   (VrObjMesh *out);                  /* canopy radius 1, 2.4 tall: part 1 the crown */
+/* the trees, each about radius 1 and 2.4 tall: part 1 the crown (3 its shade, 5 its light), the trunk its own */
+typedef enum {
+    VR_TREE_ROUND,                      /* a broadleaf, its crown in lobes */
+    VR_TREE_CONIFER,                    /* a fir: tiers of cones */
+    VR_TREE_BIRCH,                      /* a slim white trunk, a light, loose crown */
+    VR_TREE_BUSH,                       /* low, no trunk */
+    VR_N_TREES
+} VrTreeKind;
+void vr_mesh_tree   (VrObjMesh *out, VrTreeKind kind);
+/* a tuft of grass: five blades about 0.5 high (part 1, its foot part 3), seen from either side */
+void vr_mesh_tuft   (VrObjMesh *out);
 void vr_mesh_house  (VrObjMesh *out);                  /* ±1 × 1 × ±1 walls (part 1), roof (part 2) */
 void vr_mesh_pin    (VrObjMesh *out, bool finish);     /* head (part 1) 4.6 up, a pennant for the finish */
 void vr_mesh_ring   (VrObjMesh *out);                  /* a dashed ring of radius 1 on the ground (part 1) */

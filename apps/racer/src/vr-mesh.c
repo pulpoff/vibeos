@@ -126,7 +126,7 @@ fan_beach (VrVerts *b, const PV *p, int n, VrRgb c)
         }
         VrRgb t = shade (c, tone_of (nx, ny, nz));
         for (int k = 0; k < 3; k++)
-            put (b, q[k]->x, y[k], q[k]->z, t, VR_MAT_LAND);
+            put (b, q[k]->x, y[k], q[k]->z, t, VR_MAT_SAND);
     }
 }
 
@@ -215,12 +215,12 @@ land_triangle (VrVerts *b, const PV t[3])
         float y = vr_level_y (k);
         int m = clip (p, n, q, 1, 0.5f, 1.0f);
         if (m >= 3 && k <= 3)
-            fan_flat (b, q, m, y, mix (vr_pal->sand, level_colour (k), 0.25f), VR_MAT_LAND);
+            fan_flat (b, q, m, y, mix (vr_pal->sand, level_colour (k), 0.25f), VR_MAT_SAND);
         else if (m >= 3)
-            fan_flat (b, q, m, y, level_colour (k), VR_MAT_LAND);
+            fan_flat (b, q, m, y, level_colour (k), VR_MAT_GRASS);
         m = clip (p, n, r, 1, 0.5f, -1.0f);
         if (m >= 3)
-            fan_flat (b, r, m, y, level_colour (k), VR_MAT_LAND);
+            fan_flat (b, r, m, y, level_colour (k), VR_MAT_GRASS);
     }
     /* the edges: a wall down from each terrace (the beach has none), an inked line along its top */
     float g[2];
@@ -257,8 +257,6 @@ land_triangle (VrVerts *b, const PV t[3])
     float a[2], e[2], down[2] = { -g[0], -g[1] };
     if (crossing (t, VR_WATER_F, a, e))
         strip (b, a, e, down, 0.38f, VR_WATER_Y + 0.012f, mix (vr_pal->ink, vr_pal->sea_line, 0.45f), VR_MAT_INK);
-    if (crossing (t, VR_WATER_F - 0.17f, a, e))
-        strip (b, a, e, down, 0.16f, VR_WATER_Y + 0.012f, vr_pal->sea_line, VR_MAT_INK);
 }
 
 static PV
@@ -324,7 +322,7 @@ vr_mesh_land (const VrMap *map, VrVerts *out)
                 float y = vr_level_y (level);
                 VrRgb c = (code & 1) ? mix (vr_pal->sand, level_colour (level), 0.25f) : level_colour (level);
                 float p[4][3] = { { x0, y, z0 }, { x1, y, z0 }, { x1, y, z1 }, { x0, y, z1 } };
-                quad (out, p, c, VR_MAT_LAND);
+                quad (out, p, c, (code & 1) ? VR_MAT_SAND : VR_MAT_GRASS);
             }
             i = end;
         }
@@ -412,7 +410,7 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
                 { left[i + 1].x, ground_at (map, left[i + 1].x, left[i + 1].z) + 0.05f, left[i + 1].z },
             };
             float slope = vr_absf (p[3][1] - p[0][1]) + vr_absf (p[2][1] - p[1][1]);
-            quad (out, p, shade (vr_pal->road, slope > 0.05f ? 0.95f : 1.0f), VR_MAT_LAND);
+            quad (out, p, shade (vr_pal->road, slope > 0.05f ? 0.95f : 1.0f), VR_MAT_ROAD);
         }
         /* round ends */
         for (int end = 0; end < 2; end++) {
@@ -420,9 +418,9 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
             float y = ground_at (map, c.x, c.z) + 0.05f;
             for (int s = 0; s < 16; s++) {
                 float a0 = (float) s * VR_TAU / 16.0f, a1 = (float) (s + 1) * VR_TAU / 16.0f;
-                put (out, c.x, y, c.z, vr_pal->road, VR_MAT_LAND);
-                put (out, c.x + hw * cosf (a0), y, c.z + hw * sinf (a0), vr_pal->road, VR_MAT_LAND);
-                put (out, c.x + hw * cosf (a1), y, c.z + hw * sinf (a1), vr_pal->road, VR_MAT_LAND);
+                put (out, c.x, y, c.z, vr_pal->road, VR_MAT_ROAD);
+                put (out, c.x + hw * cosf (a0), y, c.z + hw * sinf (a0), vr_pal->road, VR_MAT_ROAD);
+                put (out, c.x + hw * cosf (a1), y, c.z + hw * sinf (a1), vr_pal->road, VR_MAT_ROAD);
             }
         }
         /* dashed edges, none where another road joins */
@@ -594,11 +592,94 @@ ocyl (VrObjMesh *m, int axis, float cx, float cy, float cz, float r, float half,
     }
 }
 
-void
-vr_mesh_tree (VrObjMesh *out)
+/* a cone (or a cut one) about the y axis, from radius r0 at y0 to r1 at y1, its faces flat */
+static void
+ocone (VrObjMesh *m, float y0, float r0, float y1, float r1, int seg, float twist, VrRgb c, float part)
 {
-    ocyl (out, 1, 0.0f, 0.6f, 0.0f, 0.13f, 0.6f, 6, VR_TRUNK, 0.0f);
-    oball (out, 0.0f, 1.62f, 0.0f, 1.0f, 0.8f, 1.0f, 10, 6, VR_RGB (0x6fae5b), 1.0f);
+    for (int s = 0; s < seg; s++) {
+        float a0 = VR_TAU * (float) s / (float) seg + twist, a1 = VR_TAU * (float) (s + 1) / (float) seg + twist;
+        float am = (a0 + a1) * 0.5f;
+        float slope = (r0 - r1) / fmaxf (y1 - y0, 0.01f);
+        float n[3] = { cosf (am), slope, sinf (am) };
+        float p00[3] = { r0 * cosf (a0), y0, r0 * sinf (a0) }, p01[3] = { r0 * cosf (a1), y0, r0 * sinf (a1) };
+        float p10[3] = { r1 * cosf (a0), y1, r1 * sinf (a0) }, p11[3] = { r1 * cosf (a1), y1, r1 * sinf (a1) };
+        float e00[3] = { cosf (a0), -0.3f, sinf (a0) }, e01[3] = { cosf (a1), -0.3f, sinf (a1) };
+        float e10[3] = { cosf (a0), r1 > 0.01f ? 0.3f : 1.0f, sinf (a0) }, e11[3] = { cosf (a1), r1 > 0.01f ? 0.3f : 1.0f, sinf (a1) };
+        opush (m, p00, n, e00, c, part);
+        opush (m, p01, n, e01, c, part);
+        opush (m, p11, n, e11, c, part);
+        if (r1 > 0.01f) {
+            opush (m, p00, n, e00, c, part);
+            opush (m, p11, n, e11, c, part);
+            opush (m, p10, n, e10, c, part);
+        }
+        /* the underside */
+        float down[3] = { 0, -1, 0 }, mid[3] = { 0, y0, 0 }, emid[3] = { 0, -1, 0 };
+        opush (m, mid, down, emid, c, part);
+        opush (m, p00, down, e00, c, part);
+        opush (m, p01, down, e01, c, part);
+    }
+}
+
+void
+vr_mesh_tree (VrObjMesh *out, VrTreeKind kind)
+{
+    switch (kind) {
+    case VR_TREE_CONIFER:
+        /* a short trunk under three tiers, each a little turned, the lowest the widest; to 2.9 */
+        ocyl (out, 1, 0.0f, 0.3f, 0.0f, 0.12f, 0.3f, 6, VR_TRUNK, 0.0f);
+        ocone (out, 0.45f, 0.95f, 1.45f, 0.30f, 8, 0.0f, VR_RGB (0x4e8c4b), 3.0f);
+        ocone (out, 1.05f, 0.75f, 2.05f, 0.22f, 8, 0.39f, VR_RGB (0x4e8c4b), 1.0f);
+        ocone (out, 1.65f, 0.52f, 2.9f, 0.0f, 8, 0.2f, VR_RGB (0x4e8c4b), 5.0f);
+        break;
+    case VR_TREE_BIRCH:
+        /* a slim pale trunk, two dark marks on it; a loose crown of three small lobes */
+        ocyl (out, 1, 0.0f, 0.75f, 0.0f, 0.09f, 0.75f, 6, VR_RGB (0xeeebe2), 0.0f);
+        obox (out, 0.0f, 0.55f, 0.0f, 0.095f, 0.035f, 0.095f, VR_RGB (0x3b3a36), 0.0f);
+        obox (out, 0.0f, 0.98f, 0.0f, 0.095f, 0.03f, 0.095f, VR_RGB (0x3b3a36), 0.0f);
+        oball (out, 0.05f, 1.75f, 0.0f, 0.62f, 0.62f, 0.62f, 8, 5, VR_RGB (0x82bd63), 1.0f);
+        oball (out, -0.32f, 1.42f, 0.28f, 0.45f, 0.42f, 0.45f, 7, 4, VR_RGB (0x82bd63), 3.0f);
+        oball (out, 0.3f, 2.12f, -0.2f, 0.4f, 0.38f, 0.4f, 7, 4, VR_RGB (0x82bd63), 5.0f);
+        break;
+    case VR_TREE_BUSH:
+        /* three low lobes on the ground */
+        oball (out, 0.0f, 0.45f, 0.0f, 0.85f, 0.5f, 0.85f, 9, 5, VR_RGB (0x6fae5b), 1.0f);
+        oball (out, 0.45f, 0.35f, 0.35f, 0.55f, 0.38f, 0.55f, 7, 4, VR_RGB (0x6fae5b), 3.0f);
+        oball (out, -0.35f, 0.62f, -0.25f, 0.5f, 0.4f, 0.5f, 7, 4, VR_RGB (0x6fae5b), 5.0f);
+        break;
+    default:
+        /* the crown in lobes: the main one, one lower in its shade, one higher in the light */
+        ocyl (out, 1, 0.0f, 0.6f, 0.0f, 0.13f, 0.6f, 6, VR_TRUNK, 0.0f);
+        oball (out, 0.0f, 1.62f, 0.0f, 0.92f, 0.74f, 0.92f, 10, 6, VR_RGB (0x6fae5b), 1.0f);
+        oball (out, 0.42f, 1.3f, 0.38f, 0.58f, 0.48f, 0.58f, 8, 5, VR_RGB (0x6fae5b), 3.0f);
+        oball (out, -0.3f, 1.98f, -0.28f, 0.55f, 0.45f, 0.55f, 8, 5, VR_RGB (0x6fae5b), 5.0f);
+        break;
+    }
+}
+
+void
+vr_mesh_tuft (VrObjMesh *out)
+{
+    static const float blades[5][4] = {
+        /* the foot's angle round the tuft, the lean (its direction and amount), the height */
+        { 0.0f, 0.3f, 0.22f, 0.55f }, { 1.3f, 1.9f, 0.18f, 0.42f }, { 2.5f, 2.9f, 0.25f, 0.5f },
+        { 3.8f, 4.1f, 0.2f, 0.38f },  { 5.0f, 5.4f, 0.16f, 0.46f },
+    };
+    for (int i = 0; i < 5; i++) {
+        float a = blades[i][0], l = blades[i][1], lean = blades[i][2], h = blades[i][3];
+        float fx = 0.07f * cosf (a), fz = 0.07f * sinf (a);
+        float sx = -sinf (l) * 0.045f, sz = cosf (l) * 0.045f;
+        float base0[3] = { fx - sx, 0.0f, fz - sz }, base1[3] = { fx + sx, 0.0f, fz + sz };
+        float tip[3] = { fx + cosf (l) * lean, h, fz + sinf (l) * lean };
+        float n[3] = { cosf (l), 0.6f, sinf (l) }, nb[3] = { -cosf (l), 0.6f, -sinf (l) }, e[3] = { 0, 0, 0 };
+        /* both faces: the meshes' winding follows their normals */
+        opush (out, base0, n, e, VR_RGB (0x5d9d52), 3.0f);
+        opush (out, base1, n, e, VR_RGB (0x5d9d52), 3.0f);
+        opush (out, tip, n, e, VR_RGB (0x5d9d52), 1.0f);
+        opush (out, base0, nb, e, VR_RGB (0x5d9d52), 3.0f);
+        opush (out, base1, nb, e, VR_RGB (0x5d9d52), 3.0f);
+        opush (out, tip, nb, e, VR_RGB (0x5d9d52), 1.0f);
+    }
 }
 
 void
