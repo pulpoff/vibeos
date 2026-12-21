@@ -118,6 +118,10 @@ video-nosink|vibeos-video @CLIP@|vibeos.Video|play-nosink
 video-sound|vibeos-video @CLIP@|vibeos.Video|play-sound
 weather|vibeos-weather|vibeos.Weather|window'
 
+# the apps from Software, not on every phone (Navi from 0.2.6, Podcasts): left out, and said so, where their program is
+# not installed; any other app missing is a failure
+FROM_SOFTWARE='navi podcasts'
+
 # the names services-stuck holds on the system bus
 STUCK_NAMES='org.freedesktop.ModemManager1 org.bluez org.freedesktop.GeoClue2 org.freedesktop.NetworkManager
 org.freedesktop.UPower org.freedesktop.login1 org.freedesktop.Accounts net.hadess.SensorProxy org.ofono
@@ -409,6 +413,11 @@ for name in $(echo "$APPS" | cut -d'|' -f1); do
 	settings=$(echo "$line" | cut -d'|' -f5 -s)
 	case $mode in play-*) [ -n "$CLIP" ] || { printf '%-16s no film (no ffmpeg; START_CLIP)\n' "$name"; continue; } ;; esac
 	command=$(echo "$command" | sed "s|@CLIP@|$CLIP|")
+	case " $FROM_SOFTWARE " in *" $name "*)
+		prog=$(echo "$command" | tr ' ' '\n' | grep -v -e '^env$' -e '=' | head -1)
+		PATH="${START_PATH:+$START_PATH:}/usr/bin:/bin:/usr/sbin:/sbin" command -v "$prog" > /dev/null ||
+			{ printf '%-16s not installed (an app from Software)\n' "$name"; continue; } ;;
+	esac
 	ref_waited=
 	for case in $CASES; do
 		# a film is played with everything missing ("all") only

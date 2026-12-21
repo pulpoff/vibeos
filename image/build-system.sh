@@ -42,7 +42,8 @@
 #      exim4's settings); the first-boot units every device shares (grow the root; install the device package);
 #      a developer image only (VIBEOS_DEV=1): the USB network on the gadget port, which a release image never has
 #   4. VibeOS SYSTEM_VERSION (apt in an arm64 chroot, local .debs + Debian for new dependencies: libmpv2; never mpv): every
-#      package of the build except -dev and -dbgsym; mutter gp1 held; GNOME's own
+#      package of the build except -dev and -dbgsym and the apps from Software (FROM_SOFTWARE below: Navi, OBD2, Car,
+#      Podcasts, Getit); mutter gp1 held; GNOME's own
 #      apps out (the ROM list), Showtime out, GNOME Settings out (vibeos-settings replaces it), Files and Vim
 #      hidden; the home screen and the drawer list of the POCO ROM (Showtime's place: Video Player); user's
 #      session vibeos
@@ -101,9 +102,15 @@ mountpoint -q "$M" 2>/dev/null && { echo "$M is mounted already" >&2; exit 1; }
 # the package set, before anything changes
 P=$L/debs; mkdir -p "$P"
 PU=	# the point updates (1:SV+N) among them
+# the apps from Software (owner, 2026-12-18: OBD2, Car, Podcasts, Getit; 2026-12-21: Navi, from 0.2.6): never on an
+# image, even when VDEBS has them (a dpkg-buildpackage of this tree builds the first four, Navi's own build the
+# fifth). A phone installs them from Software; once installed, its System update moves them with the release
+FROM_SOFTWARE="vibeos-navi vibeos-obd2 vibeos-car vibeos-podcasts vibeos-getit"
+LEFT=
 for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*_*.deb; do
 	[ -f "$f" ] || continue
 	p=$(dpkg-deb -f "$f" Package); v=$(dpkg-deb -f "$f" Version)
+	case " $FROM_SOFTWARE " in *" $p "*) case " $LEFT " in *" $p "*) ;; *) LEFT="$LEFT $p" ;; esac; continue ;; esac
 	case $v in
 	1:$SV) ;;
 	1:$SV+[1-9]|1:$SV+[1-9][0-9]) PU="$PU $p=$v" ;;
@@ -115,6 +122,7 @@ for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*
 	cp "$f" "$P/"
 done
 [ -z "$PU" ] || { log "point updates of $SV:$PU"; add "point updates of $SV, as the archive has them:$PU"; }
+[ -z "$LEFT" ] || log "left out, apps from Software:$LEFT"
 for p in gir1.2-mutter-51 libmutter-51-0 mutter-common mutter-common-bin; do
 	cp "$MUTTER"/${p}_51.0-3+gp1_*.deb "$P/"
 done

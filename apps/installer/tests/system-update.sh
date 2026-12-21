@@ -11,6 +11,8 @@
 #   - refused: Navi without a 0.1.7 build (it would be removed), a removal nobody replaces, a held Debian package
 #     a dependency needs;
 #   - the steps after the keyring: system without the device package and the keyring, device alone;
+#   - an app from Software (Navi, from 0.2.6) in the system component: moved where installed, never installed where
+#     it is not;
 #   - an install cut short: the named plan refuses; a half-installed package's removal is refused; the repair
 #     (--fix-broken alone, the half-installed package unpacked first) removes nothing; the plan after it moves the rest;
 #     a repair only a removal makes is refused;
@@ -300,6 +302,20 @@ cp "$t/status-6b" "$t/dpkg/status"
 sp=$(sh "$HELPER" selfplan 2>&1)
 [ -z "$sp" ] && ok "App Installer first: at main's newest, nothing" || no "selfplan at 1:0.1.6+4: '$sp'"
 sed -i '/^Package: vibeos-installer$/,/^$/ s/^Version: .*/Version: 1:0.1.6+3/' "$t/dpkg/status"
+
+# 6c. an app from Software (Navi from 0.2.6, as OBD2, Car, Podcasts and Getit): in the system component with the rest
+#     of the release (its VibeOS libraries pinned exactly, as the apps'), never in the metapackage or an image. On a
+#     phone that has it, it moves with the release (6 above); on one without it, the update never installs it, and
+#     the rest of the plan is the same
+cp "$t/dpkg/status" "$t/status-6c"
+awk 'BEGIN { RS = ""; ORS = "\n\n" } !/^Package: vibeos-navi\n/' "$t/status-6c" > "$t/dpkg/status"
+sh "$HELPER" plan "$t/p6c" system
+has 'set vibeos-navi 1:0.1.6 1:0.1.7' "$t/p6" && grep -q '^inst vibeos-navi 1:0.1.6 1:0.1.7$' "$t/p6" &&
+	lacks 'vibeos-navi' "$t/p6c" && grep -q '^inst vibeos-app ' "$t/p6c" && has 'set libv 1:0.1.6 1:0.1.7' "$t/p6c" &&
+	has 'rc 0' "$t/p6c" && lacks '^refuse' "$t/p6c" &&
+	ok "an app from Software (Navi): moved with the release where installed, never installed where it is not" ||
+	{ no "an app from Software"; cat "$t/p6" "$t/p6c"; }
+cp "$t/status-6c" "$t/dpkg/status"
 
 # 8. an install cut short (T3's kill): vibeos-app unpacked at 1:0.1.7 before its exact libv and Debian's libdeb 1.1,
 # vibeos-navi half installed (dpkg keeps the old version until an unpack ends). With packages named, apt's solver gives
