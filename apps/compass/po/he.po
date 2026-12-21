@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-compass\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-21 01:00+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -25,6 +25,7 @@ msgstr "לאיזה כיוון פונים"
 
 #. GClueAccuracyLevel: exact (the dial prints tenths of a second)
 #. the dial's radius on an upright phone, which the ticks and pointer are drawn for
+#. the full screen notice, as long as Vibe's
 #. TRANSLATORS: the compass points, as the dial and the heading ("245°SW") show them
 #: main.c
 msgctxt "direction"
@@ -98,7 +99,32 @@ msgstr "מיקום"
 msgid "Locating…"
 msgstr "מתבצע איתור…"
 
+#. the way out, said and at hand, as Vibe has it
+#. TRANSLATORS: a notice when the compass goes full screen
+#: main.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "מסך מלא. כדי לצאת, יש להחליק פנימה מהצד."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: main.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "יציאה"
+
+#: main.c
+msgid "Exit full screen"
+msgstr "יציאה ממסך מלא"
+
+#: main.c
+msgid "Full screen"
+msgstr "מסך מלא"
+
 # android: Framework action_menu_overflow_description (several translations, short)
 #: main.c
 msgid "More options"
 msgstr "אפשרויות נוספות"
+
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
+#: main.c
+msgid "Back"
+msgstr "חזרה"
