@@ -1,7 +1,8 @@
 /* test-rules: the race's rules, one by one, on the map of one seed: the countdown holds the cars; a car on a road
  * reaches the road's top speed, slower on a meadow; pins count in order only; the boost's drops are spent a press at
  * a time, a second each, three seconds at most; holding reset puts a car back on a road; the finish ends a car's race
- * and the race ends after everyone (or after the player and a wait). */
+ * and the race ends after everyone (or after the player and a wait); on a delta's map, a car climbs out of the water up
+ * a shore's slope but never up a terrace's edge. */
 #include "vr-race.h"
 
 #include <math.h>
@@ -220,6 +221,106 @@ reset (const VrMap *map)
     vr_race_free (r);
 }
 
+typedef struct {
+    float x, z, reach;
+    bool hit;
+} ClearLine;
+
+static bool
+obstacle_near (const VrMap *map, int index, void *user)
+{
+    ClearLine *q = user;
+    float ox, oz, r;
+    if (index < map->n_trees) {
+        ox = map->trees[index].x;
+        oz = map->trees[index].z;
+        r = map->trees[index].r;
+    } else {
+        const VrHouse *h = &map->houses[index - map->n_trees];
+        ox = h->x;
+        oz = h->z;
+        r = vr_maxf (h->hw, h->hd) * 1.42f;
+    }
+    if (vr_v2_len (vr_v2_sub (vr_v2 (ox, oz), vr_v2 (q->x, q->z))) < r + q->reach)
+        q->hit = true;
+    return !q->hit;
+}
+
+/* the ground along a line from p, 0.25 apart: no deep water, no tree or house within reach of it */
+static bool
+clear_line (const VrMap *map, VrVec2 p, VrVec2 d, float len, float *y, int n)
+{
+    for (int k = 0; k < n; k++) {
+        float t = len * (float) k / (float) (n - 1);
+        float x = p.x + d.x * t, z = p.z + d.z * t;
+        if (x < 8.0f || z < 8.0f || x > VR_MAP_SIZE - 8.0f || z > VR_MAP_SIZE - 8.0f ||
+            vr_map_surface (map, x, z) == VR_SURF_DEEP)
+            return false;
+        ClearLine q = { x, z, VR_CAR_RADIUS + 0.6f, false };
+        vr_map_obstacles_near (map, x, z, obstacle_near, &q);
+        if (q.hit)
+            return false;
+        y[k] = vr_map_ground (map, x, z);
+    }
+    return true;
+}
+
+/* a car climbs a shore's slope out of the water (one steeper than half a unit a unit was a wall, though drawn as a
+ * slope, and a car that slid off a road into the water there could not get out), but never a terrace's edge */
+static void
+climbing (const VrMap *map)
+{
+    enum { N = 33 };                    /* 8 units, 0.25 apart */
+    int beaches = 0, beaches_up = 0, edges = 0, edges_up = 0;
+    for (float z = 12.0f; z < VR_MAP_SIZE - 12.0f && (beaches < 12 || edges < 12); z += 7.0f)
+        for (float x = 12.0f; x < VR_MAP_SIZE - 12.0f && (beaches < 12 || edges < 12); x += 7.0f)
+            for (int a = 0; a < 8; a++) {
+                VrVec2 d = vr_dir ((float) a * (float) M_PI / 4.0f), p = vr_v2 (x, z);
+                float y[N];
+                if (!clear_line (map, p, d, 8.0f, y, N))
+                    continue;
+                /* a beach: from level water up to the first terrace, never falling, steepest 0.6 to 0.95 a unit */
+                bool beach = y[0] == 0.0f && y[1] == 0.0f && y[N - 1] == VR_STEP && y[N - 2] == VR_STEP, flat = true;
+                float steepest = 0.0f;
+                for (int k = 1; k < N && beach; k++) {
+                    beach = y[k] >= y[k - 1];
+                    steepest = vr_maxf (steepest, (y[k] - y[k - 1]) / 0.25f);
+                }
+                beach = beach && steepest > 0.6f && steepest < 0.95f;
+                /* a terrace's edge: level ground, then a step of a terrace within a quarter of a unit */
+                int step = -1;
+                for (int k = 1; k < N; k++) {
+                    if (y[k] - y[k - 1] > VR_STEP * 0.9f && step < 0 && k > 8)
+                        step = k;
+                    else if (fabsf (y[k] - y[k - 1]) > 0.001f)
+                        flat = false;
+                }
+                bool edge = step > 0 && flat && y[0] > 0.0f;
+                if ((!beach || beaches >= 12) && (!edge || edges >= 12))
+                    continue;
+                VrCar car = { 0 };
+                vr_car_place (&car, p.x, p.z, (float) a * (float) M_PI / 4.0f, map);
+                car.speed_scale = 1.0f;
+                VrCarInput gas = { .throttle = 1.0f };
+                float top = car.y;
+                for (int i = 0; i < VR_HZ * 2; i++) {
+                    vr_car_step (&car, &gas, map);
+                    top = vr_maxf (top, car.y);
+                }
+                if (beach) {
+                    beaches++;
+                    beaches_up += top >= VR_STEP - 0.01f;
+                } else {
+                    edges++;
+                    edges_up += top > y[0] + VR_STEP_UP;
+                }
+            }
+    printf ("climbing: up %d of %d shores, %d of %d terrace edges\n", beaches_up, beaches, edges_up, edges);
+    CHECK (beaches >= 4 && edges >= 4, "too few shores (%d) or terrace edges (%d) found to try", beaches, edges);
+    CHECK (beaches_up == beaches, "a car climbed only %d of %d shores", beaches_up, beaches);
+    CHECK (edges_up == 0, "a car climbed %d terrace edges", edges_up);
+}
+
 int
 main (void)
 {
@@ -229,6 +330,10 @@ main (void)
     pins (map);
     boost (map);
     reset (map);
+    vr_map_free (map);
+    /* the delta's: many shores */
+    map = vr_map_new_in (40595, VR_REGION_DELTA);
+    climbing (map);
     vr_map_free (map);
     printf (failures ? "%d failures\n" : "all good\n", failures);
     return failures ? 1 : 0;

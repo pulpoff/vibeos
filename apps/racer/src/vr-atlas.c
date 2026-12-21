@@ -56,9 +56,9 @@ vr_code_decode (const char *text, VrMapId *id)
  * shortcuts to take, and a time that grows along each region (tools: dev/atlas-pick.c in the branch's work folder) */
 static const uint32_t atlas[VR_ATLAS_REGIONS][VR_ATLAS_MAPS] = {
     { 3, 14, 15, 12, 2, 20 },           /* Meadow Hills */
-    { 13, 5, 22, 16, 17, 20 },          /* River Delta */
+    { 16, 13, 22, 17, 5, 20 },          /* River Delta */
     { 10, 2, 23, 22, 20, 18 },          /* Dune Coast */
-    { 20, 18, 13, 14, 9, 22 },          /* Lake Country */
+    { 20, 18, 13, 9, 14, 22 },          /* Lake Country */
     { 3, 17, 8, 22, 2, 20 },            /* Highland Steps */
 };
 

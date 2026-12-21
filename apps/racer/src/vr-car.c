@@ -54,8 +54,9 @@ vr_car_place (VrCar *car, float x, float z, float heading, const VrMap *map)
 }
 
 /* whether the car may stand at (x, z): not in deep water, not off the map, not against ground it cannot climb */
+/* `base`: the height the ground there is climbed from */
 static bool
-blocked_at (const VrCar *car, const VrMap *map, float x, float z, int *why)
+blocked_at (const VrMap *map, float x, float z, float base, int *why)
 {
     if (x < 3.0f || z < 3.0f || x > VR_MAP_SIZE - 3.0f || z > VR_MAP_SIZE - 3.0f) {
         *why = 2;
@@ -65,7 +66,7 @@ blocked_at (const VrCar *car, const VrMap *map, float x, float z, int *why)
         *why = 1;
         return true;
     }
-    if (vr_map_ground (map, x, z) > car->y + VR_STEP_UP) {
+    if (vr_map_ground (map, x, z) > base + VR_STEP_UP) {
         *why = 0;
         return true;
     }
@@ -75,13 +76,21 @@ blocked_at (const VrCar *car, const VrMap *map, float x, float z, int *why)
 static bool
 blocked (const VrCar *car, const VrMap *map, float x, float z, VrVec2 dir, VrVec2 *where, int *why)
 {
-    /* the middle, and the car's nose the way it goes */
-    VrVec2 probe[2] = { vr_v2 (x, z), vr_v2 (x + dir.x * 0.95f, z + dir.z * 0.95f) };
-    for (int k = 0; k < 2; k++)
-        if (blocked_at (car, map, probe[k].x, probe[k].z, why)) {
+    /* the middle, halfway to the nose, and the car's nose the way it goes. The nose climbs from halfway (when that
+     * is higher than the car), so a step is a wall wherever it is but a beach's slope (up to 1 a unit, what the
+     * routes take a car up) is not: compared with the car itself, a beach steeper than about half a unit a unit was
+     * a wall up from the water, though drawn as a slope, and a car that slid in from a road by it was stuck */
+    VrVec2 probe[3] = { vr_v2 (x, z), vr_v2 (x + dir.x * 0.45f, z + dir.z * 0.45f),
+                        vr_v2 (x + dir.x * 0.95f, z + dir.z * 0.95f) };
+    float base = car->y;
+    for (int k = 0; k < 3; k++) {
+        if (blocked_at (map, probe[k].x, probe[k].z, base, why)) {
             *where = probe[k];
             return true;
         }
+        if (k == 1)
+            base = vr_maxf (car->y, vr_map_ground (map, probe[1].x, probe[1].z));
+    }
     return false;
 }
 

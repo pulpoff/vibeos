@@ -1,6 +1,6 @@
 /* test-atlas: map codes go there and back for every region and the seeds' range, a typo is mostly no map, and the
  * codes of neighbouring seeds look nothing alike; the Atlas's thirty maps are each found, have the full course and a
- * target time the AI reaches; stamps follow the times; what opens, opens in order. */
+ * target time the AI reaches, longer along each region; stamps follow the times; what opens, opens in order. */
 #include "vr-atlas.h"
 #include "vr-race.h"
 
@@ -89,7 +89,10 @@ atlas (void)
                     target);
             CHECK (map->n_pins == 9, "region %d map %d: %d pins", r, i + 1, map->n_pins);
             CHECK (target > 30.0f && target < 130.0f, "region %d map %d: target %.1f s", r, i + 1, target);
-            CHECK (target >= last - 15.0f, "region %d map %d: much shorter than the one before", r, i + 1);
+            /* each region's maps take longer and longer: a change to the cars or the AI that upsets it re-sorts the
+             * Atlas's table (vr-atlas.c), a map's code and stamps go with its seed */
+            CHECK (target >= last, "region %d map %d: %.1f s, shorter than the one before (%.1f s)", r, i + 1, target,
+                   last);
             last = target;
             vr_map_free (map);
         }

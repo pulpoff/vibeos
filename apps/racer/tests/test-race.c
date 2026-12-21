@@ -25,8 +25,8 @@ static const struct {
     VrSkill skill;
     uint64_t hash;
 } golden[] = {
-    { 2, VR_SKILL_STEADY, 0x93c619420b269acaull },
-    { 20261221, VR_SKILL_SHARP, 0x4b042739317da224ull },
+    { 2, VR_SKILL_STEADY, 0xa9eb4e618864db80ull },
+    { 20261221, VR_SKILL_SHARP, 0x529f9487b105ba68ull },
 };
 
 static uint64_t
