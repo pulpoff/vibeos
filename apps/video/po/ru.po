@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-video\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-04 23:27+0100\n"
+"POT-Creation-Date: 2026-12-21 01:00+0100\n"
 "PO-Revision-Date: 2026-11-24 16:54+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -37,6 +37,18 @@ msgstr "Воспроизводится звук"
 #: main.c
 msgid "Can’t play this video"
 msgstr "Не удаётся воспроизвести это видео"
+
+#. TRANSLATORS: a notice when the video player goes full screen by its button, the one beside ⋮ at the top; a tap on
+#. the video shows that button again
+#: main.c
+msgid "Full screen. Tap the video, then the full screen button to leave."
+msgstr "Полноэкранный режим. Чтобы выйти, коснитесь видео, а затем кнопки полноэкранного режима."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: main.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Выйти"
 
 #: main.c
 msgid "Exit full screen"

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:13+0100\n"
+"POT-Creation-Date: 2026-12-21 01:00+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -100,6 +100,18 @@ msgstr "Скасувати"
 msgid "Clear"
 msgstr "Очистити"
 
+#. the button that brought it is gone with the bar: the way out, said and at hand, as Vibe has it
+#. TRANSLATORS: a notice when Dictate goes full screen
+#: src/dictate-window.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Повноекранний режим. Щоб вийти, проведіть від краю до центру."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/dictate-window.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Вийти"
+
 #: src/dictate-window.c
 msgid "New"
 msgstr "Новий"
@@ -123,7 +135,7 @@ msgid "Full screen"
 msgstr "На весь екран"
 
 # android: Settings external_display_more_options_title (several translations, short)
-#. Material's ⋮, as the other actions' glyphs (Adwaita's view-more is a size larger beside them)
+#. libvibeos's ⋮, as every top bar has it (Adwaita's view-more is a size larger beside the other glyphs)
 #: src/dictate-window.c
 msgid "More options"
 msgstr "Інші опції"

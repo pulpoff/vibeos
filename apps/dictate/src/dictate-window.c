@@ -38,6 +38,7 @@
 #define COMPOSE_MARGIN_V 12     /* and above and under it, which makes the line a touch target tall enough */
 #define COMPOSE_MAX_HEIGHT 132  /* the compose line grows to this, then scrolls */
 #define COLUMN_MAX      640     /* on a wider window the text keeps to a column this wide, in the middle */
+#define FULL_NOTICE_MS  6000    /* the full screen notice, as long as Vibe's */
 
 typedef struct {
   GtkWidget *window;
@@ -54,6 +55,7 @@ typedef struct {
   GtkTextMark *anchor_start, *anchor_end;     /* the word a finger's selection began on */
   gboolean selecting;           /* a finger is selecting: the bar waits until it lifts */
   VibeosSnackbar *snackbar;
+  guint full_notice_id;         /* while the full screen notice shows (on_fullscreen_button) */
   GSettings *settings;
   /* a new language from Settings while the window is open (vibeos.Locale.Changed): the session's languages as it set
    * them, which this process's environment keeps the old ones of until it starts again; NULL until then */
@@ -755,10 +757,35 @@ on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
 
 /* --- full screen: no app bar, the document and the line under the microphone over the whole screen */
 
+static gboolean
+on_full_notice_done (gpointer data)
+{
+  Window *self = data;
+
+  self->full_notice_id = 0;
+  return G_SOURCE_REMOVE;
+}
+
+static void
+on_full_notice_leave (gpointer data)
+{
+  Window *self = data;
+
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+}
+
 static void
 on_fullscreen_button (VibeosPressable *button, Window *self)
 {
   gtk_window_fullscreen (GTK_WINDOW (self->window));
+  /* the button that brought it is gone with the bar: the way out, said and at hand, as Vibe has it */
+  /* TRANSLATORS: a notice when Dictate goes full screen */
+  vibeos_snackbar_show (self->snackbar, _("Full screen. Swipe in from the side to leave."),
+                        /* TRANSLATORS: that notice's button: out of full screen */
+                        C_("full screen", "Leave"), on_full_notice_leave, self, FULL_NOTICE_MS);
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
+  self->full_notice_id = g_timeout_add (FULL_NOTICE_MS, on_full_notice_done, self);
 }
 
 static void
@@ -777,6 +804,12 @@ on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
   /* what is missing goes under the way out, where the bar was, not under its arrow */
   gtk_widget_set_margin_top (self->notice, full ? VIBEOS_TOP_BAR_HEIGHT : 0);
   update_marker (self);
+  /* out by back, the arrow or the shell: the full screen notice goes with it (not another message showing since) */
+  if (!full && self->full_notice_id)
+    {
+      g_clear_handle_id (&self->full_notice_id, g_source_remove);
+      vibeos_snackbar_dismiss (self->snackbar);
+    }
 }
 
 /* --- documents: the one being written, and the earlier ones (New puts it by) */
@@ -1277,6 +1310,7 @@ window_free (gpointer data)
   g_signal_handlers_disconnect_by_data (self->env, self);
   g_clear_handle_id (&self->save_id, g_source_remove);
   g_clear_handle_id (&self->place_id, g_source_remove);
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
   g_signal_handlers_disconnect_by_data (self->engine, self);
   dictate_engine_stop (self->engine);
   g_clear_object (&self->engine);

@@ -10,6 +10,7 @@
 
 #define FULLSCREEN_MS 250         /* the bar sliding away into full screen and back */
 #define REFOCUS_MS 1000         /* the shell's FOCUS_WAIT_MS (extension/oskfocus.js) and a fifth more */
+#define NOTICE_MS 6000          /* the full screen notice, as long as Vibe's */
 
 typedef struct {
   GtkWindow    *window;
@@ -17,6 +18,7 @@ typedef struct {
   GtkWidget    *bar_revealer;   /* the bar slides away and back with full screen */
   GtkWidget    *pages;          /* the terminal, and Settings over it */
   GtkWidget    *back;           /* full screen's unseen Back button, for the shell's back gesture (term_window_new) */
+  VibeosSnackbar *snackbar;     /* the notice on going full screen */
   TermView     *view;
   TermSession  *session;
   GSettings    *settings;       /* NULL where the schema is not installed (run from a build tree) */
@@ -139,15 +141,39 @@ refocus (gpointer data)
  * did with it (a tap on the terminal meanwhile gives it back, and the keyboard with it, as ever). The keyboard, if it
  * was up, goes down with that focus. */
 static void
-toggle_fullscreen (GtkWidget *button, Window *self)
+set_fullscreen (Window *self, gboolean full)
 {
-  if (gtk_window_is_fullscreen (self->window))
-    gtk_window_unfullscreen (self->window);
-  else
+  if (full)
     gtk_window_fullscreen (self->window);
+  else
+    gtk_window_unfullscreen (self->window);
   gtk_window_set_focus (self->window, NULL);
   g_clear_handle_id (&self->refocus_id, g_source_remove);
   self->refocus_id = g_timeout_add (REFOCUS_MS, refocus, self);
+}
+
+/* the notice's Leave: a tap in the window as the button's is, so the same hold of the terminal's focus */
+static void
+on_notice_leave (gpointer data)
+{
+  Window *self = data;
+
+  if (gtk_window_is_fullscreen (self->window))
+    set_fullscreen (self, FALSE);
+}
+
+static void
+toggle_fullscreen (GtkWidget *button, Window *self)
+{
+  gboolean full = !gtk_window_is_fullscreen (self->window);
+
+  set_fullscreen (self, full);
+  /* the button that brought it is gone with the bar: the way out, said and at hand, as Vibe has it */
+  if (full)
+    /* TRANSLATORS: a notice when the Terminal goes full screen */
+    vibeos_snackbar_show (self->snackbar, _("Full screen. Swipe in from the side to leave."),
+                          /* TRANSLATORS: that notice's button: out of full screen */
+                          C_("full screen", "Leave"), on_notice_leave, self, NOTICE_MS);
 }
 
 /* back (the shell's gesture, a Back key): the selection ends first, and only then the window leaves full screen;
@@ -190,6 +216,9 @@ on_fullscreen (GtkWindow *window, GParamSpec *pspec, Window *self)
   term_view_hold_size (self->view, TRUE);
   gtk_revealer_set_reveal_child (GTK_REVEALER (self->bar_revealer), !full);
   gtk_widget_set_visible (self->back, full);
+  /* out by back, a two-finger tap or the shell: the notice goes with it */
+  if (!full)
+    vibeos_snackbar_dismiss (self->snackbar);
 }
 
 /* the slide is over: the grid's size is final */
@@ -320,6 +349,9 @@ term_window_new (GtkApplication *app)
   gtk_widget_set_visible (self->back, FALSE);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back), self);
   gtk_overlay_add_overlay (vibeos_window_get_overlay (window), self->back);
+  /* the notice on going full screen, at the bottom over the terminal (the keyboard goes down with the button's tap) */
+  self->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
+  gtk_overlay_add_overlay (vibeos_window_get_overlay (window), GTK_WIDGET (self->snackbar));
   g_signal_connect (window, "notify::fullscreened", G_CALLBACK (on_fullscreen), self);
   g_signal_connect (self->view, "two-finger-tap", G_CALLBACK (on_two_finger_tap), self);
   g_signal_connect (self->view, "termprop-changed::" VTE_TERMPROP_XTERM_TITLE, G_CALLBACK (on_title_changed), self);

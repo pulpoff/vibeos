@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-terminal\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 02:04+0100\n"
+"POT-Creation-Date: 2026-12-21 01:00+0100\n"
 "PO-Revision-Date: 2026-11-24 16:50+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -104,6 +104,17 @@ msgstr ""
 #: src/term-window.c
 msgid "New window"
 msgstr "Nueva ventana"
+
+#. TRANSLATORS: a notice when the Terminal goes full screen
+#: src/term-window.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Pantalla completa. Desliza desde el borde hacia dentro para salir."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/term-window.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Salir"
 
 #: src/term-window.c
 msgid "Full screen"
