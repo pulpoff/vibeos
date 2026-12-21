@@ -97,36 +97,29 @@ fan_flat (VrVerts *b, const PV *p, int n, float y, VrRgb c, uint8_t mat)
     }
 }
 
+/* the beach: heights from the field, shaded by its slope at each corner (the field's gradient there, so that the
+ * shade runs on smoothly from one triangle to the next instead of stepping at their edges) */
 static float
-tone_of (float nx, float ny, float nz)
+beach_tone (const VrMap *map, float x, float z)
 {
-    float l = sqrtf (nx * nx + ny * ny + nz * nz);
-    if (l < 1e-6f)
-        return 1.0f;
-    float ndl = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / l;
-    return ndl > 0.78f ? 1.0f : ndl > 0.45f ? 0.93f : 0.84f;
+    const float h = VR_CELL;
+    float fx = (vr_map_field (map, x + h, z) - vr_map_field (map, x - h, z)) / (2.0f * h);
+    float fz = (vr_map_field (map, x, z + h) - vr_map_field (map, x, z - h)) / (2.0f * h);
+    /* the beach's height rises with the field: VR_STEP from the water's line to the first terrace */
+    float k = VR_STEP / (1.0f - VR_WATER_F);
+    float nx = -k * fx, ny = 1.0f, nz = -k * fz;
+    float ndl = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / sqrtf (nx * nx + ny * ny + nz * nz);
+    float t = vr_clampf ((ndl - 0.4f) / 0.45f, 0.0f, 1.0f);
+    return 0.84f + 0.16f * t * t * (3.0f - 2.0f * t);
 }
 
-/* the beach: heights from the field, each triangle shaded by its slope */
 static void
-fan_beach (VrVerts *b, const PV *p, int n, VrRgb c)
+fan_beach (VrVerts *b, const VrMap *map, const PV *p, int n, VrRgb c)
 {
     for (int i = 1; i + 1 < n; i++) {
         const PV *q[3] = { &p[0], &p[i], &p[i + 1] };
-        float y[3];
         for (int k = 0; k < 3; k++)
-            y[k] = vr_land_y (q[k]->f);
-        float ux = q[1]->x - q[0]->x, uy = y[1] - y[0], uz = q[1]->z - q[0]->z;
-        float vx = q[2]->x - q[0]->x, vy = y[2] - y[0], vz = q[2]->z - q[0]->z;
-        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        if (ny < 0.0f) {
-            nx = -nx;
-            ny = -ny;
-            nz = -nz;
-        }
-        VrRgb t = shade (c, tone_of (nx, ny, nz));
-        for (int k = 0; k < 3; k++)
-            put (b, q[k]->x, y[k], q[k]->z, t, VR_MAT_SAND);
+            put (b, q[k]->x, vr_land_y (q[k]->f), q[k]->z, shade (c, beach_tone (map, q[k]->x, q[k]->z)), VR_MAT_SAND);
     }
 }
 
@@ -188,7 +181,7 @@ level_colour (int k)
 }
 
 static void
-land_triangle (VrVerts *b, const PV t[3])
+land_triangle (VrVerts *b, const VrMap *map, const PV t[3])
 {
     PV p[12], q[12], r[12];
     int n;
@@ -198,7 +191,7 @@ land_triangle (VrVerts *b, const PV t[3])
     if (n >= 3) {
         int m = clip (p, n, q, 0, VR_WATER_F, 1.0f);
         if (m >= 3)
-            fan_beach (b, q, m, vr_pal->beach);
+            fan_beach (b, map, q, m, vr_pal->beach);
     }
     /* the terraces' tops, each split into sand and meadow */
     for (int k = 1; k < VR_LEVELS; k++) {
@@ -303,8 +296,8 @@ vr_mesh_land (const VrMap *map, VrVerts *out)
                 PV c00 = corner_pv (map, i, j), c10 = corner_pv (map, i + 1, j);
                 PV c01 = corner_pv (map, i, j + 1), c11 = corner_pv (map, i + 1, j + 1);
                 PV t1[3] = { c00, c10, c11 }, t2[3] = { c00, c11, c01 };
-                land_triangle (out, t1);
-                land_triangle (out, t2);
+                land_triangle (out, map, t1);
+                land_triangle (out, map, t2);
                 i++;
                 continue;
             }
