@@ -74,7 +74,13 @@ typedef struct {
     int focus;
     float clock;
     bool portrait;
-    bool tv, hud_tv;
+    bool on_tv;                         /* the window is on a television (a display plugged in, not the panel) */
+    VrLook look;                        /* how the cards are laid out for it */
+    bool hud_tv;                        /* the HUD's edges kept clear: on a television, or a pad in landscape */
+    int tv_check;
+    bool started_tv_check;
+    int placed_w, placed_h;
+    bool was_active;
 
     /* input */
     bool k_left, k_right, k_gas, k_brake, k_drift, k_boost, k_reset;
@@ -84,8 +90,13 @@ typedef struct {
     gint64 right_down_us;
     bool flicked;
     float boost_pulse, reset_pulse;
-    bool touch_used, touch_device;
+    bool touch_device;                  /* the seat has a touch screen */
+    int input;                          /* the input played with last (VrInput), -1 none yet */
+    int opacity;                        /* the touch controls': 0 faint, 1 medium, 2 clear */
+    int races;                          /* races started, ever (the settings') */
+    bool hints;                         /* this race explains the controls in words */
     float guide;
+    const char *pause_title, *pause_note;
     VrCarInput last_input;
 
     /* the frame rate */
@@ -104,6 +115,8 @@ typedef struct {
 
     /* the environment's */
     bool autopilot;
+    bool log_input;                     /* RACER_LOG_INPUT: the input and the speed each second, for the tests */
+    float log_next;
     double speed;
     double quit_at, pause_at, race_wall;
     gint64 start_us;
@@ -231,6 +244,12 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         g->mode = MODE_RACE;
         g->focus = g->race->player;
         g->race_wall = 0;
+        /* the controls explained in words in the first two races */
+        g->hints = g->races < 2 || g_getenv ("RACER_HINTS");
+        g->races++;
+        if (g->settings)
+            g_settings_set_int (g->settings, "races", MIN (g->races, 1000));
+        g->guide = 0.0f;
         show_screen (g, NULL);
     } else {
         g->focus = g->race->order[0];
@@ -264,6 +283,68 @@ load (Game *g, uint64_t seed, bool daily, bool with_player)
     g_object_unref (task);
 }
 
+/* ---- what the game is played with ---- */
+
+/* the pad's look for the prompts: the pad's, or (no pad: the desk's pictures) RACER_PAD_FAMILY's */
+static void
+pad_look (Game *g, VrPadFamily *family, bool *triggers)
+{
+    VrPadState pad = { 0 };
+    if (g->pad)
+        vr_pad_state (g->pad, &pad);
+    *family = pad.family;
+    *triggers = pad.connected ? pad.triggers : true;
+    const char *f = g_getenv ("RACER_PAD_FAMILY");
+    if (!pad.connected && f)
+        *family = g_str_equal (f, "playstation") ? VR_FAMILY_PLAYSTATION
+                  : g_str_equal (f, "nintendo")  ? VR_FAMILY_NINTENDO
+                                                 : VR_FAMILY_XBOX;
+}
+
+/* what the race is played with: what was used last; before anything is, a pad that is on, else the touch screen if
+ * there is one, else the keys. RACER_INPUT=touch|keys|pad says it for the desk's pictures */
+static VrInput
+input_now (Game *g)
+{
+    const char *forced = g_getenv ("RACER_INPUT");
+    if (forced)
+        return g_str_equal (forced, "touch") ? VR_INPUT_TOUCH : g_str_equal (forced, "pad") ? VR_INPUT_PAD
+                                                                                          : VR_INPUT_KEYS;
+    if (g->input >= 0)
+        return (VrInput) g->input;
+    VrPadState pad = { 0 };
+    if (g->pad)
+        vr_pad_state (g->pad, &pad);
+    if (pad.connected)
+        return VR_INPUT_PAD;
+    return g->touch_device ? VR_INPUT_TOUCH : VR_INPUT_KEYS;
+}
+
+/* the card's controls and prompts for it; with a pad, the focus ring shown */
+static void
+refresh_input (Game *g)
+{
+    VrPadFamily family;
+    bool triggers;
+    pad_look (g, &family, &triggers);
+    VrInput input = input_now (g);
+    if (g->screen)
+        vr_screen_set_input (g->screen, g->look, input, family, triggers);
+    if (input != VR_INPUT_TOUCH)
+        gtk_window_set_focus_visible (g->window, TRUE);
+}
+
+static void
+set_input (Game *g, VrInput input)
+{
+    if (g->input == (int) input)
+        return;
+    static const char *const names[3] = { "touch", "keys", "pad" };
+    g_message ("input: %s", names[input]);
+    g->input = (int) input;
+    refresh_input (g);
+}
+
 /* ---- the cards ---- */
 
 static void act_quick (void *user);
@@ -275,9 +356,11 @@ static void act_quit_race (void *user);
 static void act_again (void *user);
 static void act_new_map (void *user);
 static void act_menu (void *user);
+static void act_opacity (void *user, int level);
 
 static const VrScreenActions actions = {
     act_quick, act_daily, act_skill, act_resume, act_restart, act_quit_race, act_again, act_new_map, act_menu,
+    act_opacity,
 };
 
 static void
@@ -286,7 +369,20 @@ place_screen (Game *g)
     if (!g->screen)
         return;
     bool menu = g->mode == MODE_MENU;
-    if (menu && !g->portrait) {
+    /* a television's: inside its safe area, 5% in from each edge; the menu a row of cards along the bottom */
+    int mx = 20, mt = 20, mb = 28;
+    if (g->look != VR_LOOK_HANDHELD) {
+        mx = (int) (gtk_widget_get_width (g->overlay) * 0.05f) + 8;
+        mt = mb = (int) (gtk_widget_get_height (g->overlay) * 0.05f) + 8;
+    }
+    gtk_widget_set_margin_start (g->screen, mx);
+    gtk_widget_set_margin_end (g->screen, mx);
+    gtk_widget_set_margin_top (g->screen, mt);
+    gtk_widget_set_margin_bottom (g->screen, mb);
+    if (menu && g->look != VR_LOOK_HANDHELD) {
+        gtk_widget_set_halign (g->screen, GTK_ALIGN_FILL);
+        gtk_widget_set_valign (g->screen, GTK_ALIGN_END);
+    } else if (menu && !g->portrait) {
         gtk_widget_set_halign (g->screen, GTK_ALIGN_START);
         gtk_widget_set_valign (g->screen, GTK_ALIGN_CENTER);
     } else {
@@ -301,33 +397,25 @@ show_screen (Game *g, GtkWidget *screen)
     if (g->screen)
         gtk_overlay_remove_overlay (GTK_OVERLAY (g->overlay), g->screen);
     g->screen = screen;
+    g_message ("card: %s", screen ? (const char *) g_object_get_data (G_OBJECT (screen), "vr-name") : "none, the race");
     if (!screen) {
         gtk_widget_grab_focus (g->area);
         return;
     }
-    gtk_widget_set_margin_start (screen, 20);
-    gtk_widget_set_margin_end (screen, 20);
-    gtk_widget_set_margin_top (screen, 20);
-    gtk_widget_set_margin_bottom (screen, 28);
-    gtk_widget_set_size_request (screen, g->tv ? 720 : 300, -1);
+    gtk_widget_set_size_request (screen, g->look == VR_LOOK_TV_LARGE ? 720 : g->look == VR_LOOK_TV ? 420 : 300, -1);
     gtk_overlay_add_overlay (GTK_OVERLAY (g->overlay), screen);
     place_screen (g);
+    refresh_input (g);
     GtkWidget *first = g_object_get_data (G_OBJECT (screen), "vr-first");
     if (first)
         gtk_widget_grab_focus (first);
 }
 
-static const char *
-controls_text (Game *g)
+static void
+show_menu (Game *g)
 {
-    VrPadState pad = { 0 };
-    if (g->pad)
-        vr_pad_state (g->pad, &pad);
-    if (pad.connected)
-        return _("Left stick steers, R2 gas, L2 brake, Cross drift, Square boost. Hold Triangle to get back on the road.");
-    if (g->touch_device)
-        return _("Left thumb steers; the gas is on. Right thumb: hold to drift, pull down to brake, flick up to boost.");
-    return _("Arrows steer, W gas, S brake, Space drift, Shift boost. Hold R to get back on the road.");
+    g_autofree char *date = daily_date ();
+    show_screen (g, vr_screen_menu (&actions, g, g->look, date, g->skill));
 }
 
 static void
@@ -335,8 +423,7 @@ to_menu (Game *g)
 {
     g->mode = MODE_MENU;
     gtk_widget_set_visible (g->pause_button, FALSE);
-    g_autofree char *date = daily_date ();
-    show_screen (g, vr_screen_menu (&actions, g, date, g->skill, controls_text (g)));
+    show_menu (g);
     load (g, daily_seed (), true, false);
 }
 
@@ -378,15 +465,31 @@ act_resume (void *user)
 }
 
 static void
-pause_race (Game *g)
+show_pause (Game *g)
+{
+    show_screen (g, vr_screen_pause (&actions, g, g->look, g->pause_title, g->pause_note,
+                                     input_now (g) == VR_INPUT_TOUCH ? g->opacity : -1));
+}
+
+/* the race paused, for a reason other than the player's: the card says it (NULL: "Paused") */
+static void
+pause_race_for (Game *g, const char *title, const char *note)
 {
     if (g->mode != MODE_RACE)
         return;
     g->mode = MODE_PAUSED;
+    g->pause_title = title ? title : _("Paused");
+    g->pause_note = note;
     gtk_widget_set_visible (g->pause_button, FALSE);
-    show_screen (g, vr_screen_pause (&actions, g));
+    show_pause (g);
     if (g->audio)
         vr_audio_play (g->audio, VR_SND_CLICK, 1.0f);
+}
+
+static void
+pause_race (Game *g)
+{
+    pause_race_for (g, NULL, NULL);
 }
 
 static void
@@ -421,12 +524,22 @@ act_menu (void *user)
 }
 
 static void
+act_opacity (void *user, int level)
+{
+    Game *g = user;
+    static const char *const names[3] = { "low", "medium", "high" };
+    g->opacity = CLAMP (level, 0, 2);
+    if (g->settings)
+        g_settings_set_string (g->settings, "controls-opacity", names[g->opacity]);
+}
+
+static void
 show_results (Game *g)
 {
     g->mode = MODE_RESULTS;
     gtk_widget_set_visible (g->pause_button, FALSE);
     g_autofree char *label = map_label (g);
-    show_screen (g, vr_screen_results (&actions, g, g->race, label, !g->race_daily));
+    show_screen (g, vr_screen_results (&actions, g, g->look, g->race, label, !g->race_daily));
 }
 
 /* ---- input ---- */
@@ -459,7 +572,8 @@ compose_input (Game *g, VrCarInput *in, float dt)
     in->steer = vr_clampf (g->k_steer + pad.steer + touch_steer, -1.0f, 1.0f);
     float gas = fmaxf (g->k_gas ? 1.0f : 0.0f, pad.gas);
     in->brake = fmaxf (fmaxf (g->k_brake ? 1.0f : 0.0f, pad.brake), touch_brake);
-    if (g->touch_used && !pad.connected)
+    /* played by touch, the gas is on: the right thumb brakes */
+    if (input_now (g) == VR_INPUT_TOUCH)
         gas = in->brake > 0.0f ? 0.0f : 1.0f;
     in->throttle = gas;
     in->drift = g->k_drift || pad.drift || touch_drift;
@@ -470,6 +584,8 @@ compose_input (Game *g, VrCarInput *in, float dt)
 static gboolean
 on_key (GtkEventControllerKey *c, guint keyval, guint keycode, GdkModifierType state, Game *g, bool down)
 {
+    if (down)
+        set_input (g, VR_INPUT_KEYS);
     if (g->mode != MODE_RACE) {
         if (down && keyval == GDK_KEY_Escape) {
             if (g->mode == MODE_PAUSED)
@@ -545,6 +661,8 @@ on_touch (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
     if (t != GDK_TOUCH_BEGIN && t != GDK_TOUCH_UPDATE && t != GDK_TOUCH_END && t != GDK_TOUCH_CANCEL)
         return FALSE;
     g->touch_device = true;
+    if (t == GDK_TOUCH_BEGIN)
+        set_input (g, VR_INPUT_TOUCH);
     if (g->mode != MODE_RACE)
         return FALSE;
     GdkEventSequence *seq = gdk_event_get_event_sequence (e);
@@ -552,7 +670,6 @@ on_touch (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
     gdk_event_get_position (e, &x, &y);
     float width = (float) gtk_widget_get_width (g->area);
     if (t == GDK_TOUCH_BEGIN) {
-        g->touch_used = true;
         if (x < width * 0.5f && !g->seq_left) {
             g->seq_left = seq;
             g->left = (VrThumb) { true, (float) x, (float) y, (float) x, (float) y };
@@ -611,6 +728,23 @@ on_pad (VrPadButton b, void *user)
 {
     Game *g = user;
     GtkWidget *focus = gtk_root_get_focus (GTK_ROOT (g->window));
+    if (b == VR_PAD_DISCONNECTED) {
+        /* the pad that played went: the race waits for it, or for a thumb */
+        bool was = input_now (g) == VR_INPUT_PAD;
+        if (g->input == VR_INPUT_PAD)
+            g->input = -1;
+        refresh_input (g);
+        if (was && g->mode == MODE_RACE)
+            pause_race_for (g, _("Controller disconnected"),
+                            g->touch_device ? _("Turn it on again, or play on by touch.")
+                                            : _("Turn it on again, or play on with the keys."));
+        return;
+    }
+    /* a pad turned on, or played: it takes over (the touch controls go) */
+    if (g->input != VR_INPUT_PAD)
+        set_input (g, VR_INPUT_PAD);
+    else if (b == VR_PAD_CONNECTED)
+        refresh_input (g);
     switch (b) {
     case VR_PAD_PAUSE:
         if (g->mode == MODE_RACE)
@@ -627,21 +761,41 @@ on_pad (VrPadButton b, void *user)
     case VR_PAD_CHOOSE:
         if (g->mode != MODE_RACE && focus && g->screen && gtk_widget_is_ancestor (focus, g->screen))
             gtk_widget_activate (focus);
+        else if (g->mode != MODE_RACE && g->screen) {
+            GtkWidget *first = g_object_get_data (G_OBJECT (g->screen), "vr-first");
+            if (first)
+                gtk_widget_grab_focus (first);
+        }
         break;
     case VR_PAD_UP:
     case VR_PAD_DOWN:
     case VR_PAD_LEFT:
     case VR_PAD_RIGHT:
         if (g->mode != MODE_RACE && g->screen) {
+            gtk_window_set_focus_visible (g->window, TRUE);
+            /* the focus elsewhere (on the map): first to the card's first button */
+            if (!focus || !gtk_widget_is_ancestor (focus, g->screen)) {
+                GtkWidget *first = g_object_get_data (G_OBJECT (g->screen), "vr-first");
+                if (first)
+                    gtk_widget_grab_focus (first);
+                break;
+            }
             GtkDirectionType d = b == VR_PAD_UP     ? GTK_DIR_UP
                                  : b == VR_PAD_DOWN ? GTK_DIR_DOWN
                                  : b == VR_PAD_LEFT ? GTK_DIR_LEFT
                                                     : GTK_DIR_RIGHT;
             if (!gtk_widget_child_focus (g->screen, d)) {
                 GtkWidget *first = g_object_get_data (G_OBJECT (g->screen), "vr-first");
-                if (first)
+                if (first && !(focus && gtk_widget_is_ancestor (focus, g->screen)))
                     gtk_widget_grab_focus (first);
             }
+            GtkWidget *now = gtk_root_get_focus (GTK_ROOT (g->window));
+            while (now && !g_object_get_data (G_OBJECT (now), "vr-label") && !GTK_IS_TOGGLE_BUTTON (now))
+                now = gtk_widget_get_parent (now);
+            if (now)
+                g_message ("focus: %s", g_object_get_data (G_OBJECT (now), "vr-label")
+                                            ? (const char *) g_object_get_data (G_OBJECT (now), "vr-label")
+                                            : gtk_button_get_label (GTK_BUTTON (now)));
         }
         break;
     default:
@@ -694,6 +848,9 @@ events (Game *g)
             vr_audio_play (g->audio, VR_SND_BUMP, vr_clampf (e->value / 14.0f, 0.1f, 1.0f));
             if (g->pad)
                 vr_pad_rumble (g->pad, vr_clampf (e->value / 14.0f, 0.2f, 1.0f), 0.3f, 140);
+            break;
+        case VR_EV_JUMP:
+            vr_audio_play (g->audio, VR_SND_JUMP, 1.0f);
             break;
         case VR_EV_LAND:
             vr_audio_play (g->audio, VR_SND_LAND, vr_clampf (e->value / 14.0f, 0.1f, 1.0f));
@@ -851,6 +1008,80 @@ adapt_scale (Game *g, double frame_s)
     }
 }
 
+/* ---- a television ---- */
+
+/* whether the window is on a display plugged into the phone (HDMI, DisplayPort) rather than its own panel (DSI, eDP;
+ * a desk's headless or virtual ones are not televisions either). RACER_TV=1 or 0 says it for the desk */
+static bool
+on_tv_monitor (Game *g)
+{
+    const char *forced = g_getenv ("RACER_TV");
+    if (forced)
+        return atoi (forced) != 0;
+    GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (g->window));
+    GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface (gdk_surface_get_display (surface), surface)
+                                  : NULL;
+    const char *connector = monitor ? gdk_monitor_get_connector (monitor) : NULL;
+    if (!connector)
+        return false;
+    static const char *const panels[] = { "DSI", "eDP", "LVDS", "DPI", "Meta-", "headless", "Virtual", "WL-", "X11-" };
+    for (unsigned i = 0; i < G_N_ELEMENTS (panels); i++)
+        if (g_str_has_prefix (connector, panels[i]))
+            return false;
+    return true;
+}
+
+/* the card in front again, laid out for where the window is now */
+static void
+rebuild_screen (Game *g)
+{
+    switch (g->mode) {
+    case MODE_MENU:
+        show_menu (g);
+        break;
+    case MODE_PAUSED:
+        show_pause (g);
+        break;
+    case MODE_RESULTS:
+        show_results (g);
+        break;
+    default:
+        place_screen (g);
+        break;
+    }
+}
+
+/* plugged in or out mid-game: the race waits, the cards are laid out again; on the television full screen */
+static void
+check_tv (Game *g, int width, int height)
+{
+    bool tv = on_tv_monitor (g);
+    int short_side = MIN (width, height);
+    VrLook look = !tv ? VR_LOOK_HANDHELD : short_side >= 760 ? VR_LOOK_TV_LARGE : VR_LOOK_TV;
+    if (tv != g->on_tv) {
+        g->on_tv = tv;
+        g_message ("%s", tv ? "on a television" : "on the phone's own screen");
+        GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (g->window));
+        GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface (gdk_surface_get_display (surface), surface)
+                                      : NULL;
+        if (tv && monitor)
+            gtk_window_fullscreen_on_monitor (g->window, monitor);
+        else if (!tv && vibeos_window_mode_enabled ())
+            gtk_window_unfullscreen (g->window);
+        if (g->mode == MODE_RACE && g->started_tv_check)
+            pause_race (g);
+    }
+    g->started_tv_check = true;
+    if (look != g->look) {
+        g->look = look;
+        if (look == VR_LOOK_TV_LARGE)
+            gtk_widget_add_css_class (g->overlay, "vr-tv");
+        else
+            gtk_widget_remove_css_class (g->overlay, "vr-tv");
+        rebuild_screen (g);
+    }
+}
+
 static gboolean
 tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
 {
@@ -874,21 +1105,19 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     bool portrait = height > width;
     /* a large landscape screen, seen from further off (a television at its own scale): the cards' type and buttons
      * larger; a docked phone's television, at the phone's scale, has the phone's cards, already large there */
-    VrPadState pad = { 0 };
-    if (g->pad)
-        vr_pad_state (g->pad, &pad);
-    bool tv = !portrait && MIN (width, height) >= 900;
-    /* the display's edges kept clear of a television's overscan: there, or wherever a pad plays in landscape */
-    g->hud_tv = tv || (!portrait && pad.connected && !g->touch_used);
-    if (tv != g->tv) {
-        g->tv = tv;
-        if (tv)
-            gtk_widget_add_css_class (g->overlay, "vr-tv");
-        else
-            gtk_widget_remove_css_class (g->overlay, "vr-tv");
-        if (g->screen)
-            gtk_widget_set_size_request (g->screen, tv ? 720 : 300, -1);
+    /* (before its first layout the area has no size yet) */
+    if (width > 0 && height > 0 && g->tv_check-- <= 0) {
+        g->tv_check = 15;
+        check_tv (g, width, height);
     }
+    /* the cards' margins follow the size (a television's safe area is a share of it) */
+    if (width != g->placed_w || height != g->placed_h) {
+        g->placed_w = width;
+        g->placed_h = height;
+        place_screen (g);
+    }
+    /* the display's edges kept clear of a television's overscan: there, or wherever a pad plays in landscape */
+    g->hud_tv = g->on_tv || (!portrait && input_now (g) == VR_INPUT_PAD);
     if (portrait != g->portrait) {
         g->portrait = portrait;
         place_screen (g);
@@ -932,6 +1161,15 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
             g->acc = 0;
         g->stat_sim_max_ms = fmax (g->stat_sim_max_ms, (g_get_monotonic_time () - sim_t0) / 1000.0);
     }
+    if (g->log_input && g->mode == MODE_RACE && g->race->player >= 0 && (g->log_next -= dt) <= 0.0f) {
+        g->log_next = 1.0f;
+        const VrCar *c = &g->race->cars[g->race->player];
+        static const char *const names[3] = { "touch", "keys", "pad" };
+        g_message ("race: %.1f s, %s, steer %.2f gas %.2f brake %.2f drift %d boost %d, speed %.1f, pin %d",
+                   vr_race_time (g->race), names[input_now (g)], g->last_input.steer, g->last_input.throttle,
+                   g->last_input.brake, g->last_input.drift, g->last_input.boost, vr_car_speed (c),
+                   g->race->next_pin[g->race->player]);
+    }
     if (g->mode == MODE_MENU) {
         /* the camera on the demo's leader, changing only when the lead does for a while */
         int lead = g->race->order[0];
@@ -944,7 +1182,7 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     VrFrame f = { g->race, { { 0 } }, g->focus, g->clock };
     memcpy (f.poses, g->pose, sizeof f.poses);
     /* over the menu's card (low on a phone, at the left on a wide screen) the car is shown clear of it */
-    float place = g->mode == MODE_MENU ? (portrait ? -0.75f : 0.3f) : 1.0f;
+    float place = g->mode == MODE_MENU ? ((portrait || g->look != VR_LOOK_HANDHELD) ? -0.75f : 0.3f) : 1.0f;
     g->cam.place += (place - g->cam.place) * fminf (1.0f, dt * 2.0f);
     vr_camera_update (&g->cam, &f, MAX (width, 1), MAX (height, 1), dt);
     if (g_getenv ("RACER_CLOSEUP")) {
@@ -976,12 +1214,20 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
             s.airborne = c->airborne;
             s.volume = g->mode == MODE_RACE ? 1.0f : 0.4f;
         }
+        /* the map's music: calm under the menu and the results, the band in the race, busier on the last stretch */
+        s.music_seed = g->map_seed;
+        s.music = g->mode == MODE_PAUSED ? 3 : g->mode == MODE_RACE ? 1 : 0;
+        if (g->mode == MODE_RACE && me >= 0 && g->race->next_pin[me] >= g->race->map->n_pins - 1
+            && g->race->finish_step[me] < 0)
+            s.music = 2;
+        if (g_getenv ("RACER_NO_MUSIC"))
+            s.music = -1;
         vr_audio_set (g->audio, &s);
     }
 
-    if (g->touch_used || g_getenv ("RACER_TOUCH")) {
+    {
         float t = vr_race_time (g->race);
-        float want = (t < 6.0f && g->mode == MODE_RACE) ? 1.0f : 0.0f;
+        float want = (g->hints && t < 6.0f && g->mode == MODE_RACE) ? 1.0f : 0.0f;
         g->guide += (want - g->guide) * fminf (1.0f, dt * 2.0f);
     }
     gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
@@ -1091,7 +1337,13 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         h.tv = g->hud_tv ? 1.0f : 0.0f;
         h.vp = vr_render_view_proj (g->render);
         h.clock = g->clock;
-        h.touch = g->touch_used || g_getenv ("RACER_TOUCH");
+        VrInput input = input_now (g);
+        static const float rest[3] = { 0.26f, 0.4f, 0.55f }, active[3] = { 0.6f, 0.72f, 0.85f };
+        h.touch = input == VR_INPUT_TOUCH;
+        h.rest = rest[g->opacity];
+        h.active = active[g->opacity];
+        h.pad = input == VR_INPUT_PAD;
+        pad_look (g, &h.family, &h.triggers);
         h.guide = g->guide;
         h.left = g->left;
         h.right = g->right;
@@ -1142,9 +1394,34 @@ settings_new (void)
     return schema ? g_settings_new_full (schema, NULL, NULL) : NULL;
 }
 
+/* a touch anywhere: played by touch */
+static gboolean
+on_any_event (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
+{
+    if (gdk_event_get_event_type (e) == GDK_TOUCH_BEGIN) {
+        g->touch_device = true;
+        set_input (g, VR_INPUT_TOUCH);
+    }
+    return FALSE;
+}
+
+/* the window no longer in front (the shell's Home on a television, another app): the race waits */
+static void
+on_active (GtkWindow *window, GParamSpec *pspec, Game *g)
+{
+    bool active = gtk_window_is_active (window);
+    if (g->was_active && !active && !g->autopilot)
+        pause_race (g);
+    g->was_active = active;
+}
+
 static void
 on_map (GtkWidget *window, Game *g)
 {
+    /* the card made before the window had it: its first button focused now */
+    GtkWidget *first = g->screen ? g_object_get_data (G_OBJECT (g->screen), "vr-first") : NULL;
+    if (first)
+        gtk_widget_grab_focus (first);
     /* full screen on a phone (and a docked one's TV); a window of its own where apps are windows */
     if (!vibeos_window_mode_enabled ())
         gtk_window_fullscreen (g->window);
@@ -1163,6 +1440,7 @@ vr_game_new (GtkWindow *window)
                                                                                             : VR_SKILL_STEADY;
     }
     g->autopilot = g_getenv ("RACER_AUTOPILOT") != NULL;
+    g->log_input = g_getenv ("RACER_LOG_INPUT") != NULL;
     g->fps_log = g_getenv ("RACER_FPS") != NULL;
     g->fps_finish = g->fps_log && g_str_equal (g_getenv ("RACER_FPS"), "2");
     g->quit_at = g_getenv ("RACER_QUIT") ? g_ascii_strtod (g_getenv ("RACER_QUIT"), NULL) : 0;
@@ -1170,6 +1448,13 @@ vr_game_new (GtkWindow *window)
     g->speed = g_getenv ("RACER_SPEED") ? vr_clampf ((float) g_ascii_strtod (g_getenv ("RACER_SPEED"), NULL), 0.25f, 16.0f)
                                             : 1.0;
     g->portrait = true;
+    g->input = -1;
+    g->opacity = 1;
+    if (g->settings) {
+        g_autofree char *o = g_settings_get_string (g->settings, "controls-opacity");
+        g->opacity = g_str_equal (o, "low") ? 0 : g_str_equal (o, "high") ? 2 : 1;
+        g->races = g_settings_get_int (g->settings, "races");
+    }
 
     g->overlay = gtk_overlay_new ();
     gtk_widget_add_css_class (g->overlay, "vr-game");
@@ -1192,6 +1477,12 @@ vr_game_new (GtkWindow *window)
     g_signal_connect (legacy, "event", G_CALLBACK (on_touch), g);
     gtk_widget_add_controller (g->area, legacy);
     gtk_overlay_set_child (GTK_OVERLAY (g->overlay), g->area);
+
+    /* a touch anywhere (a card's button too) says the game is played by touch */
+    GtkEventController *seen = gtk_event_controller_legacy_new ();
+    gtk_event_controller_set_propagation_phase (seen, GTK_PHASE_CAPTURE);
+    g_signal_connect (seen, "event", G_CALLBACK (on_any_event), g);
+    gtk_widget_add_controller (GTK_WIDGET (window), seen);
 
     GtkEventController *keys = gtk_event_controller_key_new ();
     gtk_event_controller_set_propagation_phase (keys, GTK_PHASE_CAPTURE);
@@ -1224,6 +1515,7 @@ vr_game_new (GtkWindow *window)
     GdkSeat *seat = gdk_display_get_default_seat (gtk_widget_get_display (GTK_WIDGET (window)));
     g->touch_device = seat && (gdk_seat_get_capabilities (seat) & GDK_SEAT_CAPABILITY_TOUCH);
     g_signal_connect (window, "map", G_CALLBACK (on_map), g);
+    g_signal_connect (window, "notify::is-active", G_CALLBACK (on_active), g);
 
     const char *start = g_getenv ("RACER_START");
     if (start && g_str_equal (start, "daily")) {

@@ -11,5 +11,20 @@
       <summary>The rivals</summary>
       <description>How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift.</description>
     </key>
+    <key name="controls-opacity" type="s">
+      <choices>
+        <choice value="low"/>
+        <choice value="medium"/>
+        <choice value="high"/>
+      </choices>
+      <default>"medium"</default>
+      <summary>How clearly the touch controls show</summary>
+      <description>The steering slider and the right thumb's pad, drawn over the race while it is played by touch: fainter or clearer. A thumb on one shows it clearer still.</description>
+    </key>
+    <key name="races" type="i">
+      <default>0</default>
+      <summary>Races started</summary>
+      <description>How many races have been started, so that the controls are explained in words in the first two only.</description>
+    </key>
   </schema>
 </schemalist>

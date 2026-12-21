@@ -2,6 +2,8 @@
  * process callback runs on the loop's thread with it locked too. */
 #include "vr-audio.h"
 
+#include "vr-music.h"
+
 #include <glib.h>
 #include <math.h>
 #include <pipewire/pipewire.h>
@@ -17,8 +19,11 @@
 typedef struct {
     VrSound sound;
     float t, strength;
-    float phase, phase2;
-    float lp, bp_lo, bp_band;
+    float phase, phase2, phase3;
+    float lp, bp_lo, bp_band, bp2_lo, bp2_band;
+    float key;                          /* the music's root when it began, MIDI, for a chime in its key */
+    bool minor;
+    float next_drop;                    /* a splash's next droplet */
     bool on;
 } Voice;
 
@@ -32,9 +37,12 @@ struct VrAudio {
 
     /* the loop's own */
     float speed, throttle, drift, rough, boost, air, volume;
-    float eng_phase, eng_sub, eng_lp;
-    float drift_lo, drift_band, rough_lp, wind_lp, boost_lo, boost_band;
+    float eng_phase, eng_phase2, eng_sub, eng_lp;
+    float drift_lo, drift_band, drift2_lo, drift2_band, scratch, scratch_to;
+    int scratch_n;
+    float rough_lp, wind_lp, boost_lo, boost_band;
     uint32_t noise;
+    VrMusic music;
 };
 
 static inline float
@@ -65,6 +73,22 @@ smooth_to (float v, float target, float rate)
     return v + (target - v) * rate;
 }
 
+static inline float
+note_hz (float midi)
+{
+    return 440.0f * powf (2.0f, (midi - 69.0f) / 12.0f);
+}
+
+/* a soft bell: a sine with a little of its octave and twelfth, struck */
+static inline float
+bell (float f, float t, float decay)
+{
+    if (t < 0.0f)
+        return 0.0f;
+    return fminf (t / 0.002f, 1.0f) * expf (-t * decay)
+           * (sinf (TAU * f * t) + 0.28f * sinf (TAU * f * 2.0f * t) + 0.08f * sinf (TAU * f * 3.0f * t));
+}
+
 static float
 voice_sample (VrAudio *a, Voice *v)
 {
@@ -72,30 +96,38 @@ voice_sample (VrAudio *a, Voice *v)
     float k = v->strength;
     switch (v->sound) {
     case VR_SND_PIN: {
-        /* two bell notes, the second a fifth up */
-        float e1 = expf (-t * 6.0f), e2 = t > 0.09f ? expf (-(t - 0.09f) * 5.0f) : 0.0f;
-        s = 0.22f * e1 * (sinf (TAU * 784.0f * t) + 0.3f * sinf (TAU * 1568.0f * t))
-            + 0.22f * e2 * (sinf (TAU * 1175.0f * t) + 0.25f * sinf (TAU * 2350.0f * t));
-        if (t > 1.2f)
+        /* the pin pulled out of the paper (a pop falling in pitch), then a bell's two notes in the music's key: its
+         * root and its fifth, high */
+        float pop = 0.0f;
+        if (t < 0.06f) {
+            v->phase += (620.0f - 4200.0f * t) * dt;
+            pop = 0.32f * sinf (TAU * v->phase) * expf (-t * 60.0f);
+        }
+        float root = note_hz (v->key + 36.0f), fifth = note_hz (v->key + 43.0f);
+        s = pop + 0.17f * bell (root, t - 0.045f, 6.0f) + 0.17f * bell (fifth, t - 0.13f, 4.5f);
+        if (t > 1.4f)
             v->on = false;
         break;
     }
     case VR_SND_FINISH: {
-        static const float notes[4] = { 523.25f, 659.25f, 783.99f, 1046.5f };
-        for (int i = 0; i < 4; i++) {
-            float ti = t - 0.11f * (float) i;
-            if (ti > 0.0f)
-                s += 0.15f * expf (-ti * (i == 3 ? 2.0f : 5.0f))
-                     * (sinf (TAU * notes[i] * ti) + 0.3f * sinf (TAU * notes[i] * 2.0f * ti));
-        }
-        if (t > 2.4f)
+        /* the key's chord, rising, the octave held */
+        float third = v->minor ? 3.0f : 4.0f;
+        const float steps[4] = { 0.0f, third, 7.0f, 12.0f };
+        for (int i = 0; i < 4; i++)
+            s += 0.13f * bell (note_hz (v->key + 24.0f + steps[i]), t - 0.11f * (float) i, i == 3 ? 1.6f : 4.5f);
+        if (t > 2.6f)
             v->on = false;
         break;
     }
     case VR_SND_BOOST: {
+        /* a whoosh, and a chime rising through the key's chord */
         float f = 350.0f + 2600.0f * fminf (t / 0.55f, 1.0f);
         float env = fminf (t / 0.04f, 1.0f) * expf (-t * 2.4f);
-        s = 0.5f * env * svf (noise (a), f, 0.35f, &v->bp_lo, &v->bp_band);
+        s = 0.42f * env * svf (noise (a), f, 0.35f, &v->bp_lo, &v->bp_band);
+        float third = v->minor ? 3.0f : 4.0f;
+        const float steps[3] = { 0.0f, third, 7.0f };
+        for (int i = 0; i < 3; i++)
+            s += 0.08f * bell (note_hz (v->key + 31.0f + steps[i]), t - 0.055f * (float) i, 7.0f);
         if (t > 1.4f)
             v->on = false;
         break;
@@ -108,12 +140,33 @@ voice_sample (VrAudio *a, Voice *v)
             v->on = false;
         break;
     }
-    case VR_SND_BUMP:
+    case VR_SND_BUMP: {
+        /* a knock on wood: two of a block's modes, rung by a click */
+        float click = t < 0.003f ? noise (a) * (1.0f - t / 0.003f) : 0.0f;
+        s = (0.3f * sinf (TAU * 185.0f * t) * expf (-t * 38.0f) + 0.16f * sinf (TAU * 540.0f * t) * expf (-t * 70.0f)
+             + 0.07f * sinf (TAU * 1270.0f * t) * expf (-t * 120.0f) + 0.35f * click)
+            * (0.35f + 0.65f * k);
+        if (t > 0.3f)
+            v->on = false;
+        break;
+    }
     case VR_SND_LAND: {
-        float f = v->sound == VR_SND_BUMP ? 95.0f : 62.0f;
-        v->phase += TAU * f * (1.0f - 0.4f * fminf (t / 0.15f, 1.0f)) * dt;
-        s = (0.42f * sinf (v->phase) * expf (-t * 16.0f) + 0.25f * noise (a) * expf (-t * 90.0f)) * (0.35f + 0.65f * k);
+        /* a cardboard thud: a low knock, and the paper's slap */
+        v->phase += TAU * 62.0f * (1.0f - 0.4f * fminf (t / 0.15f, 1.0f)) * dt;
+        v->lp = smooth_to (v->lp, noise (a), 0.25f);
+        s = (0.42f * sinf (v->phase) * expf (-t * 16.0f) + 0.5f * v->lp * expf (-t * 45.0f)) * (0.35f + 0.65f * k);
         if (t > 0.4f)
+            v->on = false;
+        break;
+    }
+    case VR_SND_JUMP: {
+        /* off the ramp: a paper flap's flup, a soft rising puff */
+        float env = fminf (t / 0.015f, 1.0f) * expf (-t * 14.0f);
+        float f = 500.0f + 1400.0f * fminf (t / 0.12f, 1.0f);
+        s = 0.55f * env * svf (noise (a), f, 0.7f, &v->bp_lo, &v->bp_band);
+        v->phase += (170.0f + 160.0f * fminf (t / 0.1f, 1.0f)) * dt;
+        s += 0.12f * env * sinf (TAU * v->phase);
+        if (t > 0.35f)
             v->on = false;
         break;
     }
@@ -121,6 +174,18 @@ voice_sample (VrAudio *a, Voice *v)
         float env = fminf (t / 0.02f, 1.0f) * expf (-t * 4.0f) * (0.8f + 0.2f * sinf (TAU * 13.0f * t));
         v->lp = smooth_to (v->lp, noise (a), 0.12f);
         s = 0.9f * env * v->lp + 0.15f * env * svf (noise (a), 1800.0f, 0.6f, &v->bp_lo, &v->bp_band);
+        /* and the drops coming down: small blips, each a pitch of its own */
+        if (t >= v->next_drop && t < 0.7f) {
+            v->phase2 = 1200.0f + 1300.0f * fabsf (noise (a));
+            v->phase3 = 0.0f;
+            v->phase = t;
+            v->next_drop = t + 0.04f + 0.09f * fabsf (noise (a));
+        }
+        float td = t - v->phase;
+        if (v->phase2 > 0.0f && td < 0.03f) {
+            v->phase3 += (v->phase2 + 1800.0f * td) * dt;
+            s += 0.07f * sinf (TAU * v->phase3) * expf (-td * 140.0f) * (1.0f - t / 0.7f);
+        }
         if (t > 1.2f)
             v->on = false;
         break;
@@ -157,6 +222,7 @@ fill (VrAudio *a, float *out, uint32_t frames)
 {
     const VrAudioState *w = &a->want;
     const float r = 0.0015f;
+    vr_music_want (&a->music, w->music_seed, w->music, w->boosting);
     for (uint32_t i = 0; i < frames; i++) {
         a->speed = smooth_to (a->speed, w->engine ? w->speed : 0.0f, r);
         a->throttle = smooth_to (a->throttle, w->engine ? w->throttle : 0.0f, r * 2.0f);
@@ -174,17 +240,32 @@ fill (VrAudio *a, float *out, uint32_t frames)
             float f = 46.0f + 34.0f * floorf (gear) + 62.0f * within + 10.0f * a->throttle;
             a->eng_phase += f / RATE;
             a->eng_phase -= floorf (a->eng_phase);
+            /* a second voice a little sharp: the toy's two tones beating */
+            a->eng_phase2 += f * 1.013f / RATE;
+            a->eng_phase2 -= floorf (a->eng_phase2);
             a->eng_sub += f * 0.5f / RATE;
             a->eng_sub -= floorf (a->eng_sub);
-            float saw = 2.0f * a->eng_phase - 1.0f;
+            float saw = (a->eng_phase + a->eng_phase2) - 1.0f;
             float pulse = a->eng_phase < 0.32f ? 1.0f : -0.45f;
-            float raw = 0.55f * saw + 0.45f * pulse + 0.35f * sinf (TAU * a->eng_sub);
+            /* slow, it putters */
+            float putt = 1.0f - 0.35f * (1.0f - fminf (a->speed * 4.0f, 1.0f)) * (a->eng_sub < 0.5f ? 1.0f : 0.0f);
+            float raw = (0.55f * saw + 0.45f * pulse + 0.35f * sinf (TAU * a->eng_sub)) * putt;
             float cut = 0.04f + 0.12f * a->throttle + 0.05f * a->speed;
             a->eng_lp = smooth_to (a->eng_lp, raw, cut);
             s += a->eng_lp * (0.1f + 0.07f * a->throttle + 0.03f * a->speed) * (1.0f - 0.5f * a->air);
         }
-        if (a->drift > 0.002f)
-            s += 0.3f * a->drift * svf (noise (a), 1100.0f + 300.0f * a->speed, 0.5f, &a->drift_lo, &a->drift_band);
+        if (a->drift > 0.002f) {
+            /* a felt pen scratching across the paper: a bright rasp in grains, over a softer hiss */
+            if (--a->scratch_n <= 0) {
+                a->scratch_n = 240 + (int) (fabsf (noise (a)) * 400.0f);
+                a->scratch_to = 0.3f + 0.7f * fabsf (noise (a));
+            }
+            a->scratch = smooth_to (a->scratch, a->scratch_to, 0.02f);
+            float n = noise (a);
+            float rasp = svf (n, 3200.0f + 600.0f * a->speed, 0.25f, &a->drift_lo, &a->drift_band);
+            float hiss = svf (n, 1000.0f + 300.0f * a->speed, 0.6f, &a->drift2_lo, &a->drift2_band);
+            s += a->drift * (0.24f * rasp * a->scratch + 0.12f * hiss);
+        }
         if (a->rough > 0.002f) {
             a->rough_lp = smooth_to (a->rough_lp, noise (a), 0.08f);
             s += 0.35f * a->rough * a->rough_lp;
@@ -199,6 +280,7 @@ fill (VrAudio *a, float *out, uint32_t frames)
             if (a->voices[k].on)
                 s += voice_sample (a, &a->voices[k]);
         s *= a->volume;
+        s += 0.5f * vr_music_sample (&a->music);
         /* a soft limit */
         s = s / (1.0f + fabsf (s));
         for (int c = 0; c < CHANNELS; c++)
@@ -229,8 +311,18 @@ on_process (void *data)
     pw_stream_queue_buffer (a->stream, b);
 }
 
+/* where the sound goes is the system's: the default output, a television's HDMI while it is the default, the phone's
+ * speaker again when that goes (WirePlumber moves the stream). Only said in the log */
+static void
+on_state (void *data, enum pw_stream_state old, enum pw_stream_state state, const char *error)
+{
+    if (state == PW_STREAM_STATE_ERROR || state == PW_STREAM_STATE_STREAMING || old == PW_STREAM_STATE_STREAMING)
+        g_message ("sound: %s%s%s", pw_stream_state_as_string (state), error ? ": " : "", error ? error : "");
+}
+
 static const struct pw_stream_events events = {
     PW_VERSION_STREAM_EVENTS,
+    .state_changed = on_state,
     .process = on_process,
 };
 
@@ -245,6 +337,8 @@ vr_audio_new (void)
     VrAudio *a = calloc (1, sizeof *a);
     a->noise = 0x9e3779b9u;
     a->want.volume = 1.0f;
+    a->want.music = -1;
+    vr_music_init (&a->music, RATE);
     a->loop = pw_thread_loop_new ("racer-audio", NULL);
     if (!a->loop || pw_thread_loop_start (a->loop) < 0) {
         if (a->loop)
@@ -323,6 +417,7 @@ vr_audio_play (VrAudio *a, VrSound sound, float strength)
             pick = k;
         }
     }
-    a->voices[pick] = (Voice) { .sound = sound, .strength = strength, .on = true };
+    a->voices[pick] = (Voice) { .sound = sound, .strength = strength, .on = true,
+                                .key = (float) vr_music_root (&a->music), .minor = vr_music_minor (&a->music) };
     pw_thread_loop_unlock (a->loop);
 }

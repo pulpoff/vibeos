@@ -21,11 +21,22 @@ The arrows or A and D steer, W gas, S brake (and reverse), Space drift, Shift bo
 .TP
 Touch
 The left thumb slides to steer; the gas is on by itself. The right thumb held drifts, pulled down brakes, flicked up
-boosts. The corner button pauses; held, it resets.
+boosts. Both controls stay on the screen, faint, while the race is played by touch, and show clearer under a thumb;
+the pause card sets how faint (faint, medium or clear). The corner button pauses; held, it resets.
 .TP
 Game pad
-The left stick steers, R2 gas, L2 brake, Cross drift, Square or R1 boost, Triangle held reset, Options pause; in the
-menus the d-pad moves, Cross chooses and Circle goes back.
+The left stick (or the d-pad) steers, R2 gas, L2 brake, Cross or L1 drift, Square or R1 boost, Triangle held reset,
+Options pause: an Xbox pad's RT, LT, A, X and Y, a Nintendo pad's ZR, ZL, B, Y and X at the same places. A pad with no
+L2 and R2 has R1 for the gas and L1 for the brake. In the menus the d-pad or the stick moves, Cross chooses and Circle
+goes back; the prompts show the pad's own marks. A pad turned on takes over from the touch controls; one turned off
+mid-race pauses it. Home is the shell's.
+.TP
+Television
+On a display plugged into the phone, Racer goes full screen there, keeps 5% from its edges, makes everything larger
+and shows the menu as a row of big cards. Plugged in or out mid-race, the race pauses.
+.PP
+The music is made from the map's seed as it plays: a key, a tempo and four chords for an electric piano, a bass and
+brushed drums.
 .SH ENVIRONMENT
 .TP
 .B RACER_START
@@ -47,8 +58,32 @@ Quits after this many seconds.
 .B RACER_SCALE
 The share of the screen's resolution the map is drawn at, 0.4 to 1, in place of the one the game chooses.
 .TP
-.B RACER_TOUCH
-Shows where the thumbs go from the start.
+.B RACER_INPUT
+.BR touch ,
+.B keys
+or
+.BR pad :
+plays as if that were used last (the touch controls, or the pad's prompts).
+.B RACER_PAD_FAMILY
+.RB ( playstation ,
+.BR xbox ,
+.BR nintendo )
+is the prompts' pad with none plugged in.
+.TP
+.B RACER_TV
+.B 1
+lays the game out for a television,
+.B 0
+for the phone, wherever its window is.
+.TP
+.B RACER_HINTS
+Explains the controls in words in every race, not only the first two.
+.TP
+.B RACER_NO_MUSIC
+No music.
+.TP
+.B RACER_LOG_INPUT
+Logs the input and the speed every second of a race.
 .TP
 .B RACER_PAUSE
 Pauses after this many seconds of racing.

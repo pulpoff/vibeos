@@ -1,6 +1,7 @@
 /* vr-hud: the heads-up display (vr-hud.h). */
 #include "vr-hud.h"
 
+#include "vr-glyph.h"
 #include "vr-palette.h"
 
 #include <glib/gi18n.h>
@@ -407,12 +408,22 @@ draw_arrow (cairo_t *cr, int w, int h, const void *data)
     cairo_stroke (cr);
 }
 
-/* where a thumb goes: a ring, or a track */
+/* the touch controls: the steering slider and its knob, the right thumb's pad; drawn opaque, faded as a whole */
 
 typedef struct {
-    int kind;                           /* 0 a ring, 1 the steering track */
+    int kind;                           /* 0 a knob, 1 the steering track, 2 the right thumb's pad */
     double line;
 } GuideSpec;
+
+static void
+chevron (cairo_t *cr, double x, double y, double s, double angle)
+{
+    /* pointing along `angle` (0: right), its tip at x, y */
+    double c = cos (angle), d = sin (angle);
+    cairo_move_to (cr, x - s * c - s * 0.8 * -d, y - s * d - s * 0.8 * c);
+    cairo_line_to (cr, x, y);
+    cairo_line_to (cr, x - s * c + s * 0.8 * -d, y - s * d + s * 0.8 * c);
+}
 
 static void
 draw_guide (cairo_t *cr, int w, int h, const void *data)
@@ -420,21 +431,148 @@ draw_guide (cairo_t *cr, int w, int h, const void *data)
     const GuideSpec *g = data;
     double l = g->line;
     cairo_set_line_width (cr, l);
+    cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
     if (g->kind == 0) {
-        cairo_arc (cr, w * 0.5, h * 0.5, w * 0.5 - l, 0, 2 * G_PI);
-        rgb (cr, VR_PAPER_CARD, 0.55);
+        double r = w * 0.5 - l;
+        cairo_arc (cr, w * 0.5, h * 0.5, r, 0, 2 * G_PI);
+        rgb (cr, VR_PAPER_CARD, 1.0);
         cairo_fill_preserve (cr);
-        rgb (cr, VR_INK, 0.9);
+        rgb (cr, VR_INK, 1.0);
+        cairo_stroke (cr);
+        cairo_arc (cr, w * 0.5, h * 0.5, r * 0.32, 0, 2 * G_PI);
+        cairo_fill (cr);
+    } else if (g->kind == 1) {
+        round_rect (cr, l, l, w - 2 * l, h - 2 * l, (h - 2 * l) * 0.5);
+        rgb (cr, VR_PAPER_CARD, 0.9);
+        cairo_fill_preserve (cr);
+        rgb (cr, VR_INK, 1.0);
+        cairo_stroke (cr);
+        /* the groove, and which way is which at its ends */
+        double gy = h * 0.5, inset = h * 0.62;
+        cairo_move_to (cr, inset + h * 0.2, gy);
+        cairo_line_to (cr, w - inset - h * 0.2, gy);
+        rgb (cr, VR_INK, 0.45);
+        cairo_stroke (cr);
+        rgb (cr, VR_INK, 1.0);
+        chevron (cr, h * 0.3, gy, h * 0.13, G_PI);
+        chevron (cr, w - h * 0.3, gy, h * 0.13, 0);
         cairo_stroke (cr);
     } else {
-        round_rect (cr, l, l, w - 2 * l, h - 2 * l, (h - 2 * l) * 0.5);
-        rgb (cr, VR_PAPER_CARD, 0.4);
+        double r = w * 0.5 - l, cx = w * 0.5, cy = h * 0.5;
+        cairo_arc (cr, cx, cy, r, 0, 2 * G_PI);
+        rgb (cr, VR_PAPER_CARD, 0.9);
         cairo_fill_preserve (cr);
-        double dash[2] = { l * 2.5, l * 2.0 };
-        cairo_set_dash (cr, dash, 2, 0);
-        rgb (cr, VR_INK, 0.75);
+        rgb (cr, VR_INK, 1.0);
+        cairo_stroke (cr);
+        /* up: boost, a drop over a chevron; down: brake, a bar under one; the middle: hold to drift, a curl */
+        double s = r * 0.16;
+        chevron (cr, cx, cy - r * 0.58, s, -G_PI / 2);
+        chevron (cr, cx, cy + r * 0.58, s, G_PI / 2);
+        cairo_stroke (cr);
+        double dy = cy - r * 0.78, dr = r * 0.075;
+        cairo_move_to (cr, cx, dy - dr * 1.9);
+        cairo_curve_to (cr, cx + dr * 0.5, dy - dr, cx + dr, dy - dr * 0.4, cx + dr, dy + dr * 0.2);
+        cairo_arc (cr, cx, dy + dr * 0.2, dr, 0, G_PI);
+        cairo_curve_to (cr, cx - dr, dy - dr * 0.4, cx - dr * 0.5, dy - dr, cx, dy - dr * 1.9);
+        rgb (cr, VR_SEA_LINE, 1.0);
+        cairo_fill_preserve (cr);
+        rgb (cr, VR_INK, 1.0);
+        cairo_set_line_width (cr, l * 0.6);
+        cairo_stroke (cr);
+        cairo_set_line_width (cr, l * 1.3);
+        cairo_move_to (cr, cx - s * 0.9, cy + r * 0.8);
+        cairo_line_to (cr, cx + s * 0.9, cy + r * 0.8);
+        cairo_stroke (cr);
+        cairo_set_line_width (cr, l);
+        cairo_arc (cr, cx, cy, r * 0.17, -G_PI * 0.15, G_PI * 1.25);
+        cairo_stroke (cr);
+        chevron (cr, cx + r * 0.17 * cos (-G_PI * 0.15), cy + r * 0.17 * sin (-G_PI * 0.15), s * 0.55, G_PI * 0.4);
         cairo_stroke (cr);
     }
+}
+
+/* the pad's buttons for the race, explained: glyph and word, wrapped into rows */
+
+typedef struct {
+    VrPadFamily family;
+    bool triggers;
+    double size, line, max_w;
+} PromptsSpec;
+
+typedef struct {
+    VrGlyph glyph;
+    const char *word;
+} Prompt;
+
+static int
+prompts_list (Prompt *out)
+{
+    int n = 0;
+    out[n++] = (Prompt) { VR_GLYPH_STICK, _("Steer") };
+    out[n++] = (Prompt) { VR_GLYPH_GAS, _("Gas") };
+    out[n++] = (Prompt) { VR_GLYPH_BRAKE, _("Brake") };
+    out[n++] = (Prompt) { VR_GLYPH_SOUTH, _("Drift") };
+    out[n++] = (Prompt) { VR_GLYPH_WEST, _("Boost") };
+    out[n++] = (Prompt) { VR_GLYPH_NORTH, _("Hold: back on the road") };
+    return n;
+}
+
+/* lays the prompts out (draws them when cr is not NULL); returns the size */
+static void
+prompts_layout (cairo_t *cr, cairo_t *measure, const PromptsSpec *p, double *out_w, double *out_h)
+{
+    Prompt items[8];
+    int n = prompts_list (items);
+    PangoLayout *layout = pango_cairo_create_layout (measure);
+    PangoFontDescription *fd = pango_font_description_from_string ("Roboto");
+    pango_font_description_set_absolute_size (fd, p->size * 0.62 * PANGO_SCALE);
+    pango_font_description_set_weight (fd, PANGO_WEIGHT_MEDIUM);
+    pango_layout_set_font_description (layout, fd);
+    pango_font_description_free (fd);
+    double pad = p->size * 0.45, gap = p->size * 0.7, x = pad, y = pad, row_h = p->size, widest = 0;
+    for (int i = 0; i < n; i++) {
+        pango_layout_set_text (layout, items[i].word, -1);
+        int tw, th;
+        pango_layout_get_pixel_size (layout, &tw, &th);
+        double gw = vr_glyph_width (items[i].glyph, p->family, p->triggers, p->size);
+        double item = gw + p->size * 0.25 + tw;
+        if (x > pad && x + item + pad > p->max_w) {
+            x = pad;
+            y += row_h + p->size * 0.3;
+        }
+        if (cr) {
+            vr_glyph_draw (cr, x, y, p->size, items[i].glyph, p->family, p->triggers);
+            cairo_move_to (cr, x + gw + p->size * 0.25, y + (row_h - th) * 0.5);
+            VrRgb ink = VR_INK;
+            cairo_set_source_rgb (cr, ink.r, ink.g, ink.b);
+            pango_cairo_show_layout (cr, layout);
+        }
+        x += item;
+        widest = fmax (widest, x);
+        x += gap;
+    }
+    g_object_unref (layout);
+    *out_w = widest + pad;
+    *out_h = y + row_h + pad + p->line * 1.2;
+}
+
+static void
+draw_prompts (cairo_t *cr, int w, int h, const void *data)
+{
+    const PromptsSpec *p = data;
+    double l = p->line;
+    rgb (cr, VR_INK, 0.16);
+    round_rect (cr, l, l * 2.2, w - 2 * l, h - 3.2 * l, p->size * 0.5);
+    cairo_fill (cr);
+    round_rect (cr, l, l, w - 2 * l, h - 3.2 * l, p->size * 0.5);
+    rgb (cr, VR_PAPER_CARD, 1.0);
+    cairo_fill_preserve (cr);
+    rgb (cr, VR_INK, 1.0);
+    cairo_set_line_width (cr, l);
+    cairo_stroke (cr);
+    double pw, ph;
+    prompts_layout (cr, cr, p, &pw, &ph);
 }
 
 /* ---- the display ---- */
@@ -502,6 +640,9 @@ pin_marks (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, in
         float ax = cx + dx * t, ay = cy + dy * t;
         /* below the place and pin cards, the clock and the pause button */
         ay = fmaxf (ay, margin + f->top_inset + 100 * u);
+        /* and over the touch controls */
+        if (f->touch)
+            ay = fminf (ay, (float) height - margin - 150 * u);
         ArrowSpec as = { 2.0 * u };
         int aw = (int) (34 * u), ah = (int) (28 * u);
         g_autofree char *akey = g_strdup_printf ("a|%d", aw);
@@ -509,6 +650,91 @@ pin_marks (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, in
         quad (hud, arrow, ax, ay, atan2f (dy, dx), 1.0f);
         quad (hud, sp, ax - dx * 30 * u, ay - dy * 30 * u, 0.0f, 1.0f);
     }
+}
+
+/* the touch controls, always there while the race is played by touch: the steering slider at the bottom left (at
+ * the left thumb, while it is down), the right thumb's pad at the bottom right (at the right thumb), faint at rest and
+ * clearer under a thumb; in the first races, what they do in words. Clear of the gesture edges: the bottom's and the
+ * sides'. The drops go over the pad (`drops_right`, `drops_y`). */
+static void
+controls (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int height, float *drops_right,
+          float *drops_y)
+{
+    float side = margin + 10 * u, bottom = (float) height - margin - 14 * u;
+    float rest = f->rest, active = f->active;
+    GuideSpec track = { 1, 2.0 * u }, knob = { 0, 2.0 * u }, ring = { 2, 2.0 * u };
+
+    /* the left: the slider, and a knob where the steering is */
+    int tw = (int) (156 * u), th = (int) (46 * u);
+    g_autofree char *tkey = g_strdup_printf ("g1|%d", tw);
+    Sprite *ts = sprite (hud, tkey, tw, th, draw_guide, &track);
+    float tx = side + tw * 0.5f, ty = bottom - th * 0.5f;
+    if (f->left.active) {
+        tx = f->left.x0;
+        ty = f->left.y0;
+    }
+    float la = f->left.active ? active : rest;
+    quad (hud, ts, tx, ty, 0.0f, la);
+    int ks = (int) (40 * u);
+    g_autofree char *kkey = g_strdup_printf ("g0|%d", ks);
+    Sprite *ksp = sprite (hud, kkey, ks, ks, draw_guide, &knob);
+    quad (hud, ksp, tx + vr_clampf (f->steer, -1.0f, 1.0f) * (tw * 0.5f - th * 0.5f), ty, 0.0f, fminf (1.0f, la + 0.15f));
+
+    /* the right: the pad, and the thumb on it */
+    int rd = (int) (84 * u);
+    g_autofree char *rkey = g_strdup_printf ("g2|%d", rd);
+    Sprite *rs = sprite (hud, rkey, rd, rd, draw_guide, &ring);
+    float rx = (float) width - side - rd * 0.5f, ry = bottom - rd * 0.5f;
+    float ra = f->right.active ? active : rest;
+    if (f->right.active) {
+        rx = f->right.x0;
+        ry = f->right.y0;
+    }
+    quad (hud, rs, rx, ry, 0.0f, ra);
+    if (f->right.active) {
+        float dx = f->right.x - f->right.x0, dy = f->right.y - f->right.y0, len = sqrtf (dx * dx + dy * dy);
+        float most = rd * 0.32f;
+        if (len > most) {
+            dx *= most / len;
+            dy *= most / len;
+        }
+        int ss = (int) (30 * u);
+        g_autofree char *skey = g_strdup_printf ("g0|%d", ss);
+        Sprite *sp = sprite (hud, skey, ss, ss, draw_guide, &knob);
+        quad (hud, sp, rx + dx, ry + dy, 0.0f, fminf (1.0f, active + 0.15f));
+    }
+    /* the drops over the pad, at its home, and the words over them */
+    float home_top = bottom - rd;
+    *drops_right = (float) width - side;
+    *drops_y = home_top - 12 * u - 20 * u;
+    if (f->guide > 0.01f) {
+        float a = f->guide;
+        TextSpec steer = { _("Steer"), 13.0 * u, 600, VR_INK, 2 * u, false, 0 };
+        Sprite *hs = text (hud, &steer);
+        if (!f->left.active)
+            quad (hud, hs, side + tw * 0.5f, bottom - th - hs->h * 0.5f - 4 * u, 0.0f, a);
+        TextSpec how = { _("Flick up: boost\nHold: drift\nPull down: brake"), 12.0 * u, 600, VR_INK, 6 * u, true, 1.5 * u };
+        Sprite *ws = text (hud, &how);
+        quad (hud, ws, (float) width - side - ws->w * 0.5f, *drops_y - 20 * u - 8 * u - ws->h * 0.5f, 0.0f, a);
+    }
+}
+
+/* with a pad, in the first races: its buttons for the race, along the bottom */
+static void
+pad_prompts (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int height)
+{
+    PromptsSpec p = { f->family, f->triggers, 26.0 * u, 2.0 * u, (float) width - 2 * margin - 40 * u };
+    g_autofree char *key = g_strdup_printf ("pp|%d|%d|%d|%d", f->family, f->triggers, (int) p.size, (int) p.max_w);
+    double w = 1, h = 1;
+    if (!g_hash_table_contains (hud->sprites, key)) {
+        cairo_surface_t *tmp = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 1, 1);
+        cairo_t *cr = cairo_create (tmp);
+        prompts_layout (NULL, cr, &p, &w, &h);
+        cairo_destroy (cr);
+        cairo_surface_destroy (tmp);
+    }
+    Sprite *s = sprite (hud, key, (int) ceil (w), (int) ceil (h), draw_prompts, &p);
+    quad (hud, s, (float) width * 0.5f, (float) height - margin - s->h * 0.5f, 0.0f, f->guide);
 }
 
 void
@@ -522,6 +748,9 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
     float short_dp = (float) MIN (width, height) / f->scale;
     /* larger on a larger screen, up to a tablet's; more again on a television, seen from the sofa */
     float u = f->scale * vr_clampf (short_dp / 400.0f, 1.0f, short_dp >= 900.0f ? 2.5f : 1.7f);
+    /* on a television, as large for its height whatever its scale: seen from the sofa */
+    if (f->tv > 0.5f)
+        u = fmaxf (u, (float) MIN (width, height) / 430.0f);
     float margin = (f->tv > 0.5f ? 0.05f * (float) MIN (width, height) : 0.0f) + 14.0f * u;
 
     glDisable (GL_DEPTH_TEST);
@@ -570,60 +799,25 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
         quad (hud, cs, cx, cy, 0.0f, 1.0f);
     }
 
-    /* the boost's drops, under the right thumb */
+    /* the touch controls, and the pad's buttons, at the bottom */
+    float drops_y = (float) height - margin - 20 * u, drops_right = (float) width - margin;
+    if (f->touch)
+        controls (hud, f, u, margin, width, height, &drops_right, &drops_y);
+    else if (f->pad && f->guide > 0.01f)
+        pad_prompts (hud, f, u, margin, width, height);
+
+    /* the boost's drops: at the bottom right, or over the right thumb's pad */
     {
         float drops = race->drops[k];
         float dw = 30 * u, dh = 40 * u, gap = 8 * u;
-        float x0 = (float) width - margin - 3 * dw - 2 * gap, y = (float) height - margin - dh * 0.5f;
-        if (f->touch)
-            y -= 6 * u;
+        float x0 = drops_right - 3 * dw - 2 * gap, y = drops_y;
         for (int i = 0; i < VR_DROPS; i++) {
             float fill = vr_clampf (drops - (float) i, 0.0f, 1.0f);
             int q = (int) (fill * 12.0f + 0.5f);
             DropSpec d = { q / 12.0, 2.0 * u, q == 12 };
             g_autofree char *key = g_strdup_printf ("d|%d|%d", q, (int) dw);
             Sprite *s = sprite (hud, key, (int) dw, (int) dh, draw_drop, &d);
-            float bounce = (q == 12 && race->cars[k].boost_left > 0.0f) ? 0.0f : 0.0f;
-            quad (hud, s, x0 + dw * 0.5f + (float) i * (dw + gap), y - bounce, 0.0f, 1.0f);
-        }
-    }
-
-    /* where the thumbs go */
-    if (f->touch && f->guide > 0.01f) {
-        float a = f->guide;
-        GuideSpec track = { 1, 1.5 * u };
-        int tw = (int) (150 * u), th = (int) (44 * u);
-        g_autofree char *tkey = g_strdup_printf ("g1|%d", tw);
-        Sprite *ts = sprite (hud, tkey, tw, th, draw_guide, &track);
-        float tx = margin + tw * 0.5f, ty = (float) height - margin - th * 0.5f;
-        if (f->left.active) {
-            tx = f->left.x0;
-            ty = f->left.y0;
-        }
-        quad (hud, ts, tx, ty, 0.0f, a);
-        GuideSpec ring = { 0, 1.5 * u };
-        int rs = (int) (38 * u);
-        g_autofree char *rkey = g_strdup_printf ("g0|%d", rs);
-        Sprite *knob = sprite (hud, rkey, rs, rs, draw_guide, &ring);
-        quad (hud, knob, tx + f->steer * (tw * 0.5f - rs * 0.5f), ty, 0.0f, fmaxf (a, f->left.active ? 1.0f : 0.0f));
-        if (!f->left.active) {
-            TextSpec hint = { _("Steer"), 12.0 * u, 500, VR_INK, 2 * u, false, 0 };
-            Sprite *hs = text (hud, &hint);
-            quad (hud, hs, tx, ty - th * 0.5f - hs->h * 0.5f - 2 * u, 0.0f, a);
-        }
-        if (f->right.active || a > 0.3f) {
-            int bs = (int) (64 * u);
-            g_autofree char *bkey = g_strdup_printf ("g0|%d", bs);
-            Sprite *big = sprite (hud, bkey, bs, bs, draw_guide, &ring);
-            float bx = f->right.active ? f->right.x0 : (float) width - margin - 64 * u;
-            float by = f->right.active ? f->right.y0 : (float) height - margin - 120 * u;
-            quad (hud, big, bx, by, 0.0f, f->right.active ? 0.9f : a);
-            if (!f->right.active) {
-                TextSpec hint = { _("Hold: drift\nPull down: brake\nFlick up: boost"), 11.0 * u, 500, VR_INK, 2 * u,
-                                  false, 0 };
-                Sprite *hs = text (hud, &hint);
-                quad (hud, hs, bx - bs * 0.1f, by - bs * 0.5f - hs->h * 0.5f - 4 * u, 0.0f, a);
-            }
+            quad (hud, s, x0 + dw * 0.5f + (float) i * (dw + gap), y, 0.0f, 1.0f);
         }
     }
 

@@ -142,7 +142,87 @@ button.vr-pause {
   font-feature-settings: "tnum";
 }
 
+/* a pad's buttons, with a word each */
+.vr-glyph-word {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vr-prompts {
+  margin-top: 4px;
+}
+
+/* the television's menu: a row of big cards, each a button */
+button.vr-big {
+  border: 3px solid #26324d;
+  border-radius: 28px;
+  min-height: 120px;
+  padding: 18px 22px;
+  box-shadow: 0 5px 0 rgba(38, 50, 77, 0.22);
+}
+
+button.vr-big.vr-primary {
+  background: #e4413a;
+}
+
+button.vr-big.vr-primary label {
+  color: #fbf6ea;
+}
+
+button.vr-big.vr-secondary {
+  background: #fbf6ea;
+}
+
+button.vr-big label {
+  color: #26324d;
+}
+
+button.vr-big:focus-visible,
+.vr-segmented button:focus-visible {
+  outline: 5px solid #2a7fc1;
+  outline-offset: 4px;
+}
+
+button.vr-big:focus-visible {
+  box-shadow: 0 5px 0 rgba(38, 50, 77, 0.22), 0 0 0 9px rgba(42, 127, 193, 0.25);
+}
+
+.vr-big-title {
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.vr-big-sub {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
 /* on a television, seen from a sofa: everything about 2.4 times as large */
+.vr-tv .vr-glyph-word {
+  font-size: 28px;
+}
+
+.vr-tv button.vr-big {
+  border-width: 5px;
+  border-radius: 48px;
+  min-height: 240px;
+  padding: 32px 40px;
+}
+
+.vr-tv .vr-big-title {
+  font-size: 56px;
+}
+
+.vr-tv .vr-big-sub {
+  font-size: 32px;
+}
+
+.vr-tv .vr-card button:focus-visible,
+.vr-tv button.vr-big:focus-visible {
+  outline-width: 8px;
+  outline-offset: 6px;
+}
+
 .vr-tv .vr-card {
   border-width: 4px;
   border-radius: 44px;
