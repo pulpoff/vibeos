@@ -47,9 +47,19 @@ enum {
     MESH_PIN,
     MESH_FLAG,
     MESH_RING,
+    MESH_WHEEL,
+    MESH_PUFF,
     MESH_CAR0,                          /* 16: body × 4 + pattern */
     N_MESHES = MESH_CAR0 + 16,
 };
+
+#define MAX_PUFFS 192
+
+typedef struct {
+    float x, y, z, vx, vy, vz;
+    float age, life, size;
+    int kind;
+} Puff;
 
 struct VrRender {
     GLuint world, object, blob;
@@ -80,6 +90,13 @@ struct VrRender {
     float scale;
 
     VrMat4 vp;
+
+    /* puffs behind the cars: the view's only, not the race's */
+    Puff puffs[MAX_PUFFS];
+    int n_puffs;
+    float emit[VR_CARS];
+    float last_clock;
+    uint32_t seed;
 };
 
 /* ---- set up ---- */
@@ -233,6 +250,10 @@ vr_render_new (void)
         vr_mesh_car (&m, k / 4, k % 4);
         upload_obj (&r->meshes[MESH_CAR0 + k], &m);
     }
+    vr_mesh_wheel (&m);
+    upload_obj (&r->meshes[MESH_WHEEL], &m);
+    vr_mesh_puff (&m);
+    upload_obj (&r->meshes[MESH_PUFF], &m);
 
     glGenVertexArrays (1, &r->ink_vao);
     glBindVertexArray (r->ink_vao);
@@ -481,7 +502,8 @@ vr_camera_update (VrCamera *cam, const VrFrame *f, int width, int height, float 
 
     bool portrait = height > width;
     float aspect = (float) width / (float) (height > 0 ? height : 1);
-    cam->span = (portrait ? 44.0f : 50.0f) + cam->speed * 0.5f;
+    /* close enough to see the cars' make, pulling back with speed */
+    cam->span = (portrait ? 27.0f : 33.0f) + cam->speed * 0.6f;
     /* the car low on the screen, more of the way ahead in view */
     float lead = cam->span * (portrait ? 0.36f : 0.1f) * (cam->place == 0.0f ? 1.0f : cam->place);
     (void) aspect;
@@ -553,6 +575,119 @@ visible (VrMat4 vp, float x, float y, float z, float margin)
         c[row] = vp.m[row] * x + vp.m[4 + row] * y + vp.m[8 + row] * z + vp.m[12 + row];
     float m = margin * 2.2f + c[3] * 0.08f;
     return c[3] > -margin && c[0] >= -c[3] - m && c[0] <= c[3] + m && c[1] >= -c[3] - m && c[1] <= c[3] + m;
+}
+
+/* cars: each body on its springs, then all the wheels at once, on the ground, the front ones steering */
+static void
+draw_cars (VrRender *r, const VrPose *poses, int count, const int *body, const int *colour, const int *pattern,
+           float outline)
+{
+    Inst wheels[8 * 4];
+    size_t nw = 0;
+    count = count < 8 ? count : 8;
+    for (int k = 0; k < count; k++) {
+        const VrPose *p = &poses[k];
+        VrRgb marker = VR_RGB (vr_car_hex[colour[k] % 6]);
+        Inst in = { { p->x, p->y, p->z }, { p->heading, p->pitch, p->roll }, { 1, 1, 1 }, { 0 }, { 0 } };
+        set_rgb (in.ca, marker);
+        set_rgb (in.cb, VR_INK);
+        if (!visible (r->vp, p->x, p->y + 0.8f, p->z, 2.5f))
+            continue;
+        draw_mesh (r, MESH_CAR0 + (body[k] % 4) * 4 + pattern[k] % 4, &in, 1, outline * 0.8f);
+        VrWheelSpec ws;
+        vr_car_wheels (body[k], &ws);
+        float c = cosf (p->heading), s = sinf (p->heading);
+        for (int w = 0; w < 4; w++) {
+            bool front = w & 1, left = !(w & 2);
+            float lx = front ? ws.front : ws.rear, lz = left ? -ws.z : ws.z;
+            Inst *wi = &wheels[nw++];
+            /* the hub is on the mesh's +z: turned half round on the left; its roll then runs the other way */
+            *wi = (Inst) { { p->x + c * lx - s * lz, p->y + ws.radius, p->z + s * lx + c * lz },
+                           { p->heading + (front ? p->steer : 0.0f) + (left ? VR_PI : 0.0f), left ? p->spin : -p->spin, 0 },
+                           { ws.radius, ws.radius, ws.half_width * 2.0f }, { 0 }, { 0 } };
+            set_rgb (wi->ca, marker);
+            set_rgb (wi->cb, VR_INK);
+        }
+    }
+    draw_mesh (r, MESH_WHEEL, wheels, nw, outline * 0.7f);
+}
+
+static float
+puff_random (VrRender *r)
+{
+    r->seed = r->seed * 1664525u + 1013904223u;
+    return (float) (r->seed >> 8) * (1.0f / 16777216.0f);
+}
+
+static const unsigned puff_hex[5] = { 0xf3eee2, 0xe4edcc, 0xf2e2b4, 0x5b6680, 0xeef7fa };
+
+/* the puffs: each car breathes them out at its rear wheels (ink at its exhaust when boosting) as thick as its pose
+ * says; they drift back, rise a little, swell and shrink away */
+static void
+draw_puffs (VrRender *r, const VrFrame *f, float outline)
+{
+    const VrRace *race = f->race;
+    float dt = vr_clampf (f->clock - r->last_clock, 0.0f, 0.1f);
+    r->last_clock = f->clock;
+    int kept = 0;
+    for (int i = 0; i < r->n_puffs; i++) {
+        Puff *p = &r->puffs[i];
+        p->age += dt;
+        if (p->age >= p->life)
+            continue;
+        float drag = 1.0f - fminf (1.0f, 2.6f * dt);
+        p->vx *= drag;
+        p->vz *= drag;
+        p->vy = p->vy * drag + 0.6f * dt;
+        p->x += p->vx * dt;
+        p->y += p->vy * dt;
+        p->z += p->vz * dt;
+        r->puffs[kept++] = *p;
+    }
+    r->n_puffs = kept;
+    for (int k = 0; k < VR_CARS && dt > 0.0f; k++) {
+        const VrPose *pose = &f->poses[k];
+        if (pose->dust <= 0.01f) {
+            r->emit[k] = 0.0f;
+            continue;
+        }
+        bool ink = pose->dust_kind == VR_DUST_INK;
+        r->emit[k] += pose->dust * (ink ? 26.0f : 34.0f) * dt;
+        VrWheelSpec ws;
+        vr_car_wheels (race->body[k], &ws);
+        float c = cosf (pose->heading), s = sinf (pose->heading);
+        while (r->emit[k] >= 1.0f && r->n_puffs < MAX_PUFFS) {
+            r->emit[k] -= 1.0f;
+            float lx = ink ? ws.rear - 0.55f : ws.rear, lz = ink ? 0.0f : (puff_random (r) < 0.5f ? -ws.z : ws.z);
+            Puff *p = &r->puffs[r->n_puffs++];
+            float back = 1.5f + puff_random (r) * 2.0f, side = (puff_random (r) - 0.5f) * 2.4f;
+            *p = (Puff) { pose->x + c * lx - s * lz, pose->y + (ink ? 0.45f : 0.18f), pose->z + s * lx + c * lz,
+                          -c * back - s * side, 0.6f + puff_random (r) * 0.8f, -s * back + c * side, 0.0f,
+                          (ink ? 0.35f : 0.45f) + puff_random (r) * 0.25f,
+                          (ink ? 0.13f : 0.17f) + puff_random (r) * 0.08f, pose->dust_kind };
+            if (pose->dust_kind == VR_DUST_WATER)
+                p->vy += 1.6f;
+        }
+        if (r->n_puffs >= MAX_PUFFS)
+            r->emit[k] = 0.0f;
+    }
+    if (r->n_puffs == 0)
+        return;
+    grow_inst (r, (size_t) r->n_puffs);
+    size_t n = 0;
+    for (int i = 0; i < r->n_puffs; i++) {
+        const Puff *p = &r->puffs[i];
+        float t = p->age / p->life;
+        /* swelling, then shrinking to nothing */
+        float size = p->size * (0.6f + 0.9f * t) * (t > 0.6f ? (1.0f - t) / 0.4f : 1.0f);
+        if (size < 0.02f)
+            continue;
+        Inst *in = &r->inst[n++];
+        *in = (Inst) { { p->x, p->y, p->z }, { (float) i, 0, 0 }, { size, size, size }, { 0 }, { 0 } };
+        set_rgb (in->ca, VR_RGB (puff_hex[p->kind % 5]));
+        set_rgb (in->cb, VR_INK);
+    }
+    draw_mesh (r, MESH_PUFF, r->inst, n, outline * 0.4f);
 }
 
 /* a box in view: not wholly beyond any one side of the view */
@@ -828,18 +963,102 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     draw_mesh (r, MESH_PIN, r->inst, n, outline);
     draw_mesh (r, MESH_FLAG, flags, nf, outline);
 
-    /* the cars */
-    for (int k = 0; k < VR_CARS; k++) {
-        const VrPose *p = &f->poses[k];
-        Inst in = { { p->x, p->y, p->z }, { p->heading, p->pitch, p->roll }, { 1, 1, 1 }, { 0 }, { 0 } };
-        set_rgb (in.ca, VR_RGB (vr_car_hex[race->colour[k] % 6]));
-        set_rgb (in.cb, VR_INK);
-        draw_mesh (r, MESH_CAR0 + (race->body[k] % 4) * 4 + race->pattern[k] % 4, &in, 1, outline * 0.8f);
-    }
+    draw_cars (r, f->poses, VR_CARS, race->body, race->colour, race->pattern, outline);
+    draw_puffs (r, f, outline);
     glDisable (GL_CULL_FACE);
     glBindVertexArray (0);
 
     /* onto the screen */
+    glBindFramebuffer (GL_READ_FRAMEBUFFER, r->msaa_fb);
+    if (w == width && h == height) {
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    } else {
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, r->res_fb);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer (GL_READ_FRAMEBUFFER, r->res_fb);
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    glBindFramebuffer (GL_FRAMEBUFFER, target);
+    glViewport (0, 0, width, height);
+    glDisable (GL_DEPTH_TEST);
+}
+
+/* ---- the showroom: cars on bare paper, for the garage ---- */
+
+void
+vr_render_draw_showroom (VrRender *r, const VrShowroom *sh, int width, int height, GLuint target)
+{
+    int w = (int) lroundf ((float) width * r->scale), h = (int) lroundf ((float) height * r->scale);
+    if (w < 16 || h < 16 || !ensure_targets (r, w, h)) {
+        glBindFramebuffer (GL_FRAMEBUFFER, target);
+        return;
+    }
+    bool portrait = height > width;
+    float aspect = (float) width / (float) height;
+    float half = tanf (FOV_SHORT * 0.5f);
+    float fovy = portrait ? 2.0f * atanf (half / aspect) : FOV_SHORT;
+    float dist = sh->span * 0.5f / half;
+    float eye[3] = { sh->tx - cosf (sh->yaw) * dist * cosf (sh->pitch), dist * sinf (sh->pitch) + 0.5f,
+                     sh->tz - sinf (sh->yaw) * dist * cosf (sh->pitch) };
+    float at[3] = { sh->tx, 0.5f, sh->tz }, up[3] = { 0, 1, 0 };
+    VrMat4 proj = vr_mat4_perspective (fovy, aspect, dist * 0.2f, dist * 4.0f);
+    r->vp = vr_mat4_mul (proj, vr_mat4_look_at (eye, at, up));
+    float haze[2] = { dist * 3.0f, dist * 6.0f };
+    VrRgb paper = VR_PAPER, ink = VR_INK;
+
+    glBindFramebuffer (GL_FRAMEBUFFER, r->msaa_fb);
+    glViewport (0, 0, w, h);
+    glClearColor (paper.r, paper.g, paper.b, 1.0f);
+    glClearDepthf (1.0f);
+    glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable (GL_DEPTH_TEST);
+    glDepthFunc (GL_LEQUAL);
+    glActiveTexture (GL_TEXTURE0);
+    glBindTexture (GL_TEXTURE_2D, r->grain);
+
+    /* their shadows */
+    glEnable (GL_BLEND);
+    glBlendFunc (GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask (GL_FALSE);
+    glUseProgram (r->blob);
+    glUniformMatrix4fv (r->b_vp, 1, GL_FALSE, r->vp.m);
+    glUniform3f (r->b_ink, ink.r * 0.6f, ink.g * 0.6f, ink.b * 0.6f);
+    glBindVertexArray (r->blob_vao);
+    glBindBuffer (GL_ARRAY_BUFFER, r->blob_quad);
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 2, GL_FLOAT, GL_FALSE, 0, NULL);
+    Blob blobs[8];
+    int n = sh->n < 8 ? sh->n : 8;
+    for (int k = 0; k < n; k++)
+        blobs[k] = (Blob) { { sh->poses[k].x + 0.25f, 0.02f, sh->poses[k].z + 0.25f }, { 1.75f, 1.75f, 0.4f } };
+    glBindBuffer (GL_ARRAY_BUFFER, r->blob_dyn);
+    glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (Blob) * (size_t) n), blobs, GL_STREAM_DRAW);
+    glEnableVertexAttribArray (1);
+    glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, sizeof (Blob), (void *) offsetof (Blob, c));
+    glVertexAttribDivisor (1, 1);
+    glEnableVertexAttribArray (2);
+    glVertexAttribPointer (2, 3, GL_FLOAT, GL_FALSE, sizeof (Blob), (void *) offsetof (Blob, size));
+    glVertexAttribDivisor (2, 1);
+    if (n)
+        glDrawArraysInstanced (GL_TRIANGLE_STRIP, 0, 4, n);
+    glDisable (GL_BLEND);
+    glDepthMask (GL_TRUE);
+
+    glUseProgram (r->object);
+    glUniformMatrix4fv (r->o_vp, 1, GL_FALSE, r->vp.m);
+    glUniform3fv (r->o_light, 1, LIGHT);
+    glUniform3f (r->o_ink, ink.r, ink.g, ink.b);
+    glUniform1i (r->o_grain, 0);
+    glUniform3f (r->o_paper, paper.r, paper.g, paper.b);
+    glUniform3fv (r->o_eye, 1, eye);
+    glUniform2fv (r->o_haze, 1, haze);
+    glEnable (GL_CULL_FACE);
+    draw_cars (r, sh->poses, n, sh->body, sh->colour, sh->pattern, 0.0021f * dist);
+    glDisable (GL_CULL_FACE);
+    glBindVertexArray (0);
+
     glBindFramebuffer (GL_READ_FRAMEBUFFER, r->msaa_fb);
     if (w == width && h == height) {
         glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);

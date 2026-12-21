@@ -1,6 +1,6 @@
 #version 300 es
 // Trees, houses, pins and cars: a mesh drawn once per instance. A vertex's part says where its colour comes from:
-// 0 its own, 1 the instance's first colour, 2 its second. With u_outline > 0 the mesh is pushed out along its corner
+// 0 its own, 1 the instance's first colour, 2 its second, 3 the first a shade darker, 4 the first unshaded. With u_outline > 0 the mesh is pushed out along its corner
 // directions by that many units and drawn back faces only, in ink: the inked outline.
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_normal;
@@ -42,10 +42,11 @@ void main ()
         v_color = u_ink_color;
         return;
     }
-    vec3 base = a_part < 0.5 ? a_color.rgb : a_part < 1.5 ? i_col_a.rgb : i_col_b.rgb;
+    vec3 base = a_part < 0.5 ? a_color.rgb : a_part < 1.5 ? i_col_a.rgb : a_part < 2.5 ? i_col_b.rgb
+              : a_part < 3.5 ? i_col_a.rgb * 0.8 : i_col_a.rgb;
     vec3 n = normalize (r * (a_normal / max (i_scale, vec3 (0.001))));
     float ndl = dot (n, u_light);
     // two tones, flat: lit, or in the shade; faces turned down a little darker still
-    float tone = ndl > 0.25 ? 1.0 : (n.y < -0.5 ? 0.66 : 0.8);
+    float tone = a_part > 3.5 ? 1.0 : ndl > 0.25 ? 1.0 : (n.y < -0.5 ? 0.66 : 0.8);
     v_color = base * tone;
 }

@@ -549,7 +549,7 @@ oball (VrObjMesh *m, float cx, float cy, float cz, float rx, float ry, float rz,
     }
 }
 
-/* a cylinder along y (axis 1) or z (axis 2) */
+/* a cylinder along x (axis 0), y (axis 1) or z (axis 2) */
 static void
 ocyl (VrObjMesh *m, int axis, float cx, float cy, float cz, float r, float half, int seg, VrRgb c, float part)
 {
@@ -576,7 +576,11 @@ ocyl (VrObjMesh *m, int axis, float cx, float cy, float cz, float r, float half,
                 }
                 float p[3], n[3], e[3];
                 float eu = u, ev = v, ew = w * 0.7f;
-                if (axis == 1) {
+                if (axis == 0) {
+                    p[0] = cx + half * w; p[1] = cy + r * v; p[2] = cz + r * u;
+                    n[0] = nw; n[1] = nv; n[2] = nu;
+                    e[0] = ew; e[1] = ev; e[2] = eu;
+                } else if (axis == 1) {
                     p[0] = cx + r * u; p[1] = cy + half * w; p[2] = cz + r * v;
                     n[0] = nu; n[1] = nw; n[2] = nv;
                     e[0] = eu; e[1] = ew; e[2] = ev;
@@ -668,81 +672,575 @@ vr_mesh_ring (VrObjMesh *out)
 
 /* ---- kit cars: four bodies, four patterns ---- */
 
+#define TYRE    VR_RGB (0x2b2d36)
+#define TYRE2   VR_RGB (0x3b3f4c)
+#define GLASS   VR_RGB (0x9fc3d6)
+#define SEAT    VR_RGB (0x3d4a6b)
+#define LAMP    VR_RGB (0xfff1b8)
+#define TAIL    VR_RGB (0xd8433a)
+#define TRIM    VR_RGB (0x4a4f5e)
+#define CHROME  VR_RGB (0xc9cdd6)
+#define HELMET  VR_RGB (0xf6f1e4)
+#define KRAFT   VR_RGB (0xc9a46a)
+/* the instance's colours: 1 the marker, 2 the pattern's ink, 3 the marker a shade darker (object.vert) */
+#define MARK 1.0f
+#define PAT 2.0f
+#define MARK_DARK 3.0f
+
+static const VrWheelSpec wheel_specs[4] = {
+    /* front x, rear x, z, radius, half width */
+    { 0.84f, -0.80f, 0.76f, 0.42f, 0.17f },     /* buggy: big wheels outside the tub */
+    { 0.86f, -0.84f, 0.66f, 0.34f, 0.14f },     /* van */
+    { 0.92f, -0.90f, 0.66f, 0.33f, 0.15f },     /* roadster */
+    { 0.70f, -0.70f, 0.60f, 0.30f, 0.13f },     /* bubble */
+};
+
+void
+vr_car_wheels (int body, VrWheelSpec *spec)
+{
+    *spec = wheel_specs[body & 3];
+}
+
+static void
+v3_cross (const float a[3], const float b[3], float out[3])
+{
+    out[0] = a[1] * b[2] - a[2] * b[1];
+    out[1] = a[2] * b[0] - a[0] * b[2];
+    out[2] = a[0] * b[1] - a[1] * b[0];
+}
+
+static void
+v3_norm (float v[3])
+{
+    float l = sqrtf (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (l > 1e-9f)
+        for (int i = 0; i < 3; i++)
+            v[i] /= l;
+}
+
+/* a six-sided solid from its eight corners, corner (sx, sy, sz) at index (sx > 0) | (sy > 0) << 1 | (sz > 0) << 2:
+ * a box leaned, tapered or wedged. Each face is flat-shaded; each corner's outline direction is the sum of its three
+ * faces' normals, so the outline stands off every face by its width */
+static void
+ohex (VrObjMesh *m, const float c[8][3], VrRgb col, float part)
+{
+    static const int faces[6][4] = {
+        { 1, 3, 7, 5 }, { 4, 6, 2, 0 }, { 2, 6, 7, 3 }, { 4, 0, 1, 5 }, { 5, 7, 6, 4 }, { 0, 2, 3, 1 },
+    };
+    static const float nominal[6][3] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    float fn[6][3], ext[8][3] = { { 0 } };
+    for (int f = 0; f < 6; f++) {
+        const float *a = c[faces[f][0]], *b = c[faces[f][1]], *cc = c[faces[f][2]], *d = c[faces[f][3]];
+        float d1[3] = { cc[0] - a[0], cc[1] - a[1], cc[2] - a[2] }, d2[3] = { d[0] - b[0], d[1] - b[1], d[2] - b[2] };
+        v3_cross (d1, d2, fn[f]);
+        v3_norm (fn[f]);
+        /* the corners' order makes it point out for a box; a solid squashed flat keeps its nominal side */
+        if (fn[f][0] * nominal[f][0] + fn[f][1] * nominal[f][1] + fn[f][2] * nominal[f][2] < 0.0f)
+            for (int i = 0; i < 3; i++)
+                fn[f][i] = -fn[f][i];
+        for (int k = 0; k < 4; k++)
+            for (int i = 0; i < 3; i++)
+                ext[faces[f][k]][i] += fn[f][i];
+    }
+    static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+    for (int f = 0; f < 6; f++)
+        for (int i = 0; i < 6; i++) {
+            int k = faces[f][idx[i]];
+            opush (m, c[k], fn[f], ext[k], col, part);
+        }
+}
+
+/* a box from its middle and three half-axes (u, n, w: length, height, width), each a vector */
+static void
+oslab (VrObjMesh *m, const float p[3], const float u[3], const float n[3], const float w[3], VrRgb col, float part)
+{
+    float c[8][3];
+    for (int k = 0; k < 8; k++) {
+        float su = (k & 1) ? 1.0f : -1.0f, sn = (k & 2) ? 1.0f : -1.0f, sw = (k & 4) ? 1.0f : -1.0f;
+        for (int i = 0; i < 3; i++)
+            c[k][i] = p[i] + su * u[i] + sn * n[i] + sw * w[i];
+    }
+    ohex (m, c, col, part);
+}
+
+/* a box tapered along x: its back end (x0) and front end (x1) each with its own bottom, top and half width */
+static void
+otaper (VrObjMesh *m, float x0, float b0, float t0, float w0, float x1, float b1, float t1, float w1, VrRgb col, float part)
+{
+    float c[8][3];
+    for (int k = 0; k < 8; k++) {
+        bool front = k & 1, top = k & 2, right = k & 4;
+        c[k][0] = front ? x1 : x0;
+        c[k][1] = top ? (front ? t1 : t0) : (front ? b1 : b0);
+        float w = front ? w1 : w0;
+        c[k][2] = right ? w : -w;
+    }
+    ohex (m, c, col, part);
+}
+
+/* a square tube from a to b */
+static void
+otube (VrObjMesh *m, float ax, float ay, float az, float bx, float by, float bz, float r, VrRgb col, float part)
+{
+    float d[3] = { bx - ax, by - ay, bz - az }, p[3] = { (ax + bx) * 0.5f, (ay + by) * 0.5f, (az + bz) * 0.5f };
+    float len = sqrtf (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (len < 1e-6f)
+        return;
+    float u[3] = { d[0] / len, d[1] / len, d[2] / len }, up[3] = { 0, 1, 0 };
+    if (fabsf (u[1]) > 0.9f)
+        up[0] = 1, up[1] = 0;
+    float w[3], n[3];
+    v3_cross (u, up, w);
+    v3_norm (w);
+    v3_cross (w, u, n);
+    for (int i = 0; i < 3; i++) {
+        u[i] *= len * 0.5f + r * 0.5f;
+        n[i] *= r;
+        w[i] *= r;
+    }
+    oslab (m, p, u, n, w, col, part);
+}
+
+/* a round disc facing n: a short cylinder of `seg` sides, `t` thick */
+static void
+odisc (VrObjMesh *m, const float p[3], const float nrm[3], float r, float t, int seg, VrRgb col, float part)
+{
+    float n[3] = { nrm[0], nrm[1], nrm[2] }, a[3], b[3], ref[3] = { 0, 1, 0 };
+    v3_norm (n);
+    if (fabsf (n[1]) > 0.9f)
+        ref[0] = 1, ref[1] = 0;
+    v3_cross (n, ref, a);
+    v3_norm (a);
+    v3_cross (n, a, b);
+    for (int s = 0; s < seg; s++) {
+        float a0 = VR_TAU * (float) s / (float) seg, a1 = VR_TAU * (float) (s + 1) / (float) seg, am = (a0 + a1) * 0.5f;
+        float c0 = cosf (a0), s0 = sinf (a0), c1 = cosf (a1), s1 = sinf (a1);
+        float q[4][3], side[3];
+        for (int i = 0; i < 3; i++) {
+            q[0][i] = p[i] + r * (c0 * a[i] + s0 * b[i]) - n[i] * t;
+            q[1][i] = p[i] + r * (c1 * a[i] + s1 * b[i]) - n[i] * t;
+            q[2][i] = p[i] + r * (c1 * a[i] + s1 * b[i]) + n[i] * t;
+            q[3][i] = p[i] + r * (c0 * a[i] + s0 * b[i]) + n[i] * t;
+            side[i] = cosf (am) * a[i] + sinf (am) * b[i];
+        }
+        static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+        for (int i = 0; i < 6; i++) {
+            const float *v = q[idx[i]];
+            float e[3];
+            float sg = (idx[i] >= 2) ? 1.0f : -1.0f;
+            float rad[3] = { v[0] - p[0], v[1] - p[1], v[2] - p[2] };
+            v3_norm (rad);
+            for (int k = 0; k < 3; k++)
+                e[k] = rad[k] + n[k] * sg * 0.7f;
+            opush (m, v, side, e, col, part);
+        }
+        for (int cap = 0; cap < 2; cap++) {
+            float sg = cap ? 1.0f : -1.0f, cn[3] = { n[0] * sg, n[1] * sg, n[2] * sg };
+            const float *tri[3] = { NULL, cap ? q[2] : q[1], cap ? q[3] : q[0] };
+            float centre[3] = { p[0] + n[0] * t * sg, p[1] + n[1] * t * sg, p[2] + n[2] * t * sg };
+            tri[0] = centre;
+            for (int i = 0; i < 3; i++) {
+                const float *v = tri[cap ? i : 2 - i];
+                float e[3];
+                for (int k = 0; k < 3; k++)
+                    e[k] = (v[k] - p[k]) * (v == centre ? 0.0f : 1.0f / r) + cn[k] * 0.7f;
+                opush (m, v, cn, e, col, part);
+            }
+        }
+    }
+}
+
+/* where a car's pattern goes: a flat panel (its middle, the way along it and across it, half sizes) or a band of
+ * an ellipsoid's surface (the bubble's), its points found on the surface */
 typedef struct {
-    float x0, x1, top;                  /* where the pattern goes */
-} PatternArea;
+    bool round;
+    float c[3], u[3], w[3];             /* flat: the middle, along (unit), across (unit) */
+    float hl, hw;
+    float e[3], ec[3];                  /* round: the ellipsoid's radii and middle; c and u, w as the panel's */
+} Panel;
+
+static void
+panel_point (const Panel *pn, float s, float t, float p[3], float n[3])
+{
+    for (int i = 0; i < 3; i++)
+        p[i] = pn->c[i] + pn->u[i] * s * pn->hl + pn->w[i] * t * pn->hw;
+    if (!pn->round) {
+        v3_cross (pn->w, pn->u, n);
+        v3_norm (n);
+        return;
+    }
+    /* onto the ellipsoid, along its own outward direction from the middle */
+    float d[3] = { (p[0] - pn->ec[0]) / pn->e[0], (p[1] - pn->ec[1]) / pn->e[1], (p[2] - pn->ec[2]) / pn->e[2] };
+    float l = sqrtf (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    for (int i = 0; i < 3; i++)
+        p[i] = pn->ec[i] + d[i] / l * pn->e[i];
+    for (int i = 0; i < 3; i++)
+        n[i] = (p[i] - pn->ec[i]) / (pn->e[i] * pn->e[i]);
+    v3_norm (n);
+}
+
+/* one piece of a pattern: a flat strip on the panel's surface from (s0, t0) to (s1, t1), `width` wide */
+static void
+pattern_strip (VrObjMesh *m, const Panel *pn, float s0, float t0, float s1, float t1, float width)
+{
+    float a[3], b[3], n0[3], n1[3];
+    panel_point (pn, s0, t0, a, n0);
+    panel_point (pn, s1, t1, b, n1);
+    float p[3], u[3], n[3], w[3];
+    for (int i = 0; i < 3; i++) {
+        n[i] = n0[i] + n1[i];
+        u[i] = (b[i] - a[i]) * 0.5f;
+    }
+    v3_norm (n);
+    float ul = sqrtf (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    float ud[3] = { u[0] / ul, u[1] / ul, u[2] / ul };
+    v3_cross (n, ud, w);
+    v3_norm (w);
+    for (int i = 0; i < 3; i++) {
+        p[i] = (a[i] + b[i]) * 0.5f + n[i] * 0.012f;
+        u[i] = ud[i] * (ul + width * 0.35f);
+        w[i] *= width * 0.5f;
+        n[i] *= 0.016f;
+    }
+    oslab (m, p, u, n, w, VR_INK, PAT);
+}
+
+static void
+pattern_on (VrObjMesh *m, const Panel *pn, int pattern)
+{
+    float size = fminf (pn->hw, pn->hl);
+    switch (pattern & 3) {
+    case 1: /* a stripe down its length */
+        for (int k = 0; k < 4; k++)
+            pattern_strip (m, pn, -1.0f + 0.5f * (float) k, 0.0f, -0.5f + 0.5f * (float) k, 0.0f,
+                           fminf (pn->hw * 0.62f, 0.26f));
+        break;
+    case 2: { /* three dots along its longer side, apart */
+        bool across = pn->hw > pn->hl;
+        float along = across ? pn->hw : pn->hl, r = fminf (fminf (size * 0.6f, along * 0.62f * 0.42f), 0.16f);
+        for (int k = -1; k <= 1; k++) {
+            float p[3], n[3];
+            panel_point (pn, across ? 0.0f : 0.62f * (float) k, across ? 0.62f * (float) k : 0.0f, p, n);
+            for (int i = 0; i < 3; i++)
+                p[i] += n[i] * 0.01f;
+            odisc (m, p, n, r, 0.016f, 8, VR_INK, PAT);
+        }
+        break;
+    }
+    case 3: /* a zigzag */
+        for (int k = 0; k < 4; k++) {
+            float s0 = -0.92f + 0.46f * (float) k, s1 = s0 + 0.46f;
+            pattern_strip (m, pn, s0, (k & 1) ? 0.55f : -0.55f, s1, (k & 1) ? -0.55f : 0.55f, fminf (size * 0.34f, 0.1f));
+        }
+        break;
+    default: /* plain */
+        break;
+    }
+}
+
+static Panel
+flat_top (float x0, float x1, float y, float hw)
+{
+    return (Panel) { false, { (x0 + x1) * 0.5f, y, 0.0f }, { 1, 0, 0 }, { 0, 0, 1 }, (x1 - x0) * 0.5f, hw, { 0 }, { 0 } };
+}
+
+/* a car's side, right (+z) or left */
+static Panel
+flat_side (float x0, float x1, float y0, float y1, float z, bool right)
+{
+    Panel p = { false, { (x0 + x1) * 0.5f, (y0 + y1) * 0.5f, right ? z : -z }, { 1, 0, 0 }, { 0, 1, 0 },
+                (x1 - x0) * 0.5f, (y1 - y0) * 0.5f, { 0 }, { 0 } };
+    if (!right)
+        p.u[0] = -1.0f;         /* along -x on the left, so its normal points out */
+    return p;
+}
+
+/* a pair of headlights or tail lights: discs facing forward (+x) or back */
+static void
+lights (VrObjMesh *m, float x, float y, float z, float r, bool front)
+{
+    for (int s = -1; s <= 1; s += 2) {
+        float p[3] = { x, y, z * (float) s }, n[3] = { front ? 1.0f : -1.0f, 0, 0 };
+        odisc (m, p, n, r, 0.03f, 8, front ? LAMP : TAIL, 0.0f);
+    }
+}
+
+/* a driver's helmet, its visor to the front, a stripe of the car's colour over the top */
+static void
+helmet (VrObjMesh *m, float x, float y, float z)
+{
+    oball (m, x, y, z, 0.2f, 0.19f, 0.19f, 8, 5, HELMET, 0.0f);
+    obox (m, x + 0.14f, y - 0.01f, z, 0.07f, 0.06f, 0.14f, VR_INK, 0.0f);
+    obox (m, x - 0.01f, y + 0.16f, z, 0.16f, 0.035f, 0.045f, VR_INK, MARK);
+}
+
+static void
+buggy (VrObjMesh *m, int pattern)
+{
+    obox (m, 0.0f, 0.34f, 0.0f, 1.0f, 0.06f, 0.44f, TRIM, 0.0f);
+    otaper (m, -0.92f, 0.36f, 0.72f, 0.56f, 0.7f, 0.36f, 0.72f, 0.5f, VR_INK, MARK);
+    otaper (m, 0.7f, 0.36f, 0.72f, 0.5f, 1.22f, 0.4f, 0.52f, 0.36f, VR_INK, MARK);
+    /* a nudge bar and its lamps, a grille slot */
+    obox (m, 1.3f, 0.42f, 0.0f, 0.05f, 0.06f, 0.44f, TRIM, 0.0f);
+    otube (m, 1.24f, 0.4f, -0.3f, 1.3f, 0.62f, -0.3f, 0.035f, TRIM, 0.0f);
+    otube (m, 1.24f, 0.4f, 0.3f, 1.3f, 0.62f, 0.3f, 0.035f, TRIM, 0.0f);
+    otube (m, 1.3f, 0.62f, -0.34f, 1.3f, 0.62f, 0.34f, 0.035f, TRIM, 0.0f);
+    lights (m, 1.22f, 0.5f, 0.2f, 0.085f, true);
+    /* the cockpit: a seat, a wheel, the driver */
+    obox (m, -0.28f, 0.78f, 0.0f, 0.17f, 0.07f, 0.28f, SEAT, 0.0f);
+    obox (m, -0.47f, 0.96f, 0.0f, 0.06f, 0.24f, 0.26f, SEAT, 0.0f);
+    {
+        float p[3] = { 0.12f, 0.98f, 0.0f }, n[3] = { -0.55f, 0.83f, 0.0f };
+        odisc (m, p, n, 0.13f, 0.02f, 8, VR_INK, 0.0f);
+    }
+    helmet (m, -0.24f, 1.12f, 0.0f);
+    /* the roll cage */
+    for (int s = -1; s <= 1; s += 2) {
+        float z = 0.42f * (float) s;
+        otube (m, -0.55f, 0.72f, z, -0.55f, 1.44f, z, 0.04f, VR_INK, 0.0f);
+        otube (m, -0.55f, 1.44f, z, 0.32f, 0.78f, z, 0.04f, VR_INK, 0.0f);
+        otube (m, -0.55f, 1.44f, z, -0.92f, 0.74f, z, 0.04f, VR_INK, 0.0f);
+    }
+    otube (m, -0.55f, 1.44f, -0.42f, -0.55f, 1.44f, 0.42f, 0.04f, VR_INK, 0.0f);
+    /* the engine at the back, its exhausts, the tail lights */
+    obox (m, -0.97f, 0.66f, 0.0f, 0.15f, 0.12f, 0.3f, TRIM, 0.0f);
+    obox (m, -0.97f, 0.8f, 0.0f, 0.1f, 0.03f, 0.2f, CHROME, 0.0f);
+    ocyl (m, 0, -1.16f, 0.5f, 0.16f, 0.055f, 0.1f, 6, CHROME, 0.0f);
+    ocyl (m, 0, -1.16f, 0.5f, -0.16f, 0.055f, 0.1f, 6, CHROME, 0.0f);
+    obox (m, -0.93f, 0.6f, 0.5f, 0.02f, 0.05f, 0.05f, TAIL, 0.0f);
+    obox (m, -0.93f, 0.6f, -0.5f, 0.02f, 0.05f, 0.05f, TAIL, 0.0f);
+    /* the rear wing on two struts */
+    otube (m, -0.92f, 0.72f, -0.3f, -1.02f, 1.06f, -0.3f, 0.035f, TRIM, 0.0f);
+    otube (m, -0.92f, 0.72f, 0.3f, -1.02f, 1.06f, 0.3f, 0.035f, TRIM, 0.0f);
+    otaper (m, -1.24f, 1.06f, 1.13f, 0.62f, -0.88f, 1.06f, 1.1f, 0.62f, VR_INK, MARK_DARK);
+    /* short arms out to the wheels' hubs, the suspension */
+    const VrWheelSpec *w = &wheel_specs[0];
+    for (int k = 0; k < 4; k++) {
+        float x = (k & 1) ? w->front : w->rear, z = (k & 2) ? 1.0f : -1.0f;
+        otube (m, x, 0.4f, 0.4f * z, x, w->radius, (w->z - w->half_width) * z, 0.03f, TRIM, 0.0f);
+    }
+    /* the pattern: on the nose, the wing and both sides of the tub */
+    Panel nose = { false, { 0.96f, 0.63f, 0.0f }, { 0.932f, -0.362f, 0.0f }, { 0, 0, 1 }, 0.24f, 0.3f, { 0 }, { 0 } };
+    Panel wing = flat_top (-1.22f, -0.9f, 1.13f, 0.52f);
+    wing.u[0] = 0.0f, wing.u[2] = 1.0f, wing.w[0] = -1.0f, wing.w[2] = 0.0f;
+    wing.hl = 0.52f, wing.hw = 0.15f;
+    pattern_on (m, &nose, pattern);
+    pattern_on (m, &wing, pattern);
+    for (int s = 0; s < 2; s++) {
+        Panel side = flat_side (-0.8f, 0.6f, 0.4f, 0.68f, 0.545f, s);
+        pattern_on (m, &side, pattern);
+    }
+}
+
+static void
+van (VrObjMesh *m, int pattern)
+{
+    otaper (m, -1.25f, 0.3f, 1.34f, 0.68f, 0.86f, 0.3f, 1.34f, 0.68f, VR_INK, MARK);
+    /* the windscreen's slope and the short bonnet */
+    otaper (m, 0.86f, 0.3f, 1.34f, 0.68f, 1.12f, 0.3f, 0.86f, 0.68f, VR_INK, MARK);
+    otaper (m, 1.12f, 0.3f, 0.86f, 0.68f, 1.34f, 0.3f, 0.78f, 0.64f, VR_INK, MARK);
+    {
+        float p[3] = { 1.0f, 1.1f, 0.0f }, u[3] = { 0.108f, -0.2f, 0.0f }, n[3] = { 0.017f, 0.0092f, 0.0f },
+              w[3] = { 0, 0, 0.58f };
+        oslab (m, p, u, n, w, GLASS, 0.0f);
+    }
+    /* windows: the cab's sides and the back door */
+    for (int s = -1; s <= 1; s += 2) {
+        obox (m, 0.56f, 1.08f, 0.685f * (float) s, 0.26f, 0.16f, 0.012f, GLASS, 0.0f);
+        /* the sliding door's seam and handle */
+        obox (m, 0.22f, 0.8f, 0.684f * (float) s, 0.012f, 0.46f, 0.01f, VR_INK, 0.0f);
+        obox (m, 0.12f, 0.82f, 0.69f * (float) s, 0.06f, 0.025f, 0.015f, TRIM, 0.0f);
+    }
+    obox (m, -1.255f, 1.08f, 0.0f, 0.012f, 0.16f, 0.5f, GLASS, 0.0f);
+    /* the front: grille, lamps, bumper; the back: lamps, bumper, a spare wheel */
+    obox (m, 1.345f, 0.56f, 0.0f, 0.015f, 0.12f, 0.34f, TRIM, 0.0f);
+    obox (m, 1.36f, 0.6f, 0.0f, 0.015f, 0.02f, 0.3f, CHROME, 0.0f);
+    obox (m, 1.36f, 0.5f, 0.0f, 0.015f, 0.02f, 0.3f, CHROME, 0.0f);
+    lights (m, 1.34f, 0.62f, 0.5f, 0.09f, true);
+    obox (m, 1.37f, 0.36f, 0.0f, 0.05f, 0.07f, 0.66f, TRIM, 0.0f);
+    obox (m, -1.26f, 0.86f, 0.6f, 0.02f, 0.13f, 0.05f, TAIL, 0.0f);
+    obox (m, -1.26f, 0.86f, -0.6f, 0.02f, 0.13f, 0.05f, TAIL, 0.0f);
+    obox (m, -1.3f, 0.36f, 0.0f, 0.05f, 0.07f, 0.66f, TRIM, 0.0f);
+    ocyl (m, 0, -1.33f, 0.72f, 0.0f, 0.24f, 0.06f, 10, TYRE, 0.0f);
+    ocyl (m, 0, -1.37f, 0.72f, 0.0f, 0.12f, 0.04f, 8, VR_INK, MARK);
+    /* the roof rack and a parcel on it */
+    for (int s = -1; s <= 1; s += 2) {
+        float z = 0.5f * (float) s;
+        otube (m, -1.12f, 1.46f, z, 0.18f, 1.46f, z, 0.035f, VR_INK, 0.0f);
+        for (int k = 0; k < 3; k++) {
+            float x = -1.05f + 0.58f * (float) k;
+            otube (m, x, 1.34f, z, x, 1.46f, z, 0.03f, VR_INK, 0.0f);
+        }
+    }
+    for (int k = 0; k < 3; k++) {
+        float x = -1.05f + 0.58f * (float) k;
+        otube (m, x, 1.46f, -0.5f, x, 1.46f, 0.5f, 0.03f, VR_INK, 0.0f);
+    }
+    obox (m, -0.5f, 1.6f, 0.04f, 0.4f, 0.12f, 0.32f, KRAFT, 0.0f);
+    obox (m, -0.5f, 1.6f, 0.04f, 0.05f, 0.125f, 0.325f, VR_INK, 0.0f);
+    /* darker arches over the wheels */
+    const VrWheelSpec *w = &wheel_specs[1];
+    for (int k = 0; k < 4; k++) {
+        float x = (k & 1) ? w->front : w->rear, z = (k & 2) ? 0.69f : -0.69f;
+        obox (m, x, 0.74f, z, 0.42f, 0.05f, 0.012f, VR_INK, MARK_DARK);
+    }
+    /* the pattern: on the roof before the rack and on both sides behind the door */
+    Panel roof = flat_top (0.26f, 0.84f, 1.34f, 0.56f);
+    pattern_on (m, &roof, pattern);
+    for (int s = 0; s < 2; s++) {
+        Panel side = flat_side (-1.1f, 0.12f, 0.88f, 1.24f, 0.68f, s);
+        pattern_on (m, &side, pattern);
+    }
+}
+
+static void
+roadster (VrObjMesh *m, int pattern)
+{
+    otaper (m, -1.36f, 0.22f, 0.56f, 0.66f, 0.96f, 0.22f, 0.56f, 0.66f, VR_INK, MARK);
+    otaper (m, 0.96f, 0.22f, 0.56f, 0.66f, 1.48f, 0.25f, 0.42f, 0.5f, VR_INK, MARK);
+    /* the bonnet's bulge, side vents, the doors' seams */
+    otaper (m, 0.25f, 0.55f, 0.6f, 0.2f, 0.95f, 0.55f, 0.58f, 0.16f, VR_INK, MARK_DARK);
+    for (int s = -1; s <= 1; s += 2) {
+        obox (m, 0.55f, 0.42f, 0.665f * (float) s, 0.12f, 0.035f, 0.01f, VR_INK, 0.0f);
+        obox (m, -0.02f, 0.4f, 0.664f * (float) s, 0.012f, 0.15f, 0.01f, VR_INK, 0.0f);
+    }
+    /* two seats, the windscreen in its frame, the driver on the left */
+    for (int s = -1; s <= 1; s += 2) {
+        obox (m, -0.32f, 0.6f, 0.27f * (float) s, 0.18f, 0.06f, 0.17f, SEAT, 0.0f);
+        obox (m, -0.53f, 0.76f, 0.27f * (float) s, 0.05f, 0.18f, 0.16f, SEAT, 0.0f);
+        /* the fairings behind the seats */
+        otaper (m, -1.2f, 0.55f, 0.6f, 0.14f, -0.56f, 0.55f, 0.86f, 0.15f, VR_INK, MARK);
+        for (size_t i = m->n - 36; i < m->n; i++)
+            m->v[i].pos[2] += 0.27f * (float) s;
+    }
+    {
+        float p[3] = { 0.14f, 0.71f, 0.0f }, u[3] = { -0.07f, 0.15f, 0.0f }, n[3] = { 0.009f, 0.004f, 0.0f },
+              w[3] = { 0, 0, 0.56f };
+        oslab (m, p, u, n, w, GLASS, 0.0f);
+        otube (m, 0.21f, 0.56f, 0.57f, 0.07f, 0.86f, 0.57f, 0.03f, CHROME, 0.0f);
+        otube (m, 0.21f, 0.56f, -0.57f, 0.07f, 0.86f, -0.57f, 0.03f, CHROME, 0.0f);
+        otube (m, 0.07f, 0.86f, -0.57f, 0.07f, 0.86f, 0.57f, 0.03f, CHROME, 0.0f);
+    }
+    helmet (m, -0.3f, 0.9f, -0.27f);
+    /* round lamps on the nose, a grille, chrome bumpers, round tail lights, twin exhausts, a ducktail */
+    for (int s = -1; s <= 1; s += 2) {
+        float p[3] = { 1.3f, 0.47f, 0.34f * (float) s }, n[3] = { 0.55f, 0.83f, 0.0f };
+        odisc (m, p, n, 0.11f, 0.025f, 8, LAMP, 0.0f);
+    }
+    obox (m, 1.475f, 0.33f, 0.0f, 0.02f, 0.05f, 0.2f, VR_INK, 0.0f);
+    obox (m, 1.5f, 0.26f, 0.0f, 0.03f, 0.035f, 0.44f, CHROME, 0.0f);
+    obox (m, -1.39f, 0.3f, 0.0f, 0.03f, 0.035f, 0.54f, CHROME, 0.0f);
+    lights (m, -1.36f, 0.45f, 0.46f, 0.08f, false);
+    ocyl (m, 0, -1.44f, 0.26f, 0.3f, 0.045f, 0.09f, 6, CHROME, 0.0f);
+    ocyl (m, 0, -1.44f, 0.26f, 0.4f, 0.045f, 0.09f, 6, CHROME, 0.0f);
+    otaper (m, -1.4f, 0.5f, 0.66f, 0.6f, -1.12f, 0.5f, 0.58f, 0.62f, VR_INK, MARK_DARK);
+    /* the pattern: down the bonnet and along both sides */
+    Panel bonnet = flat_top (0.27f, 0.93f, 0.6f, 0.17f);
+    bonnet.c[1] = 0.59f;
+    pattern_on (m, &bonnet, pattern);
+    for (int s = 0; s < 2; s++) {
+        Panel side = flat_side (-1.2f, 0.9f, 0.28f, 0.52f, 0.66f, s);
+        pattern_on (m, &side, pattern);
+    }
+}
+
+static void
+bubble (VrObjMesh *m, int pattern)
+{
+    const float rx = 1.18f, ry = 0.52f, rz = 0.7f, cy = 0.66f;
+    oball (m, 0.0f, cy, 0.0f, rx, ry, rz, 14, 7, VR_INK, MARK);
+    /* the glass dome under a painted roof */
+    oball (m, 0.1f, 0.98f, 0.0f, 0.74f, 0.38f, 0.57f, 12, 5, GLASS, 0.0f);
+    oball (m, -0.06f, 1.3f, 0.0f, 0.46f, 0.1f, 0.42f, 10, 3, VR_INK, MARK);
+    /* the window pillars, the door's seam */
+    for (int s = -1; s <= 1; s += 2) {
+        otube (m, -0.42f, 1.0f, 0.46f * (float) s, -0.3f, 1.27f, 0.34f * (float) s, 0.035f, VR_INK, MARK);
+        otube (m, 0.6f, 1.0f, 0.42f * (float) s, 0.28f, 1.27f, 0.32f * (float) s, 0.035f, VR_INK, MARK);
+    }
+    /* eyes for lamps, chrome bumpers, small tail lights, an aerial with a bobble */
+    for (int s = -1; s <= 1; s += 2) {
+        oball (m, 1.04f, 0.74f, 0.3f * (float) s, 0.08f, 0.11f, 0.11f, 6, 4, LAMP, 0.0f);
+        oball (m, -1.12f, 0.7f, 0.34f * (float) s, 0.05f, 0.08f, 0.08f, 6, 3, TAIL, 0.0f);
+    }
+    obox (m, 1.13f, 0.4f, 0.0f, 0.05f, 0.05f, 0.48f, CHROME, 0.0f);
+    obox (m, -1.13f, 0.4f, 0.0f, 0.05f, 0.05f, 0.48f, CHROME, 0.0f);
+    otube (m, -0.62f, 1.02f, 0.36f, -0.74f, 1.62f, 0.36f, 0.022f, VR_INK, 0.0f);
+    oball (m, -0.745f, 1.65f, 0.36f, 0.07f, 0.07f, 0.07f, 6, 3, VR_INK, MARK_DARK);
+    /* the pattern, on the curved bonnet, the tail and round both sides */
+    Panel bonnet = { true, { 0.86f, 1.2f, 0.0f }, { 1, 0, 0 }, { 0, 0, 1 }, 0.22f, 0.36f, { rx, ry, rz }, { 0, cy, 0 } };
+    Panel tail = { true, { -0.86f, 1.2f, 0.0f }, { 0, 0, 1 }, { -1, 0, 0 }, 0.36f, 0.2f, { rx, ry, rz }, { 0, cy, 0 } };
+    pattern_on (m, &bonnet, pattern);
+    pattern_on (m, &tail, pattern);
+    for (int s = 0; s < 2; s++) {
+        Panel side = { true, { 0.0f, 0.58f, s ? 1.0f : -1.0f }, { s ? 1.0f : -1.0f, 0, 0 }, { 0, 1, 0 }, 0.7f, 0.13f,
+                       { rx, ry, rz }, { 0, cy, 0 } };
+        pattern_on (m, &side, pattern);
+    }
+}
 
 void
 vr_mesh_car (VrObjMesh *out, int body, int pattern)
 {
-    VrRgb dark = VR_RGB (0x2b2d36), glass = VR_RGB (0x9fc3d6), seat = VR_RGB (0x3d4a6b);
-    PatternArea area = { -1.0f, 1.0f, 0.6f };
-    float wr = 0.32f, wx = 0.82f, wz = 0.7f;
     switch (body & 3) {
-    case 0: /* buggy: a low tub, a roll cage, big wheels */
-        obox (out, 0.0f, 0.46f, 0.0f, 1.12f, 0.17f, 0.58f, VR_RGB (0xe4572e), 1.0f);
-        obox (out, 1.0f, 0.4f, 0.0f, 0.24f, 0.12f, 0.5f, VR_RGB (0xe4572e), 1.0f);
-        obox (out, -0.42f, 0.8f, 0.0f, 0.1f, 0.18f, 0.34f, seat, 0.0f);
-        for (int s = -1; s <= 1; s += 2) {
-            obox (out, -0.55f, 0.95f, 0.48f * (float) s, 0.045f, 0.32f, 0.045f, VR_INK, 0.0f);
-            obox (out, 0.2f, 0.92f, 0.48f * (float) s, 0.045f, 0.29f, 0.045f, VR_INK, 0.0f);
-            obox (out, -0.17f, 1.24f, 0.48f * (float) s, 0.42f, 0.045f, 0.045f, VR_INK, 0.0f);
-        }
-        obox (out, -0.55f, 1.24f, 0.0f, 0.045f, 0.045f, 0.5f, VR_INK, 0.0f);
-        area = (PatternArea) { 0.05f, 1.05f, 0.63f };
-        wr = 0.4f;
-        wx = 0.8f;
-        wz = 0.72f;
+    case 0:
+        buggy (out, pattern);
         break;
-    case 1: /* van: a tall box with a windscreen */
-        obox (out, -0.05f, 0.8f, 0.0f, 1.22f, 0.48f, 0.7f, VR_RGB (0xe4572e), 1.0f);
-        obox (out, 1.18f, 0.98f, 0.0f, 0.03f, 0.2f, 0.58f, glass, 0.0f);
-        obox (out, 0.62f, 1.0f, 0.705f, 0.33f, 0.16f, 0.01f, glass, 0.0f);
-        obox (out, 0.62f, 1.0f, -0.705f, 0.33f, 0.16f, 0.01f, glass, 0.0f);
-        area = (PatternArea) { -1.15f, 1.05f, 1.28f };
-        wr = 0.32f;
-        wz = 0.68f;
+    case 1:
+        van (out, pattern);
         break;
-    case 2: /* roadster: long, low, a small cabin set back */
-        obox (out, 0.0f, 0.42f, 0.0f, 1.3f, 0.17f, 0.66f, VR_RGB (0xe4572e), 1.0f);
-        obox (out, 0.62f, 0.6f, 0.0f, 0.5f, 0.05f, 0.46f, VR_RGB (0xe4572e), 1.0f);
-        obox (out, -0.42f, 0.7f, 0.0f, 0.34f, 0.12f, 0.54f, seat, 0.0f);
-        obox (out, 0.0f, 0.74f, 0.0f, 0.03f, 0.15f, 0.55f, glass, 0.0f);
-        area = (PatternArea) { 0.15f, 1.2f, 0.66f };
-        wr = 0.32f;
-        wx = 0.86f;
-        wz = 0.66f;
-        break;
-    default: /* bubble: round, a band of windows */
-        oball (out, 0.0f, 0.72f, 0.0f, 1.2f, 0.55f, 0.72f, 12, 6, VR_RGB (0xe4572e), 1.0f);
-        oball (out, 0.12f, 0.95f, 0.0f, 0.78f, 0.34f, 0.6f, 10, 5, glass, 0.0f);
-        area = (PatternArea) { -0.75f, 0.0f, 1.18f };
-        wr = 0.3f;
-        wx = 0.72f;
-        wz = 0.62f;
-        break;
-    }
-    for (int i = 0; i < 4; i++)
-        ocyl (out, 2, (i & 1) ? wx : -wx, wr, (i & 2) ? wz : -wz, wr, 0.12f, 8, dark, 0.0f);
-
-    float t = area.top + 0.012f, len = (area.x1 - area.x0) * 0.5f, mid = (area.x0 + area.x1) * 0.5f;
-    switch (pattern & 3) {
-    case 1: /* a stripe down the middle */
-        obox (out, mid, t, 0.0f, len, 0.015f, 0.13f, VR_INK, 2.0f);
-        break;
-    case 2: /* dots */
-        for (int k = -1; k <= 1; k++)
-            obox (out, mid + (float) k * len * 0.6f, t, 0.0f, 0.11f, 0.015f, 0.11f, VR_INK, 2.0f);
-        break;
-    case 3: /* a zigzag */
-        for (int k = 0; k < 5; k++) {
-            float x = area.x0 + (float) k * (len * 2.0f / 4.0f);
-            obox (out, x, t, (k & 1) ? 0.22f : -0.22f, 0.08f, 0.015f, 0.08f, VR_INK, 2.0f);
-            if (k < 4)
-                obox (out, x + len * 0.25f, t, 0.0f, 0.06f, 0.015f, 0.2f, VR_INK, 2.0f);
-        }
+    case 2:
+        roadster (out, pattern);
         break;
     default:
+        bubble (out, pattern);
         break;
     }
+}
+
+/* a wheel: a tyre of radius 1 and half width 0.5 about the z axis, treads in two darks so that it is seen to roll,
+ * a hub of the car's colour (part 1) on its outer side (+z) with three spokes and a cap */
+void
+vr_mesh_wheel (VrObjMesh *out)
+{
+    const int seg = 12;
+    for (int s = 0; s < seg; s++) {
+        float a0 = VR_TAU * (float) s / (float) seg, a1 = VR_TAU * (float) (s + 1) / (float) seg, am = (a0 + a1) * 0.5f;
+        float c0 = cosf (a0), s0 = sinf (a0), c1 = cosf (a1), s1 = sinf (a1);
+        VrRgb tread = (s & 1) ? TYRE2 : TYRE;
+        float q[4][3] = { { c0, s0, -0.5f }, { c1, s1, -0.5f }, { c1, s1, 0.5f }, { c0, s0, 0.5f } };
+        float n[3] = { cosf (am), sinf (am), 0.0f };
+        static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+        for (int i = 0; i < 6; i++) {
+            const float *v = q[idx[i]];
+            float e[3] = { v[0], v[1], v[2] * 1.4f };
+            opush (out, v, n, e, tread, 0.0f);
+        }
+        for (int cap = 0; cap < 2; cap++) {
+            float z = cap ? 0.5f : -0.5f, cn[3] = { 0, 0, cap ? 1.0f : -1.0f };
+            float t[3][3] = { { 0, 0, z }, { c0, s0, z }, { c1, s1, z } };
+            for (int i = 0; i < 3; i++) {
+                const float *v = t[cap ? i : (3 - i) % 3];
+                float e[3] = { v[0], v[1], z * 1.4f };
+                opush (out, v, cn, e, TYRE, 0.0f);
+            }
+        }
+    }
+    float hub[3] = { 0, 0, 0.52f }, hn[3] = { 0, 0, 1 };
+    odisc (out, hub, hn, 0.6f, 0.05f, 10, VR_INK, MARK);
+    for (int k = 0; k < 3; k++) {
+        float a = VR_TAU * (float) k / 3.0f;
+        float p[3] = { 0.3f * cosf (a), 0.3f * sinf (a), 0.58f }, u[3] = { 0.24f * cosf (a), 0.24f * sinf (a), 0 },
+              w[3] = { -0.07f * sinf (a), 0.07f * cosf (a), 0 }, n[3] = { 0, 0, 0.025f };
+        oslab (out, p, u, n, w, VR_INK, 0.0f);
+    }
+    float cap[3] = { 0, 0, 0.6f };
+    odisc (out, cap, hn, 0.16f, 0.04f, 6, CHROME, 0.0f);
+}
+
+/* a puff of dust, spray or ink: a low ball, the instance's first colour */
+void
+vr_mesh_puff (VrObjMesh *out)
+{
+    /* part 4: the first colour, unshaded: a flat cartoon puff in its ink outline, not a pebble */
+    oball (out, 0.0f, 0.0f, 0.0f, 1.0f, 0.85f, 1.0f, 8, 5, VR_PAPER, 4.0f);
 }

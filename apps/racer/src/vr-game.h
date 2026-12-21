@@ -16,7 +16,8 @@
  *   RACER_TOUCH=1                     the touch controls' guides shown from the start
  *   RACER_SCALE=<0.4..1>              the scene's resolution, fixed
  *   RACER_PAUSE=<seconds>             the pause card after that long in the race
- *   RACER_SPEED=<n>                   the race run n times as fast (to reach the results) */
+ *   RACER_SPEED=<n>                   the race run n times as fast (to reach the results)
+ *   RACER_CLOSEUP=<units>             the camera that close (the cars' looks) */
 #pragma once
 
 #include <gtk/gtk.h>

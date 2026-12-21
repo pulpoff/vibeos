@@ -3,6 +3,7 @@
 
 #include "vr-audio.h"
 #include "vr-hud.h"
+#include "vr-mesh.h"
 #include "vr-palette.h"
 #include "vr-pad.h"
 #include "vr-render.h"
@@ -10,6 +11,7 @@
 
 #include <glib/gi18n.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <vibeos.h>
 
@@ -729,11 +731,47 @@ update_poses (Game *g, float alpha, float dt)
         if (c->airborne)
             pitch = vr_clampf (c->vy * 0.022f, -0.3f, 0.25f);
         float roll = vr_clampf (-c->yaw_rate * vr_car_forward_speed (c) * 0.0045f, -0.12f, 0.12f);
+        /* a drift leans it out further */
+        if (c->drifting)
+            roll = vr_clampf (roll - c->slip * 0.006f, -0.16f, 0.16f);
         if (dt > 0.0f) {
             g->pitch_v[k] += ((pitch - o->pitch) * 140.0f - g->pitch_v[k] * 16.0f) * dt;
             o->pitch += g->pitch_v[k] * dt;
             g->roll_v[k] += ((roll - o->roll) * 140.0f - g->roll_v[k] * 16.0f) * dt;
             o->roll += g->roll_v[k] * dt;
+        }
+
+        /* the wheels: the front ones turned as far as the turn asks (against it in a drift), all rolling with the
+         * speed */
+        float fwd = vr_car_forward_speed (c);
+        float steer = vr_clampf (c->yaw_rate * 2.2f / fmaxf (fabsf (fwd), 5.0f), -0.5f, 0.5f);
+        if (fwd < 0.0f)
+            steer = -steer;
+        if (c->drifting)
+            steer = vr_clampf (-steer * 0.8f, -0.5f, 0.5f);
+        VrWheelSpec ws;
+        vr_car_wheels (g->race->body[k], &ws);
+        if (dt > 0.0f) {
+            o->steer += (steer - o->steer) * fminf (1.0f, dt * 12.0f);
+            if (!c->airborne || fabsf (fwd) > 1.0f)
+                o->spin = fmodf (o->spin + fwd * dt / ws.radius, VR_TAU * 64.0f);
+        }
+
+        /* puffs: ink while boosting, dust in a drift or off the road at speed, spray in the shallows */
+        float speed = vr_car_speed (c);
+        o->dust = 0.0f;
+        if (!c->airborne && g->race->phase == VR_PHASE_RACE) {
+            int kind = c->surface == VR_SURF_SAND ? VR_DUST_SAND : c->surface == VR_SURF_MEADOW ? VR_DUST_MEADOW
+                       : c->surface == VR_SURF_SHALLOW ? VR_DUST_WATER : VR_DUST_ROAD;
+            if (c->boost_left > 0.0f) {
+                o->dust = 1.0f;
+                kind = VR_DUST_INK;
+            } else if (c->drifting && speed > 6.0f) {
+                o->dust = vr_clampf (fabsf (c->slip) / 8.0f, 0.3f, 1.0f);
+            } else if (kind != VR_DUST_ROAD && speed > 9.0f) {
+                o->dust = vr_clampf ((speed - 9.0f) / 14.0f, 0.15f, kind == VR_DUST_WATER ? 1.0f : 0.6f);
+            }
+            o->dust_kind = kind;
         }
     }
 }
@@ -909,6 +947,10 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     float place = g->mode == MODE_MENU ? (portrait ? -0.75f : 0.3f) : 1.0f;
     g->cam.place += (place - g->cam.place) * fminf (1.0f, dt * 2.0f);
     vr_camera_update (&g->cam, &f, MAX (width, 1), MAX (height, 1), dt);
+    if (g_getenv ("RACER_CLOSEUP")) {
+        g->cam.span = (float) g_ascii_strtod (g_getenv ("RACER_CLOSEUP"), NULL);
+        g->cam.place = 0.0f;
+    }
 
     if (g->mode == MODE_RACE && g->race->phase == VR_PHASE_DONE) {
         g->done_wait += dt;
@@ -1015,6 +1057,30 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
     gint64 t0 = g_get_monotonic_time ();
     VrFrame f = { g->race, { { 0 } }, g->focus, g->clock };
     memcpy (f.poses, g->pose, sizeof f.poses);
+    if (g_getenv ("RACER_SHOWROOM")) {
+        /* the four bodies in a row, each its own colour and pattern, seen from the front quarter, wheels rolling */
+        int shift = g_getenv ("RACER_SHOWROOM_PATTERN") ? atoi (g_getenv ("RACER_SHOWROOM_PATTERN")) : 1;
+        VrShowroom sh = { 4, { { 0 } }, { 0, 1, 2, 3 }, { 0, 1, 2, 3 }, { shift & 3, (1 + shift) & 3, (2 + shift) & 3, (3 + shift) & 3 },
+                          0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        sh.yaw = (float) g_ascii_strtod (g_getenv ("RACER_SHOWROOM"), NULL);
+        sh.pitch = 0.62f;
+        sh.span = height > width ? 8.0f : 7.0f;
+        for (int k = 0; k < 4; k++) {
+            float along = ((float) k - 1.5f) * 3.4f;
+            sh.poses[k] = (VrPose) { -sinf (sh.yaw) * along, cosf (sh.yaw) * along, 0.0f, sh.yaw + VR_PI - 0.7f, 0, 0,
+                                     k == 2 ? 0.3f : 0.0f, g->clock * 6.0f, 0, 0 };
+        }
+        if (height > width) {
+            for (int k = 0; k < 4; k++) {
+                float along = ((float) k - 1.5f) * 2.9f;
+                sh.poses[k].x = cosf (sh.yaw) * along;
+                sh.poses[k].z = sinf (sh.yaw) * along;
+            }
+        }
+        sh.span = height > width ? 13.0f : 9.5f;
+        vr_render_draw_showroom (g->render, &sh, width, height, (GLuint) fb);
+        return TRUE;
+    }
     vr_render_draw (g->render, &f, &g->cam, width, height, (GLuint) fb);
     if (g->mode == MODE_RACE || g->mode == MODE_PAUSED || g->mode == MODE_RESULTS) {
         float scale = (float) width / (float) MAX (gtk_widget_get_width (GTK_WIDGET (area)), 1);

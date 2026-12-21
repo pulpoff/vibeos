@@ -18,7 +18,19 @@ typedef struct VrRender VrRender;
 typedef struct {
     float x, z, y, heading;
     float pitch, roll;
+    float steer;                        /* the front wheels' angle, radians, + to the right */
+    float spin;                         /* the wheels' turn, radians, growing going forward */
+    float dust;                         /* 0 .. 1: how thick the puffs behind it */
+    int dust_kind;                      /* VrDust */
 } VrPose;
+
+typedef enum {
+    VR_DUST_ROAD,                       /* a drift's paper dust */
+    VR_DUST_MEADOW,
+    VR_DUST_SAND,
+    VR_DUST_INK,                        /* boosting: ink from the exhaust */
+    VR_DUST_WATER,                      /* spray */
+} VrDust;
 
 typedef struct {
     float tx, tz, ty;                   /* what the camera looks at */
@@ -48,5 +60,15 @@ void      vr_camera_update     (VrCamera *cam, const VrFrame *f, int width, int 
 /* draws the scene into `target` (the GtkGLArea's framebuffer), width × height pixels */
 void      vr_render_draw       (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, int height,
                                 GLuint target);
+/* cars on bare paper (the garage): up to eight, where their poses put them, seen from `yaw` and `pitch` down */
+typedef struct {
+    int n;
+    VrPose poses[8];
+    int body[8], colour[8], pattern[8];
+    float tx, tz;                       /* what the camera looks at */
+    float yaw, pitch;
+    float span;                         /* units across the screen's shorter side */
+} VrShowroom;
+void      vr_render_draw_showroom (VrRender *r, const VrShowroom *showroom, int width, int height, GLuint target);
 /* the last frame's view-projection, for the display's marks over things */
 VrMat4    vr_render_view_proj  (VrRender *r);

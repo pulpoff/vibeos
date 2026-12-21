@@ -56,5 +56,18 @@ void vr_mesh_tree   (VrObjMesh *out);                  /* canopy radius 1, 2.4 t
 void vr_mesh_house  (VrObjMesh *out);                  /* ±1 × 1 × ±1 walls (part 1), roof (part 2) */
 void vr_mesh_pin    (VrObjMesh *out, bool finish);     /* head (part 1) 4.6 up, a pennant for the finish */
 void vr_mesh_ring   (VrObjMesh *out);                  /* a dashed ring of radius 1 on the ground (part 1) */
-/* a car: body (part 1) with its pattern (part 2), length along +x, right along +z, wheels on y = 0 */
+/* a car without its wheels: the marker's colour (part 1, and part 3 a shade darker) with its pattern (part 2) on the
+ * bonnet, the roof or a wing and both sides; lamps, glass, bumpers, a driver where the car is open. Length along +x,
+ * right along +z, the wheels' bottoms on y = 0 */
 void vr_mesh_car    (VrObjMesh *out, int body, int pattern);
+/* where a body's wheels go */
+typedef struct {
+    float front, rear;                  /* the axles' x */
+    float z;                            /* the wheels' middles, either side */
+    float radius, half_width;
+} VrWheelSpec;
+void vr_car_wheels  (int body, VrWheelSpec *spec);
+/* a wheel of radius 1 and half width 0.5 about the z axis, its hub (part 1, the car's colour) on the +z side */
+void vr_mesh_wheel  (VrObjMesh *out);
+/* a puff of dust, spray or ink, radius 1 (part 1) */
+void vr_mesh_puff   (VrObjMesh *out);
