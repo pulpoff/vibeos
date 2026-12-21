@@ -1,0 +1,36 @@
+/* vr-hud: what is drawn over the race: the place and the pins, the clock, the boost's three drops, the numbers over
+ * the pins and an arrow at the screen's edge to the next one when it is out of sight, the countdown, and on a touch
+ * screen where the thumbs go. Paper cards with inked edges, Roboto, sentence case, as the rest of VibeOS.
+ *
+ * Each piece is drawn once with cairo and Pango into a texture and kept while it is used (the clock's every tenth of
+ * a second is a new one, the old ones go), so a frame costs a few quads. */
+#pragma once
+
+#include "vr-gl.h"
+#include "vr-race.h"
+
+typedef struct VrHud VrHud;
+
+typedef struct {
+    bool active;                        /* a thumb is down */
+    float x0, y0;                       /* where it went down, pixels */
+    float x, y;                         /* where it is now */
+} VrThumb;
+
+typedef struct {
+    const VrRace *race;
+    int focus;                          /* whose race it shows */
+    float scale;                        /* pixels per dp */
+    float tv;                           /* 1 on a television (large type, the edges kept clear), 0 otherwise */
+    VrMat4 vp;                          /* the scene's, to put the numbers over the pins */
+    float clock;
+    bool touch;                         /* the touch controls are in use: show the thumbs' places */
+    float guide;                        /* 0 .. 1: how strongly (they fade once the race is under way) */
+    VrThumb left, right;
+    float steer;                        /* what the left thumb steers, for its knob */
+    float top_inset;                    /* pixels kept clear at the top (the pause button's row) */
+} VrHudFrame;
+
+VrHud *vr_hud_new  (void);
+void   vr_hud_free (VrHud *hud);
+void   vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height);

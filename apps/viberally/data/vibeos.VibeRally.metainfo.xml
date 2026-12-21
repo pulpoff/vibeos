@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VibeRally's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.VibeRally</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>VibeRally</name>
+  <summary>An arcade rally across a paper map</summary>
+  <description>
+    <p>Six little kit cars race from pin to pin across a relief map drawn like paper: terraces with inked edges, roads, woods, villages and the sea. Any way to the next pin counts: the road, across a meadow, or off a terrace's edge in a jump.</p>
+    <p>Every car leaves an ink line behind it; drive in a rival's fresh line to fill your boost. Quick race draws a new map each time; Map of the day is the same map for everyone on a date.</p>
+    <p>Play with a touchscreen, a keyboard or a game pad. Everything in the game, the maps and the sounds too, is made by the game itself.</p>
+  </description>
+  <categories>
+    <category>Game</category>
+    <category>ArcadeGame</category>
+  </categories>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.VibeRally.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <supports>
+    <control>touch</control>
+    <control>keyboard</control>
+    <control>gamepad</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+</component>

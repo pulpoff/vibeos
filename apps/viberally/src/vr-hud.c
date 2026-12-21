@@ -1,0 +1,660 @@
+/* vr-hud: the heads-up display (vr-hud.h). */
+#include "vr-hud.h"
+
+#include "vr-palette.h"
+
+#include <glib/gi18n.h>
+#include <math.h>
+#include <pango/pangocairo.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    GLuint tex;
+    int w, h;
+    guint64 used;
+} Sprite;
+
+typedef struct {
+    float x, y, u, v;
+    float c[4];
+} HudVert;
+
+struct VrHud {
+    GLuint prog, vao, vbo;
+    GLint u_size, u_tex, u_mode;
+    GHashTable *sprites;                /* key → Sprite */
+    guint64 frame;
+    HudVert *verts;
+    size_t n, cap;
+    GLuint batch_tex;
+    int batch_mode;
+    int width, height;
+};
+
+static void
+sprite_free (gpointer p)
+{
+    Sprite *s = p;
+    glDeleteTextures (1, &s->tex);
+    g_free (s);
+}
+
+VrHud *
+vr_hud_new (void)
+{
+    VrHud *hud = g_new0 (VrHud, 1);
+    hud->prog = vr_gl_program ("hud");
+    hud->u_size = glGetUniformLocation (hud->prog, "u_size");
+    hud->u_tex = glGetUniformLocation (hud->prog, "u_tex");
+    hud->u_mode = glGetUniformLocation (hud->prog, "u_mode");
+    glGenVertexArrays (1, &hud->vao);
+    glBindVertexArray (hud->vao);
+    glGenBuffers (1, &hud->vbo);
+    glBindBuffer (GL_ARRAY_BUFFER, hud->vbo);
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 2, GL_FLOAT, GL_FALSE, sizeof (HudVert), (void *) offsetof (HudVert, x));
+    glEnableVertexAttribArray (1);
+    glVertexAttribPointer (1, 2, GL_FLOAT, GL_FALSE, sizeof (HudVert), (void *) offsetof (HudVert, u));
+    glEnableVertexAttribArray (2);
+    glVertexAttribPointer (2, 4, GL_FLOAT, GL_FALSE, sizeof (HudVert), (void *) offsetof (HudVert, c));
+    glBindVertexArray (0);
+    hud->sprites = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, sprite_free);
+    return hud;
+}
+
+void
+vr_hud_free (VrHud *hud)
+{
+    if (!hud)
+        return;
+    g_hash_table_destroy (hud->sprites);
+    glDeleteBuffers (1, &hud->vbo);
+    glDeleteVertexArrays (1, &hud->vao);
+    glDeleteProgram (hud->prog);
+    g_free (hud->verts);
+    g_free (hud);
+}
+
+/* ---- batching ---- */
+
+static void
+flush (VrHud *hud)
+{
+    if (hud->n == 0)
+        return;
+    glUseProgram (hud->prog);
+    glUniform2f (hud->u_size, (float) hud->width, (float) hud->height);
+    glUniform1i (hud->u_tex, 0);
+    glUniform1i (hud->u_mode, hud->batch_mode);
+    glActiveTexture (GL_TEXTURE0);
+    glBindTexture (GL_TEXTURE_2D, hud->batch_tex);
+    glBindVertexArray (hud->vao);
+    glBindBuffer (GL_ARRAY_BUFFER, hud->vbo);
+    glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (HudVert) * hud->n), hud->verts, GL_STREAM_DRAW);
+    glDrawArrays (GL_TRIANGLES, 0, (GLsizei) hud->n);
+    hud->n = 0;
+}
+
+static void
+vert (VrHud *hud, float x, float y, float u, float v, const float c[4])
+{
+    if (hud->n == hud->cap) {
+        hud->cap = hud->cap ? hud->cap * 2 : 256;
+        hud->verts = g_realloc (hud->verts, sizeof (HudVert) * hud->cap);
+    }
+    hud->verts[hud->n++] = (HudVert) { x, y, u, v, { c[0], c[1], c[2], c[3] } };
+}
+
+static void
+use (VrHud *hud, GLuint tex, int mode)
+{
+    if (tex != hud->batch_tex || mode != hud->batch_mode)
+        flush (hud);
+    hud->batch_tex = tex;
+    hud->batch_mode = mode;
+}
+
+/* a sprite's quad, rotated by `angle` about its middle; alpha fades it */
+static void
+quad (VrHud *hud, const Sprite *s, float cx, float cy, float angle, float alpha)
+{
+    use (hud, s->tex, 2);
+    float c[4] = { 1, 1, 1, alpha };
+    float hw = (float) s->w * 0.5f, hh = (float) s->h * 0.5f;
+    float ca = cosf (angle), sa = sinf (angle);
+    float px[4][2] = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
+    float uv[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+    static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+    for (int i = 0; i < 6; i++) {
+        const float *p = px[idx[i]];
+        vert (hud, cx + p[0] * ca - p[1] * sa, cy + p[0] * sa + p[1] * ca, uv[idx[i]][0], uv[idx[i]][1], c);
+    }
+}
+
+/* ---- sprites ---- */
+
+typedef void (*DrawFn) (cairo_t *cr, int w, int h, const void *data);
+
+static Sprite *
+sprite (VrHud *hud, const char *key, int w, int h, DrawFn draw, const void *data)
+{
+    Sprite *s = g_hash_table_lookup (hud->sprites, key);
+    if (s) {
+        s->used = hud->frame;
+        return s;
+    }
+    w = MAX (w, 1);
+    h = MAX (h, 1);
+    cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w, h);
+    cairo_t *cr = cairo_create (surface);
+    draw (cr, w, h, data);
+    cairo_destroy (cr);
+    cairo_surface_flush (surface);
+    int stride = cairo_image_surface_get_stride (surface);
+    uint8_t *px = cairo_image_surface_get_data (surface);
+    /* cairo's ARGB32 is BGRA in memory on a little-endian machine; GL ES wants RGBA */
+    uint8_t *rgba = g_malloc ((size_t) w * (size_t) h * 4);
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            const uint8_t *p = px + j * stride + i * 4;
+            uint8_t *q = rgba + ((size_t) j * (size_t) w + (size_t) i) * 4;
+            uint32_t v = *(const uint32_t *) p;
+            q[0] = (uint8_t) (v >> 16);
+            q[1] = (uint8_t) (v >> 8);
+            q[2] = (uint8_t) v;
+            q[3] = (uint8_t) (v >> 24);
+        }
+    cairo_surface_destroy (surface);
+    s = g_new0 (Sprite, 1);
+    s->w = w;
+    s->h = h;
+    s->used = hud->frame;
+    glGenTextures (1, &s->tex);
+    glBindTexture (GL_TEXTURE_2D, s->tex);
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+    glTexImage2D (GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    g_free (rgba);
+    g_hash_table_insert (hud->sprites, g_strdup (key), s);
+    return s;
+}
+
+static gboolean
+stale (gpointer key, gpointer value, gpointer user)
+{
+    const Sprite *s = value;
+    return s->used + 90 < *(guint64 *) user;
+}
+
+static void
+rgb (cairo_t *cr, VrRgb c, double a)
+{
+    cairo_set_source_rgba (cr, c.r, c.g, c.b, a);
+}
+
+static void
+round_rect (cairo_t *cr, double x, double y, double w, double h, double r)
+{
+    cairo_new_sub_path (cr);
+    cairo_arc (cr, x + w - r, y + r, r, -G_PI / 2, 0);
+    cairo_arc (cr, x + w - r, y + h - r, r, 0, G_PI / 2);
+    cairo_arc (cr, x + r, y + h - r, r, G_PI / 2, G_PI);
+    cairo_arc (cr, x + r, y + r, r, G_PI, 3 * G_PI / 2);
+    cairo_close_path (cr);
+}
+
+/* text */
+
+typedef struct {
+    const char *markup;
+    double px;                          /* the font's size */
+    int weight;
+    VrRgb colour;
+    double pad;
+    bool card;                          /* on a paper card */
+    double line;                        /* the card's ink line */
+    bool round;                         /* the card a circle */
+} TextSpec;
+
+static PangoLayout *
+layout_for (cairo_t *cr, const TextSpec *t)
+{
+    PangoLayout *layout = pango_cairo_create_layout (cr);
+    PangoFontDescription *fd = pango_font_description_new ();
+    pango_font_description_set_family (fd, "Roboto");
+    pango_font_description_set_absolute_size (fd, t->px * PANGO_SCALE);
+    pango_font_description_set_weight (fd, (PangoWeight) t->weight);
+    pango_layout_set_font_description (layout, fd);
+    pango_font_description_free (fd);
+    pango_layout_set_markup (layout, t->markup, -1);
+    pango_layout_set_alignment (layout, PANGO_ALIGN_CENTER);
+    return layout;
+}
+
+static void
+draw_text (cairo_t *cr, int w, int h, const void *data)
+{
+    const TextSpec *t = data;
+    if (t->card && t->round) {
+        double l = t->line, r = (w - 2 * l) * 0.5;
+        rgb (cr, VR_INK, 0.16);
+        cairo_arc (cr, w * 0.5, l + r + l * 1.2, r, 0, 2 * G_PI);
+        cairo_fill (cr);
+        cairo_arc (cr, w * 0.5, l + r, r, 0, 2 * G_PI);
+        rgb (cr, VR_PAPER_CARD, 1.0);
+        cairo_fill_preserve (cr);
+        rgb (cr, VR_INK, 1.0);
+        cairo_set_line_width (cr, l);
+        cairo_stroke (cr);
+    } else if (t->card) {
+        double l = t->line;
+        rgb (cr, VR_INK, 0.16);
+        round_rect (cr, l, l * 2.2, w - 2 * l, h - 3.2 * l, (h - 3.2 * l) * 0.32);
+        cairo_fill (cr);
+        round_rect (cr, l, l, w - 2 * l, h - 3.2 * l, (h - 3.2 * l) * 0.32);
+        rgb (cr, VR_PAPER_CARD, 1.0);
+        cairo_fill_preserve (cr);
+        rgb (cr, VR_INK, 1.0);
+        cairo_set_line_width (cr, l);
+        cairo_stroke (cr);
+    }
+    PangoLayout *layout = layout_for (cr, t);
+    PangoRectangle ink, logical;
+    pango_layout_get_pixel_extents (layout, &ink, &logical);
+    double card_h = t->card ? (t->round ? h - 1.2 * t->line : h - 3.2 * t->line + t->line) : h;
+    cairo_move_to (cr, (w - logical.width) / 2.0 - logical.x, (card_h - logical.height) / 2.0 - logical.y);
+    rgb (cr, t->colour, 1.0);
+    pango_cairo_show_layout (cr, layout);
+    g_object_unref (layout);
+}
+
+static Sprite *
+text (VrHud *hud, const TextSpec *t)
+{
+    g_autofree char *key = g_strdup_printf ("t|%s|%.1f|%d|%.3f%.3f%.3f|%.1f|%d|%.1f|%d", t->markup, t->px, t->weight,
+                                            t->colour.r, t->colour.g, t->colour.b, t->pad, t->card, t->line, t->round);
+    Sprite *s = g_hash_table_lookup (hud->sprites, key);
+    if (s) {
+        s->used = hud->frame;
+        return s;
+    }
+    cairo_surface_t *scratch = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, 1, 1);
+    cairo_t *cr = cairo_create (scratch);
+    PangoLayout *layout = layout_for (cr, t);
+    PangoRectangle logical;
+    pango_layout_get_pixel_extents (layout, NULL, &logical);
+    g_object_unref (layout);
+    cairo_destroy (cr);
+    cairo_surface_destroy (scratch);
+    int w = logical.width + (int) ceil (t->pad * 2), h = logical.height + (int) ceil (t->pad * 2);
+    if (t->card && t->round) {
+        w = h = MAX (w, h) + (int) ceil (t->line * 2);
+        h += (int) ceil (t->line * 1.2);
+    } else if (t->card) {
+        w += (int) ceil (t->line * 2);
+        h += (int) ceil (t->line * 3.2);
+    }
+    return sprite (hud, key, w, h, draw_text, t);
+}
+
+/* a drop of boost: filled `fill` (0 .. 1) from the bottom */
+
+typedef struct {
+    double fill, line;
+    bool lit;
+} DropSpec;
+
+static void
+drop_path (cairo_t *cr, double w, double h, double l)
+{
+    double r = w * 0.5 - l;
+    double cx = w * 0.5, cy = h - r - l;
+    cairo_new_path (cr);
+    cairo_move_to (cr, cx, l);
+    cairo_curve_to (cr, cx + r * 0.25, cy - r * 1.35, cx + r, cy - r * 0.75, cx + r, cy);
+    cairo_arc (cr, cx, cy, r, 0, G_PI);
+    cairo_curve_to (cr, cx - r, cy - r * 0.75, cx - r * 0.25, cy - r * 1.35, cx, l);
+    cairo_close_path (cr);
+}
+
+static void
+draw_drop (cairo_t *cr, int w, int h, const void *data)
+{
+    const DropSpec *d = data;
+    drop_path (cr, w, h, d->line);
+    rgb (cr, VR_PAPER_CARD, 1.0);
+    cairo_fill_preserve (cr);
+    cairo_save (cr);
+    cairo_clip (cr);
+    double top = h - (h - d->line) * d->fill;
+    VrRgb blue = d->lit ? VR_RGB (0x2a7fc1) : VR_RGB (0x6c9fc8);
+    rgb (cr, blue, 1.0);
+    cairo_rectangle (cr, 0, top, w, h);
+    cairo_fill (cr);
+    if (d->fill >= 0.999) {
+        /* a highlight on a full one */
+        rgb (cr, VR_PAPER_CARD, 0.75);
+        cairo_arc (cr, w * 0.36, h * 0.62, w * 0.09, 0, 2 * G_PI);
+        cairo_fill (cr);
+    }
+    cairo_restore (cr);
+    drop_path (cr, w, h, d->line);
+    rgb (cr, VR_INK, 1.0);
+    cairo_set_line_width (cr, d->line);
+    cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_stroke (cr);
+}
+
+/* a pin's number: a round badge */
+
+typedef struct {
+    int number;
+    bool next, finish;
+    double line;
+} BadgeSpec;
+
+static void
+draw_badge (cairo_t *cr, int w, int h, const void *data)
+{
+    const BadgeSpec *b = data;
+    double r = w * 0.5 - b->line;
+    cairo_arc (cr, w * 0.5, h * 0.5, r, 0, 2 * G_PI);
+    rgb (cr, b->next ? VR_PIN_NEXT : VR_PAPER_CARD, 1.0);
+    cairo_fill_preserve (cr);
+    rgb (cr, VR_INK, 1.0);
+    cairo_set_line_width (cr, b->line);
+    cairo_stroke (cr);
+    char num[16];
+    if (b->finish)
+        g_snprintf (num, sizeof num, "%s", "⚑");
+    else
+        g_snprintf (num, sizeof num, "%d", b->number);
+    TextSpec t = { num, r * 1.15, 700, b->next ? VR_PAPER_CARD : VR_INK, 0, false, 0 };
+    PangoLayout *layout = layout_for (cr, &t);
+    PangoRectangle ink;
+    pango_layout_get_pixel_extents (layout, &ink, NULL);
+    cairo_move_to (cr, w * 0.5 - ink.x - ink.width * 0.5, h * 0.5 - ink.y - ink.height * 0.5);
+    rgb (cr, t.colour, 1.0);
+    pango_cairo_show_layout (cr, layout);
+    g_object_unref (layout);
+}
+
+/* the arrow at the screen's edge: points along +x */
+
+typedef struct {
+    double line;
+} ArrowSpec;
+
+static void
+draw_arrow (cairo_t *cr, int w, int h, const void *data)
+{
+    const ArrowSpec *a = data;
+    double l = a->line;
+    cairo_move_to (cr, w - l, h * 0.5);
+    cairo_line_to (cr, l, l);
+    cairo_line_to (cr, w * 0.3, h * 0.5);
+    cairo_line_to (cr, l, h - l);
+    cairo_close_path (cr);
+    rgb (cr, VR_PIN_NEXT, 1.0);
+    cairo_fill_preserve (cr);
+    rgb (cr, VR_INK, 1.0);
+    cairo_set_line_width (cr, l);
+    cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_stroke (cr);
+}
+
+/* where a thumb goes: a ring, or a track */
+
+typedef struct {
+    int kind;                           /* 0 a ring, 1 the steering track */
+    double line;
+} GuideSpec;
+
+static void
+draw_guide (cairo_t *cr, int w, int h, const void *data)
+{
+    const GuideSpec *g = data;
+    double l = g->line;
+    cairo_set_line_width (cr, l);
+    if (g->kind == 0) {
+        cairo_arc (cr, w * 0.5, h * 0.5, w * 0.5 - l, 0, 2 * G_PI);
+        rgb (cr, VR_PAPER_CARD, 0.55);
+        cairo_fill_preserve (cr);
+        rgb (cr, VR_INK, 0.9);
+        cairo_stroke (cr);
+    } else {
+        round_rect (cr, l, l, w - 2 * l, h - 2 * l, (h - 2 * l) * 0.5);
+        rgb (cr, VR_PAPER_CARD, 0.4);
+        cairo_fill_preserve (cr);
+        double dash[2] = { l * 2.5, l * 2.0 };
+        cairo_set_dash (cr, dash, 2, 0);
+        rgb (cr, VR_INK, 0.75);
+        cairo_stroke (cr);
+    }
+}
+
+/* ---- the display ---- */
+
+static const char *
+ordinal (int place)
+{
+    switch (place) {
+    case 1:
+        return C_ ("place", "1st");
+    case 2:
+        return C_ ("place", "2nd");
+    case 3:
+        return C_ ("place", "3rd");
+    case 4:
+        return C_ ("place", "4th");
+    case 5:
+        return C_ ("place", "5th");
+    default:
+        return C_ ("place", "6th");
+    }
+}
+
+static void
+pin_marks (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int height)
+{
+    const VrRace *race = f->race;
+    const VrMap *map = race->map;
+    int next = race->next_pin[f->focus];
+    if (next >= map->n_pins)
+        return;
+    for (int k = map->n_pins - 1; k >= next; k--) {
+        const VrPin *p = &map->pins[k];
+        float g = vr_map_ground (map, p->x, p->z);
+        float head[3] = { p->x, g + (k == next ? 6.9f : 6.2f), p->z }, s[3];
+        bool on = vr_mat4_project (f->vp, head, s);
+        float sx = (s[0] * 0.5f + 0.5f) * (float) width, sy = (0.5f - s[1] * 0.5f) * (float) height;
+        BadgeSpec b = { k, k == next, k == map->n_pins - 1, 2.0 * u };
+        int size = (int) ((k == next ? 30.0f : 24.0f) * u);
+        g_autofree char *key = g_strdup_printf ("b|%d|%d|%d|%d", k, b.next, b.finish, size);
+        Sprite *sp = sprite (hud, key, size, size, draw_badge, &b);
+        bool inside = on && sx > margin && sx < width - margin && sy > margin + f->top_inset && sy < height - margin;
+        if (inside) {
+            quad (hud, sp, sx, sy, 0.0f, k == next ? 1.0f : 0.85f);
+            continue;
+        }
+        if (k != next)
+            continue;
+        /* off the screen: an arrow at its edge, towards it */
+        float cx = width * 0.5f, cy = height * 0.55f;
+        float dx = sx - cx, dy = sy - cy;
+        if (!on) {
+            dx = -dx;
+            dy = -dy;
+            if (dy > 0)
+                dy = -dy;
+        }
+        float len = sqrtf (dx * dx + dy * dy);
+        if (len < 1.0f)
+            continue;
+        dx /= len;
+        dy /= len;
+        float ex = (float) width * 0.5f - margin - 24 * u, ey = (float) height * 0.5f - margin - 24 * u;
+        float t = fminf (fabsf (dx) > 1e-4f ? ex / fabsf (dx) : 1e9f, fabsf (dy) > 1e-4f ? ey / fabsf (dy) : 1e9f);
+        float ax = cx + dx * t, ay = cy + dy * t;
+        /* below the place and pin cards, the clock and the pause button */
+        ay = fmaxf (ay, margin + f->top_inset + 100 * u);
+        ArrowSpec as = { 2.0 * u };
+        int aw = (int) (34 * u), ah = (int) (28 * u);
+        g_autofree char *akey = g_strdup_printf ("a|%d", aw);
+        Sprite *arrow = sprite (hud, akey, aw, ah, draw_arrow, &as);
+        quad (hud, arrow, ax, ay, atan2f (dy, dx), 1.0f);
+        quad (hud, sp, ax - dx * 30 * u, ay - dy * 30 * u, 0.0f, 1.0f);
+    }
+}
+
+void
+vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
+{
+    hud->frame++;
+    hud->width = width;
+    hud->height = height;
+    const VrRace *race = f->race;
+    const VrMap *map = race->map;
+    float short_dp = (float) MIN (width, height) / f->scale;
+    /* larger on a larger screen, up to a tablet's; more again on a television, seen from the sofa */
+    float u = f->scale * vr_clampf (short_dp / 400.0f, 1.0f, short_dp >= 900.0f ? 2.5f : 1.7f);
+    float margin = (f->tv > 0.5f ? 0.05f * (float) MIN (width, height) : 0.0f) + 14.0f * u;
+
+    glDisable (GL_DEPTH_TEST);
+    glDisable (GL_CULL_FACE);
+    glEnable (GL_BLEND);
+    glBlendFunc (GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glViewport (0, 0, width, height);
+
+    pin_marks (hud, f, u, margin, width, height);
+
+    int k = f->focus;
+    if (race->phase != VR_PHASE_COUNTDOWN || true) {
+        /* the place, and the pins */
+        char buf[128];
+        int pins = map->n_pins - 1, done = MIN (race->next_pin[k] - 1, pins);
+        g_snprintf (buf, sizeof buf, "<span size='160%%' weight='bold'>%s</span>  %s", ordinal (race->place[k]),
+                    /* TRANSLATORS: the cars in the race */ _("of 6"));
+        TextSpec place = { buf, 15.0 * u, 500, VR_INK, 10.0 * u, true, 2.0 * u };
+        Sprite *s = text (hud, &place);
+        float top = margin + f->top_inset;
+        quad (hud, s, margin + s->w * 0.5f, top + s->h * 0.5f, 0.0f, 1.0f);
+        float below = top + s->h + 4 * u;
+
+        g_snprintf (buf, sizeof buf, _("Pin %d of %d"), MIN (done + 1, pins), pins);
+        if (race->next_pin[k] >= map->n_pins)
+            g_snprintf (buf, sizeof buf, "%s", _("Finished"));
+        TextSpec pin = { buf, 14.0 * u, 500, VR_INK, 6.0 * u, true, 1.5 * u };
+        Sprite *ps = text (hud, &pin);
+        quad (hud, ps, margin + ps->w * 0.5f, below + ps->h * 0.5f, 0.0f, 1.0f);
+
+        /* the clock */
+        float t = race->finish_step[k] >= 0 ? (float) (race->finish_step[k] - VR_COUNTDOWN_STEPS) / VR_HZ
+                                            : fmaxf (vr_race_time (race), 0.0f);
+        int tenths = (int) (t * 10.0f);
+        g_snprintf (buf, sizeof buf, "<span font_features='tnum'>%d:%02d.%d</span>", tenths / 600, tenths / 10 % 60,
+                    tenths % 10);
+        TextSpec clock = { buf, 20.0 * u, 700, VR_INK, 8.0 * u, true, 2.0 * u };
+        Sprite *cs = text (hud, &clock);
+        float cx = (float) width - margin - cs->w * 0.5f - (f->top_inset > 0 ? 0 : 0);
+        float cy = margin + f->top_inset + cs->h * 0.5f;
+        if (f->top_inset <= 0) {
+            /* the pause button is at the top right: the clock goes in the middle */
+            cx = (float) width * 0.5f;
+            cy = margin + cs->h * 0.5f;
+        }
+        quad (hud, cs, cx, cy, 0.0f, 1.0f);
+    }
+
+    /* the boost's drops, under the right thumb */
+    {
+        float drops = race->drops[k];
+        float dw = 30 * u, dh = 40 * u, gap = 8 * u;
+        float x0 = (float) width - margin - 3 * dw - 2 * gap, y = (float) height - margin - dh * 0.5f;
+        if (f->touch)
+            y -= 6 * u;
+        for (int i = 0; i < VR_DROPS; i++) {
+            float fill = vr_clampf (drops - (float) i, 0.0f, 1.0f);
+            int q = (int) (fill * 12.0f + 0.5f);
+            DropSpec d = { q / 12.0, 2.0 * u, q == 12 };
+            g_autofree char *key = g_strdup_printf ("d|%d|%d", q, (int) dw);
+            Sprite *s = sprite (hud, key, (int) dw, (int) dh, draw_drop, &d);
+            float bounce = (q == 12 && race->cars[k].boost_left > 0.0f) ? 0.0f : 0.0f;
+            quad (hud, s, x0 + dw * 0.5f + (float) i * (dw + gap), y - bounce, 0.0f, 1.0f);
+        }
+    }
+
+    /* where the thumbs go */
+    if (f->touch && f->guide > 0.01f) {
+        float a = f->guide;
+        GuideSpec track = { 1, 1.5 * u };
+        int tw = (int) (150 * u), th = (int) (44 * u);
+        g_autofree char *tkey = g_strdup_printf ("g1|%d", tw);
+        Sprite *ts = sprite (hud, tkey, tw, th, draw_guide, &track);
+        float tx = margin + tw * 0.5f, ty = (float) height - margin - th * 0.5f;
+        if (f->left.active) {
+            tx = f->left.x0;
+            ty = f->left.y0;
+        }
+        quad (hud, ts, tx, ty, 0.0f, a);
+        GuideSpec ring = { 0, 1.5 * u };
+        int rs = (int) (38 * u);
+        g_autofree char *rkey = g_strdup_printf ("g0|%d", rs);
+        Sprite *knob = sprite (hud, rkey, rs, rs, draw_guide, &ring);
+        quad (hud, knob, tx + f->steer * (tw * 0.5f - rs * 0.5f), ty, 0.0f, fmaxf (a, f->left.active ? 1.0f : 0.0f));
+        if (!f->left.active) {
+            TextSpec hint = { _("Steer"), 12.0 * u, 500, VR_INK, 2 * u, false, 0 };
+            Sprite *hs = text (hud, &hint);
+            quad (hud, hs, tx, ty - th * 0.5f - hs->h * 0.5f - 2 * u, 0.0f, a);
+        }
+        if (f->right.active || a > 0.3f) {
+            int bs = (int) (64 * u);
+            g_autofree char *bkey = g_strdup_printf ("g0|%d", bs);
+            Sprite *big = sprite (hud, bkey, bs, bs, draw_guide, &ring);
+            float bx = f->right.active ? f->right.x0 : (float) width - margin - 64 * u;
+            float by = f->right.active ? f->right.y0 : (float) height - margin - 120 * u;
+            quad (hud, big, bx, by, 0.0f, f->right.active ? 0.9f : a);
+            if (!f->right.active) {
+                TextSpec hint = { _("Hold: drift\nPull down: brake\nFlick up: boost"), 11.0 * u, 500, VR_INK, 2 * u,
+                                  false, 0 };
+                Sprite *hs = text (hud, &hint);
+                quad (hud, hs, bx - bs * 0.1f, by - bs * 0.5f - hs->h * 0.5f - 4 * u, 0.0f, a);
+            }
+        }
+    }
+
+    /* the countdown, and the go */
+    float t = vr_race_time (race);
+    if (race->phase == VR_PHASE_COUNTDOWN || (t >= 0.0f && t < 0.8f && race->phase == VR_PHASE_RACE)) {
+        char buf[64];
+        float scale_in = 1.0f;
+        if (t < 0.0f) {
+            int n = (int) ceilf (-t);
+            g_snprintf (buf, sizeof buf, "%d", MAX (n, 1));
+            float frac = -t - floorf (-t);
+            scale_in = 0.85f + 0.15f * frac;
+        } else {
+            g_snprintf (buf, sizeof buf, "%s", _("Go!"));
+        }
+        TextSpec cd = { buf, 60.0 * u, 900, t < 0.0f ? VR_INK : VR_PIN_NEXT, 16.0 * u, true, 3.0 * u, true };
+        Sprite *s = text (hud, &cd);
+        quad (hud, s, (float) width * 0.5f, (float) height * 0.4f, 0.0f, t >= 0.0f ? 1.0f - t / 0.8f : 1.0f);
+        (void) scale_in;
+    }
+    /* finished: the place, big, until the results */
+    if (race->finish_step[k] >= 0 && race->phase == VR_PHASE_RACE) {
+        char buf[128];
+        g_snprintf (buf, sizeof buf, "<span size='70%%'>%s</span>\n%s", _("Finished"), ordinal (race->place[k]));
+        TextSpec fin = { buf, 40.0 * u, 800, VR_INK, 16.0 * u, true, 3.0 * u };
+        Sprite *s = text (hud, &fin);
+        quad (hud, s, (float) width * 0.5f, (float) height * 0.38f, 0.0f, 1.0f);
+    }
+    flush (hud);
+    glDisable (GL_BLEND);
+    glBindVertexArray (0);
+    g_hash_table_foreach_remove (hud->sprites, stale, &hud->frame);
+}

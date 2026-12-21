@@ -1,0 +1,57 @@
+.TH VIBEOS-VIBERALLY 1 "2026-12-21" "vibeos 0.2.6" "VibeOS"
+.SH NAME
+vibeos-viberally \- arcade rally across a paper map for VibeOS
+.SH SYNOPSIS
+.B vibeos-viberally
+.SH DESCRIPTION
+Six kit cars race from pin to pin across a relief map made from a seed: terraces with inked edges, roads, woods,
+villages and the sea. Any way to the next pin counts. Every car leaves an ink line behind it; driving in a rival's
+fresh line fills the boost, three drops at most, and each press of boost spends one for a second. Holding reset puts
+the car back on the nearest road.
+.PP
+.B Quick race
+draws a new map each time;
+.B Map of the day
+uses the date as its seed, so that it is the same map everywhere on that day. The rivals are relaxed (they keep to
+the roads), steady or sharp (they cut across, jump and drift).
+.SH CONTROLS
+.TP
+Keyboard
+The arrows or A and D steer, W gas, S brake (and reverse), Space drift, Shift boost, R held reset, Escape or P pause.
+.TP
+Touch
+The left thumb slides to steer; the gas is on by itself. The right thumb held drifts, pulled down brakes, flicked up
+boosts. The corner button pauses; held, it resets.
+.TP
+Game pad
+The left stick steers, R2 gas, L2 brake, Cross drift, Square or R1 boost, Triangle held reset, Options pause; in the
+menus the d-pad moves, Cross chooses and Circle goes back.
+.SH ENVIRONMENT
+.TP
+.B VIBERALLY_START
+.BR quick ,
+.B daily
+or a seed: straight into a race, without the menu.
+.TP
+.B VIBERALLY_AUTOPILOT
+The player's car drives itself.
+.TP
+.B VIBERALLY_FPS
+Logs the frame rate every five seconds;
+.B 2
+also waits for each frame to be drawn, to time it.
+.TP
+.B VIBERALLY_QUIT
+Quits after this many seconds.
+.TP
+.B VIBERALLY_SCALE
+The share of the screen's resolution the map is drawn at, 0.4 to 1, in place of the one the game chooses.
+.TP
+.B VIBERALLY_TOUCH
+Shows where the thumbs go from the start.
+.TP
+.B VIBERALLY_PAUSE
+Pauses after this many seconds of racing.
+.TP
+.B VIBERALLY_SPEED
+Runs the race this many times as fast.

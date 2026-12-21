@@ -1,0 +1,857 @@
+/* vr-render: the scene (vr-render.h). */
+#include "vr-render.h"
+
+#include "vr-mesh.h"
+#include "vr-palette.h"
+#include "vr-rng.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define PITCH 0.995f                    /* the camera's look down, radians (57 degrees) */
+#define FOV_SHORT 0.62f                 /* the field of view across the screen's shorter side */
+
+static const float LIGHT[3] = { -0.4198f, 0.8199f, -0.3893f };
+
+typedef struct {
+    float off[3], rot[3], scale[3];
+    float ca[4], cb[4];
+} Inst;
+
+typedef struct {
+    float c[3];
+    float size[3];
+} Blob;
+
+typedef struct {
+    GLuint vao, vbo, ibo;
+    GLsizei count;
+    size_t icap;
+} ObjMesh;
+
+/* the land in tiles, so that only what the camera sees is drawn; the last tile is the open sea round the map */
+#define TILE 32.0f
+#define TILES 12                        /* VR_MAP_SIZE / TILE */
+#define N_TILES (TILES * TILES + 1)
+
+typedef struct {
+    GLint first;
+    GLsizei count;
+    float lo[3], hi[3];
+} Tile;
+
+enum {
+    MESH_TREE,
+    MESH_HOUSE,
+    MESH_PIN,
+    MESH_FLAG,
+    MESH_RING,
+    MESH_CAR0,                          /* 16: body × 4 + pattern */
+    N_MESHES = MESH_CAR0 + 16,
+};
+
+struct VrRender {
+    GLuint world, object, blob;
+    GLint w_vp, w_grain, w_paper, w_eye, w_haze, w_ink;
+    GLint o_vp, o_outline, o_light, o_ink, o_grain, o_paper, o_eye, o_haze;
+    GLint b_vp, b_ink;
+    GLuint grain;
+
+    const VrMap *map;
+    GLuint land_vao, land_vbo;
+    GLsizei land_count;
+    Tile tiles[N_TILES];
+    GLuint ink_vao, ink_vbo;
+    size_t ink_cap;
+    VrVerts ink;
+
+    ObjMesh meshes[N_MESHES];
+    Inst *inst;
+    size_t inst_cap;
+
+    GLuint blob_vao, blob_quad, blob_static, blob_dyn;
+    GLsizei blob_static_count;
+
+    /* the scene's framebuffers: multisampled, and (when scaled) its resolve */
+    GLuint msaa_fb, msaa_color, msaa_depth;
+    GLuint res_fb, res_tex;
+    int fb_w, fb_h, samples;
+    float scale;
+
+    VrMat4 vp;
+};
+
+/* ---- set up ---- */
+
+static GLuint
+make_grain (void)
+{
+    enum { S = 256 };
+    uint8_t *px = malloc (S * S * 2);
+    for (int j = 0; j < S; j++)
+        for (int i = 0; i < S; i++) {
+            /* fibres: noise stretched along one way, tiled by wrapping the lattice */
+            float x = (float) i, z = (float) j;
+            float a = vr_noise2 (7, x / 16.0f, z / 3.0f) * 0.55f + vr_noise2 (8, x / 5.0f, z / 23.0f) * 0.45f;
+            float fade = 1.0f;
+            /* blend the far edges so that it repeats without a seam */
+            float ex = (float) i / S, ez = (float) j / S;
+            float a2 = vr_noise2 (7, (x - S) / 16.0f, z / 3.0f) * 0.55f + vr_noise2 (8, (x - S) / 5.0f, z / 23.0f) * 0.45f;
+            float a3 = vr_noise2 (7, x / 16.0f, (z - S) / 3.0f) * 0.55f + vr_noise2 (8, x / 5.0f, (z - S) / 23.0f) * 0.45f;
+            float a4 = vr_noise2 (7, (x - S) / 16.0f, (z - S) / 3.0f) * 0.55f
+                       + vr_noise2 (8, (x - S) / 5.0f, (z - S) / 23.0f) * 0.45f;
+            float top = a * (1.0f - ex) + a2 * ex, bottom = a3 * (1.0f - ex) + a4 * ex;
+            float fibre = (top * (1.0f - ez) + bottom * ez) * fade;
+            uint64_t h = vr_mix64 ((uint64_t) (j * S + i) + 0x9e37u);
+            px[(j * S + i) * 2] = (uint8_t) vr_clampf (fibre * 255.0f, 0.0f, 255.0f);
+            px[(j * S + i) * 2 + 1] = (uint8_t) (h >> 56);
+        }
+    GLuint t;
+    glGenTextures (1, &t);
+    glBindTexture (GL_TEXTURE_2D, t);
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D (GL_TEXTURE_2D, 0, GL_RG8, S, S, 0, GL_RG, GL_UNSIGNED_BYTE, px);
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+    glGenerateMipmap (GL_TEXTURE_2D);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    free (px);
+    return t;
+}
+
+static void
+vert_layout (void)
+{
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, sizeof (VrVert), (void *) offsetof (VrVert, x));
+    glEnableVertexAttribArray (1);
+    glVertexAttribPointer (1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof (VrVert), (void *) offsetof (VrVert, c));
+}
+
+/* flips each triangle that faces away from its own normal: the meshes are built without minding their winding */
+static void
+fix_winding (VrObjMesh *m)
+{
+    for (size_t t = 0; t + 2 < m->n; t += 3) {
+        VrObjVert *a = &m->v[t], *b = &m->v[t + 1], *c = &m->v[t + 2];
+        float u[3], v[3], g[3], n[3] = { 0, 0, 0 };
+        for (int i = 0; i < 3; i++) {
+            u[i] = b->pos[i] - a->pos[i];
+            v[i] = c->pos[i] - a->pos[i];
+            n[i] = a->normal[i] + b->normal[i] + c->normal[i];
+        }
+        g[0] = u[1] * v[2] - u[2] * v[1];
+        g[1] = u[2] * v[0] - u[0] * v[2];
+        g[2] = u[0] * v[1] - u[1] * v[0];
+        if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] < 0.0f) {
+            VrObjVert tmp = *b;
+            *b = *c;
+            *c = tmp;
+        }
+    }
+}
+
+static void
+upload_obj (ObjMesh *o, VrObjMesh *m)
+{
+    fix_winding (m);
+    glGenVertexArrays (1, &o->vao);
+    glBindVertexArray (o->vao);
+    o->vbo = vr_gl_buffer (GL_ARRAY_BUFFER, m->v, (GLsizeiptr) (sizeof (VrObjVert) * m->n), GL_STATIC_DRAW);
+    o->count = (GLsizei) m->n;
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, pos));
+    glEnableVertexAttribArray (1);
+    glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, normal));
+    glEnableVertexAttribArray (2);
+    glVertexAttribPointer (2, 3, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, ext));
+    glEnableVertexAttribArray (3);
+    glVertexAttribPointer (3, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, color));
+    glEnableVertexAttribArray (4);
+    glVertexAttribPointer (4, 1, GL_FLOAT, GL_FALSE, sizeof (VrObjVert), (void *) offsetof (VrObjVert, part));
+
+    glGenBuffers (1, &o->ibo);
+    glBindBuffer (GL_ARRAY_BUFFER, o->ibo);
+    const struct {
+        int loc, size;
+        size_t off;
+    } attrs[] = {
+        { 5, 3, offsetof (Inst, off) }, { 6, 3, offsetof (Inst, rot) }, { 7, 3, offsetof (Inst, scale) },
+        { 8, 4, offsetof (Inst, ca) },  { 9, 4, offsetof (Inst, cb) },
+    };
+    for (size_t i = 0; i < sizeof attrs / sizeof attrs[0]; i++) {
+        glEnableVertexAttribArray ((GLuint) attrs[i].loc);
+        glVertexAttribPointer ((GLuint) attrs[i].loc, attrs[i].size, GL_FLOAT, GL_FALSE, sizeof (Inst),
+                               (void *) attrs[i].off);
+        glVertexAttribDivisor ((GLuint) attrs[i].loc, 1);
+    }
+    glBindVertexArray (0);
+    vr_obj_free (m);
+}
+
+VrRender *
+vr_render_new (void)
+{
+    VrRender *r = calloc (1, sizeof *r);
+    r->scale = 1.0f;
+    r->world = vr_gl_program ("world");
+    r->object = vr_gl_program ("object");
+    r->blob = vr_gl_program ("blob");
+    r->w_vp = glGetUniformLocation (r->world, "u_vp");
+    r->w_grain = glGetUniformLocation (r->world, "u_grain");
+    r->w_paper = glGetUniformLocation (r->world, "u_paper");
+    r->w_eye = glGetUniformLocation (r->world, "u_eye");
+    r->w_haze = glGetUniformLocation (r->world, "u_haze");
+    r->w_ink = glGetUniformLocation (r->world, "u_ink");
+    r->o_vp = glGetUniformLocation (r->object, "u_vp");
+    r->o_outline = glGetUniformLocation (r->object, "u_outline");
+    r->o_light = glGetUniformLocation (r->object, "u_light");
+    r->o_ink = glGetUniformLocation (r->object, "u_ink_color");
+    r->o_grain = glGetUniformLocation (r->object, "u_grain");
+    r->o_paper = glGetUniformLocation (r->object, "u_paper");
+    r->o_eye = glGetUniformLocation (r->object, "u_eye");
+    r->o_haze = glGetUniformLocation (r->object, "u_haze");
+    r->b_vp = glGetUniformLocation (r->blob, "u_vp");
+    r->b_ink = glGetUniformLocation (r->blob, "u_ink_color");
+    r->grain = make_grain ();
+
+    VrObjMesh m = { 0 };
+    vr_mesh_tree (&m);
+    upload_obj (&r->meshes[MESH_TREE], &m);
+    vr_mesh_house (&m);
+    upload_obj (&r->meshes[MESH_HOUSE], &m);
+    vr_mesh_pin (&m, false);
+    upload_obj (&r->meshes[MESH_PIN], &m);
+    vr_mesh_pin (&m, true);
+    upload_obj (&r->meshes[MESH_FLAG], &m);
+    vr_mesh_ring (&m);
+    upload_obj (&r->meshes[MESH_RING], &m);
+    for (int k = 0; k < 16; k++) {
+        vr_mesh_car (&m, k / 4, k % 4);
+        upload_obj (&r->meshes[MESH_CAR0 + k], &m);
+    }
+
+    glGenVertexArrays (1, &r->ink_vao);
+    glBindVertexArray (r->ink_vao);
+    glGenBuffers (1, &r->ink_vbo);
+    glBindBuffer (GL_ARRAY_BUFFER, r->ink_vbo);
+    vert_layout ();
+
+    static const float corners[8] = { -1, -1, 1, -1, -1, 1, 1, 1 };
+    glGenVertexArrays (1, &r->blob_vao);
+    r->blob_quad = vr_gl_buffer (GL_ARRAY_BUFFER, corners, sizeof corners, GL_STATIC_DRAW);
+    glGenBuffers (1, &r->blob_static);
+    glGenBuffers (1, &r->blob_dyn);
+    glBindVertexArray (0);
+
+    GLint samples = 0;
+    glGetIntegerv (GL_MAX_SAMPLES, &samples);
+    r->samples = samples >= 4 ? 4 : samples;
+    return r;
+}
+
+static void
+free_targets (VrRender *r)
+{
+    if (r->msaa_fb) {
+        glDeleteFramebuffers (1, &r->msaa_fb);
+        glDeleteRenderbuffers (1, &r->msaa_color);
+        glDeleteRenderbuffers (1, &r->msaa_depth);
+    }
+    if (r->res_fb) {
+        glDeleteFramebuffers (1, &r->res_fb);
+        glDeleteTextures (1, &r->res_tex);
+    }
+    r->msaa_fb = r->res_fb = 0;
+    r->fb_w = r->fb_h = 0;
+}
+
+void
+vr_render_free (VrRender *r)
+{
+    if (!r)
+        return;
+    free_targets (r);
+    for (int i = 0; i < N_MESHES; i++) {
+        glDeleteVertexArrays (1, &r->meshes[i].vao);
+        glDeleteBuffers (1, &r->meshes[i].vbo);
+        glDeleteBuffers (1, &r->meshes[i].ibo);
+    }
+    glDeleteVertexArrays (1, &r->land_vao);
+    glDeleteBuffers (1, &r->land_vbo);
+    glDeleteVertexArrays (1, &r->ink_vao);
+    glDeleteBuffers (1, &r->ink_vbo);
+    glDeleteVertexArrays (1, &r->blob_vao);
+    glDeleteBuffers (1, &r->blob_quad);
+    glDeleteBuffers (1, &r->blob_static);
+    glDeleteBuffers (1, &r->blob_dyn);
+    glDeleteTextures (1, &r->grain);
+    glDeleteProgram (r->world);
+    glDeleteProgram (r->object);
+    glDeleteProgram (r->blob);
+    vr_verts_free (&r->ink);
+    free (r->inst);
+    free (r);
+}
+
+void
+vr_render_set_map (VrRender *r, const VrMap *map)
+{
+    r->map = map;
+    VrVerts v = { 0 };
+    vr_mesh_land (map, &v);
+    vr_mesh_roads (map, &v);
+    vr_mesh_start (map, &v);
+    /* each triangle into the tile of its middle */
+    size_t n_tri = v.n / 3;
+    int *tile_of = malloc (sizeof (int) * (n_tri ? n_tri : 1));
+    GLint counts[N_TILES] = { 0 };
+    for (int t = 0; t < N_TILES; t++) {
+        r->tiles[t].lo[0] = r->tiles[t].lo[1] = r->tiles[t].lo[2] = 1e9f;
+        r->tiles[t].hi[0] = r->tiles[t].hi[1] = r->tiles[t].hi[2] = -1e9f;
+    }
+    for (size_t i = 0; i < n_tri; i++) {
+        const VrVert *q = &v.v[i * 3];
+        float cx = (q[0].x + q[1].x + q[2].x) / 3.0f, cz = (q[0].z + q[1].z + q[2].z) / 3.0f;
+        int tx = (int) floorf (cx / TILE), tz = (int) floorf (cz / TILE);
+        bool far = cx < 0 || cz < 0 || tx >= TILES || tz >= TILES;
+        /* a triangle larger than a tile (the open sea's) is drawn always */
+        for (int k = 0; k < 3 && !far; k++)
+            far = vr_absf (q[k].x - cx) > TILE || vr_absf (q[k].z - cz) > TILE;
+        int t = far ? N_TILES - 1 : tz * TILES + tx;
+        tile_of[i] = t;
+        counts[t] += 3;
+        for (int k = 0; k < 3; k++) {
+            const float p[3] = { q[k].x, q[k].y, q[k].z };
+            for (int a = 0; a < 3; a++) {
+                r->tiles[t].lo[a] = fminf (r->tiles[t].lo[a], p[a]);
+                r->tiles[t].hi[a] = fmaxf (r->tiles[t].hi[a], p[a]);
+            }
+        }
+    }
+    GLint at = 0;
+    for (int t = 0; t < N_TILES; t++) {
+        r->tiles[t].first = at;
+        r->tiles[t].count = counts[t];
+        at += counts[t];
+    }
+    VrVert *sorted = malloc (sizeof (VrVert) * (v.n ? v.n : 1));
+    GLint fill[N_TILES];
+    for (int t = 0; t < N_TILES; t++)
+        fill[t] = r->tiles[t].first;
+    for (size_t i = 0; i < n_tri; i++) {
+        memcpy (&sorted[fill[tile_of[i]]], &v.v[i * 3], sizeof (VrVert) * 3);
+        fill[tile_of[i]] += 3;
+    }
+    if (!r->land_vao)
+        glGenVertexArrays (1, &r->land_vao);
+    glBindVertexArray (r->land_vao);
+    if (r->land_vbo)
+        glDeleteBuffers (1, &r->land_vbo);
+    r->land_vbo = vr_gl_buffer (GL_ARRAY_BUFFER, sorted, (GLsizeiptr) (sizeof (VrVert) * v.n), GL_STATIC_DRAW);
+    r->land_count = (GLsizei) v.n;
+    vert_layout ();
+    glBindVertexArray (0);
+    free (sorted);
+    free (tile_of);
+    vr_verts_free (&v);
+
+    /* the trees' and houses' shadows never move */
+    size_t n = (size_t) map->n_trees + (size_t) map->n_houses;
+    Blob *b = malloc (sizeof (Blob) * (n ? n : 1));
+    size_t k = 0;
+    for (int i = 0; i < map->n_trees; i++) {
+        const VrTree *t = &map->trees[i];
+        float c = t->canopy;
+        b[k++] = (Blob) { { t->x + 0.45f * c, vr_map_ground (map, t->x, t->z) + 0.03f, t->z + 0.42f * c },
+                          { c * 1.1f, c * 1.1f, 0.2f } };
+    }
+    for (int i = 0; i < map->n_houses; i++) {
+        const VrHouse *h = &map->houses[i];
+        float s = vr_maxf (h->hw, h->hd) * 1.25f;
+        b[k++] = (Blob) { { h->x + 0.5f, vr_map_ground (map, h->x, h->z) + 0.03f, h->z + 0.45f }, { s, s, 0.2f } };
+    }
+    glBindBuffer (GL_ARRAY_BUFFER, r->blob_static);
+    glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (Blob) * k), b, GL_STATIC_DRAW);
+    r->blob_static_count = (GLsizei) k;
+    free (b);
+}
+
+void
+vr_render_set_scale (VrRender *r, float scale)
+{
+    r->scale = vr_clampf (scale, 0.4f, 1.0f);
+}
+
+float
+vr_render_get_scale (VrRender *r)
+{
+    return r->scale;
+}
+
+VrMat4
+vr_render_view_proj (VrRender *r)
+{
+    return r->vp;
+}
+
+static bool
+ensure_targets (VrRender *r, int w, int h)
+{
+    if (w == r->fb_w && h == r->fb_h && r->msaa_fb)
+        return true;
+    free_targets (r);
+    r->fb_w = w;
+    r->fb_h = h;
+    glGenFramebuffers (1, &r->msaa_fb);
+    glBindFramebuffer (GL_FRAMEBUFFER, r->msaa_fb);
+    glGenRenderbuffers (1, &r->msaa_color);
+    glBindRenderbuffer (GL_RENDERBUFFER, r->msaa_color);
+    glRenderbufferStorageMultisample (GL_RENDERBUFFER, r->samples, GL_RGBA8, w, h);
+    glFramebufferRenderbuffer (GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, r->msaa_color);
+    glGenRenderbuffers (1, &r->msaa_depth);
+    glBindRenderbuffer (GL_RENDERBUFFER, r->msaa_depth);
+    glRenderbufferStorageMultisample (GL_RENDERBUFFER, r->samples, GL_DEPTH_COMPONENT24, w, h);
+    glFramebufferRenderbuffer (GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, r->msaa_depth);
+    if (glCheckFramebufferStatus (GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        return false;
+
+    glGenTextures (1, &r->res_tex);
+    glBindTexture (GL_TEXTURE_2D, r->res_tex);
+    glTexStorage2D (GL_TEXTURE_2D, 1, GL_RGBA8, w, h);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri (GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glGenFramebuffers (1, &r->res_fb);
+    glBindFramebuffer (GL_FRAMEBUFFER, r->res_fb);
+    glFramebufferTexture2D (GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, r->res_tex, 0);
+    return glCheckFramebufferStatus (GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+}
+
+/* ---- the camera ---- */
+
+static float
+wrap (float a)
+{
+    while (a > VR_PI)
+        a -= VR_TAU;
+    while (a < -VR_PI)
+        a += VR_TAU;
+    return a;
+}
+
+void
+vr_camera_update (VrCamera *cam, const VrFrame *f, int width, int height, float dt)
+{
+    const VrRace *race = f->race;
+    const VrMap *map = race->map;
+    const VrPose *p = &f->poses[f->focus];
+    const VrCar *car = &race->cars[f->focus];
+
+    /* the way on: towards the next pin along the best way there; before the start, down the grid */
+    float want;
+    int pin = race->next_pin[f->focus];
+    if (race->phase == VR_PHASE_COUNTDOWN) {
+        want = map->start_angle;
+    } else if (pin < map->n_pins) {
+        VrVec2 ahead = vr_routes_ahead (race->routes, pin, p->x, p->z, 26.0f);
+        VrVec2 d = vr_v2_sub (ahead, vr_v2 (p->x, p->z));
+        if (vr_v2_len (d) < 3.0f)
+            d = vr_v2_sub (vr_v2 (map->pins[pin].x, map->pins[pin].z), vr_v2 (p->x, p->z));
+        want = vr_v2_len (d) > 0.5f ? atan2f (d.z, d.x) : cam->yaw;
+    } else {
+        want = vr_car_speed (car) > 2.0f ? atan2f (car->vz, car->vx) : cam->yaw;
+    }
+    float speed = vr_car_speed (car);
+    if (!cam->ready) {
+        cam->yaw = want;
+        cam->tx = p->x;
+        cam->tz = p->z;
+        cam->ty = p->y;
+        cam->speed = speed;
+        cam->ready = true;
+    }
+    /* slow: most of a second to come round, at most 2 radians a second */
+    float turn = wrap (want - cam->yaw) * (1.0f - expf (-dt / 0.8f));
+    turn = vr_clampf (turn, -2.0f * dt, 2.0f * dt);
+    cam->yaw = wrap (cam->yaw + turn);
+    cam->speed += (speed - cam->speed) * (1.0f - expf (-dt / 0.8f));
+
+    bool portrait = height > width;
+    float aspect = (float) width / (float) (height > 0 ? height : 1);
+    cam->span = (portrait ? 44.0f : 50.0f) + cam->speed * 0.5f;
+    /* the car low on the screen, more of the way ahead in view */
+    float lead = cam->span * (portrait ? 0.36f : 0.1f) * (cam->place == 0.0f ? 1.0f : cam->place);
+    (void) aspect;
+    VrVec2 fwd = vr_v2 (cosf (cam->yaw), sinf (cam->yaw));
+    float k = 1.0f - expf (-dt / 0.12f);
+    cam->tx += (p->x + fwd.x * lead - cam->tx) * k;
+    cam->tz += (p->z + fwd.z * lead - cam->tz) * k;
+    float ground = vr_map_ground (map, cam->tx, cam->tz);
+    float ty = vr_maxf (ground, p->y * 0.5f + ground * 0.5f);
+    cam->ty += (ty - cam->ty) * (1.0f - expf (-dt / 0.5f));
+}
+
+/* ---- drawing ---- */
+
+static void
+grow_inst (VrRender *r, size_t n)
+{
+    if (n <= r->inst_cap)
+        return;
+    r->inst_cap = n * 2;
+    r->inst = realloc (r->inst, sizeof (Inst) * r->inst_cap);
+}
+
+static VrRgb
+mix_rgb (VrRgb a, VrRgb b, float t)
+{
+    return (VrRgb) { a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t };
+}
+
+static void
+set_rgb (float out[4], VrRgb c)
+{
+    out[0] = c.r;
+    out[1] = c.g;
+    out[2] = c.b;
+    out[3] = 1.0f;
+}
+
+static void
+draw_mesh (VrRender *r, int mesh, const Inst *inst, size_t n, float outline)
+{
+    if (n == 0)
+        return;
+    ObjMesh *o = &r->meshes[mesh];
+    glBindVertexArray (o->vao);
+    glBindBuffer (GL_ARRAY_BUFFER, o->ibo);
+    if (n > o->icap) {
+        o->icap = n + n / 2 + 8;
+        glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (Inst) * o->icap), NULL, GL_STREAM_DRAW);
+    }
+    glBufferSubData (GL_ARRAY_BUFFER, 0, (GLsizeiptr) (sizeof (Inst) * n), inst);
+    glCullFace (GL_BACK);
+    glUniform1f (r->o_outline, 0.0f);
+    glDrawArraysInstanced (GL_TRIANGLES, 0, o->count, (GLsizei) n);
+    if (outline > 0.0f) {
+        glCullFace (GL_FRONT);
+        glUniform1f (r->o_outline, outline);
+        glDrawArraysInstanced (GL_TRIANGLES, 0, o->count, (GLsizei) n);
+        glCullFace (GL_BACK);
+    }
+}
+
+/* in view: the point, `margin` units round it, inside the clip box */
+static bool
+visible (VrMat4 vp, float x, float y, float z, float margin)
+{
+    float c[4];
+    for (int row = 0; row < 4; row++)
+        c[row] = vp.m[row] * x + vp.m[4 + row] * y + vp.m[8 + row] * z + vp.m[12 + row];
+    float m = margin * 2.2f + c[3] * 0.08f;
+    return c[3] > -margin && c[0] >= -c[3] - m && c[0] <= c[3] + m && c[1] >= -c[3] - m && c[1] <= c[3] + m;
+}
+
+/* a box in view: not wholly beyond any one side of the view */
+static bool
+box_visible (VrMat4 vp, const float lo[3], const float hi[3])
+{
+    int out[6] = { 0 };
+    for (int i = 0; i < 8; i++) {
+        float p[3] = { (i & 1) ? hi[0] : lo[0], (i & 2) ? hi[1] : lo[1], (i & 4) ? hi[2] : lo[2] }, c[4];
+        for (int row = 0; row < 4; row++)
+            c[row] = vp.m[row] * p[0] + vp.m[4 + row] * p[1] + vp.m[8 + row] * p[2] + vp.m[12 + row];
+        out[0] += c[0] < -c[3];
+        out[1] += c[0] > c[3];
+        out[2] += c[1] < -c[3];
+        out[3] += c[1] > c[3];
+        out[4] += c[2] < -c[3];
+        out[5] += c[2] > c[3];
+    }
+    for (int k = 0; k < 6; k++)
+        if (out[k] == 8)
+            return false;
+    return true;
+}
+
+static void
+ink_lines (VrRender *r, const VrRace *race)
+{
+    r->ink.n = 0;
+    for (int k = 0; k < VR_CARS; k++) {
+        const VrInk *ink = &race->ink[k];
+        VrRgb col = mix_rgb (VR_RGB (vr_car_hex[race->colour[k] % 6]), VR_INK, 0.18f);
+        for (int i = 1; i < ink->count; i++) {
+            int a = (ink->head - ink->count + i - 1 + VR_INK_POINTS) % VR_INK_POINTS;
+            int b = (a + 1) % VR_INK_POINTS;
+            if (ink->stroke[a] != ink->stroke[b])
+                continue;
+            const VrInkPoint *pa = &ink->pts[a], *pb = &ink->pts[b];
+            float age_a = (float) (race->step - pa->step) / VR_HZ, age_b = (float) (race->step - pb->step) / VR_HZ;
+            if (age_a >= VR_INK_LIFE)
+                continue;
+            VrVec2 d = vr_v2_sub (vr_v2 (pb->x, pb->z), vr_v2 (pa->x, pa->z));
+            float len = vr_v2_len (d);
+            if (len < 1e-3f || len > 4.0f)
+                continue;
+            d = vr_v2_scale (d, 1.0f / len);
+            float wa = 0.34f * (1.0f - 0.4f * age_a / VR_INK_LIFE), wb = 0.34f * (1.0f - 0.4f * age_b / VR_INK_LIFE);
+            float aa = 0.8f * (1.0f - age_a / VR_INK_LIFE), ab = 0.8f * (1.0f - age_b / VR_INK_LIFE);
+            float ya = pa->y + 0.07f, yb = pb->y + 0.07f;
+            VrVert q[4] = {
+                { pa->x - d.z * wa, ya, pa->z + d.x * wa, { 0 } }, { pa->x + d.z * wa, ya, pa->z - d.x * wa, { 0 } },
+                { pb->x + d.z * wb, yb, pb->z - d.x * wb, { 0 } }, { pb->x - d.z * wb, yb, pb->z + d.x * wb, { 0 } },
+            };
+            float al[4] = { aa, aa, ab, ab };
+            static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+            if (r->ink.n + 6 > r->ink.cap) {
+                r->ink.cap = r->ink.cap ? r->ink.cap * 2 : 4096;
+                r->ink.v = realloc (r->ink.v, sizeof (VrVert) * r->ink.cap);
+            }
+            for (int j = 0; j < 6; j++) {
+                VrVert v = q[idx[j]];
+                v.c[0] = (uint8_t) (col.r * 255.0f);
+                v.c[1] = (uint8_t) (col.g * 255.0f);
+                v.c[2] = (uint8_t) (col.b * 255.0f);
+                v.c[3] = (uint8_t) (al[idx[j]] * 255.0f);
+                r->ink.v[r->ink.n++] = v;
+            }
+        }
+    }
+}
+
+void
+vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, int height, GLuint target)
+{
+    const VrRace *race = f->race;
+    const VrMap *map = race->map;
+    int w = (int) lroundf ((float) width * r->scale), h = (int) lroundf ((float) height * r->scale);
+    if (w < 16 || h < 16 || !ensure_targets (r, w, h)) {
+        glBindFramebuffer (GL_FRAMEBUFFER, target);
+        return;
+    }
+
+    /* the camera */
+    bool portrait = height > width;
+    float aspect = (float) width / (float) height;
+    float half = tanf (FOV_SHORT * 0.5f);
+    float fovy = portrait ? 2.0f * atanf (half / aspect) : FOV_SHORT;
+    float dist = cam->span * 0.5f / half;
+    VrVec2 fwd = vr_v2 (cosf (cam->yaw), sinf (cam->yaw));
+    float eye[3] = { cam->tx - fwd.x * dist * cosf (PITCH), cam->ty + dist * sinf (PITCH),
+                     cam->tz - fwd.z * dist * cosf (PITCH) };
+    float at[3] = { cam->tx, cam->ty, cam->tz }, up[3] = { 0, 1, 0 };
+    VrMat4 proj = vr_mat4_perspective (fovy, aspect, dist * 0.25f, dist * 4.5f);
+    r->vp = vr_mat4_mul (proj, vr_mat4_look_at (eye, at, up));
+    float haze[2] = { dist * 1.25f, dist * 3.2f };
+    VrRgb paper = VR_PAPER;
+
+    glBindFramebuffer (GL_FRAMEBUFFER, r->msaa_fb);
+    glViewport (0, 0, w, h);
+    VrRgb sea = VR_SEA_DEEP;
+    glClearColor (sea.r * 0.5f + paper.r * 0.5f, sea.g * 0.5f + paper.g * 0.5f, sea.b * 0.5f + paper.b * 0.5f, 1.0f);
+    glClearDepthf (1.0f);
+    glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable (GL_DEPTH_TEST);
+    glDepthFunc (GL_LEQUAL);
+    glDepthMask (GL_TRUE);
+    glDisable (GL_BLEND);
+    glDisable (GL_CULL_FACE);
+    glActiveTexture (GL_TEXTURE0);
+    glBindTexture (GL_TEXTURE_2D, r->grain);
+
+    /* the land, roads and ramps */
+    glUseProgram (r->world);
+    glUniformMatrix4fv (r->w_vp, 1, GL_FALSE, r->vp.m);
+    glUniform1i (r->w_grain, 0);
+    glUniform3f (r->w_paper, paper.r, paper.g, paper.b);
+    glUniform3fv (r->w_eye, 1, eye);
+    glUniform2fv (r->w_haze, 1, haze);
+    glUniform1f (r->w_ink, 0.0f);
+    glBindVertexArray (r->land_vao);
+    /* the tiles in view, neighbours in one draw */
+    GLint run_first = -1;
+    GLsizei run_count = 0;
+    for (int t = 0; t < N_TILES; t++) {
+        const Tile *tile = &r->tiles[t];
+        bool show = tile->count > 0 && box_visible (r->vp, tile->lo, tile->hi);
+        if (show && run_first >= 0 && run_first + run_count == tile->first) {
+            run_count += tile->count;
+            continue;
+        }
+        if (run_first >= 0 && run_count)
+            glDrawArrays (GL_TRIANGLES, run_first, run_count);
+        run_first = show ? tile->first : -1;
+        run_count = show ? tile->count : 0;
+    }
+    if (run_first >= 0 && run_count)
+        glDrawArrays (GL_TRIANGLES, run_first, run_count);
+
+    /* the ink lines, over the ground */
+    glEnable (GL_BLEND);
+    glBlendFunc (GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask (GL_FALSE);
+    glEnable (GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset (-1.0f, -2.0f);
+    ink_lines (r, race);
+    if (r->ink.n) {
+        glUniform1f (r->w_ink, 1.0f);
+        glBindVertexArray (r->ink_vao);
+        glBindBuffer (GL_ARRAY_BUFFER, r->ink_vbo);
+        if (r->ink.n > r->ink_cap) {
+            r->ink_cap = r->ink.cap;
+            glBufferData (GL_ARRAY_BUFFER, (GLsizeiptr) (sizeof (VrVert) * r->ink_cap), NULL, GL_STREAM_DRAW);
+        }
+        glBufferSubData (GL_ARRAY_BUFFER, 0, (GLsizeiptr) (sizeof (VrVert) * r->ink.n), r->ink.v);
+        glDrawArrays (GL_TRIANGLES, 0, (GLsizei) r->ink.n);
+    }
+
+    /* soft shadows */
+    VrRgb ink = VR_INK;
+    glUseProgram (r->blob);
+    glUniformMatrix4fv (r->b_vp, 1, GL_FALSE, r->vp.m);
+    glUniform3f (r->b_ink, ink.r * 0.6f, ink.g * 0.6f, ink.b * 0.6f);
+    glBindVertexArray (r->blob_vao);
+    glBindBuffer (GL_ARRAY_BUFFER, r->blob_quad);
+    glEnableVertexAttribArray (0);
+    glVertexAttribPointer (0, 2, GL_FLOAT, GL_FALSE, 0, NULL);
+    for (int pass = 0; pass < 2; pass++) {
+        Blob dyn[VR_CARS];
+        GLsizei n = r->blob_static_count;
+        if (pass == 1) {
+            for (int k = 0; k < VR_CARS; k++) {
+                const VrPose *p = &f->poses[k];
+                float g = vr_map_ground (map, p->x, p->z);
+                float lift = vr_clampf ((p->y - g) / 4.0f, 0.0f, 0.7f);
+                dyn[k] = (Blob) { { p->x + 0.3f, g + 0.04f, p->z + 0.3f },
+                                  { 1.7f * (1.0f - lift * 0.3f), 1.7f * (1.0f - lift * 0.3f), 0.42f * (1.0f - lift) } };
+            }
+            glBindBuffer (GL_ARRAY_BUFFER, r->blob_dyn);
+            glBufferData (GL_ARRAY_BUFFER, sizeof dyn, dyn, GL_STREAM_DRAW);
+            n = VR_CARS;
+        } else {
+            glBindBuffer (GL_ARRAY_BUFFER, r->blob_static);
+        }
+        glEnableVertexAttribArray (1);
+        glVertexAttribPointer (1, 3, GL_FLOAT, GL_FALSE, sizeof (Blob), (void *) offsetof (Blob, c));
+        glVertexAttribDivisor (1, 1);
+        glEnableVertexAttribArray (2);
+        glVertexAttribPointer (2, 3, GL_FLOAT, GL_FALSE, sizeof (Blob), (void *) offsetof (Blob, size));
+        glVertexAttribDivisor (2, 1);
+        if (n)
+            glDrawArraysInstanced (GL_TRIANGLE_STRIP, 0, 4, n);
+    }
+    glDisable (GL_POLYGON_OFFSET_FILL);
+
+    /* the things on the map */
+    glUseProgram (r->object);
+    glUniformMatrix4fv (r->o_vp, 1, GL_FALSE, r->vp.m);
+    glUniform3fv (r->o_light, 1, LIGHT);
+    glUniform3f (r->o_ink, ink.r, ink.g, ink.b);
+    glUniform1i (r->o_grain, 0);
+    glUniform3f (r->o_paper, paper.r, paper.g, paper.b);
+    glUniform3fv (r->o_eye, 1, eye);
+    glUniform2fv (r->o_haze, 1, haze);
+    float outline = 0.0021f * dist;
+
+    /* the next pin's ring, on the ground */
+    int next = race->next_pin[f->focus];
+    grow_inst (r, (size_t) map->n_trees + (size_t) map->n_houses + 64);
+    if (next < map->n_pins) {
+        const VrPin *p = &map->pins[next];
+        Inst *in = &r->inst[0];
+        *in = (Inst) { { p->x, vr_map_ground (map, p->x, p->z) + 0.1f, p->z }, { f->clock * 0.25f, 0, 0 },
+                       { VR_PIN_RADIUS, 1, VR_PIN_RADIUS }, { 0 }, { 0 } };
+        set_rgb (in->ca, VR_PIN_NEXT);
+        set_rgb (in->cb, VR_PIN_NEXT);
+        draw_mesh (r, MESH_RING, in, 1, 0.0f);
+    }
+    glDisable (GL_BLEND);
+    glDepthMask (GL_TRUE);
+    glEnable (GL_CULL_FACE);
+
+    /* trees */
+    size_t n = 0;
+    for (int i = 0; i < map->n_trees; i++) {
+        const VrTree *t = &map->trees[i];
+        float g = vr_map_ground (map, t->x, t->z);
+        if (!visible (r->vp, t->x, g + 1.5f, t->z, t->canopy + 2.0f))
+            continue;
+        Inst *in = &r->inst[n++];
+        float s = t->canopy;
+        *in = (Inst) { { t->x, g, t->z }, { (float) (i % 7), 0, 0 }, { s, t->height / 2.42f, s }, { 0 }, { 0 } };
+        set_rgb (in->ca, VR_RGB (vr_canopy_hex[t->shade % 4]));
+        set_rgb (in->cb, VR_TRUNK);
+    }
+    draw_mesh (r, MESH_TREE, r->inst, n, outline);
+
+    /* houses */
+    n = 0;
+    for (int i = 0; i < map->n_houses; i++) {
+        const VrHouse *hs = &map->houses[i];
+        float g = vr_map_ground (map, hs->x, hs->z);
+        if (!visible (r->vp, hs->x, g + 1.5f, hs->z, hs->hw + 2.0f))
+            continue;
+        Inst *in = &r->inst[n++];
+        *in = (Inst) { { hs->x, g, hs->z }, { hs->angle, 0, 0 }, { hs->hw, hs->wall, hs->hd }, { 0 }, { 0 } };
+        set_rgb (in->ca, VR_RGB (vr_wall_hex[i % 3]));
+        set_rgb (in->cb, VR_RGB (vr_roof_hex[hs->roof_colour % 4]));
+    }
+    draw_mesh (r, MESH_HOUSE, r->inst, n, outline);
+
+    /* pins: the next one red and big, the later ones ink, the ones passed grey; the last a flag */
+    n = 0;
+    size_t nf = 0;
+    Inst flags[2];
+    for (int k = 1; k < map->n_pins; k++) {
+        const VrPin *p = &map->pins[k];
+        float g = vr_map_ground (map, p->x, p->z);
+        bool last = k == map->n_pins - 1;
+        VrRgb c = k < next ? VR_PIN_DONE : k == next ? VR_PIN_NEXT : VR_PIN_LATER;
+        float s = k == next ? 1.25f : 0.95f;
+        Inst in = { { p->x, g, p->z }, { 0, 0, 0 }, { s, s, s }, { 0 }, { 0 } };
+        if (last) {
+            in.rot[0] = cam->yaw + VR_PI * 0.5f;
+            set_rgb (in.ca, k < next ? VR_PIN_DONE : VR_PIN_FINISH);
+            set_rgb (in.cb, c);
+            if (nf < 2)
+                flags[nf++] = in;
+        } else {
+            set_rgb (in.ca, c);
+            set_rgb (in.cb, c);
+            r->inst[n++] = in;
+        }
+    }
+    draw_mesh (r, MESH_PIN, r->inst, n, outline);
+    draw_mesh (r, MESH_FLAG, flags, nf, outline);
+
+    /* the cars */
+    for (int k = 0; k < VR_CARS; k++) {
+        const VrPose *p = &f->poses[k];
+        Inst in = { { p->x, p->y, p->z }, { p->heading, p->pitch, p->roll }, { 1, 1, 1 }, { 0 }, { 0 } };
+        set_rgb (in.ca, VR_RGB (vr_car_hex[race->colour[k] % 6]));
+        set_rgb (in.cb, VR_INK);
+        draw_mesh (r, MESH_CAR0 + (race->body[k] % 4) * 4 + race->pattern[k] % 4, &in, 1, outline * 0.8f);
+    }
+    glDisable (GL_CULL_FACE);
+    glBindVertexArray (0);
+
+    /* onto the screen */
+    glBindFramebuffer (GL_READ_FRAMEBUFFER, r->msaa_fb);
+    if (w == width && h == height) {
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    } else {
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, r->res_fb);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer (GL_READ_FRAMEBUFFER, r->res_fb);
+        glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);
+        glBlitFramebuffer (0, 0, w, h, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    glBindFramebuffer (GL_FRAMEBUFFER, target);
+    glViewport (0, 0, width, height);
+    glDisable (GL_DEPTH_TEST);
+}

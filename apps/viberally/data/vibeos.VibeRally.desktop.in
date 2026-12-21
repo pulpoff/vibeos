@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=VibeRally
+Comment=An arcade rally across a paper map
+Exec=vibeos-viberally
+Icon=vibeos.VibeRally
+Terminal=false
+Categories=Game;
+Keywords=race;racing;rally;car;arcade;game;map;
+StartupNotify=true
+DBusActivatable=true
+X-Purism-FormFactor=Workstation;Mobile;
+X-GNOME-UsesNotifications=false

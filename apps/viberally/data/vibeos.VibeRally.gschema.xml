@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="vibeos-viberally">
+  <schema id="vibeos.VibeRally" path="/vibeos/VibeRally/">
+    <key name="skill" type="s">
+      <choices>
+        <choice value="relaxed"/>
+        <choice value="steady"/>
+        <choice value="sharp"/>
+      </choices>
+      <default>"steady"</default>
+      <summary>The rivals</summary>
+      <description>How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift.</description>
+    </key>
+  </schema>
+</schemalist>

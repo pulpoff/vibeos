@@ -605,7 +605,7 @@ is the release as a new install from the archive has it on the day: the 0.1.8 sy
 Shell mobile with `patches/gnome-shell` (`MOBILE_DEB`, the `vibeos-mobile-shell` package of `build-mobile-deb.sh`, from
 0.1.8; `MOBILE`, `build-mobile.sh`'s tar, before) in an arm64 chroot (qemu-user), removes GNOME Settings, Showtime
 and the GNOME apps in `kit/ourapps-remove`, sets the home screen from `kit/`, and checks, labels (`vibeos`) and
-shrinks the image. The apps from Software (Navi from 0.2.6, OBD2, Car, Podcasts and Getit: `FROM_SOFTWARE`) stay out
+shrinks the image. The apps from Software (Navi from 0.2.6, OBD2, Car, Podcasts, Getit and VibeRally: `FROM_SOFTWARE`) stay out
 of it even when `VDEBS` has them: a phone installs them from Software. It refuses any development version, a relaxed version pin on a VibeOS library, and any package or
 file named in `FORBID`. The third-party icon packs and parallax sets the 0.1.3 zip carries (`ART`) are not in this
 repository; left unset, the image has VibeOS's own icons and the NASA solar-system wallpaper only. `SYSDIVERT=DIR`
