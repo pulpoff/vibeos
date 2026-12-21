@@ -437,6 +437,18 @@ s10e)
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
 		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
 	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
+	# Network mode (2026-12-21): Settings' Mobile network > Network mode on the S10 family. exynos-cpd answers +WS46
+	# (test, read, set) with the CP's own mode, Samsung IPC NET 08:0a as Samsung's RIL sends it, and the AT port is
+	# tagged ID_MM_WS46_MODES, so ModemManager (+surya14, 0012-generic-ws46-network-modes.patch) offers and switches 2G,
+	# 3G, 4G and their combinations. Either half alone switches nothing: an older ModemManager ignores the tag, and
+	# without the tag ModemManager never asks for +WS46? or sets it (it only adds LTE to the modem's capabilities, from
+	# +WS46=?, and so follows the EPS registration with +CEREG). The stage's rule must be the one this was made from
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-ws46.diff" ||
+		{ echo "s10e/exynos-cpd-ws46.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	f=etc/udev/rules.d/78-exynos-cp-net.rules
+	[ "$(sha256sum < "$P/$f" | cut -c1-16)" = 3bc17a28d9d2c208 ] || { echo "the stage's /$f is not 3bc17a28d9d2c208: look at it before replacing it" >&2; exit 1; }
+	install -m 644 "$T/s10e/78-exynos-cp-net.rules" "$P/$f"
+	log "network mode: exynos-cpd's +WS46 <- s10e/exynos-cpd-ws46.diff, /$f <- s10e/78-exynos-cp-net.rules ($(sha256sum < "$P/$f" | cut -c1-16))"
 	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
 	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
 	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,

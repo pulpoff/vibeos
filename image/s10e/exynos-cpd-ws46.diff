@@ -1,0 +1,124 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -363,6 +363,8 @@
+         self.pdu_wait = None            # length of the PDU after AT+CMGS
+         self.pending = {}               # mseq -> callback(code)
+         self.pending_rsim = {}          # mseq -> callback(sw1 sw2 len data | None)
++        self.pending_get = {}           # mseq -> (group, index, callback(data | None)): a GET answered with data
++        self.give_up = {}               # mseq -> time: no answer by then is a failure (callback(None))
+         self.st = dict(cs=(1, 0xff, 0, 0), ps=(1, 0xff, 0, 0), plmn='', name='', rssi=None,
+                        sim=None, imei='', imsi='', version='', smsc=b'')
+         self.calls = {}                 # id -> (term, status, number)
+@@ -498,13 +500,20 @@
+             self.pending.pop(aseq, None)
+             self.pending_rsim.pop(aseq)(d if len(d) >= 3 else None)
+             return
++        if t == GET and self.pending_get.get(aseq, (None, None))[:2] == (g, i):
++            self.pending.pop(aseq, None)
++            self.give_up.pop(aseq, None)
++            self.pending_get.pop(aseq)[2](d)
++            return
+         if g == 0x80 and i == 0x01 and len(d) >= 5:
+             code = struct.unpack_from('<H', d, 3)[0]
+             cb = self.pending.pop(aseq, None)
+-            if cb and (code != 0x8000 or aseq not in self.pending_rsim):
++            if cb and (code != 0x8000 or (aseq not in self.pending_rsim and aseq not in self.pending_get)):
++                self.pending_get.pop(aseq, None)
++                self.give_up.pop(aseq, None)
+                 cb(code)
+             elif cb:
+-                self.pending[aseq] = cb     # a SIM read answers with data next
++                self.pending[aseq] = cb     # a SIM read (or another GET) answers with data next
+         elif (g, i) == (0x08, 0x05) and len(d) >= 10:
+             act, dom, stat = d[0], d[1], d[2]
+             lac, cid = struct.unpack_from('<HI', d, 4)
+@@ -584,6 +593,13 @@
+         if self.sms_wait and time.time() > self.sms_wait:
+             self.sms_done(0xffff, 0)
+         now = time.time()
++        for m in [m for m, t in self.give_up.items() if now > t]:
++            del self.give_up[m]
++            self.pending_get.pop(m, None)
++            cb = self.pending.pop(m, None)
++            if cb:
++                log('IPC %02x: no answer from the CP' % m)
++                cb(None)
+         if self.ring_until and now < self.ring_until and now >= self.next_ring:
+             inc = [c for c in self.calls.values() if c[1] == 5]
+             if inc:
+@@ -886,6 +902,13 @@
+         elif name == '+CGATT':
+             if q:
+                 info('+CGATT: %d' % (1 if self.stat_at(st['ps'][0]) in (1, 5) else 0))
++        elif name == '+WS46':
++            if test:
++                info('+WS46: (%s)' % ','.join('%d' % v for v in sorted(WS46_MODE)))
++            elif q:
++                return self.mode_get()
++            else:
++                return self.mode_set(arg)
+         else:
+             self.final(False, 4)
+             return False
+@@ -936,6 +959,41 @@
+         elif state != 1:
+             self.urc('+CGEV: NW PDN DEACT %d' % cid)
+ 
++    # --- the network mode: AT+WS46 <-> NET 08:0a (WS46_MODE)
++    def mode_get(self, tries=2):
++        # the CP lets a GET 08:0a go unanswered now and then (rild-1and1.decoded.txt: seq 01 and 8e; rild asks
++        # again): once more after 1.5 s, inside ModemManager's 5 s for AT+WS46?
++        def got(d):
++            if d is None and tries > 1:
++                return self.mode_get(tries - 1)
++            ws46 = WS46_READ.get(d[0] & MODE_RATS) if d else None
++            if ws46 is None:
++                log('network mode: the CP answered %s' % (d.hex() if d else 'nothing'))
++                return self.final(False, 100)
++            self.out('\r\n+WS46: %d\r\n' % ws46)
++            self.final(True)
++        m = self.ipc.send(0x08, 0x0a, GET)
++        self.pending_get[m] = (0x08, 0x0a, got)
++        self.pending[m] = lambda code: got(None)        # refused (80:01), or no answer (tick)
++        self.give_up[m] = time.time() + 1.5
++        return False
++
++    def mode_set(self, arg):
++        try:
++            mode = WS46_MODE[int(arg)]
++        except (ValueError, KeyError):
++            self.final(False, 50)                       # incorrect parameters
++            return False
++        if self.calls:
++            # as Android's settings: no new network type during a call (the CP registers again with it)
++            self.final(False, 3)                        # operation not allowed
++            return False
++        log('network mode: WS46 %d -> CP %02x' % (int(arg), mode))
++        m = self.ipc.send(0x08, 0x0a, SET, bytes([mode]))
++        self.wait_res(m, lambda code: self.final(code == 0x8000, 100))
++        self.give_up[m] = time.time() + 10
++        return False
++
+     # --- actions
+     def wait_res(self, mseq, then=None):
+         def cb(code):
+@@ -1033,6 +1091,19 @@
+         else:                           # 0x80xx: RP cause xx (0x801d: no credit on this SIM)
+             self.out('\r\n+CMS ERROR: %d\r\n' % (ack & 0xff if ack != 0xffff else 500))
+ 
++# The network mode: NET 08:0a (NET_MODE_SEL), one byte, the radio access technologies the CP may use, a mask of
++# GSM 0x01, WCDMA 0x02 and LTE 0x08 (CDMA 0x04, TD-SCDMA 0x10, EV-DO 0x20 and NR 0x40 are not this phone's), as
++# Samsung's RIL makes it from Android's preferred network type (libsec-ril's
++# IpcProtocol41Net::ConvertPreferredNetTypeToIpcWithBitmask: LTE/WCDMA/GSM 0b, LTE/WCDMA 0a, LTE only 08, WCDMA
++# only 02, GSM only 01, GSM/WCDMA 03). rild reads it with a GET after each modem boot and sets it (SET, the byte) only
++# when the user picks another type; the CP keeps it (kit/modem/private/rfsboot.decoded.txt: GET answered 0b,
++# rild-1and1.decoded.txt: 0a). ModemManager reads and sets it as AT+WS46 (3GPP TS 27.007 5.9), whose values name the
++# same sets: 12 GERAN, 22 UTRAN, 28 E-UTRAN, 29 GERAN and UTRAN, 31 UTRAN and E-UTRAN, 25 all three. GSM with LTE
++# and no WCDMA (30) is no Android type: read as what it is, never offered or set.
++WS46_MODE = {12: 0x01, 22: 0x02, 28: 0x08, 29: 0x03, 31: 0x0a, 25: 0x0b}
++WS46_READ = {**{v: k for k, v in WS46_MODE.items()}, 0x09: 30}
++MODE_RATS = 0x0b
++
+ # rild's opening on ipc0 after a modem boot (kit/modem/private/rfsboot.decoded.txt)
+ POWER_ON = [
+     (0x0f, 0x3b, GET, b'{"jver":"1.0"}'),
