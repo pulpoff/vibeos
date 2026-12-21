@@ -2,11 +2,11 @@
 # pad-test.sh RACER VIRTUAL_PAD: Racer played with virtual game pads (virtual-pad.c) on a headless weston of its own:
 #
 #   ds4   a DualShock 4, there from the start, Racer on a television (RACER_TV=1, 1920x1080): the menu's rows of
-#         cards worked with the d-pad, Cross and Circle (the Atlas, a region and back, the options' rivals), a quick
-#         race driven with the stick, R2 and Square, Share held for the whole map, Options to pause and Circle to go
+#         cards worked with the d-pad, Cross and Circle (the Atlas, a region and back, the options' rivals, the demo
+#         and Cross out of it), a quick race driven with the stick, R2 and Square, Share held for the whole map, Options to pause and Circle to go
 #         on, then the pad switched off mid-race: "Controller disconnected"
 #   xbox  an Xbox Series pad plugged in while the menu shows: it takes over from the keys; the stick moves the focus,
-#         A starts the map of the day, RT and the stick drive
+#         A starts the demo and B leaves it, A starts the map of the day, RT and the stick drive
 #   snes  an SNES-style pad with no triggers: R1 is the gas
 #
 # Each step waits for the line it expects in Racer's log. Needs weston, bubblewrap-free access to /dev/uinput
@@ -160,6 +160,20 @@ send tap dright
 send sleep 200
 send tap dright
 expect 3 'focus: Quick race'
+send tap dup
+expect 3 'focus: Demo'
+send tap south
+expect 3 'chose: Demo'
+expect 20 'demo: Map'
+sleep 3
+shot ds4-demo
+send tap south
+expect 3 'demo: left'
+expect 3 'card: menu'
+send tap dright
+send sleep 200
+send tap dright
+expect 3 'focus: Quick race'
 send tap south
 expect 3 'chose: Quick race'
 expect 20 'card: none, the race'
@@ -202,6 +216,22 @@ send sleep 150
 send axis y 0
 expect 3 'focus: Map of the day'
 shot xbox-menu
+send axis y 0.9
+send sleep 150
+send axis y 0
+expect 3 'focus: Demo'
+send tap south
+expect 3 'chose: Demo'
+expect 20 'demo: Map'
+sleep 2
+shot xbox-demo
+send tap east
+expect 3 'demo: left'
+expect 3 'card: menu'
+send axis y 0.9
+send sleep 150
+send axis y 0
+expect 3 'focus: Map of the day'
 send tap south
 expect 3 'chose: Map of the day'
 expect 20 'card: none, the race'

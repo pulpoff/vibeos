@@ -148,7 +148,7 @@ vr_screen_set_input (GtkWidget *screen, VrLook look, VrInput input, VrPadFamily 
                 { VR_GLYPH_SOUTH, _("Drift") }, { VR_GLYPH_WEST, _("Boost") }, { VR_GLYPH_START, _("Pause") },
                 { VR_GLYPH_SELECT, _("Hold: the whole map") }, { VR_GLYPH_NORTH, _("Hold: back on the road") },
             };
-            int columns = look == VR_LOOK_HANDHELD ? 3 : 4;
+            int columns = 3;
             for (unsigned i = 0; i < G_N_ELEMENTS (items); i++) {
                 GtkWidget *item = glyph_word (items[i].glyph, family, triggers, items[i].word, size);
                 bool last = i == G_N_ELEMENTS (items) - 1 && (int) G_N_ELEMENTS (items) % columns != 0;
@@ -440,25 +440,29 @@ head_card (GtkWidget *owner)
 static GtkWidget *
 menu_tv (const VrScreenActions *a, void *user, VrLook look, const VrMenuInfo *info)
 {
-    GtkWidget *outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 20);
+    /* three columns: the head card over the first two and the demo's card over Quick race; the big cards; the small */
+    GtkWidget *outer = gtk_grid_new ();
+    gtk_grid_set_column_homogeneous (GTK_GRID (outer), TRUE);
+    gtk_grid_set_column_spacing (GTK_GRID (outer), 24);
+    gtk_grid_set_row_spacing (GTK_GRID (outer), 20);
     gtk_widget_add_css_class (outer, "vr-tv-menu");
     Ctx *c = ctx_new (a, user, outer);
     GtkWidget *head = head_card (outer);
     gtk_widget_set_halign (head, GTK_ALIGN_START);
-    gtk_box_append (GTK_BOX (outer), head);
+    gtk_widget_set_valign (head, GTK_ALIGN_END);
+    gtk_grid_attach (GTK_GRID (outer), head, 0, 0, 2, 1);
+    GtkWidget *demo = big_card (c, _("Demo"), _("The cars race by themselves"), a->demo, false);
+    gtk_widget_add_css_class (demo, "vr-small-card");
+    gtk_widget_set_valign (demo, GTK_ALIGN_END);
+    gtk_grid_attach (GTK_GRID (outer), demo, 2, 0, 1, 1);
 
     g_autofree char *stamps = stamps_text (info->stamps);
     g_autofree char *daily = daily_sub (info);
-    GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
-    gtk_box_set_homogeneous (GTK_BOX (row), TRUE);
     GtkWidget *atlas = big_go (c, _("Atlas"), stamps, VR_GO_ATLAS, 0, 0, true);
-    gtk_box_append (GTK_BOX (row), atlas);
-    gtk_box_append (GTK_BOX (row), big_card (c, _("Map of the day"), daily, a->daily, false));
-    gtk_box_append (GTK_BOX (row), big_card (c, _("Quick race"), _("A new map"), a->quick, false));
-    gtk_box_append (GTK_BOX (outer), row);
+    gtk_grid_attach (GTK_GRID (outer), atlas, 0, 1, 1, 1);
+    gtk_grid_attach (GTK_GRID (outer), big_card (c, _("Map of the day"), daily, a->daily, false), 1, 1, 1, 1);
+    gtk_grid_attach (GTK_GRID (outer), big_card (c, _("Quick race"), _("A new map"), a->quick, false), 2, 1, 1, 1);
 
-    GtkWidget *small = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
-    gtk_box_set_homogeneous (GTK_BOX (small), TRUE);
     const struct {
         const char *title;
         VrGo go;
@@ -466,9 +470,8 @@ menu_tv (const VrScreenActions *a, void *user, VrLook look, const VrMenuInfo *in
     for (unsigned i = 0; i < G_N_ELEMENTS (more); i++) {
         GtkWidget *b = big_go (c, more[i].title, NULL, more[i].go, 0, 0, false);
         gtk_widget_add_css_class (b, "vr-small-card");
-        gtk_box_append (GTK_BOX (small), b);
+        gtk_grid_attach (GTK_GRID (outer), b, (int) i, 2, 1, 1);
     }
-    gtk_box_append (GTK_BOX (outer), small);
     g_object_set_data (G_OBJECT (outer), "vr-first", atlas);
     g_object_set_data (G_OBJECT (outer), "vr-name", (gpointer) "menu");
     g_object_set_data (G_OBJECT (outer), "vr-wide", GINT_TO_POINTER (1));
@@ -483,13 +486,29 @@ vr_screen_menu (const VrScreenActions *a, void *user, VrLook look, const VrMenuI
     GtkWidget *box = card ();
     Ctx *c = ctx_new (a, user, box);
     gtk_box_append (GTK_BOX (box), label ("Racer", "vr-logo"));
-    gtk_box_append (GTK_BOX (box), label (_("Race across a paper map. Any way to the next pin counts."), "vr-dim"));
+    if (!info->compact)
+        gtk_box_append (GTK_BOX (box), label (_("Race across a paper map. Any way to the next pin counts."), "vr-dim"));
     g_autofree char *stamps = stamps_text (info->stamps);
     g_autofree char *daily = daily_sub (info);
     GtkWidget *atlas = go_button (c, _("Atlas"), stamps, VR_GO_ATLAS, 0, 0, true);
-    gtk_box_append (GTK_BOX (box), atlas);
-    gtk_box_append (GTK_BOX (box), button (c, _("Map of the day"), daily, a->daily, false));
-    gtk_box_append (GTK_BOX (box), button (c, _("Quick race"), _("A new map"), a->quick, false));
+    GtkWidget *buttons[4] = {
+        atlas,
+        button (c, _("Map of the day"), daily, a->daily, false),
+        button (c, _("Demo"), _("The cars race by themselves"), a->demo, false),
+        button (c, _("Quick race"), _("A new map"), a->quick, false),
+    };
+    if (info->compact) {
+        GtkWidget *grid = gtk_grid_new ();
+        gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
+        gtk_grid_set_column_spacing (GTK_GRID (grid), 8);
+        gtk_grid_set_row_spacing (GTK_GRID (grid), 8);
+        for (int i = 0; i < 4; i++)
+            gtk_grid_attach (GTK_GRID (grid), buttons[i], i % 2, i / 2, 1, 1);
+        gtk_box_append (GTK_BOX (box), grid);
+    } else {
+        for (int i = 0; i < 4; i++)
+            gtk_box_append (GTK_BOX (box), buttons[i]);
+    }
     GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_box_set_homogeneous (GTK_BOX (row), TRUE);
     gtk_box_append (GTK_BOX (row), go_button (c, _("Garage"), NULL, VR_GO_GARAGE, 0, 0, false));
@@ -497,9 +516,11 @@ vr_screen_menu (const VrScreenActions *a, void *user, VrLook look, const VrMenuI
     gtk_box_append (GTK_BOX (row), go_button (c, _("Options"), NULL, VR_GO_OPTIONS, 0, 0, false));
     gtk_widget_add_css_class (row, "vr-small-row");
     gtk_box_append (GTK_BOX (box), row);
-    GtkWidget *controls = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
-    g_object_set_data (G_OBJECT (box), "vr-controls", controls);
-    gtk_box_append (GTK_BOX (box), controls);
+    if (!info->compact) {
+        GtkWidget *controls = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+        g_object_set_data (G_OBJECT (box), "vr-controls", controls);
+        gtk_box_append (GTK_BOX (box), controls);
+    }
     gtk_box_append (GTK_BOX (box), prompts_row (box, false));
     g_object_set_data (G_OBJECT (box), "vr-first", atlas);
     g_object_set_data (G_OBJECT (box), "vr-name", (gpointer) "menu");

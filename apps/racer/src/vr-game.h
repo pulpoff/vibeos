@@ -1,8 +1,10 @@
 /* vr-game: the game in a window: the map drawn in a GtkGLArea, the race stepped at VR_HZ from its frame clock, the
  * cards over it (vr-screens.c), the sounds (vr-audio.c) and the three ways to drive: keys, touch and a pad.
  *
- * Behind the menu a race of six rivals runs on the map of the day, the camera on its leader. A race's map is made
- * on a thread (some hundreds of milliseconds on a phone), the rest on the main thread.
+ * Behind the menu a race of six rivals runs on the map of the day, the camera on its leader. The menu's Demo is a
+ * race in which the player's car drives itself too, the camera on it, map after map (the regions in turn) until a
+ * touch, a key or a button (or the pause, or back) goes back to the menu; its races are not counted, its times not
+ * kept. A race's map is made on a thread (some hundreds of milliseconds on a phone), the rest on the main thread.
  *
  * Touch, as the concept has it: the left thumb slides to steer, wherever it went down; the gas is on by itself; the
  * right thumb held drifts, pulled down brakes (and reverses), flicked up spends a drop of boost. The corner button
@@ -15,7 +17,7 @@
  * focus (the shell's Home) pauses it too.
  *
  * For tests and for trying it on a device without touching it, from the environment:
- *   RACER_START=quick|daily|<code>|<seed>  straight into a race
+ *   RACER_START=quick|daily|demo|<code>|<seed>  straight into a race (or the demo)
  *   RACER_CARD=atlas|region<n>|map<n>.<m>|garage|code|options   that card at the start, over the menu
  *   RACER_STAMPS=<n>                  opens what n stamps open (the records untouched)
  *   RACER_STYLE=<0..3>                the map style, whatever is chosen

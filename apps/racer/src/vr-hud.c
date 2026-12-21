@@ -787,6 +787,18 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
         hud->badge[2] = fmaxf (ps->w, s->w);
         hud->badge[3] = below + ps->h - top;
 
+        /* the demo's tag: under the pin count, clear of the countdown */
+        if (f->demo) {
+            g_autofree char *esc = g_markup_escape_text (f->demo, -1);
+            g_autofree char *markup = g_strdup_printf (
+                "<span weight='900' size='130%%' foreground='#e4413a'>%s</span>\n%s",
+                /* TRANSLATORS: the tag over the demo's race */ _("Demo"), esc);
+            TextSpec tag = { markup, 12.0 * u, 500, VR_INK, 6.0 * u, true, 1.5 * u };
+            Sprite *ts = text (hud, &tag);
+            float ty = below + ps->h + 4 * u;
+            quad (hud, ts, margin + ts->w * 0.5f, ty + ts->h * 0.5f, 0.0f, 1.0f);
+        }
+
         /* the clock */
         float t = race->finish_step[k] >= 0 ? (float) (race->finish_step[k] - VR_COUNTDOWN_STEPS) / VR_HZ
                                             : fmaxf (vr_race_time (race), 0.0f);
@@ -803,6 +815,7 @@ vr_hud_draw (VrHud *hud, const VrHudFrame *f, int width, int height)
             cy = margin + cs->h * 0.5f;
         }
         quad (hud, cs, cx, cy, 0.0f, 1.0f);
+
     }
 
     /* the touch controls, and the pad's buttons, at the bottom */

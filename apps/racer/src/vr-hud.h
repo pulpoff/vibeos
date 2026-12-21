@@ -1,7 +1,7 @@
 /* vr-hud: what is drawn over the race: the place and the pins, the clock, the boost's three drops, the numbers over
  * the pins and an arrow at the screen's edge to the next one when it is out of sight, the countdown; played by touch,
  * the touch controls, always there and faint (clearer under a thumb); played with a pad, its buttons explained in the
- * first races. Paper cards with inked edges, Roboto, sentence case, as the rest of VibeOS.
+ * first races; in the demo, its tag. Paper cards with inked edges, Roboto, sentence case, as the rest of VibeOS.
  *
  * Each piece is drawn once with cairo and Pango into a texture and kept while it is used (the clock's every tenth of
  * a second is a new one, the old ones go), so a frame costs a few quads. */
@@ -35,6 +35,7 @@ typedef struct {
     VrThumb left, right;
     float steer;                        /* what the left thumb steers, for its knob */
     float top_inset;                    /* pixels kept clear at the top (the pause button's row) */
+    const char *demo;                   /* the demo's: its tag says this under "Demo" (NULL: a race) */
 } VrHudFrame;
 
 VrHud *vr_hud_new  (void);

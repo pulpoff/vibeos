@@ -54,6 +54,8 @@ typedef enum {
 typedef struct {
     void (*quick) (void *user);
     void (*daily) (void *user);
+    /* the cars race by themselves, map after map, until a touch, a key or a button */
+    void (*demo) (void *user);
     void (*resume) (void *user);
     void (*restart) (void *user);
     void (*quit_race) (void *user);
@@ -76,6 +78,8 @@ typedef struct {
     const char *daily_date;
     float daily_best;                   /* today's best on the map of the day, 0 none */
     int stamps;                         /* on the Atlas's maps */
+    bool compact;                       /* a short screen (a phone on its side): the buttons two by two, the
+                                         * controls not explained */
 } VrMenuInfo;
 GtkWidget *vr_screen_menu    (const VrScreenActions *a, void *user, VrLook look, const VrMenuInfo *info);
 

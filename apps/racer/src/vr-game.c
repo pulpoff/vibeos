@@ -87,6 +87,12 @@ typedef struct {
     VrSkill skill;
     GCancellable *loading;
     float done_wait;                    /* since the race ended */
+    /* the demo: the cars race by themselves, map after map, the camera on the player's (its own AI driving it),
+     * until a touch, a key or a button; not counted among the races, its times not kept */
+    bool demo;                          /* this race (or the one being drawn) is the demo's */
+    bool demo_next;                     /* the race load () starts next is */
+    int demo_n;                         /* the demo's races so far: the regions in turn */
+    gint64 demo_from_us;                /* chosen at: the key or touch that chose it does not end it */
 
     /* the player's things */
     GHashTable *records;                /* code → Record */
@@ -113,6 +119,7 @@ typedef struct {
     int focus;
     float clock;
     bool portrait;
+    bool compact;                       /* a short screen: the menu's buttons two by two */
     bool on_tv;                         /* the window is on a television (a display plugged in, not the panel) */
     VrLook look;                        /* how the cards are laid out for it */
     bool hud_tv;                        /* the HUD's edges kept clear: on a television, or a pad in landscape */
@@ -235,7 +242,7 @@ records_load (Game *g)
 static void
 records_save (Game *g)
 {
-    if (!g->settings || g->autopilot)
+    if (!g->settings || g->autopilot || g->demo)
         return;
     GVariantBuilder b;
     g_variant_builder_init (&b, G_VARIANT_TYPE ("a{s(du)}"));
@@ -322,7 +329,7 @@ opened_between (int before, int after)
 typedef struct {
     VrMapId id;
     VrSkill skill;
-    bool with_player, daily, want_target;
+    bool with_player, daily, want_target, demo;
     MapBox *box;                        /* a reference: the game's map again, or one made here */
     bool made;
     VrRace *race;
@@ -409,7 +416,9 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         if (g->screen && g->card == CARD_MAP && same_map (g->card_map, l->id))
             vr_screen_map_set_times (g->screen, g->times);
     }
-    if (g->autopilot && g->race->player >= 0)
+    if (l->with_player)
+        g->demo = l->demo;
+    if ((g->autopilot || g->demo) && g->race->player >= 0)
         vr_race_autopilot (g->race, true);
     if (g->race->player >= 0)
         vr_race_set_look (g->race, g->body, g->colour, g->pattern);
@@ -425,15 +434,19 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         /* the camera starts over the whole course and comes down to the car in the countdown */
         g->cam.peek = 1.0f;
         /* the controls explained in words in the first two races */
-        g->hints = g->races < 2 || g_getenv ("RACER_HINTS");
-        /* (the autopilot's races, the tests' and the measurements', not counted) */
-        if (!g->autopilot) {
+        g->hints = !g->demo && (g->races < 2 || g_getenv ("RACER_HINTS"));
+        /* (the autopilot's races, the tests' and the measurements', and the demo's not counted) */
+        if (!g->autopilot && !g->demo) {
             g->races++;
             if (g->settings)
                 g_settings_set_int (g->settings, "races", MIN (g->races, 1000));
         }
         g->guide = 0.0f;
         show_screen (g, NULL);
+        if (g->demo) {
+            g_autofree char *title = map_title (g->race_id, false);
+            g_message ("demo: %s", title);
+        }
     } else {
         g->focus = g->race->order[0];
     }
@@ -450,17 +463,22 @@ load (Game *g, VrMapId id, bool daily, bool with_player)
     }
     Load *l = g_new0 (Load, 1);
     l->id = id;
-    l->skill = with_player ? g->skill : VR_SKILL_STEADY;
+    l->demo = with_player && g->demo_next;
+    g->demo_next = false;
+    /* (the demo's rivals sharp: they cut across, jump and drift) */
+    l->skill = l->demo ? VR_SKILL_SHARP : with_player ? g->skill : VR_SKILL_STEADY;
     l->with_player = with_player;
     l->daily = daily;
-    /* a race's map has its stamps' times; the map card's too, before it is raced (once a map) */
+    /* a race's map has its stamps' times (not the demo's); the map card's too, before it is raced (once a map) */
     bool known = g->times[0] > 0.0f && same_map (g->times_id, id);
-    l->want_target = !known && (with_player || (g->card == CARD_MAP && same_map (g->card_map, id)));
+    l->want_target = !known && ((with_player && !l->demo) || (g->card == CARD_MAP && same_map (g->card_map, id)));
     if (l->want_target)
         memset (g->times, 0, sizeof g->times);
     if (g->map_box && same_map (g->map_id, id))
         l->box = g_atomic_rc_box_acquire (g->map_box);
     if (with_player) {
+        /* from now the race being drawn is the demo's or not */
+        g->demo = l->demo;
         g->mode = MODE_LOADING;
         show_screen (g, vr_screen_note (_("Drawing the map…")));
     }
@@ -540,6 +558,7 @@ set_input (Game *g, VrInput input)
 
 static void act_quick (void *user);
 static void act_daily (void *user);
+static void act_demo (void *user);
 static void act_resume (void *user);
 static void act_restart (void *user);
 static void act_quit_race (void *user);
@@ -551,7 +570,7 @@ static void act_set (void *user, VrSet what, int value);
 static bool act_code (void *user, const char *text);
 
 static const VrScreenActions actions = {
-    act_quick, act_daily, act_resume, act_restart, act_quit_race, act_again, act_new_map, act_menu,
+    act_quick, act_daily, act_demo, act_resume, act_restart, act_quit_race, act_again, act_new_map, act_menu,
     act_go, act_set, act_code,
 };
 
@@ -623,7 +642,7 @@ show_card (Game *g)
     case CARD_MENU: {
         g_autofree char *date = daily_date ();
         const Record *today = record_of (g, daily_id ());
-        VrMenuInfo info = { date, today ? today->best : 0.0f, stamps_now (g) };
+        VrMenuInfo info = { date, today ? today->best : 0.0f, stamps_now (g), g->compact };
         w = vr_screen_menu (&actions, g, g->look, &info);
         break;
     }
@@ -683,6 +702,7 @@ show_menu (Game *g)
 static void
 to_menu (Game *g)
 {
+    g->demo = false;
     g->mode = MODE_MENU;
     gtk_widget_set_visible (g->pause_button, FALSE);
     show_menu (g);
@@ -717,6 +737,37 @@ act_daily (void *user)
     load (g, daily_id (), true, true);
 }
 
+/* the demo's next race: a new map, the regions in turn (the open country, then each of the Atlas's) */
+static void
+demo_race (Game *g)
+{
+    VrMapId id = { (VrRegion) (g->demo_n++ % (VR_REGION_HIGHLAND + 1)), (uint32_t) g_random_int_range (1, 1000000) };
+    g->demo_next = true;
+    load (g, id, false, true);
+}
+
+static void
+act_demo (void *user)
+{
+    Game *g = user;
+    g->demo_from_us = g_get_monotonic_time ();
+    demo_race (g);
+}
+
+/* the demo, and anything pressed in it: back to the menu (true: it was the demo's) */
+static bool
+demo_leave (Game *g)
+{
+    if (!g->demo || (g->mode != MODE_RACE && g->mode != MODE_LOADING))
+        return false;
+    /* the key, the touch or the button that chose it, and its repeats */
+    if (g_get_monotonic_time () - g->demo_from_us < 600000)
+        return true;
+    g_message ("demo: left");
+    to_menu (g);
+    return true;
+}
+
 static void
 act_resume (void *user)
 {
@@ -744,6 +795,12 @@ pause_race_for (Game *g, const char *title, const char *note)
 {
     if (g->mode != MODE_RACE)
         return;
+    /* the demo's pause (the corner button, the shell's back, Escape, a pad's Options, the window left): the menu */
+    if (g->demo) {
+        g->demo_from_us = 0;
+        demo_leave (g);
+        return;
+    }
     g->mode = MODE_PAUSED;
     g->pause_title = title ? title : _("Paused");
     g->pause_note = note;
@@ -988,7 +1045,7 @@ finish_race (Game *g)
         return;
     Record *rec = g_hash_table_lookup (g->records, code);
     g->best_before = rec ? rec->best : 0.0f;
-    if (t <= 0.0f || g->autopilot)
+    if (t <= 0.0f || g->autopilot || g->demo)
         return;
     int before = stamps_now (g);
     if (!rec) {
@@ -1097,6 +1154,8 @@ on_key (GtkEventControllerKey *c, guint keyval, guint keycode, GdkModifierType s
 {
     if (down)
         set_input (g, VR_INPUT_KEYS);
+    if (g->demo && (g->mode == MODE_RACE || g->mode == MODE_LOADING))
+        return down ? demo_leave (g) : TRUE;
     if (g->mode != MODE_RACE) {
         if (down && keyval == GDK_KEY_Escape)
             return card_back (g);
@@ -1261,6 +1320,9 @@ on_pad (VrPadButton b, void *user)
         set_input (g, VR_INPUT_PAD);
     else if (b == VR_PAD_CONNECTED)
         refresh_input (g);
+    /* any button in the demo: the menu */
+    if (b != VR_PAD_CONNECTED && demo_leave (g))
+        return;
     /* on the code card, up and down turn the letter */
     if (g->mode == MODE_MENU && g->card == CARD_CODE && vr_screen_code_pad (g->screen, b))
         return;
@@ -1650,6 +1712,13 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         g->portrait = portrait;
         place_screen (g);
     }
+    /* a phone on its side: the menu card made again, its buttons two by two */
+    bool compact = g->look == VR_LOOK_HANDHELD && !portrait && height > 0 && height < 520;
+    if (compact != g->compact) {
+        g->compact = compact;
+        if (g->mode == MODE_MENU && g->card == CARD_MENU && g->screen)
+            show_card (g);
+    }
 
     if (!g->race) {
         gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
@@ -1734,7 +1803,13 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         g->cam.place = 0.0f;
     }
 
-    if (g->mode == MODE_RACE && g->race->phase == VR_PHASE_DONE) {
+    if (g->mode == MODE_RACE && g->demo) {
+        /* the demo's race over (or stuck for long): the next, on a new map */
+        if (g->race->phase == VR_PHASE_DONE)
+            g->done_wait += dt;
+        if (g->done_wait > 2.5f || vr_race_time (g->race) > 180.0f)
+            demo_race (g);
+    } else if (g->mode == MODE_RACE && g->race->phase == VR_PHASE_DONE) {
         g->done_wait += dt;
         if (g->done_wait > 1.2f) {
             finish_race (g);
@@ -1904,7 +1979,12 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         h.clock = g->clock;
         VrInput input = input_now (g);
         static const float rest[3] = { 0.26f, 0.4f, 0.55f }, active[3] = { 0.6f, 0.72f, 0.85f };
-        h.touch = input == VR_INPUT_TOUCH;
+        /* (the demo: no controls, its tag) */
+        h.touch = input == VR_INPUT_TOUCH && !g->demo;
+        h.demo = !g->demo                      ? NULL
+                 : input == VR_INPUT_TOUCH     ? _("Tap for the menu")
+                 : input == VR_INPUT_PAD       ? _("Any button: the menu")
+                                               : _("Any key: the menu");
         h.rest = rest[g->opacity];
         h.active = active[g->opacity];
         h.pad = input == VR_INPUT_PAD;
@@ -1965,10 +2045,14 @@ settings_new (void)
 static gboolean
 on_any_event (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
 {
-    if (gdk_event_get_event_type (e) == GDK_TOUCH_BEGIN) {
+    GdkEventType t = gdk_event_get_event_type (e);
+    if (t == GDK_TOUCH_BEGIN) {
         g->touch_device = true;
         set_input (g, VR_INPUT_TOUCH);
     }
+    /* a touch or a click anywhere in the demo: the menu (the touch goes no further) */
+    if (t == GDK_TOUCH_BEGIN || t == GDK_BUTTON_PRESS)
+        return demo_leave (g);
     return FALSE;
 }
 
@@ -2123,6 +2207,8 @@ vr_game_new (GtkWindow *window)
         load (g, daily_id (), true, true);
     } else if (start && g_str_equal (start, "quick")) {
         act_quick (g);
+    } else if (start && g_str_equal (start, "demo")) {
+        act_demo (g);
     } else if (start && vr_code_decode (start, &id)) {
         load (g, id, same_map (id, daily_id ()), true);
     } else if (start && *start && g_ascii_isdigit (*start)) {
