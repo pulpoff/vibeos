@@ -27,10 +27,14 @@ GtkWidget *pod_cover_new          (int size);
 /* the picture at `url` (NULL: the placeholder), `title` giving the placeholder its initial and tint */
 void       pod_cover_set          (PodCover *self, const char *url, const char *title);
 void       pod_cover_set_radius   (PodCover *self, double radius);
+/* the picture shown; NULL while the placeholder shows (none, or still loading) */
+GdkTexture *pod_cover_get_texture (PodCover *self);
 /* a picture (a chapter's, for one) from the cache into a GdkTexture about `px` pixels across, in the background */
 void       pod_texture_load       (const char *url, int px, GCancellable *cancellable, GAsyncReadyCallback callback,
                                    gpointer data);
 GdkTexture *pod_texture_load_finish (GAsyncResult *result, GError **error);
+/* for the tests: the decodes run so far, and those dropped before they started (no one waited any longer) */
+void       pod_texture_counts     (guint *run, guint *dropped);
 
 /* ---- an episode's row ---- */
 
@@ -48,6 +52,8 @@ GtkWidget  *pod_episode_row_new     (PodRowFlags flags);
 /* the episode shown (NULL: none, for a list item being recycled); it follows its changes and the player's */
 void        pod_episode_row_set_episode (PodEpisodeRow *self, PodEpisode *episode);
 PodEpisode *pod_episode_row_get_episode (PodEpisodeRow *self);
+/* the download's ring as drawn: 0 to 1, below 0 none */
+double      pod_episode_row_get_ring (PodEpisodeRow *self);
 void        pod_episode_row_set_flags (PodEpisodeRow *self, PodRowFlags flags);
 /* selection mode: a check box instead of the end button */
 void        pod_episode_row_set_selecting (PodEpisodeRow *self, gboolean selecting, gboolean selected);
