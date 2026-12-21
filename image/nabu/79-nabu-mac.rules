@@ -1,0 +1,2 @@
+# The Wi-Fi's own address (nabu-mac), set as the interface appears: NetworkManager takes it after udev is done with it
+ACTION=="add", SUBSYSTEM=="net", DRIVERS=="ath10k_snoc", RUN+="/usr/libexec/vibeos-device/nabu-mac wifi $name"

@@ -1,0 +1,85 @@
+#!/bin/sh
+# nabu-mac wifi [IFACE] | bt: the Xiaomi Pad 5's own Wi-Fi and Bluetooth addresses, the ones it left the factory with.
+#
+# The firmware has no Wi-Fi address (ath10k: "invalid MAC address; choosing random"), so the tablet came up with a new
+# one at each boot, and with a new IP address from the router each time; Bluetooth's is the DT's local-bd-address
+# (ad:5a:00:00:00:21), the same on every Xiaomi Pad 5 (2026-12-21). Xiaomi keeps both on the persist partition:
+# wlan/wlan_mac.bin ("wlan0=" and 12 hex digits) and bluetooth/.bt_nv.bin (6 bytes, in the order they are written),
+# read here with debugfs, the partition left unmounted. A tablet without them gets addresses of its own all the same:
+# locally administered ones, from a hash of its serial number (or its machine-id), the same at every boot.
+#
+# wifi: run by 79-nabu-mac.rules as the interface appears, before NetworkManager takes it (still down then).
+# bt: run by nabu-bt-address.service before bluetoothd: the controller is turned off, given the address, and comes
+# back with it (hci_qca writes hdev->public_addr at every power-on: its setup runs again each time).
+set -u
+PERSIST=/dev/disk/by-partlabel/persist
+say() { logger -t nabu-mac -- "$*" 2> /dev/null || echo "$*" >&2; }
+valid() {	# 12 hex digits, unicast, neither all 0 nor all f
+	case $1 in
+	000000000000 | ffffffffffff) return 1 ;;
+	esac
+	printf '%s\n' "$1" | grep -q '^[0-9a-f]\{12\}$' && [ $((0x$(printf '%.2s' "$1") & 1)) -eq 0 ]
+}
+factory() {	# wifi|bt: from persist, or nothing
+	[ -b "$PERSIST" ] && command -v debugfs > /dev/null || return 0
+	case $1 in
+	wifi) debugfs -R 'cat /wlan/wlan_mac.bin' "$PERSIST" 2> /dev/null | sed -n 's/^wlan0=\([0-9A-Fa-f]\{12\}\)$/\1/p' |
+		head -n 1 ;;
+	bt) debugfs -R 'cat /bluetooth/.bt_nv.bin' "$PERSIST" 2> /dev/null | od -An -tx1 -N6 | tr -d ' \n' ;;
+	esac | tr A-F a-f
+}
+derived() {	# wifi|bt: locally administered, unicast, from the serial number (else the machine-id)
+	seed=$(sed -n 's/.*androidboot\.serialno=\([^ ]*\).*/\1/p' /proc/cmdline)
+	[ -n "$seed" ] || seed=$(cat /etc/machine-id 2> /dev/null)
+	h=$(printf 'vibeos-nabu-%s-%s' "$1" "$seed" | sha256sum | cut -c1-12)
+	printf '%02x%s' $(((0x$(printf '%.2s' "$h") & 0xfc) | 2)) "${h#??}"
+}
+addr() {	# wifi|bt: sets $mac (with colons) and $src
+	m=$(factory "$1")
+	if valid "$m"; then
+		src="the factory one (persist)"
+	else
+		m=$(derived "$1")
+		src="one of its own (persist has none)"
+	fi
+	mac=$(printf '%s\n' "$m" | sed 's/../&:/g; s/:$//')
+}
+case ${1:-} in
+wifi)
+	i=${2:-}
+	[ -n "$i" ] && [ -e "/sys/class/net/$i" ] || i=$(ls /sys/bus/platform/devices/18800000.wifi/net 2> /dev/null | head -n 1)
+	[ -n "$i" ] || { say "wifi: no interface"; exit 0; }
+	addr wifi
+	[ "$(cat "/sys/class/net/$i/address")" = "$mac" ] && exit 0
+	if ip link set dev "$i" address "$mac"; then say "$i: its address is $src"; else say "$i: the address not set"; fi
+	;;
+bt)
+	b() { timeout 5 btmgmt --index 0 "$@" 2> /dev/null; }
+	cur() { b info | sed -n 's/^[[:space:]]*addr \([0-9A-Fa-f:]*\) .*/\1/p' | tr A-F a-f; }
+	n=0
+	until [ -n "$(cur)" ]; do	# the controller's setup done (its firmware loaded)
+		n=$((n + 1))
+		[ $n -le 40 ] || { say "bt: no hci0"; exit 0; }
+		sleep 0.5
+	done
+	addr bt
+	[ "$(cur)" = "$mac" ] && exit 0
+	on=no
+	b info | grep 'current settings:' | grep -qw powered && on=yes
+	# down for certain: just after its setup it is still up for 2 s, though it shows as off, and the address would
+	# wait for the next power-on
+	b power on > /dev/null
+	b power off > /dev/null
+	b public-addr "$mac" > /dev/null
+	n=0
+	until [ "$(cur)" = "$mac" ]; do
+		n=$((n + 1))
+		[ $n -le 20 ] || { say "bt: the address not set"; exit 0; }
+		sleep 0.5
+	done
+	[ $on = no ] || b power on > /dev/null
+	say "hci0: its address is $src"
+	;;
+*) echo "usage: nabu-mac wifi [IFACE] | bt" >&2; exit 2 ;;
+esac
+exit 0

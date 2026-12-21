@@ -1181,6 +1181,13 @@ nabu)
 	[ -f "$P/$A" ] || { echo "$ST/root: no $A" >&2; exit 1; }
 	install -m 644 "$T/nabu/50-nabu-wait-accel.conf" "$P/$A"
 	install -D -m 755 "$T/nabu/nabu-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/nabu-iio-sensor-proxy"
+	# Its own Wi-Fi and Bluetooth addresses, the factory ones from the persist partition (2026-12-21: the Wi-Fi's was a
+	# new random one at each boot, and so was the IP address the router gave it; Bluetooth's the DT's, the same on
+	# every Xiaomi Pad 5): nabu/nabu-mac, run by nabu/79-nabu-mac.rules and nabu/nabu-bt-address.service
+	install -D -m 755 "$T/nabu/nabu-mac" "$P/usr/libexec/vibeos-device/nabu-mac"
+	install -D -m 644 "$T/nabu/79-nabu-mac.rules" "$P/usr/lib/udev/rules.d/79-nabu-mac.rules"
+	install -D -m 644 "$T/nabu/nabu-bt-address.service" "$P/usr/lib/systemd/system/nabu-bt-address.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-bt-address.service"
 	identity nabu "Xiaomi Pad 5" Xiaomi "Xiaomi Pad 5"
 	video h264		# iris; HEVC stopped the firmware (sys error, 7.3.6-nabu, 2026-11-25), VP9 decodes in software (60-nabu-gst-iris.conf ranks the V4L2 VP9 and HEVC decoders down)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv, qbootctl"
