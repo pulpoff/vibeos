@@ -5,6 +5,7 @@
 #include "vr-palette.h"
 #include "vr-rng.h"
 
+#include <glib.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -109,6 +110,8 @@ struct VrRender {
     GLuint res_fb, res_tex;
     int fb_w, fb_h, samples;
     float scale;
+    bool time_passes;
+    double scene_ms, onto_ms;
 
     VrMat4 vp;
 
@@ -1183,6 +1186,11 @@ ink_lines (VrRender *r, const VrRace *race)
 void
 vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, int height, GLuint target)
 {
+    gint64 t0 = 0;
+    if (r->time_passes) {
+        glFinish ();
+        t0 = g_get_monotonic_time ();
+    }
     const VrRace *race = f->race;
     const VrMap *map = race->map;
     int w = (int) lroundf ((float) width * r->scale), h = (int) lroundf ((float) height * r->scale);
@@ -1506,6 +1514,12 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     glBindVertexArray (0);
 
     /* onto the screen */
+    gint64 t1 = 0;
+    if (r->time_passes) {
+        glFinish ();
+        t1 = g_get_monotonic_time ();
+        r->scene_ms = (t1 - t0) / 1000.0;
+    }
     glBindFramebuffer (GL_READ_FRAMEBUFFER, r->msaa_fb);
     if (w == width && h == height) {
         glBindFramebuffer (GL_DRAW_FRAMEBUFFER, target);
@@ -1520,6 +1534,23 @@ vr_render_draw (VrRender *r, const VrFrame *f, const VrCamera *cam, int width, i
     glBindFramebuffer (GL_FRAMEBUFFER, target);
     glViewport (0, 0, width, height);
     glDisable (GL_DEPTH_TEST);
+    if (r->time_passes) {
+        glFinish ();
+        r->onto_ms = (g_get_monotonic_time () - t1) / 1000.0;
+    }
+}
+
+void
+vr_render_time_passes (VrRender *r, bool on)
+{
+    r->time_passes = on;
+}
+
+void
+vr_render_pass_times (const VrRender *r, double *scene_ms, double *onto_ms)
+{
+    *scene_ms = r->scene_ms;
+    *onto_ms = r->onto_ms;
 }
 
 /* ---- the showroom: cars on bare paper, for the garage ---- */

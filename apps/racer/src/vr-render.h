@@ -65,6 +65,10 @@ void      vr_render_clear_marks (VrRender *r);
 /* the share of the screen's pixels the scene is drawn at, 0.4 .. 1 */
 void      vr_render_set_scale  (VrRender *r, float scale);
 float     vr_render_get_scale  (VrRender *r);
+/* for the frame rate's log (RACER_FPS=3): the scene and its way onto the screen (its resolve and its upscale) each
+ * waited for (glFinish) and timed, CPU and GPU, in milliseconds: the last frame's */
+void      vr_render_time_passes (VrRender *r, bool on);
+void      vr_render_pass_times (const VrRender *r, double *scene_ms, double *onto_ms);
 
 void      vr_camera_update     (VrCamera *cam, const VrFrame *f, int width, int height, float dt);
 /* draws the scene into `target` (the GtkGLArea's framebuffer), width × height pixels */

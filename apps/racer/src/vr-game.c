@@ -152,6 +152,8 @@ typedef struct {
     /* the frame rate */
     bool fps_log;
     bool fps_finish;                    /* RACER_FPS=2: each frame waits for the GPU, to time it whole */
+    bool fps_passes;                    /* RACER_FPS=3: and each of its passes, timed apart */
+    double stat_scene_ms, stat_onto_ms, stat_hud_ms;
     gint64 stat_start_us;
     int stat_frames;
     double stat_max_ms, stat_render_ms, stat_render_max_ms, stat_sim_max_ms;
@@ -162,6 +164,13 @@ typedef struct {
     bool probing, adapt_off;
     double probe_avg;
     float probe_scale;
+    /* the pace on a display faster than 90 Hz (pace_draw): a frame drawn at every refresh (1), or at every second one
+     * (2) while they do not keep up, every refresh tried again now and then; RACER_PACE=1 or 2 holds it */
+    int pace, pace_forced;
+    int pace_ticks, pace_late, pace_bad, pace_good, pace_retry_s;
+    gint64 pace_next_us, pace_retry_us, last_draw_us;
+    double stat_iv_sum2;
+    int stat_iv_off;
 
     /* the environment's */
     bool autopilot;
@@ -1549,6 +1558,10 @@ update_poses (Game *g, float alpha, float dt)
     }
 }
 
+static double display_period (Game *g);
+
+/* each drawn frame, frame_ms after the one before: every five seconds the frame rate, the frames' times (their
+ * spread, and how many were a quarter or more off the pace's), the drawing's and the race's */
 static void
 stats (Game *g, gint64 now, double frame_ms)
 {
@@ -1557,22 +1570,109 @@ stats (Game *g, gint64 now, double frame_ms)
     g->stat_frames++;
     if (frame_ms > g->stat_max_ms)
         g->stat_max_ms = frame_ms;
+    g->stat_iv_sum2 += frame_ms * frame_ms;
+    double want_ms = display_period (g) * 1000.0 * (g->pace == 2 ? 2 : 1);
+    if (fabs (frame_ms - want_ms) > want_ms * 0.25)
+        g->stat_iv_off++;
     double span = (now - g->stat_start_us) / 1e6;
     if (span < 5.0)
         return;
-    double fps = g->stat_frames / span;
+    double fps = g->stat_frames / span, mean = 1000.0 / fps;
+    double spread = sqrt (fmax (0.0, g->stat_iv_sum2 / g->stat_frames - mean * mean));
     if (g->fps_log && g->render)
-        g_message ("fps %.1f, frame %.1f ms (slowest %.1f), drawing %.1f ms%s (slowest %.1f), the race's steps at "
-                   "most %.1f ms a frame, scene at %.2f of the pixels",
-                   fps, 1000.0 / fps, g->stat_max_ms, g->stat_render_ms / g->stat_frames,
-                   g->fps_finish ? " (CPU and GPU)" : " on the CPU", g->stat_render_max_ms, g->stat_sim_max_ms,
+        g_message ("fps %.1f, frame %.1f ms (spread %.1f, slowest %.1f, %d%% off the pace of %.1f ms), drawing %.1f "
+                   "ms%s (slowest %.1f), the race's steps at most %.1f ms a frame, scene at %.2f of the pixels",
+                   fps, mean, spread, g->stat_max_ms, 100 * g->stat_iv_off / g->stat_frames, want_ms,
+                   g->stat_render_ms / g->stat_frames, g->fps_finish ? " (CPU and GPU)" : " on the CPU",
+                   g->stat_render_max_ms, g->stat_sim_max_ms,
                    vr_render_get_scale (g->render) * vr_render_get_scale (g->render));
+    if (g->fps_log && g->render && g->fps_passes)
+        g_message ("passes: the scene %.1f ms, onto the screen (resolve, upscale) %.1f, the HUD %.1f; the rest of the "
+                   "frame (the race, GTK's and the compositor's, waiting) %.1f",
+                   g->stat_scene_ms / g->stat_frames, g->stat_onto_ms / g->stat_frames,
+                   g->stat_hud_ms / g->stat_frames,
+                   mean - (g->stat_scene_ms + g->stat_onto_ms + g->stat_hud_ms) / g->stat_frames);
+    g->stat_scene_ms = g->stat_onto_ms = g->stat_hud_ms = 0;
     g->stat_start_us = now;
     g->stat_frames = 0;
+    g->stat_iv_sum2 = 0;
+    g->stat_iv_off = 0;
     g->stat_max_ms = 0;
     g->stat_render_ms = 0;
     g->stat_render_max_ms = 0;
     g->stat_sim_max_ms = 0;
+}
+
+/* the display's refresh period in seconds (1/60 if it does not say) */
+static double
+display_period (Game *g)
+{
+    GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (g->window));
+    GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface (gdk_surface_get_display (surface), surface)
+                                  : NULL;
+    if (monitor && gdk_monitor_get_refresh_rate (monitor) > 20000)
+        return 1000.0 / gdk_monitor_get_refresh_rate (monitor);
+    return 1.0 / 60.0;
+}
+
+/* whether to draw at this refresh. On a display faster than 90 Hz (a 120 Hz tablet's) a frame at every refresh while
+ * they keep up; when more than one in eight comes a refresh or more late two seconds running, the frames come unevenly
+ * (one after 8 ms, the next after 17 or 25): then a frame at every second refresh, evenly, and every refresh tried
+ * again after 8 seconds, 16, 32, at most 64 while it does not hold, 8 again once it has held */
+static bool
+pace_draw (Game *g, gint64 now, double dt)
+{
+    double period = display_period (g);
+    gint64 period_us = (gint64) (period * G_USEC_PER_SEC);
+    if (period > 1.0 / 90.0 || g->pace_forced == 1) {
+        g->pace = 1;
+        return true;
+    }
+    if (g->pace_forced == 2)
+        g->pace = 2;
+    if (g->pace != 2) {
+        g->pace = 1;
+        g->pace_ticks++;
+        if (dt > period * 1.5)
+            g->pace_late++;
+        if (g->pace_ticks * period >= 1.0) {
+            bool bad = g->pace_late * 8 > g->pace_ticks;
+            g->pace_bad = bad ? g->pace_bad + 1 : 0;
+            g->pace_good = bad ? 0 : g->pace_good + 1;
+            g->pace_ticks = g->pace_late = 0;
+            if (g->pace_good >= 4)
+                g->pace_retry_s = 8;
+            if (g->pace_bad >= 2) {
+                g->pace = 2;
+                g->pace_bad = g->pace_good = 0;
+                g->pace_retry_us = now + (gint64) g->pace_retry_s * G_USEC_PER_SEC;
+                if (g->fps_log)
+                    g_message ("the frames do not keep up with %.0f Hz: drawn at every second refresh, every one "
+                               "tried again in %d s", 1.0 / period, g->pace_retry_s);
+                g->pace_retry_s = MIN (g->pace_retry_s * 2, 64);
+                g->pace_next_us = now;
+                g->win_sum = 0;
+                g->win_n = g->fast_windows = 0;
+                g->probing = false;
+            }
+        }
+        if (g->pace == 1)
+            return true;
+    }
+    if (g->pace_forced != 2 && now >= g->pace_retry_us) {
+        g->pace = 1;
+        g->pace_ticks = g->pace_late = g->pace_bad = g->pace_good = 0;
+        g->win_sum = 0;
+        g->win_n = g->fast_windows = 0;
+        g->probing = false;
+        if (g->fps_log)
+            g_message ("every refresh tried again");
+        return true;
+    }
+    if (now + period_us / 2 < g->pace_next_us)
+        return false;
+    g->pace_next_us = now + 2 * period_us;
+    return true;
 }
 
 /* fewer pixels when the frames come late, more again when they come early for long. Each two seconds' frames are
@@ -1590,12 +1690,8 @@ adapt_scale (Game *g, double frame_s)
     double avg = g->win_sum / g->win_n;
     g->win_sum = 0;
     g->win_n = 0;
-    double period = 1.0 / 60.0;
-    GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (g->window));
-    GdkMonitor *monitor = surface ? gdk_display_get_monitor_at_surface (gdk_surface_get_display (surface), surface)
-                                  : NULL;
-    if (monitor && gdk_monitor_get_refresh_rate (monitor) > 20000)
-        period = 1000.0 / gdk_monitor_get_refresh_rate (monitor);
+    /* (the time a frame has: the refresh's, or two at half pace) */
+    double period = display_period (g) * (g->pace == 2 ? 2 : 1);
     float s = vr_render_get_scale (g->render);
     if (g->probing) {
         g->probing = false;
@@ -1714,8 +1810,13 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         gtk_window_close (g->window);
         return G_SOURCE_REMOVE;
     }
-    stats (g, now, dt * 1000.0);
-    adapt_scale (g, dt);
+    bool draw = pace_draw (g, now, dt);
+    if (draw) {
+        double since = g->last_draw_us ? (now - g->last_draw_us) / 1e6 : dt;
+        g->last_draw_us = now;
+        stats (g, now, since * 1000.0);
+        adapt_scale (g, since);
+    }
 
     int width = gtk_widget_get_width (g->area), height = gtk_widget_get_height (g->area);
     bool portrait = height > width;
@@ -1747,7 +1848,8 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     }
 
     if (!g->race) {
-        gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
+        if (draw)
+            gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
         return G_SOURCE_CONTINUE;
     }
     bool running = (g->mode == MODE_RACE || g->mode == MODE_MENU || g->mode == MODE_LOADING)
@@ -1902,7 +2004,8 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
         float want = (g->hints && t < 6.0f && g->mode == MODE_RACE) ? 1.0f : 0.0f;
         g->guide += (want - g->guide) * fminf (1.0f, dt * 2.0f);
     }
-    gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
+    if (draw)
+        gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
     return G_SOURCE_CONTINUE;
 }
 
@@ -2018,7 +2121,9 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         vr_render_draw_showroom (g->render, &sh, width, height, (GLuint) fb);
         return TRUE;
     }
+    vr_render_time_passes (g->render, g->fps_passes);
     vr_render_draw (g->render, &f, &g->cam, width, height, (GLuint) fb);
+    gint64 t_hud = g_get_monotonic_time ();
     if (g->mode == MODE_RACE || g->mode == MODE_PAUSED || g->mode == MODE_RESULTS) {
         float scale = (float) width / (float) MAX (gtk_widget_get_width (GTK_WIDGET (area)), 1);
         VrHudFrame h = { 0 };
@@ -2055,8 +2160,18 @@ on_render (GtkGLArea *area, GdkGLContext *context, Game *g)
         if (g->mode == MODE_RACE)
             vr_hud_draw (g->hud, &h, width, height);
     }
+    /* (to try the pace on a fast machine: RACER_FPS_SLOW=<ms>, each drawing made that much longer, with the log) */
+    if (g->fps_log && g_getenv ("RACER_FPS_SLOW"))
+        g_usleep ((gulong) (g_ascii_strtod (g_getenv ("RACER_FPS_SLOW"), NULL) * 1000.0));
     if (g->fps_finish)
         glFinish ();
+    if (g->fps_passes) {
+        double scene_ms, onto_ms;
+        vr_render_pass_times (g->render, &scene_ms, &onto_ms);
+        g->stat_scene_ms += scene_ms;
+        g->stat_onto_ms += onto_ms;
+        g->stat_hud_ms += (g_get_monotonic_time () - t_hud) / 1000.0;
+    }
     double render_ms = (g_get_monotonic_time () - t0) / 1000.0;
     g->stat_render_ms += render_ms;
     g->stat_render_max_ms = fmax (g->stat_render_max_ms, render_ms);
@@ -2144,10 +2259,14 @@ vr_game_new (GtkWindow *window)
     g->autopilot = g_getenv ("RACER_AUTOPILOT") != NULL;
     g->log_input = g_getenv ("RACER_LOG_INPUT") != NULL;
     g->fps_log = g_getenv ("RACER_FPS") != NULL;
-    g->fps_finish = g->fps_log && g_str_equal (g_getenv ("RACER_FPS"), "2");
+    g->fps_finish = g->fps_log && (g_str_equal (g_getenv ("RACER_FPS"), "2") || g_str_equal (g_getenv ("RACER_FPS"), "3"));
+    g->fps_passes = g->fps_log && g_str_equal (g_getenv ("RACER_FPS"), "3");
     g->quit_at = g_getenv ("RACER_QUIT") ? g_ascii_strtod (g_getenv ("RACER_QUIT"), NULL) : 0;
     g->pause_at = g_getenv ("RACER_PAUSE") ? g_ascii_strtod (g_getenv ("RACER_PAUSE"), NULL) : 0;
     g->freeze_at = g_getenv ("RACER_FREEZE") ? g_ascii_strtod (g_getenv ("RACER_FREEZE"), NULL) : 0;
+    g->pace = 1;
+    g->pace_retry_s = 8;
+    g->pace_forced = g_getenv ("RACER_PACE") ? atoi (g_getenv ("RACER_PACE")) : 0;
     g->speed = g_getenv ("RACER_SPEED") ? vr_clampf ((float) g_ascii_strtod (g_getenv ("RACER_SPEED"), NULL), 0.25f, 16.0f)
                                             : 1.0;
     g->portrait = true;
