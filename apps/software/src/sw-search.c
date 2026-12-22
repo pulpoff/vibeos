@@ -228,6 +228,8 @@ app_row (Search *s, JsonObject *app)
   gtk_widget_add_css_class (box, "sw-suggest-box");
   sw_image_set_fallback (SW_IMAGE (icon), "sw-package-symbolic");
   sw_image_set_url (SW_IMAGE (icon), sw_app_icon_url (app, 40));
+  /* square at any text size: a name taller than the icon (a large Font size) does not stretch it */
+  gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (box), icon);
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
