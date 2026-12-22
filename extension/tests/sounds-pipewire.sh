@@ -6,14 +6,14 @@
 # pipewire-pulse, and two null sinks, each recorded at its monitor. The host's own PipeWire and WirePlumber are neither
 # used nor touched: every process here is started by this script, its pid kept, and ended by that pid.
 #
-# Needs libcanberra-pulse (the driver the shell's sounds go through), gir1.2-gsound-1.0 and GNOME Shell's Gvc
-# (GVC_DIR names the directory with Gvc-1.0.typelib and libgvc.so; found under /usr/lib by default).
+# Needs GStreamer (pulsesink, the Ogg and Vorbis decoders: the shell's sounds are held ready through it, readysound.js)
+# and GNOME Shell's Gvc (GVC_DIR names the directory with Gvc-1.0.typelib and libgvc.so; found under /usr/lib by
+# default); libcanberra-pulse and gir1.2-gsound-1.0, which the sounds went through before 2026-12-22, only to compare.
 set -eu
 # skipped (77, meson's "skip") where what it needs is not installed
 for p in pipewire pipewire-pulse wireplumber pw-cli pw-record pw-dump pw-metadata gjs dbus-run-session; do
 	command -v "$p" >/dev/null 2>&1 || { echo "skipped: no $p"; exit 77; }
 done
-ls /usr/lib/*/libcanberra-0.30/libcanberra-pulse.so >/dev/null 2>&1 || { echo "skipped: no libcanberra-pulse"; exit 77; }
 if [ -z "${SOUNDS_PW_INNER:-}" ]; then
 	SOUNDS_PW_INNER=1 exec dbus-run-session -- "$0" "$@"
 fi
