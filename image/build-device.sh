@@ -530,6 +530,33 @@ poco)
 	# packet wakes the phone, owner 2026-11-27). Without it mac80211 deauthenticated at every suspend and the link
 	# came back ~4 s after each wake (C1, 2026-11-30)
 	install -D -m 644 "$T/poco/61-surya-wowlan.conf" "$P/usr/lib/NetworkManager/conf.d/61-surya-wowlan.conf"
+	# Its own Wi-Fi, Bluetooth and USB addresses (2026-12-22). The Wi-Fi's was NetworkManager's "stable" one, made from
+	# the machine-id and so new with every install, Bluetooth's bootmac's (from the machine-id too), and the USB
+	# gadget's random at every boot (the computer named its side anew each time). The modem keeps the factory Wi-Fi and
+	# Bluetooth addresses (QMI DMS): poco/surya-mac caches them (surya-mac.service) and sets them, the Wi-Fi's as the
+	# interface appears (79-surya-mac.rules) with NetworkManager keeping it ("preserve": poco/60-surya-stable-mac.conf,
+	# in place of the stage's "stable"), Bluetooth's before bluetoothd (surya-bt-address.service, in place of
+	# bootmac's, masked); the USB gadget's two come from the SoC's serial number (60-surya-usb-mac.conf). bootmac's
+	# Wi-Fi rule, which never found its wlan0 (wld0 by then), is masked with an empty rule of the same name in /etc
+	M=etc/NetworkManager/conf.d/60-surya-stable-mac.conf
+	[ "$(sed -n 's/^wifi.cloned-mac-address=//p' "$P/$M")" = stable ] || { echo "the stage's /$M is not \"stable\": look at it" >&2; exit 1; }
+	install -m 644 "$T/poco/60-surya-stable-mac.conf" "$P/$M"
+	install -D -m 755 "$T/poco/surya-mac" "$P/usr/libexec/vibeos-device/surya-mac"
+	install -D -m 644 "$T/poco/79-surya-mac.rules" "$P/usr/lib/udev/rules.d/79-surya-mac.rules"
+	install -D -m 644 "$T/poco/surya-mac.service" "$P/usr/lib/systemd/system/surya-mac.service"
+	install -D -m 644 "$T/poco/surya-bt-address.service" "$P/usr/lib/systemd/system/surya-bt-address.service"
+	install -D -m 644 "$T/poco/60-surya-usb-mac.conf" "$P/usr/lib/systemd/system/mobile-usb-gadget.service.d/60-surya-usb-mac.conf"
+	install -D -m 644 /dev/null "$P/etc/udev/rules.d/90-bootmac-wifi.rules"
+	mask bootmac-bluetooth.service
+	POSTINST_EXTRA="$POSTINST_EXTRA surya-mac.service surya-bt-address.service"
+	# iio-sensor-proxy is started once more when it found no accelerometer 20 s after its start (2026-12-22: a day's
+	# boot without one rotation, while the launcher's parallax, its own libssc client, moved): poco/surya-iio-sensor-proxy,
+	# run by poco/50-surya-wait-accel.conf, as on the Xiaomi Pad 5
+	A=usr/lib/systemd/system/iio-sensor-proxy.service.d/50-surya-wait-accel.conf
+	[ ! -e "$P/$A" ] && [ ! -e "$P/etc/systemd/system/iio-sensor-proxy.service.d/50-surya-wait-accel.conf" ] ||
+		{ echo "the stage has a 50-surya-wait-accel.conf" >&2; exit 1; }
+	install -D -m 644 "$T/poco/50-surya-wait-accel.conf" "$P/$A"
+	install -D -m 755 "$T/poco/surya-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/surya-iio-sensor-proxy"
 	# qrtr_smd before the remote processors start, or the ADSP's QRTR HELLO can be lost at boot: no sound until
 	# neo-audio-heal restarts it (U40, 2026-11-30; the file says how)
 	install -D -m 644 "$T/poco/vibeos-qrtr-smd.conf" "$P/usr/lib/modprobe.d/vibeos-qrtr-smd.conf"
