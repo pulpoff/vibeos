@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Racer's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.Racer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Racer</name>
+  <summary>An arcade rally across a paper map</summary>
+  <description>
+    <p>Racer is an original top-down rally on a relief map drawn like paper. Six little cars race from pin to pin, and any way counts: the road, across the fields, or off a terrace's edge in a jump.</p>
+    <p>Play with the touchscreen, a keyboard or a game pad, on the phone or on a television plugged into it. The Atlas has thirty maps in five regions, with stamps to earn for your times; every map has a six-letter code to send to a friend, and Demo lets the cars race by themselves.</p>
+  </description>
+  <categories>
+    <category>Game</category>
+    <category>ArcadeGame</category>
+  </categories>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.Racer.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <supports>
+    <control>touch</control>
+    <control>keyboard</control>
+    <control>gamepad</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.2.5+1" date="2026-12-22">
+      <description>
+        <p>Racer's first release, in Software.</p>
+      </description>
+    </release>
+  </releases>
+</component>
