@@ -7,9 +7,8 @@
   <name>Racer</name>
   <summary>An arcade rally across a paper map</summary>
   <description>
-    <p>Six little kit cars race from pin to pin across a relief map drawn like paper: terraces with inked edges, roads, woods, villages and the sea. Any way to the next pin counts: the road, across a meadow, or off a terrace's edge in a jump.</p>
-    <p>Every car leaves an ink line behind it; drive in a rival's fresh line to fill your boost. Quick race draws a new map each time; Map of the day is the same map for everyone on a date.</p>
-    <p>Play with a touchscreen, a keyboard or a game pad. Everything in the game, the maps and the sounds too, is made by the game itself.</p>
+    <p>Racer is an original top-down rally on a relief map drawn like paper. Six little cars race from pin to pin, and any way counts: the road, across the fields, or off a terrace's edge in a jump.</p>
+    <p>Play with the touchscreen, a keyboard or a game pad, on the phone or on a television plugged into it. The Atlas has thirty maps in five regions, with stamps to earn for your times; every map has a six-letter code to send to a friend, and Demo lets the cars race by themselves.</p>
   </description>
   <categories>
     <category>Game</category>
@@ -26,4 +25,11 @@
     <control>gamepad</control>
   </supports>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.2.5+1" date="2026-12-22">
+      <description>
+        <p>Racer's first release, in Software.</p>
+      </description>
+    </release>
+  </releases>
 </component>
