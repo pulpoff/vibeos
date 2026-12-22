@@ -167,6 +167,7 @@ typedef struct {
     /* the pace on a display faster than 90 Hz (pace_draw): a frame drawn at every refresh (1), or at every second one
      * (2) while they do not keep up, every refresh tried again now and then; RACER_PACE=1 or 2 holds it */
     int pace, pace_forced;
+    bool pace_trying;                   /* every refresh tried again: the pixels are not changed for the try */
     int pace_ticks, pace_late, pace_bad, pace_good, pace_retry_s;
     gint64 pace_next_us, pace_retry_us, last_draw_us;
     double stat_iv_sum2;
@@ -1640,11 +1641,17 @@ pace_draw (Game *g, gint64 now, double dt)
             g->pace_bad = bad ? g->pace_bad + 1 : 0;
             g->pace_good = bad ? 0 : g->pace_good + 1;
             g->pace_ticks = g->pace_late = 0;
-            if (g->pace_good >= 4)
+            if (g->pace_good >= 4) {
                 g->pace_retry_s = 8;
+                g->pace_trying = false;
+            }
             if (g->pace_bad >= 2) {
                 g->pace = 2;
                 g->pace_bad = g->pace_good = 0;
+                g->pace_trying = false;
+                /* (a step to fewer pixels made for every refresh's time is undone: a frame now has two) */
+                if (g->probing && g->render)
+                    vr_render_set_scale (g->render, g->probe_scale);
                 g->pace_retry_us = now + (gint64) g->pace_retry_s * G_USEC_PER_SEC;
                 if (g->fps_log)
                     g_message ("the frames do not keep up with %.0f Hz: drawn at every second refresh, every one "
@@ -1661,6 +1668,7 @@ pace_draw (Game *g, gint64 now, double dt)
     }
     if (g->pace_forced != 2 && now >= g->pace_retry_us) {
         g->pace = 1;
+        g->pace_trying = true;
         g->pace_ticks = g->pace_late = g->pace_bad = g->pace_good = 0;
         g->win_sum = 0;
         g->win_n = g->fast_windows = 0;
@@ -1677,11 +1685,13 @@ pace_draw (Game *g, gint64 now, double dt)
 
 /* fewer pixels when the frames come late, more again when they come early for long. Each two seconds' frames are
  * averaged; after a step down the next two seconds say whether it helped: if not, the pace is not the scene's (the
- * compositor's, a slow display's) and the step is undone and no other is tried in this race */
+ * compositor's, a slow display's) and the step is undone and no other is tried in this race. Not while every refresh
+ * is tried again at half pace: the try is the pace's, and the pixels stay as they were for it */
 static void
 adapt_scale (Game *g, double frame_s)
 {
-    if (g->scale_fixed || !g->render || g->mode != MODE_RACE || g->adapt_off || vr_race_time (g->race) < 1.0f)
+    if (g->scale_fixed || !g->render || g->mode != MODE_RACE || g->adapt_off || g->pace_trying ||
+        vr_race_time (g->race) < 1.0f)
         return;
     g->win_sum += frame_s;
     g->win_n++;
