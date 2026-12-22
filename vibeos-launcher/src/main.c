@@ -1330,8 +1330,13 @@ on_suspended (gpointer data, bool suspended)
  *   up              the finger lifted
  *   back            the shell's Back
  *   key NAME        a key pressed and let go (an xkb keysym's name: Right, Return)
- *   shot NAME       logs "script: shot NAME" and waits for $XDG_RUNTIME_DIR/shot-done-K (the K-th shot taken)
- *   end             logs "script: end" */
+ *   shot NAME       logs "script: shot NAME" and waits for $XDG_RUNTIME_DIR/shot-done-K (the K-th shot taken); it
+ *                   draws no frame of its own: the screen is taken as the last frame left it
+ *   clock TIME      the clocks at TIME (ISO 8601, local: 2026-12-22T03:50) from now on, as at the minute's turn: the
+ *                   frame it draws is the only one, as on a home at rest
+ *   redraw          a frame drawn again, nothing changed
+ *   end             logs "script: end"
+ * Every other step draws a frame. */
 static struct {
   char  **lines;
   int     at, shots;
@@ -1381,7 +1386,8 @@ script_step (gpointer data)
     int n = g_strv_length (w);
     if (n == 0 || !*w[0] || w[0][0] == '#')
       continue;
-    wl_schedule (N.wl);
+    if (strcmp (w[0], "shot") && strcmp (w[0], "clock"))
+      wl_schedule (N.wl);
     if (!strcmp (w[0], "wait") && n > 1) {
       g_timeout_add (atoi (w[1]), script_step, NULL);
       return G_SOURCE_REMOVE;
@@ -1410,6 +1416,17 @@ script_step (gpointer data)
       g_message ("script: shot %s", w[1]);
       g_timeout_add (100, script_shot_done, NULL);
       return G_SOURCE_REMOVE;
+    } else if (!strcmp (w[0], "clock") && n > 1) {
+      g_autoptr (GTimeZone) tz = g_time_zone_new_local ();
+      /* (GLib's ISO 8601 has the seconds) */
+      g_autofree char *iso = strlen (w[1]) == 16 ? g_strconcat (w[1], ":00", NULL) : g_strdup (w[1]);
+      g_autoptr (GDateTime) t = g_date_time_new_from_iso8601 (iso, tz);
+      if (t)
+        wdraw_clock_set (t);
+      else
+        g_warning ("script: what time is \"%s\"?", w[1]);
+    } else if (!strcmp (w[0], "redraw")) {
+      /* (drawn) */
     } else if (!strcmp (w[0], "end")) {
       g_message ("script: end");
       return G_SOURCE_REMOVE;

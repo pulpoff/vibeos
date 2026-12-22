@@ -355,6 +355,9 @@ void   wdraw_tick        (void);                         /* the minute: the cloc
 void   wdraw_shown       (bool shown);                   /* the home shown again, or hidden */
 void   wdraw_added       (void);                         /* a widget put on the home */
 void   wdraw_texts_changed (void);                       /* a new language or font */
+/* the clocks and the month at `now` from now on, as at the minute, instead of the time (NULL: the time again); for a
+ * script's clock step (main.c) */
+void   wdraw_clock_set   (GDateTime *now);
 
 /* wedit.c: putting widgets on the home, moving, resizing and removing them */
 bool   wedit_hides       (const ModelWidget *w);         /* it is being dragged, not drawn in its cells */
