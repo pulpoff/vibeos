@@ -415,3 +415,28 @@ history-tabs {
   font-size: 14sp;
   color: @vibeos_error;
 }
+
+/* USSD (ussd-dialog.c): the network's text, as an alert dialog's message but in the body size Android's USSD dialog
+ * has, selectable; "Running USSD code…" beside its spinner; the field for the answer to a menu */
+.ussd-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+}
+
+.ussd-text selection {
+  background-color: alpha(@vibeos_primary, 0.4);
+}
+
+.ussd-progress {
+  margin: 4dp 0;
+}
+
+.ussd-progress-text {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+  margin-left: 20dp;
+}
+
+.ussd-reply {
+  margin-top: 16dp;
+}

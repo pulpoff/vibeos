@@ -8,6 +8,7 @@
 #include "call-types.h"
 #include "calls-client.h"
 #include "contacts-app.h"
+#include "dialer-window.h"
 #include "empty-view.h"
 #include "phone.h"
 #include "phone-number.h"
@@ -1238,6 +1239,8 @@ on_dialed (guint id, const GError *error, gpointer data)
 static void
 page_call (RecentsPage *self, const char *number)
 {
+  if (dialer_window_open_code (GTK_WIDGET (self), number))
+    return;
   calls_client_dial (calls_client_get (), number, on_dialed, g_object_ref (self));
 }
 

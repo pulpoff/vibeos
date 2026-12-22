@@ -10,19 +10,21 @@ struct _CallsClient
   GDBusProxy *proxy;
   GPtrArray *calls;             /* CallInfo */
   /* the properties as last read, to tell which of them a PropertiesChanged (which carries them all) changed */
-  GVariant *last[8];
+  GVariant *last[9];
   gboolean muted, speaker, can_record;
   char *status;
   GStrv features;
   char *country;
   guint missed;
+  char *ussd_state;
   GCancellable *connecting;     /* the proxy being made */
   gboolean ready;               /* the proxy is made, or cannot be */
 };
 
 G_DEFINE_FINAL_TYPE (CallsClient, calls_client, G_TYPE_OBJECT)
 
-enum { CHANGED, AUDIO_CHANGED, STATUS_CHANGED, MISSED_CHANGED, CALL_LOG_CHANGED, FAILED, READY, N_SIGNALS };
+enum { CHANGED, AUDIO_CHANGED, STATUS_CHANGED, MISSED_CHANGED, CALL_LOG_CHANGED, USSD_CHANGED, FAILED, READY,
+       USSD_MESSAGE, USSD_FAILED, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
 /* which signal each property's change emits */
@@ -35,6 +37,7 @@ static const struct { const char *name; guint signal; } properties[] = {
   { "Country", STATUS_CHANGED },
   { "MissedCount", MISSED_CHANGED },
   { "CanRecord", STATUS_CHANGED },
+  { "UssdState", USSD_CHANGED },
 };
 
 static void
@@ -114,6 +117,10 @@ read_property (CallsClient *self, guint i, GVariant *value)
     case 7:
       self->can_record = value && g_variant_get_boolean (value);
       break;
+    case 8:
+      g_free (self->ussd_state);
+      self->ussd_state = g_strdup (value ? g_variant_get_string (value, NULL) : "");
+      break;
     }
 }
 
@@ -160,6 +167,22 @@ on_signal (GDBusProxy *proxy, const char *sender, const char *name, GVariant *pa
       g_variant_get (parameters, "(u&s)", &id, &message);
       g_signal_emit (self, signals[FAILED], 0, "SetRecording", id, message);
     }
+  /* the network's text in our USSD session, or the session's end without one */
+  else if (g_str_equal (name, "UssdMessage") && g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(sb)")))
+    {
+      const char *text;
+      gboolean needs_reply;
+
+      g_variant_get (parameters, "(&sb)", &text, &needs_reply);
+      g_signal_emit (self, signals[USSD_MESSAGE], 0, text, needs_reply);
+    }
+  else if (g_str_equal (name, "UssdFailed") && g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(s)")))
+    {
+      const char *message;
+
+      g_variant_get (parameters, "(&s)", &message);
+      g_signal_emit (self, signals[USSD_FAILED], 0, message);
+    }
   /* the keypad's tones could be sent neither by the modem nor in-band: told as SendDtmf's refusal */
   else if (g_str_equal (name, "TonesFailed") && g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(us)")))
     {
@@ -195,6 +218,7 @@ calls_client_dispose (GObject *object)
   g_clear_pointer (&self->status, g_free);
   g_clear_pointer (&self->features, g_strfreev);
   g_clear_pointer (&self->country, g_free);
+  g_clear_pointer (&self->ussd_state, g_free);
   G_OBJECT_CLASS (calls_client_parent_class)->dispose (object);
 }
 
@@ -202,7 +226,7 @@ static void
 calls_client_class_init (CallsClientClass *klass)
 {
   static const char * const names[FAILED] = { "changed", "audio-changed", "status-changed", "missed-changed",
-                                              "call-log-changed" };
+                                              "call-log-changed", "ussd-changed" };
 
   G_OBJECT_CLASS (klass)->dispose = calls_client_dispose;
   for (guint s = 0; s < FAILED; s++)
@@ -212,6 +236,10 @@ calls_client_class_init (CallsClientClass *klass)
                                   G_TYPE_NONE, 3, G_TYPE_STRING, G_TYPE_UINT, G_TYPE_STRING);
   signals[READY] = g_signal_new ("ready", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
                                  G_TYPE_NONE, 0);
+  signals[USSD_MESSAGE] = g_signal_new ("ussd-message", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+                                        NULL, G_TYPE_NONE, 2, G_TYPE_STRING, G_TYPE_BOOLEAN);
+  signals[USSD_FAILED] = g_signal_new ("ussd-failed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
+                                       NULL, G_TYPE_NONE, 1, G_TYPE_STRING);
 }
 
 static void
@@ -248,6 +276,7 @@ calls_client_init (CallsClient *self)
 {
   self->calls = g_ptr_array_new_with_free_func ((GDestroyNotify) call_info_free);
   self->status = g_strdup ("");
+  self->ussd_state = g_strdup ("");
   self->features = g_new0 (char *, 1);
   /* not waited for: the service is started on the way (with no modem or no system bus it may take its time, or
    * fail), and the dialer's window is up before it answers; the calls and the status follow when it does. The
@@ -454,6 +483,112 @@ calls_client_dial (CallsClient *self, const char *number, CallsDialed dialed, gp
     }
   g_dbus_proxy_call (self->proxy, "Dial", g_variant_new ("(s)", number), G_DBUS_CALL_FLAGS_NONE, -1, NULL,
                      on_dialed, dialing);
+}
+
+const char *
+calls_client_get_ussd_state (CallsClient *self)
+{
+  return self->ussd_state;
+}
+
+typedef struct
+{
+  CallsDone done;
+  gpointer data;
+} Doing;
+
+static void
+on_done (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Doing *doing = data;
+  g_autoptr(GError) error = NULL;
+  g_autoptr(GVariant) reply = g_dbus_proxy_call_finish (G_DBUS_PROXY (source), result, &error);
+
+  if (!reply)
+    g_dbus_error_strip_remote_error (error);
+  if (doing->done)
+    doing->done (error, doing->data);
+  g_free (doing);
+}
+
+/* an ask whose refusal goes to @done (with NULL when it was taken) */
+static void
+call_done (CallsClient *self, const char *method, GVariant *parameters, CallsDone done, gpointer data)
+{
+  Doing *doing;
+
+  if (!self->proxy)
+    {
+      g_autoptr(GError) error = g_error_new_literal (G_IO_ERROR, G_IO_ERROR_NOT_CONNECTED, _("No call service"));
+
+      if (parameters)
+        g_variant_unref (g_variant_ref_sink (parameters));
+      if (done)
+        done (error, data);
+      return;
+    }
+  doing = g_new0 (Doing, 1);
+  doing->done = done;
+  doing->data = data;
+  g_dbus_proxy_call (self->proxy, method, parameters, G_DBUS_CALL_FLAGS_NONE, -1, NULL, on_done, doing);
+}
+
+void
+calls_client_ussd_initiate (CallsClient *self, const char *code, CallsDone done, gpointer data)
+{
+  call_done (self, "UssdInitiate", g_variant_new ("(s)", code), done, data);
+}
+
+void
+calls_client_ussd_respond (CallsClient *self, const char *text, CallsDone done, gpointer data)
+{
+  call_done (self, "UssdRespond", g_variant_new ("(s)", text), done, data);
+}
+
+void
+calls_client_ussd_cancel (CallsClient *self)
+{
+  call_done (self, "UssdCancel", NULL, NULL, NULL);
+}
+
+static void
+on_device_ids (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr(GTask) task = data;
+  GError *error = NULL;
+  g_autoptr(GVariant) reply = g_dbus_proxy_call_finish (G_DBUS_PROXY (source), result, &error);
+  GStrv ids;
+
+  if (!reply)
+    {
+      g_dbus_error_strip_remote_error (error);
+      g_task_return_error (task, error);
+      return;
+    }
+  g_variant_get (reply, "(^as)", &ids);
+  g_task_return_pointer (task, ids, (GDestroyNotify) g_strfreev);
+}
+
+void
+calls_client_get_device_ids (CallsClient *self, GCancellable *cancellable, GAsyncReadyCallback callback,
+                             gpointer data)
+{
+  GTask *task = g_task_new (self, cancellable, callback, data);
+
+  if (!self->proxy)
+    {
+      g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_NOT_CONNECTED, _("No call service"));
+      g_object_unref (task);
+      return;
+    }
+  g_dbus_proxy_call (self->proxy, "GetDeviceIds", NULL, G_DBUS_CALL_FLAGS_NONE, -1, cancellable, on_device_ids,
+                     task);
+}
+
+GStrv
+calls_client_get_device_ids_finish (CallsClient *self, GAsyncResult *result, GError **error)
+{
+  return g_task_propagate_pointer (G_TASK (result), error);
 }
 
 void
