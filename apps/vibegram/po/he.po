@@ -1,0 +1,1036 @@
+# Hebrew translations of vibeos-vibegram.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-vibegram\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-21 02:45+0100\n"
+"PO-Revision-Date: 2026-12-19 17:33+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.VibeGram.desktop.in src/vg-chat-list-page.c src/vg-login.c
+#: src/vg-main.c src/vg-notify.c src/vg-window.c
+msgid "VibeGram"
+msgstr "VibeGram"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Chat with your contacts and groups"
+msgstr "צ'אט עם אנשי הקשר והקבוצות שלך"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Messages;Chat;Messenger;Groups;Channels;"
+msgstr "הודעות;צ'אט;מסנג'ר;קבוצות;ערוצים;שיחות;Messages;Chat;Messenger;"
+
+#: src/vg-app.c
+#, c-format
+msgid "Its messaging library could not be loaded: %s"
+msgstr "לא ניתן לטעון את ספריית ההודעות: %s"
+
+#: src/vg-bubble.c src/vg-chat-page.c
+msgid "Reply"
+msgstr "תשובה"
+
+#. TRANSLATORS: over a forwarded message; %s is who sent it first
+#: src/vg-bubble.c
+#, c-format
+msgid "Forwarded from %s"
+msgstr "הועברה מאת %s"
+
+#: src/vg-bubble.c
+msgid "deleted"
+msgstr "נמחקה"
+
+#: src/vg-bubble.c
+msgid "edited"
+msgstr "נערכה"
+
+#: src/vg-bubble.c src/vg-format.c
+msgid "File"
+msgstr "קובץ"
+
+#. TRANSLATORS: a download's progress: "1.2 MB of 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s מתוך %s"
+
+#: src/vg-bubble.c src/vg-format.c
+msgid "GIF"
+msgstr "GIF"
+
+#: src/vg-chat-list-page.c
+msgid "That did not work"
+msgstr "הפעולה נכשלה"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unlock chat"
+msgstr "ביטול נעילת הצ'אט"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c src/vg-settings.c
+msgid "Choose a PIN"
+msgstr "בחירת קוד אימות"
+
+#: src/vg-chat-list-page.c
+msgid "Unpin"
+msgstr "ביטול הצמדה"
+
+#: src/vg-chat-list-page.c
+msgid "Pin"
+msgstr "הצמדה"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unmute"
+msgstr "ביטול ההשתקה"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Mute"
+msgstr "השתקה"
+
+#: src/vg-chat-list-page.c
+msgid "Unarchive"
+msgstr "הוצאה מהארכיון"
+
+#: src/vg-chat-list-page.c
+msgid "Archive"
+msgstr "העברה לארכיון"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Mark as read"
+msgstr "סימון כנקרא"
+
+#: src/vg-chat-list-page.c
+msgid "Mark as unread"
+msgstr "סימון כלא נקרא"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Lock chat"
+msgstr "נעילת הצ'אט"
+
+#: src/vg-chat-list-page.c
+msgid "All chats"
+msgstr "כל הצ'אטים"
+
+#: src/vg-chat-list-page.c
+msgid "Chats"
+msgstr "צ'אטים"
+
+#: src/vg-chat-list-page.c
+msgid "Messages"
+msgstr "הודעות"
+
+#: src/vg-chat-list-page.c
+msgid "Search chats and messages"
+msgstr "חיפוש צ'אטים והודעות"
+
+#: src/vg-chat-list-page.c src/vg-chat-row.c
+msgid "Archived chats"
+msgstr "צ'אטים בארכיון"
+
+#: src/vg-chat-list-page.c src/vg-settings.c
+msgid "Settings"
+msgstr "הגדרות"
+
+#: src/vg-chat-list-page.c
+msgid "Search"
+msgstr "חיפוש"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "More options"
+msgstr "אפשרויות נוספות"
+
+#: src/vg-chat-list-page.c
+msgid "No archived chats"
+msgstr "אין צ'אטים בארכיון"
+
+#: src/vg-chat-list-page.c
+msgid "No chats yet"
+msgstr "אין עדיין צ'אטים"
+
+#: src/vg-chat-page.c
+msgid "Downloading…"
+msgstr "מתבצעת הורדה…"
+
+#: src/vg-chat-page.c
+msgid "Copied"
+msgstr "הועתק"
+
+#: src/vg-chat-page.c
+msgid "Edit history"
+msgstr "היסטוריית עריכה"
+
+#: src/vg-chat-page.c
+msgid "No earlier versions were kept."
+msgstr "לא נשמרו גרסאות קודמות."
+
+#: src/vg-chat-page.c
+msgid "Close"
+msgstr "סגירה"
+
+#: src/vg-chat-page.c
+msgid "Copy text"
+msgstr "העתקת הטקסט"
+
+#: src/vg-chat-page.c
+msgid "The message was not sent"
+msgstr "ההודעה לא נשלחה"
+
+#: src/vg-chat-page.c
+msgid "Cancel reply"
+msgstr "ביטול התשובה"
+
+#: src/vg-chat-page.c
+msgid "Message"
+msgstr "הודעה"
+
+#: src/vg-chat-page.c
+msgid "Send"
+msgstr "שליחה"
+
+#: src/vg-chat-page.c
+msgid "Back"
+msgstr "חזרה"
+
+#: src/vg-chat-page.c
+msgid "Navigate up"
+msgstr "ניווט למעלה"
+
+#: src/vg-chat-page.c
+msgid "Go to the newest message"
+msgstr "מעבר להודעה החדשה ביותר"
+
+#: src/vg-chat-row.c
+msgid "Locked chat"
+msgstr "צ'אט נעול"
+
+#: src/vg-chat-row.c
+msgid "You"
+msgstr "אני"
+
+#: src/vg-format.c
+msgid "Today"
+msgstr "היום"
+
+#: src/vg-format.c
+msgid "Yesterday"
+msgstr "אתמול"
+
+#: src/vg-format.c
+msgid "Photo"
+msgstr "תמונה"
+
+#: src/vg-format.c
+msgid "Video"
+msgstr "סרטון"
+
+#: src/vg-format.c
+msgid "Sticker"
+msgstr "מדבקה"
+
+#: src/vg-format.c
+msgid "Voice message"
+msgstr "הודעה קולית"
+
+#: src/vg-format.c
+msgid "Video message"
+msgstr "הודעת וידאו"
+
+#: src/vg-format.c
+msgid "Music"
+msgstr "מוזיקה"
+
+#: src/vg-format.c
+msgid "Location"
+msgstr "מיקום"
+
+#: src/vg-format.c
+msgid "Contact"
+msgstr "איש קשר"
+
+#: src/vg-format.c
+msgid "Poll"
+msgstr "סקר"
+
+#: src/vg-format.c
+msgid "Outgoing call"
+msgstr "שיחה יוצאת"
+
+#: src/vg-format.c
+msgid "Incoming call"
+msgstr "שיחה נכנסת"
+
+#: src/vg-format.c
+msgid "Message not supported yet"
+msgstr "סוג ההודעה הזה עדיין לא נתמך"
+
+#. TRANSLATORS: %s is the group's name
+#: src/vg-format.c
+#, c-format
+msgid "Group “%s” created"
+msgstr "הקבוצה \"%s\" נוצרה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s joined the group"
+msgstr "%s הצטרף/ה לקבוצה"
+
+#. TRANSLATORS: the first %s adds the people of the second
+#: src/vg-format.c
+#, c-format
+msgid "%s added %s"
+msgstr "%s הוסיף/ה את %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s left the group"
+msgstr "%s עזב/ה את הקבוצה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s removed %s"
+msgstr "%s הסיר/ה את %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s changed the name to “%s”"
+msgstr "%s שינה/תה את השם ל-\"%s\""
+
+#: src/vg-format.c
+#, c-format
+msgid "%s changed the group photo"
+msgstr "%s שינה/תה את תמונת הקבוצה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s removed the group photo"
+msgstr "%s הסיר/ה את תמונת הקבוצה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s pinned a message"
+msgstr "%s הצמיד/ה הודעה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s took a screenshot"
+msgstr "%s צילם/ה את המסך"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s joined"
+msgstr "%s הצטרף/ה"
+
+#: src/vg-format.c
+msgid "Service message"
+msgstr "הודעת מערכת"
+
+#: src/vg-format.c
+msgid "recording a voice message…"
+msgstr "מקליט/ה הודעה קולית…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is recording a voice message…"
+msgstr "%s מקליט/ה הודעה קולית…"
+
+#: src/vg-format.c
+msgid "sending a photo…"
+msgstr "שולח/ת תמונה…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is sending a photo…"
+msgstr "%s שולח/ת תמונה…"
+
+#: src/vg-format.c
+msgid "sending a file…"
+msgstr "שולח/ת קובץ…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is sending a file…"
+msgstr "%s שולח/ת קובץ…"
+
+#: src/vg-format.c
+msgid "choosing a sticker…"
+msgstr "בוחר/ת מדבקה…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is choosing a sticker…"
+msgstr "%s בוחר/ת מדבקה…"
+
+#: src/vg-format.c
+msgid "typing…"
+msgstr "מקליד/ה…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is typing…"
+msgstr "%s מקליד/ה…"
+
+#: src/vg-format.c
+msgid "bot"
+msgstr "בוט"
+
+#: src/vg-format.c
+msgid "online"
+msgstr "מחובר/ת"
+
+#: src/vg-format.c
+msgid "last seen just now"
+msgstr "נראה/תה לאחרונה הרגע"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen %d minute ago"
+msgid_plural "last seen %d minutes ago"
+msgstr[0] "נראה/תה לאחרונה לפני דקה"
+msgstr[1] "נראה/תה לאחרונה לפני שתי דקות"
+msgstr[2] "נראה/תה לאחרונה לפני %d דקות"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen at %s"
+msgstr "נראה/תה לאחרונה בשעה %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen %s"
+msgstr "נראה/תה לאחרונה: %s"
+
+#: src/vg-format.c
+msgid "last seen recently"
+msgstr "נראה/תה לאחרונה לא מזמן"
+
+#: src/vg-format.c
+msgid "last seen within a week"
+msgstr "נראה/תה לאחרונה השבוע"
+
+#: src/vg-format.c
+msgid "last seen within a month"
+msgstr "נראה/תה לאחרונה החודש"
+
+#: src/vg-format.c
+msgid "last seen a long time ago"
+msgstr "נראה/תה לאחרונה לפני זמן רב"
+
+#: src/vg-format.c
+msgid "channel"
+msgstr "ערוץ"
+
+#: src/vg-format.c
+msgid "group"
+msgstr "קבוצה"
+
+#: src/vg-format.c
+#, c-format
+msgid "%d subscriber"
+msgid_plural "%d subscribers"
+msgstr[0] "מנוי אחד"
+msgstr[1] "שני מנויים"
+msgstr[2] "%d מנויים"
+
+#: src/vg-format.c
+#, c-format
+msgid "%d member"
+msgid_plural "%d members"
+msgstr[0] "משתתף אחד"
+msgstr[1] "שני משתתפים"
+msgstr[2] "%d משתתפים"
+
+#: src/vg-lock-page.c
+#, c-format
+msgid "Too many tries: wait %d second"
+msgid_plural "Too many tries: wait %d seconds"
+msgstr[0] "יותר מדי ניסיונות: יש להמתין שנייה"
+msgstr[1] "יותר מדי ניסיונות: יש להמתין שתי שניות"
+msgstr[2] "יותר מדי ניסיונות: יש להמתין %d שניות"
+
+#: src/vg-lock-page.c
+msgid "That PIN is not right"
+msgstr "קוד האימות שגוי"
+
+#: src/vg-lock-page.c
+msgid "Give the PIN again"
+msgstr "יש להזין שוב את קוד האימות"
+
+#: src/vg-lock-page.c
+msgid "Choose a PIN of 4 digits"
+msgstr "יש לבחור קוד אימות בן 4 ספרות"
+
+#: src/vg-lock-page.c
+msgid "The two PINs were not the same. Start again."
+msgstr "שני קודי האימות לא תאמו. יש להתחיל מחדש."
+
+#: src/vg-lock-page.c
+msgid "Give your PIN"
+msgstr "יש להזין את קוד האימות"
+
+#: src/vg-lock-page.c src/vg-settings.c
+msgid "Delete"
+msgstr "מחיקה"
+
+#: src/vg-login.c
+msgid "That code is not right. Check it and try again."
+msgstr "הקוד שגוי. יש לבדוק אותו ולנסות שוב."
+
+#: src/vg-login.c
+msgid ""
+"That phone number is not right. Write it with its country code, like +44 20 "
+"1234 5678."
+msgstr ""
+"מספר הטלפון שגוי. יש לכתוב אותו עם קידומת המדינה, למשל ‎+44 20 1234 5678‎."
+
+#: src/vg-login.c
+msgid "That password is not right."
+msgstr "הסיסמה שגויה."
+
+#: src/vg-login.c
+msgid "That code has expired. Ask for a new one."
+msgstr "תוקף הקוד פג. יש לבקש קוד חדש."
+
+#: src/vg-login.c
+msgid "Too many tries. Wait a while and try again."
+msgstr "יותר מדי ניסיונות. יש להמתין זמן מה ולנסות שוב."
+
+#: src/vg-login.c
+msgid "VibeGram's API key was not accepted."
+msgstr "מפתח ה-API של VibeGram לא התקבל."
+
+#: src/vg-login.c
+msgid ""
+"The code was sent as a message to your account, in its app on your other "
+"devices."
+msgstr "הקוד נשלח כהודעה לחשבון שלך, באפליקציה במכשירים האחרים שלך."
+
+#: src/vg-login.c
+#, c-format
+msgid "The code was sent by SMS to %s."
+msgstr "הקוד נשלח ב-SMS למספר ‎%s‎."
+
+#: src/vg-login.c
+#, c-format
+msgid "You will get a call to %s that says the code."
+msgstr "למספר ‎%s‎ תגיע שיחה שבה יוקרא הקוד."
+
+#: src/vg-login.c
+#, c-format
+msgid ""
+"You will get a call to %s: the code is the last digits of the number calling."
+msgstr "למספר ‎%s‎ תגיע שיחה: הקוד הוא הספרות האחרונות של המספר המתקשר."
+
+#: src/vg-login.c
+msgid "The code was sent to your anonymous number's inbox."
+msgstr "הקוד נשלח לתיבת הדואר הנכנס של המספר האנונימי שלך."
+
+#: src/vg-login.c
+msgid "Enter the code you were sent."
+msgstr "יש להזין את הקוד שנשלח."
+
+#: src/vg-login.c
+msgid "No API key"
+msgstr "אין מפתח API"
+
+#: src/vg-login.c
+msgid ""
+"This build of VibeGram has no API key, so it cannot sign in. The key is the "
+"app's own, set when it is built: see VibeGram's README."
+msgstr ""
+"בגרסה הזו של VibeGram אין מפתח API, ולכן אי אפשר להתחבר. המפתח שייך "
+"לאפליקציה עצמה ונקבע בזמן הבנייה: הפרטים ב-README של VibeGram."
+
+#: src/vg-login.c
+msgid "VibeGram cannot start"
+msgstr "אי אפשר להפעיל את VibeGram"
+
+#: src/vg-login.c
+msgid "Your phone number"
+msgstr "מספר הטלפון שלך"
+
+#: src/vg-login.c
+msgid "Write it with its country code. A code to sign in will be sent to it."
+msgstr "יש לכתוב אותו עם קידומת המדינה. קוד כניסה יישלח אליו."
+
+#: src/vg-login.c
+msgid "Phone number"
+msgstr "מספר טלפון"
+
+#: src/vg-login.c
+msgid "Next"
+msgstr "הבא"
+
+#: src/vg-login.c
+msgid "Sign in with a QR code"
+msgstr "כניסה עם קוד QR"
+
+#: src/vg-login.c
+msgid "The code"
+msgstr "הקוד"
+
+#: src/vg-login.c
+msgid "Code"
+msgstr "קוד"
+
+#: src/vg-login.c
+msgid "Sign in"
+msgstr "כניסה"
+
+#: src/vg-login.c
+msgid "Use another number"
+msgstr "שימוש במספר אחר"
+
+#: src/vg-login.c
+#, c-format
+msgid "Your account has a password. Its hint: %s"
+msgstr "לחשבון שלך יש סיסמה. הרמז: %s"
+
+#: src/vg-login.c
+msgid "Your account has a password."
+msgstr "לחשבון שלך יש סיסמה."
+
+#: src/vg-login.c
+msgid "Your password"
+msgstr "הסיסמה שלך"
+
+#: src/vg-login.c
+msgid "Password"
+msgstr "סיסמה"
+
+#: src/vg-login.c
+msgid "Scan the code"
+msgstr "סריקת הקוד"
+
+#: src/vg-login.c
+msgid ""
+"On the phone you are signed in on, open the app's Settings, then Devices, "
+"then Link Desktop Device, and point the camera at this code."
+msgstr ""
+"בטלפון שמחובר לחשבון, יש לפתוח באפליקציה את \"הגדרות\", אחר כך \"מכשירים\", "
+"אחר כך \"קישור מכשיר שולחני\", ולכוון את המצלמה לקוד הזה."
+
+#: src/vg-login.c
+msgid "Use the phone number"
+msgstr "שימוש במספר הטלפון"
+
+#: src/vg-login.c
+msgid "Your name"
+msgstr "השם שלך"
+
+#: src/vg-login.c
+msgid ""
+"This number has no account yet. The name you give is the one people see."
+msgstr "למספר הזה עדיין אין חשבון. השם שיוזן כאן הוא השם שאנשים יראו."
+
+#: src/vg-login.c
+msgid "First name"
+msgstr "שם פרטי"
+
+#: src/vg-login.c
+msgid "Create account"
+msgstr "יצירת חשבון"
+
+#: src/vg-login.c
+msgid "Email needed"
+msgstr "נדרשת כתובת אימייל"
+
+#: src/vg-login.c
+msgid ""
+"This account asks for an email address to sign in, which VibeGram cannot set "
+"yet. Add one in the app on another device first, then sign in here again."
+msgstr ""
+"החשבון הזה דורש כתובת אימייל לכניסה, ו-VibeGram עדיין לא יכולה להגדיר אותה. "
+"קודם יש להוסיף כתובת באפליקציה במכשיר אחר, ואז להיכנס כאן שוב."
+
+#: src/vg-login.c
+msgid "QR code to sign in"
+msgstr "קוד QR לכניסה"
+
+#: src/vg-login.c
+msgid "Last name (optional)"
+msgstr "שם משפחה (לא חובה)"
+
+#: src/vg-login.c
+msgid "Send the code again"
+msgstr "שליחת הקוד שוב"
+
+#: src/vg-main.c
+msgid "Start with no window, to notify new messages"
+msgstr "הפעלה ללא חלון, כדי להציג התראות על הודעות חדשות"
+
+#: src/vg-main.c
+msgid "Show the version"
+msgstr "הצגת הגרסה"
+
+#: src/vg-notify.c
+#, c-format
+msgid "%d new message"
+msgid_plural "%d new messages"
+msgstr[0] "הודעה חדשה אחת"
+msgstr[1] "שתי הודעות חדשות"
+msgstr[2] "%d הודעות חדשות"
+
+#: src/vg-settings.c
+#, c-format
+msgid "%zd deleted message kept"
+msgid_plural "%zd deleted messages kept"
+msgstr[0] "נשמרה הודעה מחוקה אחת"
+msgstr[1] "נשמרו שתי הודעות מחוקות"
+msgstr[2] "נשמרו %zd הודעות מחוקות"
+
+#: src/vg-settings.c
+msgid "The kept messages were deleted"
+msgstr "ההודעות שנשמרו נמחקו"
+
+#: src/vg-settings.c
+msgid "Delete what was kept?"
+msgstr "למחוק את מה שנשמר?"
+
+#: src/vg-settings.c
+msgid ""
+"The deleted messages and the earlier versions of edited ones that VibeGram "
+"kept on this device go for good."
+msgstr ""
+"ההודעות שנמחקו והגרסאות הקודמות של הודעות שנערכו, ש-VibeGram שמרה במכשיר "
+"הזה, יימחקו לצמיתות."
+
+#: src/vg-settings.c
+msgid "Change PIN"
+msgstr "שינוי קוד האימות"
+
+#: src/vg-settings.c
+msgid "Set a PIN"
+msgstr "הגדרת קוד אימות"
+
+#: src/vg-settings.c
+msgid "Your PIN"
+msgstr "קוד האימות שלך"
+
+#: src/vg-settings.c
+msgid "At once"
+msgstr "מיד"
+
+#: src/vg-settings.c
+msgid "After a minute"
+msgstr "אחרי דקה"
+
+#: src/vg-settings.c
+msgid "After 5 minutes"
+msgstr "אחרי 5 דקות"
+
+#: src/vg-settings.c
+msgid "After an hour"
+msgstr "אחרי שעה"
+
+#: src/vg-settings.c
+msgid "Lock again"
+msgstr "נעילה מחדש"
+
+#: src/vg-settings.c
+msgid "System default"
+msgstr "ברירת המחדל של המערכת"
+
+#: src/vg-settings.c
+msgid "Light"
+msgstr "בהיר"
+
+#: src/vg-settings.c
+msgid "Dark"
+msgstr "כהה"
+
+#: src/vg-settings.c
+msgid "Theme"
+msgstr "עיצוב"
+
+#: src/vg-settings.c
+msgid "Text size"
+msgstr "גודל הטקסט"
+
+#: src/vg-settings.c
+msgid "Smaller text"
+msgstr "הקטנת הטקסט"
+
+#: src/vg-settings.c
+msgid "Larger text"
+msgstr "הגדלת הטקסט"
+
+#: src/vg-settings.c
+msgid "Are we still on for lunch tomorrow?"
+msgstr "אנחנו עדיין נפגשים לארוחת צהריים מחר?"
+
+#: src/vg-settings.c
+msgid "Yes! See you at noon by the river."
+msgstr "כן! נתראה בצהריים ליד הנהר."
+
+#: src/vg-settings.c
+msgid "Log out?"
+msgstr "להתנתק?"
+
+#: src/vg-settings.c
+msgid ""
+"VibeGram forgets this account on this device: its chats, its files, and what "
+"was kept of deleted messages stay until you clear them."
+msgstr ""
+"VibeGram תשכח את החשבון במכשיר הזה: הצ'אטים והקבצים שלו, ומה שנשמר מהודעות "
+"שנמחקו, יישארו עד שינוקו."
+
+#: src/vg-settings.c
+msgid "Log out"
+msgstr "התנתקות"
+
+#: src/vg-settings.c
+msgid "Ghost mode"
+msgstr "מצב רפאים"
+
+#: src/vg-settings.c
+msgid "Read, write and be here without others being told"
+msgstr "קריאה, כתיבה ונוכחות בלי שאחרים יידעו"
+
+#: src/vg-settings.c
+msgid "No read receipts"
+msgstr "בלי אישורי קריאה"
+
+#: src/vg-settings.c
+msgid "Messages you read stay unread for their senders"
+msgstr "הודעות שנקראו נשארות לא נקראות אצל השולחים"
+
+#: src/vg-settings.c
+msgid "No typing status"
+msgstr "בלי סטטוס הקלדה"
+
+#: src/vg-settings.c
+msgid "Others do not see you typing"
+msgstr "ההקלדה לא מוצגת לאחרים"
+
+#: src/vg-settings.c
+msgid "Stay offline"
+msgstr "מצב לא מחובר"
+
+#: src/vg-settings.c
+msgid "You do not show as online"
+msgstr "הסטטוס \"מחובר/ת\" לא מוצג לאחרים"
+
+#: src/vg-settings.c
+msgid ""
+"A chat's ⋮ menu has Mark as read, for when you want a sender to know. "
+"VibeGram does not open stories, so it never marks one as seen."
+msgstr ""
+"בתפריט ⋮ של צ'אט יש \"סימון כנקרא\", למקרה שרוצים שהשולח יידע. VibeGram לא "
+"פותחת סטוריז, ולכן אף סטורי לא מסומן כנצפה."
+
+#: src/vg-settings.c
+msgid "Kept on this device"
+msgstr "שמירה במכשיר הזה"
+
+#: src/vg-settings.c
+msgid "Keep deleted messages"
+msgstr "שמירת הודעות שנמחקו"
+
+#: src/vg-settings.c
+msgid "Messages their senders delete stay, marked deleted"
+msgstr "הודעות שהשולחים מחקו נשארות, עם סימון שנמחקו"
+
+#: src/vg-settings.c
+msgid "Keep edit history"
+msgstr "שמירת היסטוריית העריכה"
+
+#: src/vg-settings.c
+msgid "Long-press an edited message to see what it said before"
+msgstr "לחיצה ארוכה על הודעה שנערכה מציגה מה היה כתוב בה קודם"
+
+#: src/vg-settings.c
+msgid "Delete what was kept"
+msgstr "מחיקת מה שנשמר"
+
+#: src/vg-settings.c
+msgid ""
+"What VibeGram keeps stays in its own folder on this device, and is never "
+"sent anywhere."
+msgstr ""
+"מה ש-VibeGram שומרת נשאר בתיקייה משלה במכשיר הזה, ואף פעם לא נשלח לשום מקום."
+
+#: src/vg-settings.c
+msgid "Chat lock"
+msgstr "נעילת צ'אטים"
+
+#: src/vg-settings.c
+msgid ""
+"Locked chats open with it; their messages are hidden in the list and in "
+"notifications"
+msgstr ""
+"צ'אטים נעולים נפתחים באמצעות קוד האימות; ההודעות שלהם מוסתרות ברשימה ובהתראות"
+
+#: src/vg-settings.c
+msgid "Remove the PIN"
+msgstr "הסרת קוד האימות"
+
+#: src/vg-settings.c
+msgid "Every locked chat opens without it again"
+msgstr "כל הצ'אטים הנעולים ייפתחו שוב בלי קוד אימות"
+
+#: src/vg-settings.c
+msgid "Lock a chat from its ⋮ menu, or by a long press on it in the list."
+msgstr "אפשר לנעול צ'אט מתפריט ⋮ שלו, או בלחיצה ארוכה עליו ברשימה."
+
+#: src/vg-settings.c
+msgid "Notifications"
+msgstr "התראות"
+
+#: src/vg-settings.c
+msgid "For new messages in chats that are not muted"
+msgstr "על הודעות חדשות בצ'אטים שלא הושתקו"
+
+#: src/vg-settings.c
+msgid "Show the message"
+msgstr "הצגת ההודעה"
+
+#: src/vg-settings.c
+msgid "The sender and the text in the notification"
+msgstr "השולח והטקסט בהתראה"
+
+#: src/vg-settings.c
+msgid "Run in the background"
+msgstr "פעולה ברקע"
+
+#: src/vg-settings.c
+msgid ""
+"VibeGram stays running when its window is closed, and starts with the phone, "
+"so that new messages are notified"
+msgstr ""
+"VibeGram ממשיכה לפעול כשהחלון שלה סגור, ומופעלת עם הפעלת הטלפון, כדי להציג "
+"התראות על הודעות חדשות"
+
+#: src/vg-settings.c
+msgid "Appearance"
+msgstr "מראה"
+
+#: src/vg-settings.c
+msgid ""
+"Text size changes the messages in chats. All of VibeGram's text also follows "
+"the system's font size."
+msgstr ""
+"גודל הטקסט חל על ההודעות בצ׳אטים. כל הטקסט ב־VibeGram עוקב גם אחרי גודל "
+"הגופן של המערכת."
+
+#: src/vg-settings.c
+msgid "Account"
+msgstr "חשבון"
+
+#: src/vg-store.c
+msgid "Deleted account"
+msgstr "חשבון שנמחק"
+
+#: src/vg-text-size.c
+msgid "Small"
+msgstr "קטן"
+
+#: src/vg-text-size.c
+msgid "Default"
+msgstr "ברירת מחדל"
+
+#: src/vg-text-size.c
+msgid "Large"
+msgstr "גדול"
+
+#: src/vg-text-size.c
+msgid "Larger"
+msgstr "יותר גדול"
+
+#: src/vg-text-size.c
+msgid "Largest"
+msgstr "הכי גדול"
+
+#: src/vg-ui.c
+msgid "Cancel"
+msgstr "ביטול"
+
+#: src/vg-window.c
+msgid "TDLib"
+msgstr "TDLib"
+
+#: src/vg-window.c
+msgid ""
+"The messaging library TDLib, © Aliaksei Levin and Arseny Smirnov, under the "
+"Boost Software Licence 1.0: <a href=\"https://github.com/tdlib/"
+"td\">github.com/tdlib/td</a>"
+msgstr ""
+"ספריית ההודעות TDLib, © Aliaksei Levin ו-Arseny Smirnov, ברישיון Boost "
+"Software License 1.0: <a href=\"https://github.com/tdlib/td\">github.com/"
+"tdlib/td</a>"
+
+#: src/vg-window.c
+msgid "QR Code generator"
+msgstr "QR Code generator"
+
+#: src/vg-window.c
+msgid ""
+"QR codes by Project Nayuki's QR Code generator library, under the MIT "
+"licence: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
+"library\">nayuki.io</a>"
+msgstr ""
+"קודי ה-QR נוצרים באמצעות הספרייה QR Code generator של Project Nayuki, "
+"ברישיון MIT: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
+"library\">nayuki.io</a>"
+
+#: src/vg-window.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/vg-window.c
+msgid ""
+"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a "
+"href=\"https://fontawesome.com\">fontawesome.com</a>"
+msgstr ""
+"סמלים מתוך Font Awesome Free מאת Fonticons, Inc., ברישיון CC BY 4.0: <a "
+"href=\"https://fontawesome.com\">fontawesome.com</a>"
+
+#: src/vg-window.c
+msgid "Licence"
+msgstr "רישיון"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram is free software under the GNU General Public License, version 3 or "
+"(at your option) any later version: <a href=\"https://www.gnu.org/licenses/"
+"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. It comes with no warranty."
+msgstr ""
+"VibeGram היא תוכנה חופשית לפי הרישיון הציבורי הכללי של GNU, גרסה 3 או "
+"(לבחירתך) כל גרסה מאוחרת יותר: <a href=\"https://www.gnu.org/licenses/"
+"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. היא מסופקת ללא כל אחריות."
+
+#: src/vg-window.c
+msgid "Unofficial"
+msgstr "לא רשמי"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram is an unofficial Telegram client, not affiliated with Telegram."
+msgstr "VibeGram הוא לקוח לא רשמי של Telegram, ואינו קשור ל-Telegram."
+
+#: src/vg-window.c
+msgid "Your data"
+msgstr "הנתונים שלך"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram talks only to the messaging service's own servers. It sends nothing "
+"anywhere else: no statistics, no crash reports. What it keeps of deleted and "
+"edited messages stays on this device."
+msgstr ""
+"VibeGram מתקשרת רק עם השרתים של שירות ההודעות עצמו. היא לא שולחת שום דבר "
+"לשום מקום אחר: לא נתונים סטטיסטיים ולא דוחות קריסה. מה שהיא שומרת מהודעות "
+"שנמחקו ונערכו נשאר במכשיר הזה."
+
+#: src/vg-window.c
+msgid "No chat chosen"
+msgstr "לא נבחר צ'אט"
+
+#: src/vg-window.c
+msgid "Choose a chat to read it here."
+msgstr "יש לבחור צ'אט כדי לקרוא אותו כאן."

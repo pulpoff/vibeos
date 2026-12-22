@@ -1,0 +1,183 @@
+VibeGram for VibeOS
+===================
+
+A messenger for VibeOS's phones and tablets: a native C and GTK 4 app on libvibeos, like the other apps in apps/,
+that reaches its accounts through TDLib, the network's own client library. It has features of its own on top: ghost
+mode, the deleted messages and the edits it saw kept on the device, and a PIN on chosen chats. It is VibeOS's own C
+on TDLib; no other client's code is copied or translated.
+
+VibeGram is an unofficial Telegram client, not affiliated with Telegram.
+
+
+Licence
+-------
+
+VibeGram is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version
+(GPL-3.0-or-later; https://www.gnu.org/licenses/gpl-3.0.html, and /usr/share/common-licenses/GPL-3 on Debian). It is
+distributed in the hope that it will be useful, but without any warranty.
+
+What it ships of others', each under a licence the GPL 3 can take in:
+
+  TDLib 1.8.72 (https://github.com/tdlib/td, commit 13dc0eb1222c037858df722cb0141ec436bb23b2), its JSON library
+    libtdjson, built by tdlib/build.sh. Copyright Aliaksei Levin and Arseny Smirnov, 2014-2026; Boost Software
+    License 1.0 (BSL-1.0). Its licence text, LICENSE_1_0.txt, is installed beside the library in
+    /usr/lib/vibeos-vibegram/. It links the system's OpenSSL 3 (Apache-2.0) and zlib (Zlib), which are not shipped.
+  QR Code generator library, C version (src/qrcodegen/), by Project Nayuki
+    (https://github.com/nayuki/QR-Code-generator, commit 9a217d443937f60cc56c1458c39a211d7f2d3af5), unchanged;
+    MIT licence (in the files' headers). It draws the code for signing in with a QR code.
+  Font Awesome Free 7.0.0's solid glyphs (data/fontawesome/), unchanged, as symbolic icons; CC BY 4.0
+    (data/fontawesome/LICENSE.txt). The send button is an arrow, not a paper plane.
+
+It uses libvibeos and libspongy (VibeOS's app libraries), GTK 4, GLib, json-glib, GStreamer, SQLite, libjpeg and
+libwebp from the system, each under its own licence.
+
+The app icon (data/vibeos.VibeGram.svg, and the VibeOS icon pack's vibegram.png) is the pack's tile, made by
+tools/iconpack-vibeos/make-vibeos-pack.py: Font Awesome Free's "comments" glyph, two speech bubbles, in white on the
+pack's squircle, on a diagonal from a violet to a pink (#7C4DFF to #F50057). It is not the network's paper-plane
+logo, and the app shows the network's name only in the line above, in its About sheet.
+
+
+Nothing phones home
+-------------------
+
+VibeGram talks only to the network's servers, through TDLib. It has no statistics, no crash reports, no remote
+configuration, no update checks and no push service: notifications come from the app itself, which keeps running
+in the background (Settings > Run in the background) while it is signed in. What ghost mode and the kept messages
+keep stays in the app's own folder on the device (~/.local/share/vibeos-vibegram/history.sqlite) and is never sent
+anywhere; Settings > Delete what was kept empties it.
+
+
+The API key
+-----------
+
+TDLib signs in with an application's api_id and api_hash, which the network gives a developer for an app
+(https://my.telegram.org, "API development tools"). VibeGram builds them in from a file that git ignores:
+
+  apps/vibegram/api-credentials.ini
+    [api]
+    id=12345678
+    hash=0123456789abcdef0123456789abcdef
+
+(-Dcredentials=FILE names another file.) Without it VibeGram builds, and says "No API key" when it starts: it then
+works with the fake backend only (below). The key must be the owner's own; nobody else's is ever used.
+
+
+Building
+--------
+
+  tdlib/build.sh [x86_64] [arm64]
+    TDLib's libtdjson for the desk and for the phones (arm64 cross-compiled with clang and an arm64 Debian sysroot),
+    in /media/pulp/VibeDev/work/vibegram/tdlib/out/ARCH/ with LICENSE_1_0.txt and build-info.txt. It takes the
+    desk's build slot (flock /media/pulp/VibeDev/tmp/desk-build-slot.lock) for each chunk of the build.
+
+  meson setup build -Dtdlib_dir=/media/pulp/VibeDev/work/vibegram/tdlib/out/x86_64 && ninja -C build
+    The app. -Dtdlib_dir installs the library and its licence in /usr/lib/vibeos-vibegram/; -Dtdjson=PATH loads
+    TDLib from another place.
+
+
+The fake backend
+----------------
+
+libvibegram-fake-tdjson.so (fake/) answers like TDLib with a made-up account: 1000 chats (people, groups,
+supergroups, channels; pinned ones, muted ones, an archive, folders), 5000 messages in the long chat and a few
+hundred in the others, with photos, videos, stickers, voice messages, files, replies, forwards and service messages.
+It is what the tests use, and what VibeGram uses with no account:
+
+  VIBEGRAM_FAKE=1 vibeos-vibegram           sign in with any number, the code 12345
+  VIBEGRAM_FAKE_CHATS=N, VIBEGRAM_FAKE_MESSAGES=N    its size
+  VIBEGRAM_FAKE_LIVE=SECONDS                a new message in some chat every SECONDS
+  VIBEGRAM_FAKE_PASSWORD=WORD               ask for a two-step password too
+  VIBEGRAM_FAKE_LOGGED_IN=1                 signed in already
+
+VIBEGRAM_START="step;step;..." drives the app (vg-window.c lists the steps): login:phone:NUMBER, login:code:CODE,
+ready, chat:N, chatpage:reply, chatpage:goto:ID, chatpage:send:TEXT, archive, settings, theme:dark, shot:FILE,
+scroll:list|chat[:SECONDS[:SPEED]], nodes:FILE (the window's render nodes, for gtk4-rendernode-tool), draw:FLAGS,
+bench[:RUNS], quit.
+
+What VibeGram writes to its log (the journal) has no message, name, phone number, link or file name in it: errors are
+told by their kind. TDLib's own log prints its fatal errors only; VIBEGRAM_TD_VERBOSITY=N asks it for more (from 1, its
+errors, it may print what the server sent), and VIBEGRAM_TD_TRACE=1 prints each request's kind and number as it goes
+and what comes by its kind (with the sign-in's and the connection's states).
+
+
+Tests and speed
+---------------
+
+  meson test -C build
+    Unit tests of the JSON layer (test-json), the chat lists and the history against the fake backend
+    (test-stores), the kept messages (test-history), the PIN (test-lock) and the picture decoders (test-media); the
+    translations (po); and the UI on a phone, a tablet, and each held sideways (ui-*, in a headless weston:
+    VIBEGRAM_TEST_SHOTS=DIR keeps a picture of every screen).
+
+  tests/run-frames.sh build [WIDTH HEIGHT [SECONDS [SPEED]]]
+    The speed test: the chat list and the long chat scrolled at 3000 px a second, on the fake backend with a new
+    message every 3 s, in a headless weston drawing with the GPU at 120 Hz (VIBEGRAM_FRAMES_REFRESH=1000000 takes
+    the compositor's pacing away, to see how long a frame takes). It prints the frame gaps, the main thread's
+    longest wait, the longest layout and drawing, TDLib's events and the pictures decoded; then the renderer GTK
+    chose and the screen's scale, each part of a frame's work (update, layout, drawing: p50 p95 p99 max), the rows
+    bound (and bound again), the pictures drawn for the first time and the rows' own work; the GPU's time a frame, as
+    the kernel counts it for the process (fdinfo's drm-engine-*: i915, msm; panfrost while its profiling is on); and
+    the late frames one by one, with their own work and the GPU's time around them. With GSK_DEBUG or GDK_DEBUG set,
+    vibegram-mark: lines show where the scroll begins and ends among GSK's own. VIBEGRAM_WARM=0 leaves out the
+    warm-up (below), VIBEGRAM_WARM=1 makes it with Vulkan on the CPU too, VIBEGRAM_WARM_TRACE=1 prints its steps'
+    times.
+    The step bench[:RUNS] draws the frame on screen again with the window's renderer and prints the GPU's time for
+    it, and for it without each part of the bubbles and with pictures as texture-scale nodes (vibegram-gpu:);
+    VIBEGRAM_DRAW=no-pictures,no-text,no-round,no-icons,scaled-pictures (or the step draw:FLAGS) draws so throughout.
+
+  On a phone or tablet, in its session (as its user), with VibeGram not running and on the fake backend, on a
+  session bus of its own that starts no service (on one that does, the portal's GTK backend starts an accessibility
+  bus that takes the session's over and deletes it as the run ends: no app started afterwards is seen by the shell's
+  back gesture; tests/device-frames.sh):
+    printf '%s' '<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><auth>EXTERNAL</auth><policy
+      context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/>
+      </policy></busconfig>' > /var/tmp/vibegram-bus.conf
+    GSETTINGS_BACKEND=memory GTK_A11Y=none NO_AT_BRIDGE=1 VIBEGRAM_FAKE=1 VIBEGRAM_FAKE_LOGGED_IN=1 \
+      VIBEGRAM_FAKE_LIVE=3 dbus-run-session --config-file=/var/tmp/vibegram-bus.conf -- \
+      env VIBEGRAM_START='ready;wait:1500;scroll:list;chat:0;wait:1500;scroll:chat;quit' vibeos-vibegram 2>&1 |
+      grep vibegram-frames
+    prints the same lines, at the screen's own rate. The fake account's folders are its own (fake/ in VibeGram's
+    data and cache folders), and the settings are kept in memory only.
+
+  tests/device-frames.sh, on a phone or tablet (as root or as the session's user)
+    The chat's speed test there under GTK's default renderer, Vulkan and GL, twice each (and GL once without the
+    warm-up), with the GPU's and CPUs' frequencies and the GPU's temperature sampled, GDK's lines on the renderer
+    kept, and in a run of their own GSK's offscreens and the programs it made before the scroll and in it
+    (GSK_DEBUG=fallback,shaders); a summary, and the lot in /var/tmp/vibegram-frames.tar.gz.
+
+How it stays fast: TDLib's JSON is parsed on its own thread into plain structs, and the main thread takes them in
+batches of no more than 3 ms; the chat list is a GtkListView over a model of its own; the chat is a scrollable of its
+own (vg-message-view.c) that gives bubbles only to the rows on screen and half a screen around them, keeps a bubble's
+message when it scrolls away (so scrolling back binds nothing) and binds at most a few rows a frame off screen
+(GtkListView keeps 200 rows bound around a point that drifts as it scrolls, and bound 30-50 rows in some frames); a
+message's text is laid out once, at the width it is shown at, and kept; pictures are decoded on worker threads at the
+size they are shown (JPEG scaled while it is decoded), kept in a cache by size, and drawn as plain texture nodes
+(GTK 4.24 draws each scaled one through an offscreen of its own, every frame, on a screen scaled by 2: 0.2-0.4 ms of
+the Mi Pad's GPU a frame with Vulkan). Half a second after the window shows, each kind of drawing the app does is
+drawn once under each kind of clip (vg-warm.c), as GTK's renderers make a program (GL) or pipeline (Vulkan) for each
+the first time a frame needs it: the frame that first showed the jump button's shadow or the scroll indicator's fade
+was 11-14 ms late on the Mi Pad. With GTK 4.22 or later it is drawn in the window's own frames, a kind under a clip
+each frame, in a small widget in the middle that pastes what was under it back over it (nothing shows): drawn off
+screen, Vulkan's pipelines were for the offscreen's format, not the window's, and three were still made as a chat
+scrolled. The paste is two halves, under a faint veil that changes each frame: GSK leaves out whatever a node opaque
+over all of a frame's redrawn area hides, and a paste over the whole square hid the step itself (on the S10e, the 71
+steps made 2 programs). With Vulkan each is drawn again in an offscreen in the window (a group's opacity over it, as a
+fade is), for the offscreen's format. Before 4.22, off screen, a step in each idle of the main loop (on the desk, GTK
+4.18: 71 steps, 190-300 ms in all, the longest 33-45 ms, the first; none made while a chat scrolls afterwards). A step
+makes a program or two, which is as small as it goes: GSK makes each at once on the main thread. It works the same
+with GL and Vulkan, and is left out with GTK's CPU renderer and with Vulkan on the CPU (lavapipe: asked of the loader
+GTK has loaded, on a worker). After it (or in its place), each size, weight and style of the app's text is laid out
+once, one in an idle: the first layout of each has Pango and fontconfig find and load its fonts, and the first
+document's name in a chat (15 sp, weight 500) was a 7 ms frame on the Mi Pad as the chat scrolled (2-5 ms each on the
+desk).
+
+VibeGram never picks a renderer: GTK's default does. That is Vulkan on the Mi Pad (Adreno, turnip) and GL on the S10e:
+its Mali-G76 is Bifrost, where Mesa's Vulkan driver (panvk) refuses to run, so GSK_RENDERER=vulkan there means
+lavapipe on the CPU (every frame late); GL (panfrost) is the accelerated path there.
+
+On the desk (Intel UHD 630, GTK 4.18, 120 Hz, 3000 px/s), the 1000-chat list and the 5000-message chat run at 9.2-9.3
+ms a frame (p99 11.2-11.3 ms, under 0.2% late: the first frame) on a phone and a tablet; the chat's work a frame is p99
+3.2 ms on a phone and 4.8 ms on a tablet, with one row bound in a frame at most, and the GPU's 2.5 and 3.6 ms. The
+first scroll of a chat after a start can stall 230-500 ms once while the GL renderer compiles its shaders (Mesa keeps
+them for later starts).

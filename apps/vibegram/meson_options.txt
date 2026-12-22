@@ -1,0 +1,12 @@
+# VibeGram's own TDLib (tdlib/build.sh makes it): where the app loads it from; empty: libdir/vibeos-vibegram
+option('tdjson', type: 'string', value: '',
+       description: 'The TDLib JSON library the app loads')
+# the owner's api_id and api_hash for Telegram's API (my.telegram.org), in a file git ignores:
+#   [api]
+#   id=12345
+#   hash=0123456789abcdef0123456789abcdef
+# Empty: api-credentials.ini next to this file. Without it the app builds, says on its sign-in page that it has none,
+# and works only with the fake backend.
+option('credentials', type: 'string', value: '', description: 'The file with the api_id and api_hash')
+# tdlib/build.sh's out/ARCH (libtdjson.so.VERSION and LICENSE_1_0.txt): installed in the app's own library folder
+option('tdlib_dir', type: 'string', value: '', description: 'TDLib as tdlib/build.sh made it, to install')

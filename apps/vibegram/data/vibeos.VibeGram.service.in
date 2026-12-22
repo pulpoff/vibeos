@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=vibeos.VibeGram
+Exec=@bindir@/vibeos-vibegram --gapplication-service

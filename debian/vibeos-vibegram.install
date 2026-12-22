@@ -1,0 +1,8 @@
+usr/bin/vibeos-vibegram
+usr/lib/vibeos-vibegram/*
+usr/share/applications/vibeos.VibeGram.desktop
+apps/vibegram/data/vibeos.VibeGram.metainfo.xml usr/share/metainfo
+usr/share/dbus-1/services/vibeos.VibeGram.service
+usr/share/glib-2.0/schemas/vibeos.VibeGram.gschema.xml
+usr/share/icons/hicolor/scalable/apps/vibeos.VibeGram.svg
+usr/share/locale/*/LC_MESSAGES/vibeos-vibegram.mo

@@ -766,6 +766,59 @@ Comment:
  The Debian Open Use Logo (the swirl) as U-Boot's boot logo. Debian offers it
  under the LGPL-3.0-or-later or, at your option, CC BY-SA 3.0 Unported.
 
+Files: apps/vibegram/*
+       debian/man/vibeos-vibegram.1
+Copyright: 2026 pulpoff <40654959+pulpoff@users.noreply.github.com>
+License: GPL-3+
+Comment:
+ VibeGram, an unofficial Telegram client for VibeOS, not affiliated with
+ Telegram. The parts of it under other licences follow.
+
+Files: apps/vibegram/data/vibeos.VibeGram.svg
+       vibeos-launcher/iconpacks/vibeos/icons/vibegram.png
+       tools/iconpack-vibeos/fontawesome/comments.svg
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+           2026 pulpoff <40654959+pulpoff@users.noreply.github.com>
+License: CC-BY-4.0
+Comment:
+ VibeGram's icon is the VibeOS icon pack's icon for it: Font Awesome Free's
+ "comments" glyph (solid style, unchanged; https://fontawesome.com) in white
+ on the pack's squircle, on a diagonal from a violet to a pink of our own,
+ made by tools/iconpack-vibeos/make-vibeos-pack.py.
+
+Files: apps/vibegram/data/fontawesome/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
+License: CC-BY-4.0
+Comment:
+ VibeGram's icons (the archive, pins, ticks, the PIN pad's delete key, the
+ send arrow and the rest, apps/vibegram/data/fontawesome/) are Font Awesome
+ Free 7.0.0's solid glyphs, unchanged (https://fontawesome.com), named as
+ symbolic icons in apps/vibegram/src/vibegram.gresource.xml. Font Awesome's
+ licence text: apps/vibegram/data/fontawesome/LICENSE.txt.
+
+Files: apps/vibegram/src/qrcodegen/*
+Copyright: Project Nayuki
+License: Expat
+Comment:
+ QR Code generator library, C version
+ (https://github.com/nayuki/QR-Code-generator, commit
+ 9a217d443937f60cc56c1458c39a211d7f2d3af5), unchanged: VibeGram draws the code
+ for signing in with a QR code with it.
+
+Files: apps/vibegram/tdlib/*
+Copyright: 2026 pulpoff <40654959+pulpoff@users.noreply.github.com>
+License: GPL-3+
+Comment:
+ The script that builds TDLib's JSON library (libtdjson) for VibeGram, at the
+ version pinned in apps/vibegram/tdlib/VERSION (TDLib 1.8.72,
+ https://github.com/tdlib/td, commit
+ 13dc0eb1222c037858df722cb0141ec436bb23b2). TDLib is not in this source; the
+ library built from it, which vibeos-vibegram installs privately in
+ /usr/lib/vibeos-vibegram/, is Copyright Aliaksei Levin and Arseny Smirnov,
+ 2014-2026, under the Boost Software License 1.0, whose text is installed
+ beside it (/usr/lib/vibeos-vibegram/LICENSE_1_0.txt). It links OpenSSL
+ (Apache-2.0) and zlib (Zlib), Debian's libssl3t64 and zlib1g.
+
 License: Expat
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal

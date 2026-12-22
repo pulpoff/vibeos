@@ -1,0 +1,56 @@
+.TH VIBEOS-VIBEGRAM 1 "2026-12-19" "vibeos 0.2.5" "VibeOS"
+.SH NAME
+vibeos-vibegram \- messaging app for VibeOS
+.SH SYNOPSIS
+.B vibeos-vibegram
+.RB [ \-\-background ]
+.RB [ \-\-version ]
+.SH DESCRIPTION
+VibeGram is a messaging app on TDLib. It signs in with a phone number and the code sent to it (with the account's
+password when it has one), or with a QR code scanned by a phone already signed in.
+.PP
+The chat list shows each chat's picture, name, last message and time, its unread count and mentions; pinned chats
+first. The account's folders are tabs over the list, and archived chats open from the row at its top. A long press on
+a chat pins, mutes, archives, marks it read or unread, or locks it. The search finds chats by name and messages by
+their text. On a window 840 dp wide or wider, the list and the chat open are side by side.
+.PP
+A chat shows its messages with their days: text with its formatting and links, replies and forwards, photos,
+videos, stickers, voice notes (played in the app) and files (downloaded and opened with their app). Older messages
+load as it scrolls up; the arrow at the bottom goes to the newest, with the number unread on it. A long press on a
+message replies to it, copies its text or shows its edit history.
+.PP
+Ghost mode, in Settings, keeps read receipts, the typing status and the online status from others; each part can be
+turned off on its own. VibeGram can keep messages others delete (marked deleted) and the earlier texts of edited
+messages, in its own folder on the device: they are never sent anywhere. Chats can be locked with a PIN: a locked
+chat's messages are hidden in the list and in notifications, and it opens only with the PIN.
+.PP
+New messages are notified while VibeGram runs. With Run in the background on (the default), it keeps running when
+its window is closed, and starts with the session after the account is signed in. VibeGram talks only to the
+messaging service's servers: it sends no statistics and no crash reports, and uses no push service.
+.SH OPTIONS
+.TP
+.B \-\-background
+Start without a window (the autostart entry's).
+.TP
+.B \-\-version
+Print VibeGram's version and TDLib's, and exit.
+.SH ENVIRONMENT
+.TP
+.B VIBEGRAM_FAKE=1
+Runs on a fake backend, a made-up account with 1000 chats (VIBEGRAM_FAKE_CHATS) and a chat of 5000 messages
+(VIBEGRAM_FAKE_MESSAGES), for tests and speed measurements. It signs in with any number and the code 12345. Its data
+is kept apart from the real account's.
+.TP
+.B VIBEGRAM_START
+Steps the window takes at its start, separated by semicolons, for tests and pictures: ready, chat:N, list:menu,
+settings, settings:text-size:STEP, text-size:STEP (Settings > Text size, 0 to 4), scroll:list:SECONDS,
+scroll:chat:SECONDS (which print frame statistics), shot:FILE.png, wait:MS, close (the window, as its user closes it),
+quit.
+.SH FILES
+.TP
+.I ~/.local/share/vibeos-vibegram/
+TDLib's database and files, the local history of deleted and edited messages (history.sqlite) and the chat lock
+(lock.ini).
+.TP
+.I /usr/lib/vibeos-vibegram/
+VibeGram's own TDLib, with its licence.

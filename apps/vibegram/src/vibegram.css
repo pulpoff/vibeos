@@ -1,0 +1,285 @@
+/* VibeGram's styles, over libvibeos's (vibeos.css): every colour a role of the theme, light or dark. Text sizes are sp
+ * and every other size dp. The chat list's rows and the messages draw themselves (vg-chat-row.c, vg-bubble.c): their
+ * colours come from the theme there too. */
+
+window.vg-window,
+.vg-page {
+  background-color: @vibeos_surface;
+}
+
+/* ---- the lists: no look of GTK's own, the rows draw theirs ---- */
+
+listview.vg-chat-list {
+  background: none;
+  color: inherit;
+}
+
+listview.vg-chat-list > row {
+  padding: 0;
+  margin: 0;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  border: none;
+  min-height: 0;
+}
+
+listview.vg-chat-list > row:hover,
+listview.vg-chat-list > row:selected {
+  background: none;
+}
+
+/* ---- the folders' tabs (libvibeos's .vibeos-tab, .vibeos-tab-indicator; vg-ui.c) ---- */
+
+.vg-tabs {
+  border-bottom: 1dp solid @vibeos_outline_variant;
+}
+
+.vg-tabs-scroll scrollbar {
+  opacity: 0;
+}
+
+/* ---- search ---- */
+
+.vg-search-section {
+  color: @vibeos_primary;
+  font-size: 14sp;
+  font-weight: 500;
+  padding: 16dp 16dp 4dp 16dp;
+}
+
+/* ---- empty states ---- */
+
+.vg-empty-icon {
+  color: @vibeos_on_surface_variant;
+  opacity: 0.6;
+}
+
+.vg-empty-text {
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+}
+
+/* ---- a chat: its header, the day pills, the arrow to the newest, the composer ---- */
+
+.vg-chat-header {
+  background-color: @vibeos_surface;
+  padding: 0 4dp 0 0;
+}
+
+.vg-chat-title {
+  color: @vibeos_on_surface;
+  font-size: 18sp;
+  font-weight: 500;
+}
+
+.vg-chat-status {
+  color: @vibeos_on_surface_variant;
+  font-size: 13sp;
+}
+
+.vg-chat-status.vg-status-action {
+  color: @vibeos_primary;
+}
+
+.vg-day {
+  margin: 8dp 0 4dp 0;
+  padding: 3dp 10dp;
+  border-radius: 12dp;
+  background-color: alpha(@vibeos_surface_container_highest, 0.92);
+  color: @vibeos_on_surface_variant;
+  font-size: 13sp;
+  font-weight: 500;
+}
+
+.vg-jump-box {
+  margin: 0 16dp 16dp 0;
+}
+
+.vg-jump {
+  min-width: 48dp;
+  min-height: 48dp;
+  border-radius: 24dp;
+  background-color: @vibeos_surface_container_high;
+  color: @vibeos_on_surface_variant;
+  box-shadow: 0 1dp 3dp alpha(black, 0.25);
+}
+
+.vg-jump-badge {
+  margin-top: -10dp;
+  min-width: 20dp;
+  min-height: 20dp;
+  padding: 0 5dp;
+  border-radius: 10dp;
+  background-color: @vibeos_primary;
+  color: @vibeos_on_primary;
+  font-size: 12sp;
+  font-weight: 500;
+}
+
+.vg-composer {
+  background-color: @vibeos_surface;
+  border-top: 1dp solid @vibeos_outline_variant;
+}
+
+.vg-composer-row {
+  padding: 6dp 4dp 6dp 12dp;
+}
+
+.vg-field {
+  border-radius: 22dp;
+  background-color: @vibeos_surface_container_high;
+  min-height: 44dp;
+  padding: 0 16dp;
+}
+
+.vg-entry,
+.vg-entry > text {
+  background: none;
+  color: @vibeos_on_surface;
+  caret-color: @vibeos_primary;
+  font-size: 16sp;
+}
+
+.vg-entry {
+  margin: 11dp 0;
+}
+
+.vg-placeholder {
+  color: @vibeos_on_surface_variant;
+  font-size: 16sp;
+}
+
+.vg-send {
+  color: @vibeos_primary;
+}
+
+.vg-send:disabled {
+  color: alpha(@vibeos_on_surface, 0.38);
+}
+
+.vg-reply-strip {
+  padding: 6dp 4dp 0 16dp;
+}
+
+.vg-reply-icon {
+  color: @vibeos_primary;
+}
+
+.vg-reply-name {
+  color: @vibeos_primary;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.vg-channel-bar {
+  background-color: @vibeos_surface;
+  border-top: 1dp solid @vibeos_outline_variant;
+}
+
+.vg-channel-bar button {
+  min-height: 48dp;
+  color: @vibeos_primary;
+  font-size: 15sp;
+  font-weight: 500;
+}
+
+.vg-edit-time {
+  color: @vibeos_on_surface_variant;
+  font-size: 13sp;
+}
+
+.vg-photo-page {
+  background-color: black;
+}
+
+/* ---- signing in ---- */
+
+.vg-login-form {
+  padding: 24dp;
+}
+
+.vg-login-title {
+  color: @vibeos_on_surface;
+}
+
+.vg-login-text {
+  color: @vibeos_on_surface_variant;
+  font-size: 15sp;
+}
+
+.vg-login-error {
+  color: @vibeos_error;
+  font-size: 14sp;
+}
+
+/* ---- the PIN pad ---- */
+
+.vg-pad-prompt {
+  color: @vibeos_on_surface;
+  font-size: 18sp;
+}
+
+.vg-pad-dot {
+  min-width: 14dp;
+  min-height: 14dp;
+  border-radius: 7dp;
+  border: 2dp solid @vibeos_primary;
+}
+
+.vg-pad-dot.filled {
+  background-color: @vibeos_primary;
+}
+
+.vg-pad-error {
+  color: @vibeos_error;
+  font-size: 14sp;
+  min-height: 20sp;
+}
+
+.vg-pad-key {
+  color: @vibeos_on_surface;
+  font-size: 26sp;
+}
+
+/* Settings: ghost mode's parts while it is off */
+.vg-ghost-part:disabled {
+  opacity: 0.38;
+}
+
+/* Settings: Text size, a card of Settings' Font size control, and its sample messages on the chats' background */
+.vg-card-item {
+  background-color: @vibeos_surface_bright;
+  border-radius: 4dp;
+  padding: 16dp;
+}
+
+.vg-card-item.vibeos-card-first {
+  border-top-left-radius: 20dp;
+  border-top-right-radius: 20dp;
+}
+
+.vg-card-item.vibeos-card-last {
+  border-bottom-left-radius: 20dp;
+  border-bottom-right-radius: 20dp;
+}
+
+.vg-text-size .vg-step {
+  color: @vibeos_on_surface_variant;
+}
+
+.vg-text-size .vg-step:disabled {
+  color: alpha(@vibeos_on_surface, 0.38);
+}
+
+.vg-card-item.vg-text-preview {
+  background-color: @vibeos_surface;
+  box-shadow: inset 0 0 0 1dp @vibeos_outline_variant;
+  padding: 12dp 0;
+}
+
+@media (prefers-contrast: more) {
+  .vg-card-item {
+    box-shadow: inset 0 0 0 1dp @vibeos_outline;
+  }
+}

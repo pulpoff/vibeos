@@ -1,0 +1,43 @@
+# Cross-compiling TDLib for arm64 on an x86_64 desk: clang for aarch64-linux-gnu, lld, and an arm64 Debian system
+# as the sysroot (its headers, libstdc++, OpenSSL and zlib). build.sh passes VIBEGRAM_SYSROOT.
+# try_compile's test projects read this file again, without the cache's -D values: VIBEGRAM_SYSROOT goes to them as a
+# platform variable (and from the environment, which build.sh sets too)
+if(NOT VIBEGRAM_SYSROOT AND DEFINED ENV{VIBEGRAM_SYSROOT})
+  set(VIBEGRAM_SYSROOT "$ENV{VIBEGRAM_SYSROOT}")
+endif()
+if(NOT VIBEGRAM_SYSROOT)
+  message(FATAL_ERROR "aarch64-linux-gnu.cmake: VIBEGRAM_SYSROOT is not set")
+endif()
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES VIBEGRAM_SYSROOT)
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_LIBRARY_ARCHITECTURE aarch64-linux-gnu)
+set(CMAKE_SYSROOT "${VIBEGRAM_SYSROOT}")
+set(CMAKE_C_COMPILER clang)
+set(CMAKE_CXX_COMPILER clang++)
+set(CMAKE_C_COMPILER_TARGET aarch64-linux-gnu)
+set(CMAKE_CXX_COMPILER_TARGET aarch64-linux-gnu)
+# GCC's headers and libraries (libstdc++) in the sysroot, named outright: found through Debian's /lib -> usr/lib, clang
+# names them <sysroot>/lib/gcc/.../../../../include/c++/N, which is <sysroot>/include/c++/N once the dots are taken
+# out, a folder that does not exist; ninja then takes every object as out of date and builds it all again each time
+# it is started (each of build.sh's chunks)
+file(GLOB _gcc_dirs LIST_DIRECTORIES true "${VIBEGRAM_SYSROOT}/usr/lib/gcc/aarch64-linux-gnu/*")
+list(SORT _gcc_dirs COMPARE NATURAL ORDER DESCENDING)
+list(GET _gcc_dirs 0 VIBEGRAM_GCC_DIR)
+if(NOT EXISTS "${VIBEGRAM_GCC_DIR}/libstdc++.so")
+  message(FATAL_ERROR "aarch64-linux-gnu.cmake: no GCC with libstdc++ in ${VIBEGRAM_SYSROOT}/usr/lib/gcc/aarch64-linux-gnu")
+endif()
+set(CMAKE_C_FLAGS_INIT "--gcc-install-dir=${VIBEGRAM_GCC_DIR}")
+set(CMAKE_CXX_FLAGS_INIT "--gcc-install-dir=${VIBEGRAM_GCC_DIR}")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-fuse-ld=lld --gcc-install-dir=${VIBEGRAM_GCC_DIR}")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "-fuse-ld=lld --gcc-install-dir=${VIBEGRAM_GCC_DIR}")
+set(CMAKE_MODULE_LINKER_FLAGS_INIT "-fuse-ld=lld --gcc-install-dir=${VIBEGRAM_GCC_DIR}")
+set(CMAKE_FIND_ROOT_PATH "${VIBEGRAM_SYSROOT}")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+# OpenSSL named outright: with OPENSSL_ROOT_DIR, FindOpenSSL looks under the sysroot twice over and finds no library
+set(OPENSSL_INCLUDE_DIR "${VIBEGRAM_SYSROOT}/usr/include" CACHE PATH "")
+set(OPENSSL_CRYPTO_LIBRARY "${VIBEGRAM_SYSROOT}/usr/lib/aarch64-linux-gnu/libcrypto.so" CACHE FILEPATH "")
+set(OPENSSL_SSL_LIBRARY "${VIBEGRAM_SYSROOT}/usr/lib/aarch64-linux-gnu/libssl.so" CACHE FILEPATH "")

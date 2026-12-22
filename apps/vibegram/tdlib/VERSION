@@ -1,0 +1,5 @@
+# TDLib as VibeGram ships it: the commit that made version 1.8.72 ("Update version to 1.8.72.", 2026-12-08).
+# build.sh checks out this commit and checks the version in its CMakeLists.txt.
+TD_VERSION=1.8.72
+TD_COMMIT=13dc0eb1222c037858df722cb0141ec436bb23b2
+TD_URL=https://github.com/tdlib/td.git

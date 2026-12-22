@@ -24,6 +24,7 @@ Build-Depends: debhelper-compat (= 13),
                wayland-protocols (>= 1.32),
                libgdk-pixbuf-2.0-dev,
                libjpeg-dev,
+               libwebp-dev,
                libexif-dev,
                libgnome-desktop-4-dev,
                librsvg2-dev,
@@ -1047,6 +1048,31 @@ Description: the phone on a car's screen, for VibeOS
  when it ends. Connecting to a car by USB is not offered yet. Cars that
  accept only phones with Google's certificate cannot show it; the app lists
  the cars known to work, and keeps a connection log to send with a report.
+
+Package: vibeos-vibegram
+Architecture: any
+Depends: gstreamer1.0-plugins-base,
+         gstreamer1.0-plugins-good,
+         ${shlibs:Depends},
+         ${misc:Depends},
+Description: messenger for VibeOS
+ VibeGram is a messenger for VibeOS's phones and tablets, written for them in
+ C and GTK 4, that reaches its accounts through TDLib. It is an unofficial
+ Telegram client, not affiliated with Telegram. Signing in is by phone
+ number and code, a two-step password, or a QR code. The chat list has the
+ account's folders as tabs, the archive and a search; a chat shows text with
+ its links and formatting, replies, forwards, photos, videos, stickers, voice
+ messages (played in the app) and files, loads older messages as it scrolls,
+ and sends and replies.
+ .
+ VibeGram's own features: ghost mode (no read receipts, no typing status, no
+ online status, no story views), the messages others delete and the earlier
+ versions of edited ones kept on the device only, and a PIN on chosen chats.
+ Notifications come from the app itself, which can keep running in the
+ background; it has no statistics, crash reports or update checks, and talks
+ only to the network's servers.
+ .
+ TDLib's library is shipped privately in /usr/lib/vibeos-vibegram.
 
 Package: vibeos-devd
 Architecture: any

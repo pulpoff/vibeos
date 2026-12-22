@@ -1,0 +1,17 @@
+# the files with translatable strings
+data/vibeos.VibeGram.desktop.in
+src/vg-app.c
+src/vg-bubble.c
+src/vg-chat-list-page.c
+src/vg-chat-page.c
+src/vg-chat-row.c
+src/vg-format.c
+src/vg-lock-page.c
+src/vg-login.c
+src/vg-main.c
+src/vg-notify.c
+src/vg-settings.c
+src/vg-store.c
+src/vg-text-size.c
+src/vg-ui.c
+src/vg-window.c

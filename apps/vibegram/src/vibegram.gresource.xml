@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the stylesheet, the app's icon and its glyphs, where GtkApplication looks for icons: the resource base path +
+     /icons. data/fontawesome: Font Awesome Free 7.0.0 solid glyphs (Fonticons, Inc., CC BY 4.0,
+     data/fontawesome/LICENSE.txt), unchanged, named here as symbolic icons (vg-NAME-symbolic) -->
+<gresources>
+  <gresource prefix="/vibeos/VibeGram">
+    <file>vibegram.css</file>
+    <file alias="icons/scalable/apps/vibeos.VibeGram.svg">vibeos.VibeGram.svg</file>
+    <file alias="icons/scalable/actions/vg-archive-symbolic.svg">fontawesome/box-archive.svg</file>
+    <file alias="icons/scalable/actions/vg-arrow-down-symbolic.svg">fontawesome/arrow-down.svg</file>
+    <file alias="icons/scalable/actions/vg-at-symbolic.svg">fontawesome/at.svg</file>
+    <file alias="icons/scalable/actions/vg-chats-symbolic.svg">fontawesome/comments.svg</file>
+    <file alias="icons/scalable/actions/vg-check-symbolic.svg">fontawesome/check.svg</file>
+    <file alias="icons/scalable/actions/vg-check-double-symbolic.svg">fontawesome/check-double.svg</file>
+    <file alias="icons/scalable/actions/vg-clock-symbolic.svg">fontawesome/clock.svg</file>
+    <file alias="icons/scalable/actions/vg-close-symbolic.svg">fontawesome/xmark.svg</file>
+    <file alias="icons/scalable/actions/vg-delete-left-symbolic.svg">fontawesome/delete-left.svg</file>
+    <file alias="icons/scalable/actions/vg-download-symbolic.svg">fontawesome/download.svg</file>
+    <file alias="icons/scalable/actions/vg-error-symbolic.svg">fontawesome/circle-exclamation.svg</file>
+    <file alias="icons/scalable/actions/vg-file-symbolic.svg">fontawesome/file.svg</file>
+    <file alias="icons/scalable/actions/vg-lock-symbolic.svg">fontawesome/lock.svg</file>
+    <file alias="icons/scalable/actions/vg-muted-symbolic.svg">fontawesome/bell-slash.svg</file>
+    <file alias="icons/scalable/actions/vg-pause-symbolic.svg">fontawesome/pause.svg</file>
+    <file alias="icons/scalable/actions/vg-pin-symbolic.svg">fontawesome/thumbtack.svg</file>
+    <file alias="icons/scalable/actions/vg-play-symbolic.svg">fontawesome/play.svg</file>
+    <file alias="icons/scalable/actions/vg-reply-symbolic.svg">fontawesome/reply.svg</file>
+    <file alias="icons/scalable/actions/vg-search-symbolic.svg">fontawesome/magnifying-glass.svg</file>
+    <file alias="icons/scalable/actions/vg-send-symbolic.svg">fontawesome/arrow-up.svg</file>
+    <file alias="icons/scalable/actions/vg-trash-symbolic.svg">fontawesome/trash.svg</file>
+  </gresource>
+</gresources>

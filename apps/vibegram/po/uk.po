@@ -1,0 +1,1054 @@
+# Ukrainian translations of vibeos-vibegram.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-vibegram\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-21 02:45+0100\n"
+"PO-Revision-Date: 2026-12-19 17:33+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/vibeos.VibeGram.desktop.in src/vg-chat-list-page.c src/vg-login.c
+#: src/vg-main.c src/vg-notify.c src/vg-window.c
+msgid "VibeGram"
+msgstr "VibeGram"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Chat with your contacts and groups"
+msgstr "Листування з контактами й групами"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Messages;Chat;Messenger;Groups;Channels;"
+msgstr "Повідомлення;Чат;Месенджер;Групи;Канали;Листування;"
+
+#: src/vg-app.c
+#, c-format
+msgid "Its messaging library could not be loaded: %s"
+msgstr "Не вдалося завантажити бібліотеку обміну повідомленнями: %s"
+
+#: src/vg-bubble.c src/vg-chat-page.c
+msgid "Reply"
+msgstr "Відповісти"
+
+#. TRANSLATORS: over a forwarded message; %s is who sent it first
+#: src/vg-bubble.c
+#, c-format
+msgid "Forwarded from %s"
+msgstr "Переслано від %s"
+
+#: src/vg-bubble.c
+msgid "deleted"
+msgstr "видалено"
+
+#: src/vg-bubble.c
+msgid "edited"
+msgstr "змінено"
+
+#: src/vg-bubble.c src/vg-format.c
+msgid "File"
+msgstr "Файл"
+
+#. TRANSLATORS: a download's progress: "1.2 MB of 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "%s of %s"
+msgstr "%s з %s"
+
+#: src/vg-bubble.c src/vg-format.c
+msgid "GIF"
+msgstr "GIF"
+
+#: src/vg-chat-list-page.c
+msgid "That did not work"
+msgstr "Не вдалося"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unlock chat"
+msgstr "Розблокувати чат"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c src/vg-settings.c
+msgid "Choose a PIN"
+msgstr "Придумайте PIN-код"
+
+#: src/vg-chat-list-page.c
+msgid "Unpin"
+msgstr "Відкріпити"
+
+#: src/vg-chat-list-page.c
+msgid "Pin"
+msgstr "Закріпити"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unmute"
+msgstr "Увімкнути звук"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Mute"
+msgstr "Вимкнути звук"
+
+#: src/vg-chat-list-page.c
+msgid "Unarchive"
+msgstr "Повернути з архіву"
+
+#: src/vg-chat-list-page.c
+msgid "Archive"
+msgstr "Архівувати"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Mark as read"
+msgstr "Позначити як прочитане"
+
+#: src/vg-chat-list-page.c
+msgid "Mark as unread"
+msgstr "Позначити як непрочитане"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Lock chat"
+msgstr "Заблокувати чат"
+
+#: src/vg-chat-list-page.c
+msgid "All chats"
+msgstr "Усі чати"
+
+#: src/vg-chat-list-page.c
+msgid "Chats"
+msgstr "Чати"
+
+#: src/vg-chat-list-page.c
+msgid "Messages"
+msgstr "Повідомлення"
+
+#: src/vg-chat-list-page.c
+msgid "Search chats and messages"
+msgstr "Пошук чатів і повідомлень"
+
+#: src/vg-chat-list-page.c src/vg-chat-row.c
+msgid "Archived chats"
+msgstr "Архівовані чати"
+
+#: src/vg-chat-list-page.c src/vg-settings.c
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/vg-chat-list-page.c
+msgid "Search"
+msgstr "Пошук"
+
+#: src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "More options"
+msgstr "Інші опції"
+
+#: src/vg-chat-list-page.c
+msgid "No archived chats"
+msgstr "Немає архівованих чатів"
+
+#: src/vg-chat-list-page.c
+msgid "No chats yet"
+msgstr "Чатів ще немає"
+
+#: src/vg-chat-page.c
+msgid "Downloading…"
+msgstr "Завантаження…"
+
+#: src/vg-chat-page.c
+msgid "Copied"
+msgstr "Скопійовано"
+
+#: src/vg-chat-page.c
+msgid "Edit history"
+msgstr "Історія змін"
+
+#: src/vg-chat-page.c
+msgid "No earlier versions were kept."
+msgstr "Попередні версії не збережено."
+
+#: src/vg-chat-page.c
+msgid "Close"
+msgstr "Закрити"
+
+#: src/vg-chat-page.c
+msgid "Copy text"
+msgstr "Копіювати текст"
+
+#: src/vg-chat-page.c
+msgid "The message was not sent"
+msgstr "Повідомлення не надіслано"
+
+#: src/vg-chat-page.c
+msgid "Cancel reply"
+msgstr "Скасувати відповідь"
+
+#: src/vg-chat-page.c
+msgid "Message"
+msgstr "Повідомлення"
+
+#: src/vg-chat-page.c
+msgid "Send"
+msgstr "Надіслати"
+
+#: src/vg-chat-page.c
+msgid "Back"
+msgstr "Назад"
+
+#: src/vg-chat-page.c
+msgid "Navigate up"
+msgstr "Перейти вгору"
+
+#: src/vg-chat-page.c
+msgid "Go to the newest message"
+msgstr "Перейти до найновішого повідомлення"
+
+#: src/vg-chat-row.c
+msgid "Locked chat"
+msgstr "Заблокований чат"
+
+#: src/vg-chat-row.c
+msgid "You"
+msgstr "Ви"
+
+#: src/vg-format.c
+msgid "Today"
+msgstr "Сьогодні"
+
+#: src/vg-format.c
+msgid "Yesterday"
+msgstr "Учора"
+
+#: src/vg-format.c
+msgid "Photo"
+msgstr "Фото"
+
+#: src/vg-format.c
+msgid "Video"
+msgstr "Відео"
+
+#: src/vg-format.c
+msgid "Sticker"
+msgstr "Стікер"
+
+#: src/vg-format.c
+msgid "Voice message"
+msgstr "Голосове повідомлення"
+
+#: src/vg-format.c
+msgid "Video message"
+msgstr "Відеоповідомлення"
+
+#: src/vg-format.c
+msgid "Music"
+msgstr "Музика"
+
+#: src/vg-format.c
+msgid "Location"
+msgstr "Місцезнаходження"
+
+#: src/vg-format.c
+msgid "Contact"
+msgstr "Контакт"
+
+#: src/vg-format.c
+msgid "Poll"
+msgstr "Опитування"
+
+#: src/vg-format.c
+msgid "Outgoing call"
+msgstr "Вихідний дзвінок"
+
+#: src/vg-format.c
+msgid "Incoming call"
+msgstr "Вхідний дзвінок"
+
+#: src/vg-format.c
+msgid "Message not supported yet"
+msgstr "Такі повідомлення ще не підтримуються"
+
+#. TRANSLATORS: %s is the group's name
+#: src/vg-format.c
+#, c-format
+msgid "Group “%s” created"
+msgstr "Створено групу «%s»"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s joined the group"
+msgstr "%s приєднався(-лася) до групи"
+
+#. TRANSLATORS: the first %s adds the people of the second
+#: src/vg-format.c
+#, c-format
+msgid "%s added %s"
+msgstr "%s додав(-ла) %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s left the group"
+msgstr "%s покинув(-ла) групу"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s removed %s"
+msgstr "%s вилучив(-ла) %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s changed the name to “%s”"
+msgstr "%s змінив(-ла) назву на «%s»"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s changed the group photo"
+msgstr "%s змінив(-ла) фото групи"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s removed the group photo"
+msgstr "%s видалив(-ла) фото групи"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s pinned a message"
+msgstr "%s закріпив(-ла) повідомлення"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s took a screenshot"
+msgstr "%s зробив(-ла) знімок екрана"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s joined"
+msgstr "%s приєднався(-лася)"
+
+#: src/vg-format.c
+msgid "Service message"
+msgstr "Службове повідомлення"
+
+#: src/vg-format.c
+msgid "recording a voice message…"
+msgstr "записує голосове повідомлення…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is recording a voice message…"
+msgstr "%s записує голосове повідомлення…"
+
+#: src/vg-format.c
+msgid "sending a photo…"
+msgstr "надсилає фото…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is sending a photo…"
+msgstr "%s надсилає фото…"
+
+#: src/vg-format.c
+msgid "sending a file…"
+msgstr "надсилає файл…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is sending a file…"
+msgstr "%s надсилає файл…"
+
+#: src/vg-format.c
+msgid "choosing a sticker…"
+msgstr "вибирає стікер…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is choosing a sticker…"
+msgstr "%s вибирає стікер…"
+
+#: src/vg-format.c
+msgid "typing…"
+msgstr "друкує…"
+
+#: src/vg-format.c
+#, c-format
+msgid "%s is typing…"
+msgstr "%s друкує…"
+
+#: src/vg-format.c
+msgid "bot"
+msgstr "бот"
+
+#: src/vg-format.c
+msgid "online"
+msgstr "у мережі"
+
+#: src/vg-format.c
+msgid "last seen just now"
+msgstr "був(-ла) щойно"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen %d minute ago"
+msgid_plural "last seen %d minutes ago"
+msgstr[0] "був(-ла) %d хвилину тому"
+msgstr[1] "був(-ла) %d хвилини тому"
+msgstr[2] "був(-ла) %d хвилин тому"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen at %s"
+msgstr "був(-ла) о %s"
+
+#: src/vg-format.c
+#, c-format
+msgid "last seen %s"
+msgstr "був(-ла) %s"
+
+#: src/vg-format.c
+msgid "last seen recently"
+msgstr "був(-ла) нещодавно"
+
+#: src/vg-format.c
+msgid "last seen within a week"
+msgstr "був(-ла) цього тижня"
+
+#: src/vg-format.c
+msgid "last seen within a month"
+msgstr "був(-ла) цього місяця"
+
+#: src/vg-format.c
+msgid "last seen a long time ago"
+msgstr "був(-ла) давно"
+
+#: src/vg-format.c
+msgid "channel"
+msgstr "канал"
+
+#: src/vg-format.c
+msgid "group"
+msgstr "група"
+
+#: src/vg-format.c
+#, c-format
+msgid "%d subscriber"
+msgid_plural "%d subscribers"
+msgstr[0] "%d підписник"
+msgstr[1] "%d підписники"
+msgstr[2] "%d підписників"
+
+#: src/vg-format.c
+#, c-format
+msgid "%d member"
+msgid_plural "%d members"
+msgstr[0] "%d учасник"
+msgstr[1] "%d учасники"
+msgstr[2] "%d учасників"
+
+#: src/vg-lock-page.c
+#, c-format
+msgid "Too many tries: wait %d second"
+msgid_plural "Too many tries: wait %d seconds"
+msgstr[0] "Забагато спроб: зачекайте %d секунду"
+msgstr[1] "Забагато спроб: зачекайте %d секунди"
+msgstr[2] "Забагато спроб: зачекайте %d секунд"
+
+#: src/vg-lock-page.c
+msgid "That PIN is not right"
+msgstr "Неправильний PIN-код"
+
+#: src/vg-lock-page.c
+msgid "Give the PIN again"
+msgstr "Введіть PIN-код ще раз"
+
+#: src/vg-lock-page.c
+msgid "Choose a PIN of 4 digits"
+msgstr "Придумайте PIN-код із 4 цифр"
+
+#: src/vg-lock-page.c
+msgid "The two PINs were not the same. Start again."
+msgstr "PIN-коди не збіглися. Почніть спочатку."
+
+#: src/vg-lock-page.c
+msgid "Give your PIN"
+msgstr "Введіть PIN-код"
+
+#: src/vg-lock-page.c src/vg-settings.c
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/vg-login.c
+msgid "That code is not right. Check it and try again."
+msgstr "Неправильний код. Перевірте його й повторіть спробу."
+
+#: src/vg-login.c
+msgid ""
+"That phone number is not right. Write it with its country code, like +44 20 "
+"1234 5678."
+msgstr ""
+"Неправильний номер телефону. Введіть його з кодом країни, наприклад +44 20 "
+"1234 5678."
+
+#: src/vg-login.c
+msgid "That password is not right."
+msgstr "Неправильний пароль."
+
+#: src/vg-login.c
+msgid "That code has expired. Ask for a new one."
+msgstr "Термін дії коду минув. Запросіть новий."
+
+#: src/vg-login.c
+msgid "Too many tries. Wait a while and try again."
+msgstr "Забагато спроб. Зачекайте трохи й повторіть спробу."
+
+#: src/vg-login.c
+msgid "VibeGram's API key was not accepted."
+msgstr "Ключ API додатка VibeGram не прийнято."
+
+#: src/vg-login.c
+msgid ""
+"The code was sent as a message to your account, in its app on your other "
+"devices."
+msgstr ""
+"Код надіслано повідомленням у ваш обліковий запис — у додаток на інших ваших "
+"пристроях."
+
+#: src/vg-login.c
+#, c-format
+msgid "The code was sent by SMS to %s."
+msgstr "Код надіслано в SMS на номер %s."
+
+#: src/vg-login.c
+#, c-format
+msgid "You will get a call to %s that says the code."
+msgstr "На номер %s надійде дзвінок, у якому продиктують код."
+
+#: src/vg-login.c
+#, c-format
+msgid ""
+"You will get a call to %s: the code is the last digits of the number calling."
+msgstr ""
+"На номер %s надійде дзвінок: код — це останні цифри номера, з якого "
+"телефонують."
+
+#: src/vg-login.c
+msgid "The code was sent to your anonymous number's inbox."
+msgstr "Код надіслано до вхідних вашого анонімного номера."
+
+#: src/vg-login.c
+msgid "Enter the code you were sent."
+msgstr "Введіть отриманий код."
+
+#: src/vg-login.c
+msgid "No API key"
+msgstr "Немає ключа API"
+
+#: src/vg-login.c
+msgid ""
+"This build of VibeGram has no API key, so it cannot sign in. The key is the "
+"app's own, set when it is built: see VibeGram's README."
+msgstr ""
+"У цій збірці VibeGram немає ключа API, тому вхід неможливий. Ключ належить "
+"самому додатку й задається під час збирання: див. README VibeGram."
+
+#: src/vg-login.c
+msgid "VibeGram cannot start"
+msgstr "Не вдається запустити VibeGram"
+
+#: src/vg-login.c
+msgid "Your phone number"
+msgstr "Ваш номер телефону"
+
+#: src/vg-login.c
+msgid "Write it with its country code. A code to sign in will be sent to it."
+msgstr "Введіть його з кодом країни. На нього надійде код для входу."
+
+#: src/vg-login.c
+msgid "Phone number"
+msgstr "Номер телефону"
+
+#: src/vg-login.c
+msgid "Next"
+msgstr "Далі"
+
+#: src/vg-login.c
+msgid "Sign in with a QR code"
+msgstr "Увійти за QR-кодом"
+
+#: src/vg-login.c
+msgid "The code"
+msgstr "Код підтвердження"
+
+#: src/vg-login.c
+msgid "Code"
+msgstr "Код"
+
+#: src/vg-login.c
+msgid "Sign in"
+msgstr "Увійти"
+
+#: src/vg-login.c
+msgid "Use another number"
+msgstr "Використати інший номер"
+
+#: src/vg-login.c
+#, c-format
+msgid "Your account has a password. Its hint: %s"
+msgstr "Обліковий запис захищено паролем. Підказка: %s"
+
+#: src/vg-login.c
+msgid "Your account has a password."
+msgstr "Обліковий запис захищено паролем."
+
+#: src/vg-login.c
+msgid "Your password"
+msgstr "Ваш пароль"
+
+#: src/vg-login.c
+msgid "Password"
+msgstr "Пароль"
+
+#: src/vg-login.c
+msgid "Scan the code"
+msgstr "Відскануйте код"
+
+#: src/vg-login.c
+msgid ""
+"On the phone you are signed in on, open the app's Settings, then Devices, "
+"then Link Desktop Device, and point the camera at this code."
+msgstr ""
+"На телефоні, де виконано вхід в обліковий запис, відкрийте в додатку "
+"«Налаштування», потім «Пристрої», потім «Під’єднати пристрій» і наведіть "
+"камеру на цей код."
+
+#: src/vg-login.c
+msgid "Use the phone number"
+msgstr "Увійти за номером телефону"
+
+#: src/vg-login.c
+msgid "Your name"
+msgstr "Ваше ім’я"
+
+#: src/vg-login.c
+msgid ""
+"This number has no account yet. The name you give is the one people see."
+msgstr ""
+"Для цього номера ще немає облікового запису. Вказане ім’я бачитимуть інші."
+
+#: src/vg-login.c
+msgid "First name"
+msgstr "Ім’я"
+
+#: src/vg-login.c
+msgid "Create account"
+msgstr "Створити обліковий запис"
+
+#: src/vg-login.c
+msgid "Email needed"
+msgstr "Потрібна електронна адреса"
+
+#: src/vg-login.c
+msgid ""
+"This account asks for an email address to sign in, which VibeGram cannot set "
+"yet. Add one in the app on another device first, then sign in here again."
+msgstr ""
+"Для входу в цей обліковий запис потрібна електронна адреса, а VibeGram поки "
+"не вміє її вказувати. Спершу додайте її в додатку на іншому пристрої, а "
+"потім знову ввійдіть тут."
+
+#: src/vg-login.c
+msgid "QR code to sign in"
+msgstr "QR-код для входу"
+
+#: src/vg-login.c
+msgid "Last name (optional)"
+msgstr "Прізвище (необов’язково)"
+
+#: src/vg-login.c
+msgid "Send the code again"
+msgstr "Надіслати код ще раз"
+
+#: src/vg-main.c
+msgid "Start with no window, to notify new messages"
+msgstr "Запустити без вікна, щоб сповіщати про нові повідомлення"
+
+#: src/vg-main.c
+msgid "Show the version"
+msgstr "Показати версію"
+
+#: src/vg-notify.c
+#, c-format
+msgid "%d new message"
+msgid_plural "%d new messages"
+msgstr[0] "%d нове повідомлення"
+msgstr[1] "%d нові повідомлення"
+msgstr[2] "%d нових повідомлень"
+
+#: src/vg-settings.c
+#, c-format
+msgid "%zd deleted message kept"
+msgid_plural "%zd deleted messages kept"
+msgstr[0] "Збережено %zd видалене повідомлення"
+msgstr[1] "Збережено %zd видалені повідомлення"
+msgstr[2] "Збережено %zd видалених повідомлень"
+
+#: src/vg-settings.c
+msgid "The kept messages were deleted"
+msgstr "Збережені повідомлення видалено"
+
+#: src/vg-settings.c
+msgid "Delete what was kept?"
+msgstr "Видалити збережене?"
+
+#: src/vg-settings.c
+msgid ""
+"The deleted messages and the earlier versions of edited ones that VibeGram "
+"kept on this device go for good."
+msgstr ""
+"Видалені повідомлення та попередні версії змінених, які VibeGram зберіг на "
+"цьому пристрої, буде видалено назавжди."
+
+#: src/vg-settings.c
+msgid "Change PIN"
+msgstr "Змінити PIN-код"
+
+#: src/vg-settings.c
+msgid "Set a PIN"
+msgstr "Задати PIN-код"
+
+#: src/vg-settings.c
+msgid "Your PIN"
+msgstr "Ваш PIN-код"
+
+#: src/vg-settings.c
+msgid "At once"
+msgstr "Одразу"
+
+#: src/vg-settings.c
+msgid "After a minute"
+msgstr "Через хвилину"
+
+#: src/vg-settings.c
+msgid "After 5 minutes"
+msgstr "Через 5 хвилин"
+
+#: src/vg-settings.c
+msgid "After an hour"
+msgstr "Через годину"
+
+#: src/vg-settings.c
+msgid "Lock again"
+msgstr "Повторне блокування"
+
+#: src/vg-settings.c
+msgid "System default"
+msgstr "Як у системі"
+
+#: src/vg-settings.c
+msgid "Light"
+msgstr "Світла"
+
+#: src/vg-settings.c
+msgid "Dark"
+msgstr "Темна"
+
+#: src/vg-settings.c
+msgid "Theme"
+msgstr "Тема"
+
+#: src/vg-settings.c
+msgid "Text size"
+msgstr "Розмір тексту"
+
+#: src/vg-settings.c
+msgid "Smaller text"
+msgstr "Зменшити текст"
+
+#: src/vg-settings.c
+msgid "Larger text"
+msgstr "Збільшити текст"
+
+#: src/vg-settings.c
+msgid "Are we still on for lunch tomorrow?"
+msgstr "Завтра обідаємо, як домовлялися?"
+
+#: src/vg-settings.c
+msgid "Yes! See you at noon by the river."
+msgstr "Так! Побачимося опівдні біля річки."
+
+#: src/vg-settings.c
+msgid "Log out?"
+msgstr "Вийти з облікового запису?"
+
+#: src/vg-settings.c
+msgid ""
+"VibeGram forgets this account on this device: its chats, its files, and what "
+"was kept of deleted messages stay until you clear them."
+msgstr ""
+"VibeGram забуде цей обліковий запис на цьому пристрої: його чати, файли та "
+"збережені видалені повідомлення залишаться, доки ви їх не очистите."
+
+#: src/vg-settings.c
+msgid "Log out"
+msgstr "Вийти з облікового запису"
+
+#: src/vg-settings.c
+msgid "Ghost mode"
+msgstr "Режим привида"
+
+#: src/vg-settings.c
+msgid "Read, write and be here without others being told"
+msgstr "Читайте, пишіть і будьте в мережі непомітно для інших"
+
+#: src/vg-settings.c
+msgid "No read receipts"
+msgstr "Без звітів про прочитання"
+
+#: src/vg-settings.c
+msgid "Messages you read stay unread for their senders"
+msgstr "Прочитані вами повідомлення залишаються непрочитаними для відправників"
+
+#: src/vg-settings.c
+msgid "No typing status"
+msgstr "Без статусу «друкує»"
+
+#: src/vg-settings.c
+msgid "Others do not see you typing"
+msgstr "Інші не бачать, що ви друкуєте"
+
+#: src/vg-settings.c
+msgid "Stay offline"
+msgstr "Не з’являтися в мережі"
+
+#: src/vg-settings.c
+msgid "You do not show as online"
+msgstr "Ви не відображаєтеся в мережі"
+
+#: src/vg-settings.c
+msgid ""
+"A chat's ⋮ menu has Mark as read, for when you want a sender to know. "
+"VibeGram does not open stories, so it never marks one as seen."
+msgstr ""
+"У меню ⋮ чату є пункт «Позначити як прочитане» — на випадок, коли ви хочете, "
+"щоб відправник про це дізнався. VibeGram не відкриває історії, тож ніколи не "
+"позначає їх як переглянуті."
+
+#: src/vg-settings.c
+msgid "Kept on this device"
+msgstr "Збереження на цьому пристрої"
+
+#: src/vg-settings.c
+msgid "Keep deleted messages"
+msgstr "Зберігати видалені повідомлення"
+
+#: src/vg-settings.c
+msgid "Messages their senders delete stay, marked deleted"
+msgstr ""
+"Повідомлення, видалені відправниками, залишаються з позначкою «видалено»"
+
+#: src/vg-settings.c
+msgid "Keep edit history"
+msgstr "Зберігати історію змін"
+
+#: src/vg-settings.c
+msgid "Long-press an edited message to see what it said before"
+msgstr ""
+"Натисніть і утримуйте змінене повідомлення, щоб побачити, що в ньому було "
+"раніше"
+
+#: src/vg-settings.c
+msgid "Delete what was kept"
+msgstr "Видалити збережене"
+
+#: src/vg-settings.c
+msgid ""
+"What VibeGram keeps stays in its own folder on this device, and is never "
+"sent anywhere."
+msgstr ""
+"Усе, що зберігає VibeGram, лежить у його власній папці на цьому пристрої й "
+"нікуди не надсилається."
+
+#: src/vg-settings.c
+msgid "Chat lock"
+msgstr "Блокування чатів"
+
+#: src/vg-settings.c
+msgid ""
+"Locked chats open with it; their messages are hidden in the list and in "
+"notifications"
+msgstr ""
+"Заблоковані чати відкриваються за PIN-кодом, а їхні повідомлення приховано в "
+"списку та в сповіщеннях"
+
+#: src/vg-settings.c
+msgid "Remove the PIN"
+msgstr "Видалити PIN-код"
+
+#: src/vg-settings.c
+msgid "Every locked chat opens without it again"
+msgstr "Усі заблоковані чати знову відкриватимуться без PIN-коду"
+
+#: src/vg-settings.c
+msgid "Lock a chat from its ⋮ menu, or by a long press on it in the list."
+msgstr ""
+"Заблокуйте чат через його меню ⋮ або довгим натисканням на нього в списку."
+
+#: src/vg-settings.c
+msgid "Notifications"
+msgstr "Сповіщення"
+
+#: src/vg-settings.c
+msgid "For new messages in chats that are not muted"
+msgstr "Про нові повідомлення в чатах, де не вимкнено звук"
+
+#: src/vg-settings.c
+msgid "Show the message"
+msgstr "Показувати повідомлення"
+
+#: src/vg-settings.c
+msgid "The sender and the text in the notification"
+msgstr "Відправник і текст у сповіщенні"
+
+#: src/vg-settings.c
+msgid "Run in the background"
+msgstr "Працювати у фоновому режимі"
+
+#: src/vg-settings.c
+msgid ""
+"VibeGram stays running when its window is closed, and starts with the phone, "
+"so that new messages are notified"
+msgstr ""
+"VibeGram працює й після закриття вікна та запускається разом із телефоном, "
+"щоб сповіщати про нові повідомлення"
+
+#: src/vg-settings.c
+msgid "Appearance"
+msgstr "Вигляд"
+
+#: src/vg-settings.c
+msgid ""
+"Text size changes the messages in chats. All of VibeGram's text also follows "
+"the system's font size."
+msgstr ""
+"Розмір тексту змінює повідомлення в чатах. Увесь текст VibeGram також "
+"відповідає розміру шрифту системи."
+
+#: src/vg-settings.c
+msgid "Account"
+msgstr "Обліковий запис"
+
+#: src/vg-store.c
+msgid "Deleted account"
+msgstr "Видалений обліковий запис"
+
+#: src/vg-text-size.c
+msgid "Small"
+msgstr "Малий"
+
+#: src/vg-text-size.c
+msgid "Default"
+msgstr "За умовчанням"
+
+#: src/vg-text-size.c
+msgid "Large"
+msgstr "Великий"
+
+#: src/vg-text-size.c
+msgid "Larger"
+msgstr "Більший"
+
+#: src/vg-text-size.c
+msgid "Largest"
+msgstr "Найбільший"
+
+#: src/vg-ui.c
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/vg-window.c
+msgid "TDLib"
+msgstr "TDLib"
+
+#: src/vg-window.c
+msgid ""
+"The messaging library TDLib, © Aliaksei Levin and Arseny Smirnov, under the "
+"Boost Software Licence 1.0: <a href=\"https://github.com/tdlib/"
+"td\">github.com/tdlib/td</a>"
+msgstr ""
+"Бібліотека обміну повідомленнями TDLib, © Aliaksei Levin і Arseny Smirnov, "
+"ліцензія Boost Software License 1.0: <a href=\"https://github.com/tdlib/"
+"td\">github.com/tdlib/td</a>"
+
+#: src/vg-window.c
+msgid "QR Code generator"
+msgstr "QR Code generator"
+
+#: src/vg-window.c
+msgid ""
+"QR codes by Project Nayuki's QR Code generator library, under the MIT "
+"licence: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
+"library\">nayuki.io</a>"
+msgstr ""
+"QR-коди створює бібліотека QR Code generator від Project Nayuki, ліцензія "
+"MIT: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
+"library\">nayuki.io</a>"
+
+#: src/vg-window.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/vg-window.c
+msgid ""
+"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a "
+"href=\"https://fontawesome.com\">fontawesome.com</a>"
+msgstr ""
+"Значки з Font Awesome Free від Fonticons, Inc., ліцензія CC BY 4.0: <a "
+"href=\"https://fontawesome.com\">fontawesome.com</a>"
+
+#: src/vg-window.c
+msgid "Licence"
+msgstr "Ліцензія"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram is free software under the GNU General Public License, version 3 or "
+"(at your option) any later version: <a href=\"https://www.gnu.org/licenses/"
+"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. It comes with no warranty."
+msgstr ""
+"VibeGram — вільна програма за ліцензією GNU General Public License версії 3 "
+"або (на ваш вибір) будь-якої пізнішої: <a href=\"https://www.gnu.org/"
+"licenses/gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. Вона постачається без "
+"жодних гарантій."
+
+#: src/vg-window.c
+msgid "Unofficial"
+msgstr "Неофіційний"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram is an unofficial Telegram client, not affiliated with Telegram."
+msgstr "VibeGram — неофіційний клієнт Telegram, не пов’язаний із Telegram."
+
+#: src/vg-window.c
+msgid "Your data"
+msgstr "Ваші дані"
+
+#: src/vg-window.c
+msgid ""
+"VibeGram talks only to the messaging service's own servers. It sends nothing "
+"anywhere else: no statistics, no crash reports. What it keeps of deleted and "
+"edited messages stays on this device."
+msgstr ""
+"VibeGram зв’язується лише з серверами самого сервісу обміну повідомленнями. "
+"Більше він нікуди нічого не надсилає: ні статистики, ні звітів про збої. Те, "
+"що він зберігає з видалених і змінених повідомлень, залишається на цьому "
+"пристрої."
+
+#: src/vg-window.c
+msgid "No chat chosen"
+msgstr "Чат не вибрано"
+
+#: src/vg-window.c
+msgid "Choose a chat to read it here."
+msgstr "Виберіть чат, щоб читати його тут."

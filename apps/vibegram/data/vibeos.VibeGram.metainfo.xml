@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- VibeGram's AppStream entry: what the store (vibeos.top) and software centres show for it -->
+<component type="desktop-application">
+  <id>vibeos.VibeGram</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>VibeGram</name>
+  <summary>Chat with your contacts and groups</summary>
+  <description>
+    <p>VibeGram is a messenger for VibeOS's phones and tablets, made for them in GTK 4 on TDLib. It is an unofficial Telegram client, not affiliated with Telegram.</p>
+    <p>Sign in with your phone number and the code, a two-step password, or a QR code from the app on another device. The chat list has your folders as tabs, the archive and a search; a chat shows text with its links and formatting, replies, forwards, photos, videos, stickers, voice messages and files, and you write and reply in it. On a tablet the list and the chat are side by side.</p>
+    <p>VibeGram's own features: ghost mode (no read receipts, no typing status, not shown online), the messages others delete and the earlier texts of edited ones kept on the device, and chats locked with a PIN.</p>
+    <p>It talks only to the messaging service's servers: no statistics, no crash reports, no push service. Notifications come from the app itself, which can keep running in the background.</p>
+  </description>
+  <developer id="top.vibeos">
+    <name>VibeOS Project</name>
+  </developer>
+  <launchable type="desktop-id">vibeos.VibeGram.desktop</launchable>
+  <url type="homepage">https://github.com/pulpoff/vibeos</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.2.5+2" date="2026-12-21">
+      <description>
+        <p>Settings has a Text size for the messages in chats, with a preview. Text in Cyrillic and Greek is in VibeOS Roboto beside the font picked in Settings. The menu has no Exit: closing the window ends VibeGram unless it runs in the background.</p>
+      </description>
+    </release>
+    <release version="0.2.5+1" date="2026-12-21">
+      <description>
+        <p>The first release in Software: signing in by number, password or QR code, the chat list with its folders, archive and search, chats with their media, ghost mode, kept deleted and edited messages, and the chat lock.</p>
+      </description>
+    </release>
+    <release version="0.1" date="2026-12-19">
+      <description>
+        <p>The first version: signing in, the chat list with its folders and archive, chats with their photos, stickers, voice notes and files, ghost mode, kept deleted and edited messages, and the chat lock.</p>
+      </description>
+    </release>
+  </releases>
+</component>
