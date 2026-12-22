@@ -67,6 +67,7 @@ static struct {
   gint64      next_alarm;
   GDBusProxy *alarms;
   GDateTime  *today;
+  GDateTime  *set_now;               /* the time the clocks show instead of the time (a script's, main.c), or NULL */
   /* the weather */
   bool        wx_read;               /* the files read since they last changed */
   bool        wx_have;
@@ -285,7 +286,7 @@ alarm_proxy (GObject *src, GAsyncResult *res, gpointer data)
 void
 wdraw_tick (void)
 {
-  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+  g_autoptr (GDateTime) now = D.set_now ? g_date_time_ref (D.set_now) : g_date_time_new_now_local ();
   g_free (D.time);
   g_free (D.date);
   D.time = vibeos_format_clock (now);
@@ -1051,6 +1052,14 @@ void
 wdraw_added (void)
 {
   weather_maybe_fetch ();
+}
+
+void
+wdraw_clock_set (GDateTime *now)
+{
+  g_clear_pointer (&D.set_now, g_date_time_unref);
+  D.set_now = now ? g_date_time_ref (now) : NULL;
+  wdraw_tick ();
 }
 
 void
