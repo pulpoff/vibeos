@@ -71,17 +71,19 @@ const char *gfx_backend_name (void);           /* "vulkan" or "gl" */
 
 GfxTex  *gfx_tex_new         (int w, int h, GfxFormat format);
 GfxTex  *gfx_tex_from_bgra   (int w, int h, const void *pixels, int stride);
-/* pixels in the texture's format; uploaded before the next pass (a large one at once) */
+/* pixels in the texture's format: there for every pass of the frame being drawn when it is written during one (a text
+ * laid out as it is drawn: its glyphs new to the atlas), else for the next frame's (a large one at once) */
 void     gfx_tex_write       (GfxTex *t, int x, int y, int w, int h, const void *pixels, int stride);
 GfxTex  *gfx_target_new      (int w, int h);
 void     gfx_tex_free        (GfxTex *t);      /* once no frame in flight uses it */
 GfxTex  *gfx_white           (void);
 
-/* A frame: begin (false: nothing to draw into now), passes, end. */
+/* A frame: begin (false: nothing to draw into now), passes, end; end true when textures written in the frame could
+ * not all be uploaded for it (more than a frame's staging takes): they are for the next one, which must be drawn */
 bool     gfx_frame_begin     (void);
 void     gfx_pass_begin      (GfxTex *target, GfxColor clear);   /* target NULL = the screen */
 void     gfx_pass_end        (void);
-void     gfx_frame_end       (void);
+bool     gfx_frame_end       (void);
 int      gfx_pass_width      (void);
 int      gfx_pass_height     (void);
 

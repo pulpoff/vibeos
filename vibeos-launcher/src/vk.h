@@ -15,6 +15,8 @@ struct wl_surface;
 
 typedef struct {
   VkCommandBuffer cmd;
+  VkCommandBuffer upload;         /* the frame's copies into textures, submitted ahead of cmd */
+  bool            upload_begun;   /* recording, in this frame */
   VkSemaphore     acquired;
   VkFence         fence;
 } VkFrame;
@@ -58,6 +60,10 @@ bool            vk_alloc_buffer  (Vk *vk, VkDeviceSize size, VkBufferUsageFlags 
 
 /* A frame: begin returns the frame's command buffer (recording) or NULL when there is no image to draw into. */
 VkCommandBuffer vk_frame_begin   (Vk *vk);
+/* The frame's other command buffer, for copies into textures (recording; begun at the first ask in a frame): end
+ * submits it ahead of the frame's own, in the same batch, so a copy recorded at any point of the frame, even while a
+ * pass that samples the texture is being recorded, is done before any of the frame's passes. */
+VkCommandBuffer vk_frame_upload  (Vk *vk);
 bool            vk_frame_end     (Vk *vk);
 VkFrame        *vk_frame         (Vk *vk);
 

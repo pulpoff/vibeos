@@ -816,7 +816,7 @@ on_frame (gpointer data, gint64 time)
     text_draw (A.stats, dp (16), dp (48), (GfxColor) { 1, 1, 1, 0.9f });
   gfx_pass_end ();
   wl_frame_requested (N.wl);       /* before the present, which commits it */
-  gfx_frame_end ();
+  more |= gfx_frame_end ();        /* (textures it wrote that wait for the next frame: one is drawn for them) */
   stats_frame (time, cpu_start);
   if (more || g_getenv ("VIBEOS_SPIN"))
     wl_schedule (N.wl);
