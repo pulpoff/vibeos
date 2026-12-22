@@ -1,5 +1,12 @@
-/* vr-audio: the sounds (vr-audio.h). The main thread changes what the stream plays with the thread loop locked; the
- * process callback runs on the loop's thread with it locked too. */
+/* vr-audio: the sounds (vr-audio.h). The stream's process callback runs in PipeWire's data loop (RT_PROCESS: a
+ * real-time thread, which never takes the thread loop's lock), so the main thread shares nothing with it under a lock.
+ * What it hands over goes two ways, neither of which waits:
+ *  - the state (VrAudioState), through a triple buffer: the main thread writes the slot it holds and swaps it with the
+ *    shared one, marked new; the stream's thread swaps the shared one for its own when it is marked, once per cycle;
+ *  - the one-shots, through a ring of requests with one writer and one reader (atomic indices); the stream's thread
+ *    takes them at the start of a cycle, picks their voices and leaves out any older than SHOT_STALE (a stream that
+ *    was not running: a pause, an output that was gone), which would otherwise all sound at once when it runs again.
+ * The voices, the music and the rest of the sound are the stream thread's own. */
 #include "vr-audio.h"
 
 #include "vr-music.h"
@@ -8,6 +15,7 @@
 #include <math.h>
 #include <pipewire/pipewire.h>
 #include <spa/param/audio/format-utils.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -15,6 +23,9 @@
 #define CHANNELS 2
 #define VOICES 16
 #define TAU 6.28318530718f
+#define SHOTS 32                        /* a power of two */
+#define SHOT_STALE (200 * G_TIME_SPAN_MILLISECOND)
+#define FRESH 4                         /* the shared slot holds a state the stream's thread has not taken */
 
 typedef struct {
     VrSound sound;
@@ -27,15 +38,30 @@ typedef struct {
     bool on;
 } Voice;
 
+typedef struct {
+    VrSound sound;
+    float strength;
+    gint64 at;                          /* when it was asked for, monotonic */
+} Shot;
+
 struct VrAudio {
     struct pw_thread_loop *loop;
     struct pw_stream *stream;
     struct spa_hook listener;
 
-    VrAudioState want;                  /* the main thread's, under the loop's lock */
-    Voice voices[VOICES];
+    /* the state: three slots, one the main thread's (back), one shared (middle, | FRESH when new), one the stream
+     * thread's (front) */
+    VrAudioState slots[3];
+    int back;
+    _Atomic int middle;
+    int front;
 
-    /* the loop's own */
+    /* the one-shots: written at head by the main thread, read at tail by the stream's */
+    Shot shots[SHOTS];
+    _Atomic uint32_t shot_head, shot_tail;
+
+    /* the stream thread's own */
+    Voice voices[VOICES];
     float speed, throttle, drift, rough, boost, air, volume;
     float eng_phase, eng_phase2, eng_sub, eng_lp;
     float drift_lo, drift_band, drift2_lo, drift2_band, scratch, scratch_to;
@@ -217,10 +243,50 @@ voice_sample (VrAudio *a, Voice *v)
     return s;
 }
 
+/* a one-shot into a free voice, else the oldest one's, in the music's key as it is now */
+static void
+start_voice (VrAudio *a, const Shot *shot)
+{
+    int pick = 0;
+    float oldest = -1.0f;
+    for (int k = 0; k < VOICES; k++) {
+        if (!a->voices[k].on) {
+            pick = k;
+            break;
+        }
+        if (a->voices[k].t > oldest) {
+            oldest = a->voices[k].t;
+            pick = k;
+        }
+    }
+    a->voices[pick] = (Voice) { .sound = shot->sound, .strength = shot->strength, .on = true,
+                                .key = (float) vr_music_root (&a->music), .minor = vr_music_minor (&a->music) };
+}
+
+/* what the main thread handed over since the last cycle: the newest state, and the one-shots asked for */
+static void
+take_handover (VrAudio *a)
+{
+    if (atomic_load_explicit (&a->middle, memory_order_relaxed) & FRESH)
+        a->front = atomic_exchange_explicit (&a->middle, a->front, memory_order_acq_rel) & ~FRESH;
+    uint32_t tail = atomic_load_explicit (&a->shot_tail, memory_order_relaxed);
+    uint32_t head = atomic_load_explicit (&a->shot_head, memory_order_acquire);
+    if (tail == head)
+        return;
+    gint64 now = g_get_monotonic_time ();
+    for (; tail != head; tail++) {
+        const Shot *shot = &a->shots[tail % SHOTS];
+        if (now - shot->at <= SHOT_STALE)
+            start_voice (a, shot);
+    }
+    atomic_store_explicit (&a->shot_tail, tail, memory_order_release);
+}
+
 static void
 fill (VrAudio *a, float *out, uint32_t frames)
 {
-    const VrAudioState *w = &a->want;
+    take_handover (a);
+    const VrAudioState *w = &a->slots[a->front];
     const float r = 0.0015f;
     vr_music_want (&a->music, w->music_seed, w->music, w->boosting);
     for (uint32_t i = 0; i < frames; i++) {
@@ -336,8 +402,13 @@ vr_audio_new (void)
     }
     VrAudio *a = calloc (1, sizeof *a);
     a->noise = 0x9e3779b9u;
-    a->want.volume = 1.0f;
-    a->want.music = -1;
+    for (int k = 0; k < 3; k++)
+        a->slots[k] = (VrAudioState) { .volume = 1.0f, .music = -1 };
+    a->back = 0;
+    atomic_init (&a->middle, 1);
+    a->front = 2;
+    atomic_init (&a->shot_head, 0);
+    atomic_init (&a->shot_tail, 0);
     vr_music_init (&a->music, RATE);
     a->loop = pw_thread_loop_new ("racer-audio", NULL);
     if (!a->loop || pw_thread_loop_start (a->loop) < 0) {
@@ -388,36 +459,26 @@ vr_audio_free (VrAudio *a)
     free (a);
 }
 
+/* the main thread's: neither waits for the stream's thread nor takes a lock */
 void
 vr_audio_set (VrAudio *a, const VrAudioState *state)
 {
     if (!a)
         return;
-    pw_thread_loop_lock (a->loop);
-    a->want = *state;
-    pw_thread_loop_unlock (a->loop);
+    a->slots[a->back] = *state;
+    a->back = atomic_exchange_explicit (&a->middle, a->back | FRESH, memory_order_acq_rel) & ~FRESH;
 }
 
+/* a one-shot, started at the stream's next cycle; left out when SHOTS are already waiting (a stream not running) */
 void
 vr_audio_play (VrAudio *a, VrSound sound, float strength)
 {
     if (!a)
         return;
-    pw_thread_loop_lock (a->loop);
-    int pick = 0;
-    float oldest = -1.0f;
-    for (int k = 0; k < VOICES; k++) {
-        if (!a->voices[k].on) {
-            pick = k;
-            oldest = 1e9f;
-            break;
-        }
-        if (a->voices[k].t > oldest) {
-            oldest = a->voices[k].t;
-            pick = k;
-        }
-    }
-    a->voices[pick] = (Voice) { .sound = sound, .strength = strength, .on = true,
-                                .key = (float) vr_music_root (&a->music), .minor = vr_music_minor (&a->music) };
-    pw_thread_loop_unlock (a->loop);
+    uint32_t head = atomic_load_explicit (&a->shot_head, memory_order_relaxed);
+    uint32_t tail = atomic_load_explicit (&a->shot_tail, memory_order_acquire);
+    if (head - tail >= SHOTS)
+        return;
+    a->shots[head % SHOTS] = (Shot) { .sound = sound, .strength = strength, .at = g_get_monotonic_time () };
+    atomic_store_explicit (&a->shot_head, head + 1, memory_order_release);
 }
