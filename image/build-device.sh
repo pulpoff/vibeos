@@ -459,6 +459,13 @@ s10e)
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cusd.diff" ||
 		{ echo "s10e/exynos-cpd-cusd.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
 	log "USSD: exynos-cpd's +CUSD and +CSCS UTF-8 <- s10e/exynos-cpd-cusd.diff"
+	# Airplane mode (2026-12-22): exynos-cpd took ModemManager's +CFUN=4 with an OK and left the radio on, so with
+	# airplane mode on the CP stayed registered on LTE and kept transmitting. +CFUN=0/4 now send the CP PWR 01:07's
+	# low power and +CFUN=1 its normal, as Samsung's RIL does for Android's airplane mode, and +CFUN? says the CP's
+	# own state; no attach APN is tried while the radio is off (test/cpd-cfun-test.sh)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cfun.diff" ||
+		{ echo "s10e/exynos-cpd-cfun.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "airplane mode: exynos-cpd's +CFUN switches the CP's radio <- s10e/exynos-cpd-cfun.diff"
 	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
 	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
 	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
