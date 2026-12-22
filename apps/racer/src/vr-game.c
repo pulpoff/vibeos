@@ -1,4 +1,5 @@
 /* vr-game: the game in a window (vr-game.h). */
+#define _GNU_SOURCE                     /* dlsym's RTLD_DEFAULT, for libvibeos's window mode (window_mode) */
 #include "vr-game.h"
 
 #include "vr-atlas.h"
@@ -10,6 +11,7 @@
 #include "vr-render.h"
 #include "vr-screens.h"
 
+#include <dlfcn.h>
 #include <glib/gi18n.h>
 #include <math.h>
 #include <stdlib.h>
@@ -172,6 +174,24 @@ typedef struct {
 
 static void show_screen (Game *g, GtkWidget *screen);
 static void load (Game *g, VrMapId id, bool daily, bool with_player);
+
+/* ---- libvibeos's window mode ---- */
+
+/* whether apps are windows of their own (a tablet's window mode). libvibeos has had vibeos_window_mode_enabled only
+ * since after VibeOS 0.2.5, the release the store's package must start on: it is looked up as the game runs, so the
+ * binary does not need it. Without it, as on 0.2.5, which has no window mode, the game is full screen. */
+static gboolean
+window_mode (void)
+{
+    static gboolean (*enabled) (void);
+    static gsize looked;
+
+    if (g_once_init_enter (&looked)) {
+        enabled = (gboolean (*) (void)) dlsym (RTLD_DEFAULT, "vibeos_window_mode_enabled");
+        g_once_init_leave (&looked, 1);
+    }
+    return enabled ? enabled () : FALSE;
+}
 
 /* ---- the map of the day ---- */
 
@@ -1656,7 +1676,7 @@ check_tv (Game *g, int width, int height)
                                       : NULL;
         if (tv && monitor)
             gtk_window_fullscreen_on_monitor (g->window, monitor);
-        else if (!tv && vibeos_window_mode_enabled ())
+        else if (!tv && window_mode ())
             gtk_window_unfullscreen (g->window);
         if (g->mode == MODE_RACE && g->started_tv_check)
             pause_race (g);
@@ -2074,7 +2094,7 @@ on_map (GtkWidget *window, Game *g)
     if (first)
         gtk_widget_grab_focus (first);
     /* full screen on a phone (and a docked one's TV); a window of its own where apps are windows */
-    if (!vibeos_window_mode_enabled ())
+    if (!window_mode ())
         gtk_window_fullscreen (g->window);
 }
 
