@@ -1142,7 +1142,12 @@ nabu)
 		chown -R fastrpc:fastrpc $S
 	fi
 	# hexagonrpcd'"'"'s library in /usr/local/lib
-	ldconfig'
+	ldconfig
+	# the suspend at screen-off: this package'"'"'s nabu-sleepd now, not at the next boot
+	if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		systemctl --no-block restart nabu-sleepd.service || true
+	fi'
 	KVER=7.3.8-nabu
 	rm -rf "$P/usr/lib/modules"; modules $KVER "${NABU_MODULES:?set NABU_MODULES}"
 	# The cameras: 7.3.8-nabu's own qcom-camss has the camera fix (kjy-linux's vibeos-nabu-7.3.8 at 859db278d5fc, on
@@ -1173,6 +1178,15 @@ nabu)
 		install -D -m 644 "$T/nabu/$f.service" "$P/usr/lib/systemd/system/$f.service"
 	done
 	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service nabu-sleep-audio.service"
+	# The suspend when the screen goes off (2026-12-22): nothing suspended the tablet but gnome-settings-daemon's
+	# automatic suspend after 15 idle minutes, and with the screen off it stayed awake (about 180 mA) all that time.
+	# nabu/nabu-sleepd asks logind for a suspend 5 s after the screen goes off, again after a wake with the screen
+	# still off, none while an inhibitor or audio holds it, so the units above run around each one (the phones'
+	# sleepd suspends the kernel itself, with logind's suspend targets masked). On a running tablet (an upgrade) it
+	# starts, or restarts with this package's, at once, without waiting for it (the first boot's setup runs before gdm)
+	install -D -m 755 "$T/nabu/nabu-sleepd" "$P/usr/libexec/vibeos-device/nabu-sleepd"
+	install -D -m 644 "$T/nabu/nabu-sleepd.service" "$P/usr/lib/systemd/system/nabu-sleepd.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleepd.service"
 	[ -f "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf" ] || { echo "$ST/root: no etc/systemd/sleep.conf.d/50-nabu-sleep.conf" >&2; exit 1; }
 	install -m 644 "$T/nabu/50-nabu-sleep.conf" "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf"
 	# iio-sensor-proxy waits for the accelerometer, and is started once more when it found none (2026-12-21, in place of
@@ -1200,7 +1214,7 @@ nabu)
 	[ "$(sha256sum < "$BI" | cut -c1-16)" = e6440222516aaf58 ] || { echo "$BI: not the boot_b image 7.3.8-1" >&2; exit 1; }
 	install -m 644 "$BI" "$W/boot/boot_b.img"	# readable: the input is root's 0600 (test/device-audit.sh)
 	log "boot_b $(sha256sum < "$W/boot/boot_b.img" | cut -c1-16)"
-	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the screen, the sensors and the sound card around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
+	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the suspend when the screen goes off, the screen, the sensors and the sound card around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
 	;;
 *) echo "unknown device $DEV" >&2; exit 1 ;;
 esac
