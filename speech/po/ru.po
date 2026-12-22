@@ -406,3 +406,42 @@ msgstr "Установка"
 #: src/dictate-package.c
 msgid "Getting ready"
 msgstr "Подготовка"
+
+#. TRANSLATORS: a speech model's name as a module, the same as in VibeOS's store; %s is the language's name for
+#. itself (English, Deutsch). STT (speech to text) stays as it is
+#: src/dictate-catalogue.c
+#, c-format
+msgctxt "speech module"
+msgid "%s STT"
+msgstr "%s STT"
+
+#. TRANSLATORS: the name of a language's second (third, ...) speech model; %s is the language's name for itself,
+#. %u the model's number (2). STT stays as it is
+#: src/dictate-catalogue.c
+#, c-format
+msgctxt "speech module"
+msgid "%s STT %u"
+msgstr "%s STT %u"
+
+#. TRANSLATORS: a voice's name as a module, the same as in VibeOS's store; %s is the language's name for itself
+#. (English, Deutsch). TTS (text to speech) stays as it is
+#: src/dictate-catalogue.c
+#, c-format
+msgctxt "speech module"
+msgid "%s TTS"
+msgstr "%s TTS"
+
+#. TRANSLATORS: the name of a language's second (third, ...) voice; %s is the language's name for itself, %u the
+#. voice's number (2). TTS stays as it is
+#: src/dictate-catalogue.c
+#, c-format
+msgctxt "speech module"
+msgid "%s TTS %u"
+msgstr "%s TTS %u"
+
+#. TRANSLATORS: under a speech model's name as a module (English STT): the model's own name, not translated
+#. (Parakeet CTC model), and its Debian package (vibe-stt-parakeet-english)
+#: src/dictate-download-dialog.c
+#, c-format
+msgid "%s · the %s package from the VibeOS archive"
+msgstr "%s · пакет %s из архива VibeOS"

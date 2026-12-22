@@ -185,23 +185,26 @@ static const DictateFile CHOTU_EN[] = {
   { NULL }
 };
 
-#define MOONSHINE_PACK(code, revision, files) \
+#define MOONSHINE_PACK(code, n, revision, files) \
   { code, DICTATE_PACK_MODEL, DICTATE_MOONSHINE, "Moonshine tiny streaming model", "MIT License", \
-    MOONSHINE "tiny-streaming-" code "/" revision, "models/tiny-streaming-" code, NULL, files }
+    MOONSHINE "tiny-streaming-" code "/" revision, "models/tiny-streaming-" code, NULL, files, .number = n }
 /* (the language package vibeos-dictate-LANG has the same model as vosk-small-LANG) */
 #define VOSK_PACK(code, files) \
   { code, DICTATE_PACK_MODEL, DICTATE_VOSK, "Vosk small model", "Apache License 2.0", VOSK, \
     "models/vosk-model-small-" code "-0.22", "vosk-model-small-" code "-0.22", files, NULL, NULL, \
-    "vosk-small-" code }
+    "vosk-small-" code, 1 }
 #define PIPER_PACK(code, title, licence, dir, files) \
-  { code, DICTATE_PACK_VOICE, 0, title, licence, PIPER dir, "voices/" code, NULL, files }
+  { code, DICTATE_PACK_VOICE, 0, title, licence, PIPER dir, "voices/" code, NULL, files, .number = 1 }
 
 /* A language's own model and voice come first, as its download brings them (dictate_pack_find); another model or
- * voice for it is one more entry after them, which the user may choose (dictate-catalogue.h) */
+ * voice for it is one more entry after them, which the user may choose (dictate-catalogue.h). Each has its number
+ * for its name as a module, given once (dictate-catalogue.h): a new one takes the next free number of its language's
+ * models or voices, here and in MODEL_PACKAGES together */
 static const DictatePack PACKS[] = {
-  MOONSHINE_PACK ("de", "quantized_26_08_24", MOONSHINE_DE),
-  MOONSHINE_PACK ("en", "quantized_26_11_02", MOONSHINE_EN),
-  MOONSHINE_PACK ("es", "quantized_26_08_24", MOONSHINE_ES),
+  MOONSHINE_PACK ("de", 1, "quantized_26_08_24", MOONSHINE_DE),
+  /* English STT 2: English STT is Parakeet's package, as the store named it first (MODEL_PACKAGES) */
+  MOONSHINE_PACK ("en", 2, "quantized_26_11_02", MOONSHINE_EN),
+  MOONSHINE_PACK ("es", 1, "quantized_26_08_24", MOONSHINE_ES),
   VOSK_PACK ("fr", VOSK_FR),
   VOSK_PACK ("it", VOSK_IT),
   VOSK_PACK ("ru", VOSK_RU),
@@ -215,14 +218,15 @@ static const DictatePack PACKS[] = {
   PIPER_PACK ("it", "Piper voice Paola", "MIT; recordings CC0; trained from Hi-Fi TTS, CC BY 4.0",
               "it/it_IT/paola/medium", PIPER_IT),
   PIPER_PACK ("uk", "Piper voice Lada", "MIT; Lada recordings, Apache License 2.0", "uk/uk_UA/lada/x_low", PIPER_UK),
-  /* Russian's voice was Piper's Denis (ru/ru_RU/denis/medium), unused now: its files go once this one is there */
+  /* Russian's voice was Piper's Denis (ru/ru_RU/denis/medium), unused now: its files go once this one is there (and
+   * Russian TTS is its name, as Denis's was) */
   { "ru", DICTATE_PACK_VOICE, 0, "tiny-voca-ru voice, with ruaccent stress data",
     "Apache-2.0; stress data MIT; trained on synthetic speech (Qwen3-TTS), CC BY 4.0", TINY_VOCA "/onnx",
-    "voices/ru/tiny-voca", NULL, TINY_VOCA_RU, "stress-", DENIS },
+    "voices/ru/tiny-voca", NULL, TINY_VOCA_RU, "stress-", DENIS, .number = 1 },
   /* English's second voice, after its own: in a directory of its own, downloaded when it is chosen */
   { DICTATE_CHOTU_LANGUAGE, DICTATE_PACK_VOICE, 0, "Chotu-TTS",
     "Apache-2.0; distilled from Kokoro-82M, Apache-2.0", CHOTU,
-    "voices/" DICTATE_CHOTU_LANGUAGE "/" DICTATE_CHOTU_DIR, NULL, CHOTU_EN },
+    "voices/" DICTATE_CHOTU_LANGUAGE "/" DICTATE_CHOTU_DIR, NULL, CHOTU_EN, .number = 2 },
 };
 
 const DictatePack *
@@ -261,11 +265,13 @@ dictate_pack_id (const DictatePack *pack)
  * English's own model is Moonshine's, downloaded: Parakeet is one more, only where the user chooses it, and the size
  * is its directory's */
 static const DictateModelPackage MODEL_PACKAGES[] = {
-  { "he", DICTATE_GIGAAM, "vibe-stt-fast-hebrew", "gigaam-fast-he", "GigaAM fast model", "MIT License", 200000000 },
+  { "he", DICTATE_GIGAAM, "vibe-stt-fast-hebrew", "gigaam-fast-he", "GigaAM fast model", "MIT License", 200000000,
+    1 },
   { "uk", DICTATE_GIGAAM, "vibe-stt-fast-ukrainian", "gigaam-fast-uk", "GigaAM fast model", "MIT License",
-    200000000 },
+    200000000, 1 },
+  /* English STT, the store's name for it (2026-12-22), though Moonshine came first: Moonshine is English STT 2 */
   { "en", DICTATE_GIGAAM, "vibe-stt-parakeet-english", "gigaam-parakeet-en", "Parakeet CTC model", "CC BY 4.0",
-    131662892 },
+    131662892, 1 },
 };
 
 const DictateModelPackage *

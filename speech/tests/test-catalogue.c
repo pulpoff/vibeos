@@ -90,6 +90,7 @@ test_ukrainian (void)
   g_assert_cmpint (option->state, ==, DICTATE_OPTION_PACKAGE);
   g_assert_cmpstr (option->package->package, ==, "vibe-stt-fast-ukrainian");
   g_assert_cmpstr (option->title, ==, "GigaAM fast model");
+  g_assert_cmpstr (option->name, ==, "Українська STT");
   g_assert_cmpstr (option->licence, ==, "MIT License");
   g_assert_cmpuint (option->size, >, 100000000);
   g_assert_null (option->path);
@@ -112,6 +113,8 @@ test_ukrainian (void)
   g_assert_cmpstr (option->id, ==, "vosk-model-small-uk");
   g_assert_cmpint (option->state, ==, DICTATE_OPTION_DOWNLOADED);
   g_assert_cmpstr (option->title, ==, "vosk-model-small-uk");
+  /* no table's: no number, its id */
+  g_assert_cmpstr (option->name, ==, "vosk-model-small-uk");
   g_assert_null (option->licence);
   g_assert_null (option->pack);
   g_assert_cmpuint (option->size, ==, 20);
@@ -213,11 +216,14 @@ test_defaults (void)
   g_assert_cmpstr (option->id, ==, "tiny-streaming-en");
   g_assert_cmpint (option->state, ==, DICTATE_OPTION_DOWNLOAD);
   g_assert_cmpuint (option->size, ==, dictate_pack_size (option->pack));
+  g_assert_cmpstr (option->name, ==, "English STT 2");
   option = option_at (options, 1);
   g_assert_cmpstr (option->id, ==, "gigaam-parakeet-en");
   g_assert_cmpint (option->state, ==, DICTATE_OPTION_PACKAGE);
   g_assert_cmpstr (option->package->package, ==, "vibe-stt-parakeet-english");
   g_assert_cmpstr (option->title, ==, "Parakeet CTC model");
+  /* the store's name for vibe-stt-parakeet-english, the same */
+  g_assert_cmpstr (option->name, ==, "English STT");
   g_assert_cmpstr (option->licence, ==, "CC BY 4.0");
   g_assert_null (option->pack);
   g_clear_pointer (&options, g_ptr_array_unref);
@@ -226,8 +232,10 @@ test_defaults (void)
   g_assert_cmpuint (options->len, ==, 2);
   g_assert_cmpstr (option_at (options, 0)->id, ==, "en_US-lessac-medium");
   g_assert_true (option_at (options, 0)->pack == lessac);
+  g_assert_cmpstr (option_at (options, 0)->name, ==, "English TTS");
   g_assert_cmpstr (option_at (options, 1)->id, ==, DICTATE_CHOTU_DIR);
   g_assert_cmpstr (option_at (options, 1)->title, ==, "Chotu-TTS");
+  g_assert_cmpstr (option_at (options, 1)->name, ==, "English TTS 2");
   g_assert_cmpint (option_at (options, 1)->state, ==, DICTATE_OPTION_DOWNLOAD);
   g_clear_pointer (&options, g_ptr_array_unref);
 
@@ -238,6 +246,7 @@ test_defaults (void)
   g_assert_cmpstr (option->id, ==, "vosk-small-ru");
   g_assert_cmpint (option->state, ==, DICTATE_OPTION_SYSTEM);
   g_assert_cmpstr (option->title, ==, "Vosk small model");
+  g_assert_cmpstr (option->name, ==, "Русский STT");
   g_assert_cmpstr (option->licence, ==, "Apache License 2.0");
   g_clear_pointer (&options, g_ptr_array_unref);
 
@@ -431,6 +440,64 @@ test_voices (void)
   g_assert_null (dictate_voice_find ("en"));
 }
 
+/* The names (dictate-catalogue.h): every model and voice of a table has a number, 1 or more, none two of a language's
+ * models or two of its voices, packs and packages together; the first is named without it. The store names the
+ * packages the same (their metainfo): English STT, Hebrew STT and Ukrainian STT there, in English */
+static void
+test_names (void)
+{
+  guint n_packs, n_packages;
+  const DictatePack *packs = dictate_packs (&n_packs);
+  const DictateModelPackage *packages = dictate_model_packages (&n_packages);
+  g_autoptr (GHashTable) given = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+  g_autofree char *name = NULL;
+
+  for (guint i = 0; i < n_packs + n_packages; i++)
+    {
+      const char *language = i < n_packs ? packs[i].language : packages[i - n_packs].language;
+      gboolean voice = i < n_packs && packs[i].kind == DICTATE_PACK_VOICE;
+      guint number = i < n_packs ? packs[i].number : packages[i - n_packs].number;
+      char *key = g_strdup_printf ("%s %s %u", language, voice ? "TTS" : "STT", number);
+
+      g_assert_cmpuint (number, >=, 1);
+      if (!g_hash_table_add (given, key))
+        g_error ("%s is given twice", key);
+    }
+  /* (a language's second ones have the first: the numbers follow on) */
+  for (guint i = 0; i < n_packs + n_packages; i++)
+    {
+      const char *language = i < n_packs ? packs[i].language : packages[i - n_packs].language;
+      gboolean voice = i < n_packs && packs[i].kind == DICTATE_PACK_VOICE;
+      guint number = i < n_packs ? packs[i].number : packages[i - n_packs].number;
+      g_autofree char *before = g_strdup_printf ("%s %s %u", language, voice ? "TTS" : "STT", number - 1);
+
+      g_assert_true (number == 1 || g_hash_table_contains (given, before));
+    }
+
+  for (guint i = 0; i < n_packages; i++)
+    {
+      g_autofree char *own = dictate_model_package_name (&packages[i]);
+
+      if (g_str_equal (packages[i].package, "vibe-stt-parakeet-english"))
+        g_assert_cmpstr (own, ==, "English STT");
+      else if (g_str_equal (packages[i].package, "vibe-stt-fast-hebrew"))
+        g_assert_cmpstr (own, ==, "עברית STT");
+      else if (g_str_equal (packages[i].package, "vibe-stt-fast-ukrainian"))
+        g_assert_cmpstr (own, ==, "Українська STT");
+      else
+        g_error ("%s: what is its name in the store?", packages[i].package);
+    }
+  name = dictate_pack_name (dictate_pack_find ("de", DICTATE_PACK_VOICE));
+  g_assert_cmpstr (name, ==, "Deutsch TTS");
+  g_clear_pointer (&name, g_free);
+  name = dictate_module_name ("en", DICTATE_OPTION_VOICE, 3);
+  g_assert_cmpstr (name, ==, "English TTS 3");
+  g_clear_pointer (&name, g_free);
+  /* a language no table knows: its code */
+  name = dictate_module_name ("xx", DICTATE_OPTION_RECOGNISER, 1);
+  g_assert_cmpstr (name, ==, "xx STT");
+}
+
 /* Russian: tiny-voca, and not Piper's Denis, whose files are tiny-voca's download's to remove */
 static void
 test_russian (void)
@@ -475,6 +542,7 @@ main (int argc, char **argv)
   g_test_add_func ("/catalogue/english", test_english);
   g_test_add_func ("/catalogue/voices", test_voices);
   g_test_add_func ("/catalogue/russian", test_russian);
+  g_test_add_func ("/catalogue/names", test_names);
   status = g_test_run ();
   g_object_unref (settings);
   return status;
