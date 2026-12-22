@@ -27,8 +27,9 @@ typedef struct {
 
   GfxTex  *(*tex_new)     (int w, int h, GfxFormat format, bool target);
   void     (*tex_destroy) (GfxTex *t);
-  /* tightly packed pixels into t, ahead of the pass about to begin; false: no room left in this frame, again in the
-   * next one */
+  /* tightly packed pixels into t, during a frame (in or between its passes), for every pass of it: the ones already
+   * recorded too, as the GPU runs them after the copy (Vulkan: a command buffer ahead of the frame's; OpenGL ES: the
+   * write now, and the draws after it); false: no room left in this frame, again in the next one */
   bool     (*upload)      (GfxTex *t, int x, int y, int w, int h, const void *pixels);
   /* the same, now, outside any frame (and waiting for it) */
   void     (*upload_now)  (GfxTex *t, int x, int y, int w, int h, const void *pixels, int stride);
