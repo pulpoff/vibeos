@@ -9,7 +9,8 @@
 # the screen is on, the boot is young, a block or session inhibitor or a running audio node holds it, or a shutdown has
 # begun, and the backoff after failed tries (10, 10, 60, 120, 240, 480, 600 s), which the screen coming on ends;
 # sleep.target's units at work for good hold it 2 minutes, no more.
-# NABU_SLEEPD_SH=dash (or another sh) runs it with that shell.
+# NABU_SLEEPD_SH=dash (or another sh) runs it with that shell; NABU_SLEEPD_TEST_WALL=600, on a slow machine (qemu-user),
+# gives each scenario that many seconds of wall clock in place of 60.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 SH=${NABU_SLEEPD_SH:-sh}
@@ -240,9 +241,10 @@ scenario() {
 	: > "$S/calls"; : > "$S/dbus"; : > "$S/bad"
 	cat > "$S/events"
 }
-# go: nabu-sleepd until the clock reaches END (a wall-clock limit of 60 s), its log in $S/log
+# go: nabu-sleepd until the clock reaches END (a wall-clock limit of NABU_SLEEPD_TEST_WALL s, 60 by default: more
+# under qemu-user, where every fork is slow), its log in $S/log
 go() {
-	env R="$R" S="$S" T="$t" PATH="$B:$PATH" NABU_SLEEPD_ROOT="$R" timeout 60 sh -c 'echo $$ > "$S/pid"; exec '"$SH"' "$0"' \
+	env R="$R" S="$S" T="$t" PATH="$B:$PATH" NABU_SLEEPD_ROOT="$R" timeout "${NABU_SLEEPD_TEST_WALL:-60}" sh -c 'echo $$ > "$S/pid"; exec '"$SH"' "$0"' \
 		"$here/nabu/nabu-sleepd" > "$S/log" 2>&1 || true
 }
 # call N: the clock at nabu-sleepd's Nth suspend
