@@ -169,6 +169,8 @@ typedef struct {
     float log_next;
     double speed;
     double quit_at, pause_at, race_wall;
+    double freeze_at;                   /* for the pictures: the race held still from this time on its clock */
+    bool froze;
     gint64 start_us;
 } Game;
 
@@ -761,7 +763,11 @@ act_daily (void *user)
 static void
 demo_race (Game *g)
 {
-    VrMapId id = { (VrRegion) (g->demo_n++ % (VR_REGION_HIGHLAND + 1)), (uint32_t) g_random_int_range (1, 1000000) };
+    VrMapId id = { (VrRegion) (g->demo_n % (VR_REGION_HIGHLAND + 1)), (uint32_t) g_random_int_range (1, 1000000) };
+    /* for the pictures: the first demo's map, RACER_DEMO_MAP=<seed> (as the log's "map <region>/<seed>") */
+    if (g->demo_n == 0 && g_getenv ("RACER_DEMO_MAP"))
+        id.seed = (uint32_t) g_ascii_strtoull (g_getenv ("RACER_DEMO_MAP"), NULL, 10);
+    g->demo_n++;
     g->demo_next = true;
     load (g, id, false, true);
 }
@@ -1755,6 +1761,14 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
             pause_race (g);
             running = false;
         }
+        if (g->freeze_at > 0 && vr_race_time (g->race) >= g->freeze_at) {
+            running = false;
+            if (!g->froze) {
+                g->froze = true;
+                g_message ("frozen at %.2f s: RACER_LOOK=%.2f,%.2f,%.2f,%.2f", vr_race_time (g->race), g->cam.tx, g->cam.tz,
+                           g->cam.yaw * 180.0 / G_PI, g->cam.span);
+            }
+        }
     }
     if (running) {
         g->acc += dt * g->speed;
@@ -1821,6 +1835,23 @@ tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     if (g_getenv ("RACER_CLOSEUP")) {
         g->cam.span = (float) g_ascii_strtod (g_getenv ("RACER_CLOSEUP"), NULL);
         g->cam.place = 0.0f;
+    }
+    /* for the pictures: the camera held over a point of the map, RACER_LOOK=x,z[,heading in degrees[,span]] */
+    const char *look = g_getenv ("RACER_LOOK");
+    if (look && g->map) {
+        double v[4] = { 0 };
+        int n = sscanf (look, "%lf,%lf,%lf,%lf", &v[0], &v[1], &v[2], &v[3]);
+        if (n >= 2) {
+            g->cam.tx = (float) v[0];
+            g->cam.tz = (float) v[1];
+            g->cam.ty = vr_map_ground (g->map, (float) v[0], (float) v[1]);
+            if (n >= 3)
+                g->cam.yaw = (float) (v[2] * G_PI / 180.0);
+            if (n >= 4)
+                g->cam.span = (float) v[3];
+            g->cam.peek = 0.0f;
+            g->cam.place = 0.0f;
+        }
     }
 
     if (g->mode == MODE_RACE && g->demo) {
@@ -2116,6 +2147,7 @@ vr_game_new (GtkWindow *window)
     g->fps_finish = g->fps_log && g_str_equal (g_getenv ("RACER_FPS"), "2");
     g->quit_at = g_getenv ("RACER_QUIT") ? g_ascii_strtod (g_getenv ("RACER_QUIT"), NULL) : 0;
     g->pause_at = g_getenv ("RACER_PAUSE") ? g_ascii_strtod (g_getenv ("RACER_PAUSE"), NULL) : 0;
+    g->freeze_at = g_getenv ("RACER_FREEZE") ? g_ascii_strtod (g_getenv ("RACER_FREEZE"), NULL) : 0;
     g->speed = g_getenv ("RACER_SPEED") ? vr_clampf ((float) g_ascii_strtod (g_getenv ("RACER_SPEED"), NULL), 0.25f, 16.0f)
                                             : 1.0;
     g->portrait = true;

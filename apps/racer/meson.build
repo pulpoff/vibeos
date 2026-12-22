@@ -53,3 +53,7 @@ foreach name : ['mapgen', 'race', 'rules', 'music', 'atlas']
                         dependencies: m),
        env: test_env, timeout: 300)
 endforeach
+# the roads and ramps as drawn (the meshes, plain C) against the ground the cars drive on
+test('ramps', executable('test-ramps', 'tests/test-ramps.c', 'src/vr-mesh.c', 'src/vr-palette.c',
+                         include_directories: src, link_with: core, dependencies: m),
+     env: test_env, timeout: 300)

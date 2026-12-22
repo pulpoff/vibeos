@@ -6,7 +6,8 @@
  *   villages     flat places far apart
  *   roads        a minimum spanning tree of the villages and a loop or two, each road an A* way across the cells
  *                (climbing a terrace costs as much as a long detour), smoothed into curves
- *   ramps        one wherever a road changes terrace, and a few alone off the roads
+ *   ramps        each road's heights: up and down a terrace's edge an incline (its stretches over the land the
+ *                ramps a road has), and a few ramps alone off the roads
  *   houses       along the roads in the villages, a few farms
  *   pins         the start line on a road, then the course: pins 75 to 125 units apart, mixed road and meadow
  *   trees        woods where a noise is high, and a few alone; never on a road, a ramp, a pin or an edge
@@ -100,9 +101,60 @@ vr_map_level (float f)
     return l > VR_LEVELS - 1 ? VR_LEVELS - 1 : l;
 }
 
-float
-vr_ramp_y (const VrRamp *r, float x, float z)
+/* where (x, z) is in the triangle p0 p1 p2: false if outside it, else p1's and p2's weights */
+static bool
+barycentric (float x, float z, VrVec2 p0, VrVec2 p1, VrVec2 p2, float *w1, float *w2)
 {
+    float ax = p1.x - p0.x, az = p1.z - p0.z, bx = p2.x - p0.x, bz = p2.z - p0.z, dx = x - p0.x, dz = z - p0.z;
+    float d = ax * bz - bx * az;
+    if (vr_absf (d) < 1e-9f)
+        return false;
+    float u = (dx * bz - bx * dz) / d, v = (ax * dz - dx * az) / d;
+    const float e = 1e-5f;
+    if (u < -e || v < -e || u + v > 1.0f + e)
+        return false;
+    *w1 = u;
+    *w2 = v;
+    return true;
+}
+
+/* a road's surface over its points i0 .. i1 at (x, z), as vr-mesh.c's vr_mesh_roads draws it (vr-map.h): the highest
+ * of its triangles there (two overlap on a sharp bend's inside, where the quads fold over), -1 off them */
+static float
+stretch_y (const VrRoad *road, int i0, int i1, float x, float z)
+{
+    const float reach = VR_ROAD_SPACING + VR_ROAD_HALF + VR_ROAD_SHOULDER + 0.5f;
+    float best = -1.0f;
+    for (int i = i0; i < i1; i++) {
+        VrVec2 m = road->pts[i];
+        if (vr_absf (x - m.x) > reach || vr_absf (z - m.z) > reach)
+            continue;
+        for (int c = road->ramp[i] ? 0 : 1; c < (road->ramp[i] ? VR_ROAD_CORNERS - 1 : VR_ROAD_COLS + 1); c++) {
+            VrVec2 a = vr_road_corner (road, i, c), b = vr_road_corner (road, i, c + 1);
+            VrVec2 e = vr_road_corner (road, i + 1, c + 1), d = vr_road_corner (road, i + 1, c);
+            float ha = vr_road_corner_y (road, i, c), hb = vr_road_corner_y (road, i, c + 1);
+            float he = vr_road_corner_y (road, i + 1, c + 1), hd = vr_road_corner_y (road, i + 1, c), u, v;
+            if (barycentric (x, z, a, b, e, &u, &v))
+                best = vr_maxf (best, ha + (hb - ha) * u + (he - ha) * v);
+            if (barycentric (x, z, a, e, d, &u, &v))
+                best = vr_maxf (best, ha + (he - ha) * u + (hd - ha) * v);
+        }
+    }
+    return best;
+}
+
+float
+vr_road_y (const VrMap *map, int road, float x, float z)
+{
+    const VrRoad *r = &map->roads[road];
+    return r->h ? stretch_y (r, 0, r->n - 1, x, z) : -1.0f;
+}
+
+float
+vr_ramp_y (const VrMap *map, const VrRamp *r, float x, float z)
+{
+    if (r->road >= 0)
+        return stretch_y (&map->roads[r->road], r->i0, r->i1, x, z);
     VrVec2 d = vr_v2_sub (vr_v2 (x, z), r->low);
     float along = vr_v2_dot (d, r->dir);
     float side = vr_v2_cross (r->dir, d);
@@ -129,11 +181,11 @@ vr_map_ground (const VrMap *map, float x, float z)
     if (x < 0.0f || z < 0.0f || x >= VR_MAP_SIZE || z >= VR_MAP_SIZE)
         return y;
     int c = (int) (z / VR_CELL) * N + (int) (x / VR_CELL);
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < VR_RAMPS_A_CELL; k++) {
         int r = map->ramp_cell[c][k];
         if (!r)
             break;
-        float ry = vr_ramp_y (&map->ramps[r - 1], x, z);
+        float ry = vr_ramp_y (map, &map->ramps[r - 1], x, z);
         if (ry > y)
             y = ry;
     }
@@ -611,30 +663,64 @@ raster_roads (VrMap *map)
 
 /* ---- ramps ---- */
 
+/* the box round a ramp: its four corners, or a road's stretch's edges */
+static void
+ramp_box (const VrMap *map, const VrRamp *r, int from, int to, VrVec2 *lo, VrVec2 *hi)
+{
+    *lo = vr_v2 (1e30f, 1e30f);
+    *hi = vr_v2 (-1e30f, -1e30f);
+    if (r->road >= 0) {
+        const VrRoad *road = &map->roads[r->road];
+        for (int i = from; i <= to; i++)
+            for (int c = 0; c < VR_ROAD_CORNERS; c += VR_ROAD_CORNERS - 1) {
+                VrVec2 p = vr_road_corner (road, i, c);
+                *lo = vr_v2 (vr_minf (lo->x, p.x), vr_minf (lo->z, p.z));
+                *hi = vr_v2 (vr_maxf (hi->x, p.x), vr_maxf (hi->z, p.z));
+            }
+        return;
+    }
+    VrVec2 side = vr_v2 (-r->dir.z, r->dir.x);
+    for (int k = 0; k < 4; k++) {
+        float a = k < 2 ? 0.0f : r->len + r->flat, s = (k & 1) ? r->half_w : -r->half_w;
+        VrVec2 p = vr_v2_add (r->low, vr_v2_add (vr_v2_scale (r->dir, a), vr_v2_scale (side, s)));
+        *lo = vr_v2 (vr_minf (lo->x, p.x), vr_minf (lo->z, p.z));
+        *hi = vr_v2 (vr_maxf (hi->x, p.x), vr_maxf (hi->z, p.z));
+    }
+}
+
+static void
+cells_add (VrMap *map, int index, VrVec2 lo, VrVec2 hi, int margin)
+{
+    int i0 = vr_clampi ((int) (lo.x / VR_CELL) - margin, 0, N - 1), i1 = vr_clampi ((int) (hi.x / VR_CELL) + margin, 0, N - 1);
+    int j0 = vr_clampi ((int) (lo.z / VR_CELL) - margin, 0, N - 1), j1 = vr_clampi ((int) (hi.z / VR_CELL) + margin, 0, N - 1);
+    for (int j = j0; j <= j1; j++)
+        for (int i = i0; i <= i1; i++) {
+            uint8_t *c = map->ramp_cell[j * N + i];
+            int k = 0;
+            while (k < VR_RAMPS_A_CELL && c[k] && c[k] != index + 1)
+                k++;
+            if (k < VR_RAMPS_A_CELL)
+                c[k] = (uint8_t) (index + 1);
+            else
+                map->ramp_cell_full++;
+        }
+}
+
 static void
 ramp_cells (VrMap *map, int index)
 {
     const VrRamp *r = &map->ramps[index];
-    VrVec2 side = vr_v2 (-r->dir.z, r->dir.x);
-    float lo_x = 1e30f, hi_x = -1e30f, lo_z = 1e30f, hi_z = -1e30f;
-    for (int k = 0; k < 4; k++) {
-        float a = k < 2 ? 0.0f : r->len + r->flat, s = (k & 1) ? r->half_w : -r->half_w;
-        VrVec2 p = vr_v2_add (r->low, vr_v2_add (vr_v2_scale (r->dir, a), vr_v2_scale (side, s)));
-        lo_x = vr_minf (lo_x, p.x);
-        hi_x = vr_maxf (hi_x, p.x);
-        lo_z = vr_minf (lo_z, p.z);
-        hi_z = vr_maxf (hi_z, p.z);
+    VrVec2 lo, hi;
+    if (r->road < 0) {
+        ramp_box (map, r, 0, 0, &lo, &hi);
+        cells_add (map, index, lo, hi, 1);
+        return;
     }
-    int i0 = vr_clampi ((int) (lo_x / VR_CELL) - 1, 0, N - 1), i1 = vr_clampi ((int) (hi_x / VR_CELL) + 1, 0, N - 1);
-    int j0 = vr_clampi ((int) (lo_z / VR_CELL) - 1, 0, N - 1), j1 = vr_clampi ((int) (hi_z / VR_CELL) + 1, 0, N - 1);
-    for (int j = j0; j <= j1; j++)
-        for (int i = i0; i <= i1; i++) {
-            uint8_t *c = map->ramp_cell[j * N + i];
-            if (!c[0])
-                c[0] = (uint8_t) (index + 1);
-            else if (!c[1])
-                c[1] = (uint8_t) (index + 1);
-        }
+    /* a stretch of road a point at a time, its triangles' boxes */
+    for (int i = r->i0; i < r->i1; i++) {
+        ramp_box (map, r, i, i + 1, &lo, &hi);
+        cells_add (map, index, lo, hi, 0);
+    }
 }
 
 /* the point `at` units along a road (clamped to it), and its direction */
@@ -651,11 +737,12 @@ road_at (const VrRoad *road, float at, VrVec2 *dir)
 }
 
 static void
-add_ramp (VrMap *map, VrVec2 low, VrVec2 high, float flat, float half_w, int l0, int l1, bool on_road)
+add_ramp (VrMap *map, VrVec2 low, VrVec2 high, float flat, float half_w, int l0, int l1)
 {
-    if (map->n_ramps >= (int) (sizeof map->ramps / sizeof map->ramps[0]))
+    if (map->n_ramps >= VR_MAX_RAMPS)
         return;
     VrRamp *r = &map->ramps[map->n_ramps];
+    *r = (VrRamp) { .road = -1 };
     r->low = low;
     r->high = high;
     r->dir = vr_v2_norm (vr_v2_sub (high, low));
@@ -666,18 +753,38 @@ add_ramp (VrMap *map, VrVec2 low, VrVec2 high, float flat, float half_w, int l0,
     r->half_w = half_w;
     r->y0 = vr_level_y (l0);
     r->y1 = vr_level_y (l1);
-    r->on_road = on_road;
     ramp_cells (map, map->n_ramps);
     map->n_ramps++;
 }
 
+/* the places of the ramps as the maps had them up to Racer 1:0.2.5+1 (straight boxes, a road's at each change of
+ * terrace): what the villages' houses, the start, the pins, the trees and the other ramps keep away from, and road
+ * underfoot, so that each seed's map (its code, the map of the day, the Atlas's) keeps its course, woods and houses.
+ * Not drawn, not driven on */
 static void
-road_ramps (VrMap *map)
+keep_out (VrMap *map, VrVec2 low, VrVec2 high, float flat, float half_w)
+{
+    if (map->n_keep >= (int) (sizeof map->keep / sizeof map->keep[0]))
+        return;
+    VrRamp *r = &map->keep[map->n_keep];
+    *r = (VrRamp) { .road = -1 };
+    r->low = low;
+    r->high = high;
+    r->dir = vr_v2_norm (vr_v2_sub (high, low));
+    r->len = vr_v2_len (vr_v2_sub (high, low));
+    if (r->len < 1.5f)
+        return;
+    r->flat = flat;
+    r->half_w = half_w;
+    map->n_keep++;
+}
+
+static void
+road_crossings (VrMap *map)
 {
     for (int r = 0; r < map->n_roads; r++) {
         const VrRoad *road = &map->roads[r];
         float total = (float) (road->n - 1) * VR_ROAD_SPACING;
-        /* the crossings, then a ramp for each on its lower side, as long as the room before the next allows */
         float cross[64];
         int from[64], to[64], nc = 0;
         int prev = vr_map_level (vr_map_field (map, road->pts[0].x, road->pts[0].z));
@@ -698,16 +805,417 @@ road_ramps (VrMap *map)
             float len = vr_clampf (vr_minf (6.0f * (float) steps, room - 1.0f), 3.0f, 6.0f * (float) steps);
             VrVec2 high = road_at (road, cross[c], NULL);
             VrVec2 low = road_at (road, up ? cross[c] - len : cross[c] + len, NULL);
-            add_ramp (map, low, high, 3.5f, VR_ROAD_HALF + 0.9f, up ? from[c] : to[c], up ? to[c] : from[c], true);
+            keep_out (map, low, high, 3.5f, VR_ROAD_HALF + 0.9f);
         }
     }
 }
 
+/* a ramp alone up a terrace's edge, from level k to up: c the edge at its middle, g uphill. Its slope ends before the
+ * edge all across its width, so that the edge (and its inked line) is under its level top, never over its slope, and
+ * the top goes on just past the edge everywhere: no more than a lip of it on the terrace above */
+static bool
+add_edge_ramp (VrMap *map, VrVec2 c, VrVec2 g, float len, float half_w, int k, int up)
+{
+    VrVec2 side = vr_v2 (-g.z, g.x), start = vr_v2_sub (c, vr_v2_scale (g, 2.0f));
+    float first = 1e30f, last = 0.0f;
+    for (int w = -6; w <= 6; w++) {
+        VrVec2 q0 = vr_v2_add (start, vr_v2_scale (side, half_w * (float) w / 6.0f));
+        float a = 0.0f;
+        while (a < 8.0f && vr_map_level (vr_map_field (map, q0.x + g.x * a, q0.z + g.z * a)) == k)
+            a += 0.05f;
+        first = vr_minf (first, a);
+        last = vr_maxf (last, a);
+    }
+    VrVec2 high = vr_v2_add (start, vr_v2_scale (g, first - 0.3f)), low = vr_v2_sub (high, vr_v2_scale (g, len));
+    float flat = last - first + 0.3f + 0.6f;
+    /* none over another ramp, or a road's: its footprint and a little more clear of them */
+    VrRamp it = { .low = low, .dir = g, .len = len, .flat = flat, .half_w = half_w + 0.5f, .road = -1 };
+    it.low = vr_v2_sub (low, vr_v2_scale (g, 0.5f));
+    it.len += 1.0f;
+    for (float a = 0.0f; a <= it.len + it.flat; a += 0.5f)
+        for (float w = -it.half_w; w <= it.half_w; w += 0.5f) {
+            VrVec2 p = vr_v2_add (it.low, vr_v2_add (vr_v2_scale (g, a), vr_v2_scale (side, w)));
+            for (int r = 0; r < map->n_ramps; r++)
+                if (vr_ramp_y (map, &map->ramps[r], p.x, p.z) >= 0.0f)
+                    return false;
+        }
+    int before = map->n_ramps;
+    add_ramp (map, low, high, flat, half_w, k, up);
+    return map->n_ramps > before;
+}
+
+/* a road's stretch i0 .. i1 over the land: a ramp of the road's */
+static void
+add_stretch (VrMap *map, int ri, int i0, int i1)
+{
+    if (map->n_ramps >= VR_MAX_RAMPS || i1 <= i0)
+        return;
+    const VrRoad *road = &map->roads[ri];
+    VrRamp *r = &map->ramps[map->n_ramps];
+    *r = (VrRamp) { .road = ri, .i0 = i0, .i1 = i1, .half_w = VR_ROAD_HALF };
+    r->low = road->pts[i0];
+    r->high = road->pts[i1];
+    r->dir = vr_v2_norm (vr_v2_sub (r->high, r->low));
+    r->len = (float) (i1 - i0) * VR_ROAD_SPACING;
+    for (int i = i0; i < i1; i++)
+        if (road->ramp[i])
+            r->half_w = VR_ROAD_HALF + VR_ROAD_SHOULDER;
+    r->y0 = r->y1 = vr_road_corner_y (road, i0, 1);
+    for (int i = i0; i <= i1; i++)
+        for (int c = 1; c <= VR_ROAD_COLS + 1; c++) {
+            r->y0 = vr_minf (r->y0, vr_road_corner_y (road, i, c));
+            r->y1 = vr_maxf (r->y1, vr_road_corner_y (road, i, c));
+        }
+    ramp_cells (map, map->n_ramps);
+    map->n_ramps++;
+}
+
+/* the land round a road's point, from the point before to the point after, across from wlo to whi units left of its
+ * middle (right: less than 0): its lowest, the highest and lowest terrace on it (0 none) and the highest under the
+ * middle line; a cell wholly on one terrace at a glance, else a quarter unit at a time */
+typedef struct {
+    float bottom, middle;
+    int lo_level, hi_level;
+} Round;
+
+static Round
+land_round (const VrMap *map, const VrRoad *road, int i, float wlo, float whi)
+{
+    Round o = { 1e30f, -1e30f, 99, 0 };
+    VrVec2 p = road->pts[i];
+    float reach = VR_ROAD_SPACING + VR_ROAD_HALF + VR_ROAD_SHOULDER + 1.0f;
+    int ci0 = vr_clampi ((int) ((p.x - reach) / VR_CELL), 0, N), ci1 = vr_clampi ((int) ((p.x + reach) / VR_CELL) + 1, 0, N);
+    int cj0 = vr_clampi ((int) ((p.z - reach) / VR_CELL), 0, N), cj1 = vr_clampi ((int) ((p.z + reach) / VR_CELL) + 1, 0, N);
+    float fmin = 1e30f, fmax = -1e30f;
+    for (int j = cj0; j <= cj1; j++)
+        for (int k = ci0; k <= ci1; k++) {
+            fmin = vr_minf (fmin, map->field[j * V + k]);
+            fmax = vr_maxf (fmax, map->field[j * V + k]);
+        }
+    bool inside = p.x - reach > 0.0f && p.z - reach > 0.0f && p.x + reach < VR_MAP_SIZE && p.z + reach < VR_MAP_SIZE;
+    if (inside && fmin >= 1.0f && vr_map_level (fmin) == vr_map_level (fmax)) {
+        int l = vr_map_level (fmin);
+        float y = vr_level_y (l);
+        return (Round) { y, y, l, l };
+    }
+    float s = (float) i * VR_ROAD_SPACING;
+    for (float a = -VR_ROAD_SPACING; a <= VR_ROAD_SPACING + 1e-3f; a += 0.25f) {
+        VrVec2 d;
+        VrVec2 c = road_at (road, s + a, &d);
+        VrVec2 side = vr_v2 (-d.z, d.x);
+        for (float w = wlo; w <= whi + 1e-4f; w += 0.25f) {
+            float f = vr_map_field (map, c.x + side.x * w, c.z + side.z * w);
+            o.bottom = vr_minf (o.bottom, vr_land_y (f));
+            if (f >= 1.0f) {
+                o.lo_level = vr_mini (o.lo_level, vr_map_level (f));
+                o.hi_level = vr_maxi (o.hi_level, vr_map_level (f));
+            }
+        }
+        o.middle = vr_maxf (o.middle, vr_land_y (vr_map_field (map, c.x, c.z)));
+    }
+    return o;
+}
+
+/* how far the land comes over a triangle of a road's surface (corners p, heights y), the land no higher than cap. The
+ * field is a plane on each of the land's triangles (vr_map_field), so the land is one too (the beach), or flat (a
+ * terrace, the water) where it is between the field's thresholds: the land's highest over the triangle is at a corner
+ * of where those pieces and the triangle overlap, all of them on the triangle's edges or the cells' lines (x, z and
+ * x - z on them), each at an end, a crossing of two of them or a threshold crossed along one (where a terrace steps
+ * up, its top) */
+typedef struct {
+    const VrMap *map;
+    VrVec2 p0;
+    float ax, az, bx, bz, d, y[3], cap, thr[VR_LEVELS + 2], best, u, v;
+    int n_thr;
+} Over;
+
+static void
+over_at (Over *o, float x, float z, float land)
+{
+    float dx = x - o->p0.x, dz = z - o->p0.z;
+    float u = (dx * o->bz - o->bx * dz) / o->d, v = (o->ax * dz - dx * o->az) / o->d;
+    float over = vr_minf (land, o->cap) - (o->y[0] + (o->y[1] - o->y[0]) * u + (o->y[2] - o->y[0]) * v);
+    if (over > o->best) {
+        o->best = over;
+        o->u = vr_clampf (u, 0.0f, 1.0f);
+        o->v = vr_clampf (v, 0.0f, 1.0f);
+    }
+}
+
+static int
+cmp_float (const void *a, const void *b)
+{
+    float x = *(const float *) a, y = *(const float *) b;
+    return (x > y) - (x < y);
+}
+
+/* along a to b, the field a plane between the cells' lines it crosses (kinds: 1 x, 2 z, 4 x - z) */
+static void
+over_line (Over *o, VrVec2 a, VrVec2 b, int kinds)
+{
+    float t[64];
+    int n = 0;
+    t[n++] = 0.0f;
+    t[n++] = 1.0f;
+    for (int kind = 0; kind < 3; kind++) {
+        if (!(kinds & (1 << kind)))
+            continue;
+        float fa = kind == 0 ? a.x : kind == 1 ? a.z : a.x - a.z, fb = kind == 0 ? b.x : kind == 1 ? b.z : b.x - b.z;
+        if (vr_absf (fb - fa) < 1e-6f)
+            continue;
+        float lo = vr_minf (fa, fb), hi = vr_maxf (fa, fb);
+        for (int g = (int) ceilf (lo / VR_CELL); (float) g * VR_CELL <= hi && n < 64; g++)
+            t[n++] = vr_clampf (((float) g * VR_CELL - fa) / (fb - fa), 0.0f, 1.0f);
+    }
+    qsort (t, (size_t) n, sizeof (float), cmp_float);
+    float fprev = 0.0f;
+    VrVec2 prev = a;
+    for (int k = 0; k < n; k++) {
+        VrVec2 q = vr_v2_add (a, vr_v2_scale (vr_v2_sub (b, a), t[k]));
+        float f = vr_map_field (o->map, q.x, q.z);
+        over_at (o, q.x, q.z, vr_land_y (f));
+        if (k > 0)
+            for (int m = 0; m < o->n_thr; m++) {
+                float th = o->thr[m];
+                if ((fprev - th) * (f - th) < 0.0f) {
+                    float s = (th - fprev) / (f - fprev);
+                    over_at (o, prev.x + (q.x - prev.x) * s, prev.z + (q.z - prev.z) * s, vr_land_y (th + 1e-4f));
+                }
+            }
+        fprev = f;
+        prev = q;
+    }
+}
+
+static float
+over_triangle (const VrMap *map, const VrVec2 p[3], const float y[3], float cap, float w[3])
+{
+    Over o = { map, p[0], p[1].x - p[0].x, p[1].z - p[0].z, p[2].x - p[0].x, p[2].z - p[0].z, 0.0f, { y[0], y[1], y[2] },
+               cap, { 0 }, -1e30f, 0.0f, 0.0f, 0 };
+    o.d = o.ax * o.bz - o.bx * o.az;
+    if (vr_absf (o.d) < 1e-9f)
+        return o.best;
+    o.thr[o.n_thr++] = VR_WATER_F;
+    for (int l = 1; l < VR_LEVELS; l++)
+        o.thr[o.n_thr++] = (float) l;
+    if (cap > 0.0f && cap < VR_STEP)
+        o.thr[o.n_thr++] = VR_WATER_F + cap / VR_STEP * (1.0f - VR_WATER_F);
+    /* its edges */
+    for (int e = 0; e < 3; e++)
+        over_line (&o, p[e], p[(e + 1) % 3], 7);
+    /* the cells' lines across it: x = c, z = c, x - z = c, from edge to edge */
+    float lx = vr_minf (p[0].x, vr_minf (p[1].x, p[2].x)), hx = vr_maxf (p[0].x, vr_maxf (p[1].x, p[2].x));
+    float lz = vr_minf (p[0].z, vr_minf (p[1].z, p[2].z)), hz = vr_maxf (p[0].z, vr_maxf (p[1].z, p[2].z));
+    for (int kind = 0; kind < 3; kind++) {
+        float lo = kind == 0 ? lx : kind == 1 ? lz : lx - hz, hi = kind == 0 ? hx : kind == 1 ? hz : hx - lz;
+        for (int g = (int) ceilf (lo / VR_CELL); (float) g * VR_CELL <= hi; g++) {
+            float c = (float) g * VR_CELL, pmin = 1e30f, pmax = -1e30f;
+            for (int e = 0; e < 3; e++) {
+                VrVec2 a = p[e], b = p[(e + 1) % 3];
+                float ha = kind == 0 ? a.x - c : kind == 1 ? a.z - c : a.x - a.z - c;
+                float hb = kind == 0 ? b.x - c : kind == 1 ? b.z - c : b.x - b.z - c;
+                if (ha * hb > 0.0f || ha == hb)
+                    continue;
+                float s = ha / (ha - hb);
+                /* along the line: z on x = c, else x */
+                float along = kind == 0 ? a.z + (b.z - a.z) * s : a.x + (b.x - a.x) * s;
+                pmin = vr_minf (pmin, along);
+                pmax = vr_maxf (pmax, along);
+            }
+            if (pmax < pmin)
+                continue;
+            VrVec2 a = kind == 0 ? vr_v2 (c, pmin) : kind == 1 ? vr_v2 (pmin, c) : vr_v2 (pmin, pmin - c);
+            VrVec2 b = kind == 0 ? vr_v2 (c, pmax) : kind == 1 ? vr_v2 (pmax, c) : vr_v2 (pmax, pmax - c);
+            /* the field on a cell's line is a plane between the cells' corners on it */
+            over_line (&o, a, b, kind == 0 ? 2 : 1);
+        }
+    }
+    float u = o.u, v = vr_minf (o.v, 1.0f - o.u);
+    w[0] = 1.0f - u - v;
+    w[1] = u;
+    w[2] = v;
+    return o.best;
+}
+
+/* each road's surface (vr-map.h). It lies on the land: each corner on the land there, raised where the land between
+ * them would come over its triangles, so that no land is over it anywhere, tilted where the land is (a beach). Where
+ * the road goes over a terrace's edge, from one terrace onto another, it is level across and goes up or down no
+ * steeper than a terrace in six units: an incline on the lower terrace, its top before the edge all across, however
+ * slanting the road's way over it, with a shoulder down to the land on each side. Only an edge the road's middle goes
+ * over: one beside it, along whose foot the road only runs, is not climbed (a long causeway would be a wall across the
+ * land), and stands on the road's side. The beach has no edge (it rises to the first terrace smoothly) and nothing is
+ * climbed there. The stretches where the road is over the land are its ramps */
+#define DECK_SLOPE (VR_STEP / 6.0f)
+#define DECK_EDGE (VR_ROAD_HALF + 0.15f)
+#define DECK_NEAR 4                     /* points: how near the road's middle must go onto a terrace for it to climb */
+static void
+road_surface (VrMap *map)
+{
+    const int cols = VR_ROAD_CORNERS;
+    for (int ri = 0; ri < map->n_roads; ri++) {
+        VrRoad *road = &map->roads[ri];
+        int n = road->n;
+        road->side = malloc (sizeof (VrVec2) * (size_t) n);
+        road->h = malloc (sizeof (float) * (size_t) (n * cols));
+        road->ramp = calloc ((size_t) n, 1);
+        float *deck = malloc (sizeof (float) * (size_t) n), *middle = malloc (sizeof (float) * (size_t) n);
+        float *reach = malloc (sizeof (float) * (size_t) n), *bottom = malloc (sizeof (float) * (size_t) n);
+        float *bottom_fill = malloc (sizeof (float) * (size_t) n);
+        for (int i = 0; i < n; i++) {
+            VrVec2 a = road->pts[i > 0 ? i - 1 : 0], b = road->pts[i + 1 < n ? i + 1 : n - 1];
+            VrVec2 t = vr_v2_norm (vr_v2_sub (b, a));
+            road->side[i] = vr_v2 (-t.z, t.x);
+        }
+        /* an edge between two terraces across the road: its top, as far as the road's middle goes onto it near here */
+        for (int i = 0; i < n; i++) {
+            Round o = land_round (map, road, i, -DECK_EDGE, DECK_EDGE);
+            middle[i] = o.middle;
+            bottom[i] = o.bottom;
+            deck[i] = o.hi_level > o.lo_level ? vr_level_y (o.hi_level) : -1e30f;
+        }
+        for (int i = 0; i < n; i++) {
+            reach[i] = middle[i];
+            for (int j = vr_maxi (i - DECK_NEAR, 0); j <= vr_mini (i + DECK_NEAR, n - 1); j++)
+                reach[i] = vr_maxf (reach[i], middle[j]);
+            deck[i] = vr_minf (deck[i], reach[i]);
+        }
+        /* no dip between two such edges near each other (a road along an edge that comes and goes): level over it */
+        for (int i = 0; i < n; i++) {
+            float before = -1e30f, after = -1e30f;
+            for (int j = vr_maxi (i - DECK_NEAR, 0); j <= i; j++)
+                before = vr_maxf (before, deck[j]);
+            for (int j = i; j <= vr_mini (i + DECK_NEAR, n - 1); j++)
+                after = vr_maxf (after, deck[j]);
+            bottom_fill[i] = vr_minf (before, after);
+        }
+        for (int i = 0; i < n; i++)
+            deck[i] = vr_maxf (deck[i], bottom_fill[i]);
+        /* up and down it no steeper than the incline */
+        for (int i = 1; i < n; i++) {
+            float d = vr_v2_len (vr_v2_sub (road->pts[i], road->pts[i - 1]));
+            deck[i] = vr_maxf (deck[i], deck[i - 1] - DECK_SLOPE * d);
+        }
+        for (int i = n - 2; i >= 0; i--) {
+            float d = vr_v2_len (vr_v2_sub (road->pts[i + 1], road->pts[i]));
+            deck[i] = vr_maxf (deck[i], deck[i + 1] - DECK_SLOPE * d);
+        }
+        /* each corner: on the land (a terrace beside the road left out), or the incline */
+        for (int i = 0; i < n; i++) {
+            float cap = vr_maxf (deck[i], reach[i]);
+            for (int c = 1; c < cols - 1; c++) {
+                VrVec2 q = vr_road_corner (road, i, c);
+                road->h[i * cols + c] = vr_maxf (deck[i], vr_minf (vr_land_y (vr_map_field (map, q.x, q.z)), cap));
+            }
+        }
+        /* raised where the land comes over a triangle between them, each corner no higher than the land's highest on
+         * the triangles round it (all at that, no land is over any of them): by their weights where the land is
+         * highest over the triangle, those with room, again till none is under the land (a corner raised only lifts
+         * the other triangles on it), the last time each straight to its highest */
+        float *ceil_h = malloc (sizeof (float) * (size_t) (n * cols));
+        for (int k = 0; k < n * cols; k++)
+            ceil_h[k] = road->h[k];
+        for (int i = 0; i + 1 < n; i++) {
+            float cap = vr_maxf (vr_maxf (deck[i], reach[i]), vr_maxf (deck[i + 1], reach[i + 1]));
+            for (int c = 1; c <= VR_ROAD_COLS; c++) {
+                const int ci[4][2] = { { i, c }, { i, c + 1 }, { i + 1, c + 1 }, { i + 1, c } };
+                for (int t = 0; t < 2; t++) {
+                    const int k[3] = { 0, t ? 2 : 1, t ? 3 : 2 };
+                    VrVec2 p[3];
+                    float zero[3] = { 0.0f, 0.0f, 0.0f }, w[3];
+                    for (int m = 0; m < 3; m++)
+                        p[m] = vr_road_corner (road, ci[k[m]][0], ci[k[m]][1]);
+                    float top = over_triangle (map, p, zero, cap, w);
+                    for (int m = 0; m < 3; m++) {
+                        float *ch = &ceil_h[ci[k[m]][0] * cols + ci[k[m]][1]];
+                        *ch = vr_maxf (*ch, top + 0.002f);
+                    }
+                }
+            }
+        }
+        for (int pass = 0; pass < 12; pass++) {
+            bool raised = false;
+            for (int i = 0; i + 1 < n; i++) {
+                float cap = vr_maxf (vr_maxf (deck[i], reach[i]), vr_maxf (deck[i + 1], reach[i + 1]));
+                for (int c = 1; c <= VR_ROAD_COLS; c++) {
+                    const int ci[4][2] = { { i, c }, { i, c + 1 }, { i + 1, c + 1 }, { i + 1, c } };
+                    for (int t = 0; t < 2; t++) {
+                        const int k[3] = { 0, t ? 2 : 1, t ? 3 : 2 };
+                        VrVec2 p[3];
+                        float y[3], w[3], room[3];
+                        int at[3];
+                        for (int m = 0; m < 3; m++) {
+                            at[m] = ci[k[m]][0] * cols + ci[k[m]][1];
+                            p[m] = vr_road_corner (road, ci[k[m]][0], ci[k[m]][1]);
+                            y[m] = road->h[at[m]];
+                            room[m] = vr_maxf (ceil_h[at[m]] - y[m], 0.0f);
+                        }
+                        float over = over_triangle (map, p, y, cap, w);
+                        if (over <= 0.0005f)
+                            continue;
+                        raised = true;
+                        float ww = 0.0f;
+                        for (int m = 0; m < 3; m++)
+                            ww += room[m] > 1e-6f ? w[m] * w[m] : 0.0f;
+                        for (int m = 0; m < 3; m++)
+                            road->h[at[m]] += pass == 11 || ww < 1e-6f
+                                                  ? room[m]
+                                                  : vr_minf (room[m], (over + 0.002f) * w[m] / ww);
+                    }
+                }
+            }
+            if (!raised)
+                break;
+        }
+        free (ceil_h);
+        for (int i = 0; i < n; i++) {
+            /* the shoulders' outer edges down on the land, its lowest under them (none flat over a dip) */
+            for (int c = 0; c < cols; c += cols - 1) {
+                int edge = c ? c - 1 : 1;
+                float wa = vr_road_corner_w (c), wb = vr_road_corner_w (edge);
+                Round o = land_round (map, road, i, vr_minf (wa, wb), vr_maxf (wa, wb));
+                road->h[i * cols + c] = vr_minf (o.bottom, road->h[i * cols + edge]);
+            }
+        }
+        /* the incline's stretches have shoulders: where it is over the land */
+        for (int i = 0; i + 1 < n; i++)
+            road->ramp[i] = deck[i] > -1e29f && deck[i + 1] > -1e29f &&
+                            vr_maxf (deck[i], deck[i + 1]) > vr_minf (bottom[i], bottom[i + 1]) + 0.005f;
+        /* the stretches over the land, a point more at each end */
+        int i = 0;
+        while (i + 1 < n) {
+            bool over = road->ramp[i];
+            for (int c = 1; c <= VR_ROAD_COLS + 1 && !over; c++)
+                over = road->h[i * cols + c] > bottom[i] + 0.005f || road->h[(i + 1) * cols + c] > bottom[i + 1] + 0.005f;
+            if (!over) {
+                i++;
+                continue;
+            }
+            int j = i + 1;
+            for (;;) {
+                bool more = j + 1 < n && road->ramp[j];
+                for (int c = 1; c <= VR_ROAD_COLS + 1 && j + 1 < n && !more; c++)
+                    more = road->h[j * cols + c] > bottom[j] + 0.005f || road->h[(j + 1) * cols + c] > bottom[j + 1] + 0.005f;
+                if (!more)
+                    break;
+                j++;
+            }
+            add_stretch (map, ri, vr_maxi (i - 1, 0), vr_mini (j + 1, n - 1));
+            i = j + 1;
+        }
+        free (deck);
+        free (middle);
+        free (reach);
+        free (bottom);
+        free (bottom_fill);
+    }
+}
+
+/* near a ramp's place: what the map's other things keep away from (see keep_out) */
 static bool
 near_ramp (const VrMap *map, float x, float z, float margin)
 {
-    for (int k = 0; k < map->n_ramps; k++) {
-        const VrRamp *r = &map->ramps[k];
+    for (int k = 0; k < map->n_keep; k++) {
+        const VrRamp *r = &map->keep[k];
         VrVec2 mid = vr_v2_add (r->low, vr_v2_scale (r->dir, (r->len + r->flat) * 0.5f));
         if (vr_v2_len (vr_v2_sub (vr_v2 (x, z), mid)) < (r->len + r->flat) * 0.5f + r->half_w + margin)
             return true;
@@ -782,7 +1290,8 @@ lone_ramps (VrMap *map)
         bool ok = ramp_room (map, c, g, 6.0f, k, k + 1, 3.4f, false);
         if (!ok || near_ramp (map, c.x, c.z, 20.0f))
             continue;
-        add_ramp (map, vr_v2_sub (c, vr_v2_scale (g, 6.0f)), c, 3.5f, 3.4f, k, k + 1, false);
+        add_edge_ramp (map, c, g, 6.0f, 3.4f, k, k + 1);
+        keep_out (map, vr_v2_sub (c, vr_v2_scale (g, 6.0f)), c, 3.5f, 3.4f);
         made++;
     }
 }
@@ -815,15 +1324,29 @@ raster_surface (VrMap *map)
             }
             map->surface[z * VR_RASTER + x] = (uint8_t) s;
         }
-    for (int k = 0; k < map->n_ramps; k++) {
-        const VrRamp *r = &map->ramps[k];
+    for (int k = 0; k < map->n_keep; k++) {
+        const VrRamp *r = &map->keep[k];
         float reach = r->len + r->flat + r->half_w;
         int x0 = vr_clampi ((int) (r->low.x - reach), 0, VR_RASTER - 1), x1 = vr_clampi ((int) (r->low.x + reach), 0, VR_RASTER - 1);
         int z0 = vr_clampi ((int) (r->low.z - reach), 0, VR_RASTER - 1), z1 = vr_clampi ((int) (r->low.z + reach), 0, VR_RASTER - 1);
         for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
-                if (vr_ramp_y (r, (float) x + 0.5f, (float) z + 0.5f) >= 0.0f)
+                if (vr_ramp_y (map, r, (float) x + 0.5f, (float) z + 0.5f) >= 0.0f)
                     map->surface[z * VR_RASTER + x] = VR_SURF_ROAD;
+    }
+    for (int k = 0; k < map->n_ramps; k++) {
+        const VrRamp *r = &map->ramps[k];
+        VrVec2 lo, hi;
+        ramp_box (map, r, r->i0, r->i1, &lo, &hi);
+        int x0 = vr_clampi ((int) lo.x, 0, VR_RASTER - 1), x1 = vr_clampi ((int) hi.x, 0, VR_RASTER - 1);
+        int z0 = vr_clampi ((int) lo.z, 0, VR_RASTER - 1), z1 = vr_clampi ((int) hi.z, 0, VR_RASTER - 1);
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                float y = vr_ramp_y (map, r, (float) x + 0.5f, (float) z + 0.5f);
+                /* (a road's stretch through a ford stays water while it is under the water) */
+                if (y >= 0.0f && (r->road < 0 || y > VR_WATER_Y))
+                    map->surface[z * VR_RASTER + x] = VR_SURF_ROAD;
+            }
     }
 }
 
@@ -1156,7 +1679,13 @@ ramp_out (VrMap *map, int n, int m)
     float len = 6.0f * (float) (up - k);
     if (!ramp_room (map, c, g, len, k, up, 3.4f, true))
         return false;
-    add_ramp (map, vr_v2_sub (c, vr_v2_scale (g, len)), c, 3.5f, 3.4f, k, up, false);
+    /* (a pocket a ramp did not let out is not given the same ramp again) */
+    for (int r = 0; r < map->n_ramps; r++)
+        if (map->ramps[r].road < 0 && vr_v2_len (vr_v2_sub (map->ramps[r].low, vr_v2_sub (c, vr_v2_scale (g, len)))) < 3.0f)
+            return false;
+    if (!add_edge_ramp (map, c, g, len, 3.4f, k, up))
+        return false;
+    keep_out (map, vr_v2_sub (c, vr_v2_scale (g, len)), c, 3.5f, 3.4f);
     const VrRamp *r = &map->ramps[map->n_ramps - 1];
     int kept = 0;
     for (int t = 0; t < map->n_trees; t++) {
@@ -1165,7 +1694,7 @@ ramp_out (VrMap *map, int n, int m)
         wide.low = vr_v2_sub (wide.low, vr_v2_scale (wide.dir, 2.0f));
         wide.len += 2.0f;
         wide.flat += 2.0f;
-        if (vr_ramp_y (&wide, map->trees[t].x, map->trees[t].z) < 0.0f)
+        if (vr_ramp_y (map, &wide, map->trees[t].x, map->trees[t].z) < 0.0f)
             map->trees[kept++] = map->trees[t];
     }
     map->n_trees = kept;
@@ -1278,7 +1807,8 @@ generate (uint64_t seed, VrRegion region)
     place_villages (map);
     lay_roads (map);
     raster_roads (map);
-    road_ramps (map);
+    road_surface (map);
+    road_crossings (map);
     lone_ramps (map);
     raster_surface (map);
     build_houses (map);
@@ -1315,8 +1845,12 @@ vr_map_free (VrMap *map)
 {
     if (!map)
         return;
-    for (int r = 0; r < map->n_roads; r++)
+    for (int r = 0; r < map->n_roads; r++) {
         free (map->roads[r].pts);
+        free (map->roads[r].side);
+        free (map->roads[r].h);
+        free (map->roads[r].ramp);
+    }
     free (map->trees);
     free (map->houses);
     free (map->bucket_start);
@@ -1341,12 +1875,18 @@ vr_map_hash (const VrMap *map)
         for (int i = 0; i < map->roads[r].n; i++) {
             h = vr_hash_float (h, map->roads[r].pts[i].x);
             h = vr_hash_float (h, map->roads[r].pts[i].z);
+            for (int c = 0; c < VR_ROAD_CORNERS; c++)
+                h = vr_hash_float (h, vr_road_corner_y (&map->roads[r], i, c));
+            h = vr_hash_int (h, i + 1 < map->roads[r].n ? map->roads[r].ramp[i] : 0);
         }
     for (int k = 0; k < map->n_ramps; k++) {
         const VrRamp *r = &map->ramps[k];
         float v[] = { r->low.x, r->low.z, r->high.x, r->high.z, r->len, r->flat, r->half_w, r->y0, r->y1 };
         for (size_t i = 0; i < sizeof v / sizeof v[0]; i++)
             h = vr_hash_float (h, v[i]);
+        h = vr_hash_int (h, r->road);
+        h = vr_hash_int (h, r->i0);
+        h = vr_hash_int (h, r->i1);
     }
     for (int k = 0; k < map->n_trees; k++) {
         const VrTree *t = &map->trees[k];

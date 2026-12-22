@@ -38,6 +38,8 @@ static inline float vr_minf (float a, float b) { return a < b ? a : b; }
 static inline float vr_maxf (float a, float b) { return a > b ? a : b; }
 static inline float vr_absf (float a) { return a < 0.0f ? -a : a; }
 static inline int vr_clampi (int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline int vr_mini (int a, int b) { return a < b ? a : b; }
+static inline int vr_maxi (int a, int b) { return a > b ? a : b; }
 static inline float vr_smooth (float t) { return t * t * (3.0f - 2.0f * t); }
 
 /* sin and cos on [-pi/4, pi/4] (Cephes' single-precision coefficients) */

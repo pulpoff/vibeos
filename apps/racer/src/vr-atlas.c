@@ -55,11 +55,11 @@ vr_code_decode (const char *text, VrMapId *id)
 /* the Atlas's seeds, picked from the generator's maps for a course of the full eight pins, roads to follow and
  * shortcuts to take, and a time that grows along each region (tools: dev/atlas-pick.c in the branch's work folder) */
 static const uint32_t atlas[VR_ATLAS_REGIONS][VR_ATLAS_MAPS] = {
-    { 3, 14, 15, 12, 2, 20 },           /* Meadow Hills */
-    { 16, 13, 22, 17, 5, 20 },          /* River Delta */
-    { 10, 2, 23, 22, 20, 18 },          /* Dune Coast */
-    { 20, 18, 13, 9, 14, 22 },          /* Lake Country */
-    { 3, 17, 8, 22, 2, 20 },            /* Highland Steps */
+    { 3, 12, 15, 2, 20, 14 },           /* Meadow Hills */
+    { 17, 22, 16, 13, 5, 20 },          /* River Delta */
+    { 10, 2, 22, 20, 23, 18 },          /* Dune Coast */
+    { 20, 18, 13, 14, 9, 22 },          /* Lake Country */
+    { 3, 20, 22, 2, 8, 17 },            /* Highland Steps */
 };
 
 VrMapId

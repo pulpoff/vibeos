@@ -62,6 +62,15 @@ quad (VrVerts *b, const float p[4][3], VrRgb c, uint8_t mat)
         put (b, p[idx[i]][0], p[idx[i]][1], p[idx[i]][2], c, mat);
 }
 
+/* a quad with a colour at each corner */
+static void
+quad4 (VrVerts *b, const float p[4][3], const VrRgb c[4], uint8_t mat)
+{
+    static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+    for (int i = 0; i < 6; i++)
+        put (b, p[idx[i]][0], p[idx[i]][1], p[idx[i]][2], c[idx[i]], mat);
+}
+
 /* ---- marching triangles ---- */
 
 typedef struct {
@@ -340,8 +349,20 @@ ground_at (const VrMap *map, float x, float z)
     return vr_map_ground (map, x, z);
 }
 
+/* a slope's shade: lit as the light falls on it, its tilt made more of than it is, so that it reads as a slope from
+ * above (a flat top 1) */
+static float
+slope_tone (VrVec2 dir, float grade)
+{
+    float nx = -grade * dir.x, nz = -grade * dir.z, l = sqrtf (nx * nx + 1.0f + nz * nz);
+    float ndl = (nx * LIGHT[0] + LIGHT[1] + nz * LIGHT[2]) / l;
+    return vr_clampf (1.0f + 2.2f * (ndl - LIGHT[1]), 0.74f, 1.1f);
+}
+
+/* a ramp of its own: its slope, shaded and boarded, its level top over the terrace's edge, its sides down to the land
+ * below, and an inked outline: along both sides, across its foot and across the end of its top */
 static void
-ramp_mesh (const VrMap *map, const VrRamp *r, VrVerts *out)
+ramp_mesh (const VrRamp *r, VrVerts *out)
 {
     VrVec2 side = vr_v2 (-r->dir.z, r->dir.x);
     VrVec2 far = vr_v2_add (r->high, vr_v2_scale (r->dir, r->flat));
@@ -351,13 +372,13 @@ ramp_mesh (const VrMap *map, const VrRamp *r, VrVerts *out)
     VrVec2 fl = vr_v2_sub (far, vr_v2_scale (side, hw)), fr = vr_v2_add (far, vr_v2_scale (side, hw));
     float y0 = r->y0 + 0.02f, y1 = r->y1 + 0.02f, base = r->y0 - 0.05f;
     float slope[4][3] = { { ll.x, y0, ll.z }, { lr.x, y0, lr.z }, { hr.x, y1, hr.z }, { hl.x, y1, hl.z } };
-    quad (out, slope, vr_pal->ramp, VR_MAT_RAMP);
+    quad (out, slope, shade (vr_pal->ramp, slope_tone (r->dir, (r->y1 - r->y0) / r->len)), VR_MAT_RAMP);
     float top[4][3] = { { hl.x, y1, hl.z }, { hr.x, y1, hr.z }, { fr.x, y1, fr.z }, { fl.x, y1, fl.z } };
     quad (out, top, vr_pal->ramp, VR_MAT_LAND);
     for (int s = 0; s < 2; s++) {
         VrVec2 a = s ? lr : ll, h = s ? hr : hl, f = s ? fr : fl;
         float facing = (s ? 1.0f : -1.0f) * (side.x * LIGHT[0] + side.z * LIGHT[2]);
-        VrRgb c = shade (vr_pal->ramp_side, facing > 0.0f ? 1.0f : 0.82f);
+        VrRgb c = shade (vr_pal->ramp_side, facing > 0.0f ? 1.0f : 0.8f);
         put (out, a.x, base, a.z, c, VR_MAT_LAND);
         put (out, h.x, y1, h.z, c, VR_MAT_LAND);
         put (out, h.x, base, h.z, c, VR_MAT_LAND);
@@ -372,51 +393,147 @@ ramp_mesh (const VrMap *map, const VrRamp *r, VrVerts *out)
         quad (out, p, vr_pal->ink, VR_MAT_INK);
         strip (out, e1, e2, d, 0.16f, y1 + 0.01f, vr_pal->ink, VR_MAT_INK);
     }
-    (void) map;
+    /* its foot, a fine line on the land before it, and the end of its top */
+    float a[2] = { ll.x, ll.z }, b[2] = { lr.x, lr.z }, back[2] = { -r->dir.x, -r->dir.z };
+    strip (out, a, b, back, 0.12f, r->y0 + 0.012f, mix (vr_pal->ink, vr_pal->ramp_side, 0.35f), VR_MAT_INK);
+    float c[2] = { fl.x, fl.z }, e[2] = { fr.x, fr.z };
+    strip (out, c, e, back, 0.16f, y1 + 0.01f, vr_pal->ink, VR_MAT_INK);
 }
 
+/* a quad's shade by the light on it, its tilt made more of (slope_tone's) */
+static float
+quad_tone (const float p[4][3])
+{
+    float ax = p[2][0] - p[0][0], ay = p[2][1] - p[0][1], az = p[2][2] - p[0][2];
+    float bx = p[3][0] - p[1][0], by = p[3][1] - p[1][1], bz = p[3][2] - p[1][2];
+    float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    if (ny < 0.0f) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+    }
+    float l = sqrtf (nx * nx + ny * ny + nz * nz);
+    if (l < 1e-9f)
+        return 1.0f;
+    float ndl = (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / l;
+    return vr_clampf (1.0f + 2.2f * (ndl - LIGHT[1]), 0.74f, 1.1f);
+}
+
+/* the shade of a road's surface at its corner c of point i, by the light on it there (quad_tone's), its tilt from the
+ * corners round it, from lo to hi across (the road's, or a shoulder's): smooth over the folds up a terrace's edge */
+static float
+corner_tone (const VrRoad *road, int i, int c, int lo, int hi)
+{
+    int i0 = vr_maxi (i - 1, 0), i1 = vr_mini (i + 1, road->n - 1);
+    int c0 = vr_maxi (c - 1, lo), c1 = vr_mini (c + 1, hi);
+    VrVec2 a0 = vr_road_corner (road, i0, c), a1 = vr_road_corner (road, i1, c);
+    VrVec2 b0 = vr_road_corner (road, i, c0), b1 = vr_road_corner (road, i, c1);
+    float p[4][3] = {
+        { a0.x, vr_road_corner_y (road, i0, c), a0.z },
+        { b1.x, vr_road_corner_y (road, i, c1), b1.z },
+        { a1.x, vr_road_corner_y (road, i1, c), a1.z },
+        { b0.x, vr_road_corner_y (road, i, c0), b0.z },
+    };
+    return quad_tone (p);
+}
+
+/* the roads (vr-map.h): their surfaces' quads as vr-mapgen.c made them, smoothly shaded, an incline's shoulders boarded
+ * as a ramp is; where a road is over the land at its side, that side down to the land, inked along its top where it
+ * is a drop, except where another road goes on beside it */
 void
 vr_mesh_roads (const VrMap *map, VrVerts *out)
 {
     for (int k = 0; k < map->n_ramps; k++)
-        ramp_mesh (map, &map->ramps[k], out);
+        if (map->ramps[k].road < 0)
+            ramp_mesh (&map->ramps[k], out);
+    const float lift = 0.05f;
     for (int ri = 0; ri < map->n_roads; ri++) {
         const VrRoad *road = &map->roads[ri];
         int n = road->n;
         if (n < 2)
             continue;
-        VrVec2 *left = malloc (sizeof (VrVec2) * (size_t) n), *right = malloc (sizeof (VrVec2) * (size_t) n);
-        VrVec2 *nl = malloc (sizeof (VrVec2) * (size_t) n);
+        const VrVec2 *nl = road->side;
         float hw = VR_ROAD_HALF;
-        for (int i = 0; i < n; i++) {
-            VrVec2 a = road->pts[i > 0 ? i - 1 : 0], b = road->pts[i + 1 < n ? i + 1 : n - 1];
-            VrVec2 t = vr_v2_norm (vr_v2_sub (b, a));
-            nl[i] = vr_v2 (-t.z, t.x);
-            left[i] = vr_v2_add (road->pts[i], vr_v2_scale (nl[i], hw));
-            right[i] = vr_v2_sub (road->pts[i], vr_v2_scale (nl[i], hw));
-        }
         for (int i = 0; i + 1 < n; i++) {
-            float p[4][3] = {
-                { left[i].x, ground_at (map, left[i].x, left[i].z) + 0.05f, left[i].z },
-                { right[i].x, ground_at (map, right[i].x, right[i].z) + 0.05f, right[i].z },
-                { right[i + 1].x, ground_at (map, right[i + 1].x, right[i + 1].z) + 0.05f, right[i + 1].z },
-                { left[i + 1].x, ground_at (map, left[i + 1].x, left[i + 1].z) + 0.05f, left[i + 1].z },
-            };
-            float slope = vr_absf (p[3][1] - p[0][1]) + vr_absf (p[2][1] - p[1][1]);
-            quad (out, p, shade (vr_pal->road, slope > 0.05f ? 0.95f : 1.0f), VR_MAT_ROAD);
-        }
-        /* round ends */
-        for (int end = 0; end < 2; end++) {
-            VrVec2 c = road->pts[end ? n - 1 : 0];
-            float y = ground_at (map, c.x, c.z) + 0.05f;
-            for (int s = 0; s < 16; s++) {
-                float a0 = (float) s * VR_TAU / 16.0f, a1 = (float) (s + 1) * VR_TAU / 16.0f;
-                put (out, c.x, y, c.z, vr_pal->road, VR_MAT_ROAD);
-                put (out, c.x + hw * cosf (a0), y, c.z + hw * sinf (a0), vr_pal->road, VR_MAT_ROAD);
-                put (out, c.x + hw * cosf (a1), y, c.z + hw * sinf (a1), vr_pal->road, VR_MAT_ROAD);
+            bool ramp = road->ramp[i];
+            for (int c = ramp ? 0 : 1; c < (ramp ? VR_ROAD_CORNERS - 1 : VR_ROAD_COLS + 1); c++) {
+                /* the road, and on an incline its shoulders: the ramp's boards, a little under the road, where they
+                 * slope (where they are flat they are the land's height, and the land is drawn) */
+                bool shoulder = c == 0 || c == VR_ROAD_COLS + 1;
+                float up = shoulder ? 0.02f : lift;
+                int ci[4][2] = { { i, c }, { i, c + 1 }, { i + 1, c + 1 }, { i + 1, c } };
+                float p[4][3];
+                for (int k = 0; k < 4; k++) {
+                    VrVec2 q = vr_road_corner (road, ci[k][0], ci[k][1]);
+                    p[k][0] = q.x;
+                    p[k][1] = vr_road_corner_y (road, ci[k][0], ci[k][1]) + up;
+                    p[k][2] = q.z;
+                }
+                if (shoulder) {
+                    float rise = vr_maxf (fabsf (p[0][1] - p[1][1]), fabsf (p[3][1] - p[2][1]));
+                    if (rise < 0.01f)
+                        continue;
+                    quad (out, p, shade (vr_pal->ramp, quad_tone (p)), VR_MAT_RAMP);
+                    continue;
+                }
+                VrRgb col[4];
+                for (int k = 0; k < 4; k++)
+                    col[k] = shade (vr_pal->road, corner_tone (road, ci[k][0], ci[k][1], 1, VR_ROAD_COLS + 1));
+                quad4 (out, p, col, VR_MAT_ROAD);
+            }
+            /* its sides where it is over the land */
+            for (int s = 0; s < 2; s++) {
+                int c = s ? (ramp ? VR_ROAD_CORNERS - 1 : VR_ROAD_COLS + 1) : (ramp ? 0 : 1);
+                float top_lift = ramp ? 0.02f : lift;
+                VrVec2 a = vr_road_corner (road, i, c), e = vr_road_corner (road, i + 1, c);
+                float ya = vr_road_corner_y (road, i, c), ye = vr_road_corner_y (road, i + 1, c);
+                VrVec2 out_dir = s ? vr_v2_scale (nl[i], -1.0f) : nl[i];
+                float la = vr_land_y (vr_map_field (map, a.x, a.z)), le = vr_land_y (vr_map_field (map, e.x, e.z));
+                VrVec2 m = vr_v2_scale (vr_v2_add (a, e), 0.5f);
+                float lm = vr_land_y (vr_map_field (map, m.x, m.z));
+                float over = vr_maxf (ya - la, ye - le);
+                if (over < 0.03f)
+                    continue;
+                VrVec2 probe = vr_v2_add (m, vr_v2_scale (out_dir, 0.7f));
+                int px = vr_clampi ((int) probe.x, 0, VR_RASTER - 1), pz = vr_clampi ((int) probe.z, 0, VR_RASTER - 1);
+                uint8_t id = map->road_id[pz * VR_RASTER + px];
+                if (id && id != ri + 1)
+                    continue;
+                float base = vr_minf (vr_minf (la, le), lm) - 0.1f;
+                float wall[4][3] = { { a.x, ya + top_lift, a.z }, { e.x, ye + top_lift, e.z }, { e.x, base, e.z },
+                                     { a.x, base, a.z } };
+                float facing = out_dir.x * LIGHT[0] + out_dir.z * LIGHT[2];
+                quad (out, wall, shade (vr_pal->ramp_side, facing > 0.0f ? 1.0f : 0.8f), VR_MAT_LAND);
+                /* inked where it is a drop (not a kerb over a beach's slope) */
+                if (over < 0.5f)
+                    continue;
+                VrVec2 ia = vr_v2_sub (a, vr_v2_scale (out_dir, 0.16f)), ie = vr_v2_sub (e, vr_v2_scale (out_dir, 0.16f));
+                float ink[4][3] = { { a.x, ya + top_lift + 0.015f, a.z }, { e.x, ye + top_lift + 0.015f, e.z },
+                                    { ie.x, ye + top_lift + 0.015f, ie.z }, { ia.x, ya + top_lift + 0.015f, ia.z } };
+                quad (out, ink, vr_pal->ink, VR_MAT_INK);
             }
         }
-        /* dashed edges, none where another road joins */
+        /* round ends: from the middle's height out to the land round it (not up a terrace beside it, which stands
+         * over it), a little under the road's quads, which they go under where they meet */
+        for (int end = 0; end < 2; end++) {
+            int i = end ? n - 1 : 0;
+            VrVec2 c = road->pts[i];
+            float y = vr_road_corner_y (road, i, 1 + VR_ROAD_COLS / 2), rim[17][3];
+            for (int s = 0; s <= 16; s++) {
+                float a = (float) s * VR_TAU / 16.0f, x = c.x + hw * cosf (a), z = c.z + hw * sinf (a);
+                float land = vr_land_y (vr_map_field (map, x, z));
+                rim[s][0] = x;
+                rim[s][1] = (land > y + 0.6f ? y : land) + 0.02f;
+                rim[s][2] = z;
+            }
+            for (int s = 0; s < 16; s++) {
+                put (out, c.x, y + 0.02f, c.z, vr_pal->road, VR_MAT_ROAD);
+                put (out, rim[s][0], rim[s][1], rim[s][2], vr_pal->road, VR_MAT_ROAD);
+                put (out, rim[s + 1][0], rim[s + 1][1], rim[s + 1][2], vr_pal->road, VR_MAT_ROAD);
+            }
+        }
+        /* dashed edges, none where another road joins: in the edge columns, their height there */
+        float k = 0.42f / (2.0f * hw / (float) VR_ROAD_COLS);
         for (int i = 0; i + 1 < n; i += 2) {
             for (int s = 0; s < 2; s++) {
                 float sign = s ? -1.0f : 1.0f, off = hw - 0.42f;
@@ -427,7 +544,9 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
                 uint8_t id = map->road_id[pz * VR_RASTER + px];
                 if (id != ri + 1)
                     continue;
-                float ya = ground_at (map, a.x, a.z) + 0.09f, ye = ground_at (map, e.x, e.z) + 0.09f;
+                int c0 = s ? VR_ROAD_COLS + 1 : 1, c1 = s ? VR_ROAD_COLS : 2;
+                float ya = vr_road_corner_y (road, i, c0) * (1.0f - k) + vr_road_corner_y (road, i, c1) * k + 0.09f;
+                float ye = vr_road_corner_y (road, i + 1, c0) * (1.0f - k) + vr_road_corner_y (road, i + 1, c1) * k + 0.09f;
                 VrVec2 w = vr_v2_scale (nl[i], 0.11f), w2 = vr_v2_scale (nl[i + 1], 0.11f);
                 float p[4][3] = {
                     { a.x + w.x, ya, a.z + w.z }, { e.x + w2.x, ye, e.z + w2.z },
@@ -436,9 +555,6 @@ vr_mesh_roads (const VrMap *map, VrVerts *out)
                 quad (out, p, mix (vr_pal->road_line, vr_pal->road, 0.3f), VR_MAT_INK);
             }
         }
-        free (left);
-        free (right);
-        free (nl);
     }
 }
 

@@ -25,9 +25,9 @@ static const struct {
     uint64_t seed;
     uint64_t hash;
 } golden[] = {
-    { 1, 0xcb7dd90056e49539ull },
-    { 2, 0x006dd99185b16ca5ull },
-    { 20261221, 0x30eeec1cc9a99bffull },
+    { 1, 0xecf843920b825543ull },
+    { 2, 0xa7214f70c034b8d8ull },
+    { 20261221, 0x9a2bc01b464880d3ull },
 };
 
 /* seeds whose land first came out with too short a course, each region's */
