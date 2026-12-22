@@ -129,6 +129,10 @@ typedef struct {
     bool started_tv_check;
     int placed_w, placed_h;
     bool was_active;
+    /* the screen kept on while a race runs (update_inhibit): wanted, the session's cookie, and whose it is */
+    bool inhibit_want, shown;
+    guint inhibit;
+    GtkApplication *inhibit_app;
     float garage_yaw;                   /* the garage's car turning */
     float peek_touch;                   /* a tap on the pin count: seconds of the whole map left */
 
@@ -185,6 +189,7 @@ typedef struct {
 } Game;
 
 static void show_screen (Game *g, GtkWidget *screen);
+static void update_inhibit (Game *g);
 static void load (Game *g, VrMapId id, bool daily, bool with_player);
 
 /* ---- libvibeos's window mode ---- */
@@ -483,6 +488,7 @@ on_loaded (GObject *source, GAsyncResult *res, gpointer data)
         g->focus = g->race->order[0];
     }
     gtk_widget_set_visible (g->pause_button, g->mode == MODE_RACE && g->input != VR_INPUT_PAD);
+    update_inhibit (g);
     gtk_gl_area_queue_render (GTK_GL_AREA (g->area));
 }
 
@@ -512,6 +518,7 @@ load (Game *g, VrMapId id, bool daily, bool with_player)
         /* from now the race being drawn is the demo's or not */
         g->demo = l->demo;
         g->mode = MODE_LOADING;
+        update_inhibit (g);
         show_screen (g, vr_screen_note (_("Drawing the map…")));
     }
     g->loading = g_cancellable_new ();
@@ -736,6 +743,7 @@ to_menu (Game *g)
 {
     g->demo = false;
     g->mode = MODE_MENU;
+    update_inhibit (g);
     gtk_widget_set_visible (g->pause_button, FALSE);
     show_menu (g);
     if (!same_map (g->map_id, daily_id ()) || !g->race || g->race->player >= 0)
@@ -748,6 +756,7 @@ to_card (Game *g, Card card)
 {
     g->mode = MODE_MENU;
     g->card = card;
+    update_inhibit (g);
     gtk_widget_set_visible (g->pause_button, FALSE);
     show_card (g);
     if (card == CARD_MAP && (!same_map (g->map_id, g->card_map) || !g->race || g->race->player >= 0))
@@ -812,6 +821,7 @@ act_resume (void *user)
         return;
     g->mode = MODE_RACE;
     g->last_us = 0;
+    update_inhibit (g);
     gtk_widget_set_visible (g->pause_button, g->input != VR_INPUT_PAD);
     show_screen (g, NULL);
 }
@@ -838,6 +848,7 @@ pause_race_for (Game *g, const char *title, const char *note)
         return;
     }
     g->mode = MODE_PAUSED;
+    update_inhibit (g);
     g->pause_title = title ? title : _("Paused");
     g->pause_note = note;
     gtk_widget_set_visible (g->pause_button, FALSE);
@@ -1103,6 +1114,7 @@ static void
 show_results (Game *g)
 {
     g->mode = MODE_RESULTS;
+    update_inhibit (g);
     gtk_widget_set_visible (g->pause_button, FALSE);
     g_autofree char *label = map_title (g->race_id, g->race_daily);
     char code[VR_CODE_LEN + 1];
@@ -1808,6 +1820,7 @@ static gboolean
 tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
 {
     Game *g = data;
+    update_inhibit (g);
     gint64 now = gdk_frame_clock_get_frame_time (clock);
     float dt = g->last_us ? (float) ((now - g->last_us) / 1e6) : 0.0f;
     g->last_us = now;
@@ -2194,6 +2207,9 @@ static void
 game_free (gpointer p)
 {
     Game *g = p;
+    if (g->inhibit)
+        gtk_application_uninhibit (g->inhibit_app, g->inhibit);
+    g_clear_object (&g->inhibit_app);
     if (g->loading)
         g_cancellable_cancel (g->loading);
     g_clear_object (&g->loading);
@@ -2232,6 +2248,42 @@ on_any_event (GtkEventControllerLegacy *c, GdkEvent *e, Game *g)
     return FALSE;
 }
 
+/* the screen kept on (the session's idle inhibited) while a race runs, the demo's too: with a pad or on a television
+ * nothing touches the screen for minutes. Not when it is paused or over, in the menus and on the results, nor while
+ * the window is not shown; between a race and the next (the demo's, a restart) as it was. Asked once each time it
+ * is wanted (if the session says no, not again until the next time); a crash leaves nothing behind, the session
+ * dropping the inhibitors of a client gone from the bus. (Its reason is for the session's lists, not translated) */
+static void
+update_inhibit (Game *g)
+{
+    bool want = g->mode == MODE_RACE || (g->mode == MODE_LOADING && g->inhibit_want);
+    want = want && g->shown;
+    if (want == g->inhibit_want)
+        return;
+    g->inhibit_want = want;
+    if (want) {
+        GtkApplication *app = gtk_window_get_application (g->window);
+        if (app) {
+            g->inhibit = gtk_application_inhibit (app, g->window, GTK_APPLICATION_INHIBIT_IDLE, "Racing");
+            g->inhibit_app = g_object_ref (app);
+        }
+        g_message ("the screen kept on: %s", g->inhibit ? "a race" : "the session did not allow it");
+    } else {
+        if (g->inhibit)
+            gtk_application_uninhibit (g->inhibit_app, g->inhibit);
+        g_message ("the screen free to dim again%s", g->inhibit ? "" : " (it was not kept on)");
+        g->inhibit = 0;
+        g_clear_object (&g->inhibit_app);
+    }
+}
+
+static void
+on_unmap (GtkWidget *window, Game *g)
+{
+    g->shown = false;
+    update_inhibit (g);
+}
+
 /* the window no longer in front (the shell's Home on a television, another app): the race waits */
 static void
 on_active (GtkWindow *window, GParamSpec *pspec, Game *g)
@@ -2252,6 +2304,8 @@ on_map (GtkWidget *window, Game *g)
     /* full screen on a phone (and a docked one's TV); a window of its own where apps are windows */
     if (!window_mode ())
         gtk_window_fullscreen (g->window);
+    g->shown = true;
+    update_inhibit (g);
 }
 
 GtkWidget *
@@ -2382,6 +2436,7 @@ vr_game_new (GtkWindow *window)
     GdkSeat *seat = gdk_display_get_default_seat (gtk_widget_get_display (GTK_WIDGET (window)));
     g->touch_device = seat && (gdk_seat_get_capabilities (seat) & GDK_SEAT_CAPABILITY_TOUCH);
     g_signal_connect (window, "map", G_CALLBACK (on_map), g);
+    g_signal_connect (window, "unmap", G_CALLBACK (on_unmap), g);
     g_signal_connect (window, "notify::is-active", G_CALLBACK (on_active), g);
 
     const char *start = g_getenv ("RACER_START"), *card = g_getenv ("RACER_CARD");
