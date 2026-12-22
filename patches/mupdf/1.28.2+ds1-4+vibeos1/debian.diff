@@ -1,0 +1,253 @@
+diff -ruN a/debian/clean b/debian/clean
+--- a/debian/clean
++++ b/debian/clean
+@@ -17,3 +17,4 @@
+ docs/generated/
+ docs/_static/generated/
+ jtest-git-id
++debian/libmupdf28.2.symbols.*
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control
++++ b/debian/control
+@@ -1,55 +1,26 @@
+ Source: mupdf
+-Testsuite: autopkgtest-pkg-python
+ Section: text
+ Maintainer: Kan-Ru Chen (陳侃如) <koster@debian.org>
+ Uploaders: Daniel Echeverri <epsilon@debian.org>
+ Build-Depends: afdko-bin:native,
+                debhelper-compat (= 13),
+-               fonts-droid-fallback,
+-               fonts-noto-cjk,
+-               fonts-noto-core,
+-               fonts-noto-ui-core,
+-               fonts-sil-charis,
+                fonts-urw-base35,
+-               freeglut3-dev,
+-               furo,
+-               libgl-dev,
+                libfreetype-dev,
+                libgumbo-dev,
+                libharfbuzz-dev,
+                libjbig2dec0-dev (>= 0.20),
+                libjpeg-dev,
+                liblcms2-dev,
+-               libleptonica-dev,
+                libmujs-dev (>= 1.3.8),
+                libopenjp2-7-dev,
+                libssl-dev,
+-               libtesseract-dev,
+-               libx11-dev,
+-               libxext-dev,
+-               libxrandr-dev,
+                libbrotli-dev,
+                libzxing-dev,
+                libcmark-gfm-dev,
+                libcmark-gfm-extensions-dev,
+                pkgconf,
+-	       dh-sequence-python3,
+-               python3-all-dev,
+-               python3-clang,
+-               python3-docutils,
+-               python3-roman,
+-               python3-pygments,
+-               python3-sphinx-copybutton,
+-               python3-sphinx-rtd-theme,
+-               python3-myst-parser,
+-	       python3-sphinx,
+-               python3-pipcl,
+-               rst2pdf,
+-               swig,
+-               texlive-fonts-extra,
+                unzip,
+-               zlib1g-dev,
+-               doxygen
++               zlib1g-dev
+ Standards-Version: 4.7.4
+ Homepage: https://mupdf.com/
+ Vcs-Git: https://salsa.debian.org/debian/mupdf.git
+@@ -78,60 +49,8 @@
+  MuPDF is a lightweight PDF viewer and toolkit written in portable C.
+  It also reads XPS, OpenXPS and ePub documents.
+  .
+- This package contains the shared library libmupdf and libmupdfcpp.
+-
+-Package: mupdf
+-Architecture: any
+-Depends: libjbig2dec0 (>= 0.19),
+-         libmupdf28.2 (= ${binary:Version}),
+-         ${misc:Depends},
+-         ${shlibs:Depends}
+-Built-Using: ${Built-Using}
+-Suggests: mupdf-tools, mupdf-doc
+-Provides: pdf-viewer
+-Description: lightweight PDF viewer
+- MuPDF is a lightweight PDF viewer and toolkit written in portable C.
+- It also reads XPS, OpenXPS and ePub documents.
+- .
+- The renderer in MuPDF is tailored for high quality anti-aliased graphics.
+- It renders text with metrics and spacing accurate to within fractions of a
+- pixel for the highest fidelity in reproducing the look of a printed page
+- on screen.
+-
+-Package: mupdf-tools
+-Architecture: any
+-Depends: libjbig2dec0 (>= 0.19),
+-         libmupdf28.2 (= ${binary:Version}),
+-         ${misc:Depends},
+-         ${shlibs:Depends}
+-Suggests: mupdf
+-Description: command line tools for the MuPDF viewer
+- MuPDF is a lightweight PDF viewer and toolkit written in portable C.
+- It also reads XPS, OpenXPS and ePub documents.
+- .
+- This package contains command line tools using the MuPDF library:
+-  - mutool - tool for clean, extract, inspect PDF documents and
+-             render PDF/XPS/CBZ documents.
+-
+-Package: python3-mupdf
+-Architecture: any
+-Depends: libmupdf28.2 (= ${binary:Version}), ${python3:Depends}, ${misc:Depends}, ${shlibs:Depends}
+-Description: Python bindings for MuPDF library
+- MuPDF is a lightweight PDF viewer and toolkit written in portable C.
+- It also reads XPS, OpenXPS and ePub documents.
+- .
+- This package contains the contains low level mupdf Python bindings.
+-
+-Package: mupdf-doc
+-Architecture: all
+-Multi-Arch: foreign
+-Section: doc
+-Depends: libjs-jquery,
+-         ${misc:Depends},
+-         ${sphinxdoc:Depends}
+-Description: documentation for the MuPDF library and tools
+- MuPDF is a lightweight PDF viewer and toolkit written in portable C.
+- It also reads XPS, OpenXPS and ePub documents.
++ This package contains the shared library libmupdf.
+  .
+- This package contains the HTML documentation, including the generated
+- C and C++ API reference.
++ This VibeOS build has only the 14 standard PDF fonts built in, and no OCR.
++ Other fonts come from the system's, through the font callbacks of the
++ application using the library.
+diff -ruN a/debian/libmupdf28.2.install b/debian/libmupdf28.2.install
+--- a/debian/libmupdf28.2.install
++++ b/debian/libmupdf28.2.install
+@@ -1,2 +1 @@
+ usr/lib/libmupdf.so.* usr/lib/${DEB_HOST_MULTIARCH}
+-usr/lib/libmupdfcpp.so.* usr/lib/${DEB_HOST_MULTIARCH}
+diff -ruN a/debian/libmupdf-dev.install b/debian/libmupdf-dev.install
+--- a/debian/libmupdf-dev.install
++++ b/debian/libmupdf-dev.install
+@@ -1,4 +1,3 @@
+ usr/lib/libmupdf.so usr/lib/${DEB_HOST_MULTIARCH}
+-usr/lib/libmupdfcpp.so usr/lib/${DEB_HOST_MULTIARCH}
+ debian/mupdf.pc usr/lib/${DEB_HOST_MULTIARCH}/pkgconfig
+ debian/tmp/usr/include
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules
++++ b/debian/rules
+@@ -10,7 +10,6 @@
+ # This has to be exported to make some magic below work.
+ export DH_OPTIONS
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+-export PY3VERS := $(shell py3versions -vs)
+ include /usr/share/dpkg/buildflags.mk
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/pkg-info.mk
+@@ -29,6 +28,11 @@
+ CFLAGS += -DFZ_ENABLE_ICC=0
+ CFLAGS += -fPIC
+ CFLAGS += -DNDEBUG
++# VibeOS: no fonts built in but the 14 standard PDF fonts (TOFU: no Noto, no
++# Charis SIL; TOFU_CJK: no Droid Sans Fallback, no Source Han). The
++# applications give MuPDF the system's fonts through its font callbacks
++# (fz_install_load_system_font_funcs).
++CFLAGS += -DTOFU -DTOFU_CJK
+ 
+ ifneq (,$(filter noopt,$(DEB_BUILD_OPTIONS)))
+     CFLAGS += -O0
+@@ -43,10 +47,7 @@
+ BUILD_FLAGS += USE_SYSTEM_LIBS=yes
+ # Force using system lcms2 (was not included in default system library set)
+ BUILD_FLAGS += USE_SYSTEM_LCMS2=yes
+-# Enable Tesseract OCR support, linking against the system tesseract and
+-# leptonica libraries. This appends "-tesseract" to the build suffix,
+-# so keep LIB_DIR below in sync.
+-BUILD_FLAGS += tesseract=yes USE_SYSTEM_TESSERACT=yes USE_SYSTEM_LEPTONICA=yes
++# VibeOS: no OCR (no Tesseract, no Leptonica)
+ BUILD_FLAGS += LD=$(DEB_HOST_GNU_TYPE)-ld
+ 
+ # Use system cmark-gfm
+@@ -70,54 +71,36 @@
+ 	-sed -e s,@@DEB_HOST_MULTIARCH@@,${DEB_HOST_MULTIARCH}, \
+ 	     -e s,@@VERSION@@,$(firstword $(subst +, ,$(DEB_VERSION_UPSTREAM))), \
+ 	     debian/mupdf.pc.in > debian/mupdf.pc
++	# VibeOS: replace-fonts.sh links every font Debian builds in; TOFU and
++	# TOFU_CJK leave the Makefile only urw's, made from fonts-urw-base35. The
++	# other links are left dangling and never read.
+ 	debian/replace-fonts.sh
+ 	-mkdir source/pdf/cmaps
+ 	sh scripts/runcmapdump.sh
+-	dh_auto_build -- $(BUILD_FLAGS) VENV_FLAG='' Py_LIMITED_API=1 shared c++ python extra-apps
++	# VibeOS: the C library only (no C++ or Python bindings, no viewers or
++	# tools)
++	dh_auto_build -- $(BUILD_FLAGS) HAVE_GLUT=no HAVE_X11=no libs
+ 
+ override_dh_auto_install:
+-	dh_auto_install --  prefix=/usr $(BUILD_FLAGS) VENV_FLAG='' Py_LIMITED_API=1 install-shared-c++
+-	dh_auto_install -- prefix=/usr $(BUILD_FLAGS) VENV_FLAG='' Py_LIMITED_API=1 install-extra-apps
+-	for py in $(PY3VERS); do \
+-		dh_auto_install -- pydir=/usr/lib/python$$py/dist-packages prefix=/usr $(BUILD_FLAGS) VENV_FLAG='' Py_LIMITED_API=1 install-shared-python; \
+-	done
+-	install -m744 -T $(CURDIR)/debian/mupdf.sh $(CURDIR)/debian/tmp/usr/bin/mupdf
+-	sh debian/install_icons.sh
++	dh_auto_install -- prefix=/usr $(BUILD_FLAGS) HAVE_GLUT=no HAVE_X11=no install-shared-c
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+-	$(MAKE) -C $(CURDIR)/debian/tests test LIB_DIR=$(CURDIR)/build/shared-debug-Py_LIMITED_API_0x030d0000-tesseract
++	$(MAKE) -C $(CURDIR)/debian/tests test LIB_DIR=$(CURDIR)/build/shared-debug
+ endif
+ 
+ override_dh_gencontrol:
+-	dh_gencontrol -- -VBuilt-Using="$(shell dpkg-query -f '$${source:Package} (= $${source:Version}), ' -W fonts-droid-fallback fonts-noto-cjk fonts-noto-core fonts-sil-charis fonts-urw-base35 texlive-fonts-extra)"
++	dh_gencontrol -- -VBuilt-Using="$(shell dpkg-query -f '$${source:Package} (= $${source:Version}), ' -W fonts-urw-base35)"
+ 
+ override_dh_missing:
+ 	dh_missing --list-missing -X COPYING
+ 
+-override_dh_installman:
+-	#convert to manpage
+-	rst2man docs/tools/mupdf-gl.rst $(CURDIR)/debian/tmp/usr/share/man/mupdf-gl.1
+-	# Fix rst2man issues
+-	sed -i '/^\.SH /{n;/^\.sp$$/d}' $(CURDIR)/debian/tmp/usr/share/man/mupdf-gl.1
+-	sed -i 's/\\fB72\\fP\\&\./\\fB72\\fP./' $(CURDIR)/debian/tmp/usr/share/man/mupdf-gl.1
+-	sed -i 's/[[:space:]]*$$//' $(CURDIR)/debian/tmp/usr/share/man/mupdf-gl.1
+-	dh_installman
+-
+-override_dh_sphinxdoc:
+-ifeq (,$(findstring nodoc, $(DEB_BUILD_OPTIONS)))
+-	echo $(DEB_VERSION_UPSTREAM) > jtest-git-id
+-	PYTHONPATH=src python3 -m sphinx -b html $(SPHINXOPTS) docs $(CURDIR)/debian/mupdf-doc/usr/share/doc/mupdf-doc/
+-	dh_sphinxdoc
+-endif
+-
+-override_dh_installdocs:
+-	rm -rf $(CURDIR)/debian/mupdf-doc/usr/share/doc/mupdf-doc/html/_sources
+-	rm -rf $(CURDIR)/debian/mupdf-doc/usr/share/doc/mupdf-doc/html/_static/[doctools.js,language_data.js,searchtools.js]
+-	rm -rf $(CURDIR)/debian/mupdf-doc/usr/share/doc/mupdf-doc/doctrees
+-	rm -f $(CURDIR)/debian/mupdf-doc/usr/share/doc/mupdf-doc/_static/generated/c/html/jquery.js
+-	dh_installdocs
+-
++# VibeOS: Debian's symbols less libmupdfcpp's and those of the fonts and the
++# OCR left out
+ override_dh_makeshlibs:
++	sed -e '/^libmupdfcpp\.so/,$$d' \
++	    -e '/_binary_resources_fonts_\(droid\|han\|noto\|sil\)_/d' \
++	    -e '/tesseract\|leptonica\|ocr_\(init\|recognise\|fin\)/d' \
++	    debian/libmupdf28.2.symbols > debian/libmupdf28.2.symbols.$(DEB_HOST_ARCH)
+ 	dh_makeshlibs -- -v$(DEB_VERSION_UPSTREAM) -plibmupdf$(DEB_VERSION_UPSTREAM)
+ 
+ %:
+-	dh $@ --no-parallel --with sphinxdoc,python3
++	dh $@
