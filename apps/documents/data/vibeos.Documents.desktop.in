@@ -1,14 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Documents
-Comment=Read PDFs, comic books and scanned documents
+Comment=Read PDFs, e-books, office documents, comic books and text
 Exec=vibeos-documents %U
 Icon=vibeos.Documents
 Terminal=false
 StartupNotify=false
 DBusActivatable=true
 Categories=Office;Viewer;GTK;
-Keywords=PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;
-# the default for all of these but TIFF (the Gallery's): session/gnome-mimeapps.list. GNOME's Papers' list, less DjVu
-MimeType=application/pdf;application/x-bzpdf;application/x-gzpdf;application/x-xzpdf;application/x-ext-pdf;application/illustrator;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;application/x-cb7;application/x-cbt;application/x-ext-cbz;application/x-ext-cbr;application/x-ext-cb7;application/x-ext-cbt;image/tiff;
+Keywords=PDF;Document;Reader;Viewer;Book;E-book;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Text;TXT;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;
+# the default for all of these but TIFF (the Gallery's) and plain text (an editor's, where there is one):
+# session/gnome-mimeapps.list. GNOME's Papers' list, less DjVu; and the books, office documents and text MuPDF reads
+MimeType=application/pdf;application/x-bzpdf;application/x-gzpdf;application/x-xzpdf;application/x-ext-pdf;application/illustrator;application/oxps;application/vnd.ms-xpsdocument;application/epub+zip;application/x-mobipocket-ebook;application/x-mobi8-ebook;application/vnd.amazon.mobi8-ebook;application/x-fictionbook+xml;application/x-fictionbook;application/x-zip-compressed-fb2;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;text/plain;text/markdown;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;application/x-cb7;application/x-cbt;application/x-ext-cbz;application/x-ext-cbr;application/x-ext-cb7;application/x-ext-cbt;image/tiff;
 X-Purism-FormFactor=Workstation;Mobile;

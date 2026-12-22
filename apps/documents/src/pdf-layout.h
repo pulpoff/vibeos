@@ -43,6 +43,10 @@ int        pdf_layout_get_n_pages  (PdfLayout *self);
 /* page by page (TRUE) or continuous (FALSE, the default) */
 void       pdf_layout_set_paged    (PdfLayout *self, gboolean paged);
 gboolean   pdf_layout_get_paged    (PdfLayout *self);
+/* a book's pages, laid out to the window's size already (pdf-style.h's pdf_style_page): shown at their own size, a
+ * point a px, not fitted, and in spreads paired from the first page (TRUE); else fitted (the default) */
+void       pdf_layout_set_natural  (PdfLayout *self, gboolean natural);
+gboolean   pdf_layout_get_natural  (PdfLayout *self);
 /* spreads: two pages side by side (TRUE) or one (the default) */
 void       pdf_layout_set_spreads  (PdfLayout *self, gboolean spreads);
 gboolean   pdf_layout_get_spreads  (PdfLayout *self);

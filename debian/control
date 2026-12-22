@@ -49,7 +49,8 @@ Build-Depends: debhelper-compat (= 13),
                libsecret-1-dev,
                libarchive-dev,
                libtiff-dev,
-               qt6-pdf-dev (>= 6.5),
+               libmupdf-dev (>= 1.24),
+               libuchardet-dev,
                libgcr-4-dev,
                libpulse-dev,
                libpipewire-0.3-dev (>= 0.3.40),
@@ -939,15 +940,22 @@ Package: vibeos-documents
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
+         hyphen-uk,
 Provides: pdf-viewer
-Description: document viewer for VibeOS
- VibeOS Documents reads PDFs, comic book archives (CBZ, CBR, CB7, CBT) and
+Description: document and e-book reader for VibeOS
+ VibeOS Documents reads PDF and XPS documents, e-books (EPUB, MOBI, AZW and
+ AZW3 without DRM, FictionBook FB2 and FBZ), Word, Excel and PowerPoint files
+ (DOCX, XLSX, PPTX), plain text, comic book archives (CBZ, CBR, CB7, CBT) and
  TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
  and double-tap zoom, two pages side by side on a wide screen held sideways,
  search, contents, bookmarks, links, password-protected files, dark and sepia
- pages, and a text view of a page. Where each file was left is remembered.
- PDF pages are drawn by PDFium through Qt's PDF module. It is the default
- application for these documents, in place of GNOME's Papers.
+ pages, and a text view of a page. Books are laid out to the screen in the
+ reader's text size, font, margins and line spacing, justified or not, with
+ hyphenation. Where each file was left is remembered.
+ .
+ Documents and books are read by MuPDF (AGPL-3.0). It is the default
+ application for PDFs, XPS, e-books and comic books, in place of GNOME's
+ Papers.
 
 Package: vibeos-podcasts
 Architecture: any

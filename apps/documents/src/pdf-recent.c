@@ -1,7 +1,9 @@
 /* pdf-recent: see pdf-recent.h. The file:
  *
  *   { "version": 1, "files": [ { "uri": "file:///…/Report.pdf", "name": "Report.pdf", "title": "…", "page": 3,
- *       "offset": 0.25, "pages": 12, "opened": 1765975000, "locked": false, "bookmarks": [ 2, 5 ] }, … ] } */
+ *       "offset": 0.25, "pages": 12, "opened": 1765975000, "locked": false, "bookmarks": [ 2, 5 ] }, … ] }
+ *
+ * and a book's (an EPUB laid out to the reader's page): "position": 3.25, "marks": [ 1.0, 4.5 ]. */
 #include "pdf-recent.h"
 
 #include <errno.h>
@@ -23,6 +25,7 @@ pdf_recent_item_free (PdfRecentItem *item)
   g_free (item->name);
   g_free (item->title);
   g_clear_pointer (&item->bookmarks, g_array_unref);
+  g_clear_pointer (&item->marks, g_array_unref);
   g_free (item);
 }
 
@@ -33,6 +36,8 @@ item_new (const char *uri)
 
   item->uri = g_strdup (uri);
   item->bookmarks = g_array_new (FALSE, FALSE, sizeof (int));
+  item->marks = g_array_new (FALSE, FALSE, sizeof (double));
+  item->position = -1;
   return item;
 }
 
@@ -49,6 +54,8 @@ pdf_recent_item_copy (const PdfRecentItem *item)
   copy->opened = item->opened;
   copy->locked = item->locked;
   g_array_append_vals (copy->bookmarks, item->bookmarks->data, item->bookmarks->len);
+  copy->position = item->position;
+  g_array_append_vals (copy->marks, item->marks->data, item->marks->len);
   return copy;
 }
 
@@ -65,6 +72,14 @@ static int
 compare_int (gconstpointer a, gconstpointer b)
 {
   return *(const int *) a - *(const int *) b;
+}
+
+static int
+compare_double (gconstpointer a, gconstpointer b)
+{
+  double x = *(const double *) a, y = *(const double *) b;
+
+  return x < y ? -1 : x > y;
 }
 
 static PdfRecentItem *
@@ -99,6 +114,23 @@ item_from_json (JsonObject *o)
         g_array_append_val (item->bookmarks, page);
     }
   g_array_sort (item->bookmarks, compare_int);
+  item->position = json_object_get_double_member_with_default (o, "position", -1);
+  if (isnan (item->position) || item->position < 0)
+    item->position = -1;
+  marks = array_member (o, "marks");
+  for (guint i = 0; marks && i < json_array_get_length (marks); i++)
+    {
+      JsonNode *node = json_array_get_element (marks, i);
+      double position;
+
+      if (!JSON_NODE_HOLDS_VALUE (node) || (json_node_get_value_type (node) != G_TYPE_DOUBLE
+                                            && json_node_get_value_type (node) != G_TYPE_INT64))
+        continue;
+      position = json_node_get_double (node);
+      if (!isnan (position) && position >= 0)
+        g_array_append_val (item->marks, position);
+    }
+  g_array_sort (item->marks, compare_double);
   return item;
 }
 
@@ -226,6 +258,42 @@ pdf_recent_set_info (PdfRecent *self, const char *uri, const char *title, int n_
   item->locked = locked;
 }
 
+void
+pdf_recent_set_position (PdfRecent *self, const char *uri, double position)
+{
+  PdfRecentItem *item = pdf_recent_find (self, uri);
+
+  if (item)
+    item->position = isnan (position) || position < 0 ? -1 : position;
+}
+
+void
+pdf_recent_add_mark (PdfRecent *self, const char *uri, double position)
+{
+  PdfRecentItem *item = pdf_recent_find (self, uri);
+
+  if (!item || isnan (position) || position < 0)
+    return;
+  g_array_append_val (item->marks, position);
+  g_array_sort (item->marks, compare_double);
+}
+
+void
+pdf_recent_remove_marks (PdfRecent *self, const char *uri, double from, double to)
+{
+  PdfRecentItem *item = pdf_recent_find (self, uri);
+
+  for (guint i = 0; item && i < item->marks->len;)
+    {
+      double m = g_array_index (item->marks, double, i);
+
+      if (m >= from && m < to)
+        g_array_remove_index (item->marks, i);
+      else
+        i++;
+    }
+}
+
 gboolean
 pdf_recent_has_bookmark (PdfRecent *self, const char *uri, int page)
 {
@@ -335,6 +403,19 @@ pdf_recent_save (PdfRecent *self, GError **error)
       for (guint k = 0; k < item->bookmarks->len; k++)
         json_builder_add_int_value (b, g_array_index (item->bookmarks, int, k));
       json_builder_end_array (b);
+      if (item->position >= 0)
+        {
+          json_builder_set_member_name (b, "position");
+          json_builder_add_double_value (b, round (item->position * 1e6) / 1e6);
+        }
+      if (item->marks->len > 0)
+        {
+          json_builder_set_member_name (b, "marks");
+          json_builder_begin_array (b);
+          for (guint k = 0; k < item->marks->len; k++)
+            json_builder_add_double_value (b, round (g_array_index (item->marks, double, k) * 1e6) / 1e6);
+          json_builder_end_array (b);
+        }
       json_builder_end_object (b);
     }
   json_builder_end_array (b);

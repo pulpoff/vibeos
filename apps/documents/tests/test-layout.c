@@ -107,6 +107,12 @@ test_spreads (void)
     g_assert_cmpint (pdf_layout_get_n_slots (two), ==, 1);
     pdf_layout_free (two);
   }
+  /* a book laid out to the window: pairs from its first page */
+  pdf_layout_set_natural (layout, TRUE);
+  g_assert_cmpint (pdf_layout_get_n_slots (layout), ==, 3);
+  pdf_layout_get_slot_pages (layout, 0, &first, &last);
+  g_assert_cmpint (first, ==, 0);
+  g_assert_cmpint (last, ==, 1);
   pdf_layout_free (layout);
 }
 

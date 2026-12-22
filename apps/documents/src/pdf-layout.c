@@ -9,7 +9,7 @@
 struct _PdfLayout {
   int n_pages;
   double *sizes;                 /* points: width, height */
-  gboolean paged, spreads;
+  gboolean paged, spreads, natural;
   double width, height, top, bottom;
   double zoom;
 
@@ -78,6 +78,19 @@ pdf_layout_get_paged (PdfLayout *self)
 }
 
 void
+pdf_layout_set_natural (PdfLayout *self, gboolean natural)
+{
+  self->dirty |= self->natural != !!natural;
+  self->natural = !!natural;
+}
+
+gboolean
+pdf_layout_get_natural (PdfLayout *self)
+{
+  return self->natural;
+}
+
+void
 pdf_layout_set_spreads (PdfLayout *self, gboolean spreads)
 {
   self->dirty |= self->spreads != !!spreads;
@@ -116,7 +129,8 @@ pdf_layout_get_zoom (PdfLayout *self)
   return self->zoom;
 }
 
-/* the screens or rows: with spreads, the first page alone (a cover) when there are more than two, then pairs */
+/* the screens or rows: with spreads, the first page alone (a cover) when there are more than two, then pairs; a
+ * book laid out to the window pairs from its first page, text as the rest (its cover is not a page of it) */
 static void
 make_slots (PdfLayout *self)
 {
@@ -128,7 +142,7 @@ make_slots (PdfLayout *self)
   self->slot_first = g_new (int, self->n_pages + 2);
   for (int i = 0; i < self->n_pages; slot++)
     {
-      int count = !self->spreads || (i == 0 && self->n_pages > 2) ? 1 : 2;
+      int count = !self->spreads || (i == 0 && self->n_pages > 2 && !self->natural) ? 1 : 2;
 
       self->slot_first[slot] = i;
       for (int k = 0; k < count && i < self->n_pages; k++, i++)
@@ -150,7 +164,7 @@ layout_continuous (PdfLayout *self)
   for (int slot = 0; slot < self->n_slots; slot++)
     {
       int first = self->slot_first[slot], last = self->slot_first[slot + 1] - 1;
-      double scale = column / widest, row = 0;
+      double scale = self->natural ? 1 : column / widest, row = 0;
 
       for (int i = first; i <= last; i++)
         row = MAX (row, self->sizes[2 * i + 1] * scale);
@@ -190,7 +204,7 @@ layout_paged (PdfLayout *self)
           sum_w += self->sizes[2 * i];
           max_h = MAX (max_h, self->sizes[2 * i + 1]);
         }
-      scale = MIN ((avail_w - (last - first) * G) / sum_w, avail_h / max_h);
+      scale = self->natural ? 1 : MIN ((avail_w - (last - first) * G) / sum_w, avail_h / max_h);
       x = slot * self->width + (self->width - (sum_w * scale + (last - first) * G)) / 2;
       for (int i = first; i <= last; i++)
         {

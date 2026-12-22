@@ -1,4 +1,4 @@
-/* The engine on the files tests/make-pdfs.py writes. PDFs (Qt PDF: PDFium): pages, labels, metadata, drawing (whole
+/* The engine on the files tests/make-pdfs.py writes. PDFs (MuPDF): pages, labels, metadata, drawing (whole
  * and in parts), the text and the search over it, the outline and the links; a password-protected file opened with no
  * password, a wrong one and the right one; a file that is not a PDF; a gzipped one. A comic book (libarchive) and a
  * TIFF of two pages (libtiff): their pages, in order, sized and drawn. The folder with the files is the first

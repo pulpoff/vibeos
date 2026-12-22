@@ -1,0 +1,15 @@
+The Kindle books Documents' tests open (the other books, office documents and text files are written by
+tests/make-books.py at build time). All three hold only text written for the tests in make-books.py; licence:
+CC0-1.0 (no rights reserved). They were made once, on 2026-12-22, with calibre 8.5.0's ebook-convert (GPL-3; the
+program's output is not covered by its licence), from the EPUBs make-books.py writes:
+
+  book.azw3        ebook-convert book-uk.epub book.azw3
+                   KF8 alone, Ukrainian: three chapters, a red cover, a contents (NCX), a link from chapter 1 to the
+                   start of chapter 3's first paragraph (kindle:pos), title Зоряне небо, author Тести VibeOS
+  book.mobi        ebook-convert book-en.epub book.mobi --mobi-file-type old
+                   MOBI 6 alone, English: three chapters (filepos links, the NCX), a green cover, title The night
+                   sky, author VibeOS tests
+  book-both.mobi   ebook-convert book-en.epub book-both.mobi --mobi-file-type both
+                   the same book as MOBI 6 and KF8 in one file (the KF8 part after the boundary EXTH record 121)
+
+drm.mobi is made from book.mobi at build time: its PalmDOC header's encryption field set to 2 (Mobipocket DRM).

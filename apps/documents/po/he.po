@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-documents\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 12:37+0100\n"
+"POT-Creation-Date: 2026-12-22 04:20+0100\n"
 "PO-Revision-Date: 2026-12-17 12:37+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -21,12 +21,12 @@ msgid "Documents"
 msgstr "מסמכים"
 
 #: data/vibeos.Documents.desktop.in
-msgid "Read PDFs, comic books and scanned documents"
-msgstr "קריאת קובצי PDF, קומיקס ומסמכים סרוקים"
+msgid "Read PDFs, e-books, office documents, comic books and text"
+msgstr "קריאת קובצי PDF, ספרים אלקטרוניים, מסמכי אופיס, קומיקס וטקסט"
 
 #: data/vibeos.Documents.desktop.in
-msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
-msgstr "PDF;מסמך;קורא;מציג;ספר;מדריך;קריאה;קומיקס;CBZ;CBR;TIFF;סריקה;"
+msgid "PDF;Document;Reader;Viewer;Book;E-book;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Text;TXT;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
+msgstr "PDF;מסמך;קורא;מציג;ספר;ספר אלקטרוני;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;טקסט;TXT;מדריך;קריאה;קומיקס;CBZ;CBR;TIFF;סריקה;"
 
 #: src/pdf-library.c
 msgid "Today"
@@ -100,8 +100,8 @@ msgstr "בטלפון הזה"
 
 #. Translators: the file chooser's filter: the kinds of file the app opens
 #: src/pdf-library.c
-msgid "Documents and comic books"
-msgstr "מסמכים וקומיקס"
+msgid "Documents, books and comic books"
+msgstr "מסמכים, ספרים וקומיקס"
 
 #: src/pdf-library.c
 msgid "Open a document"
@@ -112,8 +112,12 @@ msgid "Clear recent files?"
 msgstr "לנקות את הקבצים האחרונים?"
 
 #: src/pdf-library.c src/pdf-settings.c
-msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
-msgstr "הרשימה תרוקן, יחד עם המקום שבו עצרת בכל קובץ והסימניות שלו. הקבצים עצמם נשארים במקומם."
+msgid ""
+"The list is emptied, with where you were in each file and its bookmarks. The "
+"files themselves stay where they are."
+msgstr ""
+"הרשימה תרוקן, יחד עם המקום שבו עצרת בכל קובץ והסימניות שלו. הקבצים עצמם "
+"נשארים במקומם."
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
 msgid "Cancel"
@@ -261,6 +265,10 @@ msgid "There is no text on this page. It may be a picture of one."
 msgstr "אין טקסט בעמוד הזה. אולי זו תמונה של טקסט."
 
 #: src/pdf-reader.c
+msgid "Copied"
+msgstr "הועתק"
+
+#: src/pdf-reader.c
 msgid "Previous page"
 msgstr "העמוד הקודם"
 
@@ -356,6 +364,10 @@ msgid "Contents and bookmarks"
 msgstr "תוכן עניינים וסימניות"
 
 #: src/pdf-reader.c
+msgid "Text size and font"
+msgstr "גודל טקסט וגופן"
+
+#: src/pdf-reader.c
 msgid "Text view"
 msgstr "תצוגת טקסט"
 
@@ -379,6 +391,7 @@ msgstr "עמוד אחר עמוד"
 msgid "Reading a document"
 msgstr "קריאת מסמך"
 
+#. libvibeos's search view's back (vibeos-search.c), where it has it: 4 dp from the start
 #: src/pdf-reader.c
 msgid "Close the search"
 msgstr "סגירת החיפוש"
@@ -485,8 +498,112 @@ msgid "From Documents and Download"
 msgstr "מהתיקיות מסמכים והורדות"
 
 #: src/pdf-settings.c
-msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
-msgstr "סיסמאות לעולם לא נשמרות. קובץ מוגן מופיע ברשימה בלי העמוד הראשון שלו, ומבקש את הסיסמה שלו בכל פתיחה."
+msgid ""
+"A password is never kept. A protected file is listed without its first page, "
+"and asks for its password each time it is opened."
+msgstr ""
+"סיסמאות לעולם לא נשמרות. קובץ מוגן מופיע ברשימה בלי העמוד הראשון שלו, ומבקש "
+"את הסיסמה שלו בכל פתיחה."
+
+#. "Normal" twice, in two contexts: a language may say it of margins and of a spacing in two ways
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Narrow"
+msgstr "צרים"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Normal"
+msgstr "רגילים"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Wide"
+msgstr "רחבים"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Compact"
+msgstr "צפוף"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Normal"
+msgstr "רגיל"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Relaxed"
+msgstr "מרווח"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Loose"
+msgstr "מרווח מאוד"
+
+#. Translators: the size of a book's text, in pixels: "18 px"
+#: src/pdf-textsheet.c
+#, c-format
+msgid "%d px"
+msgstr "%d px"
+
+#: src/pdf-textsheet.c
+msgid "The book's own"
+msgstr "הגופן של הספר"
+
+#: src/pdf-textsheet.c
+msgid "Font"
+msgstr "גופן"
+
+#: src/pdf-textsheet.c
+msgid "Margins"
+msgstr "שוליים"
+
+#: src/pdf-textsheet.c
+msgid "Line spacing"
+msgstr "ריווח שורות"
+
+#: src/pdf-textsheet.c
+msgid "Text"
+msgstr "טקסט"
+
+#: src/pdf-textsheet.c
+msgid "Text size"
+msgstr "גודל טקסט"
+
+#. Translators: makes a book's text smaller; read out as "Smaller text"
+#: src/pdf-textsheet.c
+msgid "A−"
+msgstr "A−"
+
+#: src/pdf-textsheet.c
+msgid "Smaller text"
+msgstr "טקסט קטן יותר"
+
+#. Translators: makes a book's text larger; read out as "Larger text"
+#: src/pdf-textsheet.c
+msgid "A+"
+msgstr "A+"
+
+#: src/pdf-textsheet.c
+msgid "Larger text"
+msgstr "טקסט גדול יותר"
+
+#: src/pdf-textsheet.c
+msgid "Justify"
+msgstr "יישור לשני הצדדים"
+
+#: src/pdf-textsheet.c
+msgid "Lines of a paragraph as wide as the page"
+msgstr "כל שורות הפסקה ברוחב הדף"
+
+#: src/pdf-textsheet.c
+msgid "Hyphenation"
+msgstr "מיקוף"
+
+#: src/pdf-textsheet.c
+msgid "Long words broken at the end of a line"
+msgstr "מילים ארוכות נשברות בסוף השורה"
 
 #. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
 #: src/pdf-view.c
@@ -495,20 +612,35 @@ msgid "Page %s (%d of %d)"
 msgstr "עמוד %s (%d מתוך %d)"
 
 #: src/pdf-window.c
-msgid "PDFium"
-msgstr "PDFium"
+msgid "MuPDF"
+msgstr "MuPDF"
 
 #: src/pdf-window.c
-msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
-msgstr "את העמודים מצייר <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, ברישיון BSD בן 3 סעיפים, דרך מודול Qt PDF של <a href=\"https://www.qt.io/\">Qt</a>, ברישיון GNU LGPL גרסה 3."
+msgid "Documents and books are read and drawn by <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, under the GNU Affero General Public License version 3 or later."
+msgstr "מסמכים וספרים נקראים ומצוירים על ידי <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, תחת GNU Affero General Public License גרסה 3 ואילך."
+
+#: src/pdf-window.c
+msgid "Text files"
+msgstr "קובצי טקסט"
+
+#: src/pdf-window.c
+msgid "The encoding of a text file is found by <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, under the Mozilla Public License 1.1."
+msgstr "קידוד קובץ טקסט מזוהה על ידי <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, תחת Mozilla Public License 1.1."
 
 #: src/pdf-window.c
 msgid "Comic books and TIFF"
 msgstr "קומיקס ו־TIFF"
 
 #: src/pdf-window.c
-msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
-msgstr "את ארכיוני הקומיקס קורא <a href=\"https://libarchive.org/\">libarchive</a>, ברישיון BSD בן 2 סעיפים, ואת קובצי ה־TIFF קורא <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, ברישיון מתירני משלו."
+msgid ""
+"Comic book archives are read by <a href=\"https://libarchive.org/"
+"\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a "
+"href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
+"permissive licence."
+msgstr ""
+"את ארכיוני הקומיקס קורא <a href=\"https://libarchive.org/\">libarchive</a>, "
+"ברישיון BSD בן 2 סעיפים, ואת קובצי ה־TIFF קורא <a href=\"https://"
+"libtiff.gitlab.io/libtiff/\">LibTIFF</a>, ברישיון מתירני משלו."
 
 #: src/pdf-window.c
 msgid "Password needed"
@@ -553,8 +685,3 @@ msgstr "סגירה"
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
 msgstr "אפשר לפתוח רק קבצים שבטלפון הזה"
-
-#. a long press on the Text view's text: the page's text is on the clipboard
-#: src/pdf-reader.c
-msgid "Copied"
-msgstr "הועתק"

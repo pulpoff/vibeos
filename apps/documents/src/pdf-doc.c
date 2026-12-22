@@ -6,6 +6,7 @@
  * joins it. Only the worker touches the engine. */
 #include "pdf-doc.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "pdf-search.h"
@@ -17,7 +18,11 @@ typedef enum {
   JOB_LINKS,
   JOB_TEXT,
   JOB_SEARCH,
+  JOB_LAYOUT,
+  JOB_COVER,
 } JobKind;
+
+#define PRIORITY_LAYOUT -1         /* before anything asked after it: what it asks for is of the new layout */
 
 typedef struct {
   JobKind kind;
@@ -27,14 +32,16 @@ typedef struct {
   GCancellable *cancellable;
   gpointer callback, data;
   int page;
-  /* load */
+  /* load, layout */
   char *path, *password;
   PdfEngineStatus status;
-  gboolean pictures;
+  gboolean pictures, reflowable;
+  PdfReflow reflow;              /* its css the job's own */
   int n_pages;
   double *sizes;
   char **labels;
   GPtrArray *outline;
+  GArray *chapters;
   char *meta[PDF_META_PRODUCER + 1];
   GDateTime *created, *modified;
   /* render */
@@ -55,18 +62,29 @@ struct _PdfDoc {
   PdfEngine *engine;             /* the worker's */
 
   char *path;
-  gboolean loading, loaded, locked, pictures;
+  gboolean loading, loaded, locked, pictures, reflowable;
+  PdfReflow wanted;              /* the layout asked for last (its css this object's own) */
+  int layouts;                   /* layouts asked for and not yet back */
   int n_pages;
   double *sizes;
   double max_width;
   char **labels;
   GPtrArray *outline;
+  GArray *chapters;              /* of int: the first page of each */
   char *meta[PDF_META_PRODUCER + 1];
   GDateTime *created, *modified;
   GHashTable *links;             /* page -> GPtrArray of PdfLink */
 };
 
 G_DEFINE_FINAL_TYPE (PdfDoc, pdf_doc, G_TYPE_OBJECT)
+
+enum {
+  SIGNAL_LAYOUT_CHANGING,
+  SIGNAL_LAYOUT_CHANGED,
+  N_SIGNALS
+};
+
+static guint signals[N_SIGNALS];
 
 static void
 job_free (Job *job)
@@ -82,6 +100,8 @@ job_free (Job *job)
   g_free (job->sizes);
   g_strfreev (job->labels);
   g_clear_pointer (&job->outline, g_ptr_array_unref);
+  g_clear_pointer (&job->chapters, g_array_unref);
+  g_free ((char *) job->reflow.css);
   for (guint i = 0; i < G_N_ELEMENTS (job->meta); i++)
     g_free (job->meta[i]);
   g_clear_pointer (&job->created, g_date_time_unref);
@@ -106,6 +126,8 @@ job_compare (gconstpointer a, gconstpointer b, gpointer unused)
 
 /* ---- the worker ---------------------------------------------------------------------------------------------- */
 
+static void read_pages (PdfDoc *doc, Job *job);
+
 static void
 run_load (PdfDoc *doc, Job *job)
 {
@@ -118,6 +140,23 @@ run_load (PdfDoc *doc, Job *job)
     return;
   doc->engine = engine;
   job->pictures = pdf_engine_is_pictures (engine);
+  job->reflowable = pdf_engine_is_reflowable (engine);
+  /* a book is laid out before its pages are counted: to the reader's page, or MuPDF's own size if none was given */
+  if (job->reflowable && job->reflow.width > 0)
+    pdf_engine_layout (engine, &job->reflow);
+  read_pages (doc, job);
+  for (int m = PDF_META_TITLE; m <= PDF_META_PRODUCER; m++)
+    job->meta[m] = pdf_engine_metadata (engine, m);
+  job->created = pdf_engine_date (engine, FALSE);
+  job->modified = pdf_engine_date (engine, TRUE);
+}
+
+/* the pages' number, sizes and labels, the outline and the chapters, as the document is laid out now */
+static void
+read_pages (PdfDoc *doc, Job *job)
+{
+  PdfEngine *engine = doc->engine;
+
   job->n_pages = pdf_engine_n_pages (engine);
   job->sizes = g_new (double, 2 * MAX (job->n_pages, 1));
   job->labels = g_new0 (char *, job->n_pages + 1);
@@ -135,10 +174,14 @@ run_load (PdfDoc *doc, Job *job)
         }
     }
   job->outline = pdf_engine_outline (engine);
-  for (int m = PDF_META_TITLE; m <= PDF_META_PRODUCER; m++)
-    job->meta[m] = pdf_engine_metadata (engine, m);
-  job->created = pdf_engine_date (engine, FALSE);
-  job->modified = pdf_engine_date (engine, TRUE);
+  job->chapters = pdf_engine_chapters (engine);
+}
+
+static void
+run_layout (PdfDoc *doc, Job *job)
+{
+  pdf_engine_layout (doc->engine, &job->reflow);
+  read_pages (doc, job);
 }
 
 static void
@@ -168,10 +211,44 @@ run_search (PdfDoc *doc, Job *job)
     }
 }
 
+/* the pages read on the worker (a load's, a layout's) made the document's */
+static void
+take_pages (PdfDoc *doc, Job *job)
+{
+  g_free (doc->sizes);
+  g_strfreev (doc->labels);
+  g_clear_pointer (&doc->outline, g_ptr_array_unref);
+  g_clear_pointer (&doc->chapters, g_array_unref);
+  doc->n_pages = job->n_pages;
+  doc->sizes = g_steal_pointer (&job->sizes);
+  doc->labels = g_steal_pointer (&job->labels);
+  doc->outline = g_steal_pointer (&job->outline);
+  doc->chapters = g_steal_pointer (&job->chapters);
+  doc->max_width = 1;
+  for (int i = 0; i < doc->n_pages; i++)
+    doc->max_width = MAX (doc->max_width, doc->sizes[2 * i]);
+  /* the links were the old pages' */
+  g_hash_table_remove_all (doc->links);
+}
+
 static gboolean
 deliver (gpointer data)
 {
   Job *job = data;
+
+  /* a layout is the document's whoever asked for it, and whether they still want to hear of it or not */
+  if (job->kind == JOB_LAYOUT)
+    {
+      job->doc->layouts--;
+      if (job->sizes && job->doc->loaded)
+        {
+          g_signal_emit (job->doc, signals[SIGNAL_LAYOUT_CHANGING], 0);
+          take_pages (job->doc, job);
+          g_signal_emit (job->doc, signals[SIGNAL_LAYOUT_CHANGED], 0);
+        }
+      job_free (job);
+      return G_SOURCE_REMOVE;
+    }
 
   if (job->callback && !g_cancellable_is_cancelled (job->cancellable))
     switch (job->kind)
@@ -186,22 +263,18 @@ deliver (gpointer data)
               doc->loaded = TRUE;
               doc->locked = job->password != NULL && *job->password;
               doc->pictures = job->pictures;
-              doc->n_pages = job->n_pages;
-              doc->sizes = g_steal_pointer (&job->sizes);
-              doc->labels = g_steal_pointer (&job->labels);
-              doc->outline = g_steal_pointer (&job->outline);
+              doc->reflowable = job->reflowable;
+              take_pages (doc, job);
               for (guint i = 0; i < G_N_ELEMENTS (job->meta); i++)
                 doc->meta[i] = g_steal_pointer (&job->meta[i]);
               doc->created = g_steal_pointer (&job->created);
               doc->modified = g_steal_pointer (&job->modified);
-              doc->max_width = 1;
-              for (int i = 0; i < doc->n_pages; i++)
-                doc->max_width = MAX (doc->max_width, doc->sizes[2 * i]);
             }
           ((PdfDocLoaded) job->callback) (doc, job->status, job->data);
           break;
         }
       case JOB_RENDER:
+      case JOB_COVER:
         {
           g_autoptr (GdkTexture) texture = NULL;
 
@@ -224,6 +297,7 @@ deliver (gpointer data)
         ((PdfDocFound) job->callback) (job->doc, job->page, job->hits, job->data);
         break;
       case JOB_QUIT:
+      case JOB_LAYOUT:
         break;
       }
   else if (job->kind == JOB_LOAD)
@@ -271,6 +345,29 @@ worker (gpointer data)
               run_search (doc, job);
             else
               job->hits = g_ptr_array_new ();
+            break;
+          case JOB_LAYOUT:
+            if (doc->engine)
+              run_layout (doc, job);
+            break;
+          case JOB_COVER:
+            if (doc->engine)
+              {
+                int height = 0;
+
+                job->pixels = pdf_engine_render_cover (doc->engine, job->width, &height, &job->stride);
+                /* none of its own: the first page */
+                if (!job->pixels && pdf_engine_n_pages (doc->engine) > 0)
+                  {
+                    double w, h;
+
+                    pdf_engine_page_size (doc->engine, 0, &w, &h);
+                    height = MAX (1, (int) (job->width * h / MAX (w, 1) + 0.5));
+                    job->pixels = pdf_engine_render (doc->engine, 0, job->width, height, 0, 0, job->width, height,
+                                                     &job->stride);
+                  }
+                job->height = height;
+              }
             break;
           case JOB_QUIT:
             break;
@@ -340,6 +437,8 @@ pdf_doc_finalize (GObject *object)
   g_free (self->sizes);
   g_strfreev (self->labels);
   g_clear_pointer (&self->outline, g_ptr_array_unref);
+  g_clear_pointer (&self->chapters, g_array_unref);
+  g_free ((char *) self->wanted.css);
   for (guint i = 0; i < G_N_ELEMENTS (self->meta); i++)
     g_free (self->meta[i]);
   g_clear_pointer (&self->created, g_date_time_unref);
@@ -352,6 +451,10 @@ static void
 pdf_doc_class_init (PdfDocClass *klass)
 {
   G_OBJECT_CLASS (klass)->finalize = pdf_doc_finalize;
+  signals[SIGNAL_LAYOUT_CHANGING] = g_signal_new ("layout-changing", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
+                                                  NULL, NULL, NULL, G_TYPE_NONE, 0);
+  signals[SIGNAL_LAYOUT_CHANGED] = g_signal_new ("layout-changed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
+                                                 NULL, NULL, NULL, G_TYPE_NONE, 0);
 }
 
 static void
@@ -379,6 +482,120 @@ pdf_doc_load (PdfDoc *self, const char *path, const char *password, PdfDocLoaded
   job = job_new (self, JOB_LOAD, PDF_PRIORITY_VISIBLE, 0, NULL, loaded, data);
   job->path = g_strdup (path);
   job->password = g_strdup (password);
+  job->reflow = self->wanted;
+  job->reflow.css = g_strdup (self->wanted.css);
+  push (self, job);
+}
+
+static void
+set_wanted (PdfDoc *self, const PdfReflow *reflow)
+{
+  char *css = g_strdup (reflow->css ? reflow->css : "");
+
+  g_free ((char *) self->wanted.css);
+  self->wanted = *reflow;
+  self->wanted.css = css;
+}
+
+void
+pdf_doc_set_reflow (PdfDoc *self, const PdfReflow *reflow)
+{
+  g_return_if_fail (!self->loaded && !self->loading);
+  set_wanted (self, reflow);
+}
+
+const PdfReflow *
+pdf_doc_get_reflow (PdfDoc *self)
+{
+  return &self->wanted;
+}
+
+gboolean
+pdf_doc_is_laying_out (PdfDoc *self)
+{
+  return self->layouts > 0;
+}
+
+gboolean
+pdf_doc_is_reflowable (PdfDoc *self)
+{
+  return self->reflowable;
+}
+
+void
+pdf_doc_relayout (PdfDoc *self, const PdfReflow *reflow)
+{
+  Job *job;
+
+  if (!self->loaded || !self->reflowable)
+    return;
+  if (fabs (reflow->width - self->wanted.width) < 0.5 && fabs (reflow->height - self->wanted.height) < 0.5
+      && fabs (reflow->em - self->wanted.em) < 0.01 && !g_strcmp0 (reflow->css ? reflow->css : "", self->wanted.css))
+    return;
+  set_wanted (self, reflow);
+  job = job_new (self, JOB_LAYOUT, PRIORITY_LAYOUT, 0, NULL, NULL, NULL);
+  self->layouts++;
+  job->reflow = self->wanted;
+  job->reflow.css = g_strdup (self->wanted.css);
+  push (self, job);
+}
+
+/* the chapter page `page` is in, its first page and how many it has */
+static int
+chapter_of (PdfDoc *self, int page, int *first, int *count)
+{
+  int n = self->chapters ? (int) self->chapters->len : 0, c = 0;
+
+  while (c + 1 < n && g_array_index (self->chapters, int, c + 1) <= page)
+    c++;
+  *first = n ? g_array_index (self->chapters, int, c) : 0;
+  *count = (c + 1 < n ? g_array_index (self->chapters, int, c + 1) : self->n_pages) - *first;
+  if (*count < 1)
+    *count = 1;
+  return c;
+}
+
+double
+pdf_doc_position (PdfDoc *self, int page, double y)
+{
+  int first, count, c;
+
+  if (self->n_pages < 1)
+    return 0;
+  page = CLAMP (page, 0, self->n_pages - 1);
+  c = chapter_of (self, page, &first, &count);
+  return c + MIN ((page - first + CLAMP (y, 0, 1)) / count, 0.999999);
+}
+
+void
+pdf_doc_find_position (PdfDoc *self, double position, int *page, double *y)
+{
+  int n = self->chapters ? (int) self->chapters->len : 1, c, first, count;
+  double x;
+
+  if (self->n_pages < 1)
+    {
+      *page = 0;
+      *y = 0;
+      return;
+    }
+  c = CLAMP ((int) floor (MAX (position, 0)), 0, MAX (n - 1, 0));
+  first = self->chapters && self->chapters->len ? g_array_index (self->chapters, int, c) : 0;
+  chapter_of (self, first, &first, &count);
+  /* the share through the chapter as pages; a whole page a hair under its number is that page */
+  x = CLAMP (position - c, 0, 1) * count + 1e-7;
+  *page = CLAMP (first + (int) floor (x), first, MIN (first + count, self->n_pages) - 1);
+  *y = CLAMP (x - floor (x) - 1e-7, 0, 1);
+  if (first + (int) floor (x) > *page)
+    *y = 1;
+}
+
+void
+pdf_doc_cover (PdfDoc *self, int width, PdfDocRendered done, gpointer data)
+{
+  Job *job = job_new (self, JOB_COVER, PDF_PRIORITY_BACKGROUND, 0, NULL, done, data);
+
+  job->width = width;
   push (self, job);
 }
 

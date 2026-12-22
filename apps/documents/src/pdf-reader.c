@@ -5,7 +5,9 @@
 #include <spongy-gtk.h>
 #include <string.h>
 
+#include "pdf-style.h"
 #include "pdf-text.h"
+#include "pdf-textsheet.h"
 
 #define BAR_HEIGHT     VIBEOS_TOP_BAR_HEIGHT
 #define PANE_WIDTH     340
@@ -43,6 +45,13 @@ struct _PdfReader {
   gulong layout_changed, theme_changed, settings_changed;
 };
 
+/* a book: its pages are laid out to the reader's, and its places and bookmarks kept as positions (pdf-doc.h) */
+static gboolean
+is_book (PdfReader *self)
+{
+  return pdf_doc_is_reflowable (self->doc);
+}
+
 G_DEFINE_FINAL_TYPE (PdfReader, pdf_reader, GTK_TYPE_WIDGET)
 
 static void update_colors (PdfReader *self);
@@ -59,6 +68,14 @@ pdf_reader_keep_place (PdfReader *self)
   pdf_view_get_place (self->view, &place);
   /* the share of the page over the window's top, not the gap above it */
   pdf_recent_set_place (self->shell->recent, self->uri, place.page, MAX (place.y, 0));
+  if (is_book (self))
+    {
+      pdf_recent_set_position (self->shell->recent, self->uri, pdf_doc_position (self->doc, place.page,
+                                                                                  MAX (place.y, 0)));
+      /* the number of pages the place's page is of: those of this layout */
+      pdf_recent_set_info (self->shell->recent, self->uri, pdf_doc_get_metadata (self->doc, PDF_META_TITLE),
+                           pdf_doc_get_n_pages (self->doc), pdf_doc_is_locked (self->doc));
+    }
   pdf_shell_save_recent (self->shell);
 }
 
@@ -78,10 +95,79 @@ can_bookmark (PdfReader *self)
   return pdf_shell_remembers (self->shell) && pdf_recent_find (self->shell->recent, self->uri);
 }
 
+/* a book's page as positions: from its start up to (not with) the next page's */
+static void
+page_span (PdfReader *self, int page, double *from, double *to)
+{
+  *from = pdf_doc_position (self->doc, page, 0);
+  *to = page + 1 < pdf_doc_get_n_pages (self->doc) ? pdf_doc_position (self->doc, page + 1, 0) : G_MAXDOUBLE;
+}
+
+static gboolean
+page_marked (PdfReader *self, int page)
+{
+  PdfRecentItem *item = can_bookmark (self) ? pdf_recent_find (self->shell->recent, self->uri) : NULL;
+  double from, to;
+
+  if (!item)
+    return FALSE;
+  if (!is_book (self))
+    return pdf_recent_has_bookmark (self->shell->recent, self->uri, page);
+  page_span (self, page, &from, &to);
+  for (guint i = 0; i < item->marks->len; i++)
+    if (g_array_index (item->marks, double, i) >= from && g_array_index (item->marks, double, i) < to)
+      return TRUE;
+  return FALSE;
+}
+
+/* the bookmarked pages, ascending: a book's as its pages are now */
+static GArray *
+marked_pages (PdfReader *self)
+{
+  PdfRecentItem *item = can_bookmark (self) ? pdf_recent_find (self->shell->recent, self->uri) : NULL;
+  GArray *pages = g_array_new (FALSE, FALSE, sizeof (int));
+
+  if (!item)
+    return pages;
+  if (!is_book (self))
+    {
+      g_array_append_vals (pages, item->bookmarks->data, item->bookmarks->len);
+      return pages;
+    }
+  for (guint i = 0; i < item->marks->len; i++)
+    {
+      int page;
+      double y;
+
+      pdf_doc_find_position (self->doc, g_array_index (item->marks, double, i), &page, &y);
+      if (pages->len == 0 || g_array_index (pages, int, pages->len - 1) != page)
+        g_array_append_val (pages, page);
+    }
+  return pages;
+}
+
+/* the page bookmarked, or its bookmark taken off: TRUE when it is bookmarked now */
+static gboolean
+toggle_mark (PdfReader *self, int page)
+{
+  double from, to;
+
+  if (!is_book (self))
+    return pdf_recent_toggle_bookmark (self->shell->recent, self->uri, page);
+  page_span (self, page, &from, &to);
+  if (page_marked (self, page))
+    {
+      pdf_recent_remove_marks (self->shell->recent, self->uri, from, to);
+      return FALSE;
+    }
+  pdf_recent_add_mark (self->shell->recent, self->uri, from);
+  return TRUE;
+}
+
 static gboolean
 is_marked (PdfReader *self)
 {
-  return can_bookmark (self) && pdf_recent_has_bookmark (self->shell->recent, self->uri, pdf_view_get_page (self->view));
+  return can_bookmark (self) && page_marked (self, pdf_view_get_page (self->view));
 }
 
 static void
@@ -159,7 +245,8 @@ update_insets (PdfReader *self)
    * room it leaves */
   g_autofree char *mode = pdf_shell_get_string (self->shell, "reading-mode", "continuous");
   gboolean paged = g_str_equal (mode, "paged");
-  int top = self->immersive && paged ? 0 : BAR_HEIGHT;
+  /* a book's page keeps its size (laid out again otherwise): the bar's room is always kept */
+  int top = self->immersive && paged && !is_book (self) ? 0 : BAR_HEIGHT;
 
   pdf_view_set_insets (self->view, top, 0);
 }
@@ -569,7 +656,7 @@ contents_list (PdfReader *self, GtkWidget **focus)
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *list = vibeos_card_list_new ();
   GPtrArray *outline = pdf_doc_get_outline (self->doc);
-  PdfRecentItem *item = pdf_shell_remembers (self->shell) ? pdf_recent_find (self->shell->recent, self->uri) : NULL;
+  g_autoptr (GArray) marks = marked_pages (self);
   GPtrArray *rows = g_ptr_array_new ();
   int page = pdf_view_get_page (self->view), current = -1;
   GtkWidget *scroller;
@@ -578,12 +665,12 @@ contents_list (PdfReader *self, GtkWidget **focus)
   gtk_widget_add_css_class (list, "pdf-contents");
   vibeos_card_list_set_margins (VIBEOS_CARD_LIST (list), 8, 24);
   g_object_set_data_full (G_OBJECT (list), "pdf-rows", rows, (GDestroyNotify) g_ptr_array_unref);
-  if (item && item->bookmarks->len > 0)
+  if (marks->len > 0)
     {
       vibeos_card_list_add_group (VIBEOS_CARD_LIST (list), _("Bookmarks"));
-      for (guint i = 0; i < item->bookmarks->len; i++)
+      for (guint i = 0; i < marks->len; i++)
         {
-          int marked = g_array_index (item->bookmarks, int, i);
+          int marked = g_array_index (marks, int, i);
           g_autofree char *name = pdf_doc_page_name (self->doc, marked);
           g_autofree char *title = g_strdup_printf (_("Page %s"), name);
           GtkWidget *row = target_row (self, title, marked, -1, 0), *remove;
@@ -600,7 +687,7 @@ contents_list (PdfReader *self, GtkWidget **focus)
         }
     }
   /* a header only to tell the contents from the bookmarks over them */
-  vibeos_card_list_add_group (VIBEOS_CARD_LIST (list), item && item->bookmarks->len > 0 ? _("Contents") : NULL);
+  vibeos_card_list_add_group (VIBEOS_CARD_LIST (list), marks->len > 0 ? _("Contents") : NULL);
   if (!outline || outline->len == 0)
     {
       GtkWidget *row = vibeos_list_row_new (_("This document has no contents"),
@@ -743,8 +830,8 @@ on_remove_bookmark (GtkWidget *button, PdfReader *self)
 {
   int page = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "pdf-page"));
 
-  if (pdf_recent_has_bookmark (self->shell->recent, self->uri, page))
-    pdf_recent_toggle_bookmark (self->shell->recent, self->uri, page);
+  if (page_marked (self, page))
+    toggle_mark (self, page);
   pdf_shell_save_recent (self->shell);
   update_bookmark (self);
   if (self->sheet)
@@ -763,7 +850,7 @@ on_bookmark (GtkWidget *button, PdfReader *self)
   int page = pdf_view_get_page (self->view);
   g_autofree char *name = pdf_doc_page_name (self->doc, page);
   g_autofree char *text = NULL;
-  gboolean marked = pdf_recent_toggle_bookmark (self->shell->recent, self->uri, page);
+  gboolean marked = toggle_mark (self, page);
 
   pdf_shell_save_recent (self->shell);
   update_bookmark (self);
@@ -1052,6 +1139,14 @@ static void on_bookmark (GtkWidget *button, PdfReader *self);
 static void menu_bookmark (gpointer data) { on_bookmark (NULL, data); }
 
 static void
+menu_text_style (gpointer data)
+{
+  PdfReader *self = data;
+
+  pdf_text_sheet_present (self->shell, GTK_WIDGET (self));
+}
+
+static void
 menu_settings (gpointer data)
 {
   PdfReader *self = data;
@@ -1101,6 +1196,8 @@ on_more (GtkWidget *button, PdfReader *self)
   if (can_bookmark (self) && !gtk_widget_get_visible (self->bookmark_button))
     vibeos_menu_append (menu, is_marked (self) ? _("Remove bookmark") : _("Bookmark this page"), menu_bookmark, self);
   vibeos_menu_append (menu, _("Contents and bookmarks"), menu_contents, self);
+  if (is_book (self) && self->shell->settings)
+    vibeos_menu_append (menu, _("Text size and font"), menu_text_style, self);
   if (!pdf_doc_is_pictures (self->doc))
     vibeos_menu_append (menu, _("Text view"), menu_text, self);
   if (self->shell->settings)
@@ -1149,6 +1246,20 @@ update_layout (PdfReader *self)
   update_pane (self);
 }
 
+/* a book's text as the settings say */
+static void
+update_text (PdfReader *self)
+{
+  PdfTextStyle style;
+  g_autofree char *font = NULL, *css = NULL;
+
+  if (!is_book (self))
+    return;
+  pdf_text_style_read (self->shell, &style, &font);
+  css = pdf_style_css (&style);
+  pdf_view_set_text (self->view, style.size, css);
+}
+
 static void
 update_inhibit (PdfReader *self)
 {
@@ -1169,8 +1280,34 @@ on_settings (GSettings *settings, const char *key, PdfReader *self)
 {
   update_colors (self);
   update_layout (self);
+  update_text (self);
   update_inhibit (self);
   update_bookmark (self);
+}
+
+/* a book laid out again: its pages are others, the place the same */
+static void
+on_relaid_out (PdfView *view, PdfReader *self)
+{
+  /* the way back from a link was to a page that is no more */
+  self->has_link_from = FALSE;
+  update_chip (self);
+  update_pill (self);
+  update_bookmark (self);
+  if (self->query)
+    {
+      g_autofree char *query = g_strdup (self->query);
+
+      start_search (self, query);
+    }
+  if (gtk_widget_get_visible (self->pane))
+    fill_pane (self);
+  if (self->sheet)
+    {
+      GtkWidget *focus;
+
+      vibeos_sheet_set_content (VIBEOS_SHEET (self->sheet), contents_list (self, &focus));
+    }
 }
 
 static void
@@ -1458,6 +1595,7 @@ pdf_reader_new (PdfShell *shell, PdfDoc *doc, const char *uri, const char *name,
   g_signal_connect (self->view, "settled", G_CALLBACK (on_settled), self);
   g_signal_connect (self->view, "tapped", G_CALLBACK (on_tapped), self);
   g_signal_connect (self->view, "link", G_CALLBACK (on_link), self);
+  g_signal_connect (self->view, "relaid-out", G_CALLBACK (on_relaid_out), self);
 
   /* the bar over the pages, and the search in its place */
   title = g_strdup (doc_title && *doc_title ? doc_title : name);
@@ -1538,6 +1676,7 @@ pdf_reader_new (PdfShell *shell, PdfDoc *doc, const char *uri, const char *name,
   self->theme_changed = g_signal_connect (vibeos_theme_get_default (), "changed", G_CALLBACK (on_theme), self);
   update_colors (self);
   update_layout (self);
+  update_text (self);
   pdf_view_set_doc (self->view, doc, place);
   update_pill (self);
   update_bookmark (self);
