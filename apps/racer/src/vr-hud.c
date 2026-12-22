@@ -149,6 +149,14 @@ quad (VrHud *hud, const Sprite *s, float cx, float cy, float angle, float alpha)
     }
 }
 
+/* a sprite's quad unturned, on whole pixels (its texels each on a pixel: as sharp as it was drawn) */
+static void
+quad_px (VrHud *hud, const Sprite *s, float cx, float cy, float alpha)
+{
+    quad (hud, s, floorf (cx - (float) s->w * 0.5f + 0.5f) + (float) s->w * 0.5f,
+          floorf (cy - (float) s->h * 0.5f + 0.5f) + (float) s->h * 0.5f, 0.0f, alpha);
+}
+
 /* ---- sprites ---- */
 
 typedef void (*DrawFn) (cairo_t *cr, int w, int h, const void *data);
@@ -429,6 +437,7 @@ draw_arrow (cairo_t *cr, int w, int h, const void *data)
 typedef struct {
     int kind;                           /* 0 a knob, 1 the steering track, 2 the right thumb's pad */
     double line;
+    double chevron;                     /* the pad's: its chevrons' size, the track's */
 } GuideSpec;
 
 static void
@@ -475,35 +484,17 @@ draw_guide (cairo_t *cr, int w, int h, const void *data)
         chevron (cr, w - h * 0.3, gy, h * 0.13, 0);
         cairo_stroke (cr);
     } else {
-        double r = w * 0.5 - l, cx = w * 0.5, cy = h * 0.5;
+        /* a plain ring, drawn as the slider is: up (boost) and down (brake) on it, its chevrons the slider's size;
+         * in the middle of its square, its line a whole number of pixels, so that it is alike all round */
+        double cx = w * 0.5, cy = h * 0.5, r = w * 0.5 - l;
         cairo_arc (cr, cx, cy, r, 0, 2 * G_PI);
         rgb (cr, VR_PAPER_CARD, 0.9);
         cairo_fill_preserve (cr);
         rgb (cr, VR_INK, 1.0);
         cairo_stroke (cr);
-        /* up: boost, a drop over a chevron; down: brake, a bar under one; the middle: hold to drift, a curl */
-        double s = r * 0.16;
-        chevron (cr, cx, cy - r * 0.58, s, -G_PI / 2);
-        chevron (cr, cx, cy + r * 0.58, s, G_PI / 2);
-        cairo_stroke (cr);
-        double dy = cy - r * 0.78, dr = r * 0.075;
-        cairo_move_to (cr, cx, dy - dr * 1.9);
-        cairo_curve_to (cr, cx + dr * 0.5, dy - dr, cx + dr, dy - dr * 0.4, cx + dr, dy + dr * 0.2);
-        cairo_arc (cr, cx, dy + dr * 0.2, dr, 0, G_PI);
-        cairo_curve_to (cr, cx - dr, dy - dr * 0.4, cx - dr * 0.5, dy - dr, cx, dy - dr * 1.9);
-        rgb (cr, VR_SEA_LINE, 1.0);
-        cairo_fill_preserve (cr);
-        rgb (cr, VR_INK, 1.0);
-        cairo_set_line_width (cr, l * 0.6);
-        cairo_stroke (cr);
-        cairo_set_line_width (cr, l * 1.3);
-        cairo_move_to (cr, cx - s * 0.9, cy + r * 0.8);
-        cairo_line_to (cr, cx + s * 0.9, cy + r * 0.8);
-        cairo_stroke (cr);
-        cairo_set_line_width (cr, l);
-        cairo_arc (cr, cx, cy, r * 0.17, -G_PI * 0.15, G_PI * 1.25);
-        cairo_stroke (cr);
-        chevron (cr, cx + r * 0.17 * cos (-G_PI * 0.15), cy + r * 0.17 * sin (-G_PI * 0.15), s * 0.55, G_PI * 0.4);
+        double s = g->chevron, off = r * 0.5;
+        chevron (cr, cx, cy - off - s * 0.4, s, -G_PI / 2);
+        chevron (cr, cx, cy + off + s * 0.4, s, G_PI / 2);
         cairo_stroke (cr);
     }
 }
@@ -686,10 +677,12 @@ controls (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int
 {
     float side = margin + 10 * u, bottom = (float) height - margin - 14 * u;
     float rest = f->rest, active = f->active;
-    GuideSpec track = { 1, 2.0 * u }, knob = { 0, 2.0 * u }, ring = { 2, 2.0 * u };
+    /* the line the same whole number of pixels all round each of them */
+    double line = fmax (1.0, round (2.0 * u));
+    int tw = (int) (156 * u), th = (int) (46 * u), rd = (int) (84 * u);
+    GuideSpec track = { 1, line, 0 }, knob = { 0, line, 0 }, ring = { 2, line, th * 0.13 };
 
     /* the left: the slider, and a knob where the steering is */
-    int tw = (int) (156 * u), th = (int) (46 * u);
     g_autofree char *tkey = g_strdup_printf ("g1|%d", tw);
     Sprite *ts = sprite (hud, tkey, tw, th, draw_guide, &track);
     float tx = side + tw * 0.5f, ty = bottom - th * 0.5f;
@@ -698,14 +691,13 @@ controls (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int
         ty = f->left.y0;
     }
     float la = f->left.active ? active : rest;
-    quad (hud, ts, tx, ty, 0.0f, la);
+    quad_px (hud, ts, tx, ty, la);
     int ks = (int) (40 * u);
     g_autofree char *kkey = g_strdup_printf ("g0|%d", ks);
     Sprite *ksp = sprite (hud, kkey, ks, ks, draw_guide, &knob);
     quad (hud, ksp, tx + vr_clampf (f->steer, -1.0f, 1.0f) * (tw * 0.5f - th * 0.5f), ty, 0.0f, fminf (1.0f, la + 0.15f));
 
     /* the right: the pad, and the thumb on it */
-    int rd = (int) (84 * u);
     g_autofree char *rkey = g_strdup_printf ("g2|%d", rd);
     Sprite *rs = sprite (hud, rkey, rd, rd, draw_guide, &ring);
     float rx = (float) width - side - rd * 0.5f, ry = bottom - rd * 0.5f;
@@ -714,7 +706,7 @@ controls (VrHud *hud, const VrHudFrame *f, float u, float margin, int width, int
         rx = f->right.x0;
         ry = f->right.y0;
     }
-    quad (hud, rs, rx, ry, 0.0f, ra);
+    quad_px (hud, rs, rx, ry, ra);
     if (f->right.active) {
         float dx = f->right.x - f->right.x0, dy = f->right.y - f->right.y0, len = sqrtf (dx * dx + dy * dy);
         float most = rd * 0.32f;
