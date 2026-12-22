@@ -50,6 +50,12 @@ test_places (void)
   g_assert_cmpint (fm_glyph_for_file ("application/pdf", "a.pdf"), ==, FM_GLYPH_PDF);
   g_assert_cmpint (fm_glyph_for_file ("application/x-compressed-tar", "a.tar.gz"), ==, FM_GLYPH_ARCHIVE);
   g_assert_cmpint (fm_glyph_for_file ("application/vnd.debian.binary-package", "a.deb"), ==, FM_GLYPH_PACKAGE);
+  /* books, though an EPUB and a zipped FictionBook are zip files; by their type when the name does not say */
+  g_assert_cmpint (fm_glyph_for_file ("application/epub+zip", "a.epub"), ==, FM_GLYPH_BOOK);
+  g_assert_cmpint (fm_glyph_for_file ("application/x-zip-compressed-fb2", "a.fb2.zip"), ==, FM_GLYPH_BOOK);
+  g_assert_cmpint (fm_glyph_for_file ("application/x-mobi8-ebook", "Book"), ==, FM_GLYPH_BOOK);
+  g_assert_cmpint (fm_glyph_for_file ("application/octet-stream", "a.azw3"), ==, FM_GLYPH_BOOK);
+  g_assert_cmpint (fm_glyph_for_file ("application/zip", "a.zip"), ==, FM_GLYPH_ARCHIVE);
   g_assert_cmpint (fm_glyph_for_scheme ("sftp"), ==, FM_GLYPH_REMOTE_SFTP);
 }
 
