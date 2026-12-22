@@ -35,10 +35,11 @@ tile (#B71C1C), its lens black. The lens is a hole in the glyph; the script draw
 hole's radius (ICONS' lens). Podcasts' are our own too: white on a deep purple (#8E24AA), a purple redder and darker
 than Dictate's violet.
 
-Eleven glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
+Twelve glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
 "camera", "box-open" (App Installer), "bag-shopping" (the store: Software), "note-sticky" (Notes), "microchip" (Info, white on a deep pink
-of our own, #AD1457, as H2O has no icon for it), "car-on" (OBD2), "podcast" (Podcasts) and "car" (Car, white on a deep orange of our own,
-#D84315, as H2O has no icon for it), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
+of our own, #AD1457, as H2O has no icon for it), "car-on" (OBD2), "podcast" (Podcasts), "car" (Car, white on a deep orange of our own,
+#D84315, as H2O has no icon for it) and "comments" (VibeGram, white on a diagonal of our own from a violet to a pink,
+#7C4DFF to #F50057), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
 fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
 @fortawesome/fontawesome-free, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
 40/48 of the Material glyphs' box, the share a Material glyph's 40 units take of its 48.

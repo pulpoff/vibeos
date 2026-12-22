@@ -8,7 +8,7 @@ include /usr/share/dpkg/pkg-info.mk
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
-APPS := calculator calendar clock compass contacts dialer messaging browser settings weather camera gallery notes files dictate vibe installer software video terminal documents info obd2 getit podcasts car
+APPS := calculator calendar clock compass contacts dialer messaging browser settings weather camera gallery notes files dictate vibe installer software video terminal documents info obd2 getit podcasts car vibegram
 # build directory:source directory
 PROJECTS := top:. libvibeos:libvibeos speech:speech devtools:devtools extension:extension session:session $(foreach a,$(APPS),$(a):apps/$(a))
 BUILDDIRS := $(foreach p,$(PROJECTS),obj-$(firstword $(subst :, ,$(p))))
@@ -24,13 +24,20 @@ TEST_ENV := LD_LIBRARY_PATH=$(TEST_LIBS) VIBEOS_THEME_TOOL=$(CURDIR)/obj-top/lib
 %:
 	dh $@
 
+# VibeGram's TDLib: the folder apps/vibegram/tdlib/build.sh made for this architecture (out/ARCH: libtdjson and its
+# licence), given as VIBEGRAM_TDLIB=DIR; without it the package has no TDLib, and VibeGram says so when it starts.
+# Its API key comes from apps/vibegram/api-credentials.ini, which git ignores (apps/vibegram/README).
+VIBEGRAM_TDLIB ?=
+VIBEGRAM_CONFIGURE := $(if $(VIBEGRAM_TDLIB),-Dtdlib_dir=$(VIBEGRAM_TDLIB))
+
 # each project is configured right before it is built (it needs the ones before it built)
 override_dh_auto_configure:
 
 override_dh_auto_build:
 	set -e; for p in $(PROJECTS); do \
-		b=obj-$${p%%:*}; s=$${p#*:}; \
-		dh_auto_configure --sourcedirectory=$$s --builddirectory=$$b; \
+		b=obj-$${p%%:*}; s=$${p#*:}; extra=; \
+		[ "$$s" != apps/vibegram ] || extra="$(VIBEGRAM_CONFIGURE)"; \
+		dh_auto_configure --sourcedirectory=$$s --builddirectory=$$b -- $$extra; \
 		dh_auto_build --sourcedirectory=$$s --builddirectory=$$b; \
 	done
 
@@ -76,4 +83,4 @@ override_dh_installsystemd:
 SHARED_LIBS := libspongy-1-0 libspongy-gtk-1-0 libtonal-1-0 libvibeos-1-0 libvibeos-speech-1-0
 override_dh_makeshlibs:
 	set -e; for p in $(SHARED_LIBS); do dh_makeshlibs -p$$p -V "$$p (= $(DEB_VERSION))"; done
-	dh_makeshlibs $(foreach p,$(SHARED_LIBS),-N$(p))
+	dh_makeshlibs $(foreach p,$(SHARED_LIBS),-N$(p)) -X/usr/lib/vibeos-vibegram/

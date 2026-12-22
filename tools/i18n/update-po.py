@@ -14,7 +14,7 @@ from component import Component  # noqa: E402
 from pofile import PLURAL_FORMS, PoFile  # noqa: E402
 
 LANGUAGE_NAMES = {'de': 'German', 'es': 'Spanish', 'fr': 'French', 'it': 'Italian', 'nl': 'Dutch', 'ru': 'Russian',
-                  'pl': 'Polish', 'he': 'Hebrew', 'uk': 'Ukrainian'}
+                  'pl': 'Polish', 'he': 'Hebrew', 'uk': 'Ukrainian', 'uz': 'Uzbek'}
 
 
 def without_date(text):

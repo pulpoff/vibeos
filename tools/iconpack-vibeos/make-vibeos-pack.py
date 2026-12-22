@@ -80,6 +80,7 @@ ICONS = {
     "obd2":       ("fa/car-on",         "#E64A19",                           WHITE),      # no H2O: a deep orange
     "getit":      ("fa/magnet",         "#C2185B",                           WHITE),      # no H2O: a deep pink
     "podcasts":   ("fa/podcast",        "#8E24AA",                           WHITE),      # our own: a deep purple
+    "vibegram":   ("fa/comments",       ("#7C4DFF", "#F50057", "diagonal"),  WHITE),      # our own: a violet to a pink
 }
 
 # desktop id -> drawable (our apps by their own ids, GNOME's by theirs): gnome-free's map
@@ -106,6 +107,7 @@ MAP = {
     "vibeos.Podcasts.desktop": "podcasts", "org.gnome.Podcasts.desktop": "podcasts",
     "vibeos.Terminal.desktop": "terminal",
     "vibeos.Car.desktop": "car",
+    "vibeos.VibeGram.desktop": "vibegram",
     "org.gnome.Console.desktop": "terminal", "org.gnome.Ptyxis.desktop": "terminal",
     "vibeos.Gallery.desktop": "gallery", "org.gnome.Loupe.desktop": "gallery",
     "org.gnome.Papers.desktop": "documents", "org.gnome.Evince.desktop": "documents",

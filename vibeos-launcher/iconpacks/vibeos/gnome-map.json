@@ -53,5 +53,6 @@
  "vibeos.Settings.desktop": "settings",
  "vibeos.Software.desktop": "store",
  "vibeos.Terminal.desktop": "terminal",
+ "vibeos.VibeGram.desktop": "vibegram",
  "vibeos.Weather.desktop": "weather"
 }
