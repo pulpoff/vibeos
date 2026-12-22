@@ -106,6 +106,16 @@ test('text', executable('test-text', 'tests/test-text.c', 'src/text.c',
      env: ['FONTCONFIG_FILE=' + configure_file(input: 'tests/fonts.conf.in', output: 'test-text-fonts.conf',
                                                configuration: text_fonts).full_path()])
 
+# a frame's textures on the GPU when its draws run, those written while it is drawn too: the widgets' clocks laid out
+# as they are drawn, every minute of a day and every date of a year in the first frame that draws them; gfx.c and
+# text.c over a backend of the test's, on the text test's fonts
+test('frame', executable('test-frame', 'tests/test-frame.c', 'src/gfx.c', 'src/text.c',
+                         include_directories: include_directories('src'),
+                         dependencies: [dependency('glib-2.0'), dependency('freetype2'), dependency('harfbuzz'),
+                                        dependency('fontconfig'), dependency('icu-uc'), libm]),
+     env: ['FONTCONFIG_FILE=' + meson.current_build_dir() / 'test-text-fonts.conf', 'TZ=UTC'],
+     timeout: 300)
+
 # a saved home screen when VibeOS's own app comes for GNOME's (the Gallery for the Image Viewer, Documents for Papers),
 # and the shipped home screens naming ours; on a file from before widgets and on one with them
 test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model.c', 'src/apps.c', 'src/widgets.c',
