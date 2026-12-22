@@ -64,6 +64,7 @@ echo Off > "$R/sys/class/drm/card0-DSI-1/dpms"
 printf 'wakeup stat 00001000, wakeup2 stat 00000000\nAPSOC down 13 -> 14\nMIF down 13 -> 14\nearly wake-ups 0 -> 0\n' \
 	> "$R/sys/kernel/debug/exynos9820-sleep/last"
 echo '1000.00 900.00' > "$R/proc/uptime"; : > "$R/proc/cmdline"; : > "$R/fake/log"; : > "$R/fake/queue"
+mkdir -p "$R/proc/sys/kernel"; echo 7.2.15-s10e-4 > "$R/proc/sys/kernel/osrelease"
 cat > "$R/proc/interrupts" << 'EOF'
            CPU0       CPU1
 112:         10          0          gpa1   6 Level     max77705
@@ -223,6 +224,17 @@ screen on; sleep 1.5
 check "freeze, nothing armed" sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^freeze errno=0 mode=0 pstore=N eint=1048578 int_en=4096 mif=421 ufs=3'"
 check "nothing changed" armed_back
 echo 0 > "$R/sys/class/power_supply/max77705-charger/online"
+
+# ---- 2b: a kernel before 7.2.15-s10e-4 (no EARLY_WAKEUP_DPU: its deep sleeps die at the wake) ----
+mark "2b: 7.2.15-s10e-3, the boot menu's previous kernel: s2idle"
+echo 7.2.15-s10e-3 > "$R/proc/sys/kernel/osrelease"
+screen off
+check "s2idle, with the reason" wait_log "s2idle \(deep not now: this kernel \(7\.2\.15-s10e-3\) does not set EARLY_WAKEUP_DPU \(deep sleep from 7\.2\.15-s10e-4 on\)\) 1\.[0-9] s, woken by IRQ 129" 15
+screen on; sleep 1.5
+check "freeze, nothing armed" sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^freeze errno=0 mode=0 pstore=N eint=1048578 int_en=4096 mif=421 ufs=3'"
+check "no mem at all" sh -c "! tail -n +$FMARK '$R/fake/log' | grep -q '^mem '"
+check "nothing changed" armed_back
+echo 7.2.15-s10e-4 > "$R/proc/sys/kernel/osrelease"
 
 # ---- 3: Bluetooth ----
 mark "3: a Bluetooth device connected: s2idle; Bluetooth on with none: deep"
@@ -430,6 +442,18 @@ mv "$R/$P/mode" "$R/$P/mode.away"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
 check "a kernel without it: not now" grep -q '^deep sleep: not now (this kernel has no deep sleep)' "$T/status.txt"
 mv "$R/$P/mode.away" "$R/$P/mode"
+for k in 7.2.15-s10e-3 7.2.15-s10e-2 ''; do
+	echo "$k" > "$R/proc/sys/kernel/osrelease"
+	S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > "$T/why.txt"; st=$?
+	check "kernel '$k': not now (exit 3), the reason, nothing armed" sh -c "[ $st = 3 ] && grep -qx 'this kernel (${k:-?}) does not set EARLY_WAKEUP_DPU (deep sleep from 7.2.15-s10e-4 on)' $T/why.txt"
+	check "kernel '$k': nothing changed" armed_back
+done
+rm "$R/proc/sys/kernel/osrelease"
+S10E_DEEP_ROOT=$R "$S/s10e-deep" prepare > "$T/why.txt"; st=$?
+check "no osrelease to read: not now" sh -c "[ $st = 3 ] && grep -q 'does not set EARLY_WAKEUP_DPU' $T/why.txt"
+echo 7.2.15-s10e-4 > "$R/proc/sys/kernel/osrelease"
+S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
+check "7.2.15-s10e-4: not refused for the kernel" sh -c "grep -q '^deep sleep: ' $T/status.txt && ! grep -q EARLY_WAKEUP_DPU $T/status.txt"
 
 echo
 if [ $FAILS = 0 ]; then echo "all passed ($T)"; else echo "$FAILS FAILED ($T: sleepd.log, root/fake/log)"; fi

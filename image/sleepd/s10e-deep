@@ -14,8 +14,12 @@
 # status      The settings now, and what prepare would say.
 #
 # Not now (s2idle this time), each for a reason seen on the phone:
-#   - The kernel has no deep sleep (exynos9820-sleep, mem_sleep "deep"), e.g. 7.2.15-s10e-2 from U-Boot's second
-#     entry.
+#   - The kernel has no deep sleep (exynos9820-sleep, mem_sleep "deep"), e.g. 7.2.15-s10e-2.
+#   - The kernel is not 7.2.15-s10e-4 (DEEP_KERNEL), the first to set CMU_TOP's EARLY_WAKEUP_DPU as stock sets it:
+#     the kernels before it leave it as S-Boot does (0/0), and with that the DPU's CMU cannot be reached after a SoC
+#     sleep, so every deep sleep of 12-19..12-22 died at the wake (an SError at the CMU_DPU restore). Set by hand
+#     before each sleep, -3 slept 3 in 3; -4, which sets it itself, slept 3 in 3 (2026-12-22). 7.2.15-s10e-3, U-Boot's
+#     "previous kernel" from vibeos-device-s10e 0.1.8+6 on, sleeps s2idle.
 #   - The charger or a USB cable is in. The max77705's interrupt (~3/s while charging) ends every deep sleep at once
 #     (errno 16, 2026-12-15), and on the cable there is no battery to save.
 #   - Wi-Fi came up (was loaded, reloaded or reset) less than WIFI_SETTLE s ago, or is being loaded or reloaded right
@@ -83,6 +87,8 @@ WIFI_SETTLE=${S10E_DEEP_WIFI_SETTLE:-180}
 LOCK=$R/run/s10e-minimal.lock
 GATEWAY=$R/home/user/.config/systemd/user/calls-daemon.service
 MEM_SLEEP=$R/sys/power/mem_sleep
+OSREL=$R/proc/sys/kernel/osrelease
+DEEP_KERNEL=7.2.15-s10e-4
 LAST=$R/sys/kernel/debug/exynos9820-sleep/last
 STATE=$R/run/s10e-deep.state
 MARK=$R/var/lib/s10e-sleepd/deep-asleep
@@ -95,6 +101,11 @@ log() { echo "s10e-deep: $*"; }
 why_not() {
 	if [ ! -w "$P/mode" ] || ! grep -qw deep "$MEM_SLEEP" 2>/dev/null; then
 		echo "this kernel has no deep sleep"
+		return 1
+	fi
+	rel=$(cat "$OSREL" 2>/dev/null)
+	if [ "$rel" != "$DEEP_KERNEL" ]; then
+		echo "this kernel (${rel:-?}) does not set EARLY_WAKEUP_DPU (deep sleep from $DEEP_KERNEL on)"
 		return 1
 	fi
 	for s in "$PSU"/*; do
