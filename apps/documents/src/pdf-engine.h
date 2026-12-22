@@ -78,6 +78,8 @@ void        pdf_engine_free         (PdfEngine *engine);
 gboolean    pdf_engine_is_pictures  (PdfEngine *engine);           /* comics, TIFF: never shown inverted */
 /* a book, laid out to the reader's page */
 gboolean    pdf_engine_is_reflowable (PdfEngine *engine);
+/* read right to left (Hebrew, Arabic): its pages turned the other way, a spread's first on the right */
+gboolean    pdf_engine_is_right_to_left (PdfEngine *engine);
 /* a book laid out (again) to `reflow`: its pages are then that many, that size; nothing for a document with pages */
 void        pdf_engine_layout       (PdfEngine *engine, const PdfReflow *reflow);
 /* the first page of each chapter, from 0, ascending (a document with pages: one chapter) */

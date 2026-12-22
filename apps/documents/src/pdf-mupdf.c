@@ -4,14 +4,15 @@
  * page and text (PdfReflow).
  *
  * Each document has a MuPDF context of its own, used on the engine's one thread only: no locks, nothing shared with
- * another document read at the same time (a cover made in the library while a book is open). MuPDF's warnings go to
- * the debug log. The page loaded last and its text are kept, as the same page is drawn, its links read and its text
- * searched one after the other. */
+ * another document read at the same time (a cover made in the library while a book is open) but the system's font
+ * files found for MuPDF, kept under a lock. MuPDF's warnings go to the debug log. The page loaded last and its text
+ * are kept, as the same page is drawn, its links read and its text searched one after the other. */
 #include "pdf-backend.h"
 
 #include <fontconfig/fontconfig.h>
 #include <mupdf/fitz.h>
 #include <mupdf/pdf.h>
+#include <mupdf/ucdn.h>
 #include <string.h>
 
 #define STORE_BYTES  (64u << 20)   /* MuPDF's cache of fonts, pictures and laid-out chapters */
@@ -22,6 +23,8 @@ typedef struct {
   fz_document *doc;
   pdf_document *pdf;             /* the PDF's own (labels, page sizes without loading the pages), or NULL */
   gboolean reflowable;
+  gboolean hyphenated;           /* the hyphen packages' patterns given to its context (when first laid out) */
+  gboolean direction_found, rtl; /* read right to left (mupdf_right_to_left), found once */
   int n_pages;
   char *title, *author;          /* metadata found by the reader that made the source (a Kindle book), or NULL */
   GBytes *cover;                 /* the cover's picture, found once (`cover_found`) */
@@ -55,8 +58,72 @@ on_error (void *user, const char *message)
   g_debug ("mupdf error: %s", message);
 }
 
-/* the families the reader's settings offer (PdfReflow's css names them): those, and only those, come from the
- * system's fonts. A PDF's fonts that are not in it are MuPDF's own, as before, whatever the system has. */
+/* ---- fonts -------------------------------------------------------------------------------------------------------- */
+
+/* VibeOS's MuPDF (libmupdf28.2 1.28.2+ds1-4+vibeos1, patches/mupdf/) has only the 14 standard PDF fonts built in
+ * (URW's, made from fonts-urw-base35's Type 1 fonts when it is built): a PDF's Times, Helvetica, Courier, Symbol and
+ * ZapfDingbats, their other names (Arial, Times New Roman ...), and a book's serif, sans-serif and monospace are
+ * MuPDF's own. The system's OpenType copies would be the same letters, but MuPDF reads no characters from their Symbol
+ * (U+FFFD for a PDF's Greek). The rest come from the system's, here, by fontconfig:
+ * - a font by its family (the reader's settings', PdfReflow's css; a book's) or a PDF's by its PostScript name, if the
+ *   system has that font: not fontconfig's nearest, as MuPDF's own fonts are better than a stranger;
+ * - the fonts a PDF in Chinese, Japanese or Korean does not embed: one with the characters of its collection;
+ * - a character the font in use has not: a font with the letters of its script (Hebrew, Arabic, Han ...) and, but
+ *   for Chinese, Japanese and Korean, the most symbols and emoji, which MuPDF asks for in the script of the text
+ *   around them; in black and white (MuPDF draws no colour fonts: DejaVu Sans).
+ * fontconfig is asked once a process for each: its answer (a file, or none) is kept. */
+
+/* a letter of each script that has fonts: what a font for the script must have */
+static const struct {
+  int script;
+  gunichar letter;
+} script_letters[] = {
+  { UCDN_SCRIPT_LATIN, 'a' }, { UCDN_SCRIPT_GREEK, 0x03B1 }, { UCDN_SCRIPT_CYRILLIC, 0x0436 },
+  { UCDN_SCRIPT_ARMENIAN, 0x0561 }, { UCDN_SCRIPT_HEBREW, 0x05D0 }, { UCDN_SCRIPT_ARABIC, 0x0627 },
+  { UCDN_SCRIPT_SYRIAC, 0x0710 }, { UCDN_SCRIPT_THAANA, 0x0780 }, { UCDN_SCRIPT_NKO, 0x07CA },
+  { UCDN_SCRIPT_DEVANAGARI, 0x0915 }, { UCDN_SCRIPT_BENGALI, 0x0995 }, { UCDN_SCRIPT_GURMUKHI, 0x0A15 },
+  { UCDN_SCRIPT_GUJARATI, 0x0A95 }, { UCDN_SCRIPT_ORIYA, 0x0B15 }, { UCDN_SCRIPT_TAMIL, 0x0B95 },
+  { UCDN_SCRIPT_TELUGU, 0x0C15 }, { UCDN_SCRIPT_KANNADA, 0x0C95 }, { UCDN_SCRIPT_MALAYALAM, 0x0D15 },
+  { UCDN_SCRIPT_SINHALA, 0x0D9A }, { UCDN_SCRIPT_THAI, 0x0E01 }, { UCDN_SCRIPT_LAO, 0x0E81 },
+  { UCDN_SCRIPT_TIBETAN, 0x0F40 }, { UCDN_SCRIPT_MYANMAR, 0x1000 }, { UCDN_SCRIPT_GEORGIAN, 0x10D0 },
+  { UCDN_SCRIPT_HANGUL, 0xAC00 }, { UCDN_SCRIPT_ETHIOPIC, 0x1200 }, { UCDN_SCRIPT_CHEROKEE, 0x13A0 },
+  { UCDN_SCRIPT_CANADIAN_ABORIGINAL, 0x1401 }, { UCDN_SCRIPT_OGHAM, 0x1681 }, { UCDN_SCRIPT_RUNIC, 0x16A0 },
+  { UCDN_SCRIPT_KHMER, 0x1780 }, { UCDN_SCRIPT_MONGOLIAN, 0x1820 }, { UCDN_SCRIPT_HIRAGANA, 0x3042 },
+  { UCDN_SCRIPT_KATAKANA, 0x30A2 }, { UCDN_SCRIPT_BOPOMOFO, 0x3105 }, { UCDN_SCRIPT_HAN, 0x4E2D },
+  { UCDN_SCRIPT_YI, 0xA000 }, { UCDN_SCRIPT_TIFINAGH, 0x2D30 }, { UCDN_SCRIPT_VAI, 0xA500 },
+  { UCDN_SCRIPT_JAVANESE, 0xA984 }, { UCDN_SCRIPT_BALINESE, 0x1B13 }, { UCDN_SCRIPT_SUNDANESE, 0x1B83 },
+  { UCDN_SCRIPT_CHAM, 0xAA00 }, { UCDN_SCRIPT_TAI_THAM, 0x1A20 }, { UCDN_SCRIPT_TAI_VIET, 0xAA80 },
+  { UCDN_SCRIPT_TAI_LE, 0x1950 }, { UCDN_SCRIPT_NEW_TAI_LUE, 0x1980 }, { UCDN_SCRIPT_LIMBU, 0x1900 },
+  { UCDN_SCRIPT_LEPCHA, 0x1C00 }, { UCDN_SCRIPT_OL_CHIKI, 0x1C5A }, { UCDN_SCRIPT_SAURASHTRA, 0xA882 },
+  { UCDN_SCRIPT_GLAGOLITIC, 0x2C30 }, { UCDN_SCRIPT_COPTIC, 0x2C81 }, { UCDN_SCRIPT_BUGINESE, 0x1A00 },
+  { UCDN_SCRIPT_TAGALOG, 0x1703 }, { UCDN_SCRIPT_SYLOTI_NAGRI, 0xA800 }, { UCDN_SCRIPT_MEETEI_MAYEK, 0xABC0 },
+};
+
+/* what has no script (punctuation, arrows, mathematics, shapes, emoji): MuPDF asks for those in the script of the
+ * text around them, so a script's font is the one with its letters and the most of these */
+static const gunichar symbols[] = { 0x2192, 0x2211, 0x221E, 0x2500, 0x25CF, 0x2605, 0x263A, 0x2713, 0x1F600, 0x1F44D };
+
+/* a collection's language for fontconfig and a character of it (FZ_ADOBE_CNS, GB, JAPAN, KOREA) */
+static const struct {
+  const char *lang;
+  gunichar letter;
+} collections[] = { { "zh-tw", 0x4E2D }, { "zh-cn", 0x4E2D }, { "ja", 0x3042 }, { "ko", 0xAC00 } };
+
+typedef struct {
+  char *file;                    /* NULL: none */
+  int index;
+} FontFile;
+
+static void
+font_file_free (gpointer data)
+{
+  FontFile *f = data;
+
+  g_free (f->file);
+  g_free (f);
+}
+
+/* the reader's families */
 static gboolean
 is_reader_font (const char *name)
 {
@@ -66,61 +133,250 @@ is_reader_font (const char *name)
   return !g_ascii_strcasecmp (name, "VibeOS Roboto");
 }
 
+/* `match` of `family` (any of its names) */
+static gboolean
+is_family (FcPattern *match, const char *family)
+{
+  FcChar8 *name;
+
+  for (int i = 0; FcPatternGetString (match, FC_FAMILY, i, &name) == FcResultMatch; i++)
+    if (!g_ascii_strcasecmp ((const char *) name, family))
+      return TRUE;
+  return FALSE;
+}
+
+/* `match` with the PostScript name `name` */
+static gboolean
+is_postscript (FcPattern *match, const char *name)
+{
+  FcChar8 *found;
+
+  return FcPatternGetString (match, FC_POSTSCRIPT_NAME, 0, &found) == FcResultMatch
+         && !g_ascii_strcasecmp ((const char *) found, name);
+}
+
+/* `match` with each of `chars` */
+static gboolean
+has_chars (FcPattern *match, const gunichar *chars, gsize n)
+{
+  FcCharSet *set;
+
+  if (FcPatternGetCharSet (match, FC_CHARSET, 0, &set) != FcResultMatch)
+    return FALSE;
+  for (gsize i = 0; i < n; i++)
+    if (!FcCharSetHasChar (set, chars[i]))
+      return FALSE;
+  return TRUE;
+}
+
+/* the file fontconfig matches `pattern` with (and destroys it), if it is `family` in the weight and slant asked for,
+ * or the font named `postscript` (each: any, given NULL); or, given `chars` (a script's letter, a collection's
+ * character), fontconfig's best font that has them. Kept under `key` */
+static FontFile *
+find_font_file (const char *key, FcPattern *pattern, const char *family, const char *postscript, const gunichar *chars,
+                gsize n_chars)
+{
+  static GMutex lock;
+  static GHashTable *found;
+  FontFile *f;
+
+  g_mutex_lock (&lock);
+  if (!found)
+    found = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, font_file_free);
+  f = g_hash_table_lookup (found, key);
+  if (!f)
+    {
+      FcPattern *match;
+      FcResult result;
+      FcChar8 *file;
+      int asked, weight, slant;
+
+      f = g_new0 (FontFile, 1);
+      FcPatternAddBool (pattern, FC_SCALABLE, FcTrue);
+      FcConfigSubstitute (NULL, pattern, FcMatchPattern);
+      FcDefaultSubstitute (pattern);
+      if (n_chars > 0)
+        {
+          /* the best that has them: fontconfig's best match may have more of the pattern's other characters but not
+           * these */
+          FcFontSet *sorted = FcFontSort (NULL, pattern, FcFalse, NULL, &result);
+
+          match = NULL;
+          for (int i = 0; sorted && !match && i < sorted->nfont; i++)
+            if (has_chars (sorted->fonts[i], chars, n_chars))
+              match = FcFontRenderPrepare (NULL, pattern, sorted->fonts[i]);
+          if (sorted)
+            FcFontSetDestroy (sorted);
+        }
+      else
+        match = FcFontMatch (NULL, pattern, &result);
+      if (match && (!family || is_family (match, family)) && (!postscript || is_postscript (match, postscript))
+          && FcPatternGetString (match, FC_FILE, 0, &file) == FcResultMatch)
+        {
+          /* a family's: bold for bold, italic (or oblique) for italic, not the regular face, which MuPDF would not
+           * embolden */
+          gboolean styled = TRUE;
+
+          if (family && FcPatternGetInteger (pattern, FC_WEIGHT, 0, &asked) == FcResultMatch
+              && FcPatternGetInteger (match, FC_WEIGHT, 0, &weight) == FcResultMatch)
+            styled = (asked >= FC_WEIGHT_DEMIBOLD) == (weight >= FC_WEIGHT_DEMIBOLD);
+          if (family && styled && FcPatternGetInteger (pattern, FC_SLANT, 0, &asked) == FcResultMatch
+              && FcPatternGetInteger (match, FC_SLANT, 0, &slant) == FcResultMatch)
+            styled = (asked != FC_SLANT_ROMAN) == (slant != FC_SLANT_ROMAN);
+          if (styled)
+            {
+              f->file = g_strdup ((const char *) file);
+              FcPatternGetInteger (match, FC_INDEX, 0, &f->index);
+            }
+        }
+      if (match)
+        FcPatternDestroy (match);
+      g_hash_table_insert (found, g_strdup (key), f);
+    }
+  g_mutex_unlock (&lock);
+  FcPatternDestroy (pattern);
+  return f;
+}
+
+static fz_font *
+font_from_file (fz_context *ctx, const char *name, FontFile *f)
+{
+  fz_font *font = NULL;
+
+  if (!f->file)
+    return NULL;
+  g_debug ("font %s: %s", name ? name : "(for a script)", f->file);
+  fz_var (font);
+  fz_try (ctx)
+    font = fz_new_font_from_file (ctx, name, f->file, f->index & 0xffff, 0);
+  fz_catch (ctx)
+    {
+      fz_report_error (ctx);
+      font = NULL;
+    }
+  return font;
+}
+
+static FcPattern *
+styled_pattern (const char *family, gboolean bold, gboolean italic)
+{
+  return FcPatternBuild (NULL, FC_FAMILY, FcTypeString, (const FcChar8 *) family, FC_WEIGHT, FcTypeInteger,
+                         bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR, FC_SLANT, FcTypeInteger,
+                         italic ? FC_SLANT_ITALIC : FC_SLANT_ROMAN, (char *) NULL);
+}
+
+/* a font by name. A PDF's come with the font's own name for it ("DejaVuSans,Bold", "ABCDEF+DejaVuSans"), a book's
+ * (fz_load_html_font) with a family and a style. `needs_exact_metrics`: a PDF's font without a descriptor
+ * (pdf_load_builtin_font), whose letters MuPDF then draws in its own Times if not here. */
 static fz_font *
 load_system_font (fz_context *ctx, const char *name, int bold, int italic, int needs_exact_metrics)
 {
-  FcPattern *pattern, *match;
-  FcResult result;
-  FcChar8 *family = NULL, *file = NULL;
-  int index = 0;
-  fz_font *font = NULL;
+  const char *plus;
+  g_autofree char *key = NULL, *postscript = NULL;
+  FcPattern *pattern;
+  fz_font *font;
 
-  if (needs_exact_metrics || !name || !is_reader_font (name))
+  /* a standard font, by any of its names (pdf_clean_font_name gives another string for those), and a PDF's font
+   * without a descriptor: MuPDF's own */
+  if (!name || !*name || pdf_clean_font_name (name) != name || needs_exact_metrics)
     return NULL;
-  pattern = FcPatternBuild (NULL, FC_FAMILY, FcTypeString, (const FcChar8 *) name, FC_WEIGHT, FcTypeInteger,
-                            bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR, FC_SLANT, FcTypeInteger,
-                            italic ? FC_SLANT_ITALIC : FC_SLANT_ROMAN, (char *) NULL);
-  FcConfigSubstitute (NULL, pattern, FcMatchPattern);
-  FcDefaultSubstitute (pattern);
-  match = FcFontMatch (NULL, pattern, &result);
-  FcPatternDestroy (pattern);
-  if (!match)
+  /* the family of that name (the reader's, a book's) */
+  key = g_strdup_printf ("family:%s:%d:%d", name, !!bold, !!italic);
+  font = font_from_file (ctx, name, find_font_file (key, styled_pattern (name, bold, italic), name, NULL, NULL, 0));
+  if (font || is_reader_font (name))
+    return font;
+  /* the font of that PostScript name (a PDF's), without the tag of a subset, its style after a hyphen */
+  plus = strchr (name, '+');
+  postscript = g_strdup (plus && plus - name == 6 ? plus + 1 : name);
+  g_strdelimit (postscript, ",", '-');
+  g_free (key);
+  key = g_strdup_printf ("postscript:%s", postscript);
+  pattern = FcPatternBuild (NULL, FC_POSTSCRIPT_NAME, FcTypeString, postscript, (char *) NULL);
+  return font_from_file (ctx, name, find_font_file (key, pattern, NULL, postscript, NULL, 0));
+}
+
+/* a font for a PDF's unembedded Chinese, Japanese or Korean (`ordering`: the character collection) */
+static fz_font *
+load_system_cjk_font (fz_context *ctx, const char *name, int ordering, int serif)
+{
+  g_autofree char *key = NULL;
+  FcPattern *pattern;
+
+  if (ordering < 0 || ordering >= (int) G_N_ELEMENTS (collections))
     return NULL;
-  /* the family asked for, not fontconfig's nearest: MuPDF's own fonts are better than a stranger */
-  if (FcPatternGetString (match, FC_FAMILY, 0, &family) == FcResultMatch
-      && !g_ascii_strcasecmp ((const char *) family, name)
-      && FcPatternGetString (match, FC_FILE, 0, &file) == FcResultMatch)
+  key = g_strdup_printf ("cjk:%d:%d", ordering, !!serif);
+  pattern = FcPatternBuild (NULL, FC_FAMILY, FcTypeString, serif ? "serif" : "sans-serif", FC_LANG, FcTypeString,
+                            collections[ordering].lang, FC_COLOR, FcTypeBool, FcFalse, (char *) NULL);
+  return font_from_file (ctx, name, find_font_file (key, pattern, NULL, NULL, &collections[ordering].letter, 1));
+}
+
+/* a font for the characters of `script` (in `language`) a font has not */
+static fz_font *
+load_system_fallback_font (fz_context *ctx, int script, int language, int serif, int bold, int italic)
+{
+  g_autofree char *key = NULL;
+  const gunichar *chars = NULL;
+  const char *lang = NULL;
+  gsize n = 0;
+  FcPattern *pattern;
+  gboolean cjk = script == UCDN_SCRIPT_HAN || script == UCDN_SCRIPT_HIRAGANA || script == UCDN_SCRIPT_KATAKANA
+                 || script == UCDN_SCRIPT_HANGUL || script == UCDN_SCRIPT_BOPOMOFO;
+
+  if (script == UCDN_SCRIPT_COMMON || script == UCDN_SCRIPT_INHERITED)
+    language = FZ_LANG_UNSET;
+  else
     {
-      FcPatternGetInteger (match, FC_INDEX, 0, &index);
-      fz_var (font);
-      fz_try (ctx)
-        font = fz_new_font_from_file (ctx, name, (const char *) file, index & 0xffff, 0);
-      fz_catch (ctx)
-        {
-          fz_report_error (ctx);
-          font = NULL;
-        }
+      for (gsize i = 0; !chars && i < G_N_ELEMENTS (script_letters); i++)
+        if (script_letters[i].script == script)
+          chars = &script_letters[i].letter, n = 1;
+      if (!chars)
+        return NULL;
     }
-  FcPatternDestroy (match);
-  return font;
+  if (script == UCDN_SCRIPT_HAN)
+    lang = language == FZ_LANG_ja ? "ja" : language == FZ_LANG_ko ? "ko" : language == FZ_LANG_zh_Hant ? "zh-tw"
+         : language == FZ_LANG_zh_Hans ? "zh-cn" : NULL;
+  else if (script == UCDN_SCRIPT_ARABIC && (language == FZ_LANG_ur || language == FZ_LANG_urd))
+    lang = "ur";
+  key = g_strdup_printf ("script:%d:%s:%d", script, lang ? lang : "", !!serif);
+  pattern = FcPatternBuild (NULL, FC_FAMILY, FcTypeString, serif ? "serif" : "sans-serif", FC_COLOR, FcTypeBool,
+                            FcFalse, (char *) NULL);
+  if (lang)
+    FcPatternAddString (pattern, FC_LANG, (const FcChar8 *) lang);
+  {
+    FcCharSet *set = FcCharSetCreate ();
+
+    for (gsize i = 0; i < n; i++)
+      FcCharSetAddChar (set, chars[i]);
+    /* and the symbols, which fontconfig counts the fonts' misses of; but not for Chinese, Japanese or Korean, where
+     * the language's letter forms come first */
+    for (gsize i = 0; !cjk && i < G_N_ELEMENTS (symbols); i++)
+      FcCharSetAddChar (set, symbols[i]);
+    FcPatternAddCharSet (pattern, FC_CHARSET, set);
+    FcCharSetDestroy (set);
+  }
+  /* the script's letter, which the font must have; symbols alone: the font with the most of them, though not all */
+  return font_from_file (ctx, NULL, find_font_file (key, pattern, NULL, NULL, chars, n));
 }
 
 /* ---- hyphenation -------------------------------------------------------------------------------------------------- */
 
 /* MuPDF has TeX's hyphenation patterns of 48 languages built in (Russian, German, Polish and the other European ones;
- * Hebrew is not hyphenated), but not Ukrainian's; and it reads a pattern with a letter outside ASCII wrongly
- * (fz_hyphenate_insert_pattern, 1.28: it stops after as many bytes as the pattern has characters, half a Cyrillic one),
- * so Russian words break in the wrong places. A hyphen package's patterns (the ones LibreOffice reads, hyphen-uk's:
- * hyphen/hyph_uk_UA.dic in a system data folder) are read here, put into MuPDF's tree of patterns as they should be,
- * and take the place of MuPDF's own: Ukrainian's, and those of the user's languages where they are installed. */
+ * Hebrew is not hyphenated), but not Ukrainian's; and Debian's 1.28 reads a pattern with a letter outside ASCII wrongly
+ * (fz_hyphenate_insert_pattern stops after as many bytes as the pattern has characters, half a Cyrillic one), so
+ * Russian words break in the wrong places (VibeOS's has the fix: patches/mupdf/). The hyphen packages' patterns (the
+ * ones LibreOffice reads: hyphen-de, -es, -fr, -it, -nl, -pl, -ru and -uk, which vibeos-documents depends on, for
+ * VibeOS's languages but English; hyphen/hyph_uk_UA.dic in a system data folder) are read here, put into MuPDF's tree
+ * of patterns as they should be, and take the place of MuPDF's own: those of VibeOS's languages, and of the user's
+ * where they are installed. A book's context is given them when it is first laid out (not a cover's, which is not). */
 
 #define MAX_PATTERN 64
 
-static const char *const always_hyphenated[] = { "uk" };
+static const char *const always_hyphenated[] = { "de", "es", "fr", "it", "nl", "pl", "ru", "uk" };
 
-/* a hyphen package's patterns for `language`, one a line: its charset line (only UTF-8 ones are read), its settings
- * (LEFTHYPHENMIN 2), comments, the patterns that change a word's letters (with a "/") and the second level (NEXTLEVEL,
- * for compound words) left out. NULL when there are none. */
+/* a hyphen package's patterns for `language`, one a line, in UTF-8 (from the charset of its first line: German's and
+ * Dutch's are Latin-1, Polish's Latin-2, Russian's KOI8-R). Left out: its settings (LEFTHYPHENMIN 2), comments, the
+ * patterns that change a word's letters (with a "/"), and in a file of two levels (German's, French's) the first, for
+ * compound words, which MuPDF's one level cannot use: the second is the ordinary patterns. NULL when there are none. */
 static GBytes *
 read_hyphen_patterns (const char *language)
 {
@@ -134,28 +390,45 @@ read_hyphen_patterns (const char *language)
 
       while (dir && (name = g_dir_read_name (dir)))
         {
-          g_autofree char *path = NULL, *contents = NULL;
+          g_autofree char *path = NULL, *contents = NULL, *text = NULL, *charset = NULL;
           g_auto (GStrv) lines = NULL;
+          const char *rest;
+          gsize length = 0;
           GString *patterns;
 
           if (!g_str_has_prefix (name, prefix) || !strchr ("_.", name[strlen (prefix)])
               || !g_str_has_suffix (name, ".dic"))
             continue;
           path = g_build_filename (folder, name, NULL);
-          if (!g_file_get_contents (path, &contents, NULL, NULL) || !g_utf8_validate (contents, -1, NULL))
+          if (!g_file_get_contents (path, &contents, &length, NULL))
             continue;
-          lines = g_strsplit (contents, "\n", -1);
-          if (!lines[0] || g_ascii_strcasecmp (g_strstrip (lines[0]), "UTF-8") != 0)
+          rest = memchr (contents, '\n', length);
+          if (!rest)
             continue;
+          charset = g_strstrip (g_strndup (contents, rest - contents));
+          rest++;
+          length -= rest - contents;
+          if (!g_ascii_strcasecmp (charset, "UTF-8"))
+            text = g_utf8_validate_len (rest, length, NULL) ? g_strndup (rest, length) : NULL;
+          else
+            text = g_convert (rest, length, "UTF-8", charset, NULL, NULL, NULL);
+          if (!text)
+            continue;
+          lines = g_strsplit (text, "\n", -1);
           patterns = g_string_new (NULL);
-          for (char **line = lines + 1; *line; line++)
+          for (char **line = lines; *line; line++)
             {
               char *pattern = g_strstrip (*line);
 
+              /* the first word of the line */
+              pattern[strcspn (pattern, " \t")] = '\0';
               if (g_str_equal (pattern, "NEXTLEVEL"))
-                break;
-              if (!*pattern || *pattern == '%' || g_ascii_isupper (*pattern) || strchr (pattern, '/')
-                  || g_utf8_strlen (pattern, -1) >= MAX_PATTERN)
+                {
+                  g_string_truncate (patterns, 0);
+                  continue;
+                }
+              if (!*pattern || *pattern == '%' || *pattern == '#' || g_ascii_isupper (*pattern)
+                  || strchr (pattern, '/') || g_utf8_strlen (pattern, -1) >= MAX_PATTERN)
                 continue;
               g_string_append_printf (patterns, "%s\n", pattern);
             }
@@ -180,7 +453,7 @@ hyphenation_free (Hyphenation *h)
   g_free (h);
 }
 
-/* the patterns there are of Ukrainian and of the user's languages, read once */
+/* the patterns there are of VibeOS's languages and of the user's, read once */
 static GPtrArray *
 hyphenations (void)
 {
@@ -328,7 +601,7 @@ new_context (void)
       fz_drop_context (ctx);
       return NULL;
     }
-  fz_install_load_system_font_funcs (ctx, load_system_font, NULL, NULL);
+  fz_install_load_system_font_funcs (ctx, load_system_font, load_system_cjk_font, load_system_fallback_font);
   return ctx;
 }
 
@@ -619,8 +892,6 @@ pdf_mupdf_open (const PdfSource *source, const char *password, PdfEngineStatus *
   e->doc = doc;
   e->pdf = pdf_specifics (ctx, doc);
   e->reflowable = reflowable;
-  if (reflowable)
-    add_hyphenators (ctx);
   e->n_pages = n;
   e->page_number = e->text_number = -1;
   e->title = g_strdup (source->title);
@@ -643,20 +914,19 @@ mupdf_reflowable (gpointer data)
   return ENGINE (data)->reflowable;
 }
 
-static int
-mupdf_layout (gpointer data, const PdfReflow *reflow)
+/* the book laid out to `reflow` (and its direction, when found right to left) */
+static void
+lay_out (Engine *e, const PdfReflow *reflow)
 {
-  Engine *e = ENGINE (data);
   fz_context *ctx = e->ctx;
+  g_autofree char *css = g_strconcat (reflow->css ? reflow->css : "", e->rtl ? "@page{direction:rtl}" : "", NULL);
   int n = e->n_pages;
 
-  if (!e->reflowable)
-    return e->n_pages;
   drop_page (e);
   fz_var (n);
   fz_try (ctx)
     {
-      fz_style_document (ctx, e->doc, 1, reflow->css ? reflow->css : "");
+      fz_style_document (ctx, e->doc, 1, css);
       fz_layout_document (ctx, e->doc, MAX (reflow->width, 72), MAX (reflow->height, 72), MAX (reflow->em, 4));
       n = fz_count_pages (ctx, e->doc);
     }
@@ -666,6 +936,28 @@ mupdf_layout (gpointer data, const PdfReflow *reflow)
       fz_ignore_error (ctx);
     }
   e->n_pages = MAX (n, 1);
+}
+
+static gboolean mupdf_right_to_left (gpointer data);
+
+/* A book read right to left is laid out so: right to left the base direction of each of its paragraphs (MuPDF takes
+ * a book's as left to right unless its markup says otherwise, which few do: their headings and the last lines of
+ * their paragraphs went to the left), found from the first layout's pages, which is then done again */
+static int
+mupdf_layout (gpointer data, const PdfReflow *reflow)
+{
+  Engine *e = ENGINE (data);
+
+  if (!e->reflowable)
+    return e->n_pages;
+  if (!e->hyphenated)
+    {
+      add_hyphenators (e->ctx);
+      e->hyphenated = TRUE;
+    }
+  lay_out (e, reflow);
+  if (!e->direction_found && mupdf_right_to_left (e))
+    lay_out (e, reflow);
   return e->n_pages;
 }
 
@@ -1210,6 +1502,76 @@ fb2_cover (Engine *e)
   return cover;
 }
 
+/* a script written right to left */
+static gboolean
+is_rtl_script (GUnicodeScript script)
+{
+  switch (script)
+    {
+    case G_UNICODE_SCRIPT_HEBREW:
+    case G_UNICODE_SCRIPT_ARABIC:
+    case G_UNICODE_SCRIPT_SYRIAC:
+    case G_UNICODE_SCRIPT_THAANA:
+    case G_UNICODE_SCRIPT_NKO:
+    case G_UNICODE_SCRIPT_SAMARITAN:
+    case G_UNICODE_SCRIPT_MANDAIC:
+    case G_UNICODE_SCRIPT_ADLAM:
+      return TRUE;
+    default:
+      return FALSE;
+    }
+}
+
+#define RTL_PAGES   4            /* a book's first pages read for its direction */
+#define RTL_LETTERS 2000         /* or so many letters */
+
+/* read right to left: a PDF that says so (its viewer preferences' Direction, R2L); a book whose first pages' letters
+ * are mostly of a script written so (Hebrew, Arabic ...), found once */
+static gboolean
+mupdf_right_to_left (gpointer data)
+{
+  Engine *e = ENGINE (data);
+  fz_context *ctx = e->ctx;
+  int rtl = 0, ltr = 0;
+
+  if (e->direction_found)
+    return e->rtl;
+  e->direction_found = TRUE;
+  if (e->pdf)
+    {
+      fz_try (ctx)
+        {
+          pdf_obj *direction = pdf_dict_getp (ctx, pdf_trailer (ctx, e->pdf), "Root/ViewerPreferences/Direction");
+
+          e->rtl = pdf_is_name (ctx, direction) && !strcmp (pdf_to_name (ctx, direction), "R2L");
+        }
+      fz_catch (ctx)
+        fz_ignore_error (ctx);
+      return e->rtl;
+    }
+  if (!e->reflowable)
+    return FALSE;
+  for (int page = 0; page < MIN (e->n_pages, RTL_PAGES) && rtl + ltr < RTL_LETTERS; page++)
+    {
+      if (!read_text (e, page))
+        continue;
+      for (gsize i = 0; i < e->n_chars; i++)
+        {
+          GUnicodeScript script;
+
+          if (!e->chars[i] || !g_unichar_isalpha (e->chars[i]))
+            continue;
+          script = g_unichar_get_script (e->chars[i]);
+          if (is_rtl_script (script))
+            rtl++;
+          else if (script != G_UNICODE_SCRIPT_COMMON && script != G_UNICODE_SCRIPT_INHERITED)
+            ltr++;
+        }
+    }
+  e->rtl = rtl > ltr;
+  return e->rtl;
+}
+
 static GBytes *
 mupdf_cover (gpointer data, const char *path)
 {
@@ -1481,4 +1843,5 @@ const PdfBackend pdf_mupdf_backend = {
   .layout = mupdf_layout,
   .chapters = mupdf_chapters,
   .cover = mupdf_cover,
+  .right_to_left = mupdf_right_to_left,
 };

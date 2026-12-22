@@ -35,7 +35,7 @@ typedef struct {
   /* load, layout */
   char *path, *password;
   PdfEngineStatus status;
-  gboolean pictures, reflowable;
+  gboolean pictures, reflowable, rtl;
   PdfReflow reflow;              /* its css the job's own */
   int n_pages;
   double *sizes;
@@ -62,7 +62,7 @@ struct _PdfDoc {
   PdfEngine *engine;             /* the worker's */
 
   char *path;
-  gboolean loading, loaded, locked, pictures, reflowable;
+  gboolean loading, loaded, locked, pictures, reflowable, rtl;
   PdfReflow wanted;              /* the layout asked for last (its css this object's own) */
   int layouts;                   /* layouts asked for and not yet back */
   int n_pages;
@@ -175,6 +175,7 @@ read_pages (PdfDoc *doc, Job *job)
     }
   job->outline = pdf_engine_outline (engine);
   job->chapters = pdf_engine_chapters (engine);
+  job->rtl = pdf_engine_is_right_to_left (engine);
 }
 
 static void
@@ -224,6 +225,7 @@ take_pages (PdfDoc *doc, Job *job)
   doc->labels = g_steal_pointer (&job->labels);
   doc->outline = g_steal_pointer (&job->outline);
   doc->chapters = g_steal_pointer (&job->chapters);
+  doc->rtl = job->rtl;
   doc->max_width = 1;
   for (int i = 0; i < doc->n_pages; i++)
     doc->max_width = MAX (doc->max_width, doc->sizes[2 * i]);
@@ -520,6 +522,12 @@ gboolean
 pdf_doc_is_reflowable (PdfDoc *self)
 {
   return self->reflowable;
+}
+
+gboolean
+pdf_doc_is_right_to_left (PdfDoc *self)
+{
+  return self->rtl;
 }
 
 void

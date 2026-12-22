@@ -13,9 +13,10 @@ i18n = import('i18n')
 glib = [dependency('glib-2.0', version: '>= 2.76'), dependency('gio-2.0')]
 json = dependency('json-glib-1.0')
 m = meson.get_compiler('c').find_library('m')
-# MuPDF (libmupdf: AGPL-3.0, Artifex; Debian's shared library, so its security updates are Debian's): PDF, XPS, EPUB,
-# FictionBook, MOBI, Word, Excel and PowerPoint, plain text as HTML; Kindle's AZW3 through pdf-mobi.c. The book fonts
-# from fontconfig (the system's, as Settings offers them), a text file's encoding found by uchardet: see DESIGN.md
+# MuPDF (libmupdf: AGPL-3.0, Artifex; on VibeOS its build of Debian's source without fonts or OCR, patches/mupdf/;
+# Debian's own works as well): PDF, XPS, EPUB, FictionBook, MOBI, Word, Excel and PowerPoint, plain text as HTML;
+# Kindle's AZW3 through pdf-mobi.c. Fonts from fontconfig (the system's: the books' as Settings offers them, and what
+# MuPDF has not built in), a text file's encoding found by uchardet: see DESIGN.md
 mupdf = [dependency('mupdf', version: '>= 1.24'), dependency('fontconfig'), dependency('uchardet')]
 # comic book archives (libarchive, BSD-2-Clause) and TIFF (libtiff), their pictures decoded by gdk-pixbuf: the other
 # kinds of document GNOME's Papers opened, but DjVu (its only library, DjVuLibre, is GPL: DESIGN.md)
@@ -41,7 +42,7 @@ executable('vibeos-documents', 'src/pdf-main.c', resources, link_with: [ui, engi
 
 # the PDFs the tests open, written by a script (no PDF library): built only for the tests
 pdfs = custom_target('test-pdfs', output: ['sample.pdf', 'locked.pdf', 'broken.pdf', 'sample.pdf.gz', 'comic.cbz',
-                                           'scan.tiff'], build_by_default: false,
+                                           'scan.tiff', 'fonts.pdf'], build_by_default: false,
                      command: [find_program('python3'), '-I', files('tests/make-pdfs.py'), '@OUTDIR@'])
 # the books, office documents and text files they open: written by a script too, but the Kindle books, which calibre
 # made once (tests/books/SOURCES)
@@ -65,6 +66,10 @@ test('engine', executable('test-engine', 'tests/test-engine.c', link_with: engin
 # Cyrillic and Hebrew; a text file's encoding and kind
 test('books', executable('test-books', 'tests/test-books.c', link_with: [engine, core], dependencies: [engine_deps, m]),
      args: [meson.current_build_dir()], depends: books, timeout: 120)
+# text in fonts MuPDF has not (VibeOS's has only the 14 standard ones): the system's stand-ins for a PDF's unembedded
+# fonts (the standard ones, Russian, Hebrew, Chinese, Japanese, Korean), and for a book's letters its font has not
+test('fonts', executable('test-fonts', 'tests/test-fonts.c', link_with: [engine, core], dependencies: [engine_deps, m]),
+     args: [meson.current_build_dir()], depends: [pdfs, books], timeout: 120)
 # a book's text style: its style sheet, its page, when it is laid out again
 test('style', executable('test-style', 'tests/test-style.c', link_with: core, dependencies: glib))
 # the search on made-up text: capitals, accents, ligatures, spaces and line breaks, broken words

@@ -402,6 +402,12 @@ pdf_engine_is_reflowable (PdfEngine *engine)
   return engine->backend->reflowable && engine->backend->reflowable (engine->data);
 }
 
+gboolean
+pdf_engine_is_right_to_left (PdfEngine *engine)
+{
+  return engine->backend->right_to_left && engine->backend->right_to_left (engine->data);
+}
+
 void
 pdf_engine_layout (PdfEngine *engine, const PdfReflow *reflow)
 {

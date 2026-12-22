@@ -9,7 +9,7 @@
 struct _PdfLayout {
   int n_pages;
   double *sizes;                 /* points: width, height */
-  gboolean paged, spreads, natural;
+  gboolean paged, spreads, natural, rtl;
   double width, height, top, bottom;
   double zoom;
 
@@ -101,6 +101,19 @@ gboolean
 pdf_layout_get_spreads (PdfLayout *self)
 {
   return self->spreads;
+}
+
+void
+pdf_layout_set_right_to_left (PdfLayout *self, gboolean rtl)
+{
+  self->dirty |= self->rtl != !!rtl;
+  self->rtl = !!rtl;
+}
+
+gboolean
+pdf_layout_get_right_to_left (PdfLayout *self)
+{
+  return self->rtl;
 }
 
 void
@@ -239,6 +252,11 @@ update (PdfLayout *self)
     layout_paged (self);
   else
     layout_continuous (self);
+  /* right to left: all of it as in a mirror, so the first screen is the rightmost, and a spread's first page on the
+   * right */
+  if (self->rtl)
+    for (int i = 0; i < self->n_pages; i++)
+      self->boxes[i].x = self->content_width - self->boxes[i].x - self->boxes[i].width;
 }
 
 void
@@ -291,11 +309,19 @@ pdf_layout_get_slot_pages (PdfLayout *self, int slot, int *first, int *last)
     *last = self->n_slots ? self->slot_first[slot + 1] - 1 : -1;
 }
 
+int
+pdf_layout_get_screen (PdfLayout *self, int slot)
+{
+  update (self);
+  slot = CLAMP (slot, 0, MAX (self->n_slots - 1, 0));
+  return self->rtl ? MAX (self->n_slots - 1, 0) - slot : slot;
+}
+
 double
 pdf_layout_get_slot_x (PdfLayout *self, int slot)
 {
   update (self);
-  return self->paged ? CLAMP (slot, 0, MAX (self->n_slots - 1, 0)) * self->width * self->zoom : 0;
+  return self->paged ? pdf_layout_get_screen (self, slot) * self->width * self->zoom : 0;
 }
 
 void
@@ -337,8 +363,10 @@ pdf_layout_get_visible (PdfLayout *self, double x, double y, int *first, int *la
             f = i;
           l = i;
         }
-      /* past the window: the boxes only go further down (continuous) or across (page by page) */
-      else if (f >= 0 && (self->paged ? b.x >= x + self->width : b.y >= y + self->height))
+      /* past the window: the boxes only go further down (continuous) or across (page by page; to the left, right to
+       * left) */
+      else if (f >= 0 && (!self->paged ? b.y >= y + self->height
+                          : self->rtl ? b.x + b.width <= x : b.x >= x + self->width))
         break;
     }
   if (first)
@@ -363,13 +391,14 @@ pdf_layout_page_at (PdfLayout *self, double x, double y)
   return -1;
 }
 
-/* page by page: the screen across the window's middle */
+/* page by page: the slot of the screen across the window's middle */
 static int
 slot_across (PdfLayout *self, double x)
 {
   double span = self->width * self->zoom;
+  int screen = CLAMP ((int) floor ((x + self->width / 2) / span), 0, MAX (self->n_slots - 1, 0));
 
-  return CLAMP ((int) floor ((x + self->width / 2) / span), 0, MAX (self->n_slots - 1, 0));
+  return pdf_layout_get_screen (self, screen);
 }
 
 int

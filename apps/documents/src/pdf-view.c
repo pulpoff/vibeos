@@ -680,6 +680,7 @@ on_layout_changed (PdfDoc *doc, PdfView *self)
   for (int i = 0; i < n; i++)
     pdf_doc_get_page_size (doc, i, &sizes[2 * i], &sizes[2 * i + 1]);
   pdf_layout_set_pages (self->layout, n, sizes);
+  pdf_layout_set_right_to_left (self->layout, pdf_doc_is_right_to_left (doc));
   pdf_doc_find_position (doc, self->position, &place.page, &place.y);
   /* page by page, the page the words are on, from its top */
   if (pdf_layout_get_paged (self->layout))
@@ -981,22 +982,24 @@ drag_update (GtkGestureDrag *drag, double dx, double dy, PdfView *self)
   moved (self);
 }
 
-/* page by page, let go: the screen it goes to, by how far and how fast it was swiped */
+/* page by page, let go: the screen it goes to, by how far and how fast it was swiped. In screens from the left (a book
+ * right to left has its first on the right: pdf_layout_get_screen) */
 static void
 snap (PdfView *self, double vx)
 {
   double zoom = pdf_layout_get_zoom (self->layout), span = self->width * zoom;
-  int n = pdf_layout_get_n_slots (self->layout), slot = self->drag_slot, target = slot;
-  double left = pdf_layout_get_slot_x (self->layout, slot), x, y = self->sy;
+  int n = pdf_layout_get_n_slots (self->layout), screen = pdf_layout_get_screen (self->layout, self->drag_slot);
+  int target = screen;
+  double left = pdf_layout_get_slot_x (self->layout, self->drag_slot), x, y = self->sy;
 
   if (zoom > 1.001)
     {
       /* zoomed in: pulled well past the screen's edge, on to the next screen, at its near side */
-      if (self->sx < left - self->width * OVERPULL && slot > 0)
-        target = slot - 1;
-      else if (self->sx > left + span - self->width + self->width * OVERPULL && slot < n - 1)
-        target = slot + 1;
-      if (target == slot)
+      if (self->sx < left - self->width * OVERPULL && screen > 0)
+        target = screen - 1;
+      else if (self->sx > left + span - self->width + self->width * OVERPULL && screen < n - 1)
+        target = screen + 1;
+      if (target == screen)
         {
           double xl = left, xh = left + span - self->width, distance;
 
@@ -1012,19 +1015,21 @@ snap (PdfView *self, double vx)
           animate_scroll (self, x, y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
           return;
         }
-      x = target > slot ? pdf_layout_get_slot_x (self->layout, target)
-                        : pdf_layout_get_slot_x (self->layout, target) + span - self->width;
+      x = pdf_layout_get_slot_x (self->layout, pdf_layout_get_screen (self->layout, target));
+      if (target < screen)
+        x += span - self->width;
       animate_scroll (self, x, y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
       return;
     }
   if (vx < -PAGE_FLING && self->sx > left)
-    target = slot + 1;
+    target = screen + 1;
   else if (vx > PAGE_FLING && self->sx < left)
-    target = slot - 1;
+    target = screen - 1;
   else
     target = (int) round (self->sx / span);
-  target = CLAMP (target, MAX (slot - 1, 0), MIN (slot + 1, n - 1));
-  animate_scroll (self, pdf_layout_get_slot_x (self->layout, target), y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
+  target = CLAMP (target, MAX (screen - 1, 0), MIN (screen + 1, n - 1));
+  animate_scroll (self, pdf_layout_get_slot_x (self->layout, pdf_layout_get_screen (self->layout, target)), y, SNAP_MS,
+                  SPONGY_FAST_OUT_SLOW_IN);
 }
 
 static void
@@ -1249,8 +1254,10 @@ on_scroll (GtkEventControllerScroll *controller, double dx, double dy, PdfView *
   stop_anim (self);
   if (pdf_layout_get_paged (self->layout) && pdf_layout_get_zoom (self->layout) <= 1.001)
     {
-      /* a screen at a time: a wheel's step, or a touchpad's swipe of some length */
-      self->wheel += wheel ? dy + dx : (dy + dx) / 120;
+      /* a screen at a time: a wheel's step, or a touchpad's swipe of some length (sideways: the way the pages go) */
+      double across = pdf_layout_get_right_to_left (self->layout) ? -dx : dx;
+
+      self->wheel += wheel ? dy + across : (dy + across) / 120;
       if (fabs (self->wheel) >= 1)
         {
           pdf_view_step (self, self->wheel > 0 ? 1 : -1);
@@ -1332,19 +1339,20 @@ on_key (GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModif
       else
         key_scroll (self, 0, -KEY_STEP);
       return TRUE;
+    /* to the next page or the one before, whichever is that way (a book right to left: its next on the left) */
     case GDK_KEY_Right:
     case GDK_KEY_KP_Right:
       if (zoomed)
         key_scroll (self, KEY_STEP, 0);
       else
-        pdf_view_step (self, 1);
+        pdf_view_step (self, pdf_layout_get_right_to_left (self->layout) ? -1 : 1);
       return TRUE;
     case GDK_KEY_Left:
     case GDK_KEY_KP_Left:
       if (zoomed)
         key_scroll (self, -KEY_STEP, 0);
       else
-        pdf_view_step (self, -1);
+        pdf_view_step (self, pdf_layout_get_right_to_left (self->layout) ? 1 : -1);
       return TRUE;
     case GDK_KEY_Page_Down:
     case GDK_KEY_KP_Page_Down:
@@ -1540,6 +1548,7 @@ pdf_view_set_doc (PdfView *self, PdfDoc *doc, const PdfPlace *place)
     pdf_doc_get_page_size (doc, i, &sizes[2 * i], &sizes[2 * i + 1]);
   pdf_layout_set_pages (self->layout, n, sizes);
   pdf_layout_set_natural (self->layout, is_book (self));
+  pdf_layout_set_right_to_left (self->layout, doc && pdf_doc_is_right_to_left (doc));
   pdf_layout_set_zoom (self->layout, 1);
   self->sx = self->sy = 0;
   self->page = -1;

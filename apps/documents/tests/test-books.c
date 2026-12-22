@@ -1,10 +1,10 @@
-/* The engine (MuPDF) on the books, office documents and text files tests/make-books.py writes: EPUB 3 in Ukrainian and
- * EPUB 2 in English, FictionBook in Hebrew (right to left) and a zipped one in Windows-1251, Kindle's AZW3 (KF8), MOBI 6
- * and both in one, one with DRM (not opened), plain text in Windows-1251 and UTF-8 (and a README with no extension),
- * Word, Excel and PowerPoint, XPS. A book is laid out to a phone's page: its pages, chapters, contents and links, its
- * text and the search over it, its title, author and cover, more pages in a larger text, and its words broken at the
- * lines' ends (English, and Ukrainian by a hyphen package's patterns). The text files' encodings
- * and kinds (pdf-txt.c). The folder with the files is the first argument. */
+/* The engine (MuPDF) on the books, office documents and text files tests/make-books.py writes: EPUB 3 in Ukrainian
+ * and EPUB 2 in English, FictionBook in Hebrew (right to left) and a zipped one in Windows-1251, Kindle's AZW3 (KF8),
+ * MOBI 6 and both in one, one with DRM (not opened), plain text in Windows-1251 and UTF-8 (and a README with no
+ * extension), Word, Excel and PowerPoint, XPS. A book is laid out to a phone's page: its pages, chapters, contents and
+ * links, its text and the search over it, its title, author and cover, more pages in a larger text, its words broken at
+ * the lines' ends (English, and Ukrainian by a hyphen package's patterns), and the Hebrew one read and laid out right
+ * to left. The text files' encodings and kinds (pdf-txt.c). The folder with the files is the first argument. */
 #include <glib/gstdio.h>
 #include <string.h>
 
@@ -56,6 +56,28 @@ page_has (PdfEngine *engine, int page, const char *words)
   g_autoptr (GArray) found = chars ? pdf_search_find (query, chars, length) : NULL;
 
   return found && found->len > 0;
+}
+
+/* where on `page` its text's `from` (as typed: in the order it is read) to `to`'s end is: a rectangle a line */
+static GArray *
+text_lines (PdfEngine *engine, int page, const char *from, const char *to)
+{
+  gsize length = 0;
+  g_autofree gunichar *chars = pdf_engine_page_chars (engine, page, &length);
+  long at[2] = { -1, -1 };
+
+  for (int w = 0; w < 2; w++)
+    {
+      glong n = 0;
+      g_autofree gunichar *find = g_utf8_to_ucs4 (w == 0 ? from : to, -1, NULL, &n, NULL);
+
+      for (gsize i = 0; chars && at[w] < 0 && i + n <= length; i++)
+        if (memcmp (chars + i, find, n * sizeof (gunichar)) == 0)
+          at[w] = w == 0 ? (long) i : (long) (i + n);
+      if (at[w] < 0)
+        g_error ("page %d has no \"%s\"", page, w == 0 ? from : to);
+    }
+  return pdf_engine_text_rects (engine, page, at[0], at[1] - at[0]);
 }
 
 /* the first page whose text has `words`, or -1 */
@@ -153,6 +175,7 @@ test_epub (void)
 
   g_assert_true (pdf_engine_is_reflowable (engine));
   g_assert_false (pdf_engine_is_pictures (engine));
+  g_assert_false (pdf_engine_is_right_to_left (engine));
   g_assert_cmpint (pdf_engine_n_pages (engine), >, 6);
   pdf_engine_page_size (engine, 0, &w, &h);
   g_assert_cmpfloat_with_epsilon (w, PAGE_WIDTH, 0.5);
@@ -210,7 +233,7 @@ test_layout_again (void)
 
 /* the soft hyphens in the book's text: words broken at a line's end */
 static int
-count_breaks (PdfEngine *engine)
+count_breaks_after (PdfEngine *engine, gunichar after)
 {
   int n = 0;
 
@@ -220,9 +243,56 @@ count_breaks (PdfEngine *engine)
       g_autofree gunichar *chars = pdf_engine_page_chars (engine, page, &length);
 
       for (gsize i = 0; chars && i < length; i++)
-        n += chars[i] == 0x00AD;
+        n += chars[i] == 0x00AD && (!after || (i > 0 && g_unichar_tolower (chars[i - 1]) == after));
     }
   return n;
+}
+
+static int
+count_breaks (PdfEngine *engine)
+{
+  return count_breaks_after (engine, 0);
+}
+
+/* hyphenation off: a word is broken at a line's end only at a hyphen of its own, which MuPDF's text gives as a soft
+ * hyphen there; the books' words with one (make-books.py's Ukrainian "Євшан-зілля") */
+static void
+assert_broken_at_own_hyphens (PdfEngine *engine, const char *name)
+{
+  static const char *const own[] = { "євшан-зілля" };
+
+  for (int page = 0; page < pdf_engine_n_pages (engine); page++)
+    {
+      gsize length = 0;
+      g_autofree gunichar *chars = pdf_engine_page_chars (engine, page, &length);
+
+      for (gsize i = 0; chars && i < length; i++)
+        {
+          g_autoptr (GString) word = NULL;
+          gsize start = i, end = i + 1;
+          gboolean found = FALSE;
+
+          if (chars[i] != 0x00AD)
+            continue;
+          while (start > 0 && g_unichar_isalpha (chars[start - 1]))
+            start--;
+          /* the word goes on after the line's end */
+          while (end < length && !g_unichar_isalpha (chars[end]))
+            end++;
+          while (end < length && g_unichar_isalpha (chars[end]))
+            end++;
+          word = g_string_new (NULL);
+          for (gsize k = start; k < end; k++)
+            if (k == i)
+              g_string_append_c (word, '-');
+            else if (g_unichar_isalpha (chars[k]))
+              g_string_append_unichar (word, g_unichar_tolower (chars[k]));
+          for (gsize w = 0; w < G_N_ELEMENTS (own); w++)
+            found = found || g_str_equal (word->str, own[w]);
+          if (!found)
+            g_error ("%s: \"%s\" broken with hyphenation off", name, word->str);
+        }
+    }
 }
 
 /* `engine`'s book laid out again with hyphenation on or off, on a page half a phone's width: lines of a dozen letters,
@@ -239,7 +309,8 @@ layout_hyphenated (PdfEngine *engine, gboolean hyphenate)
 }
 
 /* hyphenation: English by MuPDF's own patterns; Ukrainian, which MuPDF has none of, by a hyphen package's (main()'s,
- * found in the system data folders as hyphen-uk's are, their Cyrillic letters read whole); none with it off */
+ * found in the system data folders as hyphen-uk's are, in KOI8-U, their Cyrillic letters read whole, its second level
+ * only: none after a "б", which only the first breaks after); with it off none but at a word's own hyphen */
 static void
 test_hyphenation (void)
 {
@@ -252,8 +323,9 @@ test_hyphenation (void)
       layout_hyphenated (engine, TRUE);
       if (count_breaks (engine) == 0)
         g_error ("%s: no word broken at a line's end", names[i]);
+      g_assert_cmpint (count_breaks_after (engine, 0x0431), ==, 0);
       layout_hyphenated (engine, FALSE);
-      g_assert_cmpint (count_breaks (engine), ==, 0);
+      assert_broken_at_own_hyphens (engine, names[i]);
       pdf_engine_free (engine);
     }
 }
@@ -263,18 +335,32 @@ test_fb2_hebrew (void)
 {
   PdfEngine *engine = open_book ("book-he.fb2", 18);
   gsize length = 0;
-  g_autofree char *text = NULL;
   int page;
 
   g_assert_true (pdf_engine_is_reflowable (engine));
+  /* its pages turned right to left */
+  g_assert_true (pdf_engine_is_right_to_left (engine));
   assert_meta (engine, "שמי הלילה", "צוות VibeOS");
   assert_cover (engine, 60, 90, 220, 20, 20);
   /* the words in the order they are read (right to left), so found as typed */
   page = find_page (engine, "כוכב הצפון עומד");
   g_assert_cmpint (page, >=, 0);
-  text = pdf_engine_page_text (engine, page);
-  g_assert_nonnull (strstr (text, "הדובה הקטנה"));
+  g_assert_true (page_has (engine, page, "הדובה הקטנה"));
   g_assert_cmpint (find_page (engine, "שביל החלב"), >=, page);
+  /* laid out right to left (MuPDF's way, the book's markup giving no direction, was left to right): the heading on
+   * the right, and a paragraph's last line ends where its others do, on the right */
+  {
+    g_autoptr (GArray) heading = text_lines (engine, page, "שמי הלילה", "שמי הלילה");
+    g_autoptr (GArray) lines = text_lines (engine, page, "כוכב הצפון עומד", "הביתה.");
+    const PdfRect *title = &g_array_index (heading, PdfRect, 0);
+    const PdfRect *first = &g_array_index (lines, PdfRect, 0), *last = &g_array_index (lines, PdfRect, lines->len - 1);
+
+    g_assert_cmpuint (heading->len, ==, 1);
+    g_assert_cmpuint (lines->len, >, 1);
+    g_assert_cmpfloat (title->x, >, PAGE_WIDTH * 0.4);
+    g_assert_cmpfloat (last->x + last->width, >, first->x + first->width - 2);
+    g_assert_cmpfloat (last->x, >, first->x + 20);
+  }
   g_free (pdf_engine_page_chars (engine, page, &length));
   g_assert_cmpuint (length, >, 0);
   pdf_engine_free (engine);
@@ -459,20 +545,27 @@ test_txt_html (void)
  * folder of their own, put before the system's: these, not hyphen-uk's if it is installed */
 static char *patterns_data;
 
+/* made-up Ukrainian patterns as a hyphen package has them: in KOI8-U, of two levels (the first: a break after each
+ * "б"; the second: after each vowel, none before a soft sign or an apostrophe), with settings, a comment and one
+ * pattern that changes letters */
 static void
 add_patterns (void)
 {
-  static const char patterns[] = "UTF-8\nLEFTHYPHENMIN 2\n% for the tests\nа1\nе1\nи1\nі1\nо1\nу1\nя1\nю1\nє1\nї1\n"
-                                 "2ь\n2'\nа1б/а=б,1,2\n\nNEXTLEVEL\n1б1\n";
+  static const char patterns[] = "LEFTHYPHENMIN 2\n% for the tests\nб1\n\nNEXTLEVEL\nа1\nе1\nи1\nі1\nо1\nу1\nя1\n"
+                                 "ю1\nє1\nї1\n2ь\n2'\nа1б/а=б,1,2\n";
   const char *data = patterns_data = g_dir_make_tmp ("test-books-XXXXXX", NULL);
   g_autofree char *folder = g_build_filename (data, "hyphen", NULL);
   g_autofree char *path = g_build_filename (folder, "hyph_uk_UA.dic", NULL);
-  g_autofree char *dirs = NULL;
+  g_autofree char *dirs = NULL, *koi8 = NULL, *contents = NULL;
   const char *system = g_getenv ("XDG_DATA_DIRS");
+  gsize length = 0;
 
   g_assert_nonnull (data);
   g_assert_cmpint (g_mkdir (folder, 0700), ==, 0);
-  g_assert_true (g_file_set_contents (path, patterns, -1, NULL));
+  koi8 = g_convert (patterns, -1, "KOI8-U", "UTF-8", NULL, &length, NULL);
+  g_assert_nonnull (koi8);
+  contents = g_strconcat ("KOI8-U\n", koi8, NULL);
+  g_assert_true (g_file_set_contents (path, contents, -1, NULL));
   dirs = g_strconcat (data, ":", system && *system ? system : "/usr/local/share/:/usr/share/", NULL);
   g_setenv ("XDG_DATA_DIRS", dirs, TRUE);
 }

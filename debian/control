@@ -940,6 +940,15 @@ Package: vibeos-documents
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
+         fonts-dejavu-core,
+         fonts-droid-fallback,
+         hyphen-de,
+         hyphen-es,
+         hyphen-fr,
+         hyphen-it,
+         hyphen-nl,
+         hyphen-pl,
+         hyphen-ru,
          hyphen-uk,
 Provides: pdf-viewer
 Description: document and e-book reader for VibeOS

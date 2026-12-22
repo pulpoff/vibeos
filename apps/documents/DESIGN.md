@@ -4,8 +4,10 @@ A reader for PDFs, e-books, office documents, plain text, comic books and TIFF s
 VibeOS's look (libvibeos), with ideas from MJ PDF (an Android PDF reader, GPL-3.0): its features, not its name, artwork
 or code. It replaces GNOME's Papers. No Qt, no GTK 3, no web view: GTK 4 and libvibeos over MuPDF, a C library.
 
-**Engine: MuPDF** (Artifex, AGPL-3.0-or-later; Debian's libmupdf, a shared library since 1.24, so its security fixes
-come with Debian's updates, not with ours). One engine for PDF, XPS, EPUB, FictionBook, MOBI, Word/Excel/PowerPoint
+**Engine: MuPDF** (Artifex, AGPL-3.0-or-later): VibeOS's build of Debian's `mupdf` source package, Debian's source
+and patches without the fonts built in and without OCR (libmupdf28.2 1.28.2+ds1-4+vibeos1;
+[patches/mupdf/](../../patches/mupdf/) says how it is made and how it is made again on each Debian update, its
+security fixes among them). One engine for PDF, XPS, EPUB, FictionBook, MOBI, Word/Excel/PowerPoint
 (DOCX, XLSX, PPTX, through its HTML layout), plain text and the books' CSS, fonts and right-to-left text; it replaced
 PDFium in Qt's PDF module (0.2.5), which read PDFs alone and brought ~30 MB of Qt 6. Documents stays GPL-3.0-or-later:
 GPL-3 section 13 lets it be combined with an AGPL-3 library, the combination then under the AGPL-3's terms as a whole
@@ -13,11 +15,23 @@ GPL-3 section 13 lets it be combined with an AGPL-3 library, the combination the
 so. Comic books: libarchive (BSD-2-Clause) and gdk-pixbuf; TIFF: libtiff; a text file's encoding: uchardet (MPL-1.1).
 DjVu is left out: DjVuLibre is GPL-2+ and could be linked now (the owner's call).
 
-**The cost** (arm64, Debian sid, installed): libmupdf28.2 76 MB (its fonts built in: the Noto and Droid fallbacks for
-every script, CJK included), and what of it the image lacks: tesseract and leptonica (OCR, which Documents never asks
-for: 7 MB), gumbo (HTML5 parsing, 0.5 MB), cmark-gfm (Markdown, 0.6 MB). Qt 6 (libqt6pdf6, -core, -gui and what only
-they needed) goes: ~30 MB. A MuPDF of our own (no OCR, no CJK fonts, which the system's Noto CJK covers) would be
-much smaller, but would be ours to keep secure; Debian's is used until the owner wants that.
+**Fonts.** Debian's libmupdf28.2 is 76 MB installed, 70 of it fonts (the Noto, Droid and SIL fallbacks for every
+script) and needs Tesseract and Leptonica (OCR, which Documents never asks for: 7 MB). VibeOS's keeps only the 14
+standard PDF fonts (URW's, 0.6 MB: MuPDF itself needs them, for forms, XPS and a book's serif, sans-serif and
+monospace). src/pdf-mupdf.c gives MuPDF the system's fonts for the rest, by fontconfig: a PDF's font it does not embed,
+by its family or PostScript name; Chinese, Japanese and Korean a PDF does not embed, by its character collection
+(fonts-droid-fallback on VibeOS); a letter the font in use lacks, by its script, from the font with its letters and
+the most symbols (DejaVu Sans for Hebrew, Arabic, Greek, symbols and black-and-white emoji: MuPDF draws no colour
+fonts). Korean has no font on the image (Droid Sans Fallback has 3 of its 11,172 syllables; Debian's MuPDF had
+Source Han built in), so it shows as boxes, as in every other app; a Korean font is the image's choice (fonts-baekmuk
+28 MB, fonts-noto-cjk 91 MB). The 14 standard fonts stay MuPDF's own: the system's OpenType copies of them are the same letters, but MuPDF
+reads no characters from their Symbol. tests/test-fonts.c draws a PDF of the 14, Russian, Hebrew and CJK in fonts it
+does not embed, a Hebrew book and a text file of seven scripts, and checks that every letter has ink.
+
+**The cost** (arm64, Debian sid, installed): libmupdf28.2 (VibeOS's) 5.8 MB, gumbo (HTML5 parsing, 0.4 MB),
+cmark-gfm (Markdown, 0.5 MB), the hyphen packages 4 MB: 10.7 MB that 0.2.5 had not. Qt 6 (libqt6pdf6, -core, -gui,
+-dbus, -network and what only they needed) goes: 29.9 MB. A phone has 19 MB more room than with 0.2.5's Documents
+(with Debian's MuPDF and its OCR, 58 MB less).
 
 **Formats** (src/pdf-engine.c picks by the first bytes, then the name):
 
@@ -43,16 +57,24 @@ side on a tablet held sideways, paired from the first: a book's first page is te
 less the bar, which stays in a book's full screen. The Text sheet (the
 reader's menu: Text size and font) sets the text's size (12 to 40 px), a font of the system's (the ones Settings offers,
 those with the user's language's letters, or the book's own), margins (narrow, normal, wide), line spacing (four
-steps), justified or ragged paragraphs and hyphenation (by the book's language, from the TeX patterns built into MuPDF:
-48 languages, Russian, German, Polish and the other European ones among them; Ukrainian, which MuPDF lacks, from
-hyphen-uk, LibreOffice's patterns, a dependency of 0.4 MB; Hebrew is not hyphenated. MuPDF 1.28 reads a pattern with
-a letter outside ASCII wrongly, so its Russian, and its other languages' patterns with such letters, break words in
-the wrong places; src/pdf-mupdf.c puts a hyphen package's patterns into MuPDF's tree itself, and they take the place
-of MuPDF's for Ukrainian and for the user's languages whose hyphen package is installed): a style sheet (src/pdf-style.c) over
-the book's own, kept in GSettings for every book. A change, a rotation or a resize lays the book out again on the
+steps), justified or ragged paragraphs and hyphenation (by the book's language; Hebrew is not hyphenated). MuPDF has
+TeX's patterns of 48 languages built in, Ukrainian not among them. For the languages VibeOS speaks, Debian's hyphen
+packages (LibreOffice's patterns, dependencies: hyphen-de, -es, -fr, -it, -nl, -pl, -ru and -uk, 4 MB installed) take
+the place of MuPDF's: src/pdf-mupdf.c reads each in its own character set (ISO-8859-1 and -2, KOI8-R and -U, UTF-8),
+takes the last level of a file with two (German's and French's first is LibreOffice's compound-word level, which
+MuPDF has no use for), and puts them into MuPDF's tree at the book's first layout (not for a cover in the library).
+MuPDF 1.28 read a pattern with a letter outside ASCII only in part, so its own Russian, Czech or Portuguese broke words
+in the wrong places; VibeOS's MuPDF has the fix (patches/mupdf/, not yet sent to Artifex). The Text sheet's settings
+are a style sheet (src/pdf-style.c) over the book's own, kept in GSettings for every book. A change, a rotation or a resize lays the book out again on the
 worker thread; the place is kept as a position (the chapter and the share of it read), not a page: the same words stay
 at the top. Bookmarks and the last place of a book are positions too. A small change of height (full screen, the status
 bar) does not lay it out again. The library shows a book's own cover (EPUB, FictionBook, Kindle).
+
+**Right to left.** A PDF that says it is read right to left (its viewer preferences' Direction R2L), and a book whose
+first pages' letters are mostly Hebrew, Arabic or another script written so, have two pages side by side with the
+first on the right; a swipe to the right, and the left arrow, turn to the next page. A book's paragraphs are then laid
+out right to left (src/pdf-mupdf.c, `@page{direction:rtl}`): MuPDF takes a book's as left to right unless its markup
+says otherwise, which few books do, and put their headings and their paragraphs' last lines on the left.
 
 **MJ PDF's features, and what is built here (+) or not (-):**
 - + Library: Continue reading, Recent (covers; a grid when wide), the documents in Documents and Download; Open.

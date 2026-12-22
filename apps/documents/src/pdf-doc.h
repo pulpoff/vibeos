@@ -46,6 +46,8 @@ gboolean    pdf_doc_is_pictures    (PdfDoc *self);
 const char *pdf_doc_get_path       (PdfDoc *self);
 /* a book, laid out to the reader's page */
 gboolean    pdf_doc_is_reflowable  (PdfDoc *self);
+/* read right to left (pdf_engine_is_right_to_left) */
+gboolean    pdf_doc_is_right_to_left (PdfDoc *self);
 /* before pdf_doc_load: the page and text a book is laid out to as it loads (the window's, the reader's) */
 void        pdf_doc_set_reflow     (PdfDoc *self, const PdfReflow *reflow);
 /* a book laid out again to `reflow`: nothing when it is so already, or is about to be */

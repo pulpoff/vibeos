@@ -38,6 +38,7 @@ typedef struct {
   GArray    *(*chapters)   (gpointer data);                                        /* optional */
   /* the cover's picture file (JPEG, PNG, GIF), from the book's metadata; `path` the file */
   GBytes    *(*cover)      (gpointer data, const char *path);                      /* optional */
+  gboolean   (*right_to_left) (gpointer data);                                     /* optional */
 } PdfBackend;
 
 /* what pdf-mupdf.c opens: a file, or bytes, or a book's files */

@@ -1,5 +1,5 @@
-/* pdf-layout: pages fitting a phone's width and a tablet's, spreads, page by page, the zoom, and the place a reader
- * was at kept through a rotation, a resize, spreads coming and going, and the bars hiding. */
+/* pdf-layout: pages fitting a phone's width and a tablet's, spreads, page by page, the zoom, a book read right to left,
+ * and the place a reader was at kept through a rotation, a resize, spreads coming and going, and the bars hiding. */
 #include <math.h>
 
 #include "../src/pdf-layout.h"
@@ -155,6 +155,68 @@ test_paged (void)
   pdf_layout_free (layout);
 }
 
+/* right to left (a book in Hebrew): a spread's first page on the right; page by page, the first screen the rightmost,
+ * the next to its left, the place and the visible pages found there */
+static void
+test_right_to_left (void)
+{
+  PdfLayout *layout = layout_new (5, FALSE);
+  PdfBox b0, b1, b2, b4;
+  PdfPlace place = { 2, 0, 0.5 }, now;
+  double x, y, w;
+  int first, last;
+
+  /* a book on a tablet on its side, page by page: pages 0 and 1, 2 and 3, then 4 */
+  pdf_layout_set_natural (layout, TRUE);
+  pdf_layout_set_spreads (layout, TRUE);
+  pdf_layout_set_paged (layout, TRUE);
+  pdf_layout_set_viewport (layout, 1600, 1000, 0, 0);
+  pdf_layout_set_right_to_left (layout, TRUE);
+  g_assert_true (pdf_layout_get_right_to_left (layout));
+  g_assert_cmpint (pdf_layout_get_n_slots (layout), ==, 3);
+  pdf_layout_get_size (layout, &w, NULL);
+  g_assert_cmpfloat (w, ==, 3 * 1600);
+  pdf_layout_get_box (layout, 0, &b0);
+  pdf_layout_get_box (layout, 1, &b1);
+  pdf_layout_get_box (layout, 2, &b2);
+  pdf_layout_get_box (layout, 4, &b4);
+  /* the first spread on the rightmost screen, its first page on the right */
+  g_assert_cmpfloat (b0.x, >=, 2 * 1600);
+  g_assert_cmpfloat (b1.x + b1.width, <=, b0.x);
+  g_assert_cmpfloat (b1.x, >=, 2 * 1600);
+  /* the next spread to its left; the last page alone on the leftmost */
+  g_assert_cmpfloat (b2.x, >=, 1600);
+  g_assert_cmpfloat (b2.x + b2.width, <=, 2 * 1600);
+  g_assert_cmpfloat (b4.x + b4.width, <=, 1600);
+  g_assert_cmpint (pdf_layout_get_screen (layout, 0), ==, 2);
+  g_assert_cmpint (pdf_layout_get_screen (layout, 2), ==, 0);
+  g_assert_cmpfloat (pdf_layout_get_slot_x (layout, 0), ==, 2 * 1600);
+  g_assert_cmpfloat (pdf_layout_get_slot_x (layout, 1), ==, 1600);
+  g_assert_cmpint (pdf_layout_get_current (layout, 2 * 1600, 0), ==, 0);
+  g_assert_cmpint (pdf_layout_get_current (layout, 1600, 0), ==, 2);
+  g_assert_cmpint (pdf_layout_get_current (layout, 0, 0), ==, 4);
+  g_assert_true (pdf_layout_get_visible (layout, 1600, 0, &first, &last));
+  g_assert_cmpint (first, ==, 2);
+  g_assert_cmpint (last, ==, 3);
+  /* the place found where it is shown */
+  pdf_layout_scroll_for (layout, &place, &x, &y);
+  g_assert_cmpfloat (x, ==, 1600);
+  pdf_layout_get_place (layout, x, y, &now);
+  g_assert_cmpint (now.page, ==, 2);
+  /* scrolled: a spread a row, its first page on the right */
+  pdf_layout_set_paged (layout, FALSE);
+  pdf_layout_get_box (layout, 0, &b0);
+  pdf_layout_get_box (layout, 1, &b1);
+  g_assert_cmpfloat (b1.x + b1.width, <=, b0.x);
+  g_assert_cmpfloat (b0.y, ==, b1.y);
+  /* left to right again */
+  pdf_layout_set_right_to_left (layout, FALSE);
+  pdf_layout_get_box (layout, 0, &b0);
+  pdf_layout_get_box (layout, 1, &b1);
+  g_assert_cmpfloat (b0.x + b0.width, <=, b1.x);
+  pdf_layout_free (layout);
+}
+
 /* the reader at `place` in one window, then the window changes: the same page, and the same line at the top */
 static void
 check_kept (PdfLayout *layout, const PdfPlace *was)
@@ -257,6 +319,7 @@ main (int argc, char **argv)
   g_test_add_func ("/layout/continuous", test_continuous);
   g_test_add_func ("/layout/spreads", test_spreads);
   g_test_add_func ("/layout/paged", test_paged);
+  g_test_add_func ("/layout/right-to-left", test_right_to_left);
   g_test_add_func ("/layout/rotate", test_rotate);
   g_test_add_func ("/layout/empty", test_empty);
   return g_test_run ();

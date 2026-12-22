@@ -297,6 +297,7 @@ test_packed (void)
   g_assert_cmpint (status, ==, PDF_ENGINE_OK);
   g_assert_cmpint (pdf_engine_n_pages (engine), ==, 5);
   g_assert_false (pdf_engine_is_pictures (engine));
+  g_assert_false (pdf_engine_is_right_to_left (engine));
   label = pdf_engine_page_label (engine, 0);
   g_assert_cmpstr (label, ==, "i");
   g_assert_cmpint (count (engine, "polaris", 2), ==, 2);
