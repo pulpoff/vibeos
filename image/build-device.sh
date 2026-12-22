@@ -359,8 +359,11 @@ s10e)
 		'# sysinit.target (nearly every service at boot) started it again, until "start-limit-hit" marked it failed and' \
 		"# the system degraded. Run once; a failed run is still retried that way." \
 		"[Service]" "RemainAfterExit=yes" > "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf"
-	install -d "$P/etc/systemd/system/s10e-arm-reset.service.d"	# the same trap: sysinit.target, oneshot, re-run
-	cp "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf" "$P/etc/systemd/system/s10e-arm-reset.service.d/"
+	# s10e-arm-reset (the kit's, from when U-Boot was in RECOVERY) wrote S-Boot's recovery (INFORM3 0x12345674, SYSIP_DAT0
+	# 0xff) at every boot, which now sends a crash to LineageOS recovery, whose kernel overwrites the ramoops record. It
+	# also raced s10e-inform below (3.72 s and 3.75 s, 2026-12-21), so INFORM3 at ABOX's probe was either. Left out from
+	# vibeos-device-s10e 0.1.8+6 on: s10e-inform alone writes the reset reason (U-Boot's normal boot)
+	rm -f "$P/usr/local/sbin/s10e-arm-reset" "$P/etc/systemd/system/s10e-arm-reset.service"
 	sed -i 's| dyndbg="[^"]*"||' "$P/boot/s10e/bootargs.env"
 	# softlockup_panic=1 on the command line (owner 11-23: nothing stops the boot): a soft lockup before
 	# 60-hang-panic.conf's sysctl sets it hung the phone for ever; with it, panic=10 restarts it
@@ -523,7 +526,7 @@ s10e)
 	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
-		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
+		s10e-bt-addr.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
 		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
 		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
