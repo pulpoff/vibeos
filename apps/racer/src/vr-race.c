@@ -218,11 +218,64 @@ estimate (const VrRace *race, int k)
 
 /* ---- a step ---- */
 
+/* where car k may be put back: on the map, clear of its edge, out of the water (shallow too: a ford, a shore's
+ * pocket the beach walls in), and where a way goes on from it to its next pin */
+static bool
+spot_ok (const VrRace *race, int k, VrVec2 p)
+{
+    const VrMap *map = race->map;
+    const float margin = 4.0f;
+    if (p.x < margin || p.z < margin || p.x > VR_MAP_SIZE - margin || p.z > VR_MAP_SIZE - margin)
+        return false;
+    VrSurface s = vr_map_surface (map, p.x, p.z);
+    if (s == VR_SURF_SHALLOW || s == VR_SURF_DEEP)
+        return false;
+    /* (nor on a road or the sand where they go under the water's face) */
+    if (vr_map_field (map, p.x, p.z) < VR_WATER_F && vr_map_ground (map, p.x, p.z) < VR_WATER_Y + 0.05f)
+        return false;
+    int pin = race->next_pin[k];
+    return pin < 1 || pin >= map->n_pins || vr_routes_dist_exact (race->routes, pin, p.x, p.z) != VR_UNREACHABLE;
+}
+
+/* the nearest spot car k may be put back at from p: back the way it would face (dir) first, half a unit at a time,
+ * then the nearest middle of a cell round p; p itself (kept on the map) if there is none */
+static VrVec2
+spot_behind (const VrRace *race, int k, VrVec2 p, VrVec2 dir)
+{
+    for (float back = 0.5f; back <= 40.0f; back += 0.5f) {
+        VrVec2 q = vr_v2_sub (p, vr_v2_scale (dir, back));
+        if (spot_ok (race, k, q))
+            return q;
+    }
+    int ci = (int) floorf (p.x / VR_CELL), cj = (int) floorf (p.z / VR_CELL);
+    for (int ring = 1; ring <= VR_MAP_N; ring++) {
+        VrVec2 best = p;
+        float best_d = 1e30f;
+        for (int dj = -ring; dj <= ring; dj++)
+            for (int di = -ring; di <= ring; di++) {
+                if (abs (di) != ring && abs (dj) != ring)
+                    continue;
+                VrVec2 c = vr_v2 (((float) (ci + di) + 0.5f) * VR_CELL, ((float) (cj + dj) + 0.5f) * VR_CELL);
+                float d = vr_v2_len2 (vr_v2_sub (c, p));
+                if (d < best_d && spot_ok (race, k, c)) {
+                    best_d = d;
+                    best = c;
+                }
+            }
+        if (best_d < 1e29f)
+            return best;
+    }
+    return vr_v2 (vr_clampf (p.x, 4.0f, VR_MAP_SIZE - 4.0f), vr_clampf (p.z, 4.0f, VR_MAP_SIZE - 4.0f));
+}
+
 void
 vr_race_respawn (VrRace *race, int k, float x, float z, float heading)
 {
     VrCar *car = &race->cars[k];
     VrVec2 p = vr_v2 (x, z), dir = vr_dir (heading);
+    /* never in the water or off the map */
+    if (!spot_ok (race, k, p))
+        p = spot_behind (race, k, p, dir);
     /* not onto another car */
     for (int tries = 0; tries < 6; tries++) {
         bool clear = true;
@@ -231,7 +284,10 @@ vr_race_respawn (VrRace *race, int k, float x, float z, float heading)
                 clear = false;
         if (clear)
             break;
-        p = vr_v2_sub (p, vr_v2_scale (dir, 3.0f));
+        VrVec2 q = vr_v2_sub (p, vr_v2_scale (dir, 3.0f));
+        if (!spot_ok (race, k, q))
+            break;
+        p = q;
     }
     float scale = car->speed_scale;
     vr_car_place (car, p.x, p.z, heading, race->map);
@@ -245,14 +301,33 @@ vr_race_respawn (VrRace *race, int k, float x, float z, float heading)
 }
 
 /* the player's reset: the nearest road, facing the way to the next pin along it; where the road is far, a little
- * way along the best way to the pin instead */
+ * way along the best way to the pin instead. Where that place on the road is in the water (a ford, a shore), back
+ * along the road to where it is out of it */
 static void
 back_on_road (VrRace *race, int k)
 {
     VrCar *car = &race->cars[k];
     VrVec2 dir;
     VrVec2 p = vr_map_nearest_road (race->map, car->x, car->z, &dir);
-    if (vr_v2_len (vr_v2_sub (p, vr_v2 (car->x, car->z))) > 30.0f) {
+    bool far = vr_v2_len (vr_v2_sub (p, vr_v2 (car->x, car->z))) > 30.0f;
+    if (!far && !spot_ok (race, k, p)) {
+        VrVec2 ahead = vr_routes_ahead (race->routes, race->next_pin[k], p.x, p.z, 8.0f);
+        VrVec2 back = vr_v2_dot (vr_v2_sub (ahead, p), dir) < 0.0f ? dir : vr_v2_scale (dir, -1.0f);
+        VrVec2 q = p;
+        for (float d = 0.75f; d <= 45.0f; d += 0.75f) {
+            VrVec2 qdir;
+            q = vr_map_nearest_road (race->map, q.x + back.x * 0.75f, q.z + back.z * 0.75f, &qdir);
+            if (vr_v2_dot (qdir, back) < 0.0f)
+                qdir = vr_v2_scale (qdir, -1.0f);
+            back = qdir;
+            if (spot_ok (race, k, q)) {
+                p = q;
+                dir = qdir;
+                break;
+            }
+        }
+    }
+    if (far) {
         p = vr_routes_ahead (race->routes, race->next_pin[k], car->x, car->z, 3.0f);
         VrVec2 on = vr_routes_ahead (race->routes, race->next_pin[k], p.x, p.z, 6.0f);
         dir = vr_v2_norm (vr_v2_sub (on, p));
