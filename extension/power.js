@@ -10,6 +10,10 @@
 // org.gnome.ScreenSaver is active while asleep, as Phosh had it: s10e-sleepd suspends the phone then, and
 // gnome-settings-daemon's blank, which follows it, is refused by mutter.
 //
+// A panel without a low power mode (the POCO's, a tablet's) has its outputs off for real while asleep, and they are
+// the shell's alone until it wakes: whatever else turns them on meanwhile (gnome-settings-daemon at a charger in or
+// out, at any input, at a resume) is put back before a frame reaches the panel (_powerSaveChanged).
+//
 // With a TV or monitor on beside the phone (one it was unlocked with: tvhold.js), the screen off is the phone's own
 // panel alone (owner, 12-05: "no change, just switch off the phone panel"): black over the panel and its low power
 // mode where it has one, no outputs off, no screen saver active (a suspended phone drops the TV), no grab (the TV's
@@ -77,6 +81,9 @@ const WAKE_FLOOR_MS = 1500;
 // org.gnome.Mutter.DisplayConfig's PowerSaveMode (META_POWER_SAVE_ON, META_POWER_SAVE_OFF)
 const POWER_SAVE_ON = 0;
 const POWER_SAVE_OFF = 3;
+// the stage's frames held while the outputs that are off may have been turned on by someone else (_powerSaveChanged)
+// are let go after this at the latest; the hold normally lasts two D-Bus round trips
+const FRAME_HOLD_MS = 1000;
 
 const SCREENSAVER_IFACE = `<node>
   <interface name="org.gnome.ScreenSaver">
@@ -193,28 +200,12 @@ export class Power extends Signals.EventEmitter {
         // mutter keeps the outputs on (see above)
         this._monitors = global.backend.get_monitor_manager();
         this._monitors.power_save_blocked = true;
-        // the outputs off for real: the wake floor counts from here. Only a change to off: the outputs turned on by
-        // someone else while ours are off (gnome-settings-daemon on a touch) are no new "off", and taking them as one
-        // held the next wake back as if the panel had only just gone off. The mode itself is only on D-Bus.
-        this._monitors.connectObject('power-save-mode-changed', () => {
-            if (!this._outputsAreOff)
-                return;
-            const at = GLib.get_monotonic_time();
-            Gio.DBus.session.call('org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
-                'org.freedesktop.DBus.Properties', 'Get',
-                new GLib.Variant('(ss)', ['org.gnome.Mutter.DisplayConfig', 'PowerSaveMode']),
-                new GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, -1, null, (bus, res) => {
-                    let mode;
-                    try {
-                        mode = bus.call_finish(res).recursiveUnpack()[0];
-                    } catch (e) {
-                        log(`vibeos: the outputs' power save mode: ${e.message}`);
-                        return;
-                    }
-                    if (this._outputsAreOff && mode === POWER_SAVE_OFF)
-                        this._offAt = at;
-                });
-        }, this);
+        this._framesHeld = null;    // the stage's frame clocks held (_holdFrames)
+        this._framesDark = false;   // ... all of them: no frame drawn while they are
+        this._holdId = 0;
+        this._modeCheck = 0;        // the latest read of the power save mode (_powerSaveChanged)
+        this._putBack = false;      // ours put back to off after someone else's "on", the panel dark all along
+        this._watchPowerSave();
         this._panel = new Panel();
         // whatever a shell that crashed asleep left behind
         this._panel.lowPower(false);
@@ -248,6 +239,7 @@ export class Power extends Signals.EventEmitter {
         this._system = state;
         this._plugged = state?.battery.plugged ?? false;
         this._plugWaitId = 0;
+        this._chargeWaitId = 0;     // a tablet's charging animation, waiting for its wake floor (_playCharge)
         state?.connectObject('changed', () => this._syncPlugged(), this);
         // the screen as it is turned now: a layer left the size it was built at covered part of a turned screen
         geometry.connectObject('changed', () => this._fit(), this);
@@ -523,11 +515,14 @@ export class Power extends Signals.EventEmitter {
         this._applyPlugged();
         if (plugged && !was)
             this._playCharge();
+        else
+            this._cancelChargeWait();
     }
 
-    // A charger goes in while the phone is locked: the ring and beam, or One UI's bar, whichever the theme is. The screen off, it
-    // lights up for it (the layer's own black, or the AOD, is under it) and goes back; the lock screen lit, the layer
-    // comes up over it and goes again, or at a touch.
+    // A charger goes in while the phone is locked: the ring and beam ("vibeos"), or One UI's bar, whichever the theme
+    // is; nothing with "none". The screen off, it lights up for it (the layer's own black, or the AOD, is under it) and
+    // goes back (_chargeDone: a black screen's outputs off again); the lock screen lit, the layer comes up over it and
+    // goes again, or at a touch.
     _playCharge() {
         const look = chargeLook();
         if (this._destroyed || this._besideTv || look === 'none')
@@ -540,6 +535,11 @@ export class Power extends Signals.EventEmitter {
             this._showLayer();
             this._fade(255, 300, LINEAR);
         } else {
+            // a tablet's panel that went off only just now lights for it once its wake floor is over, as for a wake
+            if (TABLET && this._outputsAreOff && this._floorLeft() > 0) {
+                this._waitForCharge();
+                return;
+            }
             this._outputsOff(false);
             this._panel.lowPower(false);
         }
@@ -562,8 +562,27 @@ export class Power extends Signals.EventEmitter {
         }
     }
 
+    // the charger still in and the screen still off once the floor is over: the animation
+    _waitForCharge() {
+        if (this._chargeWaitId)
+            return;
+        this._chargeWaitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, this._floorLeft(), () => {
+            this._chargeWaitId = 0;
+            if (this._plugged && !this.interactive)
+                this._playCharge();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _cancelChargeWait() {
+        if (this._chargeWaitId)
+            GLib.source_remove(this._chargeWaitId);
+        this._chargeWaitId = 0;
+    }
+
     // ended before its time (a wake, a sleep, a touch): what _chargeDone would have put back is the caller's
     _stopCharge() {
+        this._cancelChargeWait();
         const over = this._chargeOver;
         this._chargeOver = false;
         this._charge.stop();
@@ -902,8 +921,14 @@ export class Power extends Signals.EventEmitter {
         if (this._panel.hasLowPower || off === (this._outputsAreOff ?? false))
             return;
         this._outputsAreOff = off;
-        if (off)
+        if (off) {
             this._offAt = GLib.get_monotonic_time();
+        } else {
+            // ours on: a read of the mode still under way decides nothing, and frames go again (_powerSaveChanged)
+            this._modeCheck++;
+            this._putBack = false;
+            this._releaseFrames();
+        }
         // The screen saver's "active" is gnome-settings-daemon's cue to take the outputs as its to blank, and from
         // then on any input at all (a touch, a volume key) has it turn them on again by itself, past this file and its
         // wake floor: on a tablet it is told only once the floor is over
@@ -920,17 +945,141 @@ export class Power extends Signals.EventEmitter {
             this._activeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, WAKE_FLOOR_MS, afterFloor);
         }
         this._monitors.power_save_blocked = !off;
+        this._setPowerSave(off ? POWER_SAVE_OFF : POWER_SAVE_ON);
+    }
+
+    // org.gnome.Mutter.DisplayConfig's PowerSaveMode: the mode is only on D-Bus, read and set
+    _setPowerSave(mode) {
         Gio.DBus.session.call('org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
             'org.freedesktop.DBus.Properties', 'Set',
-            new GLib.Variant('(ssv)', ['org.gnome.Mutter.DisplayConfig', 'PowerSaveMode',
-                new GLib.Variant('i', off ? POWER_SAVE_OFF : POWER_SAVE_ON)]),
+            new GLib.Variant('(ssv)', ['org.gnome.Mutter.DisplayConfig', 'PowerSaveMode', new GLib.Variant('i', mode)]),
             null, Gio.DBusCallFlags.NONE, -1, null, (bus, res) => {
                 try {
                     bus.call_finish(res);
                 } catch (e) {
-                    log(`vibeos: outputs ${off ? 'off' : 'on'}: ${e.message}`);
+                    log(`vibeos: outputs ${mode === POWER_SAVE_ON ? 'on' : 'off'}: ${e.message}`);
                 }
             });
+    }
+
+    _watchPowerSave() {
+        this._monitors.connectObject('power-save-mode-changed', () => this._powerSaveChanged(), this);
+    }
+
+    // A change of the outputs' power save mode while ours are off. Anyone's, as each one is a request on D-Bus, and this
+    // runs inside mutter's change, before any frame: mutter's "on" only queues a mode set for the next frame, and that
+    // frame lights the panel. gnome-settings-daemon, whose blank follows the screen saver's "active", asks for "on" by
+    // itself: for 15 s when a charger goes in or out while its idle mode is blank (up_client_on_battery_cb's temporary
+    // unidle), at any input (a volume key, a keyboard's), at every resume; and mutter's power_save_blocked refuses
+    // anything but an "on" (patches/mutter/0002). Under the black layer that lit a black panel with the shell asleep
+    // (the Xiaomi Pad 5, 12-22: unplugged with the screen off, lit 2.5 s later until Power). So the stage's frames are
+    // held until the mode is known: off, they go again; on, someone else's, it is put back to off first. The panel
+    // never lights for it.
+    // The outputs off for real: the wake floor counts from here. Only a change to off, and not one that puts back an
+    // "on" no frame showed: the outputs turned on by someone else while ours are off are no new "off", and taking them
+    // as one held the next wake back as if the panel had only just gone off.
+    _powerSaveChanged() {
+        if (!this._outputsAreOff)
+            return;
+        const at = GLib.get_monotonic_time();
+        this._holdFrames();
+        const check = ++this._modeCheck;
+        Gio.DBus.session.call('org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
+            'org.freedesktop.DBus.Properties', 'Get',
+            new GLib.Variant('(ss)', ['org.gnome.Mutter.DisplayConfig', 'PowerSaveMode']),
+            new GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, -1, null, (bus, res) => {
+                // a later change's read decides, and ours turned on meanwhile decided already
+                if (check !== this._modeCheck || this._destroyed)
+                    return;
+                let mode;
+                try {
+                    mode = bus.call_finish(res).recursiveUnpack()[0];
+                } catch (e) {
+                    log(`vibeos: the outputs' power save mode: ${e.message}`);
+                    this._releaseFrames();
+                    return;
+                }
+                if (mode === POWER_SAVE_ON) {
+                    this._putBack = this._framesDark;
+                    log(`vibeos: the outputs turned on by someone else with the screen off: off again${
+                        this._framesDark ? ', no frame shown' : ''}`);
+                    this._setPowerSave(POWER_SAVE_OFF);
+                    return;
+                }
+                if (mode === POWER_SAVE_OFF && !this._putBack)
+                    this._offAt = at;
+                this._putBack = false;
+                this._releaseFrames();
+            });
+    }
+
+    // The frame clocks to hold: the phone's own panel's, the black layer's view's, and the stage's (the view it picks,
+    // the one of the highest refresh rate). GJS reaches a ClutterFrameClock only as a timeline's frame-clock property,
+    // the clock of its actor's view: clutter_stage_view_get_frame_clock is not introspectable.
+    _frameClocks() {
+        const clocks = [];
+        for (const actor of [this.layer, global.stage]) {
+            const clock = new Clutter.Timeline({actor, duration: 1}).frame_clock;
+            if (clock && !clocks.includes(clock))
+                clocks.push(clock);
+        }
+        return clocks;
+    }
+
+    // Holds the stage's frames: none is drawn, so no mode set reaches the panel. _framesDark: the panel's clock is held
+    // (false where it is out of reach: then the panel may light for a moment, and its wake floor counts again). Let go
+    // FRAME_HOLD_MS after the first hold at the latest.
+    _holdFrames() {
+        if (this._framesHeld)
+            return;
+        const held = [];
+        let dark = true;
+        try {
+            for (const clock of this._frameClocks()) {
+                clock.inhibit();
+                held.push(clock);
+            }
+        } catch (e) {
+            dark = false;
+            log(`vibeos: the frames not held: ${e.message}`);
+        }
+        this._framesHeld = held;
+        this._framesDark = dark && held.length > 0;
+        this._holdId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, FRAME_HOLD_MS, () => {
+            this._holdId = 0;
+            log(`vibeos: the frames held ${FRAME_HOLD_MS} ms: let go`);
+            this._putBack = false;
+            this._releaseFrames();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // the frames go again; a clock that is no view's any more (a display unplugged meanwhile) is left be: mutter
+    // destroyed it with its view
+    _releaseFrames() {
+        if (this._holdId)
+            GLib.source_remove(this._holdId);
+        this._holdId = 0;
+        const held = this._framesHeld;
+        this._framesHeld = null;
+        this._framesDark = false;
+        if (!held?.length)
+            return;
+        let live;
+        try {
+            live = this._frameClocks();
+        } catch (e) {
+            live = held;
+        }
+        for (const clock of held) {
+            if (!live.includes(clock))
+                continue;
+            try {
+                clock.uninhibit();
+            } catch (e) {
+                logError(e, 'vibeos: the frames let go');
+            }
+        }
     }
 
     _setActive(active) {
@@ -984,6 +1133,7 @@ export class Power extends Signals.EventEmitter {
         if (this._plugWaitId)
             GLib.source_remove(this._plugWaitId);
         this._plugWaitId = 0;
+        this._cancelChargeWait();
         this._system?.disconnectObject(this);
         if (this._activeId)
             GLib.source_remove(this._activeId);
@@ -1007,6 +1157,7 @@ export class Power extends Signals.EventEmitter {
         this._panel.wakeGesture(false);
         this._panel.lowPower(false);
         this._outputsOff(false);
+        this._releaseFrames();
         this._charge.stop();
         this._chargeBar.stop();
         this.layer.disconnectObject(this);
