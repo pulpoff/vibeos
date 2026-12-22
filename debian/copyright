@@ -260,7 +260,8 @@ Copyright: 2026 pulpoff <pashkovsky@gmail.com>
 License: CC0-1.0
 Comment:
  The three Kindle books here were made once with calibre's ebook-convert from
- the EPUBs tests/make-books.py writes; that script writes the tests' other
+ the EPUBs tests/make-books.py writes, the old Word and Excel files with
+ LibreOffice from its DOCX and XLSX; that script writes the tests' other
  books, office documents and text files at build time. All of them hold only
  text written for the tests, nothing taken from a published work
  (tests/books/SOURCES lists each).

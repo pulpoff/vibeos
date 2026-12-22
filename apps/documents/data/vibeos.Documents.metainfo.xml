@@ -27,6 +27,19 @@
     <mediatype>application/vnd.openxmlformats-officedocument.wordprocessingml.document</mediatype>
     <mediatype>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</mediatype>
     <mediatype>application/vnd.openxmlformats-officedocument.presentationml.presentation</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-flat-xml</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-master</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet-flat-xml</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation-flat-xml</mediatype>
+    <mediatype>application/msword</mediatype>
+    <mediatype>application/vnd.ms-word</mediatype>
+    <mediatype>application/vnd.ms-excel</mediatype>
     <mediatype>text/plain</mediatype>
     <mediatype>text/markdown</mediatype>
     <mediatype>application/vnd.comicbook+zip</mediatype>

@@ -13,6 +13,14 @@
 #   notes.docx     Word: a heading, two paragraphs
 #   moons.xlsx     Excel: a sheet of three planets and their moons (the words in the shared strings)
 #   slides.pptx    PowerPoint: two slides
+#   log.odt        OpenDocument text: a title, a heading, styled words, a centred paragraph, a numbered list in a list,
+#                  a table, a footnote, a link, a picture (a red PNG, half the text's width), a page break; a
+#                  comment, a tracked deletion and hidden text that are not shown
+#   moons.ods      OpenDocument spreadsheet: the planets' sheet (numbers, the rows and columns repeated to the
+#                  sheet's end, as LibreOffice writes them), an empty sheet, a sheet of notes
+#   slides.odp     OpenDocument presentation: two slides (a title, a list, a picture), speaker notes not shown
+#   log.fodt       a flat OpenDocument text in Ukrainian, its picture in it (base64)
+#   notes.doc, moons.xls   copied from BOOKS (LibreOffice made them of notes.docx and moons.xlsx: SOURCES)
 #   pages.xps      XPS: two pages, 300x400 and 400x300 px (1/96 in), each a filled square
 #   book.azw3, book.mobi, book-both.mobi   copied from BOOKS (KF8, MOBI 6, and both in one)
 #   drm.mobi       book.mobi marked as encrypted (Mobipocket DRM): it is not opened
@@ -310,6 +318,169 @@ def pptx(path):
         z.writestr('ppt/slides/slide2.xml', slide('Polaris', 'The star that does not move'))
 
 
+# ---- OpenDocument -------------------------------------------------------------------------------------------------
+
+ODF_NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+          'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
+          'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+          'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+          'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+          'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" '
+          'xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/" '
+          'xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" '
+          'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" '
+          'xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" office:version="1.3"')
+XML = '<?xml version="1.0" encoding="UTF-8"?>\n'
+
+ODF_STYLES = ('<office:styles>'
+              '<style:default-style style:family="paragraph"><style:text-properties fo:font-size="12pt" '
+              'fo:language="%s" fo:country="%s"/></style:default-style>'
+              '<style:style style:name="Standard" style:family="paragraph"/>'
+              '<style:style style:name="Heading" style:family="paragraph" style:parent-style-name="Standard">'
+              '<style:text-properties fo:font-size="14pt"/></style:style>'
+              '<style:style style:name="Title" style:family="paragraph" style:parent-style-name="Heading">'
+              '<style:paragraph-properties fo:text-align="center"/>'
+              '<style:text-properties fo:font-size="200%%" fo:font-weight="bold"/></style:style>'
+              '<style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" '
+              'style:parent-style-name="Heading"><style:text-properties fo:font-size="130%%" '
+              'fo:font-weight="bold"/></style:style>'
+              '<text:list-style style:name="Numbering_20_123"><text:list-level-style-number text:level="1" '
+              'style:num-format="1"/><text:list-level-style-bullet text:level="2" text:bullet-char="•"/>'
+              '</text:list-style>'
+              '</office:styles>'
+              '<office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties '
+              'fo:page-width="21.001cm" fo:page-height="29.7cm" fo:margin-left="2cm" fo:margin-right="2cm"/>'
+              '</style:page-layout></office:automatic-styles>')
+
+
+def odf_zip(path, mimetype, content, styles, meta, files=()):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr(zipfile.ZipInfo('mimetype'), mimetype, compress_type=zipfile.ZIP_STORED)
+        z.writestr('META-INF/manifest.xml', XML + '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:'
+                   'opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry '
+                   'manifest:full-path="/" manifest:media-type="%s"/></manifest:manifest>' % mimetype)
+        z.writestr('content.xml', content)
+        z.writestr('styles.xml', XML + '<office:document-styles %s>%s</office:document-styles>' % (ODF_NS, styles))
+        z.writestr('meta.xml', XML + '<office:document-meta %s><office:meta>%s</office:meta></office:document-meta>'
+                   % (ODF_NS, meta))
+        z.writestr('Thumbnails/thumbnail.png', png(4, 4, (0, 0, 0)))
+        for name, data in files:
+            z.writestr(name, data)
+
+
+LOG_AUTOMATIC = ('<office:automatic-styles>'
+                 '<style:style style:name="P1" style:family="paragraph" style:parent-style-name="Standard">'
+                 '<style:paragraph-properties fo:text-align="center"/></style:style>'
+                 '<style:style style:name="P2" style:family="paragraph" style:parent-style-name="Standard">'
+                 '<style:paragraph-properties fo:break-before="page"/></style:style>'
+                 '<style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold"/>'
+                 '</style:style>'
+                 '<style:style style:name="T2" style:family="text"><style:text-properties fo:font-style="italic"/>'
+                 '</style:style>'
+                 '<style:style style:name="T3" style:family="text"><style:text-properties text:display="none"/>'
+                 '</style:style>'
+                 '</office:automatic-styles>')
+
+
+def log_odt(path):
+    body = ('<text:tracked-changes><text:changed-region text:id="c1"><text:deletion><text:p>DELETED WORDS</text:p>'
+            '</text:deletion></text:changed-region></text:tracked-changes>'
+            '<text:p text:style-name="Title">Lighthouse log</text:p>'
+            '<text:h text:style-name="Heading_20_1" text:outline-level="1">The first night</text:h>'
+            '<text:p text:style-name="Standard">The <text:span text:style-name="T1">lamp</text:span> was lit at '
+            '<text:span text:style-name="T2">dusk</text:span><text:change text:change-id="c1"/>, and the keeper'
+            '<text:s text:c="2"/>wrote it down<text:note text:id="n1" text:note-class="footnote">'
+            '<text:note-citation>1</text:note-citation><text:note-body><text:p>Every night, in ink.</text:p>'
+            '</text:note-body></text:note>.<office:annotation><dc:creator>A</dc:creator><text:p>A COMMENT'
+            '</text:p></office:annotation><text:span text:style-name="T3">HIDDEN WORDS</text:span></text:p>'
+            '<text:p text:style-name="P1">Night one</text:p>'
+            '<text:list text:style-name="Numbering_20_123"><text:list-item><text:p>Wind</text:p></text:list-item>'
+            '<text:list-item><text:p>Fog</text:p><text:list><text:list-item><text:p>Thick fog</text:p>'
+            '</text:list-item></text:list></text:list-item><text:list-item><text:p>Stars</text:p></text:list-item>'
+            '</text:list>'
+            '<table:table table:name="Ships"><table:table-column table:number-columns-repeated="2"/>'
+            '<table:table-row><table:table-cell office:value-type="string"><text:p>Hour</text:p></table:table-cell>'
+            '<table:table-cell office:value-type="string"><text:p>Ships</text:p></table:table-cell></table:table-row>'
+            '<table:table-row><table:table-cell office:value-type="string"><text:p>21:00</text:p></table:table-cell>'
+            '<table:table-cell office:value-type="float" office:value="2"><text:p>2</text:p></table:table-cell>'
+            '</table:table-row>'
+            '<table:table-row><table:table-cell office:value-type="string"><text:p>23:00</text:p></table:table-cell>'
+            '<table:table-cell office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell>'
+            '</table:table-row></table:table>'
+            '<text:p text:style-name="Standard">The lamp from the shore:<draw:frame draw:name="Image1" '
+            'text:anchor-type="as-char" svg:width="8.5cm" svg:height="4.25cm"><draw:image xlink:href="Pictures/'
+            'red.png" xlink:type="simple"/><svg:title>red.png</svg:title></draw:frame></text:p>'
+            '<text:p text:style-name="Standard">More at <text:a xlink:type="simple" xlink:href="https://vibeos.top/">'
+            'the VibeOS site</text:a>.</text:p>'
+            '<text:p text:style-name="P2">Second page starts here.</text:p>')
+    content = (XML + '<office:document-content %s>%s<office:body><office:text>%s</office:text></office:body>'
+               '</office:document-content>' % (ODF_NS, LOG_AUTOMATIC, body))
+    odf_zip(path, 'application/vnd.oasis.opendocument.text', content, ODF_STYLES % ('en', 'GB'),
+            '<dc:title>Lighthouse log</dc:title><meta:initial-creator>VibeOS tests</meta:initial-creator>'
+            '<dc:language>en-GB</dc:language>', [('Pictures/red.png', png(200, 100, (230, 20, 20)))])
+
+
+def moons_ods(path):
+    def cell(value):
+        if isinstance(value, int):
+            return ('<table:table-cell office:value-type="float" office:value="%d"><text:p>%d</text:p>'
+                    '</table:table-cell>' % (value, value))
+        return '<table:table-cell office:value-type="string"><text:p>%s</text:p></table:table-cell>' % value
+    rows = [('Planet', 'Moons'), ('Earth', 1), ('Mars', 2), ('Jupiter', 95)]
+    # as LibreOffice ends a sheet: the rest of each row and the rest of the rows, repeated
+    planets = ''.join('<table:table-row>%s%s<table:table-cell table:number-columns-repeated="16382"/>'
+                      '</table:table-row>' % (cell(a), cell(b)) for a, b in rows)
+    planets += ('<table:table-row table:number-rows-repeated="1048572"><table:table-cell '
+                'table:number-columns-repeated="16384"/></table:table-row>')
+    body = ('<table:table table:name="Moons"><table:table-column table:number-columns-repeated="16384"/>%s'
+            '</table:table>'
+            '<table:table table:name="Empty"><table:table-row table:number-rows-repeated="1048576"><table:table-cell '
+            'table:number-columns-repeated="16384"/></table:table-row></table:table>'
+            '<table:table table:name="Notes"><table:table-row>%s</table:table-row></table:table>'
+            % (planets, cell('Counted by hand')))
+    content = (XML + '<office:document-content %s><office:body><office:spreadsheet>%s</office:spreadsheet>'
+               '</office:body></office:document-content>' % (ODF_NS, body))
+    odf_zip(path, 'application/vnd.oasis.opendocument.spreadsheet', content, ODF_STYLES % ('en', 'GB'),
+            '<dc:title>Moons</dc:title>')
+
+
+def slides_odp(path):
+    def page(name, title, items, picture=False, notes=''):
+        frames = ('<draw:frame presentation:class="title" svg:width="25cm" svg:height="3cm"><draw:text-box>'
+                  '<text:p>%s</text:p></draw:text-box></draw:frame>' % title)
+        frames += ('<draw:frame presentation:class="outline" svg:width="25cm" svg:height="10cm"><draw:text-box>'
+                   '<text:list>%s</text:list></draw:text-box></draw:frame>'
+                   % ''.join('<text:list-item><text:p>%s</text:p></text:list-item>' % i for i in items))
+        if picture:
+            frames += ('<draw:frame svg:width="7cm" svg:height="7cm"><draw:image xlink:href="Pictures/blue.png"/>'
+                       '</draw:frame>')
+        return ('<draw:page draw:name="%s">%s<presentation:notes><draw:frame><draw:text-box><text:p>%s</text:p>'
+                '</draw:text-box></draw:frame></presentation:notes></draw:page>' % (name, frames, notes))
+    body = (page('page1', 'Night sky', ['What we see from the lighthouse', 'Stars and ships'], True,
+                 'SPEAKER NOTE') + page('page2', 'Polaris', ['The star that does not move']))
+    content = (XML + '<office:document-content %s><office:body><office:presentation>%s</office:presentation>'
+               '</office:body></office:document-content>' % (ODF_NS, body))
+    styles = ODF_STYLES.replace('fo:page-width="21.001cm"', 'fo:page-width="28cm"') % ('en', 'GB')
+    odf_zip(path, 'application/vnd.oasis.opendocument.presentation', content, styles, '<dc:title>Night sky</dc:title>',
+            [('Pictures/blue.png', png(100, 100, (20, 20, 230)))])
+
+
+def log_fodt():
+    import base64
+    picture = base64.b64encode(png(40, 40, (20, 160, 20))).decode('ascii')
+    # pretty-printed, as LibreOffice writes a flat file: the spaces between the elements are no text
+    return (XML + '<office:document %s office:mimetype="application/vnd.oasis.opendocument.text">\n'
+            ' <office:meta>\n  <dc:title>Журнал маяка</dc:title>\n </office:meta>\n %s\n %s\n'
+            ' <office:body>\n  <office:text>\n'
+            '   <text:h text:outline-level="1">Перша ніч</text:h>\n'
+            '   <text:p text:style-name="P1">Ліхтар засвітили <text:span text:style-name="T1">ввечері</text:span>.'
+            '</text:p>\n'
+            '   <text:p><draw:frame svg:width="4cm" svg:height="4cm"><draw:image>\n    <office:binary-data>%s'
+            '</office:binary-data>\n   </draw:image></draw:frame></text:p>\n'
+            '  </office:text>\n </office:body>\n</office:document>\n'
+            % (ODF_NS, ODF_STYLES % ('uk', 'UA'), LOG_AUTOMATIC, picture)).encode('utf-8')
+
+
 # ---- XPS ---------------------------------------------------------------------------------------------------------
 
 def xps(path):
@@ -362,7 +533,11 @@ def main():
     xlsx(os.path.join(out, 'moons.xlsx'))
     pptx(os.path.join(out, 'slides.pptx'))
     xps(os.path.join(out, 'pages.xps'))
-    for name in ('book.azw3', 'book.mobi', 'book-both.mobi'):
+    log_odt(os.path.join(out, 'log.odt'))
+    moons_ods(os.path.join(out, 'moons.ods'))
+    slides_odp(os.path.join(out, 'slides.odp'))
+    open(os.path.join(out, 'log.fodt'), 'wb').write(log_fodt())
+    for name in ('book.azw3', 'book.mobi', 'book-both.mobi', 'notes.doc', 'moons.xls'):
         shutil.copyfile(os.path.join(books, name), os.path.join(out, name))
     drm(os.path.join(books, 'book.mobi'), os.path.join(out, 'drm.mobi'))
 

@@ -6,6 +6,8 @@
 #include <string.h>
 
 #include "pdf-mobi.h"
+#include "pdf-msole.h"
+#include "pdf-odf.h"
 #include "pdf-txt.h"
 
 /* a compressed PDF, a Kindle book, a FictionBook is read whole into memory: no more than this */
@@ -26,7 +28,9 @@ typedef enum {
   KIND_PDF,
   KIND_PACKED,                   /* gzip, bzip2 or xz: a PDF inside, perhaps */
   KIND_TIFF,
-  KIND_ZIP,                      /* an EPUB, a Word file, XPS, an FBZ, or a comic book */
+  KIND_ZIP,                      /* an EPUB, a Word file, an OpenDocument file, XPS, an FBZ, or a comic book */
+  KIND_ODF,                      /* a flat OpenDocument file (FODT, FODS, FODP) */
+  KIND_MSOLE,                    /* a Word, Excel or PowerPoint file of before 2007 */
   KIND_ARCHIVE,                  /* RAR, 7-Zip, tar: a comic book */
   KIND_MOBI,                     /* a Kindle book */
   KIND_FB2,
@@ -72,8 +76,12 @@ kind_of (const guint8 *head, gsize length, const char *path)
   if (starts (head, length, 0, "Rar!\x1a\x07", 6) || starts (head, length, 0, "7z\xbc\xaf\x27\x1c", 6)
       || starts (head, length, 257, "ustar", 5))
     return KIND_ARCHIVE;
+  if (pdf_msole_recognize (head, length))
+    return KIND_MSOLE;
   if (pdf_mobi_recognize (head, length))
     return KIND_MOBI;
+  if (pdf_odf_is_flat (head, length))
+    return KIND_ODF;
   if (g_strstr_len ((const char *) head, MIN (length, 1024), "<FictionBook"))
     return KIND_FB2;
   /* a name that says text; or none at all (a README) and text in it */
@@ -121,7 +129,8 @@ typedef enum {
   ZIP_EXCEL,
   ZIP_POWERPOINT,
   ZIP_FBZ,
-  ZIP_OTHER,                     /* an OpenDocument file, a jar ...: nothing this reads */
+  ZIP_ODF,                       /* an OpenDocument text, spreadsheet or presentation */
+  ZIP_OTHER,                     /* an OpenDocument drawing or formula, a jar ...: nothing this reads */
 } ZipKind;
 
 static ZipKind
@@ -131,6 +140,7 @@ zip_kind (const char *path, GBytes **fb2)
   struct archive_entry *entry;
   ZipKind kind = ZIP_COMICS;
   gboolean types = FALSE, word = FALSE, excel = FALSE, powerpoint = FALSE, xps = FALSE, opendocument = FALSE;
+  gboolean readable = FALSE;
   char *fb2_name = NULL;
 
   archive_read_support_format_zip (a);
@@ -155,7 +165,10 @@ zip_kind (const char *path, GBytes **fb2)
           if (g_str_equal (type, "application/epub+zip"))
             kind = ZIP_EPUB;
           else if (g_str_has_prefix (type, "application/vnd.oasis.opendocument"))
-            opendocument = TRUE;
+            {
+              opendocument = TRUE;
+              readable = pdf_odf_is_readable_type (type);
+            }
         }
       else if (g_str_equal (name, "META-INF/container.xml") && kind == ZIP_COMICS)
         kind = ZIP_EPUB;
@@ -185,7 +198,7 @@ zip_kind (const char *path, GBytes **fb2)
   if (kind == ZIP_EPUB)
     ;
   else if (opendocument)
-    kind = ZIP_OTHER;
+    kind = readable ? ZIP_ODF : ZIP_OTHER;
   else if (xps)
     kind = ZIP_XPS;
   else if (types && word)
@@ -218,8 +231,25 @@ open_mupdf (const char *path, Kind kind, ZipKind zip, GBytes *fb2, const char *p
   PdfSource source = { .path = path };
   g_autoptr (GBytes) bytes = NULL;
   g_autoptr (PdfMobi) mobi = NULL;
+  g_autoptr (PdfOdf) odf = NULL;
   g_autoptr (GError) error = NULL;
 
+  if (kind == KIND_ODF || (kind == KIND_ZIP && zip == ZIP_ODF))
+    {
+      if (!(odf = pdf_odf_read (path, &error)))
+        {
+          g_debug ("pdf: %s: %s", path, error->message);
+          *status = PDF_ENGINE_NOT_PDF;
+          return NULL;
+        }
+      /* its pictures by the names the page gives them */
+      source.bytes = odf->html;
+      source.files = g_hash_table_size (odf->files) ? odf->files : NULL;
+      source.title = odf->title;
+      source.author = odf->author;
+      source.magic = "text/html";
+      return pdf_mupdf_open (&source, password, status);
+    }
   switch (kind)
     {
     case KIND_PDF:
@@ -298,6 +328,17 @@ open_mupdf (const char *path, Kind kind, ZipKind zip, GBytes *fb2, const char *p
         source.magic = "text/html";
         break;
       }
+    case KIND_MSOLE:
+      if (!(bytes = pdf_msole_to_html (path, &error)))
+        {
+          g_debug ("pdf: %s: %s", path, error->message);
+          *status = g_error_matches (error, PDF_MSOLE_ERROR, PDF_MSOLE_ERROR_NO_READER) ? PDF_ENGINE_UNSUPPORTED
+                                                                                         : PDF_ENGINE_NOT_PDF;
+          return NULL;
+        }
+      source.bytes = bytes;
+      source.magic = "text/html";
+      break;
     case KIND_ZIP:
       switch (zip)
         {

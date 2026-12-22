@@ -15,7 +15,8 @@ json = dependency('json-glib-1.0')
 m = meson.get_compiler('c').find_library('m')
 # MuPDF (libmupdf: AGPL-3.0, Artifex; on VibeOS its build of Debian's source without fonts or OCR, patches/mupdf/;
 # Debian's own works as well): PDF, XPS, EPUB, FictionBook, MOBI, Word, Excel and PowerPoint, plain text as HTML;
-# Kindle's AZW3 through pdf-mobi.c. Fonts from fontconfig (the system's: the books' as Settings offers them, and what
+# Kindle's AZW3 through pdf-mobi.c, OpenDocument files through pdf-odf.c (GLib's XML parser), the old .doc, .xls and
+# .ppt through catdoc's tools in a process of their own (pdf-msole.c; the package depends on catdoc). Fonts from fontconfig (the system's: the books' as Settings offers them, and what
 # MuPDF has not built in), a text file's encoding found by uchardet: see DESIGN.md
 mupdf = [dependency('mupdf', version: '>= 1.24'), dependency('fontconfig'), dependency('uchardet')]
 # comic book archives (libarchive, BSD-2-Clause) and TIFF (libtiff), their pictures decoded by gdk-pixbuf: the other
@@ -27,7 +28,8 @@ gui = [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'), dependenc
 # the engine and the search over a page's text: no GTK, shared by the app and the tests
 engine_deps = [glib, mupdf, pictures, m]
 engine = static_library('engine', 'src/pdf-engine.c', 'src/pdf-mupdf.c', 'src/pdf-mobi.c', 'src/pdf-txt.c',
-                        'src/pdf-comics.c', 'src/pdf-tiff.c', 'src/pdf-search.c', dependencies: engine_deps)
+                        'src/pdf-odf.c', 'src/pdf-msole.c', 'src/pdf-comics.c', 'src/pdf-tiff.c', 'src/pdf-search.c',
+                        dependencies: engine_deps)
 # the recent files kept, a page's text in paragraphs, where the pages go, a book's text style: no GTK either
 core = static_library('core', 'src/pdf-recent.c', 'src/pdf-text.c', 'src/pdf-layout.c', 'src/pdf-style.c',
                       dependencies: [glib, json, m])
@@ -48,9 +50,12 @@ pdfs = custom_target('test-pdfs', output: ['sample.pdf', 'locked.pdf', 'broken.p
 # made once (tests/books/SOURCES)
 books = custom_target('test-books', output: ['book-uk.epub', 'book-en.epub', 'book-he.fb2', 'book-uk.fbz',
                                              'text-uk.txt', 'text-en.txt', 'notes.docx', 'moons.xlsx', 'slides.pptx',
-                                             'pages.xps', 'book.azw3', 'book.mobi', 'book-both.mobi', 'drm.mobi'],
+                                             'pages.xps', 'book.azw3', 'book.mobi', 'book-both.mobi', 'drm.mobi',
+                                             'log.odt', 'moons.ods', 'slides.odp', 'log.fodt', 'notes.doc',
+                                             'moons.xls'],
                       build_by_default: false,
-                      depend_files: files('tests/books/book.azw3', 'tests/books/book.mobi', 'tests/books/book-both.mobi'),
+                      depend_files: files('tests/books/book.azw3', 'tests/books/book.mobi', 'tests/books/book-both.mobi',
+                                          'tests/books/notes.doc', 'tests/books/moons.xls'),
                       command: [find_program('python3'), '-I', files('tests/make-books.py'), '@OUTDIR@',
                                 meson.current_source_dir() / 'tests' / 'books'])
 # the schema compiled in the build tree, for the tests
@@ -70,6 +75,10 @@ test('books', executable('test-books', 'tests/test-books.c', link_with: [engine,
 # fonts (the standard ones, Russian, Hebrew, Chinese, Japanese, Korean), and for a book's letters its font has not
 test('fonts', executable('test-fonts', 'tests/test-fonts.c', link_with: [engine, core], dependencies: [engine_deps, m]),
      args: [meson.current_build_dir()], depends: [pdfs, books], timeout: 120)
+# OpenDocument files (pdf-odf.c) and the old Word and Excel ones (catdoc's tools, pdf-msole.c): what they show, what
+# they leave out, their pictures, tables, lists and notes, a spreadsheet's repeated rows, a flat file
+test('office', executable('test-office', 'tests/test-office.c', link_with: [engine, core], dependencies: [engine_deps, m]),
+     args: [meson.current_build_dir()], depends: books, timeout: 120)
 # a book's text style: its style sheet, its page, when it is laid out again
 test('style', executable('test-style', 'tests/test-style.c', link_with: core, dependencies: glib))
 # the search on made-up text: capitals, accents, ligatures, spaces and line breaks, broken words

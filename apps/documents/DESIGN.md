@@ -8,7 +8,8 @@ or code. It replaces GNOME's Papers. No Qt, no GTK 3, no web view: GTK 4 and lib
 and patches without the fonts built in and without OCR (libmupdf28.2 1.28.2+ds1-4+vibeos1;
 [patches/mupdf/](../../patches/mupdf/) says how it is made and how it is made again on each Debian update, its
 security fixes among them). One engine for PDF, XPS, EPUB, FictionBook, MOBI, Word/Excel/PowerPoint
-(DOCX, XLSX, PPTX, through its HTML layout), plain text and the books' CSS, fonts and right-to-left text; it replaced
+(DOCX, XLSX, PPTX, through its HTML layout), plain text, OpenDocument (made HTML here) and the books' CSS, fonts and
+right-to-left text; it replaced
 PDFium in Qt's PDF module (0.2.5), which read PDFs alone and brought ~30 MB of Qt 6. Documents stays GPL-3.0-or-later:
 GPL-3 section 13 lets it be combined with an AGPL-3 library, the combination then under the AGPL-3's terms as a whole
 (its section 13, the source for network users, asks nothing of an app that reads local files); debian/copyright says
@@ -29,9 +30,9 @@ reads no characters from their Symbol. tests/test-fonts.c draws a PDF of the 14,
 does not embed, a Hebrew book and a text file of seven scripts, and checks that every letter has ink.
 
 **The cost** (arm64, Debian sid, installed): libmupdf28.2 (VibeOS's) 5.8 MB, gumbo (HTML5 parsing, 0.4 MB),
-cmark-gfm (Markdown, 0.5 MB), the hyphen packages 4 MB: 10.7 MB that 0.2.5 had not. Qt 6 (libqt6pdf6, -core, -gui,
--dbus, -network and what only they needed) goes: 29.9 MB. A phone has 19 MB more room than with 0.2.5's Documents
-(with Debian's MuPDF and its OCR, 58 MB less).
+cmark-gfm (Markdown, 0.5 MB), the hyphen packages 4 MB, catdoc (the old .doc and .xls, 0.7 MB): 11.4 MB that 0.2.5 had
+not. Qt 6 (libqt6pdf6, -core, -gui, -dbus, -network and what only they needed) goes: 29.9 MB. A phone has 18 MB more
+room than with 0.2.5's Documents (with Debian's MuPDF and its OCR, 58 MB less).
 
 **Formats** (src/pdf-engine.c picks by the first bytes, then the name):
 
@@ -44,12 +45,31 @@ cmark-gfm (Markdown, 0.5 MB), the hyphen packages 4 MB: 10.7 MB that 0.2.5 had n
 | MOBI 6 (.mobi, .prc, .azw) | src/pdf-mobi.c makes it an EPUB's files (MuPDF's own MOBI reader drops the contents and the links, and cannot read HUFF/CDIC-compressed books); laid out |
 | KF8 (.azw3, and the KF8 half of a .mobi with both) | src/pdf-mobi.c (MuPDF has no KF8: it read the old half or nothing) |
 | DOCX, XLSX, PPTX | MuPDF's office reader (text and tables, simple pictures; not a word processor's layout) |
+| ODT, ODS, ODP (and their templates, and flat FODT, FODS, FODP) | src/pdf-odf.c makes HTML of them (GLib's XML parser, libarchive): headings, paragraphs, lists, tables, notes, pictures, bold and italic, alignment; a sheet a table; a slide a page; laid out |
+| the old .doc and .xls (Word and Excel 97-2003) | catdoc's catdoc and xls2csv, in a process of their own with a time limit (src/pdf-msole.c): their text, as a text file's (a sheet a table) |
 | plain text (.txt, .md, .log, a README) | src/pdf-txt.c makes it HTML: its encoding found, prose as paragraphs, tables, logs and code monospaced |
 | CBZ, CBR, CB7, CBT | libarchive, pictures by gdk-pixbuf |
 | TIFF | libtiff |
 
-A Kindle book with DRM, an encrypted archive, ODT/ODS/ODP (MuPDF has no reader for them) and the old binary .doc,
-.xls, .ppt are not opened: the app says it cannot open that kind of file. Pictures (comics, TIFF) are never shown
+A Kindle book with DRM, an encrypted archive, an OpenDocument drawing or formula and DjVu are not opened: the app says
+it cannot open that kind of file. An old .ppt is tried with catdoc's catppt, which reads the slides' text from the
+list PowerPoint writes of it: a .ppt LibreOffice wrote has none, and is not opened (the app lists no .ppt as its
+own).
+
+**OpenDocument** (src/pdf-odf.c) reads content.xml, styles.xml and meta.xml with GLib's XML parser, as LibreOffice and
+the other writers name the parts' elements (office:, text:, table:, draw:, style:). What a page keeps: headings (the
+contents), paragraphs, their alignment (centred and to the end over the reader's justified or ragged), indents and page
+breaks, bold, italic, underlined, struck, raised and lowered words, sizes relative to the document's own (not a
+slide's, not a cell's), numbered and bulleted lists, tables (spans; a sheet's repeated rows and columns, to its
+1,048,576th, not spelled out; a number to the right; an empty sheet left out), links, bookmarks, footnotes (at the
+end), pictures (PNG, JPEG, GIF, BMP, TIFF, a share of the page's width as of the document's), the language (for
+hyphenation), right-to-left paragraphs, the title and author. Left out: fonts and colours (the reader's), headers and
+footers, comments, tracked deletions, hidden text, speaker notes, charts and formulas (their pictures are
+StarView metafiles MuPDF does not draw). MuPDF 1.28 keeps a block's page-break-after but not its page-break-before,
+so a page break is an empty block that ends a page. **The old Office files** (src/pdf-msole.c): Word 97-2003 and
+Excel 97-2003 are OLE2 files; which, by the streams named in it, else by its name. catdoc (GPL-2+, 0.7 MB, C) reads
+them in a process of its own, stopped after a minute: the reader does not parse them itself. Only their text: no
+pictures, no bold, a Word table as lines. Pictures (comics, TIFF) are never shown
 inverted, and have no search or text view.
 
 **Books** (the reflowable kinds) are laid out to the view: one page the view's width less the gaps (two pages side by

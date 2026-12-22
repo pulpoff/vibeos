@@ -41,8 +41,9 @@ found_free (Found *f)
 /* ---- the documents on the phone, in a thread ------------------------------------------------------------------------- */
 
 /* what the app opens (its desktop file's MimeType): PDFs (and compressed ones, and Illustrator's, which are PDFs),
- * XPS, books (EPUB, Kindle's MOBI, AZW and AZW3, FictionBook), Word, Excel and PowerPoint files, plain text and
- * Markdown, comic book archives and TIFF */
+ * XPS, books (EPUB, Kindle's MOBI, AZW and AZW3, FictionBook), Word, Excel and PowerPoint files (and their old
+ * .doc and .xls), OpenDocument texts, spreadsheets and presentations, plain text and Markdown, comic book
+ * archives and TIFF */
 static const char *const document_types[] = {
   "application/pdf", "application/x-bzpdf", "application/x-gzpdf", "application/x-xzpdf", "application/x-ext-pdf",
   "application/illustrator", "application/oxps", "application/vnd.ms-xpsdocument", "application/epub+zip",
@@ -50,7 +51,14 @@ static const char *const document_types[] = {
   "application/x-fictionbook+xml", "application/x-fictionbook", "application/x-zip-compressed-fb2",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/plain", "text/markdown",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.oasis.opendocument.text", "application/vnd.oasis.opendocument.text-template",
+  "application/vnd.oasis.opendocument.text-flat-xml", "application/vnd.oasis.opendocument.text-master",
+  "application/vnd.oasis.opendocument.spreadsheet", "application/vnd.oasis.opendocument.spreadsheet-template",
+  "application/vnd.oasis.opendocument.spreadsheet-flat-xml", "application/vnd.oasis.opendocument.presentation",
+  "application/vnd.oasis.opendocument.presentation-template", "application/vnd.oasis.opendocument.presentation-flat-xml",
+  "application/msword", "application/vnd.ms-word", "application/vnd.ms-excel",
+  "text/plain", "text/markdown",
   "application/vnd.comicbook+zip", "application/vnd.comicbook-rar", "application/x-cbz", "application/x-cbr",
   "application/x-cb7", "application/x-cbt", "application/x-ext-cbz", "application/x-ext-cbr", "application/x-ext-cb7",
   "application/x-ext-cbt", "image/tiff", NULL,
@@ -62,8 +70,9 @@ static gboolean
 is_document (const char *type, const char *name)
 {
   static const char *const ends[] = { ".pdf", ".xps", ".oxps", ".epub", ".mobi", ".azw", ".azw3", ".prc", ".fb2",
-                                      ".fbz", ".fb2.zip", ".docx", ".xlsx", ".pptx", ".txt", ".cbz", ".cbr", ".cb7",
-                                      ".cbt", NULL };
+                                      ".fbz", ".fb2.zip", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".ott",
+                                      ".ots", ".otp", ".fodt", ".fods", ".fodp", ".doc", ".xls", ".txt",
+                                      ".cbz", ".cbr", ".cb7", ".cbt", NULL };
   g_autofree char *lower = g_ascii_strdown (name, -1);
 
   for (guint i = 0; ends[i]; i++)

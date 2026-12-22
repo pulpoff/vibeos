@@ -534,7 +534,8 @@ insert_pattern (fz_context *ctx, fz_hyphenator *hyph, const char *pattern)
         }
       node = child;
     }
-  at_end = fz_pool_alloc (ctx, hyph->pool, (size_t) n + 1);
+  /* a multiple of 8: the pool rounds to 4 only, and the next node's pointers would not be aligned */
+  at_end = fz_pool_alloc (ctx, hyph->pool, ((size_t) n + 1 + 7) & ~(size_t) 7);
   memcpy (at_end, values, (size_t) n + 1);
   node->patlen = (short) n;
   node->patval = at_end;
