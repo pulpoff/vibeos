@@ -1180,7 +1180,7 @@ nabu)
 	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service nabu-sleep-audio.service"
 	# The suspend when the screen goes off (2026-12-22): nothing suspended the tablet but gnome-settings-daemon's
 	# automatic suspend after 15 idle minutes, and with the screen off it stayed awake (about 180 mA) all that time.
-	# nabu/nabu-sleepd asks logind for a suspend 5 s after the screen goes off, again after a wake with the screen
+	# nabu/nabu-sleepd asks logind for a suspend 2 minutes after the screen goes off, again after a wake with the screen
 	# still off, none while an inhibitor or audio holds it, so the units above run around each one (the phones'
 	# sleepd suspends the kernel itself, with logind's suspend targets masked). On a running tablet (an upgrade) it
 	# starts, or restarts with this package's, at once, without waiting for it (the first boot's setup runs before gdm)

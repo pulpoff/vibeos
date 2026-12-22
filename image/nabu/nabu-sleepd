@@ -8,7 +8,8 @@
 # first above all (with the speaker's PCM open the CPUs are awake 5.5-6 % of a sleep, with false hard-LOCKUP reports;
 # 0.16 % with it closed). So this asks logind for each suspend, and all of them run around every one, as before.
 #
-# DELAY s after the screen saver of seat0's active session goes active (the screen off), it suspends, unless
+# DELAY s (2 minutes) after the screen saver of seat0's active session goes active (the screen off), it suspends; the
+# screen on in between starts the 2 minutes again at the next screen-off. Unless
 #  - a logind block inhibitor covers sleep (an install, Podcasts' downloads, vibeos-wakeup's moment after an alarm);
 #    logind (systemd 257 and later) refuses root's suspend through one too, which counts the same;
 #  - a session inhibitor covers suspend (gnome-session's, for a GtkApplication);
@@ -32,7 +33,7 @@
 #
 # nabu-sleepd --check: what it sees now (the screen, what would hold it), once, and no suspend.
 set -u
-DELAY=5		# after the screen goes off
+DELAY=120	# after the screen goes off: 2 minutes (the owner's choice, 2026-12-22; the phones' sleepd waits 5 s)
 WAKE_HOLD=10	# awake after a resume with the screen still off (once the units are done)
 POLL=10		# look again while something holds it
 BOOT_GRACE=150	# no suspend this soon after the boot
@@ -183,6 +184,7 @@ if [ "${1:-}" = --check ]; then
 	sleeping && echo "a suspend on its way, or sleep.target's units at work:" \
 		"$(systemctl show -p Id -p ActiveState $SLEEP_UNITS 2> /dev/null | paste -sd ' ')"
 	echo "boot $UP s ago; suspends: $SS succeeded, $SF failed"
+	echo "a suspend $DELAY s after the screen goes off, again $WAKE_HOLD s after a wake with it still off"
 	exit 0
 fi
 

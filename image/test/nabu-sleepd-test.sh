@@ -5,7 +5,8 @@
 # pw-dump, and a sleep that only moves the test's clock (/proc/uptime) on, running the scenario's events as it passes
 # their times (the screen off or on, an inhibitor gone, music stopped). The stand-in systemctl's suspend sleeps, fails,
 # comes back at once or is refused, as the scenario says. Each scenario checks the times nabu-sleepd asked for a
-# suspend at: DELAY s after the screen went off, again WAKE_HOLD s after a wake with the screen still off, none while
+# suspend at: DELAY (120) s after the screen went off (from its last screen-off: the screen on in between starts it
+# again), again WAKE_HOLD (10) s after a wake with the screen still off, none while
 # the screen is on, the boot is young, a block or session inhibitor or a running audio node holds it, or a shutdown has
 # begun, and the backoff after failed tries (10, 10, 60, 120, 240, 480, 600 s), which the screen coming on ends;
 # sleep.target's units at work for good hold it 2 minutes, no more.
@@ -258,12 +259,12 @@ go
 check "screen on 700 s: no suspend" "$(calls)" 0
 check "screen on: no D-Bus call (the panel's DPMS only)" "$(wc -l < "$S/dbus" | tr -d ' ')" 0
 
-# ---- the screen off at 300: a suspend DELAY (5) s later; back at 600 s with the screen off: again WAKE_HOLD (10) s on
+# ---- the screen off at 300: a suspend DELAY (120) s later; back 600 s on with the screen off: again WAKE_HOLD (10) s on
 scenario 200 2400 << EOF
 300 screen off
 EOF
 go
-within "the first suspend 5-8 s after the screen went off" $(($(call 1) - 300)) 5 8
+within "the first suspend 120-123 s after the screen went off" $(($(call 1) - 300)) 120 123
 w=$(($(call 1) + 600))
 within "after a wake with the screen off (its outputs lit for 2 s): again 10-13 s later" $(($(call 2) - w)) 10 13
 check "it says how it slept" "$(grep -m 1 '^slept' "$S/log" | sed 's/back 60[0-9] s/back 60x s/')" \
@@ -273,19 +274,29 @@ check "no stand-in called wrongly" "$(cat "$S/bad")" ""
 # ---- the screen comes on during the wake hold: no second suspend, until it goes off again
 scenario 200 2000 << EOF
 300 screen off
-910 screen on
+1026 screen on
 1500 screen off
 EOF
 go
 check "the screen on after a wake: one suspend until it goes off again" "$(awk '$1 < 1500' "$S/calls" | wc -l | tr -d ' ')" 1
-within "and one 5-8 s after it went off again" $(($(awk '$1 >= 1500 { print; exit }' "$S/calls") - 1500)) 5 8
+within "and one 120-123 s after it went off again" $(($(awk '$1 >= 1500 { print; exit }' "$S/calls") - 1500)) 120 123
 
-# ---- the boot: none in its first 150 s
-scenario 20 400 << EOF
-30 screen off
+# ---- the screen on within the 2 minutes: they start again at its next screen-off
+scenario 200 800 << EOF
+300 screen off
+360 screen on
+400 screen off
 EOF
 go
-within "screen off 30 s into the boot: the first suspend at 150-153 s" "$(call 1)" 150 153
+within "the screen on 60 s after it went off and off again 40 s later: the first suspend 120-123 s after that" \
+	$(($(call 1) - 400)) 120 123
+
+# ---- the boot: none in its first 150 s
+scenario 5 400 << EOF
+10 screen off
+EOF
+go
+within "screen off 10 s into the boot (its 2 minutes over at 130-133 s): the first suspend at 150-153 s" "$(call 1)" 150 153
 
 # ---- a block inhibitor on sleep (Podcasts' downloads) until 500, a session inhibitor until 700, music until 900
 scenario 200 1000 << EOF
@@ -321,7 +332,7 @@ scenario 200 600 << EOF
 300 screen off
 EOF
 go
-within "idle audio nodes (the speaker's PCM open, nothing playing) do not hold it" $(($(call 1) - 300)) 5 8
+within "idle audio nodes (the speaker's PCM open, nothing playing) do not hold it" $(($(call 1) - 300)) 120 123
 
 # ---- no session on seat0 (no shell to say the screen is off): no suspend
 scenario 200 600 << EOF
@@ -347,7 +358,7 @@ EOF
 echo fail > "$S/mode"
 go
 f=$(awk '$1 >= 620 { print; exit }' "$S/calls")
-within "the screen on and off again: a try 5-8 s after it" $((f - 620)) 5 8
+within "the screen on and off again: a try 120-123 s after it" $((f - 620)) 120 123
 within "and the next one 10 s after that, the backoff over" $(($(awk -v f="$f" '$1 > f { print; exit }' "$S/calls") - f - 2)) 10 13
 scenario 200 1200 << EOF
 300 screen off
@@ -361,7 +372,7 @@ EOF
 echo refuse > "$S/mode"
 go
 within "logind refuses (access denied): a failed try, the next 10-13 s later" $(($(call 2) - $(call 1))) 10 13
-scenario 200 400 << EOF
+scenario 200 600 << EOF
 300 screen off
 EOF
 echo inhibit > "$S/mode"
@@ -392,7 +403,7 @@ scenario 200 600 << EOF
 EOF
 echo active > "$S/units"
 go
-within "units at work for good: the first try 2 minutes after it found them so (425-431)" "$(call 1)" 425 431
+within "units at work for good: the first try 2 minutes after it found them so (540-546)" "$(call 1)" 540 546
 check "it says so, once" "$(grep -c "sleep.target's units at work for 2 minutes with no suspend: a try all the same" "$S/log")" 1
 
 # ---- a shutdown begun; nabu.nosleep
@@ -423,6 +434,7 @@ echo off > "$S/screen"; echo Off > "$R/sys/class/drm/card0-DSI-1/dpms"; echo run
 out=$(env R="$R" S="$S" PATH="$B:$PATH" NABU_SLEEPD_ROOT="$R" $SH "$here/nabu/nabu-sleepd" --check)
 check "--check: the screen" "$(echo "$out" | sed -n 1p)" "screen: off (the screen saver active)"
 check "--check: what holds it" "$(echo "$out" | sed -n 2p)" "held by: audio playing (effect_input.nabu_spk_protect, effect_output.nabu_spk_protect, alsa_output.platform-sound.HiFi__Speaker__sink, vibeos-podcasts)"
+check "--check: the delay" "$(echo "$out" | tail -n 1)" "a suspend 120 s after the screen goes off, again 10 s after a wake with it still off"
 check "--check: no suspend" "$(calls)" 0
 
 # ---- the unit, in a root of its own (the host's units beside it), enabled, with its program in place
