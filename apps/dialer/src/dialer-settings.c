@@ -12,7 +12,7 @@
  * recording" and "Storage location". Its switches are dimmed, with the reason under them, on a phone whose sound card
  * cannot record calls or play the announcement to the other person (call-audio-ucm.h). Voice masking, a switch in the
  * top list itself under Call recording (Lineage has none): the other person hears the voice deeper, which the phone's
- * call audio does where it has the helper (VOICE_MASK_HELPER); elsewhere dimmed, with the reason under it. */
+ * call audio does where it has a helper (VOICE_MASK_HELPER, _2); elsewhere dimmed, with the reason under it. */
 #include "dialer-settings.h"
 #include "blocked-numbers.h"
 #include "call-audio-ucm.h"
@@ -832,13 +832,17 @@ on_call_recording (DialerSettings *self)
  * own call audio does it, where it has the helper; elsewhere the switch is dimmed, off, and says so. */
 
 #ifndef VOICE_MASK_HELPER
-#define VOICE_MASK_HELPER "/usr/local/sbin/exynos-callaudio-mask"
+#define VOICE_MASK_HELPER "/usr/local/sbin/exynos-callaudio-mask"     /* the Galaxy S10e, S10 and S10+ */
+#endif
+#ifndef VOICE_MASK_HELPER_2
+#define VOICE_MASK_HELPER_2 "/usr/local/sbin/surya-call-mask"         /* the POCO X3 NFC */
 #endif
 
 static void
 add_voice_masking_row (DialerSettings *self, GtkWidget *page)
 {
-  gboolean can = g_file_test (VOICE_MASK_HELPER, G_FILE_TEST_IS_EXECUTABLE);
+  gboolean can = g_file_test (VOICE_MASK_HELPER, G_FILE_TEST_IS_EXECUTABLE)
+                 || g_file_test (VOICE_MASK_HELPER_2, G_FILE_TEST_IS_EXECUTABLE);
   GtkWidget *summary = NULL;
   GtkWidget *row = add_switch_row_full (self, page, _("Voice masking"), NULL, "voice-masking", &summary);
 

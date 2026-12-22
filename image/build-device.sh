@@ -557,6 +557,19 @@ poco)
 		{ echo "the stage has a 50-surya-wait-accel.conf" >&2; exit 1; }
 	install -D -m 644 "$T/poco/50-surya-wait-accel.conf" "$P/$A"
 	install -D -m 755 "$T/poco/surya-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/surya-iio-sensor-proxy"
+	# Voice masking (Phone's Settings > Voice masking, 2026-12-22): poco/surya-call-uplink, in place of the stage's, runs
+	# poco/surya-call-mask (built in the build chroot: poco/build-call-mask.sh) as the call's uplink capture; with the
+	# switch on it lowers the voice into the call's music port, with q6voice's "Voice Playback Mode" at "Replace Mic"
+	# (the modules' q6voice: 25surya's, or 24surya's with the voice-mask commit). Should it fail, the stage's plain
+	# capture takes over for the rest of the call
+	CU=usr/local/sbin/surya-call-uplink
+	[ "$(sha256sum < "$P/$CU" | cut -c1-16)" = b17c0802034415b4 ] ||
+		{ echo "the stage's /$CU is not the one of 0.1.8+2's package: look at it before voice masking" >&2; exit 1; }
+	install -m 755 "$T/poco/surya-call-uplink" "$P/$CU"
+	[ -s "$W/call-mask/surya-call-mask.txt" ] || "$T/poco/build-call-mask.sh" "$W/call-mask" > "$L/call-mask.txt" 2>&1 ||
+		{ cat "$L/call-mask.txt" >&2; exit 1; }
+	install -m 755 "$W/call-mask/surya-call-mask" "$P/usr/local/sbin/surya-call-mask"
+	log "POCO: voice masking, /$CU <- poco/ ($(sha256sum < "$P/$CU" | cut -c1-16)), /usr/local/sbin/surya-call-mask ($(sha256sum < "$P/usr/local/sbin/surya-call-mask" | cut -c1-16), poco/surya-call-mask.c $(sha256sum < "$T/poco/surya-call-mask.c" | cut -c1-16))"
 	# qrtr_smd before the remote processors start, or the ADSP's QRTR HELLO can be lost at boot: no sound until
 	# neo-audio-heal restarts it (U40, 2026-11-30; the file says how)
 	install -D -m 644 "$T/poco/vibeos-qrtr-smd.conf" "$P/usr/lib/modprobe.d/vibeos-qrtr-smd.conf"
