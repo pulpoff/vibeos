@@ -842,6 +842,59 @@ search_thread (gpointer data)
   return NULL;
 }
 
+static gpointer
+stop_later (gpointer data)
+{
+  g_usleep (300 * 1000);
+  g_cancellable_cancel (data);
+  return NULL;
+}
+
+/* the turn stopped while its tool waits on a server that does not answer (the network gone under a web search): the
+ * wait ends then, not at the tool's deadline, as a window's going joins the thread that waits (S10e 12-23); a turn
+ * stopped before is not waited for at all */
+static void
+test_stopped (void)
+{
+  g_autoptr (GCancellable) stop = g_cancellable_new ();
+  g_autoptr (GCancellable) stopped = g_cancellable_new ();
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .cancellable = stop };
+  g_autoptr (GError) error = NULL;
+  g_autoptr (GSocket) socket = g_socket_new (G_SOCKET_FAMILY_IPV4, G_SOCKET_TYPE_STREAM, G_SOCKET_PROTOCOL_TCP,
+                                             &error);
+  g_autoptr (GInetAddress) loopback = g_inet_address_new_loopback (G_SOCKET_FAMILY_IPV4);
+  g_autoptr (GSocketAddress) any = g_inet_socket_address_new (loopback, 0);
+  g_autoptr (GSocketAddress) bound = NULL;
+  g_autofree char *url = NULL, *found = NULL, *again = NULL;
+  gint64 t0;
+
+  /* a server that takes the connection and never answers */
+  g_assert_no_error (error);
+  g_assert_true (g_socket_bind (socket, any, TRUE, &error));
+  g_assert_true (g_socket_listen (socket, &error));
+  bound = g_socket_get_local_address (socket, &error);
+  g_assert_no_error (error);
+  url = g_strdup_printf ("http://127.0.0.1:%u/v1/search",
+                         g_inet_socket_address_get_port (G_INET_SOCKET_ADDRESS (bound)));
+  g_setenv ("DICTATE_SEARCH_URL", url, TRUE);
+
+  t0 = g_get_monotonic_time ();
+  g_thread_unref (g_thread_new ("stop", stop_later, stop));
+  found = dictate_tools_run ("web_search", "{\"query\":\"Pergamon Museum\"}", &ctx, 10000);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, 2 * G_TIME_SPAN_SECOND);
+  g_assert_nonnull (strstr (found, "stopped this turn"));
+
+  g_cancellable_cancel (stopped);
+  ctx.cancellable = stopped;
+  t0 = g_get_monotonic_time ();
+  again = dictate_tools_run ("web_search", "{\"query\":\"Pergamon Museum\"}", &ctx, 10000);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, G_TIME_SPAN_SECOND);
+  g_assert_nonnull (strstr (again, "stopped this turn"));
+  g_unsetenv ("DICTATE_SEARCH_URL");
+  /* the abandoned runs, cancelled, end by themselves while the socket is still there */
+  g_usleep (300 * 1000);
+}
+
 /* the web's results reach the model as titles, lines and sites, never an address, with the warning that they are
  * other people's; too many searches is said as such */
 static void
@@ -1309,6 +1362,7 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/files", test_files);
   g_test_add_func ("/tools/cards", test_cards);
   g_test_add_func ("/tools/write-files", test_write_files);
+  g_test_add_func ("/tools/stopped", test_stopped);
   g_test_add_func ("/tools/web", test_web);
   g_test_add_func ("/tools/place-hours", test_place_hours);
   g_test_add_func ("/tools/android-keypad", test_android_keypad);

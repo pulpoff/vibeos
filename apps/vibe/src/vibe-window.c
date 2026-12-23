@@ -44,6 +44,7 @@
 #include "vibe-band.h"
 #include "vibe-face.h"
 #include "vibe-lesson.h"
+#include "vibe-watchdog.h"
 #include "dictate-offline.h"
 #include "dictate-tools.h"
 #include "dictate-voicematch.h"
@@ -5714,6 +5715,8 @@ window_free (gpointer data)
   g_free (self->speaking);
   g_free (self->notice_shown);
   g_free (self);
+  /* only now: the talk's going above joins its threads, the wait the watchdog is for */
+  vibe_watchdog_release ();
 }
 
 /* Vibe's: the conversation, its column kept to a phone's width in the middle of a wider window */
@@ -5758,6 +5761,8 @@ vibe_window_new (GtkApplication *app)
   Window *self = g_new0 (Window, 1);
   GtkWidget *content;
 
+  /* the main loop watched while a window is there: every turn has one (vibe-watchdog.h) */
+  vibe_watchdog_hold ();
   self->window = vibeos_window_new (app);
   self->env = dictate_env_start ();
   self->engine = dictate_engine_new ();
