@@ -96,20 +96,26 @@ sounds_inc = include_directories('../../sounds/lib')
 sounds = static_library('sounds', '../../sounds/lib/vibeos-sounds.c', include_directories: sounds_inc,
                         dependencies: gio)
 
+# Data usage's figures as the pages show them (sizes, the daemon's replies, a typed warning): the app's and the tests'
+datausage_model = static_library('datausage-model', 'src/ns-datausage-model.c', dependencies: gio)
+
 executable('vibeos-settings',
   'src/main.c', 'src/ns-ui.c', 'src/ns-pages.c', 'src/ns-parallax.c', 'src/ns-net.c', 'src/ns-bt.c',
   'src/ns-sound.c', 'src/ns-apps.c', 'src/ns-shell.c', 'src/ns-pattern.c', 'src/ns-privacy.c', 'src/ns-system.c',
   'src/ns-displays.c', 'src/ns-caps.c', 'src/ns-charge.c', 'src/ns-accounts.c', 'src/ns-accounts-net.c',
   'src/ns-perms.c', 'src/ns-buttons.c', 'src/ns-ssh.c', 'src/ns-fingerprint.c', 'src/ns-fpauth.c',
+  'src/ns-datausage.c', 'src/ns-datachart.c',
   resources,
   link_with: [monitors, motor, mobile_modes, ip, wired, fonts, languages, power_hold, preview, lockstep, dots, touches,
-              sounds, avatar, fpmodel, fprint],
+              sounds, avatar, fpmodel, fprint, datausage_model],
   include_directories: sounds_inc,
   dependencies: deps,
   install: true)
 test('monitors', executable('test-monitors', 'tests/test-monitors.c', link_with: monitors, dependencies: gio,
                             c_args: '-DTEST_DATA="@0@"'.format(meson.current_source_dir() / 'tests')))
 test('motor', executable('test-motor', 'tests/test-motor.c', link_with: motor, dependencies: gio))
+test('datausage-model', executable('test-datausage-model', 'tests/test-datausage-model.c', link_with: datausage_model,
+                                   dependencies: gio))
 test('preview', executable('test-preview', 'tests/test-preview.c', link_with: preview, dependencies: gio))
 test('mobile-modes', executable('test-mobile-modes', 'tests/test-mobile-modes.c', link_with: mobile_modes,
                                 dependencies: gio))

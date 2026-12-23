@@ -67,20 +67,14 @@
   color: @vibeos_on_surface;
 }
 
-/* the standard top bar's measures (libvibeos: VIBEOS_TOP_BAR_HEIGHT, the title 24 dp from the start, the ⋮'s own
- * class at the end), as the Calculator's and the Weather's */
+/* the standard top bar's measures (libvibeos: VIBEOS_TOP_BAR_HEIGHT, its title's class 24 dp from the start, the ⋮'s
+ * own class at the end), as the Calculator's and the Weather's */
 .dictate-stage-header {
   min-height: 64dp;
   padding: 0 0 0 24dp;
 }
 
 .dictate-stage-action { min-width: 48dp; }
-
-.dictate-stage-title {
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-}
 
 .dictate-stage-call {
   font-size: 14sp;
@@ -295,25 +289,6 @@
   color: @vibeos_on_surface_variant;
 }
 
-/* a pill button: Record my voice, Test voice match */
-.dictate-pill {
-  min-height: 48dp;
-  border-radius: 24dp;
-}
-
-.dictate-pill > label {
-  font-size: 14sp;
-  font-weight: 500;
-}
-
-.dictate-pill-primary > label {
-  color: @vibeos_on_primary;
-}
-
-.dictate-pill-tonal > label {
-  color: @vibeos_on_secondary_container;
-}
-
 /* Settings › Voice match */
 .dictate-vm-body {
   padding-bottom: 24dp;
@@ -461,28 +436,6 @@ scale.dictate-vm-scale slider {
   padding: 0;
 }
 
-.dictate-intro-chip {
-  min-height: 48dp;
-  padding: 0 18dp;
-  border-radius: 24dp;
-  background-color: @vibeos_secondary_container;
-}
-
-.dictate-intro-chip > label {
-  font-size: 16sp;
-  color: @vibeos_on_secondary_container;
-}
-
-.dictate-intro-chip.dictate-intro-chip-off {
-  padding: 0 16dp;
-  border: 2dp solid @vibeos_outline;
-  background-color: transparent;
-}
-
-.dictate-intro-chip.dictate-intro-chip-off > label {
-  color: @vibeos_on_surface_variant;
-}
-
 .dictate-intro-try {
   margin: 0 12dp 4dp;
   font-size: 14sp;
@@ -601,17 +554,9 @@ progressbar.dictate-stage-progress > trough > progress {
   color: @vibeos_primary;
 }
 
-.dictate-call-banner-button {
-  min-height: 40dp;
-}
-
-.dictate-call-banner-button label {
-  font-size: 14sp;
-  color: @vibeos_on_surface;
-  padding: 0 8dp;
-}
-
-.dictate-call-banner-button.dictate-call-banner-danger label {
+/* Mute, Hold and Hang up: libvibeos's tonal buttons, Hang up in the error colours */
+button.vibeos-tonal-button.dictate-call-banner-danger {
+  background-color: @vibeos_error_container;
   color: @vibeos_on_error_container;
 }
 

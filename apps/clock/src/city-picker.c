@@ -549,8 +549,12 @@ city_picker_init (CityPicker *self)
   gtk_widget_set_size_request (more, -1, 48);
   g_signal_connect (more, "clicked", G_CALLBACK (on_overflow), self);
 
-  /* the search field, open: the query (each word capitalised) and its close button */
+  /* the search field, open: every app's search field (52 dp), the query (each word capitalised) and its close
+   * button in it */
   self->search = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (self->search, "vibeos-search-field");
+  gtk_widget_add_css_class (self->search, "city-search-field");
+  gtk_widget_set_valign (self->search, GTK_ALIGN_CENTER);
   self->entry = gtk_text_new ();
   gtk_text_set_placeholder_text (GTK_TEXT (self->entry), _("Search…"));
   gtk_text_set_input_hints (GTK_TEXT (self->entry), GTK_INPUT_HINT_UPPERCASE_WORDS | GTK_INPUT_HINT_NO_SPELLCHECK);
@@ -571,7 +575,9 @@ city_picker_init (CityPicker *self)
   g_signal_connect (self->clear, "clicked", G_CALLBACK (on_clear), self);
   gtk_box_append (GTK_BOX (self->search), self->clear);
   gtk_widget_set_visible (self->search, FALSE);
-  clock_bar_set_custom (self->bar, self->search);
+  /* on a wide window the field with its room is no wider than a phone's, in the middle between Up and ⋮, which stay
+   * where they are (vibeos-search.h) */
+  clock_bar_set_custom (self->bar, vibeos_search_clamp_new (self->search));
   gtk_box_append (GTK_BOX (self->box), self->bar);
 
   /* the list, the fast-scroll track at its end, and the drop shadow along its top */

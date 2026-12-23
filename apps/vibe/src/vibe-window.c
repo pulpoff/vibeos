@@ -44,6 +44,7 @@
 #include "vibe-band.h"
 #include "vibe-face.h"
 #include "vibe-lesson.h"
+#include "vibe-watchdog.h"
 #include "dictate-offline.h"
 #include "dictate-tools.h"
 #include "dictate-voicematch.h"
@@ -159,6 +160,7 @@ typedef struct {
   gboolean held;                /* the power key is held (vibe_window_hold): no pause ends the turn */
   gboolean calls_any;           /* a call of any state, announced by Vibe or not (vibe_window_calls_changed) */
   gboolean hold_turn;           /* the last turn was the power key's: no listening again after the reply */
+  guint listen_wait_id;         /* a power-key listen waiting for the audio to start (listen_when_audio): its limit */
   GCancellable *caller;         /* the caller being looked up */
   /* F3: the call going on (or on hold, or being placed), shown when nothing else is */
   guint call_on;                /* its id; 0 for none */
@@ -241,10 +243,64 @@ audio_blocked (Window *self)
   return TRUE;
 }
 
+static void talk_listen (Window *self);
+static void show_state (Window *self);
+static void maybe_close (Window *self);
+
+/* A listen the power key asks for while the audio has not started yet waits for it, up to LISTEN_WAIT_S, instead of
+ * failing at once. Agent started for the key (a double press or a hold on a locked phone, D-Bus activation) gets the
+ * key's "hold" a moment after it starts, before GStreamer is up (dictate-env.h: nothing is waited for at start), and
+ * the listen was given up with "Audio unavailable" and never tried again: the key did nothing (S10e, 12-23). The
+ * listen starts from on_env_changed once nothing is missing; a hold given up, or the limit reached, drops it (the
+ * limit says what is missing, as a listen that cannot start does). Only for the key: a tap on the microphone is
+ * answered at once, as before. */
+#define LISTEN_WAIT_S 15
+
+static gboolean
+on_listen_wait_over (gpointer data)
+{
+  Window *self = data;
+
+  self->listen_wait_id = 0;
+  g_message ("window: the audio has not started in %d s: the power key's listen is given up", LISTEN_WAIT_S);
+  /* what is missing, said as a listen that cannot start says it */
+  audio_blocked (self);
+  show_state (self);
+  maybe_close (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* the power key's listen: now, or once the audio has started */
+static void
+listen_when_audio (Window *self)
+{
+  if (!dictate_env_audio_ready (self->env))
+    {
+      if (!self->listen_wait_id)
+        {
+          g_message ("window: the power key's listen waits for the audio to start");
+          self->listen_wait_id = g_timeout_add_seconds (LISTEN_WAIT_S, on_listen_wait_over, self);
+        }
+      return;
+    }
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
+  talk_listen (self);
+}
+
 static void
 on_env_changed (DictateEnv *env, Window *self)
 {
   show_notices (self);
+  if (self->listen_wait_id && dictate_env_audio_ready (env))
+    {
+      g_message ("window: the audio has started: the power key's listen starts");
+      g_clear_handle_id (&self->listen_wait_id, g_source_remove);
+      if (dictate_engine_get_state (self->engine) == DICTATE_IDLE)
+        talk_listen (self);
+      /* still the key's turn, as vibe_window_hold marks it after a listen started at once */
+      self->hold_turn = TRUE;
+      show_state (self);
+    }
 }
 
 static void
@@ -2829,7 +2885,7 @@ call_control_thread (GTask *task, gpointer source, gpointer data, GCancellable *
 }
 
 static void
-on_call_control (VibeosPressable *button, Window *self)
+on_call_control (GtkWidget *button, Window *self)
 {
   CallControl *c = g_new0 (CallControl, 1);
   g_autoptr (GTask) task = g_task_new (NULL, NULL, on_call_control_done, g_object_ref (self->window));
@@ -2878,18 +2934,19 @@ vibe_show_call (Window *self)
   g_free (info.initials);
 }
 
-/* a small button of the banner, doing what call_control does */
+/* a small button of the banner, doing what call_control does: every app's tonal button, Hang up in the error
+ * colours */
 static GtkWidget *
-call_banner_button (Window *self, const char *label, VibeosColor fill, const char *css, const char *action)
+call_banner_button (Window *self, const char *label, const char *css, const char *action)
 {
-  GtkWidget *text = gtk_label_new (label), *button = vibeos_pressable_new (text);
+  GtkWidget *text = gtk_label_new (label), *button = gtk_button_new ();
 
   gtk_label_set_ellipsize (GTK_LABEL (text), PANGO_ELLIPSIZE_END);
-  gtk_widget_add_css_class (button, "dictate-call-banner-button");
+  gtk_button_set_child (GTK_BUTTON (button), text);
+  gtk_widget_add_css_class (button, "vibeos-tonal-button");
   if (css)
     gtk_widget_add_css_class (button, css);
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button), fill, FALSE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
+  gtk_widget_set_focus_on_click (button, FALSE);
   gtk_widget_set_hexpand (button, TRUE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   g_object_set_data (G_OBJECT (button), "dictate-call-action", (gpointer) action);
@@ -2947,17 +3004,14 @@ call_banner_update (Window *self)
   gtk_box_set_homogeneous (GTK_BOX (row), TRUE);
   if (info.read)
     {
-      gtk_box_append (GTK_BOX (row), call_banner_button (self, info.muted ? _("Unmute") : _("Mute"),
-                                                         VIBEOS_SURFACE_CONTAINER_HIGHEST, NULL,
+      gtk_box_append (GTK_BOX (row), call_banner_button (self, info.muted ? _("Unmute") : _("Mute"), NULL,
                                                          info.muted ? "unmute" : "mute"));
       if (info.can_hold && self->call_state != DICTATE_CALL_DIALING && self->call_state != DICTATE_CALL_CONNECTING)
         gtk_box_append (GTK_BOX (row),
                         call_banner_button (self, self->call_state == DICTATE_CALL_ONHOLD ? _("Resume") : _("Hold"),
-                                            VIBEOS_SURFACE_CONTAINER_HIGHEST, NULL,
-                                            self->call_state == DICTATE_CALL_ONHOLD ? "resume" : "hold"));
+                                            NULL, self->call_state == DICTATE_CALL_ONHOLD ? "resume" : "hold"));
     }
-  gtk_box_append (GTK_BOX (row), call_banner_button (self, _("Hang up"), VIBEOS_ERROR_CONTAINER,
-                                                     "dictate-call-banner-danger", "hang_up"));
+  gtk_box_append (GTK_BOX (row), call_banner_button (self, _("Hang up"), "dictate-call-banner-danger", "hang_up"));
   gtk_box_append (GTK_BOX (banner), row);
   dictate_stage_set_banner (stage, banner);
   g_set_weak_pointer (&self->call_banner, banner);
@@ -4601,7 +4655,7 @@ vibe_window_hold (GtkWidget *window, gboolean held, gboolean locked)
       /* listening at once, as after a tap on the microphone (a turn already under way is held on) */
       dictate_engine_set_held (self->engine, TRUE);
       if (state == DICTATE_IDLE)
-        talk_listen (self);
+        listen_when_audio (self);
       self->hold_turn = TRUE;
     }
   else if (self->held)
@@ -4625,6 +4679,7 @@ vibe_window_hold_cancel (GtkWidget *window)
   if (!self || !self->talk || !self->held)
     return;
   g_message ("window: the power key's hold is given up: nothing is sent");
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
   self->held = FALSE;
   dictate_engine_set_held (self->engine, FALSE);
   state = dictate_engine_get_state (self->engine);
@@ -4649,7 +4704,7 @@ close_idle (gpointer data)
   Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
 
   if (self && !gtk_widget_get_visible (window) && !self->ringing && !self->announcing && !self->held
-      && !self->missed_id && !self->message_expire_id && !self->pending_id
+      && !self->listen_wait_id && !self->missed_id && !self->message_expire_id && !self->pending_id
       && dictate_engine_get_state (self->engine) == DICTATE_IDLE
       && dictate_talk_get_state (self->talk) == DICTATE_TALK_IDLE)
     gtk_window_destroy (GTK_WINDOW (window));
@@ -5604,6 +5659,7 @@ window_free (gpointer data)
   g_clear_handle_id (&self->countdown_id, g_source_remove);
   g_clear_handle_id (&self->call_tick_id, g_source_remove);
   g_clear_handle_id (&self->missed_id, g_source_remove);
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
   g_clear_pointer (&self->ringing_found, g_free);
   g_clear_pointer (&self->read_action, dictate_action_unref);
   g_clear_handle_id (&self->read_back_id, g_source_remove);
@@ -5659,6 +5715,8 @@ window_free (gpointer data)
   g_free (self->speaking);
   g_free (self->notice_shown);
   g_free (self);
+  /* only now: the talk's going above joins its threads, the wait the watchdog is for */
+  vibe_watchdog_release ();
 }
 
 /* Vibe's: the conversation, its column kept to a phone's width in the middle of a wider window */
@@ -5703,6 +5761,8 @@ vibe_window_new (GtkApplication *app)
   Window *self = g_new0 (Window, 1);
   GtkWidget *content;
 
+  /* the main loop watched while a window is there: every turn has one (vibe-watchdog.h) */
+  vibe_watchdog_hold ();
   self->window = vibeos_window_new (app);
   self->env = dictate_env_start ();
   self->engine = dictate_engine_new ();

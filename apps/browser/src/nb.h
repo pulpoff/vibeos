@@ -63,6 +63,8 @@ typedef struct {
   GtkWidget                    *win, *root, *tab_stack;
   GtkWidget                    *switcher, *switcher_grid, *switcher_title, *switcher_empty;
   gboolean                      switcher_open, quitting;
+  /* Fullscreen mode, the menu's (nb_set_fullscreen_mode): the window full screen, its URL bar kept; this run only */
+  gboolean                      fullscreen_mode;
   GPtrArray                    *downloads;     /* NbDownload, newest first */
   GHashTable                   *dl_seen;
   guint                         session_id;
@@ -102,6 +104,8 @@ struct _NbTab {
   /* over the page */
   GtkWidget     *menu;            /* the popup menu while it shows */
   GtkWidget     *snackbar;
+  guint          notice_id;       /* while a full screen notice shows on the snackbar: Fullscreen mode's or a page's */
+  gboolean       notice_mode;
   GtkWidget     *back_probe;
   GtkWidget     *downloads_page;  /* weak, while it is open */
   /* the switcher's card: the page as it was last left, scaled down (nb-switcher.c) */
@@ -174,6 +178,10 @@ void        nb_tab_push_page      (NbTab *t, GtkWidget *page);
 void        nb_tab_pop_page       (NbTab *t);
 void        nb_tab_snackbar       (NbTab *t, const char *text, const char *action, void (*cb) (gpointer),
                                    gpointer data);
+/* Fullscreen mode on or off (the menu's row): `t` the tab its notice shows on */
+void        nb_set_fullscreen_mode (NbTab *t, gboolean on);
+/* the window's "notify::fullscreened" (nb-switcher.c): out of full screen by something else, out of the mode too */
+void        nb_window_fullscreened (GtkWindow *win, GParamSpec *pspec, gpointer data);
 void        nb_tab_set_desktop    (NbTab *t, gboolean desktop);
 void        nb_tab_add_favorite   (NbTab *t, const char *title, const char *url);
 void        nb_tab_ask_download   (NbTab *t, const char *url, const char *name);

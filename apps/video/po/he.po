@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-video\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-04 23:27+0100\n"
+"POT-Creation-Date: 2026-12-21 03:08+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -37,6 +37,17 @@ msgstr "שמע מופעל"
 #: main.c
 msgid "Can’t play this video"
 msgstr "לא ניתן להפעיל את הסרטון הזה"
+
+#. TRANSLATORS: a notice when the video player goes full screen by its button
+#: main.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "מסך מלא. כדי לצאת, יש להחליק פנימה מהצד."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: main.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "יציאה"
 
 #: main.c
 msgid "Exit full screen"
@@ -128,6 +139,7 @@ msgid "Brightness"
 msgstr "בהירות"
 
 # android: Framework input_method_nav_back_button_desc (several translations, short)
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
 #: main.c
 msgid "Back"
 msgstr "חזרה"

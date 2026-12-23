@@ -1616,6 +1616,7 @@ set_city (gpointer data)
   g_signal_connect (s->sheet, "destroy", G_CALLBACK (on_search_destroy), s);
 
   /* the field: a pill with the magnifier, the text and, once there is text, a button that clears it */
+  gtk_widget_add_css_class (field, "vibeos-search-field");
   gtk_widget_add_css_class (field, "wx-city-field");
   gtk_image_set_pixel_size (GTK_IMAGE (icon), 24);
   gtk_widget_add_css_class (icon, "wx-city-icon");
@@ -1636,7 +1637,8 @@ set_city (gpointer data)
   gtk_widget_set_visible (s->clear, FALSE);
   g_signal_connect (s->clear, "clicked", G_CALLBACK (on_clear), s);
   gtk_box_append (GTK_BOX (field), s->clear);
-  gtk_box_append (GTK_BOX (content), field);
+  /* with the room at its sides, as a phone's: on a wide window 360 dp in the middle of the card (vibeos-search.h) */
+  gtk_box_append (GTK_BOX (content), vibeos_search_clamp_new (field));
 
   /* why no cities show, when none do */
   s->status = label (NULL, "wx-city-status", 0);
@@ -1979,6 +1981,13 @@ refresh_clicked (GtkWidget *b, Page *p)
   where (p);
 }
 
+/* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
+static void
+toggle_window_mode (gpointer window)
+{
+  vibeos_window_set_floating (GTK_WINDOW (window), !vibeos_window_is_floating (GTK_WINDOW (window)));
+}
+
 /* ⋮: the menu, over the button */
 static void
 more_clicked (GtkWidget *button, Page *p)
@@ -1987,6 +1996,10 @@ more_clicked (GtkWidget *button, Page *p)
 
   wx_menu_append (menu, _("Set City"), set_city, p);
   wx_menu_append (menu, _("Settings"), open_settings, p);
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))))
+    wx_menu_append (menu, vibeos_window_mode_menu_label (GTK_WINDOW (gtk_widget_get_root (button))),
+                    toggle_window_mode, gtk_widget_get_root (button));
   wx_menu_append (menu, _("About"), about, p);
   wx_menu_present (menu, button);
 }

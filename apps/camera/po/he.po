@@ -474,3 +474,8 @@ msgstr "לא נמצאה מצלמה"
 #: src/cam-window.c
 msgid "The camera is not responding"
 msgstr "המצלמה לא מגיבה"
+
+#. TRANSLATORS: over the empty viewfinder: the camera did not start after a few tries; a tap tries again
+#: src/cam-window.c
+msgid "Camera not available"
+msgstr "המצלמה אינה זמינה"

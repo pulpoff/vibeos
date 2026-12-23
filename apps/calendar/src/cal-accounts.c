@@ -471,7 +471,7 @@ on_discovered (GObject *object, GAsyncResult *result, gpointer data)
 }
 
 static void
-on_login (VibeosPressable *button, Caldav *caldav)
+on_login (GtkButton *button, Caldav *caldav)
 {
   g_autofree char *text = field_get (caldav->url);
   g_autofree char *user = field_get (caldav->user);
@@ -590,7 +590,7 @@ on_password_stored (GObject *source, GAsyncResult *result, gpointer data)
 }
 
 static void
-on_create (VibeosPressable *button, Caldav *caldav)
+on_create (GtkButton *button, Caldav *caldav)
 {
   g_autofree char *name = field_get (caldav->account);
   g_autofree char *user = field_get (caldav->user);
@@ -640,13 +640,14 @@ on_caldav_url_changed (GtkEditable *editable, Caldav *caldav)
   gtk_widget_set_visible (caldav->login, TRUE);
 }
 
+/* every app's filled button */
 static GtkWidget *
 filled_button (const char *label)
 {
-  GtkWidget *button = vibeos_pressable_new (gtk_label_new (label));
+  GtkWidget *button = gtk_button_new_with_label (label);
 
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
-  gtk_widget_add_css_class (button, "cal-filled-button");
+  gtk_widget_add_css_class (button, "vibeos-filled-button");
+  gtk_widget_add_css_class (button, "cal-caldav-button");
   gtk_widget_set_halign (button, GTK_ALIGN_END);
   return button;
 }
@@ -1031,7 +1032,7 @@ cal_calendar_page_new (GtkWidget *window, const CalCalendar *calendar)
   /* the toolbar's title, which "Change name" updates */
   for (GtkWidget *child = gtk_widget_get_first_child (gtk_widget_get_first_child (page)); child;
        child = gtk_widget_get_next_sibling (child))
-    if (gtk_widget_has_css_class (child, "cal-toolbar-title"))
+    if (gtk_widget_has_css_class (child, "vibeos-top-bar-title"))
       data->title = child;
   source = page_source (data);
   data->local = source && e_source_has_extension (source, E_SOURCE_EXTENSION_CALENDAR)

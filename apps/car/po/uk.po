@@ -345,6 +345,11 @@ msgstr "Я за кермом, передзвоню"
 msgid "OK"
 msgstr "Добре"
 
+#. TRANSLATORS: the car screen's "Where to?" card when Navi, the maps app, is not installed
+#: src/home/home-pages.c
+msgid "Get Navi from Software on the phone"
+msgstr "Отримайте Navi з Центру додатків на телефоні"
+
 #: src/home/home-pages.c
 msgid "Where to?"
 msgstr "Куди їдемо?"

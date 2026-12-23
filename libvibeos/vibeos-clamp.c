@@ -1,10 +1,12 @@
 /* VibeosClamp: see vibeos-clamp.h. */
 #include "vibeos-clamp.h"
+#include "vibeos-search.h"
 
 struct _VibeosClamp {
   GtkWidget  parent;
   GtkWidget *child;
   int        maximum;           /* px, or -1 */
+  gboolean   search;            /* a search field's (vibeos_search_clamp_new): its maximum from the window's width */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosClamp, vibeos_clamp, GTK_TYPE_WIDGET)
@@ -18,6 +20,8 @@ child_width (VibeosClamp *self, int width)
   gtk_widget_measure (self->child, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, NULL, NULL, NULL);
   if (self->maximum >= 0)
     width = MIN (width, self->maximum);
+  if (self->search)
+    width = (int) vibeos_search_field_width (GTK_WIDGET (self), width);
   return MAX (width, minimum);
 }
 
@@ -46,13 +50,22 @@ static void
 vibeos_clamp_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosClamp *self = VIBEOS_CLAMP (widget);
-  int child;
+  int child, x;
 
   if (!self->child || !gtk_widget_should_layout (self->child))
     return;
   child = child_width (self, width);
-  gtk_widget_allocate (self->child, child, height, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((width - child) / 2, 0)));
+  x = (width - child) / 2;
+
+  /* a search field's: in a window of its own in the window's middle, as far as the clamp lets it (vibeos-search.h;
+   * from the start, the right in a right-to-left language) */
+  if (self->search)
+    {
+      x = (int) vibeos_search_field_x (widget, width, child);
+      if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+        x = width - x - child;
+    }
+  gtk_widget_allocate (self->child, child, height, -1, gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x, 0)));
 }
 
 /* the child's expand is the clamp's (GtkWidget's own compute_expand does not look at the children) */
@@ -133,4 +146,14 @@ vibeos_clamp_get_child (VibeosClamp *self)
 {
   g_return_val_if_fail (VIBEOS_IS_CLAMP (self), NULL);
   return self->child;
+}
+
+GtkWidget *
+vibeos_search_clamp_new (GtkWidget *child)
+{
+  GtkWidget *clamp = vibeos_clamp_new (child, -1);
+
+  VIBEOS_CLAMP (clamp)->search = TRUE;
+  gtk_widget_add_css_class (clamp, "vibeos-search-clamp");
+  return clamp;
 }

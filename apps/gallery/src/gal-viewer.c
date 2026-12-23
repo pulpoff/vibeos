@@ -956,13 +956,16 @@ gal_viewer_init (GalViewer *self)
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (back, "clicked", G_CALLBACK (on_back_clicked), self);
+  /* the title every bar has (vibeos-top-bar-title) where every bar has it after its back arrow
+   * (VIBEOS_TOP_BAR_TITLE_BACK_X: after the bar's 4 dp, back's 48 and the box's 4), the time under it */
   titles = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_valign (titles, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (titles, TRUE);
+  gtk_widget_set_margin_start (titles, VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48 - 4);
   self->title = gtk_label_new (NULL);
   self->subtitle = gtk_label_new (NULL);
   gtk_widget_add_css_class (self->title, "gal-viewer-title");
-  gtk_widget_add_css_class (self->title, "vibeos-title-medium");
+  gtk_widget_add_css_class (self->title, "vibeos-top-bar-title");
   gtk_widget_add_css_class (self->subtitle, "gal-viewer-subtitle");
   gtk_widget_add_css_class (self->subtitle, "vibeos-body-medium");
   gtk_label_set_xalign (GTK_LABEL (self->title), 0);

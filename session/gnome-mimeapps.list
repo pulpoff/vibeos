@@ -58,6 +58,16 @@ application/x-ext-cbz=vibeos.Documents.desktop;
 application/x-ext-cbr=vibeos.Documents.desktop;
 application/x-ext-cb7=vibeos.Documents.desktop;
 application/x-ext-cbt=vibeos.Documents.desktop;
+# and XPS and e-books (Debian's list gives XPS to Evince, books to nothing). Office documents and plain text are not
+# named here: an editor of them (LibreOffice, a text editor), where one is installed, stays their default, as Debian's
+# list says; where none is, Documents is the one app that opens them
+application/oxps=vibeos.Documents.desktop;
+application/vnd.ms-xpsdocument=vibeos.Documents.desktop;
+application/epub+zip=vibeos.Documents.desktop;
+application/x-mobipocket-ebook=vibeos.Documents.desktop;
+application/x-mobi8-ebook=vibeos.Documents.desktop;
+application/x-fictionbook+xml=vibeos.Documents.desktop;
+application/x-zip-compressed-fb2=vibeos.Documents.desktop;
 # Android apps (the store package vibeos-android-apps) installs an APK opened in Files with Android's own installer,
 # which asks first. Where it is not installed, the line is skipped: GLib ignores a default with no desktop file.
 application/vnd.android.package-archive=vibeos.AndroidApps.desktop

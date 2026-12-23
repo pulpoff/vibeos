@@ -126,6 +126,8 @@ gfx_white (void)
 
 /* ---- textures ------------------------------------------------------------------------------------------------- */
 
+static void flush_uploads (void);
+
 GfxTex *
 gfx_tex_new (int w, int h, GfxFormat format)
 {
@@ -174,6 +176,12 @@ gfx_tex_write (GfxTex *t, int x, int y, int w, int h, const void *pixels, int st
   for (int r = 0; r < h; r++)
     memcpy (u.data + (gsize) r * w * bpp, (const guint8 *) pixels + (gsize) r * stride, (gsize) w * bpp);
   g_array_append_val (G.uploads, u);
+  /* Written while a frame is drawn: to the backend now, for this frame, whose passes all see it (gfx-backend.h).
+   * Texts are laid out as they are drawn (the widgets'), so a glyph new to the atlas is written in the middle of the
+   * pass that draws it; left for the next frame's first pass it was missing from this one, and a home at rest draws
+   * no next frame: the clock's new digit stayed a gap for the whole minute. */
+  if (G.inst)
+    flush_uploads ();
 }
 
 GfxTex *
@@ -220,6 +228,7 @@ gfx_frame_begin (void)
     return false;
   reap ();
   G.inst_used = 0;
+  flush_uploads ();          /* textures written since the last frame, for this one */
   return true;
 }
 
@@ -261,7 +270,6 @@ flush_batch (void)
 void
 gfx_pass_begin (GfxTex *target, GfxColor c)
 {
-  flush_uploads ();          /* textures written since the last pass, glyphs among them, are ready for this one */
   int sw, sh;
   G.b->screen_size (&sw, &sh);
   G.pass_w = target ? target->w : sw;
@@ -287,12 +295,13 @@ gfx_pass_end (void)
   G.in_pass = false;
 }
 
-void
+bool
 gfx_frame_end (void)
 {
   G.b->frame_end ();
   G.frame++;
   G.inst = NULL;
+  return G.uploads->len > 0;
 }
 
 int gfx_pass_width (void) { return G.pass_w; }

@@ -139,8 +139,18 @@ void    vibeos_snapshot_icon (GtkSnapshot *snapshot, GtkWidget *widget, const ch
  * Without the vibeos.Theme schema (libvibeos on a system without VibeOS's settings) the apps are dark, in the
  * colours of vibeos.Theme's default seed.
  *
+ * The UI theme (vibeos.Theme ui-theme, Settings > Home screen > Themes > UI) is the look of the apps' elements over
+ * those colours: VibeOS's own (Material 3, "vibeos"), Business ("business": dark leather cards in polished rose-gold
+ * rims, rose-gold coins and switches, cream and bronze text) or Space ("space": gunmetal plates in chamfered frames
+ * with screws and vents, machined bezels round the glyphs, blue-lit switches, white and blue-grey text); Business and
+ * Space are always dark, in colours of their own, whatever the seed.
+ * It is followed live as the colours are: the stylesheet swapped, every window redrawn, "changed" emitted; libvibeos's
+ * own widgets draw their Business parts by themselves, and an app that draws its own (a chart) asks
+ * vibeos_theme_get_ui () as it draws.
+ *
  * For tests and development, the environment overrides the settings: VIBEOS_COLOR_SCHEME=light or dark, VIBEOS_SEED
- * (#RRGGBB), VIBEOS_CONTRAST (-1 to 1) and VIBEOS_HIGH_CONTRAST (1 or 0). */
+ * (#RRGGBB), VIBEOS_CONTRAST (-1 to 1), VIBEOS_HIGH_CONTRAST (1 or 0) and VIBEOS_UI_THEME (vibeos, business or
+ * space). */
 
 typedef enum {
   VIBEOS_INIT_DEFAULT     = 0,
@@ -170,6 +180,15 @@ void         vibeos_theme_set_scheme  (VibeosTheme *theme, VibeosScheme scheme);
 VibeosScheme vibeos_theme_get_scheme  (VibeosTheme *theme);
 /* the seed colour, 0xRRGGBB */
 guint32      vibeos_theme_get_seed    (VibeosTheme *theme);
+
+/* the UI theme (above). New ones are only ever added at the end. */
+typedef enum {
+  VIBEOS_UI_VIBEOS,
+  VIBEOS_UI_BUSINESS,
+  VIBEOS_UI_SPACE,
+} VibeosUi;
+
+VibeosUi     vibeos_theme_get_ui      (VibeosTheme *theme);
 
 /* The tonal palettes, by Android's names (system_accent1_200 is VIBEOS_PALETTE_ACCENT1, stop 200), in the current
  * mode: stops 0, 10, 50, 100, 200, ... 900 and 1000, tones 100 (white) down to 0 (black). */

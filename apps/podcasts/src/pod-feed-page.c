@@ -289,6 +289,8 @@ struct _PodFeedPage {
   gboolean      selecting, bar_titled;
   int           header_height;
   VibeosLayout *layout;
+  guint         reload_idle;    /* the episodes asked for again, once for a turn's changes */
+  gboolean      dirty;          /* changed while not showing: asked for again once it shows */
 };
 
 #define POD_TYPE_FEED_PAGE (pod_feed_page_get_type ())
@@ -710,11 +712,32 @@ on_feed_changed (PodFeed *feed, PodFeedPage *self)
   reload (self);
 }
 
+static gboolean
+reload_now (gpointer data)
+{
+  PodFeedPage *self = data;
+
+  self->reload_idle = 0;
+  self->dirty = FALSE;
+  reload (self);
+  reload_found (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* The store's changes, coalesced: a download starting or ending tells "episodes-changed" and "queue-changed" in one
+ * turn, and every list of 1000 episodes asks for them all again; this one does it once, after, and only while it
+ * shows (a page under another waits until it shows again). Only the episodes that differ change in the list
+ * (splice_from), so the rows in view stay where they are. */
 static void
 on_episodes_changed (PodStore *store, PodFeedPage *self)
 {
-  reload (self);
-  reload_found (self);
+  if (!gtk_widget_get_mapped (GTK_WIDGET (self)))
+    {
+      self->dirty = TRUE;
+      return;
+    }
+  if (!self->reload_idle)
+    self->reload_idle = g_idle_add (reload_now, self);
 }
 
 static void
@@ -910,13 +933,10 @@ sync_chips (GtkWidget *box, guint filter)
       guint bit = GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (chip), "pod-bit"));
       gboolean on = (filter & bit) != 0;
 
+      /* (its look is its :checked, libvibeos's vibeos-chip) */
       g_signal_handlers_block_matched (chip, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, box);
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chip), on);
       g_signal_handlers_unblock_matched (chip, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, box);
-      if (on)
-        gtk_widget_add_css_class (chip, "pod-selected");
-      else
-        gtk_widget_remove_css_class (chip, "pod-selected");
     }
 }
 
@@ -1199,10 +1219,21 @@ pod_feed_page_unroot (GtkWidget *widget)
 }
 
 static void
+pod_feed_page_map (GtkWidget *widget)
+{
+  PodFeedPage *self = POD_FEED_PAGE (widget);
+
+  GTK_WIDGET_CLASS (pod_feed_page_parent_class)->map (widget);
+  if (self->dirty && !self->reload_idle)
+    reload_now (self);
+}
+
+static void
 pod_feed_page_dispose (GObject *object)
 {
   PodFeedPage *self = POD_FEED_PAGE (object);
 
+  g_clear_handle_id (&self->reload_idle, g_source_remove);
   g_signal_handlers_disconnect_by_data (pod_store_get_default (), self);
   if (self->feed)
     g_signal_handlers_disconnect_by_data (self->feed, self);
@@ -1231,6 +1262,7 @@ pod_feed_page_class_init (PodFeedPageClass *klass)
   G_OBJECT_CLASS (klass)->dispose = pod_feed_page_dispose;
   widget_class->root = pod_feed_page_root;
   widget_class->unroot = pod_feed_page_unroot;
+  widget_class->map = pod_feed_page_map;
   gtk_widget_class_set_layout_manager_type (widget_class, GTK_TYPE_BIN_LAYOUT);
 }
 

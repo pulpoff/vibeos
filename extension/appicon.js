@@ -88,9 +88,11 @@ function tileCoverOf(gicon) {
 
 // The app's icon in a circle of @size: a VibeOS tile enlarged until the circle fills with it; any other icon
 // (a third-party one, whatever its shape) smaller on a white disc, as Android shows a legacy launcher icon
-export function appCircle(gicon, size) {
+// @disc false: any other icon without the white disc (on a sculpted look's coin, notifications.js coinIcon); @fill:
+// the icon fills the circle whatever it is (a sender's picture)
+export function appCircle(gicon, size, {disc = true, fill = false} = {}) {
     const box = new St.Widget({width: size, height: size});
-    const cover = tileCoverOf(gicon);
+    const cover = fill ? 1 : tileCoverOf(gicon);
     if (cover) {
         const side = Math.round(size / cover);
         const icon = new St.Icon({gicon, icon_size: side, width: side, height: side});
@@ -100,7 +102,8 @@ export function appCircle(gicon, size) {
         mask.setGeometry(side, size);
         box.add_child(icon);
     } else {
-        box.style = `background-color: white; border-radius: ${(size / 2).toFixed(2)}px;`;
+        if (disc)
+            box.style = `background-color: white; border-radius: ${(size / 2).toFixed(2)}px;`;
         const side = Math.round(size * 0.72);
         const icon = new St.Icon({gicon, icon_size: side});
         icon.set_position((size - side) / 2, (size - side) / 2);

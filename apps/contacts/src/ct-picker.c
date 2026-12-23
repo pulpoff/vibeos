@@ -25,7 +25,7 @@ typedef struct {
   CtPicked picked;
   gpointer data;
 
-  GtkWidget *bar, *search_bar, *search_entry, *search_clear, *selection_bar, *selection_count, *add;
+  GtkWidget *bars, *bar, *search_bar, *search_entry, *search_clear, *selection_bar, *selection_count, *add;
   GtkWidget *search_action, *overflow, *list, *empty, *create_row;
   CtPickerCreate create;
   gpointer create_data;
@@ -102,7 +102,11 @@ update_selection_bar (Picker *picker)
 static void
 show_bars (Picker *picker)
 {
-  gtk_widget_set_visible (picker->search_bar, picker->searching && !picker->selecting);
+  gboolean search = picker->searching && !picker->selecting;
+
+  /* the search row in place of the toolbar; the selection bar over it */
+  gtk_widget_set_visible (picker->search_bar, search);
+  gtk_widget_set_visible (picker->bars, !search);
   gtk_widget_set_visible (picker->selection_bar, picker->selecting);
 }
 
@@ -259,10 +263,13 @@ on_back (CtPage *page, gpointer data)
 static GtkWidget *
 make_toolbar (Picker *picker, const char *title)
 {
+  GtkWidget *head = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *frame = gtk_overlay_new ();
-  GtkWidget *actions, *back, *end;
+  GtkWidget *actions, *back, *end, *row;
 
   gtk_widget_add_css_class (frame, "ct-people-toolbar");
+  picker->bars = frame;
+  gtk_box_append (GTK_BOX (head), frame);
   picker->bar = ct_page_toolbar (CT_PAGE (picker->page), NULL, "ct-arrow-back-symbolic", _("Back"), title, &actions,
                                  NULL);
   picker->search_action = ct_icon_button ("ct-search-symbolic", _("Search contacts"), 48, 48);
@@ -280,33 +287,39 @@ make_toolbar (Picker *picker, const char *title)
     }
   gtk_overlay_set_child (GTK_OVERLAY (frame), picker->bar);
 
-  /* the search box, as the list's */
+  /* the search row, in place of the toolbar: as the list's search (VibeosSearchView's), the bar's height; on a wide
+   * window a phone's row in the middle, the band across (vibeos-search.h) */
   picker->search_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (picker->search_bar, "ct-search-bar");
+  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   back = ct_icon_button ("ct-arrow-back-symbolic", _("stop searching"), CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_widget_set_margin_start (back, (int) CT_TOOLBAR_START_DP);
   gtk_widget_add_css_class (back, "ct-search-back");
   g_signal_connect (back, "clicked", G_CALLBACK (on_search_back), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), back);
+  gtk_box_append (GTK_BOX (row), back);
   picker->search_entry = gtk_text_new ();
   gtk_text_set_placeholder_text (GTK_TEXT (picker->search_entry), _("Search contacts"));
   gtk_widget_add_css_class (picker->search_entry, "ct-search-entry");
   gtk_widget_set_hexpand (picker->search_entry, TRUE);
   gtk_widget_set_valign (picker->search_entry, GTK_ALIGN_CENTER);
   g_signal_connect (picker->search_entry, "changed", G_CALLBACK (on_search_changed), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), picker->search_entry);
+  gtk_box_append (GTK_BOX (row), picker->search_entry);
   picker->search_clear = ct_icon_button ("ct-close-symbolic", _("Clear search"), CT_TOOLBAR_BUTTON_DP,
                                          CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_valign (picker->search_clear, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (picker->search_clear, "ct-search-clear");
+  /* the row's last button where every bar's is (vibeos-top-bar.h) */
+  gtk_widget_add_css_class (picker->search_clear, "vibeos-top-bar-end");
+  gtk_widget_set_size_request (picker->search_clear, -1, CT_TOOLBAR_BUTTON_DP);
   gtk_widget_set_visible (picker->search_clear, FALSE);
   g_signal_connect (picker->search_clear, "clicked", G_CALLBACK (on_search_clear), picker);
-  gtk_box_append (GTK_BOX (picker->search_bar), picker->search_clear);
+  gtk_box_append (GTK_BOX (row), picker->search_clear);
+  gtk_box_append (GTK_BOX (picker->search_bar), vibeos_search_clamp_new (row));
   gtk_widget_set_visible (picker->search_bar, FALSE);
-  gtk_overlay_add_overlay (GTK_OVERLAY (frame), picker->search_bar);
+  gtk_box_append (GTK_BOX (head), picker->search_bar);
 
-  /* the selection bar: ✕, the count ("Select contacts" at 0), ADD */
+  /* the selection bar: ✕, the count ("Select contacts" at 0), Add */
   picker->selection_bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (picker->selection_bar, "ct-selection-bar");
   back = ct_icon_button ("ct-close-symbolic", _("close"), CT_TOOLBAR_BUTTON_DP, CT_TOOLBAR_BUTTON_DP);
@@ -315,19 +328,22 @@ make_toolbar (Picker *picker, const char *title)
   gtk_widget_add_css_class (back, "ct-selection-close");
   g_signal_connect (back, "clicked", G_CALLBACK (on_selection_close), picker);
   gtk_box_append (GTK_BOX (picker->selection_bar), back);
-  picker->selection_count = ct_label ("", "ct-selection-count", CT_TOOLBAR_TITLE_SP);
+  picker->selection_count = ct_label ("", "vibeos-top-bar-title", CT_TOOLBAR_TITLE_SP);
+  gtk_widget_set_margin_start (picker->selection_count, CT_TOOLBAR_TITLE_GAP_DP);
   gtk_widget_set_valign (picker->selection_count, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (picker->selection_count, TRUE);
   gtk_box_append (GTK_BOX (picker->selection_bar), picker->selection_count);
   end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   picker->add = ct_text_button (_("Add"), "ct-selection-add");
   gtk_widget_set_valign (picker->add, GTK_ALIGN_CENTER);
+  /* in from the end as the close button from the start */
+  gtk_widget_set_margin_end (picker->add, (int) CT_TOOLBAR_START_DP);
   g_signal_connect (picker->add, "clicked", G_CALLBACK (on_add), picker);
   gtk_box_append (GTK_BOX (end), picker->add);
   gtk_box_append (GTK_BOX (picker->selection_bar), end);
   gtk_widget_set_visible (picker->selection_bar, FALSE);
   gtk_overlay_add_overlay (GTK_OVERLAY (frame), picker->selection_bar);
-  return frame;
+  return head;
 }
 
 static void

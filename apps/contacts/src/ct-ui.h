@@ -32,7 +32,7 @@ GtkWidget *ct_label (const char *text, const char *css_class, double size);
 /* a label without the font padding: its box is the line's, as the list screen's text is placed */
 GtkWidget *ct_text (const char *text, const char *css_class);
 
-/* A borderless text button: a dialog's or the empty view's, with a bounded ripple. The label is upper-cased. */
+/* A text button, every app's (vibeos_text_button_new): a dialog's or a toolbar's, @css_class added */
 GtkWidget *ct_text_button (const char *label, const char *css_class);
 
 /* A checkbox 32 px square at (x, y), its top-left: a rounded square outlined in the secondary text colour, or

@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include "gfx.h"
+#include "labels.h"
 #include "model.h"
 #include "spongy.h"
 #include "text.h"
@@ -78,7 +79,6 @@ static const TabletDrawer TAB_DRAWER_LAND = { 868, 19.5f, 72.5f, 142 };
 static const TabletDrawer TAB_DRAWER_PORT = { 648, 21, 80.5f, 158 };
 #define TAB_DRAWER_COLS          6
 #define TAB_SEARCH_TOP_DP        28
-#define TAB_SEARCH_H_DP          52.5
 #define TAB_LIST_TOP_DP          74.5
 #define TAB_LIST_SIDE_DP         16            /* the cells in from the sheet's sides */
 #define TAB_LIST_LABEL_BASELINE_DP 78          /* below the icon's top */
@@ -93,8 +93,12 @@ static const TabletDrawer TAB_DRAWER_PORT = { 648, 21, 80.5f, 158 };
 #define HANDLE_H_DP              4
 #define HANDLE_TOP_DP            16
 #define SEARCH_TOP_DP            34
-#define SEARCH_H_DP              52
+#define SEARCH_H_DP              52            /* every search bar's in VibeOS, a tablet's too */
 #define SEARCH_SIDE_DP           4.5
+/* on a screen wider than this a search field is no wider than a phone's (libvibeos's VIBEOS_SEARCH_WIDE_WINDOW and
+ * VIBEOS_SEARCH_FIELD_MAX): the drawer's pill is a phone's in the middle of the sheet */
+#define SEARCH_WIDE_SCREEN_DP    720
+#define SEARCH_FIELD_MAX_DP      360
 #define SEARCH_TEXT_SP           16            /* the hint and the query */
 #define LIST_TOP_DP              90            /* the list's window starts here */
                                                /* … or at SEARCH_TOP_DP without the search pill */
@@ -110,8 +114,8 @@ typedef struct {
   char        *id;
   GAppInfo    *info;
   GfxTex      *icon;              /* NULL until the icon thread drew it */
-  TextLayout  *label;             /* the home label */
-  TextLayout  *dlabel;            /* the drawer label */
+  Label        label;             /* the home label */
+  Label        dlabel;            /* the drawer label */
   bool         hidden;            /* its window is growing out of it */
   char        *splash_icon;       /* the icon drawn at the splash's size (a cached PNG), or NULL: the theme's */
   bool         icon_missing;      /* drawn with the generic icon, the app's own not found: looked for again as the
@@ -142,7 +146,8 @@ typedef struct {
   float        icon_dp, drawer_icon_dp;   /* ICON_DP × the scale keys; home.c and drawer.c fit them to their cells */
   bool         labels;            /* the app names under the home screen's icons */
   bool         search;            /* the drawer's search pill */
-  TextFont    *label_font;
+  TextFont    *label_font;        /* the labels' font at a font size of 1 */
+  double       font_scale;        /* the system's Font size the labels follow (labels.h) */
   Press        press;
   GDBusConnection *bus;
 
@@ -181,6 +186,8 @@ bool   press_animating   (void);
 void   press_down        (Tile *t);
 void   press_up          (void);
 void   tile_launch       (Tile *t, float x, float y, float size, bool from_drawer);
+/* the app's window growing out of a rect (a widget's), its icons left showing */
+void   tile_launch_rect  (Tile *t, float x, float y, float w, float h);
 float  launch_content_scale (void);                    /* the home content's scale while a launch runs */
 void   label_draw        (TextLayout *l, float x, float y, GfxColor c, bool shadow);
 void   haptic            (const char *event);              /* feedbackd: HAPTIC_LONG_PRESS, HAPTIC_TICK */
@@ -189,7 +196,7 @@ void   haptic            (const char *event);              /* feedbackd: HAPTIC_
 
 /* home.c */
 void   home_layout       (void);
-void   home_draw         (float content_scale);          /* pages + clock + dock + page dots */
+void   home_draw         (float content_scale);          /* pages + widgets + dock + page dots */
 bool   home_frame        (void);                         /* animations; true while moving */
 bool   home_touch_down   (float x, float y, double t);
 void   home_touch_move   (float x, float y, double t, bool *vertical);
@@ -197,20 +204,19 @@ void   home_touch_up     (float x, float y, double t);
 void   home_touch_cancel (double t);
 float  home_stretch      (void);                         /* the horizontal edge stretch amount */
 Tile  *home_tile_at      (float x, float y, float *ix, float *iy, ModelPos *pos);
-bool   home_clock_at     (float x, float y);              /* on the clock widget, where it is on screen now */
-void   home_open_clock   (void);                          /* the Clock app, grown out of the clock widget */
+/* the widget at x, y on the screen (the pages at rest) and its box there; its app opened out of that box */
+ModelWidget *home_widget_at (float x, float y, float r[4]);
+void   home_open_widget  (ModelWidget *w, const float r[4]);
 void   home_model_changed (void);                        /* icons added or taken away: the pages reflowed */
-void   home_clock_tick   (void);
-void   home_font_changed (void);                         /* the clock in the font picked, from home_layout on */
 bool   home_icon_rect    (const char *id, float r[4]);
 /* for a drag. "page" -1 is the dock; a page's cells are in the strip's coordinates (page p from x = p·pitch, before
- * the scroll and the spring-loaded shrink), the dock's on the screen; a page's index is the model's (page 0's start
- * after the clock row) */
+ * the scroll and the spring-loaded shrink), the dock's on the screen; a page's index is the model's */
 void   home_to_screen    (float x, float y, float *sx, float *sy);
 void   home_from_screen  (float sx, float sy, float *x, float *y);
 float  home_spring_scale (void);
 float  home_icon_size    (void);                         /* px, the pages' and the dock's icons */
 float  home_label_width  (void);                         /* px */
+void   home_label_room   (LabelRoom *room);              /* a home label's room, px (labels.h) */
 int    home_n_pages      (void);                         /* with the extra page */
 int    home_page         (void);
 bool   home_snapping     (void);
@@ -224,9 +230,15 @@ void   home_grid         (int *cols, int *rows);
 void   home_cell_grid    (int page, int index, int *col, int *row);
 void   home_cell_box     (int page, int index, float r[4]);
 void   home_icon_pos     (int page, int index, float *x, float *y);
-int    home_cell_nearest (int page, float x, float y);   /* never the clock's row; -1 only past it */
+int    home_cell_nearest (int page, float x, float y);   /* the cell nearest x, y (a widget's too) */
+/* w × h cells from col, row of a page: their box in the strip's coordinates (false: no rectangle on a TV's grid) */
+bool   home_span_box     (int page, int col, int row, int w, int h, float r[4]);
+void   home_cell_size    (float *w, float *h);           /* px */
+bool   home_cell_at      (int page, float x, float y, int *col, int *row);
 bool   home_in_dock      (float sx, float sy);
 int    home_dock_nearest (float sx);
+float  home_dock_top     (void);                         /* the hotseat's top, px */
+float  home_page_left    (int page);                     /* the page's left edge in the strip */
 void   home_tidy_pages   (void);
 /* a TV's keyboard on the home screen: the arrows move a focus over the current page's cells and the dock (and on
  * to the next page at a side), Enter opens the app in focus, Page Up and Page Down turn the pages (true: the key was
@@ -248,6 +260,7 @@ void   nav_drawer        (bool open);                    /* tell the shell the d
 void   nav_icons_changed (void);                         /* the page or the dock's icons moved */
 void   nav_shell_call    (const char *method, GVariant *args);   /* vibeos.Shell's method, not waited for */
 void   nav_shown         (guint64 frame);                /* that frame is on screen (wl's shown) */
+void   nav_back          (void);                         /* Back: what is open over the home closes */
 
 /* drawer.c */
 void   drawer_layout     (void);
@@ -273,6 +286,7 @@ Tile  *drawer_hold_tile  (float x, float y, float *ix, float *iy);
 bool   drawer_dragging   (void);
 float  drawer_icon_size  (void);                         /* px */
 float  drawer_label_width (void);                        /* px */
+void   drawer_label_room (LabelRoom *room);              /* a drawer label's room, px (labels.h) */
 /* the drawer's search pill: text typed into it from the on-screen keyboard (text-input-v3's
  * commit and delete, in bytes) or a hardware keyboard (a key with its xkb keysym and text) */
 bool   drawer_search_key (guint32 keysym, const char *utf8);   /* true: the field took the key */
@@ -297,6 +311,8 @@ void   touch_drop        (void);
 /* popup.c: the long-press menus (an icon's, the wallpaper's options) */
 void   popup_open_icon   (Tile *t, ModelPos pos, bool from_drawer, float ix, float iy, float isz);
 void   popup_open_options (float x, float y);
+/* a widget's menu, over its frame (top: the frame's top; bottom: its bottom, if it goes below) */
+void   popup_open_widget (const char *id, bool settings, float cx, float top, float bottom);
 bool   popup_is_open     (void);                         /* open, not closing: a touch goes to it */
 bool   popup_showing     (void);                         /* open or closing: its icon's tile is in use */
 void   popup_close       (void);
@@ -331,3 +347,62 @@ void   drag_draw_cells   (int page);                     /* the drop preview, in
 void   drag_draw_scrim   (void);                         /* over the wallpaper, under the workspace */
 void   drag_draw         (void);                         /* the drop bar and the drag view */
 Tile  *drag_drawer_tile  (void);                         /* the drawer's icon being held or dragged */
+/* the drop bar, for a widget's drag too: Remove, or Cancel (cancel) for one from the picker */
+void   drag_bar_draw     (float alpha, bool hover, bool cancel);
+bool   drag_bar_hit      (float x, float y, bool cancel);
+void   drag_bar_glyph    (bool cancel, float *x, float *y);     /* the X's centre */
+float  drag_zoom_out     (float t);                      /* the spring-loaded zoom's curve */
+
+/* widget-draw.c: the widgets' faces, in a rect of the screen (or the strip); what they show kept up to date */
+void   wdraw_init        (void);
+void   wdraw             (const char *id, const char *kind, const char *style, float x, float y, float w, float h,
+                          float alpha);
+bool   wdraw_tap         (const char *id, const char *kind, float tx, float ty, float x, float y, float w, float h);
+void   wdraw_tick        (void);                         /* the minute: the clocks and the month again */
+void   wdraw_shown       (bool shown);                   /* the home shown again, or hidden */
+void   wdraw_added       (void);                         /* a widget put on the home */
+/* the home's look: VibeOS's, or Business's or Space's while the UI is (vibeos.Theme ui-theme) or the icon pack is */
+typedef enum { WDRAW_LOOK_VIBEOS, WDRAW_LOOK_BUSINESS, WDRAW_LOOK_SPACE } WdrawLook;
+WdrawLook wdraw_look     (void);
+const char *wdraw_look_name (void);                      /* "business", "space", or NULL for VibeOS's */
+/* of three, the one for the home's look */
+#define WDRAW_LOOK_PICK(vibeos, business, space) \
+  (wdraw_look () == WDRAW_LOOK_BUSINESS ? (business) : wdraw_look () == WDRAW_LOOK_SPACE ? (space) : (vibeos))
+void   wdraw_texts_changed (void);                       /* a new language or font */
+/* the clocks and the month at `now` from now on, as at the minute, instead of the time (NULL: the time again); for a
+ * script's clock step (main.c) */
+void   wdraw_clock_set   (GDateTime *now);
+
+/* wedit.c: putting widgets on the home, moving, resizing and removing them */
+bool   wedit_hides       (const ModelWidget *w);         /* it is being dragged, not drawn in its cells */
+void   wedit_span        (const ModelWidget *w, int *col, int *row, int *ww, int *hh);   /* as being resized */
+void   wedit_offset      (int page, int index, float *dx, float *dy);     /* an icon moving aside for a widget */
+void   wedit_draw_page   (int page);                     /* the outline of a drop, the resize frame (the strip's) */
+void   wedit_draw        (void);                         /* the drag view, the picker, the chooser, the snackbar */
+bool   wedit_frame       (void);                         /* animations: true while moving */
+float  wedit_spring      (void);                         /* a widget's drag zooms the workspace out as an icon's does */
+float  wedit_scrim       (void);
+/* a long press on a widget: lifted, its menu over it; a move past the slop drags it, a release shows its frame */
+void   wedit_hold        (ModelWidget *w, const float r[4], float x, float y);
+bool   wedit_holding     (void);                         /* held or dragged: the finger is the drag's */
+void   wedit_move        (float x, float y);
+void   wedit_up          (float x, float y);
+void   wedit_cancel      (bool now);
+bool   wedit_busy        (void);                         /* landing or the workspace coming back */
+/* a touch going down: true when the editing takes it (the picker, the chooser, a frame's handle, the snackbar);
+ * anything else of it that shows and the touch is outside of goes */
+bool   wedit_touch_down  (float x, float y, double t);
+void   wedit_touch_move  (float x, float y, double t);
+void   wedit_touch_up    (float x, float y, double t);
+void   wedit_touch_cancel (double t);
+void   wedit_hold_timeout (float x, float y);             /* a long press on what wedit_touch_down took */
+bool   wedit_back        (void);                          /* back: true when it closed something of the editing */
+bool   wedit_showing     (void);                          /* the picker or the chooser over the home */
+void   wedit_picker_open (void);
+void   wedit_remove      (const char *id);                /* the widget's menu: Remove */
+/* an icon's Remove done (popup.c home_remove_icon): the snackbar, its Undo putting it back at `pos` (`hidden`: the app
+ * went into hidden-from-home; `page_dropped`: its page, left empty, goes) */
+void   wedit_icon_removed (const char *id, ModelPos pos, bool hidden, bool page_dropped);
+void   wedit_settings    (const char *id);                /* the widget's menu: Settings (its style) */
+void   wedit_close_all   (void);                          /* everything of the editing gone at once */
+void   wedit_texts_changed (void);

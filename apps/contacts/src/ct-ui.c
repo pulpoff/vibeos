@@ -117,17 +117,10 @@ ct_text (const char *text, const char *css_class)
 GtkWidget *
 ct_text_button (const char *label, const char *css_class)
 {
-  g_autofree char *caps = g_utf8_strup (label, -1);
-  GtkWidget *text = gtk_label_new (caps);
-  GtkWidget *button;
+  GtkWidget *button = vibeos_text_button_new (label);
 
-  vibeos_label_set_font_padding_sp (text, 14);
-  gtk_widget_set_valign (text, GTK_ALIGN_CENTER);
-  button = vibeos_pressable_new (text);
-  gtk_widget_add_css_class (button, "ct-text-button");
   if (css_class)
     gtk_widget_add_css_class (button, css_class);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   return button;
 }

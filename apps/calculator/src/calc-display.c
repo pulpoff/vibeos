@@ -16,7 +16,7 @@
 #define CORNER            16      /* the display's bottom corners */
 #define MODE_START        16      /* the mode label's inset from the start */
 #define MODE_SIZE         16      /* the mode label's text size */
-#define OVERFLOW_X        (66.5 / 3)  /* from the end to the ⋮'s dots (66.5 device px on the reference phone) */
+#define OVERFLOW_X        VIBEOS_TOP_BAR_END_CENTRE  /* from the end to the ⋮'s dots: every bar's (vibeos-top-bar.h) */
 #define OVERFLOW_Y        (95.5 / 3)  /* down from the toolbar's top to the ⋮'s dots (95.5 device px there) */
 #define BUTTON            48      /* the ⋮ button's touch target */
 
@@ -112,9 +112,11 @@ calc_display_size_allocate (GtkWidget *widget, int width, int height, int baseli
   }
   gtk_widget_allocate (self->result, (int) ceil (w - 0.001), (int) ceil (self->result_h - 0.001), -1, t);
 
-  /* the ⋮: an icon button centred on the dots */
+  /* the ⋮: an icon button centred on the dots; on a tablet's window of its own, in by the window's × (libvibeos's
+   * vibeos-window-mode.h), which is where the ⋮ was */
   gtk_widget_allocate (self->overflow, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (w - OVERFLOW_X - BUTTON / 2.0,
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (w - OVERFLOW_X - BUTTON / 2.0 -
+                                                                            calc_window_close_room (widget),
                                                                             OVERFLOW_Y - BUTTON / 2.0)));
 }
 
@@ -256,6 +258,15 @@ calc_display_new_full (gboolean one_line, gboolean tablet)
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->overflow), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
   gtk_widget_set_parent (self->overflow, GTK_WIDGET (self));
   return GTK_WIDGET (self);
+}
+
+double
+calc_window_close_room (GtkWidget *widget)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+
+  return GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) &&
+         gtk_widget_get_direction (widget) != GTK_TEXT_DIR_RTL ? 48 : 0;
 }
 
 void

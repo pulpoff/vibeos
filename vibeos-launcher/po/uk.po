@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-launcher\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-25 22:34+0100\n"
+"POT-Creation-Date: 2026-12-17 19:53+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -57,6 +57,11 @@ msgstr "Додати на головний екран"
 msgid "Wallpaper & style"
 msgstr "Оформлення й стиль"
 
+# android: Launcher3 widget_button_text
+#: src/popup.c src/wedit.c
+msgid "Widgets"
+msgstr "Віджети"
+
 # android: Launcher3 all_apps_list_label
 #: src/popup.c
 msgid "Apps list"
@@ -66,6 +71,125 @@ msgstr "Список додатків"
 #: src/popup.c
 msgid "Home settings"
 msgstr "Головний екран"
+
+# android: Launcher3 hotseat_prediction_settings
+#: src/popup.c
+msgid "Settings"
+msgstr "Налаштування"
+
+# android: Launcher3 widget_add_button_label (several translations, short)
+#: src/wedit.c
+msgid "Add"
+msgstr "Додати"
+
+# android: Launcher3 widget_dims_format
+#. TRANSLATORS: a widget's size in the home screen's cells, across × down
+#: src/wedit.c
+#, c-format
+msgid "%d × %d"
+msgstr "%d × %d"
+
+#: src/wedit.c
+msgid "No widgets"
+msgstr "Немає віджетів"
+
+# android: Launcher3 widgets_count
+#: src/wedit.c
+#, c-format
+msgid "%d widget"
+msgid_plural "%d widgets"
+msgstr[0] "%d віджет"
+msgstr[1] "%d віджети"
+msgstr[2] "%d віджетів"
+
+#: src/wedit.c
+msgid "Choose your style"
+msgstr "Виберіть стиль"
+
+# android: Launcher3 item_removed
+#: src/wedit.c
+msgid "Item removed"
+msgstr "Об’єкт вилучено"
+
+#. TRANSLATORS: %s is an app's name; Remove took its icon off the home screen, the app is still installed
+#: src/wedit.c
+#, c-format
+msgid "%s removed from the home screen. It is still in the apps list."
+msgstr "Значок «%s» прибрано з головного екрана. Додаток і далі є в списку додатків."
+
+# android: Launcher3 undo (several translations, short)
+#: src/wedit.c
+msgid "Undo"
+msgstr "Відмінити"
+
+#. TRANSLATORS: the day's highest and lowest temperatures, short ("H 9° L 3°")
+#: src/widget-draw.c
+#, c-format
+msgid "H %s L %s"
+msgstr "Макс. %s Мін. %s"
+
+#: src/widget-draw.c
+msgid "Tap to load"
+msgstr "Торкніться, щоб завантажити"
+
+# android: Launcher3 widgets_search_bar_hint (several translations, short)
+#. TRANSLATORS: the browser's widget's name, and the word on it: a search box
+#: src/widget-draw.c src/widgets.c
+msgid "Search"
+msgstr "Пошук"
+
+#. TRANSLATORS: the digital clock widget's looks, in "Choose your style": the home screen's own clock row (VibeOS is
+#. * the system's name), the time alone, the time on a pill-shaped background
+#: src/widgets.c
+msgid "VibeOS"
+msgstr "VibeOS"
+
+#: src/widgets.c
+msgid "Plain"
+msgstr "Простий"
+
+#: src/widgets.c
+msgid "On a pill"
+msgstr "З тлом"
+
+# android: DeskClock digital_gadget (other app, short)
+#. TRANSLATORS: the widgets' names in the widget picker, under the app's name (Clock, Weather, Calendar, Browser)
+#: src/widgets.c
+msgid "Digital clock"
+msgstr "Цифровий годинник"
+
+#: src/widgets.c
+msgid "Analog clock"
+msgstr "Аналоговий годинник"
+
+#: src/widgets.c
+msgid "Business clock"
+msgstr "Годинник Business"
+
+#: src/widgets.c
+msgid "Space clock"
+msgstr "Годинник Space"
+
+#: src/widgets.c
+msgid "Weather"
+msgstr "Погода"
+
+# android: DocumentsUI search_last_modified_1_day (other app, short)
+#. TRANSLATORS: a weather widget's name: today's weather on a card
+#: src/widgets.c
+msgid "Today"
+msgstr "Сьогодні"
+
+#. TRANSLATORS: a weather widget's name: the next hours' and days' weather
+#: src/widgets.c
+msgid "Forecast"
+msgstr "Прогноз"
+
+# android: Etar buttons_list[2] (other app, short)
+#. TRANSLATORS: a calendar widget's name: the month's days
+#: src/widgets.c
+msgid "Month"
+msgstr "Місяць"
 
 # android: Launcher3 taskbar_button_home (several translations, short)
 #: src/wl.c

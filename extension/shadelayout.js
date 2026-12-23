@@ -51,6 +51,20 @@ const PHONE_ICONS_CY = 103 * DP;
 const PHONE_FOOTER_PILL_Y = 12 * DP;    // the notification footer's buttons: their top under the last card,
 const PHONE_FOOTER_PILL_H = 48 * DP;    // ... and their height
 
+// The Material look (Settings > Home screen > Themes > Top shade: Material): Android's own shade, measured on a POCO X3
+// NFC with LineageOS 24 (1080 x 2400, 2.5 px to a dp; its status bar 39.2 dp, the S10e's 38.7). Its first pull is
+// the same as above; all the quick settings sit higher: the big clock's digits from 44.8 dp (112 px) to 71.2, the date
+// under them at 86 dp, the carrier at 54.4 dp and 21.6 dp from the end, the icons' centre line at 89.8 dp and their end
+// 16.8 dp from the screen's, the brightness row's centre at 167 dp, the first row of tiles at 207.2 dp.
+const MATERIAL_CLOCK_INK_TOP = 44.8 * DP;
+const MATERIAL_DATE_INK_TOP = 86 * DP;
+const MATERIAL_CARRIER_END = 21.6 * DP;
+const MATERIAL_CARRIER_INK_TOP = 54.4 * DP;
+const MATERIAL_ICONS_END = 16.8 * DP;
+const MATERIAL_ICONS_CY = 89.8 * DP;
+const MATERIAL_BRIGHTNESS_CY = 167 * DP;
+const MATERIAL_GRID_TOP = 207.2 * DP;
+
 // a phone's turned sideways: its two pages
 const LAND_COLUMN = 0.82;               // the quick settings' column, of the screen's width
 const LAND_ROWS = 0.6;                  // the notifications' column
@@ -140,13 +154,14 @@ function phoneMiuiShade(barHeight) {
 
 // The shade's layout: a tablet's, or a phone's whose header row is the status bar's line, @barHeight tall. @insets:
 // how far a cutout reaches in from each edge (cutout.js), which a phone's sideways pages keep clear of. @miui: the
-// Top shade theme is HyperOS's (an upright phone's two pages)
-export function shadeLayout(barHeight, insets = null, miui = false) {
+// Top shade theme is HyperOS's (an upright phone's two pages); @material: Android's (an upright phone's, material:
+// true; a tablet and a phone turned sideways keep their own)
+export function shadeLayout(barHeight, insets = null, miui = false, material = false) {
     if (TABLET)
         return tabletShade();
     if (WIDTH > HEIGHT)
         return phoneLandShade(barHeight, insets ?? {top: 0, right: 0, bottom: 0, left: 0});
-    return miui ? phoneMiuiShade(barHeight) : phoneShade(barHeight);
+    return miui ? phoneMiuiShade(barHeight) : phoneShade(barHeight, material);
 }
 
 function tabletShade() {
@@ -210,8 +225,9 @@ function tabletShade() {
     };
 }
 
-function phoneShade(barHeight) {
+function phoneShade(barHeight, material = false) {
     const W = WIDTH, H = HEIGHT;
+    const m = (vibeos, android) => material ? android : vibeos;
     const columnW = Math.min(W, SCREEN_W);
     const columnX = (W - columnW) / 2, columnEnd = columnX + columnW;
     const left = columnX + PHONE_SIDE, width = columnW - 2 * PHONE_SIDE;
@@ -221,6 +237,7 @@ function phoneShade(barHeight) {
     return {
         phone: true,
         landscape: false,
+        ...material ? {material: true} : {},
         width: W,
         height: H,
         travel: PHONE_TRAVEL,
@@ -232,18 +249,19 @@ function phoneShade(barHeight) {
             // all the quick settings: the big clock's start and the top of its digits, the date's, the carrier's end
             // and top, and the icons' end and centre line
             clockX: left,
-            clockInkTop: PHONE_CLOCK_INK_TOP,
+            clockInkTop: m(PHONE_CLOCK_INK_TOP, MATERIAL_CLOCK_INK_TOP),
             dateX: left,
-            dateInkTop: PHONE_DATE_INK_TOP,
-            carrierEnd: columnEnd - PHONE_CARRIER_END,
-            carrierInkTop: PHONE_CARRIER_INK_TOP,
-            iconsEnd: columnEnd - PHONE_ICONS_END,
-            iconsCY: PHONE_ICONS_CY,
+            dateInkTop: m(PHONE_DATE_INK_TOP, MATERIAL_DATE_INK_TOP),
+            carrierEnd: columnEnd - m(PHONE_CARRIER_END, MATERIAL_CARRIER_END),
+            carrierInkTop: m(PHONE_CARRIER_INK_TOP, MATERIAL_CARRIER_INK_TOP),
+            iconsEnd: columnEnd - m(PHONE_ICONS_END, MATERIAL_ICONS_END),
+            iconsCY: m(PHONE_ICONS_CY, MATERIAL_ICONS_CY),
         },
         qs: {
             left, width, gap: PHONE_TILE_GAP, pitch: PHONE_TILE_PITCH, columns: 2, smallColumns: 4,
             trackEnd: left + width - AUTO_SIZE - AUTO_GAP, autoSize: AUTO_SIZE,
-            qqsRows: 2, qqsTop, gridTop: PHONE_GRID_TOP, brightnessCY: PHONE_BRIGHTNESS_CY,
+            qqsRows: 2, qqsTop, gridTop: m(PHONE_GRID_TOP, MATERIAL_GRID_TOP),
+            brightnessCY: m(PHONE_BRIGHTNESS_CY, MATERIAL_BRIGHTNESS_CY),
             footerCY: H - PHONE_FOOTER_UP, powerCX, settingsCX: powerCX - PHONE_FOOTER_PITCH,
             // the edit mode's pencil at the column's start, as the power button is at its end
             editCX: columnX + PHONE_POWER_END,

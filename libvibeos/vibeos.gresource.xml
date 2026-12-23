@@ -2,9 +2,27 @@
 <gresources>
   <gresource prefix="/vibeos/libvibeos">
     <file>vibeos.css</file>
+    <file>business.css</file>
+    <file>business/leather.png</file>
+    <file>business/coin.png</file>
+    <file>business/walnut.png</file>
+    <file>business/slider-handle.png</file>
+    <file>business/switch-track-on.png</file>
+    <file>business/switch-track-off.png</file>
+    <file>business/switch-knob-on.png</file>
+    <file>business/switch-knob-off.png</file>
+    <file>space.css</file>
+    <file>space/panel.png</file>
+    <file>space/bezel.png</file>
+    <file>space/screw.png</file>
+    <file>space/switch-track-on.png</file>
+    <file>space/switch-track-off.png</file>
+    <file>space/switch-knob.png</file>
     <file>handles/text-handle-insertion-symbolic.svg</file>
     <file>handles/text-handle-start-symbolic.svg</file>
     <file>handles/text-handle-end-symbolic.svg</file>
+    <file>icons/scalable/actions/vibeos-back-symbolic.svg</file>
+    <file>icons/scalable/actions/vibeos-back-symbolic-rtl.svg</file>
     <file>icons/scalable/actions/vibeos-external-link-symbolic.svg</file>
     <file>icons/scalable/actions/vibeos-menu-symbolic.svg</file>
     <file>icons/scalable/actions/vibeos-more-symbolic.svg</file>

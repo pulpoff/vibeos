@@ -1,0 +1,167 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -17,8 +17,10 @@
+          0x10: 'IMEI', 0x11: 'GPS', 0x12: 'SAP', 0x13: 'OEM', 0x80: 'GEN'}
+ TYPE = {1: 'EXEC', 2: 'GET', 3: 'SET', 4: 'CFRM', 5: 'EVENT', 6: 'INDI', 7: 'RESP', 8: 'NOTI'}
+ EXEC, GET, SET, CFRM, EVENT = 1, 2, 3, 4, 5
+-# frames whose payload identifies the phone or the SIM: logged without data
+-PRIVATE = {(0xa, 0x03), (0x5, 0x05), (0x5, 0x02), (0x5, 0x07), (0xc, 0x06), (0x2, 0x06), (0x4, 0x02), (0x4, 0x01), (0x2, 0x01)}
++# frames whose payload identifies the phone, the SIM or where it is (the IMSI, the serving cell, its IP
++# configuration): logged without data, even with -v
++PRIVATE = {(0xa, 0x03), (0x5, 0x05), (0x5, 0x02), (0x5, 0x07), (0xc, 0x06), (0x2, 0x06), (0x4, 0x02), (0x4, 0x01), (0x2, 0x01),
++           (0xa, 0x02), (0x8, 0x05), (0xd, 0x09)}
+ 
+ NV_SIZE = 0x100000
+ NV_SECRET = b'Samsung_Android_RIL'
+@@ -44,6 +46,45 @@
+     print('%8.3f' % (time.time() - t0), *a, flush=True)
+ 
+ 
++# Without -v the log shows no AT text and no IPC payload: only a command's or a message's name and its length.
++# With -v it shows them, through mask(), and still without a PRIVATE frame's payload.
++VERBOSE = False
++DIGITS = re.compile(r'\d{6,}')
++QUOTED_HEX = re.compile(r'"[0-9A-Fa-f]{4,}"')
++AT_NAME = re.compile(r'AT(?:[+%$^&][A-Z][A-Z0-9]*|[A-Z])?|[+%$^][A-Z][A-Z0-9]*|[A-Z]+', re.I)
++
++
++def mask(s):
++    """s as the log may show it: a quoted hex field (+CREG's LAC/TAC and cell id, a SIM file's data) as "<id>",
++    and a run of six or more digits (an IMSI, ICCID or IMEI, a phone number, a cell id in decimal) cut to its
++    first three"""
++    s = QUOTED_HEX.sub('"<id>"', s)
++    return DIGITS.sub(lambda m: m.group(0)[:3] + '*' * (len(m.group(0)) - 3), s)
++
++
++def at_log(txt):
++    """What the log shows of AT text (str or bytes): with -v the text, masked; without, the name of each
++    command or response in it (AT+CREG, +CREG, OK, ATD) and its length"""
++    if VERBOSE:
++        return mask(repr(txt))
++    if isinstance(txt, (bytes, bytearray)):
++        txt = bytes(txt).decode('latin-1')
++    names = []
++    for line in txt.replace('\r', '\n').split('\n'):
++        if line.strip():
++            m = AT_NAME.match(line.strip())
++            names.append(m.group(0).upper() if m else '?')
++    return mask('%s (%d chars)' % (' '.join(names) or '-', len(txt)))
++
++
++def payload(data, key=None, limit=None):
++    """What the log shows of an IPC or RFS payload: its length; with -v, unless the frame (group, index) = key
++    is PRIVATE, its first limit bytes in hex, masked"""
++    if not VERBOSE or key in PRIVATE:
++        return '<%d bytes>' % len(data)
++    return mask(data[:limit].hex())
++
++
+ class Rfs:
+     sim_event = 0                   # time of the last SIM tray event (insert/remove)
+     def __init__(self, fd, state, quiet):
+@@ -167,7 +208,7 @@
+             except OSError as e:
+                 self.reply(idx, rid, -1, e.errno)
+         else:
+-            log('rfs: unknown idx %02x id %02x' % (idx, rid), d[:32].hex())
++            log('rfs: unknown idx %02x id %02x' % (idx, rid), payload(d, None, 32))
+             self.reply(idx, rid, -1, errno.ENOSYS)
+ 
+ 
+@@ -180,7 +221,7 @@
+         os.write(self.fd, struct.pack('<HBBBBB', 7 + len(data), self.mseq, 0, group, index, typ) + data)
+         log('%s TX %02x %-4s %02x:%02x %-5s' % (self.name, self.mseq, GROUP.get(group, '?'), group,
+                                                index, TYPE.get(typ, typ)),
+-            '<%d bytes>' % len(data) if (group, index) in PRIVATE else data.hex())
++            payload(data, (group, index)))
+         return self.mseq
+ 
+     def sms_in(self, data, state):
+@@ -203,7 +244,7 @@
+             with open(os.path.join(d, stamp + '.txt'), 'w') as f:
+                 f.write('From: %s\n\n%s\n' % (sender, text))
+             masked = sender[:4] + '*' * max(0, len(sender) - 6) + sender[-2:]
+-            log('SMS from %s, %d chars -> %s/%s.txt' % (masked, len(text), d, stamp))
++            log('SMS from %s, %d chars -> %s/%s.txt' % (mask(masked), len(text), d, stamp))
+         except Exception as e:
+             log('SMS stored as PDU only (%r)' % e)
+         return stamp
+@@ -215,19 +256,22 @@
+         if len(b) >= 7 and (b[4], b[5]) in self.NOISE and not self.verbose:
+             return
+         if len(b) < 7:
+-            log('%s RX short' % self.name, b.hex())
++            log('%s RX short' % self.name, payload(b))
+             return
+         ln, ms, aseq, g, i, t = struct.unpack_from('<HBBBBB', b)
+         data = b[7:]
+-        txt = '<%d bytes>' % len(data) if (g, i) in PRIVATE else data[:64].hex()
+-        if g == 0x80 and i == 0x01 and len(data) >= 5:      # GEN_PHONE_RES
++        txt = payload(data, (g, i), 64)
++        if not VERBOSE:
++            pass
++        elif g == 0x80 and i == 0x01 and len(data) >= 5:      # GEN_PHONE_RES
+             rg, ri, rt, code = struct.unpack_from('<BBBH', data)
+             txt = 'res for %s %02x:%02x %s: 0x%04x' % (GROUP.get(rg, '?'), rg, ri, TYPE.get(rt, rt), code)
+         elif (g, i) == (0x04, 0x01) and t == SET and len(data) >= 4:   # network verdict on a send
+             txt = 'sms send result: ack 0x%04x mr %d' % struct.unpack_from('<HB', data, 1)
+-        elif g == 0x13 or all(32 <= c < 127 or c in (9, 10, 13) for c in data[4:-1] or b'\0'):
++        elif (g, i) not in PRIVATE and (g == 0x13 or
++                                        all(32 <= c < 127 or c in (9, 10, 13) for c in data[4:-1] or b'\0')):
+             if g not in (0xa,) and len(data) > 4:
+-                txt += '  ' + repr(data.split(b'\0')[0][-60:])
++                txt += '  ' + mask(repr(data.split(b'\0')[0][-60:]))
+         log('%s RX %02x/%02x %-4s %02x:%02x %-5s %s' % (self.name, ms, aseq, GROUP.get(g, '?'), g, i,
+                                                        TYPE.get(t, t), txt))
+ 
+@@ -323,8 +367,7 @@
+ 
+     # --- output
+     def out(self, txt):
+-        log('at >', re.sub(r'\d{9,}', lambda m: m.group(0)[:3] + '*' * (len(m.group(0)) - 3),
+-                           repr(txt[:120])))
++        log('at >', at_log(txt[:120] if VERBOSE else txt))
+         try:
+             os.write(self.fd, txt.encode())
+         except OSError as e:
+@@ -565,7 +608,7 @@
+             try:
+                 self.command(line)
+             except Exception as e:
+-                log('at: %r failed: %r' % (line, e))
++                log('at: %s failed: %s' % (at_log(line), mask(repr(e))))
+                 self.final(False)
+ 
+     def command(self, line):
+@@ -1040,9 +1083,11 @@
+     ap.add_argument('--state', default='/var/lib/exynos-cp')
+     ap.add_argument('--quiet-rfs', action='store_true')
+     ap.add_argument('--no-power-on', action='store_true')
+-    ap.add_argument('-v', '--verbose', action='store_true', help='also log signal-strength updates')
++    ap.add_argument('-v', '--verbose', action='store_true',
++                    help='also log signal-strength updates, the IPC payloads and the AT text (masked)')
+     a = ap.parse_args()
+     Ipc.verbose = a.verbose
++    globals()['VERBOSE'] = a.verbose
+ 
+     fifo = os.path.join(a.state, 'cmd')
+     if not os.path.exists(fifo):
+@@ -1075,7 +1120,7 @@
+                 rfs.feed(os.read(fd, 65536))
+             elif at and fd == atfd:
+                 d = os.read(fd, 4096)
+-                log('at <', re.sub(rb'\d{9,}', b'<num>', d[:80]))
++                log('at <', at_log(d[:80] if VERBOSE else d))
+                 at.feed(d)
+             elif fd in (ipc0.fd, ipc1.fd):
+                 ch = ipc0 if fd == ipc0.fd else ipc1
+@@ -1091,7 +1136,8 @@
+                             if stamp:
+                                 at.sms_new(stamp)
+                 except Exception as e:
+-                    log('%s RX (undecoded: %r)' % (ch.name, e), b[:32].hex())
++                    log('%s RX (undecoded: %s)' % (ch.name, mask(repr(e))),
++                        payload(b, (b[4], b[5]) if len(b) > 5 else None, 32))
+             elif fd == cmd:
+                 # "group index type hexdata", e.g. "05 01 02" = SEC_PIN_STATUS GET
+                 for line in os.read(fd, 4096).decode(errors='replace').splitlines():

@@ -1,6 +1,6 @@
 /* App Installer's styles, over libvibeos's (vibeos.css). Every colour is a role of the theme (the @vibeos_ names), so
  * light and dark follow the system's scheme and colour. Text sizes are sp and every other size dp (libvibeos
- * converts them for Font size); weights are the usual ones (regular 400, medium 500, bold 600), and Bold text draws
+ * converts them for Font size); weights are the usual ones (regular 400, medium 500), and Bold text draws
  * each 300 heavier. Text is every VibeOS app's size: body 14 sp, captions 12. */
 
 window.inst-window,
@@ -225,33 +225,10 @@ progressbar.inst-progress progress {
   min-height: 48dp;
 }
 
-.inst-filled-button {
-  min-height: 40dp;
-  border-radius: 20dp;
-  padding: 0 24dp;
-  background-color: @vibeos_primary;
-}
-
-.inst-filled-button label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_primary;
-}
-
-.inst-filled-button.inst-destructive {
+/* libvibeos's filled button (vibeos-filled-button); Uninstall's only in the error colours */
+button.vibeos-filled-button.inst-destructive:not(:disabled) {
   background-color: @vibeos_error;
-}
-
-.inst-filled-button.inst-destructive label {
   color: @vibeos_on_error;
-}
-
-.inst-filled-button:disabled {
-  background-color: alpha(@vibeos_on_surface, 0.12);
-}
-
-.inst-filled-button:disabled label {
-  color: alpha(@vibeos_on_surface, 0.38);
 }
 
 /* ---- the sheet over another app ---- */

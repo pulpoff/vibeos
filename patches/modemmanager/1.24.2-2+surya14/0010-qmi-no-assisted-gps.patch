@@ -1,0 +1,34 @@
+Description: QMI modems: GPS without assistance only, never A-GPS (MSA, MSB)
+ A modem with a PDS or LOC client advertised AGPS_MSA and AGPS_MSB. GeoClue
+ enables MSB on its own as soon as it finds an enabled modem that reports a
+ SUPL server, and in MSA/MSB mode the modem asks the SUPL server from its own
+ configuration, sending the SIM's identity and the serving cell. VibeOS
+ locates with the receiver alone and no online lookups, so the capabilities
+ are GPS_NMEA and GPS_RAW only: GeoClue then finds no assisted GPS, and any
+ client that asks for MSA/MSB is refused as an unsupported source. Standalone
+ GPS is unchanged, and nothing is written to the modem.
+Author: VibeOS
+Forwarded: no
+Last-Update: 2026-11-26
+---
+--- a/src/mm-shared-qmi.c
++++ b/src/mm-shared-qmi.c
+@@ -6501,13 +6501,14 @@
+ 
+     /* Now our own checks */
+ 
+-    /* If we have support for the PDS or LOC client, GPS and A-GPS location is supported */
++    /* If we have support for the PDS or LOC client, GPS location is supported. VibeOS: standalone
++     * only, never A-GPS: in MSA/MSB mode the modem asks the SUPL server named in its own
++     * configuration, sending the SIM's identity and the serving cell, and GeoClue turns MSB on
++     * by itself whenever a SUPL server is reported. Without the capability nothing can enable it. */
+     if ((mm_shared_qmi_peek_client (MM_SHARED_QMI (self), QMI_SERVICE_PDS, MM_PORT_QMI_FLAG_DEFAULT, NULL)) ||
+         (mm_shared_qmi_peek_client (MM_SHARED_QMI (self), QMI_SERVICE_LOC, MM_PORT_QMI_FLAG_DEFAULT, NULL)))
+         sources |= (MM_MODEM_LOCATION_SOURCE_GPS_NMEA |
+-                    MM_MODEM_LOCATION_SOURCE_GPS_RAW |
+-                    MM_MODEM_LOCATION_SOURCE_AGPS_MSA |
+-                    MM_MODEM_LOCATION_SOURCE_AGPS_MSB);
++                    MM_MODEM_LOCATION_SOURCE_GPS_RAW);
+ 
+     /* So we're done, complete */
+     g_task_return_int (task, sources);

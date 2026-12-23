@@ -25,9 +25,10 @@ show_selected (Tabs *t)
     {
       GtkWidget *tab = t->tabs->pdata[i];
       if ((int) i == t->selected)
-        gtk_widget_add_css_class (tab, "gt-tab-selected");
+        gtk_widget_add_css_class (tab, "selected");
       else
-        gtk_widget_remove_css_class (tab, "gt-tab-selected");
+        gtk_widget_remove_css_class (tab, "selected");
+      gtk_widget_set_visible (g_object_get_data (G_OBJECT (tab), "gt-tab-indicator"), (int) i == t->selected);
       gtk_accessible_update_state (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_STATE_SELECTED, (int) i == t->selected, -1);
     }
   if (t->scrollable && t->selected >= 0 && t->selected < (int) t->tabs->len)
@@ -88,10 +89,7 @@ gt_tabs_new (gboolean scrollable, GtTabsSelected selected, gpointer data)
       gtk_widget_add_css_class (t->outer, "gt-tabs-scroll");
     }
   else
-    {
-      t->outer = t->box;
-      gtk_widget_add_css_class (t->box, "gt-tabs-fixed");
-    }
+    t->outer = t->box;
   g_object_set_data_full (G_OBJECT (t->outer), "gt-tabs", t, (GDestroyNotify) tabs_free);
   return t->outer;
 }
@@ -100,12 +98,22 @@ int
 gt_tabs_append (GtkWidget *tabs, const char *label)
 {
   Tabs *t = tabs_of (tabs);
-  GtkWidget *text = gtk_label_new (label);
-  GtkWidget *tab = vibeos_pressable_new (text);
+  GtkWidget *text = gtk_label_new (label), *indicator = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  GtkWidget *content = gtk_overlay_new ();
+  GtkWidget *tab = vibeos_pressable_new (content);
   int index = t->tabs->len;
 
   gtk_label_set_ellipsize (GTK_LABEL (text), t->scrollable ? PANGO_ELLIPSIZE_NONE : PANGO_ELLIPSIZE_END);
-  gtk_widget_add_css_class (tab, "gt-tab");
+  /* libvibeos's tab and its indicator (vibeos.css): the 3 dp line as wide as the label, at the tab's foot */
+  gtk_widget_set_halign (content, GTK_ALIGN_CENTER);
+  gtk_overlay_set_child (GTK_OVERLAY (content), text);
+  gtk_widget_add_css_class (indicator, "vibeos-tab-indicator");
+  gtk_widget_set_valign (indicator, GTK_ALIGN_END);
+  gtk_widget_set_visible (indicator, FALSE);
+  gtk_overlay_add_overlay (GTK_OVERLAY (content), indicator);
+  g_object_set_data (G_OBJECT (tab), "gt-tab-label", text);
+  g_object_set_data (G_OBJECT (tab), "gt-tab-indicator", indicator);
+  gtk_widget_add_css_class (tab, "vibeos-tab");
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tab), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   g_object_set_data (G_OBJECT (tab), "gt-tab-index", GINT_TO_POINTER (index));
@@ -141,6 +149,6 @@ gt_tabs_set_label (GtkWidget *tabs, int index, const char *label)
   if (index < 0 || index >= (int) t->tabs->len)
     return;
   tab = t->tabs->pdata[index];
-  gtk_label_set_text (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (tab))), label);
+  gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (tab), "gt-tab-label")), label);
   gtk_accessible_update_property (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
 }

@@ -1,0 +1,92 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -383,6 +383,8 @@
+         self.cscs = 'IRA'               # the TE character set ModemManager chose (+CSCS): IRA or UTF-8
+         self.cusd_n = 0                 # +CUSD result codes presented (+CUSD=1)
+         self.ussd = None                # 'sent': waiting for the network's answer; 'request': it waits for ours
++        self.cfun = 1                   # +CFUN the CP took last: 1 radio on (POWER_ON's normal), 0 or 4 radio off
++        self.cp_pwr = None              # the CP's own PWR 01:07 word: 0x01 low power, 0x02 normal
+ 
+     # --- output
+     def out(self, txt):
+@@ -476,6 +478,10 @@
+         if any(self.stat_at(st[k][0]) in (1, 5) for k in ('cs', 'ps')):     # registered
+             self.apn_at = now + 30
+             return
++        if self.cfun != 1:
++            # radio off (airplane mode): unregistered by our own choice, not for want of the right attach APN
++            self.apn_at = now + 30
++            return
+         if not st['imsi'] or self.calls:
+             return
+         if self.apns is None:
+@@ -542,6 +548,11 @@
+                 self.ipc.send(0x04, 0x0a, GET)      # fails (0x8003) until the SIM is up
+         elif (g, i) == (0x0c, 0x08) and t != GET and len(d) >= 3:
+             self.ussd_rx(d)
++        elif (g, i) == (0x01, 0x07) and t != EXEC and d:
++            if d[0] != self.cp_pwr:
++                log('radio: the CP is in %s' % {0x01: 'low power (radio off)', 0x02: 'normal (radio on)'}.get(
++                    d[0], 'state %02x' % d[0]))
++            self.cp_pwr = d[0]
+         elif (g, i) == (0x0d, 0x09) and d:
+             self.pdp[d[0]] = d          # IP config: the context is up (0d:10 follows)
+         elif (g, i) == (0x0d, 0x10) and len(d) >= 3:
+@@ -754,9 +765,11 @@
+             return False
+         elif name == '+CFUN':
+             if q:
+-                info('+CFUN: 1')
++                info('+CFUN: %d' % self.cfun_now())
+             elif test:
+                 info('+CFUN: (0,1,4),(0)')
++            else:
++                return self.cfun_set(arg)
+         elif name == '+COPS':
+             if test:
+                 info('+COPS: (2,%s,"","%s",7),,(0,1,3),(0,2)' % (ucs(st['name']), st['plmn']))
+@@ -982,6 +995,44 @@
+         elif state != 1:
+             self.urc('+CGEV: NW PDN DEACT %d' % cid)
+ 
++    # --- the radio: AT+CFUN <-> PWR 01:07 (PWR_PHONE_STATE), as Samsung's RIL sends it for Android's airplane mode
++    # (libsamsung-ipc pwr.h: the request a 16-bit word, 0x0202 normal, 0x0001 low power; the CP's own frame after
++    # it one byte, 02 normal, 01 low power). ModemManager sends +CFUN=4 when it disables the modem
++    # (gnome-settings-daemon's airplane mode: NetworkManager's WwanEnabled off) and +CFUN=1 when it enables it; before
++    # 2026-12-22 cpd answered OK and left the radio on, so in airplane mode the CP stayed registered on LTE and
++    # kept transmitting. Low power keeps the SIM up; the CP unregisters (08:05) and registers again by itself
++    # after normal. +CFUN? says the CP's own state once it has sent one, else the last +CFUN it took.
++    def cfun_now(self):
++        if self.cp_pwr == 0x02:
++            return 1
++        if self.cp_pwr == 0x01:
++            return self.cfun if self.cfun in (0, 4) else 4
++        return self.cfun
++
++    def cfun_set(self, arg):
++        try:
++            fun = int(arg.split(',')[0])
++        except ValueError:
++            fun = None
++        if fun not in (0, 1, 4):
++            self.final(False, 50)                       # incorrect parameters
++            return False
++        word = b'\x02\x02' if fun == 1 else b'\x01\x00'
++        log('radio: +CFUN=%d -> PWR_PHONE_STATE %s' % (fun, 'normal' if fun == 1 else 'low power'))
++
++        def done(code):
++            if code == 0x8000:
++                self.cfun = fun
++                if fun == 1:
++                    self.apn_at = time.time() + 30      # give the CP its own registration first
++            else:
++                log('radio: the CP refused PWR_PHONE_STATE (%s)' % ('no answer' if code is None else '%04x' % code))
++            self.final(code == 0x8000, 100)
++        m = self.ipc.send(0x01, 0x07, EXEC, word)
++        self.wait_res(m, done)
++        self.give_up[m] = time.time() + 10
++        return False
++
+     # --- the network mode: AT+WS46 <-> NET 08:0a (WS46_MODE)
+     def mode_get(self, tries=2):
+         # the CP lets a GET 08:0a go unanswered now and then (rild-1and1.decoded.txt: seq 01 and 8e; rild asks

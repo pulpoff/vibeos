@@ -292,12 +292,19 @@ fm_glyph_for_file (const char *content_type, const char *name)
   static const char *const code[] = { ".c", ".h", ".py", ".js", ".sh", ".json", ".xml", ".css", ".rs", ".java",
                                       ".kt", ".cpp", ".go", ".rb", ".pl", ".lua", ".ts", NULL };
   static const char *const packages[] = { ".deb", ".apk", ".rpm", ".flatpak", ".appimage", NULL };
+  /* books first: an EPUB and a zipped FictionBook are zip files, a book all the same */
+  static const char *const books[] = { ".epub", ".mobi", ".azw", ".azw3", ".prc", ".fb2", ".fbz", ".fb2.zip", NULL };
   g_autofree char *mime = content_type ? g_content_type_get_mime_type (content_type) : NULL;
 
   if (has_suffix (name, packages))
     return FM_GLYPH_PACKAGE;
+  if (has_suffix (name, books))
+    return FM_GLYPH_BOOK;
   if (!mime)
     return FM_GLYPH_FILE;
+  if (!strcmp (mime, "application/epub+zip") || strstr (mime, "mobipocket") || strstr (mime, "mobi8") ||
+      strstr (mime, "fictionbook") || strstr (mime, "-fb2"))
+    return FM_GLYPH_BOOK;
   if (g_str_has_prefix (mime, "image/"))
     return FM_GLYPH_IMAGE;
   if (g_str_has_prefix (mime, "audio/"))

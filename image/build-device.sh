@@ -50,25 +50,32 @@ mask() { for u; do mkdir -p "$P/etc/systemd/system"; ln -sfn /dev/null "$P/etc/s
 # sleepd/NAME.conf as /etc/NAME.conf (in place of the stage's: from 0.1.8 the AOD's clock alarm, every aod_interval
 # minutes, is in the source and on in both files). gnss below checks that file's hooks. The S10e's before_sleep and
 # after_sleep, s10e-minimal, comes from sleepd/ too, in place of the stage's (from 0.1.8 a second "off" with no "on"
-# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off)
+# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off), and so does its
+# deep_hook, s10e-deep (deep sleep with state=deep, the hook deciding when it is safe; the stage's, of 2026-11-09,
+# reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off), and
+# s10e-sensors, which after_sleep runs to log that the sensors are back at each screen-on (and repairs them once)
 sleepd() {
 	[ -s "$W/sleepd/sleepd.txt" ] || "$T/sleepd/build.sh" "$W/sleepd" > "$L/sleepd.txt" 2>&1 || { cat "$L/sleepd.txt" >&2; exit 1; }
 	# one copy of each, from sleepd/: what the stage has at the same paths is replaced (said in the log), and a copy
 	# anywhere else in the package fails the build
-	m=${1%-sleepd}-minimal
-	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m; do
+	m=${1%-sleepd}-minimal h=${1%-sleepd}-deep s=${1%-sleepd}-sensors
+	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m usr/local/sbin/$h usr/local/sbin/$s; do
 		[ "$f" != "usr/local/sbin/$m" ] || [ -f "$T/sleepd/$m" ] || continue
+		[ "$f" != "usr/local/sbin/$h" ] || [ -f "$T/sleepd/$h" ] || continue
+		[ "$f" != "usr/local/sbin/$s" ] || [ -f "$T/sleepd/$s" ] || continue
 		[ ! -f "$P/$f" ] || log "sleep: the stage's /$f ($(sha256sum < "$P/$f" | cut -c1-16)) replaced"
 	done
-	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" \) ! -path "./usr/local/sbin/$1" \
-		! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./etc/systemd/*")
+	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" -o -name "$h" -o -name "$s" \) \
+		! -path "./usr/local/sbin/$1" ! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./usr/local/sbin/$h" \
+		! -path "./usr/local/sbin/$s" ! -path "./etc/systemd/*")
 	[ -z "$o" ] || { echo "sleepd: other copies in the package: $o" >&2; exit 1; }
 	install -D -m 755 "$W/sleepd/$1" "$P/usr/local/sbin/$1"
 	install -D -m 644 "$T/sleepd/$1.conf" "$P/etc/$1.conf"
-	if [ -f "$T/sleepd/$m" ]; then
-		install -D -m 755 "$T/sleepd/$m" "$P/usr/local/sbin/$m"
-		log "sleep: /usr/local/sbin/$m <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$m" | cut -c1-16))"
-	fi
+	for x in $m $h $s; do
+		[ -f "$T/sleepd/$x" ] || continue
+		install -D -m 755 "$T/sleepd/$x" "$P/usr/local/sbin/$x"
+		log "sleep: /usr/local/sbin/$x <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$x" | cut -c1-16))"
+	done
 	log "sleep: /usr/local/sbin/$1 ($(sha256sum < "$P/usr/local/sbin/$1" | cut -c1-16), sleepd/sleepd.c $(sha256sum < "$T/sleepd/sleepd.c" | cut -c1-16)) and /etc/$1.conf <- sleepd/ ($(sha256sum < "$P/etc/$1.conf" | cut -c1-16))"
 }
 # gnss BOX SLEEPCONF (the S10e and the S20, 0.1.6): GNSS_DEBS, the folder of the tested GNSS set (DEBS.SHA256SUMS,
@@ -98,26 +105,28 @@ gnss() {
 }
 
 # ssc_iio [STAGE-VERSION] (the devices whose sensors are behind Qualcomm's sensor core, SSC: the S5e, the POCO, the Mi
-# Pad): iio-sensor-proxy as VibeOS builds it, 3.9-1+vibeos1 (SSC_IIO: the VibeOS archive's file, refused unless it is
+# Pad): iio-sensor-proxy as VibeOS builds it, 3.9-1+vibeos2 (SSC_IIO: the VibeOS archive's file, refused unless it is
 # byte for byte SSC_IIO_SHA256), in debs/, in place of the system's Debian 3.9-1: the SSC drivers (libssc) wait for the
 # sensor core, and with it a sensor is found and opened while D-Bus calls come in (a claim waits, Has goes to every
-# client), and the SSC light level is smoothed. STAGE-VERSION: the stage's own iio-sensor-proxy of that version, which it
-# replaces; without it debs/ must have none. vibeos-device-setup leaves a +vibeosN build unheld, so the archive updates
-# it. A Nura conversion for an SSC phone (the OnePlus 6T) gives nura-to-vibeos the same file in --device-debs, checked
-# against this sum first. The Exynos phones (the S10e, the S20: sensors on the shub, not SSC) keep Debian's
-SSC_IIO_SHA256=32314796a904b8cebaa69b395ef4a9c198b94716136295dcf731b614d184afce
+# client), the SSC light level is smoothed, and each SSC sensor is opened and closed one call at a time (from vibeos2:
+# a release or claim during an open crashed vibeos1, the Xiaomi Pad 5 on 2026-12-19). STAGE-VERSION: the stage's own
+# iio-sensor-proxy of that version, which it replaces; without it debs/ must have none. vibeos-device-setup leaves a
+# +vibeosN build unheld, so the archive updates it. A Nura conversion for an SSC phone (the OnePlus 6T) gives
+# nura-to-vibeos the same file in --device-debs, checked against this sum first. The Exynos phones (the S10e, the S20:
+# sensors on the shub, not SSC) keep Debian's 3.9-1.
+SSC_IIO_SHA256=d22bbcbd19fad279828d59c66e2713b7555eceb194bd8e9942c865a7395d2730
 ssc_iio() {
-	f=${SSC_IIO:?set SSC_IIO (image/local.conf): iio-sensor-proxy_3.9-1+vibeos1_arm64.deb}
-	[ "$(sha256sum < "$f" | cut -d' ' -f1)" = $SSC_IIO_SHA256 ] || { echo "$f: not iio-sensor-proxy 3.9-1+vibeos1 ($SSC_IIO_SHA256)" >&2; exit 1; }
-	[ "$(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)" = "iio-sensor-proxy 3.9-1+vibeos1" ] ||
-		{ echo "$f: not iio-sensor-proxy 3.9-1+vibeos1" >&2; exit 1; }
+	f=${SSC_IIO:?set SSC_IIO (image/local.conf): iio-sensor-proxy_3.9-1+vibeos2_arm64.deb}
+	[ "$(sha256sum < "$f" | cut -d' ' -f1)" = $SSC_IIO_SHA256 ] || { echo "$f: not iio-sensor-proxy 3.9-1+vibeos2 ($SSC_IIO_SHA256)" >&2; exit 1; }
+	[ "$(dpkg-deb -f "$f" Package) $(dpkg-deb -f "$f" Version)" = "iio-sensor-proxy 3.9-1+vibeos2" ] ||
+		{ echo "$f: not iio-sensor-proxy 3.9-1+vibeos2" >&2; exit 1; }
 	if [ -n "${1:-}" ]; then
 		[ -f "$W/debs/iio-sensor-proxy_${1}_arm64.deb" ] || { echo "the stage has no iio-sensor-proxy $1" >&2; exit 1; }
 		rm "$W/debs/iio-sensor-proxy_${1}_arm64.deb"
 	fi
 	! ls "$W"/debs/iio-sensor-proxy_*.deb > /dev/null 2>&1 || { echo "debs/ has another iio-sensor-proxy: $(ls "$W"/debs/iio-sensor-proxy_*.deb)" >&2; exit 1; }
-	cp "$f" "$W/debs/iio-sensor-proxy_3.9-1+vibeos1_arm64.deb"
-	log "debs: iio-sensor-proxy 3.9-1+vibeos1 ($(echo $SSC_IIO_SHA256 | cut -c1-16)), in place of ${1:+the stage's $1 and }the system's Debian 3.9-1"
+	cp "$f" "$W/debs/iio-sensor-proxy_3.9-1+vibeos2_arm64.deb"
+	log "debs: iio-sensor-proxy 3.9-1+vibeos2 ($(echo $SSC_IIO_SHA256 | cut -c1-16)), in place of ${1:+the stage's $1 and }the system's Debian 3.9-1"
 }
 
 # boost LINE...: input-boost (vibeos-daemons: the GPU's and CPUs' clock floors while the screen is touched) with this
@@ -314,6 +323,9 @@ s10e)
 		{ echo "$S10E_SHUB: not the GNSS hub module of 11-25" >&2; exit 1; }
 	zstd -q -19 -f "$S10E_SHUB" -o "$SH" && chmod 644 "$SH"
 	[ "$(sha256sum < "$SH" | cut -c1-16)" = 65f247c2e0e20566 ] || { echo "$SH: not the S10e's compressed copy" >&2; exit 1; }
+	# 7.2.15-s10e-3, the kernel of the archive's packages from 0.1.7+1, is not built here: those packages were made
+	# from the archive's previous one. Its hub module with the GNSS device (435ddda1, compressed 4c508556) goes in
+	# with s10e/make-s10e-gnss-deb.sh (0.1.8+2; image/README.md, "The Galaxy S10e's GNSS on 7.2.15-s10e-3")
 	install -D -m 644 "$S10E_HCI_UART" "$P/usr/lib/modules/$KVER/updates/hci_uart.ko"
 	# the display-stall fix v4 (11-28, passed on the S10e): DECON resets its FIFOs after a stuck packet and waits for a
 	# late DSI answer, and the panel takes the AOD's hands upload off the AOD's entry and has INVOFF and SWRESET in its
@@ -352,8 +364,11 @@ s10e)
 		'# sysinit.target (nearly every service at boot) started it again, until "start-limit-hit" marked it failed and' \
 		"# the system degraded. Run once; a failed run is still retried that way." \
 		"[Service]" "RemainAfterExit=yes" > "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf"
-	install -d "$P/etc/systemd/system/s10e-arm-reset.service.d"	# the same trap: sysinit.target, oneshot, re-run
-	cp "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf" "$P/etc/systemd/system/s10e-arm-reset.service.d/"
+	# s10e-arm-reset (the kit's, from when U-Boot was in RECOVERY) wrote S-Boot's recovery (INFORM3 0x12345674, SYSIP_DAT0
+	# 0xff) at every boot, which now sends a crash to LineageOS recovery, whose kernel overwrites the ramoops record. It
+	# also raced s10e-inform below (3.72 s and 3.75 s, 2026-12-21), so INFORM3 at ABOX's probe was either. Left out from
+	# vibeos-device-s10e 0.1.8+6 on: s10e-inform alone writes the reset reason (U-Boot's normal boot)
+	rm -f "$P/usr/local/sbin/s10e-arm-reset" "$P/etc/systemd/system/s10e-arm-reset.service"
 	sed -i 's| dyndbg="[^"]*"||' "$P/boot/s10e/bootargs.env"
 	# softlockup_panic=1 on the command line (owner 11-23: nothing stops the boot): a soft lockup before
 	# 60-hang-panic.conf's sysctl sets it hung the phone for ever; with it, panic=10 restarts it
@@ -412,6 +427,81 @@ s10e)
 	# brcmfmac as s10e-minimal does, under its lock (s10e-minimal comes from sleepd/, see sleepd below)
 	install -D -m 755 "$T/s10e/s10e-wifi-revive" "$P/usr/local/sbin/s10e-wifi-revive"
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
+	# the big and middle cores' top speeds capped (2026-12-19, the owner: hot while scrolling): the numbers are in the unit
+	install -D -m 644 "$T/s10e/s10e-speed-caps.service" "$P/etc/systemd/system/s10e-speed-caps.service"
+	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
+	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
+	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name
+	# Settings shows (the postinst below), the model exynos-cpd gives ModemManager. s10e-firstboot mounts the vendor
+	# partition as EROFS where it is not ext4 (the S10's LineageOS 23), and no longer says "no audio, Wi-Fi, Bluetooth
+	# or video" when it cannot while the package's firmware is all there. The stage's copies are replaced: each must be
+	# the one these were made from
+	install -m 755 "$T/s10e/s10e-model" "$P/usr/local/sbin/s10e-model"
+	for e in usr/local/sbin/s10e-firstboot:0729f8f5b6a4aab0:s10e-firstboot etc/udev/rules.d/61-s10e-sensors.rules:9d1cc5e035efba61:61-s10e-sensors.rules; do
+		f=${e%%:*} h=${e#*:}; h=${h%%:*}
+		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "$h" ] || { echo "the stage's /$f is not $h: look at it before replacing it" >&2; exit 1; }
+		install -m "$(stat -c %a "$P/$f")" "$T/s10e/${e##*:}" "$P/$f"
+	done
+	# exynos-cpd's log keeps the phone's identity and place out (in the packages since 0.1.7+1, in the repository from
+	# 2026-12-23): without -v no AT text and no IPC payload, only their names and lengths; with -v those, masked, and a
+	# PRIVATE frame's payload (the IMSI, the serving cell, its IP configuration) never. The first of exynos-cpd's
+	# diffs: the others were made on it (-cusd.diff does not apply without it)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-private.diff" ||
+		{ echo "s10e/exynos-cpd-private.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "exynos-cpd's log without the phone's numbers, cells and payloads <- s10e/exynos-cpd-private.diff"
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
+		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
+	# Network mode (2026-12-21): Settings' Mobile network > Network mode on the S10 family. exynos-cpd answers +WS46
+	# (test, read, set) with the CP's own mode, Samsung IPC NET 08:0a as Samsung's RIL sends it, and the AT port is
+	# tagged ID_MM_WS46_MODES, so ModemManager (+surya14, 0012-generic-ws46-network-modes.patch) offers and switches
+	# Automatic, 2G only, 2G/3G and 4G only (not 3G only or 3G/4G: Germany has no 3G, and calls fall back from LTE to
+	# GSM; the owner, 2026-12-21). Either half alone switches nothing: an older ModemManager ignores the tag, and
+	# without the tag ModemManager never asks for +WS46? or sets it (it only adds LTE to the modem's capabilities, from
+	# +WS46=?, and so follows the EPS registration with +CEREG). The stage's rule must be the one this was made from
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-ws46.diff" ||
+		{ echo "s10e/exynos-cpd-ws46.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	f=etc/udev/rules.d/78-exynos-cp-net.rules
+	[ "$(sha256sum < "$P/$f" | cut -c1-16)" = 3bc17a28d9d2c208 ] || { echo "the stage's /$f is not 3bc17a28d9d2c208: look at it before replacing it" >&2; exit 1; }
+	install -m 644 "$T/s10e/78-exynos-cp-net.rules" "$P/$f"
+	log "network mode: exynos-cpd's +WS46 <- s10e/exynos-cpd-ws46.diff, /$f <- s10e/78-exynos-cp-net.rules ($(sha256sum < "$P/$f" | cut -c1-16))"
+	# USSD (2026-12-22): the Phone's codes (*100#, *131#) and the network's menus. exynos-cpd answers +CUSD (test,
+	# read, set) with SS 0c:08 as Samsung's RIL sends and reads it (IpcProtocol41Ss: a code as state 1, the answer
+	# to a menu as state 2, the end as state 3, the text in packed GSM 7-bit with DCS 0f; the network's text back as
+	# +CUSD: <m>,"<hex>",<dcs> by its DCS), and offers UTF-8 as well as IRA in +CSCS so that ModemManager takes the
+	# texts' accents and euro signs whole. ModemManager's generic plugin finds it by AT+CUSD=? (it had Ussd before
+	# from cpd's bare "+CUSD: 0", but a code then never got an answer); no tag and no patch of ModemManager's
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cusd.diff" ||
+		{ echo "s10e/exynos-cpd-cusd.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "USSD: exynos-cpd's +CUSD and +CSCS UTF-8 <- s10e/exynos-cpd-cusd.diff"
+	# Airplane mode (2026-12-22): exynos-cpd took ModemManager's +CFUN=4 with an OK and left the radio on, so with
+	# airplane mode on the CP stayed registered on LTE and kept transmitting. +CFUN=0/4 now send the CP PWR 01:07's
+	# low power and +CFUN=1 its normal, as Samsung's RIL does for Android's airplane mode, and +CFUN? says the CP's
+	# own state; no attach APN is tried while the radio is off (test/cpd-cfun-test.sh)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cfun.diff" ||
+		{ echo "s10e/exynos-cpd-cfun.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "airplane mode: exynos-cpd's +CFUN switches the CP's radio <- s10e/exynos-cpd-cfun.diff"
+	# ...but ModemManager's generic plugin has no power-down and never sends +CFUN=4 (the S10e, 12-22 23:13), so
+	# s10e-airplane (2026-12-23) follows NetworkManager's WwanEnabled, which airplane mode switches, and says "radio
+	# off" / "radio on" on exynos-cpd's command FIFO, with /run/exynos-cpd.radio-off there while it is off: a CP booted
+	# again in airplane mode powers on in low power too (exynos-cpd-airplane.diff, test/cpd-cfun-test.sh)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-airplane.diff" ||
+		{ echo "s10e/exynos-cpd-airplane.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	install -m 755 "$T/s10e/s10e-airplane" "$P/usr/local/sbin/s10e-airplane"
+	install -m 644 "$T/s10e/s10e-airplane.service" "$P/etc/systemd/system/s10e-airplane.service"
+	log "airplane mode: s10e-airplane ($(sha256sum < "$T/s10e/s10e-airplane" | cut -c1-16)) switches the CP's radio with WwanEnabled <- s10e/exynos-cpd-airplane.diff"
+	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
+	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
+	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
+	# logging any rewrite; an orderly restart still names its own mode. sysrq-c on the S10e, 12-19 23:53: back in
+	# VibeOS in 36 s with the panic's record in pstore. The S10 and S10+ too: the same SoC devicetree (the PMU at
+	# 0x15860000, INFORM2/3 at 0x808/0x80c), the same reset-reason code in Samsung's kernels for all three, and
+	# U-Boot's s10e_normal already writes these values at their every boot (a crash on them not tried yet). In
+	# /etc/systemd/system as the other units, the paths of the copies installed by hand on the S10e on 12-19
+	install -m 755 "$T/s10e/s10e-inform" "$P/usr/local/sbin/s10e-inform"
+	for u in s10e-inform.service s10e-inform-check.service s10e-inform-check.timer; do
+		install -m 644 "$T/s10e/$u" "$P/etc/systemd/system/$u"
+	done
 	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
 	# no sink on it (probed before the link's stream ran: 12-15)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
@@ -443,14 +533,47 @@ s10e)
 	identity s10e "Galaxy S10e" Samsung "Galaxy S10e"
 	sleepd s10e-sleepd
 	gnss s10e "$P/etc/s10e-sleepd.conf"
+	# logind's suspend stays off (the masks below), and says so: "Sleep verb 'suspend' is disabled by config"
+	install -D -m 644 "$T/s10e/60-s10e-sleepd.conf" "$P/etc/systemd/sleep.conf.d/60-s10e-sleepd.conf"
+	# the new daemon and its settings at once, not at the next boot; never during a call
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ] &&
+		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
+		systemctl try-restart s10e-sleepd.service || true
+	fi'
+	# the speed caps at once (two sysfs writes: harmless during a call); s10e-inform and its timer at once too (three
+	# register writes, U-Boot's own values; a no-op where they run already, as on the S10e that had them by hand)
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		systemctl restart s10e-speed-caps.service || true
+		systemctl start s10e-inform.service s10e-inform-check.timer || true
+		systemctl restart s10e-airplane.service || true
+	fi'
+	# the S10's and S10+'s own names (s10, "Galaxy S10"; s10plus, "Galaxy S10+") in place of the S10e's, which the
+	# postinst's first lines set on a new install (and an S10 test zip's package set before this): only while the host
+	# name and machine-info are the S10e's as this package has them, never over a name the user gave
+	POSTINST_SH=$POSTINST_SH'
+	m=$(/usr/local/sbin/s10e-model 2>/dev/null || echo s10e)
+	if [ "$m" != s10e ] && [ "$(cat /etc/hostname 2>/dev/null)" = "$(cat /usr/share/vibeos-device/hostname)" ] &&
+		cmp -s /etc/machine-info /usr/share/vibeos-device/machine-info; then
+		n=$(/usr/local/sbin/s10e-model name)
+		echo "$m" > /etc/hostname
+		sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$m/" /etc/hosts
+		sed "s/\"Galaxy S10e\"/\"$n\"/" /usr/share/vibeos-device/machine-info > /etc/machine-info
+	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
-		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
-		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service
+		s10e-bt-addr.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
+		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
+		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer s10e-airplane.service
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
-	# the Mali-G76 floored at 572 MHz while touched (156 MHz rest: the first frames of a gesture at a quarter of the
-	# clock they needed, 2026-11-04); panfrost is loaded by s10e-gpu-load
-	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=572000000"
+	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
+	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried
+	# on it, "feels fine"). input-boost.c's 5.7 ms of GPU per launcher frame at 572 MHz is about 8 ms at 433 on the same
+	# 156-572 MHz curve, inside the 16.7 ms of a 60 Hz frame (an estimate: the GPU's voltages are not exposed). The
+	# hold stays 1000 ms; panfrost is loaded by s10e-gpu-load
+	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=433000000"
 	# boot: U-Boot (recovery, and boot for a whole-phone install): the first 4 MiB of v51-pinsleep (the S10e
 	# kit's default since 11-1x, r7's zip); the kernel, initramfs and arguments are in /boot/s10e above
 	head -c 4194304 "${S10E_UBOOT:?set S10E_UBOOT}" > "$W/boot/uboot.img"
@@ -458,7 +581,7 @@ s10e)
 	# Plymouth's boot.png has it), the two unlocked-bootloader warnings are the kit's (black)
 	cp "$K/tools/s10e-logo" "$W/boot/s10e-logo"; mkdir -p "$W/boot/boot-logo"
 	cp "$T/splash/vibeos/s10e/logo.jpg" "$K/boot-logo/svb_orange.jpg" "$K/boot-logo/booting_warning.jpg" "$W/boot/boot-logo/"
-	DESC="Galaxy S10e (beyond0lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
+	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,
@@ -528,6 +651,46 @@ poco)
 	# packet wakes the phone, owner 2026-11-27). Without it mac80211 deauthenticated at every suspend and the link
 	# came back ~4 s after each wake (C1, 2026-11-30)
 	install -D -m 644 "$T/poco/61-surya-wowlan.conf" "$P/usr/lib/NetworkManager/conf.d/61-surya-wowlan.conf"
+	# Its own Wi-Fi, Bluetooth and USB addresses (2026-12-22). The Wi-Fi's was NetworkManager's "stable" one, made from
+	# the machine-id and so new with every install, Bluetooth's bootmac's (from the machine-id too), and the USB
+	# gadget's random at every boot (the computer named its side anew each time). The modem keeps the factory Wi-Fi and
+	# Bluetooth addresses (QMI DMS): poco/surya-mac caches them (surya-mac.service) and sets them, the Wi-Fi's as the
+	# interface appears (79-surya-mac.rules) with NetworkManager keeping it ("preserve": poco/60-surya-stable-mac.conf,
+	# in place of the stage's "stable"), Bluetooth's before bluetoothd (surya-bt-address.service, in place of
+	# bootmac's, masked); the USB gadget's two come from the SoC's serial number (60-surya-usb-mac.conf). bootmac's
+	# Wi-Fi rule, which never found its wlan0 (wld0 by then), is masked with an empty rule of the same name in /etc
+	M=etc/NetworkManager/conf.d/60-surya-stable-mac.conf
+	[ "$(sed -n 's/^wifi.cloned-mac-address=//p' "$P/$M")" = stable ] || { echo "the stage's /$M is not \"stable\": look at it" >&2; exit 1; }
+	install -m 644 "$T/poco/60-surya-stable-mac.conf" "$P/$M"
+	install -D -m 755 "$T/poco/surya-mac" "$P/usr/libexec/vibeos-device/surya-mac"
+	install -D -m 644 "$T/poco/79-surya-mac.rules" "$P/usr/lib/udev/rules.d/79-surya-mac.rules"
+	install -D -m 644 "$T/poco/surya-mac.service" "$P/usr/lib/systemd/system/surya-mac.service"
+	install -D -m 644 "$T/poco/surya-bt-address.service" "$P/usr/lib/systemd/system/surya-bt-address.service"
+	install -D -m 644 "$T/poco/60-surya-usb-mac.conf" "$P/usr/lib/systemd/system/mobile-usb-gadget.service.d/60-surya-usb-mac.conf"
+	install -D -m 644 /dev/null "$P/etc/udev/rules.d/90-bootmac-wifi.rules"
+	mask bootmac-bluetooth.service
+	POSTINST_EXTRA="$POSTINST_EXTRA surya-mac.service surya-bt-address.service"
+	# iio-sensor-proxy is started once more when it found no accelerometer 20 s after its start (2026-12-22: a day's
+	# boot without one rotation, while the launcher's parallax, its own libssc client, moved): poco/surya-iio-sensor-proxy,
+	# run by poco/50-surya-wait-accel.conf, as on the Xiaomi Pad 5
+	A=usr/lib/systemd/system/iio-sensor-proxy.service.d/50-surya-wait-accel.conf
+	[ ! -e "$P/$A" ] && [ ! -e "$P/etc/systemd/system/iio-sensor-proxy.service.d/50-surya-wait-accel.conf" ] ||
+		{ echo "the stage has a 50-surya-wait-accel.conf" >&2; exit 1; }
+	install -D -m 644 "$T/poco/50-surya-wait-accel.conf" "$P/$A"
+	install -D -m 755 "$T/poco/surya-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/surya-iio-sensor-proxy"
+	# Voice masking (Phone's Settings > Voice masking, 2026-12-22): poco/surya-call-uplink, in place of the stage's, runs
+	# poco/surya-call-mask (built in the build chroot: poco/build-call-mask.sh) as the call's uplink capture; with the
+	# switch on it lowers the voice into the call's music port, with q6voice's "Voice Playback Mode" at "Replace Mic"
+	# (the modules' q6voice: 25surya's, or 24surya's with the voice-mask commit). Should it fail, the stage's plain
+	# capture takes over for the rest of the call
+	CU=usr/local/sbin/surya-call-uplink
+	[ "$(sha256sum < "$P/$CU" | cut -c1-16)" = b17c0802034415b4 ] ||
+		{ echo "the stage's /$CU is not the one of 0.1.8+2's package: look at it before voice masking" >&2; exit 1; }
+	install -m 755 "$T/poco/surya-call-uplink" "$P/$CU"
+	[ -s "$W/call-mask/surya-call-mask.txt" ] || "$T/poco/build-call-mask.sh" "$W/call-mask" > "$L/call-mask.txt" 2>&1 ||
+		{ cat "$L/call-mask.txt" >&2; exit 1; }
+	install -m 755 "$W/call-mask/surya-call-mask" "$P/usr/local/sbin/surya-call-mask"
+	log "POCO: voice masking, /$CU <- poco/ ($(sha256sum < "$P/$CU" | cut -c1-16)), /usr/local/sbin/surya-call-mask ($(sha256sum < "$P/usr/local/sbin/surya-call-mask" | cut -c1-16), poco/surya-call-mask.c $(sha256sum < "$T/poco/surya-call-mask.c" | cut -c1-16))"
 	# qrtr_smd before the remote processors start, or the ADSP's QRTR HELLO can be lost at boot: no sound until
 	# neo-audio-heal restarts it (U40, 2026-11-30; the file says how)
 	install -D -m 644 "$T/poco/vibeos-qrtr-smd.conf" "$P/usr/lib/modprobe.d/vibeos-qrtr-smd.conf"
@@ -657,7 +820,7 @@ poco)
 		case ${f##*/} in linux-image-*) continue ;; gstreamer1.0-libcamera_*) continue ;; esac	# kernel: files only; gst: system's +surya21
 		cp "$f" "$W/debs/"
 	done
-	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos1 (the system's libssc2)
+	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos2 (the system's libssc2)
 	# boot: U-Boot for BOOT, made here by poco/mkrecovery.py from LineageOS 22.2 surya 20261102's boot.img (its
 	# header and DTB byte for byte, gzip(u-boot.bin) as the kernel) and POCO_UBOOT, the U-Boot build whose recovery
 	# image the k22 zip carried (POCOs ran it from recovery since 11-09): checked first, by making that
@@ -692,9 +855,12 @@ poco)
 	# root, so a long fsck in the initramfs would reset the phone mid-run, at every boot. The kernel still replays
 	# the journal at the ro mount; systemd-fsck-root then checks the root with fsck -y while PID 1 pets the watchdog
 	# (vibeos-fsck-in-root.conf, above) and systemd-remount-fs makes it read-write. The initrd itself stays the k22
-	# ROM's, byte for byte (rebuilt on the phone it loses the modem)
-	sed 's/root=UUID=[0-9a-f-]* rw /root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro /' "$ME/mobian.conf" > "$ME/new.conf"
+	# ROM's, byte for byte (rebuilt on the phone it loses the modem). The entry's title, what systemd-boot's menu
+	# shows, says VibeOS (the k22 ROM's said Mobian); its file name, sort key and loader.conf's default stay as they are
+	sed -e 's/root=UUID=[0-9a-f-]* rw /root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro /' -e 's/^title Mobian$/title VibeOS/' \
+		"$ME/mobian.conf" > "$ME/new.conf"
 	grep -q 'root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro ' "$ME/new.conf" || { echo "ESP: no root= to change" >&2; exit 1; }
+	grep -qx 'title VibeOS' "$ME/new.conf" || { echo "ESP: no title to change" >&2; exit 1; }
 	mcopy -o -i "$W/boot/esp.img" "$ME/new.conf" ::/loader/entries/mobian.conf
 	mcopy -i "$W/boot/esp.img" ::/loader/entries/mobian.conf - | diff "$ME/mobian.conf" - > "$L/esp-entry.diff" || true
 	rm -rf "${ME:?}"
@@ -843,7 +1009,7 @@ s5e)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv"
 	[ -n "${TEST_OUT:-}" ] || cp $O/work/downloads/s5e/*.deb "$W/debs/"
 	cp "$ST"/debs/*.deb "$W/debs/"
-	# iio-sensor-proxy: VibeOS's 3.9-1+vibeos1 (ssc_iio) in place of the stage's 3.9-1+gts4lv3, whose early claim and
+	# iio-sensor-proxy: VibeOS's 3.9-1+vibeos2 (ssc_iio) in place of the stage's 3.9-1+gts4lv3, whose early claim and
 	# light smoothing it has. It runs on this package's libssc.so.2, as +gts4lv3 did.
 	ssc_iio 3.9-1+gts4lv3
 	# boot: the recovery partition as the tablet has it since 11-19 (U-Boot dual + LineageOS recovery in its
@@ -1140,7 +1306,12 @@ nabu)
 		chown -R fastrpc:fastrpc $S
 	fi
 	# hexagonrpcd'"'"'s library in /usr/local/lib
-	ldconfig'
+	ldconfig
+	# the suspend at screen-off: this package'"'"'s nabu-sleepd now, not at the next boot
+	if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		systemctl --no-block restart nabu-sleepd.service || true
+	fi'
 	KVER=7.3.8-nabu
 	rm -rf "$P/usr/lib/modules"; modules $KVER "${NABU_MODULES:?set NABU_MODULES}"
 	# The cameras: 7.3.8-nabu's own qcom-camss has the camera fix (kjy-linux's vibeos-nabu-7.3.8 at 859db278d5fc, on
@@ -1162,28 +1333,52 @@ nabu)
 	# Around a suspend (2026-12-08). The power key that wakes the tablet reaches the shell once it thaws, so the shell
 	# goes to sleep ahead of every suspend, and the outputs gnome-settings-daemon turns on at each resume go off again
 	# while it sleeps on (nabu/nabu-sleep-screen). The SLPI's FastRPC servers, which stop for every suspend, start again
-	# after it, and iio-sensor-proxy restarts when the SLPI did (nabu/nabu-sensors-resume). The sleep settings are this
-	# repository's (nabu/50-nabu-sleep.conf), in place of the stage's: s2idle, as the SoC's deep sleep comes straight back
-	for f in nabu-sleep-screen nabu-sensors-resume; do
+	# after it, and iio-sensor-proxy restarts when the SLPI did (nabu/nabu-sensors-resume). PipeWire's ALSA nodes are
+	# suspended before it, so that no open PCM keeps the ADSP streaming to the amps all through the sleep (2026-12-21,
+	# nabu/nabu-sleep-audio). The sleep settings are this repository's (nabu/50-nabu-sleep.conf), in place of the
+	# stage's: suspend allowed (2026-12-21), s2idle, as the SoC's deep sleep comes straight back
+	for f in nabu-sleep-screen nabu-sensors-resume nabu-sleep-audio; do
 		install -D -m 755 "$T/nabu/$f" "$P/usr/libexec/vibeos-device/$f"
 		install -D -m 644 "$T/nabu/$f.service" "$P/usr/lib/systemd/system/$f.service"
 	done
-	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleep-screen.service nabu-sensors-resume.service nabu-sleep-audio.service"
+	# The suspend when the screen goes off (2026-12-22): nothing suspended the tablet but gnome-settings-daemon's
+	# automatic suspend after 15 idle minutes, and with the screen off it stayed awake (about 180 mA) all that time.
+	# nabu/nabu-sleepd asks logind for a suspend 2 minutes after the screen goes off, again after a wake with the screen
+	# still off, none while an inhibitor or audio holds it, so the units above run around each one (the phones'
+	# sleepd suspends the kernel itself, with logind's suspend targets masked). On a running tablet (an upgrade) it
+	# starts, or restarts with this package's, at once, without waiting for it (the first boot's setup runs before gdm)
+	install -D -m 755 "$T/nabu/nabu-sleepd" "$P/usr/libexec/vibeos-device/nabu-sleepd"
+	install -D -m 644 "$T/nabu/nabu-sleepd.service" "$P/usr/lib/systemd/system/nabu-sleepd.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-sleepd.service"
 	[ -f "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf" ] || { echo "$ST/root: no etc/systemd/sleep.conf.d/50-nabu-sleep.conf" >&2; exit 1; }
 	install -m 644 "$T/nabu/50-nabu-sleep.conf" "$P/etc/systemd/sleep.conf.d/50-nabu-sleep.conf"
+	# iio-sensor-proxy waits for the accelerometer, and is started once more when it found none (2026-12-21, in place of
+	# the stage's drop-in, which only waited): nabu/50-nabu-wait-accel.conf, nabu/nabu-iio-sensor-proxy
+	A=etc/systemd/system/iio-sensor-proxy.service.d/50-nabu-wait-accel.conf
+	[ -f "$P/$A" ] || { echo "$ST/root: no $A" >&2; exit 1; }
+	install -m 644 "$T/nabu/50-nabu-wait-accel.conf" "$P/$A"
+	install -D -m 755 "$T/nabu/nabu-iio-sensor-proxy" "$P/usr/libexec/vibeos-device/nabu-iio-sensor-proxy"
+	# Its own Wi-Fi and Bluetooth addresses, the factory ones from the persist partition (2026-12-21: the Wi-Fi's was a
+	# new random one at each boot, and so was the IP address the router gave it; Bluetooth's the DT's, the same on
+	# every Xiaomi Pad 5): nabu/nabu-mac, run by nabu/79-nabu-mac.rules and nabu/nabu-bt-address.service
+	install -D -m 755 "$T/nabu/nabu-mac" "$P/usr/libexec/vibeos-device/nabu-mac"
+	install -D -m 644 "$T/nabu/79-nabu-mac.rules" "$P/usr/lib/udev/rules.d/79-nabu-mac.rules"
+	install -D -m 644 "$T/nabu/nabu-bt-address.service" "$P/usr/lib/systemd/system/nabu-bt-address.service"
+	POSTINST_EXTRA="$POSTINST_EXTRA nabu-bt-address.service"
 	identity nabu "Xiaomi Pad 5" Xiaomi "Xiaomi Pad 5"
 	video h264		# iris; HEVC stopped the firmware (sys error, 7.3.6-nabu, 2026-11-25), VP9 decodes in software (60-nabu-gst-iris.conf ranks the V4L2 VP9 and HEVC decoders down)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv, qbootctl"
 	(cd "$ST/debs" && sha256sum -c --quiet ../debs.sha256) || { echo "$ST/debs: not the stage's packages" >&2; exit 1; }
 	cp "$ST"/debs/*.deb "$W/debs/"
-	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos1 (the system's libssc2)
+	ssc_iio		# iio-sensor-proxy 3.9-1+vibeos2 (the system's libssc2)
 	# boot: boot_b's image, byte for byte the one the tablet boots (7.3.8-1, 2026-12-08: this kernel, NABU_MODULES's
 	# nt36523_ts in its initramfs, no bring-up masks on its command line)
 	BI=${NABU_BOOT:?set NABU_BOOT}
 	[ "$(sha256sum < "$BI" | cut -c1-16)" = e6440222516aaf58 ] || { echo "$BI: not the boot_b image 7.3.8-1" >&2; exit 1; }
 	install -m 644 "$BI" "$W/boot/boot_b.img"	# readable: the input is root's 0600 (test/device-audit.sh)
 	log "boot_b $(sha256sum < "$W/boot/boot_b.img" | cut -c1-16)"
-	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the screen and the sensors around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
+	DESC="Xiaomi Pad 5 (nabu): kernel 7.3.8-nabu modules (the kernel and initramfs are in boot_b), the tablet's firmware, hexagonrpcd and the SLPI's sensors, the suspend when the screen goes off, the screen, the sensors and the sound card around a suspend, UCM, speaker protection, video, clock, sleep and boot settings, the restart into LineageOS (slot a)"
 	;;
 *) echo "unknown device $DEV" >&2; exit 1 ;;
 esac

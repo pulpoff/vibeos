@@ -131,6 +131,8 @@ open_window (void)
   expired.list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), expired.list);
   vibeos_window_set_content (GTK_WINDOW (expired.window), scroller);
+  /* a timer ringing comes over everything, as an alarm does: never a window of its own on a tablet */
+  vibeos_window_set_floatable (GTK_WINDOW (expired.window), FALSE);
   g_signal_connect (keys, "key-pressed", G_CALLBACK (on_key_pressed), NULL);
   g_signal_connect (keys, "key-released", G_CALLBACK (on_key_released), NULL);
   gtk_widget_add_controller (expired.window, keys);

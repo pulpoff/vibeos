@@ -30,6 +30,8 @@ typedef enum {
   STEP_REFRESH,       /* RefreshCache */
   STEP_RESOLVE,       /* Resolve: the installed and the candidate version */
   STEP_DETAILS,       /* GetDetails of the candidate: sizes and description */
+  STEP_DEPENDS,       /* DependsOn of the candidate: what it is made with, for the companions' rules */
+  STEP_COMPANIONS,    /* Resolve of what its toolkit needs on VibeOS (vibeos-sandbox companions) */
   STEP_CHECK,         /* the dry run */
   STEP_EXTRAS,        /* GetDetails of the other packages: their download size */
   STEP_RUN,           /* the real transaction */
@@ -50,6 +52,9 @@ struct _InstJob {
   char         *installed_id;  /* an uninstall's package id */
   char         *download;      /* a remote file's local copy, to delete at the end */
   GStrv         extras;        /* the other packages' ids, for their sizes */
+  GStrv         companions;    /* what the app's toolkit needs to run on VibeOS (vibeos-sandbox companions) */
+  GPtrArray    *companion_ids; /* char *: the ones not installed, in the software sources: installed with it */
+  GStrv         file_depends;  /* a file's: what its Depends and Pre-Depends name */
 
   GCancellable *cancellable;
   InstPkTx     *tx;
@@ -121,6 +126,9 @@ inst_job_finalize (GObject *object)
   g_free (self->installed_id);
   g_free (self->wanted);
   g_strfreev (self->extras);
+  g_strfreev (self->companions);
+  g_ptr_array_unref (self->companion_ids);
+  g_strfreev (self->file_depends);
   g_free (self->status_text);
   g_free (self->title);
   g_free (self->text);
@@ -160,6 +168,7 @@ inst_job_init (InstJob *self)
   self->plan.also_install = g_ptr_array_new_with_free_func (g_free);
   self->plan.also_remove = g_ptr_array_new_with_free_func (g_free);
   self->installing = g_ptr_array_new_with_free_func (g_free);
+  self->companion_ids = g_ptr_array_new_with_free_func (g_free);
 }
 
 static InstJob *
@@ -750,6 +759,117 @@ start_check (InstJob *self)
   run_step (self, STEP_CHECK);
 }
 
+/* ---- what the app needs to run on VibeOS ---------------------------------------------------------------------- */
+
+/* The sandbox apps run in has Wayland and no X11. What the app's toolkit needs there is vibeos-sandbox's to say
+ * (companions.conf, by what the package depends on: LibreOffice, Qt): those packages are installed in the same
+ * transaction, and an app made with a toolkit that has only X11 (GTK 2, Tk, Motif) is refused, in plain words,
+ * rather than installed to never open. A file's install is refused the same way (by its control's Depends), but
+ * PackageKit installs a file alone: its companions come after it (vibeos-sandbox sync, after dpkg, asks App
+ * Installer for them). */
+static const char *
+sandbox_program (void)
+{
+  /* the tests' (the one being built) */
+  if (inst_demo_active ())
+    return g_getenv ("VIBEOS_SANDBOX");
+  return SANDBOX_PATH;
+}
+
+static void ask_sandbox (InstJob *self, GPtrArray *depends);
+
+static void
+start_needs (InstJob *self)
+{
+  const char *program = sandbox_program ();
+
+  if (self->kind == INST_JOB_REMOVE || !self->sandbox || !program
+      || !g_file_test (program, G_FILE_TEST_IS_EXECUTABLE))
+    {
+      start_check (self);
+      return;
+    }
+  self->phase = INST_PHASE_CHECKING;
+  set_checking (self, "checking", _("Checking what else it needs"));
+  if (self->kind == INST_JOB_FILE)
+    {
+      g_autoptr (GPtrArray) depends = g_ptr_array_new ();
+
+      for (guint i = 0; self->file_depends && self->file_depends[i]; i++)
+        g_ptr_array_add (depends, self->file_depends[i]);
+      ask_sandbox (self, depends);
+      return;
+    }
+  run_step (self, STEP_DEPENDS);
+}
+
+static void
+on_sandbox_needs (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_autoptr (InstJob) self = data;
+  g_autoptr (GError) error = NULL;
+  g_autofree char *out = NULL;
+  g_auto (GStrv) lines = NULL;
+  g_autoptr (GStrvBuilder) install = g_strv_builder_new ();
+  const char *x11_only = NULL;
+
+  if (g_cancellable_is_cancelled (self->cancellable) || self->phase != INST_PHASE_CHECKING)
+    return;
+  if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), result, &out, NULL, &error))
+    g_warning ("vibeos-sandbox companions: %s", error->message);
+  lines = g_strsplit (out ? out : "", "\n", -1);
+  for (guint i = 0; lines[i]; i++)
+    if (g_str_has_prefix (lines[i], "install ") && lines[i][8])
+      g_strv_builder_add (install, lines[i] + 8);
+    else if (g_str_has_prefix (lines[i], "x11-only ") && !x11_only)
+      x11_only = lines[i] + 9;
+  if (x11_only)
+    {
+      g_autofree char *text = NULL;
+
+      /* TRANSLATORS: the first %s is the name of an app, the second the toolkit it is made with ("GTK 2"); Software
+       * shows this sentence alone */
+      text = g_strdup_printf (_("%s can’t run on VibeOS yet. It is made with %s, which works only with X11, and "
+                                "apps on VibeOS use Wayland."), inst_job_get_display_name (self), x11_only);
+      refuse (self, _("Can’t run on VibeOS yet"), text, NULL);
+      return;
+    }
+  g_strfreev (self->companions);
+  self->companions = g_strv_builder_end (install);
+  if (!self->companions[0] || self->kind == INST_JOB_FILE)
+    {
+      start_check (self);
+      return;
+    }
+  run_step (self, STEP_COMPANIONS);
+}
+
+/* vibeos-sandbox companions PACKAGE DEPENDENCY…: what the app needs on VibeOS */
+static void
+ask_sandbox (InstJob *self, GPtrArray *depends)
+{
+  g_autoptr (GPtrArray) argv = g_ptr_array_new ();
+  g_autoptr (GSubprocess) proc = NULL;
+  g_autoptr (GError) error = NULL;
+
+  self->step = STEP_NONE;
+  g_clear_pointer (&self->tx, inst_pk_tx_free);
+  g_ptr_array_add (argv, (gpointer) sandbox_program ());
+  g_ptr_array_add (argv, "companions");
+  g_ptr_array_add (argv, self->plan.package);
+  for (guint i = 0; i < depends->len; i++)
+    g_ptr_array_add (argv, g_ptr_array_index (depends, i));
+  g_ptr_array_add (argv, NULL);
+  proc = g_subprocess_newv ((const char *const *) argv->pdata, G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error);
+  if (!proc)
+    {
+      g_warning ("vibeos-sandbox companions: %s", error->message);
+      start_check (self);
+      return;
+    }
+  g_subprocess_communicate_utf8_async (proc, NULL, self->cancellable, on_sandbox_needs, g_object_ref (self));
+}
+
 static void
 ready (InstJob *self)
 {
@@ -956,6 +1076,58 @@ on_tx_finished (InstPkTx *tx, gpointer data)
             g_variant_dict_clear (&dict);
           }
         /* the details only add to the page: without them the check still says what matters */
+        start_needs (self);
+        return;
+      }
+
+    case STEP_DEPENDS:
+      {
+        GPtrArray *packages = inst_pk_tx_get_packages (tx);
+        g_autoptr (GPtrArray) names = g_ptr_array_new_with_free_func (g_free);
+
+        /* without them the rules see the package's own name only: the install goes on (copies: the transaction
+         * goes before the question is asked) */
+        for (guint i = 0; ok && i < packages->len; i++)
+          g_ptr_array_add (names, g_strdup (((InstPkPackage *) g_ptr_array_index (packages, i))->name));
+        ask_sandbox (self, names);
+        return;
+      }
+
+    case STEP_COMPANIONS:
+      {
+        GPtrArray *packages = inst_pk_tx_get_packages (tx);
+
+        g_ptr_array_set_size (self->companion_ids, 0);
+        for (guint i = 0; self->companions[i]; i++)
+          {
+            InstPkPackage *installed = NULL, *candidate = NULL;
+
+            for (guint j = 0; ok && j < packages->len; j++)
+              {
+                InstPkPackage *p = g_ptr_array_index (packages, j);
+
+                if (g_strcmp0 (p->name, self->companions[i]))
+                  continue;
+                if (p->info == INST_PK_INFO_INSTALLED)
+                  installed = p;
+                else if (p->info == INST_PK_INFO_AVAILABLE
+                         && (!candidate || inst_version_compare (p->version, candidate->version) > 0))
+                  candidate = p;
+              }
+            if (installed)
+              continue;
+            if (!candidate)
+              {
+                g_autofree char *text = NULL;
+
+                /* TRANSLATORS: %s is the name of an app; %s the package it needs, which is missing */
+                text = g_strdup_printf (_("%s needs %s to run on VibeOS, and the software sources do not have it."),
+                                        inst_job_get_display_name (self), self->companions[i]);
+                refuse (self, _("Cannot be installed"), text, NULL);
+                return;
+              }
+            g_ptr_array_add (self->companion_ids, g_strdup (candidate->id));
+          }
         start_check (self);
         return;
       }
@@ -1187,6 +1359,16 @@ run_step (InstJob *self, Step step)
         inst_pk_tx_get_details (tx, ids);
         break;
       }
+    case STEP_DEPENDS:
+      {
+        const char *ids[] = { self->candidate_id, NULL };
+
+        inst_pk_tx_depends_on (tx, INST_PK_FILTER_ARCH | INST_PK_FILTER_NEWEST, ids, FALSE);
+        break;
+      }
+    case STEP_COMPANIONS:
+      inst_pk_tx_resolve (tx, INST_PK_FILTER_ARCH | INST_PK_FILTER_NEWEST, (const char *const *) self->companions);
+      break;
     case STEP_CHECK:
     case STEP_RUN:
       {
@@ -1204,9 +1386,14 @@ run_step (InstJob *self, Step step)
           inst_pk_tx_install_files (tx, flags, self->path);
         else if (self->kind == INST_JOB_PACKAGE)
           {
-            const char *ids[] = { self->candidate_id, NULL };
+            g_autoptr (GPtrArray) ids = g_ptr_array_new ();
 
-            inst_pk_tx_install_packages (tx, flags, ids);
+            /* and what its toolkit needs to run on VibeOS, in the same transaction */
+            g_ptr_array_add (ids, self->candidate_id);
+            for (guint i = 0; i < self->companion_ids->len; i++)
+              g_ptr_array_add (ids, g_ptr_array_index (self->companion_ids, i));
+            g_ptr_array_add (ids, NULL);
+            inst_pk_tx_install_packages (tx, flags, (const char *const *) ids->pdata);
           }
         else
           {
@@ -1379,6 +1566,8 @@ on_file_facts (GObject *source, GAsyncResult *result, gpointer data)
   self->plan.maintainer = g_strdup (deb->maintainer);
   self->plan.installed_size = deb->installed_size;
   self->plan.file_size = deb->file_size;
+  g_strfreev (self->file_depends);
+  self->file_depends = g_strdupv (deb->depends);
   self->plan.installed_version = g_strdup (facts->installed.version);
   plan_set_change (self);
   if (!facts->arch_ok)
@@ -1424,7 +1613,7 @@ on_file_facts (GObject *source, GAsyncResult *result, gpointer data)
 static void
 file_ready (InstJob *self)
 {
-  start_check (self);
+  start_needs (self);
 }
 
 void

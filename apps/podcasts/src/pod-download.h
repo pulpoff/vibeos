@@ -6,9 +6,19 @@
  * had, so that a file changed meanwhile starts again from the start rather than being spliced. A cancelled one is
  * deleted. Downloads that were waiting or running when the app stopped wait again at the next start.
  *
+ * A download the network or the server broke off (the Wi-Fi went, no answer, a server error) goes on from its part
+ * by itself: after a wait that grows (1 s, 3 s, 10 s ... 10 min), or at once when the network comes back; the episode
+ * stays downloading meanwhile, and it fails only after eight breaks in a row with nothing got between them (breaks
+ * with no network there do not count).
+ *
+ * While a download runs, the phone is kept awake (logind's sleep inhibitor, pod-inhibit): asleep, its Wi-Fi is off.
+ * It is let go as soon as none runs (done, failed, cancelled), and while the downloads only wait for the network or
+ * for a long wait to pass.
+ *
  * On a network that counts the data, an episode asked for is downloaded only when mobile-download allows it, or it
  * was allowed once (pod_settings_allow_once); otherwise "blocked" is emitted, for the app to ask. Auto downloads keep
- * to mobile-auto-download. */
+ * to mobile-auto-download. One that ran already (on Wi-Fi, gone meanwhile; at the app's start) is not asked about
+ * again: it waits for a network it may use. */
 #pragma once
 
 #include "pod-store.h"
@@ -27,7 +37,10 @@ void      pod_downloader_cancel    (PodDownloader *self, PodEpisode *episode);
 void      pod_downloader_delete    (PodDownloader *self, PodEpisode *episode);
 /* the downloads waiting or running when the app last stopped, waiting again */
 void      pod_downloader_resume_all (PodDownloader *self);
+/* downloads running, waiting, or broken off and waiting to go on */
 gboolean  pod_downloader_busy      (PodDownloader *self);
+/* the phone kept awake for them now (logind's inhibitor wanted) */
+gboolean  pod_downloader_holds_sleep (PodDownloader *self);
 /* the file name an episode is downloaded to (without the directory): its address's, else its title's */
 char     *pod_download_file_name   (PodEpisode *episode);
 

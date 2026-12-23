@@ -22,13 +22,6 @@ window.fm-window,
   box-shadow: inset 0 -2.67dp @vibeos_primary;
 }
 
-.fm-title {                             /* every top bar's title (VibeosTopBar's) */
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-  margin-top: 1dp;
-}
-
 .fm-icon-button image {
   color: @vibeos_on_surface;
 }
@@ -37,18 +30,12 @@ window.fm-window,
   color: alpha(@vibeos_on_surface, 0.38);
 }
 
+/* the search field: every app's (.vibeos-search-field: 52 dp, 16 sp), from the back arrow to the row's end (on a
+ * wide window the row is a phone's, in the middle: fm-window.c); the query 72 dp from the row's start, where the
+ * title is */
 .fm-search-entry {
-  background: none;
-  border: none;
-  box-shadow: none;
-  outline: none;
-  min-height: 40dp;
-  padding: 0;
-  margin-left: 16dp;
-  font-size: 16sp;                     /* every search field's (vibeos.css) */
-  font-weight: 400;
-  color: @vibeos_on_surface;
-  caret-color: @vibeos_primary;
+  margin: 0 4dp;
+  padding: 0 16dp;
 }
 
 .fm-search-entry placeholder,
@@ -315,17 +302,15 @@ fm-drawer > .fm-drawer-scrim {
   background-color: @vibeos_surface_container_low;
 }
 
+/* the tabs: every app's (.vibeos-tab, 48 dp; the one shown in the primary colour), a glyph each */
 .fm-nav-tabs {
-  min-height: 56dp;
   background-color: @vibeos_surface_container;
 }
 
-.fm-nav-tab image {
-  color: alpha(@vibeos_on_surface_variant, 0.6);
-}
-
-.fm-nav-tab.selected image {
-  color: @vibeos_on_surface;
+/* in the header band of a tablet's window of its own, 8 dp in from the sidebar's sides: the band keeps room to take
+ * hold of the window (200 dp free in a 640 dp window, the owner's Mi Pad round, 12-19; the tabs filled 256 of it) */
+.vibeos-floating .fm-nav-tabs > box {
+  margin: 0 8dp;
 }
 
 .fm-nav-fixed {
@@ -458,23 +443,7 @@ fm-drawer > .fm-drawer-scrim {
   margin: 0 8dp;
 }
 
-/* ---- buttons, checks and fields ---- */
-
-.fm-text-button {
-  min-width: 64dp;
-  min-height: 48dp;
-  padding: 0 8dp;
-}
-
-.fm-text-button label {
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
-}
-
-.fm-text-button:disabled label {
-  color: alpha(@vibeos_primary, 0.38);
-}
+/* ---- checks and fields (the buttons are every app's: vibeos.css) ---- */
 
 .fm-check-row {
   min-height: 48dp;
@@ -578,15 +547,6 @@ fm-drawer > .fm-drawer-scrim {
   margin: 0;
   padding: 4dp 18dp 7dp 12dp;
   border-spacing: 0;
-}
-
-.fm-window .vibeos-dialog .vibeos-text-button {
-  min-width: 64dp;
-  min-height: 48dp;
-  padding: 0 5dp;
-  color: @vibeos_primary;
-  font-size: 14sp;
-  font-weight: 500;
 }
 
 .fm-dialog-content {
@@ -734,16 +694,9 @@ fm-drawer > .fm-drawer-scrim {
   margin: 8dp 0;
 }
 
-/* Overwrite / Rename / Skip: full-width coloured buttons */
+/* Overwrite / Rename / Skip: full-width filled buttons (every app's, vibeos.css) */
 .fm-conflict-button {
-  background-color: @vibeos_primary;
-  border-radius: 2dp;
-  min-height: 40dp;
   margin: 4dp 0;
-}
-
-.fm-conflict-button label {
-  color: @vibeos_on_primary;
 }
 
 /* ---- the popup menu ---- */

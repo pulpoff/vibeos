@@ -11,14 +11,12 @@ ref-offset 0,116
 ref-density 3
 tolerance 1
 
-# the top bar: back, the avatar and the name, Call, the menu
+# the top bar: back, the name, Call, the menu. The reference has the person's avatar between back and the name, which
+# starts at 112; ours has none, and the name starts where every title after a back arrow does, at 72 (one style in
+# every app, the owner, 12-19), so neither is held against the reference
 bar bottom          | y1('id=top_app_bar')                           | y1('id=top_app_bar')                    | 64
 back left           | x0('id=top_app_bar >> css=msg-action-icon#0')  | x0('id=top_app_bar >> class=View#1')    | 4
 back size           | w('id=top_app_bar >> css=msg-action-icon#0')   | w('id=top_app_bar >> class=View#1')     | 48
-avatar left         | x0('id=monogram')                              | x0('id=GlideMonogram')                  | 60
-avatar top          | y0('id=monogram')                              | y0('id=GlideMonogram')                  | 12
-avatar size         | w('id=monogram')                               | w('id=GlideMonogram')                   | 40
-title start         | x0('id=top_app_bar_title_row >> class=GtkLabel') | x0('id=top_app_bar_title_row >> class=TextView') | 112
 title centre        | cy('id=top_app_bar_title_row >> class=GtkLabel') | cy('id=top_app_bar_title_row >> class=TextView') | 32
 call left           | x0('id=top_app_bar >> css=msg-action-icon#1')  | x0('id=top_app_bar >> class=View#9')    | 260
 menu left           | x0('id=top_app_bar >> css=msg-action-icon#2')  | x0('id=top_app_bar >> class=View#11')   | 308

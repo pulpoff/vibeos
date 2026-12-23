@@ -200,4 +200,10 @@ void navi_map_set_gestures_enabled (NaviMap *map, gboolean enabled);
  *                                CPU spent issuing it.
  */
 
+/* Touches the map leaves alone: a drag, a double tap begun where `owns` (the map, a point in its coordinates) says the
+ * touch is someone else's (Navi's: a tablet window's header, which takes hold of the window: libvibeos's
+ * vibeos_window_mode_owns_point). NULL: every touch is the map's. */
+typedef gboolean (*NaviMapTouchOwner) (GtkWidget *widget, double x, double y);
+void navi_map_set_touch_owner (NaviMap *map, NaviMapTouchOwner owns);
+
 G_END_DECLS

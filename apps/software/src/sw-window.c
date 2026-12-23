@@ -436,7 +436,7 @@ has_label (GtkWidget *widget, const char *text)
   return FALSE;
 }
 
-/* a button (any pressable) whose label reads `text`, or a list row with that title */
+/* a button (a GtkButton or any pressable) whose label reads `text`, or a list row with that title */
 static gboolean
 is_button (GtkWidget *widget, const char *text)
 {
@@ -444,9 +444,12 @@ is_button (GtkWidget *widget, const char *text)
 
   if (VIBEOS_IS_LIST_ROW (widget))
     return has_label (widget, text);
-  if (!VIBEOS_IS_PRESSABLE (widget))
+  if (GTK_IS_BUTTON (widget))
+    child = gtk_button_get_child (GTK_BUTTON (widget));
+  else if (VIBEOS_IS_PRESSABLE (widget))
+    child = vibeos_pressable_get_child (VIBEOS_PRESSABLE (widget));
+  else
     return FALSE;
-  child = vibeos_pressable_get_child (VIBEOS_PRESSABLE (widget));
   while (child && !GTK_IS_LABEL (child))
     child = GTK_IS_BOX (child) ? gtk_widget_get_last_child (child) : NULL;
   return child && !g_strcmp0 (gtk_label_get_text (GTK_LABEL (child)), text);
@@ -893,6 +896,9 @@ sw_window_new (GtkApplication *app)
   gtk_widget_set_can_target (win->marker, FALSE);
   gtk_box_append (GTK_BOX (root), win->marker);
   vibeos_window_set_content (GTK_WINDOW (window), root);
+  /* a search bar runs across the top: as a window of its own on a tablet, a grip at the top's middle is its handle
+   * (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
 
   action = gtk_callback_action_new (on_back_key, win, NULL);
   gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),

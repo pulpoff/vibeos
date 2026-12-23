@@ -24,6 +24,7 @@ typedef enum { TAB_LOCATIONS, TAB_BOOKMARKS, TAB_HISTORY, N_TABS } Tab;
 struct _FmDrawer {
   FmShell *shell;
   GtkWidget *layer, *scrim, *sheet, *tabs[N_TABS], *tab_line, *pages;
+  GtkWidget *pages_clamp;       /* the pages, no wider than the docked sidebar while docked */
   GtkWidget *locations, *bookmarks, *history;
   Tab tab;
   VibeosAnim *anim;
@@ -153,6 +154,9 @@ fm_drawer_set_docked (FmDrawer *drawer, GtkWidget *dock, gboolean docked)
       drawer->docked = TRUE;
       gtk_widget_unparent (drawer->sheet);
       gtk_widget_set_size_request (drawer->sheet, DOCKED_W, -1);
+      /* and no wider: the pages ask for their widest line (a long folder in History), which widened the sidebar into
+       * the page beside it, 382 dp, its header too (the owner, 12-19: a window's header keeps 200 dp free) */
+      vibeos_clamp_set_maximum (VIBEOS_CLAMP (drawer->pages_clamp), DOCKED_W);
       gtk_widget_add_css_class (drawer->sheet, "docked");
       gtk_box_prepend (GTK_BOX (dock), drawer->sheet);
       fm_drawer_refresh (drawer);
@@ -161,6 +165,7 @@ fm_drawer_set_docked (FmDrawer *drawer, GtkWidget *dock, gboolean docked)
     {
       gtk_box_remove (GTK_BOX (dock), drawer->sheet);
       gtk_widget_set_size_request (drawer->sheet, -1, -1);
+      vibeos_clamp_set_maximum (VIBEOS_CLAMP (drawer->pages_clamp), -1);
       gtk_widget_remove_css_class (drawer->sheet, "docked");
       drawer->docked = FALSE;
       gtk_widget_set_parent (drawer->sheet, drawer->layer);
@@ -597,7 +602,13 @@ build_locations (FmDrawer *drawer)
           gtk_box_append (GTK_BOX (name_line), pin);
         }
       gtk_box_append (GTK_BOX (text), name_line);
-      gtk_box_append (GTK_BOX (text), fm_label (entry->path, "fm-nav-path", 14, FALSE));
+      {
+        GtkWidget *path = fm_label (entry->path, "fm-nav-path", 14, FALSE);
+
+        /* a long path gives way at its start, so that its last folders show */
+        gtk_label_set_ellipsize (GTK_LABEL (path), PANGO_ELLIPSIZE_START);
+        gtk_box_append (GTK_BOX (text), path);
+      }
       gtk_widget_set_valign (text, GTK_ALIGN_CENTER);
       gtk_widget_set_hexpand (text, TRUE);
       gtk_widget_add_css_class (text, "fm-nav-opened-text");
@@ -803,6 +814,8 @@ build_history (FmDrawer *drawer)
       gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
       gtk_box_append (GTK_BOX (line_box), icon);
       gtk_box_append (GTK_BOX (line_box), fm_label (path, "fm-nav-path-main", 14, FALSE));
+      /* a long path gives way at its start, so that its last folders show */
+      gtk_label_set_ellipsize (GTK_LABEL (gtk_widget_get_last_child (line_box)), PANGO_ELLIPSIZE_START);
       gtk_widget_add_css_class (line_box, "fm-nav-history-line");
       gtk_box_append (GTK_BOX (rows), band);
       gtk_box_append (GTK_BOX (rows), line_box);
@@ -829,12 +842,16 @@ draw_tab_line (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointe
 
   GdkRGBA line = vibeos_color (VIBEOS_OUTLINE_VARIANT), indicator = vibeos_color (VIBEOS_PRIMARY);
 
-  /* a thin line at the bottom; the accent indicator over it, under the selected tab */
+  /* a thin line at the bottom; the accent indicator over it, under the selected tab: every tab's
+   * (.vibeos-tab-indicator), 3 dp, its top corners round */
   gdk_cairo_set_source_rgba (cr, &line);
   cairo_rectangle (cr, 0, height - 1, width, 1);
   cairo_fill (cr);
   gdk_cairo_set_source_rgba (cr, &indicator);
-  cairo_rectangle (cr, round (w * drawer->tab), height - 4, round (w), 4);
+  cairo_new_sub_path (cr);
+  cairo_arc (cr, round (w * drawer->tab) + 3, height, 3, M_PI, 1.5 * M_PI);
+  cairo_arc (cr, round (w * drawer->tab) + round (w) - 3, height, 3, 1.5 * M_PI, 2 * M_PI);
+  cairo_close_path (cr);
   cairo_fill (cr);
 }
 
@@ -931,6 +948,34 @@ on_rail_menu (VibeosPressable *button, FmDrawer *drawer)
   fm_drawer_open (drawer, TRUE);
 }
 
+/* the rail's ☰ RAIL_MENU_DROP dp under the rail's header place full screen; as a tablet's window of its own at that
+ * place, the rail's header's (8 dp from the top), in the window's header band (vibeos-window-mode.h) with the places
+ * below it, not across the band's line */
+#define RAIL_MENU_DROP 20
+
+static void
+sync_rail_menu (GtkWidget *menu)
+{
+  GtkRoot *root = gtk_widget_get_root (menu);
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+
+  gtk_widget_set_margin_top (menu, floating ? 0 : RAIL_MENU_DROP);
+}
+
+static void
+on_rail_menu_realize (GtkWidget *menu)
+{
+  GtkRoot *root = gtk_widget_get_root (menu);
+
+  if (!g_object_get_data (G_OBJECT (menu), "fm-rail-menu-synced") && root)
+    {
+      /* (the window's class vibeos-floating says when it is a window of its own) */
+      g_signal_connect_object (root, "notify::css-classes", G_CALLBACK (sync_rail_menu), menu, G_CONNECT_SWAPPED);
+      g_object_set_data (G_OBJECT (menu), "fm-rail-menu-synced", GINT_TO_POINTER (TRUE));
+    }
+  sync_rail_menu (menu);
+}
+
 /* the rail made again with the places there are now: Home, Main storage, the media, System, the Recycle Bin */
 static void
 build_rail (FmDrawer *drawer)
@@ -950,8 +995,10 @@ build_rail (FmDrawer *drawer)
   g_ptr_array_set_size (drawer->rail_places, 0);
   menu = fm_icon_button_sized ("vibeos-menu-symbolic", _("Navigation menu"), 48, 48, 24);
   /* ☰ a little lower than the rail's own header: the places start under it where DocumentsUI's do (its glyph's
-   * centre 44 dp down, where the 56 dp button had it) */
-  gtk_widget_set_margin_top (menu, 20);
+   * centre 44 dp down, where the 56 dp button had it); as a tablet's window of its own, in the header band
+   * (sync_rail_menu) */
+  gtk_widget_set_margin_top (menu, RAIL_MENU_DROP);
+  g_signal_connect (menu, "realize", G_CALLBACK (on_rail_menu_realize), NULL);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_rail_menu), drawer);
   vibeos_nav_rail_set_header (VIBEOS_NAV_RAIL (rail), menu);
   vibeos_nav_rail_set_top_aligned (VIBEOS_NAV_RAIL (rail), TRUE);
@@ -981,7 +1028,18 @@ build_rail (FmDrawer *drawer)
   gtk_widget_set_vexpand (rail, TRUE);
   g_signal_connect (rail, "selected", G_CALLBACK (on_rail_selected), drawer);
   g_signal_connect (rail, "reselected", G_CALLBACK (on_rail_selected), drawer);
-  gtk_box_append (GTK_BOX (drawer->rail_box), rail);
+  {
+    /* more places than the window is tall (a tablet's window of its own is as short as a phone's screen, and every
+     * card and stick has a place) scroll, rather than ask the window to be taller than it can be */
+    GtkWidget *scroller = gtk_scrolled_window_new ();
+
+    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_scrolled_window_set_propagate_natural_width (GTK_SCROLLED_WINDOW (scroller), TRUE);
+    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), rail);
+    gtk_widget_set_vexpand (scroller, TRUE);
+    gtk_box_append (GTK_BOX (drawer->rail_box), scroller);
+    g_object_set_data (G_OBJECT (drawer->rail_box), "fm-rail", rail);
+  }
   fm_drawer_sync_rail (drawer);
 }
 
@@ -1002,7 +1060,7 @@ void
 fm_drawer_sync_rail (FmDrawer *drawer)
 {
   FmShell *shell = drawer->shell;
-  GtkWidget *rail = drawer->rail_box ? gtk_widget_get_first_child (drawer->rail_box) : NULL;
+  GtkWidget *rail = drawer->rail_box ? g_object_get_data (G_OBJECT (drawer->rail_box), "fm-rail") : NULL;
   int index = -1;
 
   if (!rail)
@@ -1067,6 +1125,7 @@ fm_drawer_new (FmShell *shell)
 
       gtk_image_set_pixel_size (GTK_IMAGE (image), 20);
       drawer->tabs[i] = vibeos_pressable_new (image);
+      gtk_widget_add_css_class (drawer->tabs[i], "vibeos-tab");
       gtk_widget_add_css_class (drawer->tabs[i], "fm-nav-tab");
       vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (drawer->tabs[i]), VIBEOS_RIPPLE_BOUNDED, 0);
       g_object_set_data (G_OBJECT (drawer->tabs[i]), "fm-tab", GINT_TO_POINTER (i));
@@ -1080,6 +1139,9 @@ fm_drawer_new (FmShell *shell)
   gtk_overlay_set_child (GTK_OVERLAY (bar), tabs);
   gtk_overlay_add_overlay (GTK_OVERLAY (bar), drawer->tab_line);
   gtk_widget_add_css_class (bar, "fm-nav-tabs");
+  /* at the top of a tablet's window of its own the header band's height, the tabs in it and their line on the band's,
+   * so that the rows under it are below the band (vibeos-window-mode.h) */
+  vibeos_window_mode_set_header (bar);
   gtk_box_append (GTK_BOX (sheet), bar);
 
   drawer->pages = gtk_stack_new ();
@@ -1087,7 +1149,8 @@ fm_drawer_new (FmShell *shell)
   gtk_stack_add_named (GTK_STACK (drawer->pages), page (&drawer->bookmarks, "fm-nav-bookmarks"), "bookmarks");
   gtk_stack_add_named (GTK_STACK (drawer->pages), page (&drawer->history, "fm-nav-history-list"), "history");
   gtk_widget_set_vexpand (drawer->pages, TRUE);
-  gtk_box_append (GTK_BOX (sheet), drawer->pages);
+  drawer->pages_clamp = vibeos_clamp_new (drawer->pages, -1);
+  gtk_box_append (GTK_BOX (sheet), drawer->pages_clamp);
   gtk_widget_add_css_class (sheet, "fm-drawer-sheet");
   gtk_widget_set_focusable (sheet, TRUE);
   g_signal_connect (keys, "key-pressed", G_CALLBACK (on_sheet_key), drawer);

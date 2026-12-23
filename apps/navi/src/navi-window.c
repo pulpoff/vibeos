@@ -1787,6 +1787,9 @@ on_long_press (GtkGestureLongPress *gesture, double x, double y, Navi *n)
 {
   if (n->mode == NAVI_MODE_DRIVE || n->mode == NAVI_MODE_ARRIVED)
     return;
+  /* the window's header on a tablet (navi-main.c): its own long press, not a pin */
+  if (vibeos_window_mode_owns_point (GTK_WIDGET (n->map), x, y))
+    return;
   double lat, lng;
   navi_map_screen_to_geo (n->map, x, y, &lat, &lng);
   if (isnan (lat) || isnan (lng))
@@ -1904,6 +1907,9 @@ on_double_tap (NaviMap *map, double x, double y, Navi *n)
 static void
 on_tap (GtkGestureClick *gesture, int n_press, double x, double y, Navi *n)
 {
+  /* the window's header on a tablet (navi-main.c): the first tap of its double tap is not a place's */
+  if (vibeos_window_mode_owns_point (GTK_WIDGET (n->map), x, y))
+    return;
   if (n_press == 1 && (n->mode == NAVI_MODE_BROWSE || n->mode == NAVI_MODE_PLACE)) {
     n->poi_tapped_at = tap_poi (n, x, y) ? g_get_monotonic_time () : 0;
     return;

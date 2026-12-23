@@ -247,38 +247,80 @@ names and, for a new partition, userdata's table entry. They print no IMEI, seri
 ### The Galaxy S10 and S10+ (a test build)
 
 The S10e's one-zip is also the Galaxy S10's (beyond1lte, SM-G973F) and S10+'s (beyond2lte, SM-G975F): the three phones
-are one board with different panels, batteries and cameras, and U-Boot already carries all three devicetrees and
-picks one by the model S-Boot gives it (G970, G973, G975). The zip's check accepts those three codenames (the S10 5G,
-beyondx, another board and modem, is refused like every other phone). It was **not run on an S10 or S10+** when it was
-made: the S10e's pieces are the release's byte for byte, the S10 and S10+ are the test.
+are one board with different panels, batteries, cameras and accelerometer mountings, and U-Boot carries all three
+devicetrees and picks one by the model S-Boot gives it (G970, G973, G975). The zip's check accepts those three codenames
+(the S10 5G, beyondx, another board and modem, is refused like every other phone). A first test zip (0.1.8, 2026-12-11)
+ran on a tester's S10 on 2026-12-19: display (1440x3040), touch, sound, Wi-Fi, Bluetooth, GPU, the sensors and the modem
+came up; auto-rotate was a quarter turn off, the microSD slot missing, the names the S10e's. The S10+ has not run it.
 
-What the zip carries besides the S10e's:
+The unified test zip (the 0.2.4 system with `vibeos-device-s10e` 0.1.8+4) carries besides the S10e's pieces:
 
-- `uboot-beyond1lte.img` and `uboot-beyond2lte.img`: the same U-Boot (`patches/u-boot-s10e`, patch 0008 adds the two
-  devicetrees: the S10e's with the 1440x3040 framebuffer, the S10's and S10+'s battery, the S6E3HA9 panel and the
-  cameras off) in each phone's own boot image header (`s10e/make-uboot-img.py`: header and recovery dtbo of that
-  phone's LineageOS recovery image, U-Boot as the kernel, a 109-byte ramdisk). The device installer writes the one for
-  `ro.product.device` to BOOT (`UBN` in `zip/device-install.sh`); the S10e keeps its own `uboot.img`, the release's.
-  The power-on logo (`up_param`) is left as the phone had it on the S10 and S10+: the S10e's picture is the wrong
-  size for them.
-- the DECON module with the panel size read from S-Boot's registers in place of the S10e's 1080x2280 (it takes only
-  those two sizes), and the S6E3HA9 panel module, in `vibeos-device-s10e` `+s10x1` (`s10e/make-s10-device-deb.sh`:
-  the archive's device package with only those modules, their depmod files and the version changed; the same modules
-  for each of its two kernels, built against that kernel's own build directory). The version is a new revision of the
-  release's: apt keeps it until a release carries the same modules.
+- `uboot-beyond1lte.img` and `uboot-beyond2lte.img`: the U-Boot of all ten patches of `patches/u-boot-s10e` (0008 adds
+  the two devicetrees: the S10e's with the 1440x3040 framebuffer, the S10's and S10+'s battery, the S6E3HA9 panel and
+  the cameras off; 0009 the microSD slot, 0010 the thermal trips, both inherited from the S10e's devicetree) in each
+  phone's own boot image header (`s10e/make-uboot-img.py`: header and recovery dtbo of that phone's LineageOS recovery
+  image, U-Boot as the kernel, a 109-byte ramdisk). The device installer writes the one for `ro.product.device` to BOOT
+  (`UBN` in `zip/device-install.sh`); the S10e keeps its own `uboot.img` (6fc361a5, the release's). The power-on logo
+  (`up_param`) is left as the phone had it on the S10 and S10+: the S10e's picture is the wrong size for them.
+- `vibeos-device-s10e` 0.1.8+4, one package for the three phones, with:
+  - the DECON module that reads the panel size from S-Boot's registers in place of the S10e's 1080x2280 (it takes only
+    1080x2280 and 1440x3040), and the S6E3HA9 panel module, for both kernels (`s10e/make-s10-device-deb.sh`, from
+    linux-beyond0lte's S10 commits, built as external modules against each kernel's build directory). The S10e runs
+    this DECON module too;
+  - `s10e-model`: which phone it runs on, from the devicetree's first compatible. It gives the S10 and S10+ their own
+    accelerometer matrix (the last line of `61-s10e-sensors.rules`, the one place to change it; Samsung's
+    `ssp-acc-position` is 7 on the S10e and 4 on the retail S10 and S10+), their own host name and Settings name
+    (`s10`, "Galaxy S10"; `s10plus`, "Galaxy S10+": the postinst, never over a name the user gave), and the model the
+    modem daemon reports (SM-G973F, SM-G975F; `s10e/exynos-cpd-model.diff`);
+  - `s10e-firstboot` mounting the vendor partition as ext4, then EROFS (the S10's LineageOS 23 has EROFS), and naming
+    only firmware that is really missing; on the S10 and S10+ it logs once which of their own Wi-Fi, Bluetooth and
+    speaker files differ from the S10e's the package carries (the package uses the S10e's for now);
+  - the 7.2.15-s10e-3 kernel #thermal1 (#1 with the microSD fixes and the charger's "Not charging"; source:
+    linux-beyond0lte's branch `s10e-3-thermal1`), which the S10e ran from 2026-12-08, and `s10e-inform` (a crash comes
+    back to VibeOS).
 
 Not on the S10 and S10+, because nothing is known of them yet: the camera, the fingerprint sensor (the S10e's side
-key sensor; theirs is ultrasonic), the always-on display (the S10e's panel driver does it), the cutout and corner file
-for the shell, and the name in Settings (the hostname and the model name say Galaxy S10e).
+key sensor; theirs is ultrasonic), the always-on display (the S10e's panel driver does it), and the cutout and corner
+file for the shell.
 
-Making it: build the two modules (linux-beyond0lte's commits "drm/panel: S6E3HA9 panels of the Galaxy S10 and S10+" and
-"drm/tiny: exynos9820-decon-kms: the panel size from S-Boot's registers", with "take over only the S10 family's panel
-sizes") as external modules against each kernel's build directory, so that the S10e's own modules come out
-byte for byte first (`exynos9820-decon-kms.ko` a009b8e1... and the panel `f9b9d887...` for 7.2.15-s10e-2 do);
-`build-uboot.sh`-style, U-Boot of `patches/u-boot-s10e` with patch 0008; the boot images; the device package; then the
-S10e's steps above with `FULL_BOOT` holding the two extra images. The test: `ZT_MODEL=beyond1lte ZT_UBOOT=uboot-beyond1lte.img
-test/zip-test.sh ZIP full fresh -- s10e` (and `beyond2lte`) runs the zip as that phone's recovery would, on the S10e's
-partition table (theirs are not known here).
+Making it: U-Boot with `s10e/build-uboot.sh` (the release's pins) from `patches/u-boot-s10e`: 0001-0007, 0009 and 0010
+for the S10e's (`make-uboot-img.py --into` 0.1.8's `uboot.img` gives 6fc361a5), all ten for the S10's and S10+'s boot
+images (`make-uboot-img.py` with each phone's LineageOS recovery image); the device package (the recipe takes the
+archive's package, `make-s10-device-deb.sh` with the two modules per kernel, then the files above from
+`build-device.sh`'s S10e section); then the S10e's steps above with `FULL_BOOT` holding the two extra images. The tests:
+`test/s10-family-test.sh [DEB]` (the model logic against fake devicetrees, a fake vendor partition and a fake root; with
+a built package, its files and postinst), `test/inform-test.sh`, the sleep daemon's, and `ZT_MODEL=beyond1lte
+ZT_UBOOT=uboot-beyond1lte.img test/zip-test.sh ZIP full fresh -- s10e` (and `beyond2lte`), which runs the zip as that
+phone's recovery would, on the S10e's partition table (theirs are not known here).
+
+### The Galaxy S10e's GNSS on 7.2.15-s10e-3 (vibeos-device-s10e 0.1.8+2)
+
+The S10e's GPS needs the sensor hub module with the GNSS engine as `/dev/bcm4775-gnss` (linux-beyond0lte's commit
+"iio: common: bcm4775_shub: the GNSS engine as /dev/bcm4775-gnss"): the relay of `vibeos-gnss` opens it, and
+without it there is no NMEA, so GeoClue has no position. 7.2.15-s10e-2's module has it (build-device.sh's
+`S10E_SHUB`, since 0.1.5). The device packages 0.1.7+1 to 0.1.8+1 made 7.2.15-s10e-3 the kernel U-Boot boots, but
+carry that kernel's own hub module, built without the commit, so an S10e installed from them has had no GPS. They
+were made from the archive's previous package (the 7.2.15-s10e-3 Image and modules added), not by build-device.sh,
+which still makes the 7.2.15-s10e-2 one; so is 0.1.8+2. `s10e/make-s10e-gnss-deb.sh BASE.deb SHUB.ko OUT.deb`
+takes the archive's 0.1.8+1 and replaces only 7.2.15-s10e-3's `bcm4775-shub.ko.zst`, then runs depmod for that
+kernel and changes the version. It checks the module and the base by sha, and checks that nothing else changed:
+the other files, the modes, the owners and the scripts are the base's.
+
+`SHUB.ko` is that kernel's hub driver (k-s10e s10e-3-017 at ba238b7b8d1a) with the GNSS commit and "remove()
+disables the idle work, not only cancels it", built in k-s10e's `build-s10e-3`. That is the build of the package's
+Image, so the module has its config, `Module.symvers` and paths. It is built as a single target, together with
+`industrialio-triggered-buffer.ko` (modpost of single targets sees only vmlinux and the modules it builds), in
+overlays of the tree and the build folder at the same paths, then stripped with `llvm-strip --strip-debug` and
+compressed with `zstd -q`, as `modules_install` does. Built that way from the unchanged source, the package's own
+module comes out byte for byte (98881556). The GNSS one's vermagic is `7.2.15-s10e-3 SMP preempt mod_unload
+modversions aarch64`, and its 130 symbol CRCs are those of the build's `Module.symvers`. On the S10e it loads in
+place of the old one (`rmmod`, `modprobe`, with `iio-sensor-proxy` stopped), and the sensors work as before.
+
+With the device alone, the GPS works until the S10e's first sleep. `s10e-minimal off` unbinds the hub for it, and the
+relay and gpsd go with `/dev/bcm4775-gnss`. Before `vibeos-gnss` 1:0.1.6+4, nothing started them again: a client
+connected across the sleep had no NMEA after the wake. With 1:0.1.6+4, `gnss-sleep after` queues gpsd's start, which
+waits for the device that `s10e-minimal on` brings back. On the S10e (12-17), NMEA reached the same client 3.9 s after
+the wake. An S10e zip with this device package needs that `vibeos-gnss` in `GNSS_DEBS`.
 
 ### Porting the one-zip install to another device
 
@@ -336,7 +378,7 @@ A checklist for adding a device to `build-zips.sh full`; the Galaxy S10e and S20
    partitions, the one a dual-boot install made (`PNEW`), `PNAME`, the by-name list (`BYN`) and a `getprop` stub
    that answers the codename. Run the cases `fresh` (with `FAGAIN=1`), `existing`, `wholed` and `fresh` with
    `HELD=1`, then `test/setup-test.sh` on the device folder for the first boot's setup.
-8. **The hardware test**, on a phone with an unlocked bootloader and LineageOS recovery, battery at 50 % or more,
+8. **The hardware test**, on a phone with an unlocked bootloader and LineageOS recovery, battery at 20 % or more,
    everything on it copied off first (the install erases it) and, kept private, a copy of its per-unit partitions:
    sideload the zip; read `/tmp/recovery.log` and `/tmp/vibeos-mem.log` (the vm line, the write path line, each
    part read back right, MemAvailable steady, no error); first boot: the setup runs and restarts once, `dpkg --verify` is clean, `dpkg-divert --list` shows the
@@ -603,9 +645,11 @@ is the release as a new install from the archive has it on the day: the 0.1.8 sy
 `/etc/vibeos/system-image` still says `VERSION=1:0.1.8`, its `added.txt` the updates), mutter with
 `patches/mutter` (`MUTTER`), the speech packages (`SPEECH`: `tools/vibeos-dictate-speech/build-debs.sh`) and GNOME
 Shell mobile with `patches/gnome-shell` (`MOBILE_DEB`, the `vibeos-mobile-shell` package of `build-mobile-deb.sh`, from
-0.1.8; `MOBILE`, `build-mobile.sh`'s tar, before) in an arm64 chroot (qemu-user), removes GNOME Settings, Showtime
-and the GNOME apps in `kit/ourapps-remove`, sets the home screen from `kit/`, and checks, labels (`vibeos`) and
-shrinks the image. It refuses any development version, a relaxed version pin on a VibeOS library, and any package or
+0.1.8; `MOBILE`, `build-mobile.sh`'s tar, before) in an arm64 chroot (qemu-user), removes GNOME Settings, Showtime,
+the GNOME apps in `kit/ourapps-remove` and GNOME's file previewer (`gnome-sushi`, which since 51 brings LibreOffice's
+core and a LibreOffice icon with no LibreOffice app) with what it alone kept, sets the home screen from `kit/`, and
+checks, labels (`vibeos`) and shrinks the image. The apps from Software (Navi from 0.3.0, OBD2, Car, Podcasts, Getit and Racer: `FROM_SOFTWARE`) stay out
+of it even when `VDEBS` has them: a phone installs them from Software. It refuses any development version, a relaxed version pin on a VibeOS library, and any package or
 file named in `FORBID`. The third-party icon packs and parallax sets the 0.1.3 zip carries (`ART`) are not in this
 repository; left unset, the image has VibeOS's own icons and the NASA solar-system wallpaper only. `SYSDIVERT=DIR`
 puts newer copies of packaged files into the image the way a one-zip's first boot does (`vibeos-zip-divert`): a local

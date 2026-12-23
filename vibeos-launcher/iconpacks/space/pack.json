@@ -1,0 +1,15 @@
+{
+ "id": "space",
+ "title": "VibeOS Space",
+ "scale": 0.6,
+ "shape": "rounded",
+ "iconback": [
+  "iconback"
+ ],
+ "iconmask": [
+  "iconmask"
+ ],
+ "iconupon": [
+  "iconupon"
+ ]
+}

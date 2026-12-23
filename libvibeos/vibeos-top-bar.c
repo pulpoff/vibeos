@@ -1,9 +1,9 @@
 /* VibeosTopBar: see vibeos-top-bar.h. */
 #include "vibeos-top-bar.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib/gi18n-lib.h>
 #include "vibeos-fit-label.h"
-#include "vibeos-layout.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 
@@ -11,22 +11,21 @@
 
 #define BAR_H          VIBEOS_TOP_BAR_HEIGHT
 #define COMPACT_H      56
-#define BACK           40     /* the back button's circle */
-#define TABLET_BACK    44     /* and on a tablet: 56 filled the 64 bar and touched the card under it (owner, 11-21) */
-#define BACK_CENTRE_X  44     /* the circle's centre, whatever its size */
-#define TITLE_GAP      20     /* from the circle to the title */
-#define TITLE_X        24     /* the title without a back button */
+#define BACK_CENTRE_X  VIBEOS_TOP_BAR_BACK_CENTRE    /* the back arrow's, and in selection mode the ×'s */
+#define TITLE_BACK_X   VIBEOS_TOP_BAR_TITLE_BACK_X   /* the title after either */
+#define TITLE_X        VIBEOS_TOP_BAR_TITLE_X        /* the title without them */
 #define BUTTON         48     /* an icon button's touch target */
-#define END_PAD        (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2.0)   /* -1.83: the last target runs off the end */
+#define END_PAD        (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2.0)   /* -2: the last target runs off the end */
 
 struct _VibeosTopBar {
   GtkWidget      parent;
   GtkWidget     *back, *close, *title, *actions, *selection_actions;
   GtkWidget     *large_title;     /* a VibeosFitLabel, put in the content by the app (a reference of the bar's own) */
-  VibeosLayout  *layout;          /* the window's, while it is in one: a tablet's back button is larger */
   GtkAdjustment *scroll;
   GdkRGBA        fill;
   gboolean       has_back, compact, large, selecting;
+  gboolean       in_band;         /* at the top of a window of its own: the band's height (vibeos-window-mode.c) */
+  int            end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosTopBar, vibeos_top_bar, GTK_TYPE_WIDGET)
@@ -34,16 +33,11 @@ G_DEFINE_FINAL_TYPE (VibeosTopBar, vibeos_top_bar, GTK_TYPE_WIDGET)
 enum { BACK_SIGNAL, SELECTION_CLOSED, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
+/* a compact bar is lower, but not in a window's header band, which is every bar's height */
 static int
 bar_height (VibeosTopBar *self)
 {
-  return self->compact ? COMPACT_H : BAR_H;
-}
-
-static int
-back_size (VibeosTopBar *self)
-{
-  return self->layout && vibeos_layout_is_tablet (self->layout) ? TABLET_BACK : BACK;
+  return self->compact && !self->in_band ? COMPACT_H : BAR_H;
 }
 
 static GtkLabel *
@@ -69,9 +63,7 @@ collapsed (VibeosTopBar *self)
 static double
 title_x (VibeosTopBar *self)
 {
-  if (self->selecting)
-    return BACK_CENTRE_X + BACK / 2.0 + TITLE_GAP;
-  return self->has_back ? BACK_CENTRE_X + back_size (self) / 2.0 + TITLE_GAP : TITLE_X;
+  return self->selecting || self->has_back ? TITLE_BACK_X : TITLE_X;
 }
 
 /* ---- layout and drawing ---------------------------------------------------------------------------------------- */
@@ -110,19 +102,16 @@ static void
 vibeos_top_bar_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosTopBar *self = VIBEOS_TOP_BAR (widget);
-  int bar = bar_height (self), d = back_size (self), w, h;
+  int bar = bar_height (self), w, h;
   GtkWidget *actions = self->selecting ? self->selection_actions : self->actions;
   double x = title_x (self), end;
 
-  /* the circle drawn is d across, but a finger gets the whole touch target around it: a tap just off the circle
-   * still goes back (it was the circle alone, 40 dp, under the 48 every other button has) */
-  put (self->back, width, BACK_CENTRE_X - MAX (d, BUTTON) / 2.0, (bar - MAX (d, BUTTON)) / 2.0, MAX (d, BUTTON),
-       MAX (d, BUTTON));
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->back), VIBEOS_RIPPLE_CIRCLE, d / 2.0);
+  put (self->back, width, BACK_CENTRE_X - BUTTON / 2.0, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
   put (self->close, width, BACK_CENTRE_X - BUTTON / 2.0, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
 
   natural (actions, &w, &h);
-  end = width - END_PAD - w;
+  /* as a window, clear of the ×, which has the bar's last 48 dp (with no overhang of its own) */
+  end = width - (self->end_inset ? self->end_inset : END_PAD) - w;
   put (actions, width, end, (bar - h) / 2.0, w, h);
   /* the other set of actions, hidden, keeps a place */
   put (self->selecting ? self->actions : self->selection_actions, width, end, 0, 0, 0);
@@ -201,12 +190,6 @@ on_scrolled (GtkAdjustment *adjustment, VibeosTopBar *self)
   sync_collapsed (self);
 }
 
-static void
-on_layout_changed (VibeosLayout *layout, VibeosTopBar *self)
-{
-  gtk_widget_queue_allocate (GTK_WIDGET (self));
-}
-
 void
 vibeos_top_bar_set_title (VibeosTopBar *self, const char *title)
 {
@@ -265,7 +248,9 @@ vibeos_top_bar_set_fill (VibeosTopBar *self, const GdkRGBA *fill)
 void
 vibeos_top_bar_set_large (VibeosTopBar *self, gboolean large)
 {
-  self->large = !!large;
+  /* one title in every app (the owner, 12-19): the bar keeps its own, 22 sp at its one start, from the top of the
+   * page; the large title (36 sp, in the content, collapsing into the bar) is not shown any more */
+  self->large = FALSE;
   sync_parts (self);
   sync_collapsed (self);
 }
@@ -300,34 +285,27 @@ vibeos_top_bar_set_selection (VibeosTopBar *self, const char *title)
   sync_parts (self);
 }
 
+void
+vibeos_top_bar_set_end_inset (VibeosTopBar *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+void
+vibeos_top_bar_set_in_band (VibeosTopBar *self, gboolean in_band)
+{
+  in_band = !!in_band;
+  if (self->in_band == in_band)
+    return;
+  self->in_band = in_band;
+  if (self->compact)
+    gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
 /* ---- GObject --------------------------------------------------------------------------------------------------- */
-
-static void
-vibeos_top_bar_root (GtkWidget *widget)
-{
-  VibeosTopBar *self = VIBEOS_TOP_BAR (widget);
-
-  GTK_WIDGET_CLASS (vibeos_top_bar_parent_class)->root (widget);
-  self->layout = vibeos_layout_get (widget);
-  if (self->layout)
-    {
-      g_object_ref (self->layout);
-      g_signal_connect (self->layout, "changed", G_CALLBACK (on_layout_changed), self);
-    }
-}
-
-static void
-vibeos_top_bar_unroot (GtkWidget *widget)
-{
-  VibeosTopBar *self = VIBEOS_TOP_BAR (widget);
-
-  if (self->layout)
-    {
-      g_signal_handlers_disconnect_by_data (self->layout, self);
-      g_clear_object (&self->layout);
-    }
-  GTK_WIDGET_CLASS (vibeos_top_bar_parent_class)->unroot (widget);
-}
 
 static void
 vibeos_top_bar_dispose (GObject *object)
@@ -353,8 +331,6 @@ vibeos_top_bar_class_init (VibeosTopBarClass *klass)
   widget_class->measure = vibeos_top_bar_measure;
   widget_class->size_allocate = vibeos_top_bar_size_allocate;
   widget_class->snapshot = vibeos_top_bar_snapshot;
-  widget_class->root = vibeos_top_bar_root;
-  widget_class->unroot = vibeos_top_bar_unroot;
   gtk_widget_class_set_css_name (widget_class, "vibeos-top-bar");
 
   signals[BACK_SIGNAL] = g_signal_new ("back", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
@@ -367,14 +343,13 @@ static void
 vibeos_top_bar_init (VibeosTopBar *self)
 {
   GtkWidget *widget = GTK_WIDGET (self);
-  GtkWidget *arrow = gtk_image_new_from_icon_name ("go-previous-symbolic"), *label;
+  GtkWidget *label;
 
   gtk_widget_add_css_class (widget, "vibeos-top-bar");
 
-  gtk_image_set_pixel_size (GTK_IMAGE (arrow), 24);
-  self->back = vibeos_pressable_new (arrow);
+  /* a plain arrow, as every app's back arrow (it was in a tonal circle, the title 84 dp in) */
+  self->back = vibeos_icon_button_new ("vibeos-back-symbolic");
   gtk_widget_add_css_class (self->back, "vibeos-top-bar-back");
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (self->back), VIBEOS_SURFACE_CONTAINER_HIGHEST, FALSE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back_clicked), self);
   gtk_widget_set_parent (self->back, widget);

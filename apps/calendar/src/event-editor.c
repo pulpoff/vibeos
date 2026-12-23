@@ -140,7 +140,7 @@ format_minute (int minute)
 static void
 set_button_text (GtkWidget *button, const char *text)
 {
-  gtk_label_set_label (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (button))), text);
+  gtk_label_set_label (GTK_LABEL (gtk_button_get_child (GTK_BUTTON (button))), text);
 }
 
 static void
@@ -164,7 +164,7 @@ show_times (Editor *editor)
       g_autofree char *zone = cal_tz_label_markup (editor->tzid, start_time (editor), TRUE);
 
       gtk_widget_set_visible (editor->tz_row, !editor->all_day);
-      gtk_label_set_markup (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (editor->tz_button))), zone ? zone : "");
+      gtk_label_set_markup (GTK_LABEL (gtk_button_get_child (GTK_BUTTON (editor->tz_button))), zone ? zone : "");
     }
 }
 
@@ -576,26 +576,26 @@ week_start (Editor *editor)
 
 /* the editor's date pickers are titled "Go to…" as well */
 static void
-on_start_date_clicked (VibeosPressable *button, Editor *editor)
+on_start_date_clicked (GtkButton *button, Editor *editor)
 {
   cal_date_picker_show (editor->page, _("Go to…"), editor->start_day, week_start (editor), on_start_date,
                         editor);
 }
 
 static void
-on_end_date_clicked (VibeosPressable *button, Editor *editor)
+on_end_date_clicked (GtkButton *button, Editor *editor)
 {
   cal_date_picker_show (editor->page, _("Go to…"), editor->end_day, week_start (editor), on_end_date, editor);
 }
 
 static void
-on_start_time_clicked (VibeosPressable *button, Editor *editor)
+on_start_time_clicked (GtkButton *button, Editor *editor)
 {
   cal_time_picker_show (editor->page, editor->start_minute / 60, editor->start_minute % 60, on_start_minute, editor);
 }
 
 static void
-on_end_time_clicked (VibeosPressable *button, Editor *editor)
+on_end_time_clicked (GtkButton *button, Editor *editor)
 {
   cal_time_picker_show (editor->page, editor->end_minute / 60, editor->end_minute % 60, on_end_minute, editor);
 }
@@ -614,7 +614,7 @@ on_repeat_chosen (const char *rrule, gpointer data)
 }
 
 static void
-on_repeat (VibeosPressable *button, Editor *editor)
+on_repeat (GtkButton *button, Editor *editor)
 {
   /* the picker gets the start, its zone (an all-day event's dates have none) and the rule */
   cal_recurrence_picker_show (editor->page, editor->rrule, start_time (editor), editor->all_day ? NULL : editor->tzid,
@@ -679,7 +679,7 @@ on_tz_chosen (const char *tzid, gpointer data)
 }
 
 static void
-on_tz (VibeosPressable *button, Editor *editor)
+on_tz (GtkButton *button, Editor *editor)
 {
   cal_tz_picker_show (editor->window, editor->tzid, start_time (editor), on_tz_chosen, editor);
 }
@@ -710,19 +710,20 @@ row (const char *icon_name, GtkWidget *content)
   return box;
 }
 
-/* an outlined pill button */
+/* an outlined pill button: every app's (40 dp, 14 sp medium) */
 static GtkWidget *
 outlined_button (const char *name, GCallback callback, gpointer data)
 {
   GtkWidget *label = gtk_label_new (NULL);
-  GtkWidget *button = vibeos_pressable_new (label);
+  GtkWidget *button = gtk_button_new ();
 
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   /* centred with font padding (the font's bounding box, not its line) */
   vibeos_label_set_font_padding_sp (label, 14);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
+  gtk_button_set_child (GTK_BUTTON (button), label);
+  gtk_widget_add_css_class (button, "vibeos-outlined-button");
   gtk_widget_add_css_class (button, "cal-outlined");
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION, name, -1);
   gtk_widget_set_halign (button, GTK_ALIGN_START);
   g_signal_connect (button, "clicked", callback, data);
@@ -730,8 +731,8 @@ outlined_button (const char *name, GCallback callback, gpointer data)
 }
 
 /* an outlined text field with @hint as its label, its text in *@text_widget (a GtkText, or a GtkTextView for
- * lines that wrap). Every field has the location field's padding, the same on every side. Guests and Location have
- * larger text than the others (@body), which are spaced a little wider. */
+ * lines that wrap). Every field has the location field's padding, the same on every side, and every text input's
+ * size, 16 sp; Description and URL (@body) are spaced a little wider. */
 static GtkWidget *
 text_field (const char *hint, const char *text, gboolean body, gboolean wrap, GtkWidget **text_widget)
 {
@@ -751,7 +752,7 @@ text_field (const char *hint, const char *text, gboolean body, gboolean wrap, Gt
     }
   gtk_widget_add_css_class (child, body ? "cal-field-body" : "cal-field-text");
   *text_widget = child;
-  return cal_outlined_field_new (child, hint, body ? 16 : 18, body ? 0.5 : 0, 15);
+  return cal_outlined_field_new (child, hint, 16, body ? 0.5 : 0, 15);
 }
 
 /* a field's row: the icon level with the box, not centred on the whole row */
@@ -848,7 +849,7 @@ build (Editor *editor)
   gtk_label_set_ellipsize (GTK_LABEL (editor->calendar_account), PANGO_ELLIPSIZE_END);
   gtk_widget_add_css_class (editor->calendar_account, "cal-edit-calendar-account");
   /* the name over the account, each with its font padding */
-  vibeos_label_set_font_padding_sp (editor->calendar_name, 18);
+  vibeos_label_set_font_padding_sp (editor->calendar_name, 16);
   vibeos_label_set_font_padding_sp (editor->calendar_account, 14);
   gtk_box_append (GTK_BOX (calendar_text), editor->calendar_name);
   gtk_box_append (GTK_BOX (calendar_text), editor->calendar_account);
@@ -928,7 +929,7 @@ build (Editor *editor)
      * height. */
     GtkWidget *overlay = gtk_overlay_new ();
 
-    vibeos_label_set_font_padding_sp (label, 18);
+    vibeos_label_set_font_padding_sp (label, 16);
     line = row ("cal-schedule-symbolic", box);
     gtk_widget_add_css_class (line, "cal-edit-all-day");
     gtk_overlay_set_child (GTK_OVERLAY (overlay), line);
@@ -954,7 +955,7 @@ build (Editor *editor)
   /* the time zone: an outlined button over the row's width, the name and its GMT offset */
   editor->tz_button = outlined_button (_("Time zone"), G_CALLBACK (on_tz), editor);
   {
-    GtkWidget *tz_label = vibeos_pressable_get_child (VIBEOS_PRESSABLE (editor->tz_button));
+    GtkWidget *tz_label = gtk_button_get_child (GTK_BUTTON (editor->tz_button));
 
     /* its lines are spaced by the stylesheet's line height instead */
     gtk_widget_set_margin_top (tz_label, 0);

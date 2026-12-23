@@ -1,0 +1,106 @@
+#!/usr/bin/python3 -I
+# s10e-inform normal WHEN | show: S-Boot's normal boot in the PMU's reset-reason registers, as U-Boot's s10e_normal
+# writes it, so a reset that names no mode (a panic, a watchdog bite, sysrq-b) comes back to BOOT, U-Boot and VibeOS
+# instead of LineageOS recovery, whose kernel overwrites the ramoops record.
+#
+# S-Boot boots by INFORM3 (0x1586080c): 0x12345670 | reason (0 normal, 1 download, 4 recovery). U-Boot's bootcmd
+# (s10e_normal, then s10e_reason) writes INFORM2 bits 16-23 = 0x4e (the last session ended normally, not LPM
+# charging; the rest of INFORM2 kept), SYSIP_DAT0 = 0, INFORM3 = 0x12345670, in that order. On 2026-12-19 a running
+# VibeOS read INFORM3 = 0x12345674 and SYSIP_DAT0 = 0xff (recovery) all the same, with nothing in Linux or VibeOS that
+# writes either; this puts U-Boot's values back and says what it found, so the log shows when anything rewrites them.
+#   normal WHEN  (boot, timer, resume): read; when not already normal, write as s10e_reason does, read back. Every run
+#                logs one line; "CHANGED" when the values are not the ones this wrote last (with the sleeps between).
+#   show         read only.
+# An orderly restart still names its own mode: the kernel's reboot-mode notifier writes INFORM3 at restart time,
+# after everything here (systemctl reboot --reboot-argument=recovery gives 0x12345674, the power menu's Restart
+# "android", 0x12345670). Only the three registers are written, each as one aligned 32-bit store (the /dev/mem
+# mapping is Device memory), and only on an Exynos 9820.
+import fcntl, json, mmap, os, sys, time
+
+PMU = 0x15860000
+INFORM2, INFORM3, SYSIP_DAT0 = 0x808, 0x80c, 0x810
+NORMAL = 0x12345670		# sec_reboot's SEC_RESET_REASON_UNKNOWN: S-Boot's normal boot
+END_NORMAL = 0x4e		# INFORM2 bits 16-23, sec_reboot's SEC_REBOOT_NORMAL
+# the desk test points these at files
+MEM = os.environ.get("S10E_INFORM_MEM", "/dev/mem")
+BASE = int(os.environ.get("S10E_INFORM_BASE", str(PMU)), 0)
+STATE = os.environ.get("S10E_INFORM_STATE", "/run/s10e-inform")
+DT = os.environ.get("S10E_INFORM_DT", "/proc/device-tree/compatible")
+STATS = os.environ.get("S10E_INFORM_STATS", "/sys/power/suspend_stats")
+
+
+def log(msg):
+    print("s10e-inform: " + msg, flush=True)
+
+
+def fmt(v):
+    return "INFORM3 0x%08x SYSIP_DAT0 0x%08x INFORM2 0x%08x" % (v[1], v[2], v[0])
+
+
+def is_normal(v):
+    return v[1] == NORMAL and v[2] == 0 and (v[0] >> 16) & 0xff == END_NORMAL
+
+
+def sleeps():
+    try:
+        return sum(int(open(os.path.join(STATS, f)).read()) for f in ("success", "fail"))
+    except (OSError, ValueError):
+        return None
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("normal", "show") or (sys.argv[1] == "normal" and len(sys.argv) != 3):
+        print("usage: s10e-inform normal boot|timer|resume | show", file=sys.stderr)
+        return 2
+    try:
+        compat = open(DT, "rb").read().split(b"\0")
+    except OSError:
+        compat = []
+    if b"samsung,exynos9820" not in compat:
+        log("not an Exynos 9820 (%s), nothing done" % DT)
+        return 2
+    write = sys.argv[1] == "normal"
+    lock = open(STATE + ".lock", "a") if write else None
+    if lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    fd = os.open(MEM, (os.O_RDWR if write else os.O_RDONLY) | os.O_SYNC)
+    m = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ | (mmap.PROT_WRITE if write else 0), offset=BASE)
+    os.close(fd)
+    w = memoryview(m).cast("I")		# one aligned 32-bit load or store per access
+    rd = lambda: (w[INFORM2 // 4], w[INFORM3 // 4], w[SYSIP_DAT0 // 4])
+    found, rc = rd(), 0
+    if not write:
+        log("%s (%s)" % (fmt(found), "S-Boot's normal boot" if is_normal(found) else "not normal"))
+    else:
+        when, now, n = sys.argv[2], time.strftime("%F %T"), sleeps()
+        try:
+            last = json.load(open(STATE))
+        except (OSError, ValueError):
+            last = None
+        changed = ""
+        if last and tuple(last["values"]) != found:
+            between = "" if n is None or last.get("sleeps") is None else ", %d sleeps between" % (n - last["sleeps"])
+            changed = "CHANGED since this set them at %s (%s%s): " % (last["at"], last["when"], between)
+        if is_normal(found):
+            log("%s%s: %s, already S-Boot's normal boot" % (changed, when, fmt(found)))
+        else:
+            w[INFORM2 // 4] = (found[0] & 0xff00ffff) | (END_NORMAL << 16)
+            w[SYSIP_DAT0 // 4] = 0
+            w[INFORM3 // 4] = NORMAL
+            got = rd()
+            if is_normal(got) and got[0] & 0xff00ffff == found[0] & 0xff00ffff:
+                log("%s%s: found %s; set %s" % (changed, when, fmt(found), fmt(got)))
+            else:
+                log("%s%s: found %s; FAILED, read back %s" % (changed, when, fmt(found), fmt(got)))
+                rc = 1
+            found = got
+        tmp = STATE + ".new"
+        with open(tmp, "w") as f:
+            json.dump({"values": list(found), "at": now, "when": when, "sleeps": n}, f)
+        os.replace(tmp, STATE)
+    w.release()
+    m.close()
+    return rc
+
+
+sys.exit(main())

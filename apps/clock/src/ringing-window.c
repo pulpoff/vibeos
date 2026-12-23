@@ -1147,6 +1147,8 @@ ringing_window_new (GtkApplication *app, GSettings *settings)
   window = vibeos_window_new (app);
   gtk_window_set_title (GTK_WINDOW (window), _("Alarm"));
   vibeos_window_set_content (GTK_WINDOW (window), GTK_WIDGET (view));
+  /* over everything, never a window of its own on a tablet */
+  vibeos_window_set_floatable (GTK_WINDOW (window), FALSE);
   g_object_unref (view);
   g_signal_connect (window, "close-request", G_CALLBACK (on_close_request), NULL);
   /* KEEP_SCREEN_ON */

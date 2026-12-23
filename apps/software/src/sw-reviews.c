@@ -240,8 +240,8 @@ sw_review_card_new (JsonObject *review, const char *app_id, const char *app_name
   c->helpful_label = gtk_label_new (NULL);
   gtk_box_append (GTK_BOX (helpful_box), c->helpful_label);
   c->helpful = vibeos_pressable_new (helpful_box);
-  gtk_widget_add_css_class (c->helpful, "sw-helpful");
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (c->helpful), VIBEOS_RIPPLE_BOUNDED, 16);
+  gtk_widget_add_css_class (c->helpful, "vibeos-chip");
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (c->helpful), VIBEOS_RIPPLE_BOUNDED, 8);
   gtk_accessible_update_property (GTK_ACCESSIBLE (c->helpful), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Helpful"), -1);
   /* nobody votes for their own review */
   gtk_widget_set_visible (c->helpful, !sw_json_bool (review, "mine", FALSE));
@@ -712,7 +712,6 @@ sw_review_editor_new (const char *app_id, const char *app_name, int rating, Json
   gtk_box_append (GTK_BOX (column), e->error);
 
   e->send = sw_button_new (review ? _("Save") : _("Send"), SW_BUTTON_FILLED);
-  gtk_widget_add_css_class (e->send, "large");
   g_signal_connect (e->send, "clicked", G_CALLBACK (on_send), e);
   gtk_box_append (GTK_BOX (column), e->send);
   if (review)
@@ -840,7 +839,6 @@ sw_report_present (GtkWidget *from, gint64 review_id)
   gtk_widget_set_visible (r->error, FALSE);
   gtk_box_append (GTK_BOX (column), r->error);
   r->send = sw_button_new (_("Send the report"), SW_BUTTON_FILLED);
-  gtk_widget_add_css_class (r->send, "large");
   g_signal_connect (r->send, "clicked", G_CALLBACK (on_report_send), r);
   gtk_box_append (GTK_BOX (column), r->send);
   vibeos_sheet_set_content (VIBEOS_SHEET (r->sheet), sw_scroll_new (column));

@@ -1,0 +1,27 @@
+The Kindle books and the old Office files Documents' tests open (the other books, office documents and text files
+are written by tests/make-books.py at build time). All three hold only text written for the tests in make-books.py; licence:
+CC0-1.0 (no rights reserved). They were made once, on 2026-12-22, with calibre 8.5.0's ebook-convert (GPL-3; the
+program's output is not covered by its licence), from the EPUBs make-books.py writes:
+
+  book.azw3        ebook-convert book-uk.epub book.azw3
+                   KF8 alone, Ukrainian: three chapters, a red cover, a contents (NCX), a link from chapter 1 to the
+                   start of chapter 3's first paragraph (kindle:pos), title Зоряне небо, author Тести VibeOS
+  book.mobi        ebook-convert book-en.epub book.mobi --mobi-file-type old
+                   MOBI 6 alone, English: three chapters (filepos links, the NCX), a green cover, title The night
+                   sky, author VibeOS tests
+  book-both.mobi   ebook-convert book-en.epub book-both.mobi --mobi-file-type both
+                   the same book as MOBI 6 and KF8 in one file (the KF8 part after the boundary EXTH record 121)
+
+drm.mobi is made from book.mobi at build time: its PalmDOC header's encryption field set to 2 (Mobipocket DRM).
+
+notes.doc and moons.xls hold only the text of make-books.py's notes.docx and moons.xlsx (CC0-1.0). They were made
+once, on 2026-12-22, with LibreOffice 26.8.3.1 (MPL-2.0; its output is not covered by its licence), from the files
+make-books.py writes, with a profile of its own:
+
+  notes.doc        soffice --headless --convert-to doc:"MS Word 97" notes.docx
+                   Word 97-2003: a heading (Lighthouse notes) and two paragraphs
+  moons.xls        soffice --headless --convert-to xls:"MS Excel 97" moons.xlsx
+                   Excel 97-2003 (BIFF8): one sheet, Moons, of three planets and their moons
+
+PowerPoint's .ppt is not among them: catppt reads the slides' text from the list PowerPoint writes of it, which
+LibreOffice's .ppt has not (catppt finds no text in it), and a .ppt LibreOffice writes is 600 KB of master slides.

@@ -87,6 +87,19 @@ msgstr "О приложении «%s»"
 msgid "About"
 msgstr "О приложении"
 
+# android: Framework aerr_close (several translations, short)
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Закрыть"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "Во весь экран"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Открыть в окне"
+
 # android: Framework input_method_nav_back_button_desc
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -96,11 +109,6 @@ msgstr "Назад"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Очистить"
-
-# android: Framework aerr_close (several translations, short)
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Закрыть"
 
 # android: Framework cancel (several translations, short)
 #: vibeos-time-picker.c

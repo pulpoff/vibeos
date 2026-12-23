@@ -6,6 +6,7 @@
 #include "call-log.h"
 #include "calls-client.h"
 #include "contacts-app.h"
+#include "dialer-window.h"
 #include "phone.h"
 #include "phone-number.h"
 
@@ -13,10 +14,10 @@
 #include <math.h>
 #include <spongy-gtk.h>
 
-#define BAR_HEIGHT      64      /* every top bar's height (vibeos-top-bar.h) */
+#define BAR_HEIGHT      VIBEOS_TOP_BAR_HEIGHT   /* every top bar's height */
 #define NAV_SIZE        48      /* the toolbar's ✕: every top bar's button */
-#define NAV_START       4       /* its inset: the glyph's centre 28 dp in */
-#define TITLE_START     72      /* the title's start, past the ✕ */
+#define NAV_START       (VIBEOS_TOP_BAR_BACK_CENTRE - NAV_SIZE / 2)    /* its inset: the glyph's centre 28 dp in */
+#define TITLE_START     VIBEOS_TOP_BAR_TITLE_BACK_X                    /* the title's start, past the ✕ */
 /* the caller's header */
 #define HEADER_TOP      6
 #define HEADER_PAD_TOP  12
@@ -105,6 +106,8 @@ on_dialed (guint id, const GError *error, gpointer data)
 static void
 on_call (CallDetails *self)
 {
+  if (dialer_window_open_code (GTK_WIDGET (self), self->number))
+    return;
   calls_client_dial (calls_client_get (), self->number, on_dialed, g_object_ref (self));
 }
 
@@ -494,7 +497,7 @@ make_bar (CallDetails *self)
   gtk_label_set_single_line_mode (GTK_LABEL (title), TRUE);
   gtk_widget_set_hexpand (title, TRUE);
   gtk_widget_set_margin_start (title, TITLE_START - NAV_START - NAV_SIZE);
-  gtk_widget_add_css_class (title, "dialer-toolbar-title");
+  gtk_widget_add_css_class (title, "vibeos-top-bar-title");
   gtk_box_append (GTK_BOX (bar), title);
   return bar;
 }

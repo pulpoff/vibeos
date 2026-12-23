@@ -21,7 +21,9 @@ import {_, DATE_SHORT, formatDate, N_, ngettext, pgettext} from './l10n.js';
 import {animate, animateSpring, Animator, clamp, lerp, Spring} from './motion.js';
 import {MediaCard} from './media.js';
 import {Color, cogl, font, fontName, mix, rgba, setSource, SurfaceEffect, TabletShade, themed} from './palette.js';
+import {ButtonSkin, dropSkinCaches, PanelSkin, PillSkin, prebake, SliderSkin, TileSkin} from './qsskin.js';
 import {openSettings} from './settings.js';
+import {qqsRowY, squished} from './shadematerial.js';
 import {SpongyList} from './spongy.js';
 import {BAR_HEIGHT, inkBox, SYSTEM_SPAN, SystemIcons} from './statusbar.js';
 import {TileEditPage} from './tileedit.js';
@@ -196,14 +198,19 @@ const MOBILE_ICONS = ['ic_signal_cellular_0_4_bar', 'ic_signal_cellular_1_4_bar'
 // The tiles, in a tablet's order (a phone's is the edit mode's, tileorder.js; no power-profiles-daemon: battery saver
 // shows unavailable). state: 'active' | 'inactive' | 'unavailable'. A wide tile's second line is secondary; a phone's
 // large tile shows phoneLabel and phoneSecondary instead where a spec has them, and landLabel and landSecondary while
-// the phone is turned sideways. A spec with present() is shown only while it says so.
+// the phone is turned sideways. A spec with present() is shown only while it says so; one whose state can be
+// 'unavailable' says mayBeUnavailable (a sculpted look bakes its pictures for that ahead too, skin.js); secondaries
+// (phoneSecondaries, landSecondaries for those lines) lists the second lines it may show in its other states, known
+// now (a sculpted look whose decoration keeps clear of the labels bakes ahead for each).
 const TILES = [
     {
         id: 'wifi', label: N_('Wi-Fi'), panel: 'wifi',
         icon: s => !s.wifi.enabled ? 'ic_signal_wifi_off'
             : s.wifi.connected ? `ic_wifi_${[0, 1, 2, 2, 3][s.wifi.level] ?? 0}` : 'ic_wifi_0',
         state: s => !s.wifi.available ? 'unavailable' : s.wifi.enabled ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => s.wifi.enabled && s.wifi.connected ? s.wifi.name : '',
+        secondaries: s => [s.wifi.name ?? ''],
         toggle: s => s.setWifiEnabled(!s.wifi.enabled),
     },
     {
@@ -211,13 +218,16 @@ const TILES = [
         icon: s => !s.bluetooth.powered ? 'qs_bluetooth_icon_off'
             : s.bluetooth.connected ? 'qs_bluetooth_icon_on' : 'qs_bluetooth_icon_disconnected',
         state: s => !s.bluetooth.available ? 'unavailable' : s.bluetooth.powered ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => s.bluetooth.powered && s.bluetooth.connected ? s.bluetooth.name : '',
+        secondaries: s => [s.bluetooth.name ?? ''],
         toggle: s => s.setBluetooth(!s.bluetooth.powered),
     },
     {
         id: 'flashlight', label: N_('Flashlight'),
         icon: s => s.torch ? 'qs_flashlight_icon_on' : 'qs_flashlight_icon_off',
         state: s => s.torch === null ? 'unavailable' : s.torch ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         toggle: s => s.setTorch(!s.torch),
     },
     {
@@ -227,6 +237,7 @@ const TILES = [
         // a phone's is Android's Modes tile, Do Not Disturb its one mode; turned sideways it is Do Not Disturb again
         phoneLabel: N_('Modes'),
         phoneSecondary: s => s.dnd ? _('Do Not Disturb') : '',
+        phoneSecondaries: () => [_('Do Not Disturb')],
         landLabel: N_('Do Not Disturb'),
         landSecondary: () => '',
         toggle: s => {
@@ -244,9 +255,13 @@ const TILES = [
         icon: s => !s.mobile.present ? 'ic_qs_no_sim'
             : s.mobile.dataEnabled ? MOBILE_ICONS[s.mobile.level] ?? MOBILE_ICONS[0] : 'ic_signal_mobile_data_off',
         state: s => !s.mobile.present || s.airplane ? 'unavailable' : s.mobile.dataEnabled ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => !s.mobile.present ? _('No SIM')
             : s.mobile.dataEnabled ? s.mobile.operator || pgettext('mobile data', 'On') : pgettext('mobile data', 'Off'),
+        secondaries: s => [_('No SIM'), s.mobile.operator || pgettext('mobile data', 'On'),
+            pgettext('mobile data', 'Off')],
         phoneSecondary: s => !s.mobile.present ? _('No SIM') : s.mobile.dataEnabled ? s.mobile.operator : '',
+        phoneSecondaries: s => [_('No SIM'), s.mobile.operator ?? ''],
         toggle: s => s.setMobileData(!s.mobile.dataEnabled),
     },
     {
@@ -259,6 +274,7 @@ const TILES = [
         present: s => s.ethernet.present,
         state: s => s.ethernet.on || s.ethernet.enabled ? 'active' : 'inactive',
         secondary: s => s.ethernet.connected ? _('Connected') : s.ethernet.enabled ? _('Connecting…') : '',
+        secondaries: () => [_('Connected'), _('Connecting…')],
         toggle: s => s.setEthernet(!(s.ethernet.on || s.ethernet.enabled)),
     },
     {
@@ -289,6 +305,7 @@ const TILES = [
         id: 'saver', label: N_('Battery Saver'), panel: 'power',
         icon: s => s.powerSave ? 'qs_battery_saver_icon_on' : 'qs_battery_saver_icon_off',
         state: s => s.powerSave === null ? 'unavailable' : s.powerSave ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         toggle: s => s.setPowerSave(!s.powerSave),
     },
     {
@@ -338,8 +355,10 @@ class Tile extends St.Button {
         this._phone = kind !== 'tablet';
         this._land = false;             // a phone's turned sideways (setLand)
         this._radius = TILE_RADIUS;
+        this._skinned = null;           // the Top shade's sculpted look on it (setSkin, qsskin.js)
         const label = _(this._phone ? spec.phoneLabel ?? spec.label : spec.label);
         this._secondaryText = (this._phone ? spec.phoneSecondary : null) ?? spec.secondary;
+        this._secondaryChoices = this._phone && spec.phoneSecondary ? spec.phoneSecondaries : spec.secondaries;
         this.accessible_name = label;
         if (kind === 'tablet')
             this._palette = DUAL_TARGET.has(spec.id) ? TABLET_DUAL_COLORS : TABLET_TILE_COLORS;
@@ -378,7 +397,9 @@ class Tile extends St.Button {
                 const type = event.type();
                 if (type === Clutter.EventType.TOUCH_BEGIN || type === Clutter.EventType.BUTTON_PRESS) {
                     const [ok, x] = this.transform_stage_point(...event.get_coords());
-                    this._onTarget = !ok || x < px(2 * TABLET_TARGET_INSET + TABLET_TARGET);
+                    // a sculpted look's: its coin, at the track's start on, at its end off
+                    this._onTarget = !ok || (this._skinned ? this._skinned.onTarget(x)
+                        : x < px(2 * TABLET_TARGET_INSET + TABLET_TARGET));
                 }
                 return Clutter.EVENT_PROPAGATE;
             });
@@ -408,6 +429,7 @@ class Tile extends St.Button {
         this._colorT = 1;
         state.connectObject('changed', () => this._sync(), this);
         this._heightPx = TILE_H;
+        this._squish = 1;               // Material's first pull: the share of its height it has (setSquish)
         this._applyStyle();
         this._sync();
         // its colours are the palette's arrays: drawn again in the theme's as it changes
@@ -422,6 +444,7 @@ class Tile extends St.Button {
 
         const mode = spec.state(state);
         this.reactive = mode !== 'unavailable' || !!spec.panel;
+        this._skinned?.sync(mode, this._icon.name);
         if (mode === this._mode) {
             this._layoutContent();
             return;
@@ -453,7 +476,31 @@ class Tile extends St.Button {
         return colors;
     }
 
+    // a sculpted look of the Top shade (qsskin.js) in place of its colours, or null for them again
+    setSkin(skin) {
+        if (skin === (this._skinned?.skin ?? null))
+            return;
+        this._skinned?.destroy();
+        this._skinned = null;
+        if (skin) {
+            this._skinned = new TileSkin(this, skin, {content: this._content, icon: this._icon, label: this._label,
+                secondary: this._secondary, target: this._target, highlight: this._highlight}, this._spec.id,
+            {bothAvailable: !!this._spec.mayBeUnavailable,
+                secondaries: () => this._secondaryChoices?.(this._state) ?? []});
+            this._skinned.sync(this._mode, this._icon.name);
+        } else if (this.wide) {
+            this._label.font_name = fontName(TILE_LABEL_FONT);
+            this._secondary.font_name = fontName(TILE_SECONDARY_FONT);
+        }
+        this._applyStyle();
+        this._layoutContent();
+    }
+
     _applyStyle() {
+        if (this._skinned) {
+            this._skinned.style();
+            return;
+        }
         const {bg, fg, glyph = fg, target} = this._colors();
         const r = px(this._radius).toFixed(2);
         this.style = `background-color: ${colorStyle(bg)}; border-radius: ${r}px;`;
@@ -474,6 +521,7 @@ class Tile extends St.Button {
     // is a toggle in the toggles card, @size square (screen px), its corners a third of that as a tile's are, in the
     // toggles' colours.
     setLand(land, size = TILE_H) {
+        this.setSquish(1);
         if (land === this._land && (this.wide || !land || size === this._heightPx))
             return;
         this._land = land;
@@ -483,6 +531,8 @@ class Tile extends St.Button {
             this._label.text = label;
             this.accessible_name = label;
             this._secondaryText = (land ? spec.landSecondary : null) ?? spec.phoneSecondary ?? spec.secondary;
+            this._secondaryChoices = land && spec.landSecondary ? spec.landSecondaries
+                : spec.phoneSecondary ? spec.phoneSecondaries : spec.secondaries;
             this._sync();
             return;
         }
@@ -498,6 +548,37 @@ class Tile extends St.Button {
         this._layoutContent();
     }
 
+    // Material's first pull (shadematerial.js, SquishTile): the tile @k of its height, and its icon's target too, the
+    // icon and the labels their size, centred and cut to it
+    setSquish(k) {
+        if (Math.abs(k - this._squish) < 0.0005)
+            return;
+        this._squish = k;
+        this._applySquish();
+    }
+
+    _applySquish() {
+        const k = this._squish;
+        const {height, offset} = squished(this._heightPx, k);
+        this.height = px(height);
+        if (k < 1) {
+            this._content.translation_y = px(offset);
+            this._content.set_clip(0, px(-offset), px(this._w), px(height));
+        } else {
+            this._content.translation_y = 0;
+            this._content.remove_clip();
+        }
+        this._placeTarget();
+    }
+
+    _placeTarget() {
+        if (!this._target)
+            return;
+        const h = TABLET_TARGET * this._squish;
+        this._target.set_size(px(TABLET_TARGET), px(h));
+        this._target.set_position(px(TABLET_TARGET_INSET), px(this._heightPx / 2 - h / 2));
+    }
+
     // the tile's width (screen px), from the layout
     setWidthPx(w) {
         if (Math.abs(w - this._w) < 0.01)
@@ -505,6 +586,8 @@ class Tile extends St.Button {
         this._w = w;
         this.width = px(w);
         this._layoutContent();
+        if (this._squish < 1)
+            this._applySquish();
     }
 
     _layoutContent() {
@@ -514,40 +597,46 @@ class Tile extends St.Button {
         const cy = h / 2;
         if (!this.wide) {
             this._icon.set_position(px((w - ICON) / 2), px(cy - ICON / 2));
+            this._skinned?.layout(w, h);
             return;
         }
         this._icon.set_position(px(LARGE_ICON_CX - LARGE_ICON / 2), px(cy - LARGE_ICON / 2));
-        this._target?.set_position(px(TABLET_TARGET_INSET), px(cy - TABLET_TARGET / 2));
+        this._placeTarget();
         const textW = px(Math.max(w - LARGE_TEXT_X - TABLET_TEXT_END, 0));
         this._label.width = textW;
         this._secondary.width = textW;
-        const labelSize = 14 * 3, secondarySize = 12 * 3;
         // sideways a label alone may take two lines (Do Not Disturb in a quarter of the column)
         const wrap = this._land && !this._secondary.text;
+        // a sculpted look's labels: their own room, the label smaller to fit it (qsskin.js)
+        const textX = this._skinned?.fit(w, wrap) ?? LARGE_TEXT_X;
+        const labelSize = (this._skinned?.labelSp ?? 14) * 3, secondarySize = 12 * 3;
         this._label.line_wrap = wrap;
         this._label.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         this._label.ellipsize = wrap ? Pango.EllipsizeMode.NONE : Pango.EllipsizeMode.END;
         let wrapped = 0;
         if (wrap) {
             const [, oneLine] = this._label.get_preferred_height(-1);
-            const [, h2] = this._label.get_preferred_height(textW);
+            const [, h2] = this._label.get_preferred_height(this._label.width);
             if (h2 > 1.5 * oneLine)
                 wrapped = h2;
         }
         if (this._secondary.text) {
             // the label and the secondary line, centred together
-            placeCapCentered(this._label, px(LARGE_TEXT_X), px(cy - 24), px(labelSize));
-            placeCapCentered(this._secondary, px(LARGE_TEXT_X), px(cy + 30), px(secondarySize));
+            placeCapCentered(this._label, px(textX), px(cy - 24), px(labelSize));
+            placeCapCentered(this._secondary, px(textX), px(cy + 30), px(secondarySize));
         } else if (wrapped) {
-            this._label.set_position(px(LARGE_TEXT_X), px(cy) - wrapped / 2);
+            this._label.set_position(px(textX), px(cy) - wrapped / 2);
         } else {
-            placeCapCentered(this._label, px(LARGE_TEXT_X), px(cy), px(labelSize));
+            placeCapCentered(this._label, px(textX), px(cy), px(labelSize));
         }
         this._secondary.visible = !!this._secondary.text;
+        this._skinned?.layout(w, h);
     }
 
     destroy() {
         this._spring?.stop();
+        this._skinned?.destroy();
+        this._skinned = null;
         super.destroy();
     }
 });
@@ -571,8 +660,11 @@ class LevelSlider extends St.Widget {
         // the track's ends and the auto button's size, screen px of the row; a tablet's layout moves them
         this._x0 = SLIDER_X;
         this._x1 = SLIDER_END;
+        this._end = AUTO_X + AUTO_SIZE;
         this._autoSize = AUTO_SIZE;
         this._autoOff = SurfaceEffect[1];
+        this.skinStyle = 0;             // its slab's decoration in a sculpted look (1 a sun's, 2 a sound's)
+        this._skinned = null;
 
         this._track = new Canvas({
             x: px(SLIDER_X), y: 0, width: px(SLIDER_END - SLIDER_X), height: px(THUMB_H), reactive: true,
@@ -616,6 +708,29 @@ class LevelSlider extends St.Widget {
         return this._dragging;
     }
 
+    // a sculpted look of the Top shade (qsskin.js) in place of its colours, or null for them again
+    setSkin(skin) {
+        if (skin === (this._skinned?.skin ?? null))
+            return;
+        this._skinned?.destroy();
+        this._skinned = skin ? new SliderSkin(this, skin, {track: this._track, auto: this._auto,
+            autoIcon: this._autoIcon}, this.skinStyle, THUMB_H) : null;
+        if (this._skinned) {
+            // every icon its level can show (the spec's at a twentieth's steps), baked ahead
+            this._skinned.setTrackIcons([...new Set(Array.from({length: 21}, (_, i) => this._spec.icon(i / 20)))]);
+            this._skinned.setTrackIcon(this._spec.icon(this._value));
+            this._skinned.setSpan(this._x0, this._x1, this._end, this._autoSize);
+            this._skinned.setValue(this._value);
+        }
+        this._styleAuto();
+        this._repaint();
+    }
+
+    _repaint() {
+        if (!this._skinned)
+            this._track.queue_repaint();
+    }
+
     // the button at the row's end, another one (a phone's sideways rows: Dark theme for adaptive brightness)
     setButton(button) {
         if (button === this._spec.button)
@@ -626,6 +741,7 @@ class LevelSlider extends St.Widget {
         this._autoOn = !!button.on();
         this._autoT = this._autoOn ? 1 : 0;
         this._styleAuto();
+        this._skinned?.setTrackIcon(this._spec.icon(this._value));
     }
 
     // a tablet's row: the track from @x0 to @x1, then the auto button of @autoSize at the row's end @end, the parts
@@ -633,6 +749,7 @@ class LevelSlider extends St.Widget {
     setSpan(x0, x1, end, autoSize, offColor) {
         this._x0 = x0;
         this._x1 = x1;
+        this._end = end;
         this._autoSize = autoSize;
         this._autoOff = offColor;
         this.set_size(px(end), px(THUMB_H));
@@ -642,7 +759,8 @@ class LevelSlider extends St.Widget {
         this._auto.set_size(px(autoSize), px(autoSize));
         this._auto.visible = autoSize > 0;
         this._styleAuto();
-        this._track.queue_repaint();
+        this._skinned?.setSpan(x0, x1, end, autoSize);
+        this._repaint();
     }
 
     sync() {
@@ -650,7 +768,9 @@ class LevelSlider extends St.Widget {
             const v = this._spec.get();
             if (v !== null && Math.abs(v - this._value) > 1e-4) {
                 this._value = v;
-                this._track.queue_repaint();
+                this._skinned?.setValue(v, this.mapped);
+                this._skinned?.setTrackIcon(this._spec.icon(v));
+                this._repaint();
             }
         }
         const on = !!this._spec.button.on();
@@ -672,6 +792,12 @@ class LevelSlider extends St.Widget {
     }
 
     _styleAuto() {
+        if (this._skinned) {
+            const button = this._spec.button;
+            this._skinned.setButton(this._autoOn, button.icon?.() ?? button.icons[this._autoOn ? 1 : 0]);
+            this._auto.accessible_name = typeof button.name === 'function' ? button.name() : button.name;
+            return;
+        }
         const t = clamp(this._autoT, 0, 1);
         const bg = mixColor(this._autoOff, [Color.primary, 1], t);
         const fg = mix(Color.onSurface, Color.onPrimary, t);
@@ -685,14 +811,20 @@ class LevelSlider extends St.Widget {
     _dragTo(gesture) {
         const point = gesture.get_point_coords(0);      // in the track's own coordinates
         const w = this._x1 - this._x0;
-        const v = clamp((point.x * SCALE - THUMB_W / 2) / (w - THUMB_W));
-        if (!this._dragging) {
+        // the level under the finger: a sculpted look's knob follows it along its slot
+        const [a, b] = this._skinned?.slot(w) ?? [THUMB_W / 2, w - THUMB_W / 2];
+        const v = clamp((point.x * SCALE - a) / (b - a));
+        const first = !this._dragging;
+        if (first) {
             this._dragging = true;
             this._spec.dragging?.(true);
+            this._skinned?.setDragging(true);
         }
         this._value = v;
         this._spec.set(v);
-        this._track.queue_repaint();
+        // the knob glides to where the finger came down, then follows it
+        this._skinned?.setValue(v, first);
+        this._repaint();
     }
 
     _endDrag() {
@@ -700,6 +832,8 @@ class LevelSlider extends St.Widget {
             return;
         this._dragging = false;
         this._spec.dragging?.(false);
+        this._skinned?.setDragging(false);
+        this._skinned?.setTrackIcon(this._spec.icon(this._value));
         // what the level settled on, if it is not where the finger left it (the volume's steps)
         this.sync();
     }
@@ -727,6 +861,8 @@ class LevelSlider extends St.Widget {
     }
 
     _paintTrack(cr) {
+        if (this._skinned)
+            return;
         screenPixels(cr);
         const w = this._x1 - this._x0;
         const c = THUMB_W / 2 + this._value * (w - THUMB_W);
@@ -782,6 +918,8 @@ class LevelSlider extends St.Widget {
     destroy() {
         this._autoSpring?.stop();
         this._iconAnim?.stop();
+        this._skinned?.destroy();
+        this._skinned = null;
         super.destroy();
     }
 });
@@ -807,6 +945,7 @@ function brightnessSlider(state, shade) {
         dragging: d => shade.setBrightnessDragging?.(d),
     });
     slider.button = auto;
+    slider.skinStyle = 1;
     slider.landButton = {
         name: _('Dark theme'),
         icons: ['qs_light_dark_theme_icon_off', 'qs_light_dark_theme_icon_on'],
@@ -880,6 +1019,7 @@ function volumeSlider(soundMode = false) {
         }
         slider.sync();
     };
+    slider.skinStyle = 2;
     control.connectObject('default-sink-changed', syncStream, 'state-changed', syncStream, slider);
     sound.connectObject('changed::allow-volume-above-100-percent', () => slider.sync(), slider);
     slider.connect('destroy', () => stream?.disconnectObject(slider));
@@ -911,12 +1051,15 @@ class ActiveAppsPill extends St.Button {
         this._info = new VectorIcon('ic_qs_footer_info', px(PILL_ICON), Color.onSurface);
         this._text = new Clutter.Text({font_name: fontName(PILL_FONT), ellipsize: Pango.EllipsizeMode.END});
         themed(this, () => {
+            if (this._skinned)
+                return;
             this.style = `background-color: ${colorStyle(TABLET_TILE)}; border-radius: ${px(FOOTER_BUTTON / 2)}px;`;
             this._text.color = cogl(Color.onSurface);
         });
         this._chevron = new VectorIcon('ic_chevron_end', px(PILL_ICON), Color.onSurface);
         for (const child of [this._info, this._text, this._chevron])
             this._box.add_child(child);
+        this._skinned = null;
         this.connect('clicked', () => onTap());
         this.count = 0;
         this._names = [];               // the well-known names on the session bus
@@ -1001,6 +1144,24 @@ class ActiveAppsPill extends St.Button {
             this.setCount(ids.size);
     }
 
+    // a sculpted look of the Top shade (qsskin.js), or null for the theme's colours
+    setSkin(skin) {
+        if (skin === (this._skinned?.skin ?? null))
+            return;
+        this._skinned?.destroy();
+        this._skinned = skin ? new PillSkin(this._box, skin, {texts: [this._text], icons: [this._info, this._chevron],
+            button: this}) : null;
+        if (!skin) {
+            this.style = `background-color: ${colorStyle(TABLET_TILE)}; border-radius: ${px(FOOTER_BUTTON / 2)}px;`;
+            this._text.color = cogl(Color.onSurface);
+            this._info.setColor(Color.onSurface);
+            this._chevron.setColor(Color.onSurface);
+        } else {
+            this.style = null;
+        }
+        this.setWidthPx(this._w ?? 0);
+    }
+
     setCount(n) {
         this.count = n;
         // the footer of quick settings: how many apps are running with no window (Android counts the apps with a
@@ -1019,6 +1180,7 @@ class ActiveAppsPill extends St.Button {
         this._chevron.set_position(px(w - PILL_CHEVRON_END - PILL_ICON / 2), px(cy - PILL_ICON / 2));
         this._text.width = px(Math.max(0, w - PILL_TEXT_X - PILL_CHEVRON_END - PILL_ICON / 2 - 24));
         placeCapCentered(this._text, px(PILL_TEXT_X), px(cy), px(14 * 3));
+        this._skinned?.place(0, 0, w, FOOTER_BUTTON);
     }
 });
 
@@ -1030,13 +1192,28 @@ class FooterButton extends St.Button {
             reactive: true, can_focus: true, accessible_name: name,
         });
         this.set_child(new VectorIcon(icon, px(FOOTER_ICON), fg));
+        this._iconName = icon;
+        this._skinned = null;
         this._bg = bg;
         themed(this, () => this.setFill(this._bg));
+    }
+
+    // a sculpted look of the Top shade (qsskin.js): its icon alone, raised; null: its fill again
+    setSkin(skin) {
+        if (skin === (this._skinned?.skin ?? null))
+            return;
+        this._skinned?.destroy();
+        this._skinned = skin ? new ButtonSkin(this, skin, FOOTER_BUTTON, this._iconName) : null;
+        this.setFill(this._bg);
     }
 
     // its fill, [rgb, alpha] (a tablet's settings button is a tile's)
     setFill(bg) {
         this._bg = bg;
+        if (this._skinned) {
+            this.style = null;
+            return;
+        }
         this.style = `background-color: ${colorStyle(bg)}; border-radius: ${px(FOOTER_BUTTON / 2)}px;`;
     }
 });
@@ -1406,6 +1583,87 @@ class QSPanel extends St.Widget {
 
         this._layout = null;
         this._q = -1;
+        // the Top shade's sculpted look (setSkin): the panel under a phone's small tiles, the bakes ahead of a pull
+        this._skin = null;
+        this._smallPanel = null;
+        this._unbake = null;
+        this.connect('destroy', () => {
+            this._unbake?.();
+            this._smallPanel?.destroy();
+        });
+    }
+
+    // A sculpted look of the Top shade (qsskin.js, skin.js) on every element, or null for the theme's colours again.
+    // The shade sets it while it is shut; its pictures are baked then, one at a time when the shell is idle.
+    setSkin(skin) {
+        if (skin === this._skin)
+            return;
+        this._skin = skin;
+        this._unbake?.();
+        this._unbake = null;
+        for (const tile of this._tileById.size ? this._tileById.values() : this._tiles)
+            tile.setSkin(skin);
+        for (const slider of [this._brightness, this._volume, this._land?.volume])
+            slider?.setSkin(skin);
+        for (const button of [this._settingsButton, this._powerButton, this._editButton])
+            button?.setSkin(skin);
+        this._activeApps?.setSkin(skin);
+        this._smallPanel?.destroy();
+        this._smallPanel = skin && !TABLET ? new PanelSkin(this, skin, this._header) : null;
+        if (this._land)
+            this._skinLand();
+        if (this._layout)
+            this.setLayout(this._layout);
+        this._relayout();
+        if (!skin)
+            dropSkinCaches();
+    }
+
+    // the sideways cards: the look's panels under them, or their own fill again
+    _skinLand() {
+        const land = this._land, skin = this._skin;
+        for (const card of [land.toggles, land.levels, land.media]) {
+            card._panel?.destroy();
+            card._panel = skin ? new PanelSkin(card, skin) : null;
+        }
+        for (const restyle of land.restyle)
+            restyle();
+        land.media.setSkin(skin);
+        land.volume.setSkin(skin);
+    }
+
+    _placeLandPanels() {
+        const land = this._land;
+        if (!land || !this._skin)
+            return;
+        const {qs} = this._layout;
+        land.toggles._panel?.place(0, 0, qs.width, lerp(land.collapsedH, land.expandedH, land.expand));
+        land.levels._panel?.place(0, 0, land.halfW, land.levelsH);
+        land.media._panel?.place(0, 0, land.halfW, land.levelsH);
+    }
+
+    // a sculpted look's panel round a phone's small tiles where they are at @q, @alpha as they show (a phone's upright
+    // layout: they keep their size as they come down)
+    _placeSmallPanel(q, alpha) {
+        const panel = this._smallPanel;
+        if (!panel)
+            return;
+        const small = this._tiles.filter(tile => tile.kind === 'small' && !tile._hidden);
+        if (!this._layout?.phone || this._layout.pages || small.length === 0) {
+            panel.show(0);
+            return;
+        }
+        const {qs} = this._layout;
+        const shift = (q - 1) * (qs.gridTop - qs.qqsTop);
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const tile of small) {
+            const y = qs.gridTop + tile._row * qs.pitch + shift;
+            x0 = Math.min(x0, tile._x);
+            x1 = Math.max(x1, tile._x + tile._w);
+            y0 = Math.min(y0, y);
+            y1 = Math.max(y1, y + TILE_H);
+        }
+        panel.placeAround(x0, y0, x1, y1, alpha);
     }
 
     _presentKey() {
@@ -1416,6 +1674,8 @@ class QSPanel extends St.Widget {
         const tile = new Tile(spec, this._state, (t, longPress) => this._shade.onTileActivated?.(t, longPress), kind);
         tile.kind = kind;
         tile.spec = spec;
+        if (this._skin)
+            tile.setSkin(this._skin);
         // over the sideways cards, under the footer (before it is there: in order)
         if (this._footer)
             this.insert_child_below(tile, this._footer);
@@ -1536,6 +1796,11 @@ class QSPanel extends St.Widget {
         // the edit mode turns with the phone
         if (this._edit?.isOpen)
             this._edit.setLayout(layout);
+        // a sculpted look's pictures at their new sizes, baked ahead
+        if (this._skin) {
+            this._unbake?.();
+            this._unbake = prebake([this]);
+        }
     }
 
     _setTablet(layout) {
@@ -1559,6 +1824,7 @@ class QSPanel extends St.Widget {
             this._activeApps.setWidthPx(qs.settingsCX - FOOTER_BUTTON / 2 - PILL_GAP - qs.left);
         }
         this._settingsButton.setFill(TABLET_TILE);
+        this._placeSmallPanel(1, 0);
     }
 
     // A phone's: the large tiles two to a row, the small ones four to a row under them
@@ -1590,18 +1856,20 @@ class QSPanel extends St.Widget {
         this._settingsButton.x = px(qs.settingsCX - FOOTER_BUTTON / 2);
         this._powerButton.x = px(qs.powerCX - FOOTER_BUTTON / 2);
         this._editButton.x = px(qs.editCX - FOOTER_BUTTON / 2);
+        this._placeSmallPanel(1, 0);
     }
 
     // @contentAlpha: the header's; @mirror: all but the brightness slider fade while it is dragged; @slide: a tablet's
-    // quick settings on their way down, how far above their places they are (screen px, 0 or less)
-    layoutFor({q, contentAlpha, mirror = 0, slide = 0}) {
-        this._lastFor = {q, contentAlpha, mirror, slide};
+    // quick settings on their way down, how far above their places they are (screen px, 0 or less); @squish: the
+    // Material look's QQS tiles on the first pull, the share of their height they have (1: whole)
+    layoutFor({q, contentAlpha, mirror = 0, slide = 0, squish = 1}) {
+        this._lastFor = {q, contentAlpha, mirror, slide, squish};
         if (!this._layout)
             return;
         if (this._layout.pages)
             this._layoutLand(contentAlpha, 1 - mirror, slide);
         else if (this._layout.phone)
-            this._layoutPhone(q, contentAlpha, 1 - mirror);
+            this._layoutPhone(q, contentAlpha, 1 - mirror, squish);
         else
             this._layoutTablet(q, contentAlpha, 1 - mirror, slide);
         // in the edit mode only its page shows
@@ -1617,8 +1885,9 @@ class QSPanel extends St.Widget {
     // A phone's quick settings on the first pull are the first two rows of tiles, where they stay as the notification
     // panel comes down and uncovers them (the shade cuts them at its top), and the header, fading in with the shade's
     // content. The second pull moves those rows down to make room for the brightness row while the header turns into
-    // the big clock's, and the other rows, the brightness row and the footer fade in.
-    _layoutPhone(q, contentAlpha, keep) {
+    // the big clock's, and the other rows, the brightness row and the footer fade in. The Material look squishes the
+    // QQS tiles on the first pull (@squish), and their rows close up with them.
+    _layoutPhone(q, contentAlpha, keep, squish = 1) {
         const {qs} = this._layout;
         if (q !== this._q)
             this._header.setProgress(q);
@@ -1632,7 +1901,10 @@ class QSPanel extends St.Widget {
                 continue;
             const qqs = tile._row < qs.qqsRows;
             const qsY = qs.gridTop + tile._row * qs.pitch;
-            const y = qqs ? lerp(qs.qqsTop + tile._row * qs.pitch, qsY, q) : qsY + shift;
+            const qqsY = squish < 1 ? qqsRowY(qs.qqsTop, tile._row, TILE_H, qs.gap, squish)
+                : qs.qqsTop + tile._row * qs.pitch;
+            const y = qqs ? lerp(qqsY, qsY, q) : qsY + shift;
+            tile.setSquish(qqs ? squish : 1);
             tile.set_position(px(tile._x), px(y));
             const alpha = (qqs ? 1 : content) * keep;
             tile.opacity = Math.round(255 * alpha);
@@ -1647,17 +1919,23 @@ class QSPanel extends St.Widget {
         this._footer.opacity = Math.round(255 * footer * keep);
         this._footer.visible = footer > 0;
         this._q = q;
+        const qqsSmall = this._tiles.some(tile => tile.kind === 'small' && !tile._hidden && tile._row < qs.qqsRows);
+        this._placeSmallPanel(q, (qqsSmall ? 1 : content) * keep);
     }
 
     // --- a phone turned sideways: the quick settings page (shadelayout.js: pages)
 
     _makeLand() {
+        const restyle = [];
         const card = actor => {
-            themed(actor, () => {
-                actor.style = `background-color: ${colorStyle(SurfaceEffect[1])}; ` +
+            // (a sculpted look's panel instead: _skinLand)
+            const style = () => {
+                actor.style = this._skin ? null : `background-color: ${colorStyle(SurfaceEffect[1])}; ` +
                     `border: ${px(3).toFixed(2)}px solid ${rgba(Color.onSurface, 0.12)}; ` +
                     `border-radius: ${px(TILE_RADIUS).toFixed(2)}px;`;
-            });
+            };
+            themed(actor, style);
+            restyle.push(style);
             // under the tiles and the rows
             this.insert_child_above(actor, this._header);
             return actor;
@@ -1686,6 +1964,10 @@ class QSPanel extends St.Widget {
         this.add_child(land.handle);
         this.insert_child_above(land.volume, this._brightness);
         land.actors = [land.toggles, land.levels, land.media, land.handle, land.volume];
+        land.restyle = restyle;
+        this._land = land;
+        if (this._skin)
+            this._skinLand();
         return land;
     }
 
@@ -1756,6 +2038,7 @@ class QSPanel extends St.Widget {
         }
         land.toggles.set_size(px(qs.width), px(lerp(land.collapsedH, land.expandedH, land.expand)));
         land.handle.set_size(px(qs.width), px(LAND_HANDLE_H));
+        this._smallPanel?.show(0);
 
         // the two cards side by side, a row's height and a gap between the rows inside
         // (qs.levelsFull, HyperOS's upright: the levels card across the column, the media card, if any, in a row of its
@@ -1782,6 +2065,7 @@ class QSPanel extends St.Widget {
         this._powerButton.x = px(qs.powerCX - FOOTER_BUTTON / 2);
         this._editButton.x = px(qs.editCX - FOOTER_BUTTON / 2);
         land.list.offset = land.scroll = clamp(land.scroll, 0, this._maxScroll());
+        this._placeLandPanels();
     }
 
     // the column's height as laid out now, from the first row's top, and how far it scrolls
@@ -1833,6 +2117,7 @@ class QSPanel extends St.Widget {
 
         const togglesH = lerp(land.collapsedH, land.expandedH, land.expand);
         land.toggles.height = px(togglesH);
+        land.toggles._panel?.place(0, 0, qs.width, togglesH);
         place(land.toggles, qs.left, y, alpha);
         for (const tile of land.small) {
             const rowAlpha = tile._row === 0 ? 1 : land.expand ** 2;

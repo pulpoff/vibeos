@@ -408,17 +408,30 @@ sw_status_empty (SwStatus *self, const char *icon_name, const char *text, const 
 
 /* ---- buttons --------------------------------------------------------------------------------------------------- */
 
-static const char *const button_classes[] = { "filled", "tonal", "outlined", "text", "danger" };
+/* libvibeos's buttons (vibeos.css), every app's: a danger button is a filled one in the error colours */
+static const char *const button_classes[] = {
+  "vibeos-filled-button", "vibeos-tonal-button", "vibeos-outlined-button", "vibeos-text-button", "vibeos-filled-button",
+};
+
+static void
+button_set_classes (GtkWidget *button, SwButtonStyle style)
+{
+  for (guint i = 0; i < G_N_ELEMENTS (button_classes); i++)
+    gtk_widget_remove_css_class (button, button_classes[i]);
+  gtk_widget_remove_css_class (button, "sw-danger");
+  gtk_widget_add_css_class (button, button_classes[style]);
+  if (style == SW_BUTTON_DANGER)
+    gtk_widget_add_css_class (button, "sw-danger");
+}
 
 GtkWidget *
 sw_button_new (const char *label, SwButtonStyle style)
 {
-  GtkWidget *text = gtk_label_new (label), *button = vibeos_pressable_new (text);
+  GtkWidget *text = gtk_label_new (label), *button = gtk_button_new ();
 
   gtk_label_set_ellipsize (GTK_LABEL (text), PANGO_ELLIPSIZE_END);
-  gtk_widget_add_css_class (button, "sw-button");
-  gtk_widget_add_css_class (button, button_classes[style]);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
+  gtk_button_set_child (GTK_BUTTON (button), text);
+  button_set_classes (button, style);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   gtk_widget_set_valign (button, GTK_ALIGN_CENTER);
   return button;
@@ -427,7 +440,7 @@ sw_button_new (const char *label, SwButtonStyle style)
 void
 sw_button_set_label (GtkWidget *button, const char *label)
 {
-  GtkWidget *text = vibeos_pressable_get_child (VIBEOS_PRESSABLE (button));
+  GtkWidget *text = gtk_button_get_child (GTK_BUTTON (button));
 
   gtk_label_set_text (GTK_LABEL (text), label);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
@@ -436,9 +449,7 @@ sw_button_set_label (GtkWidget *button, const char *label)
 void
 sw_button_set_style (GtkWidget *button, SwButtonStyle style)
 {
-  for (guint i = 0; i < G_N_ELEMENTS (button_classes); i++)
-    gtk_widget_remove_css_class (button, button_classes[i]);
-  gtk_widget_add_css_class (button, button_classes[style]);
+  button_set_classes (button, style);
 }
 
 GtkWidget *
@@ -601,10 +612,8 @@ sw_install_button_new (JsonObject *app)
   gtk_widget_set_halign (ib->stack, GTK_ALIGN_END);
   gtk_widget_add_css_class (ib->stack, "sw-install");
   ib->button = sw_button_new (_("Install"), SW_BUTTON_TONAL);
-  gtk_widget_add_css_class (ib->button, "small");
   /* the action is read whole at any font size: the app's name beside it gives way instead */
-  gtk_label_set_ellipsize (GTK_LABEL (vibeos_pressable_get_child (VIBEOS_PRESSABLE (ib->button))),
-                           PANGO_ELLIPSIZE_NONE);
+  gtk_label_set_ellipsize (GTK_LABEL (gtk_button_get_child (GTK_BUTTON (ib->button))), PANGO_ELLIPSIZE_NONE);
   g_signal_connect (ib->button, "clicked", G_CALLBACK (on_install_clicked), ib);
   gtk_stack_add_child (GTK_STACK (ib->stack), ib->button);
 
@@ -666,6 +675,9 @@ app_icon (JsonObject *app, int size)
 
   sw_image_set_fallback (SW_IMAGE (icon), "sw-package-symbolic");
   sw_image_set_url (SW_IMAGE (icon), sw_app_icon_url (app, size));
+  /* a square of `size` wherever it is: an image fills the box it is given, so a box wider than the icon (its tile's,
+   * its row's) would stretch it out of its shape */
+  gtk_widget_set_halign (icon, GTK_ALIGN_START);
   gtk_widget_set_valign (icon, GTK_ALIGN_START);
   return icon;
 }
@@ -776,12 +788,45 @@ soft_breaks (const char *name)
   return g_string_free (out, FALSE);
 }
 
+/* A tile is `width` wide whatever its name. GTK asks a wrapping label how wide it has to be for a given height, and
+ * a strip asks its tiles their width for the strip's height: a long name then answered with the width its two lines
+ * take whole ("English speech recognition (Parakeet)" on 2 lines, unshortened), and its tile came out wider than the
+ * others, its icon stretched across it. The tile's content is measured at the tile's width only, and the name breaks
+ * and ends in an ellipsis within it. */
+static void
+tile_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *min, int *nat, int *min_base,
+              int *nat_base)
+{
+  GtkWidget *content = gtk_widget_get_first_child (widget);
+  int width = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (widget), "sw-tile-width")), least = 0;
+
+  *min = *nat = 0;
+  if (!content)
+    return;
+  /* never less than the content needs at the narrowest (the icon, the name's size request) */
+  gtk_widget_measure (content, GTK_ORIENTATION_HORIZONTAL, -1, &least, NULL, NULL, NULL);
+  width = MAX (width, least);
+  if (orientation == GTK_ORIENTATION_HORIZONTAL)
+    *min = *nat = width;
+  else
+    gtk_widget_measure (content, GTK_ORIENTATION_VERTICAL, width, min, nat, NULL, NULL);
+}
+
+static void
+tile_allocate (GtkWidget *widget, int width, int height, int baseline)
+{
+  GtkWidget *content = gtk_widget_get_first_child (widget);
+
+  if (content)
+    gtk_widget_allocate (content, width, height, -1, NULL);
+}
+
 GtkWidget *
 sw_app_tile_new (JsonObject *app, int width)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6), *name = gtk_label_new (NULL);
   g_autofree char *shown_name = soft_breaks (sw_json_string (app, "name"));
-  GtkWidget *rating, *tile;
+  GtkWidget *rating, *fixed, *tile;
 
   sw_app_cache_put (app);
   gtk_widget_add_css_class (box, "sw-app-tile-box");
@@ -801,7 +846,12 @@ sw_app_tile_new (JsonObject *app, int width)
   if ((rating = sw_rating_label_new (app)))
     gtk_box_append (GTK_BOX (box), rating);
 
-  tile = vibeos_pressable_new (box);
+  /* the content at the tile's width, whatever height the strip asks it for (tile_measure ()) */
+  fixed = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_layout_manager (fixed, gtk_custom_layout_new (NULL, tile_measure, tile_allocate));
+  g_object_set_data (G_OBJECT (fixed), "sw-tile-width", GINT_TO_POINTER (width));
+  gtk_box_append (GTK_BOX (fixed), box);
+  tile = vibeos_pressable_new (fixed);
   gtk_widget_add_css_class (tile, "sw-app-tile");
   gtk_widget_set_valign (tile, GTK_ALIGN_START);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tile), VIBEOS_RIPPLE_BOUNDED, 16);
@@ -853,6 +903,9 @@ sw_section_header_new (const char *title, const char *count, const char *action,
   gtk_label_set_wrap (GTK_LABEL (label), TRUE);
   gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD);
   gtk_label_set_width_chars (GTK_LABEL (label), 1);
+  /* on one line while it fits: the action's 48 dp text button makes the header tall enough for two, which a label
+   * asked for its width at that height would take */
+  gtk_label_set_natural_wrap_mode (GTK_LABEL (label), GTK_NATURAL_WRAP_NONE);
   gtk_widget_add_css_class (label, "sw-section-title");
   gtk_accessible_update_property (GTK_ACCESSIBLE (label), GTK_ACCESSIBLE_PROPERTY_LEVEL, 2, -1);
   gtk_box_append (GTK_BOX (box), label);
@@ -883,7 +936,7 @@ sw_filter_chip_new (const char *label)
 {
   GtkWidget *chip = vibeos_pressable_new (gtk_label_new (label));
 
-  gtk_widget_add_css_class (chip, "sw-chip");
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 8);
   return chip;
 }
@@ -1265,7 +1318,7 @@ sw_tabs_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
   SwTabs *self = SW_TABS (widget);
   int w = gtk_widget_get_width (widget), h = gtk_widget_get_height (widget);
-  GdkRGBA line = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGHEST), on = vibeos_color (VIBEOS_ON_SURFACE);
+  GdkRGBA line = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGHEST), on = vibeos_color (VIBEOS_PRIMARY);
   GtkWidget *tab = self->selected >= 0 && self->selected < (int) self->tabs->len
                    ? g_ptr_array_index (self->tabs, self->selected) : NULL;
 
@@ -1277,7 +1330,8 @@ sw_tabs_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
       graphene_rect_t b;
       GskRoundedRect r;
 
-      /* under the label's text, as wide as it plus a little */
+      /* under the label's text, as wide as it plus a little: libvibeos's tab indicator (.vibeos-tab-indicator), 3 dp
+       * in the primary colour with rounded top corners */
       if (gtk_widget_compute_bounds (label, widget, &b))
         {
           gsk_rounded_rect_init (&r, &GRAPHENE_RECT_INIT (b.origin.x - 8, h - 3, b.size.width + 16, 3),
@@ -1347,7 +1401,7 @@ sw_tabs_new (const char *first, ...)
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
       gtk_widget_set_halign (label, GTK_ALIGN_CENTER);
       tab = vibeos_pressable_new (label);
-      gtk_widget_add_css_class (tab, "sw-tab");
+      gtk_widget_add_css_class (tab, "vibeos-tab");
       vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tab), VIBEOS_RIPPLE_BOUNDED, 0);
       gtk_accessible_update_property (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_PROPERTY_LABEL, text, -1);
       g_signal_connect (tab, "clicked", G_CALLBACK (on_tab_clicked), self);

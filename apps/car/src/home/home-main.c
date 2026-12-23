@@ -1,6 +1,7 @@
 /* vibeos-car-home: the car's screen (home.h). This file is the window, the rail, vibeos.Car (the car's state) and
  * vibeos.CarShell (the shell's side: apps on the car's monitor). */
 #include "home.h"
+#include "home-software.h"
 
 #include <gio/gdesktopappinfo.h>
 #include <glib/gi18n.h>
@@ -110,6 +111,12 @@ select_rail (Home *home, const char *key)
 void
 home_open_app (Home *home, const char *desktop_id)
 {
+    /* an app from Software the phone does not have (Navi, from 0.3.0): its page in Software, on the phone; the
+     * page in front stays */
+    if (!home_app_installed (desktop_id)) {
+        home_software_show (home->bus, desktop_id, NULL, NULL);
+        return;
+    }
     select_rail (home, desktop_id);
     OpenCall *call = g_new0 (OpenCall, 1);
     call->home = home;
@@ -366,6 +373,13 @@ monitors_changed (GListModel *monitors, guint pos, guint removed, guint added, H
     place (home);
 }
 
+/* an app installed or removed: Navi's card says whether Navi is there */
+static void
+apps_changed (GAppInfoMonitor *monitor, Home *home)
+{
+    home_dash_navi_update (home);
+}
+
 static void
 activate (GtkApplication *app, Home *home)
 {
@@ -409,6 +423,8 @@ activate (GtkApplication *app, Home *home)
                                         CAR_PATH, NULL, G_DBUS_SIGNAL_FLAGS_NONE, car_changed, home, NULL);
     g_signal_connect (gdk_display_get_monitors (gtk_widget_get_display (home->win)), "items-changed",
                       G_CALLBACK (monitors_changed), home);
+    home->apps_monitor = g_app_info_monitor_get ();
+    g_signal_connect (home->apps_monitor, "changed", G_CALLBACK (apps_changed), home);
     place (home);
     gtk_window_present (GTK_WINDOW (home->win));
 }
@@ -438,6 +454,9 @@ main (int argc, char **argv)
     g_clear_pointer (&home.phone, home_phone_free);
     g_clear_pointer (&home.messages, home_messages_free);
     g_hash_table_unref (home.rail_buttons);
+    if (home.apps_monitor)
+        g_signal_handlers_disconnect_by_data (home.apps_monitor, &home);
+    g_clear_object (&home.apps_monitor);
     g_free (home.monitor);
     g_object_unref (home.app);
     return status;

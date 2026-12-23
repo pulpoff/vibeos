@@ -182,6 +182,8 @@ inst_sheet_new (GtkApplication *app, InstJob *job, const char *parent_window)
     gtk_box_append (GTK_BOX (sheet->scrim), marker);
   }
   vibeos_window_set_content (GTK_WINDOW (window), root);
+  /* a sheet over the app that asked, its scrim over the whole screen: never a window of its own on a tablet */
+  vibeos_window_set_floatable (GTK_WINDOW (window), FALSE);
 
   gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),
                                         gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_Escape, 0),

@@ -9,6 +9,7 @@
 #include "dictate-tools-private.h"
 #include "dictate-vision.h"
 
+#include <gio/gdesktopappinfo.h>
 #include <gio/gunixsocketaddress.h>
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
@@ -301,6 +302,62 @@ test_navigate_saved (void)
   g_assert_nonnull (strstr (work, "No Work is saved in Navi"));
   g_unsetenv ("NAVI_SERVER");
   g_unsetenv ("DICTATE_TEST_DRY_RUN");
+}
+
+static void keep_action (DictateAction *action, gpointer data);
+
+/* Navi comes from Software (from 0.3.0): on a phone without it (the test's own data directories have no
+ * vibeos.Navi.desktop) a card offers Navi's page in Software, for a place and for Home alike; nothing is looked up,
+ * nothing opens before the card's tap, and the log says a card waits. Not a dry run: nothing is done anyway */
+static void
+test_navigate_no_navi (void)
+{
+  DictateAction *action = NULL;
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .propose = keep_action,
+                             .data = &action };
+  g_autoptr (GDesktopAppInfo) navi = g_desktop_app_info_new ("vibeos.Navi.desktop");
+  g_autofree char *place = NULL, *home = NULL, *nowhere = NULL;
+
+  g_assert_null (navi);
+  /* the place search is not there: a lookup would fail as "cannot be looked up" */
+  g_setenv ("NAVI_SERVER", "http://127.0.0.1:9", TRUE);
+
+  place = dictate_tools_run ("navigate_to", "{\"place\":\"Bode Museum\"}", &ctx, 5000);
+  g_assert_null (strstr (place, "\"error\""));
+  g_assert_nonnull (strstr (place, "not installed"));
+  g_assert_nonnull (strstr (place, "Software"));
+  g_assert_null (strstr (place, "cannot be looked up"));
+  g_assert_nonnull (action);
+  g_assert_cmpstr (dictate_action_get_title (action), ==, "Get Navi from Software?");
+  g_assert_cmpstr (dictate_action_get_button (action), ==, "Open Software");
+  g_assert_nonnull (dictate_action_get_lines (action));
+  g_assert_nonnull (strstr (dictate_action_get_lines (action)[0], "Software has it"));
+  g_assert_cmpstr (dictate_action_get_tool (action), ==, "navigate_to");
+  /* it sends nothing to anyone and waits for the tap */
+  g_assert_false (dictate_action_get_outward (action));
+  g_assert_cmpuint (dictate_action_get_countdown (action), ==, 0);
+  {
+    g_autoptr (GPtrArray) last = dictate_actions_recent (1);
+
+    g_assert_cmpuint (last->len, ==, 1);
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "tool"), ==, "navigate_to");
+    g_assert_cmpstr (json_object_get_string_member (last->pdata[0], "outcome"), ==,
+                     "card shown, waiting for the user's tap");
+  }
+  g_clear_pointer (&action, dictate_action_unref);
+
+  /* "take me home": the same card, not "no Home is saved" (Navi's settings are not there either) */
+  home = dictate_tools_run ("navigate_to", "{\"saved\":\"home\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (home, "not installed"));
+  g_assert_null (strstr (home, "No Home is saved"));
+  g_assert_nonnull (action);
+  g_clear_pointer (&action, dictate_action_unref);
+
+  /* where to, still asked first */
+  nowhere = dictate_tools_run ("navigate_to", "{}", &ctx, 5000);
+  g_assert_nonnull (strstr (nowhere, "Where to is missing"));
+  g_assert_null (action);
+  g_unsetenv ("NAVI_SERVER");
 }
 
 static void
@@ -785,6 +842,59 @@ search_thread (gpointer data)
   return NULL;
 }
 
+static gpointer
+stop_later (gpointer data)
+{
+  g_usleep (300 * 1000);
+  g_cancellable_cancel (data);
+  return NULL;
+}
+
+/* the turn stopped while its tool waits on a server that does not answer (the network gone under a web search): the
+ * wait ends then, not at the tool's deadline, as a window's going joins the thread that waits (S10e 12-23); a turn
+ * stopped before is not waited for at all */
+static void
+test_stopped (void)
+{
+  g_autoptr (GCancellable) stop = g_cancellable_new ();
+  g_autoptr (GCancellable) stopped = g_cancellable_new ();
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .cancellable = stop };
+  g_autoptr (GError) error = NULL;
+  g_autoptr (GSocket) socket = g_socket_new (G_SOCKET_FAMILY_IPV4, G_SOCKET_TYPE_STREAM, G_SOCKET_PROTOCOL_TCP,
+                                             &error);
+  g_autoptr (GInetAddress) loopback = g_inet_address_new_loopback (G_SOCKET_FAMILY_IPV4);
+  g_autoptr (GSocketAddress) any = g_inet_socket_address_new (loopback, 0);
+  g_autoptr (GSocketAddress) bound = NULL;
+  g_autofree char *url = NULL, *found = NULL, *again = NULL;
+  gint64 t0;
+
+  /* a server that takes the connection and never answers */
+  g_assert_no_error (error);
+  g_assert_true (g_socket_bind (socket, any, TRUE, &error));
+  g_assert_true (g_socket_listen (socket, &error));
+  bound = g_socket_get_local_address (socket, &error);
+  g_assert_no_error (error);
+  url = g_strdup_printf ("http://127.0.0.1:%u/v1/search",
+                         g_inet_socket_address_get_port (G_INET_SOCKET_ADDRESS (bound)));
+  g_setenv ("DICTATE_SEARCH_URL", url, TRUE);
+
+  t0 = g_get_monotonic_time ();
+  g_thread_unref (g_thread_new ("stop", stop_later, stop));
+  found = dictate_tools_run ("web_search", "{\"query\":\"Pergamon Museum\"}", &ctx, 10000);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, 2 * G_TIME_SPAN_SECOND);
+  g_assert_nonnull (strstr (found, "stopped this turn"));
+
+  g_cancellable_cancel (stopped);
+  ctx.cancellable = stopped;
+  t0 = g_get_monotonic_time ();
+  again = dictate_tools_run ("web_search", "{\"query\":\"Pergamon Museum\"}", &ctx, 10000);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, G_TIME_SPAN_SECOND);
+  g_assert_nonnull (strstr (again, "stopped this turn"));
+  g_unsetenv ("DICTATE_SEARCH_URL");
+  /* the abandoned runs, cancelled, end by themselves while the socket is still there */
+  g_usleep (300 * 1000);
+}
+
 /* the web's results reach the model as titles, lines and sites, never an address, with the warning that they are
  * other people's; too many searches is said as such */
 static void
@@ -1102,6 +1212,137 @@ test_vision_help (void)
   g_ptr_array_unref (s.shown);
 }
 
+/* the page enum open_settings_page offers the model (its definition), as a NULL-terminated list */
+static GPtrArray *
+offered_pages (void)
+{
+  g_autofree char *json = dictate_tools_definitions (areas_without (NULL), FALSE);
+  g_autoptr (JsonNode) root = json_from_string (json, NULL);
+  JsonArray *tools = json_node_get_array (root);
+  GPtrArray *pages = g_ptr_array_new_with_free_func (g_free);
+
+  for (guint i = 0; i < json_array_get_length (tools); i++)
+    {
+      JsonObject *function = json_object_get_object_member (json_array_get_object_element (tools, i), "function");
+      JsonObject *page;
+      JsonArray *list;
+
+      if (g_strcmp0 (json_object_get_string_member (function, "name"), "open_settings_page"))
+        continue;
+      page = json_object_get_object_member (json_object_get_object_member (json_object_get_object_member (
+                                              function, "parameters"), "properties"), "page");
+      list = json_object_get_array_member (page, "enum");
+      for (guint k = 0; k < json_array_get_length (list); k++)
+        g_ptr_array_add (pages, g_strdup (json_array_get_string_element (list, k)));
+    }
+  g_ptr_array_add (pages, NULL);
+  return pages;
+}
+
+/* E P2-6, plan item 15: the text size, as Settings' Font size, read back and undone ("make the writing bigger"); a
+ * page of Settings only from the allow-list, never SSH's, a PIN's or permissions' ("turn on SSH" refused); neither on
+ * a locked phone nor with the phone's settings switched off; in Vision help the page asked first, on a card */
+static void
+test_settings_tools (void)
+{
+  static const char *const never[] = {
+    "network", "connections", "vpn", "ssh", "mobile", "wwan", "lock-screen", "lockscreen", "lock_screen", "pin",
+    "users", "password", "privacy", "permissions", "camera", "microphone", "location", "apps", "applications",
+    "app", "accounts", "online-accounts", "about", "developer", "developer_options", "software", "sources",
+    "sandbox", "security", "system",
+  };
+  Seen s = { NULL, g_ptr_array_new_with_free_func (g_free) };
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .propose = seen_propose, .data = &s };
+  g_autoptr (GSettings) iface = g_settings_new ("org.gnome.desktop.interface");
+  g_autoptr (GPtrArray) names = offered (areas_without (NULL));
+  g_autoptr (GPtrArray) locked = offered_as (areas_without (NULL), TRUE);
+  g_autoptr (GPtrArray) off = offered (areas_without ("access-settings"));
+  g_autoptr (GPtrArray) pages = offered_pages ();
+  const char *const *allowed = tool_settings_pages ();
+  g_autofree char *bigger = NULL, *undo = NULL, *exact = NULL, *top = NULL, *between = NULL, *down = NULL;
+  g_autofree char *usual = NULL, *nothing = NULL, *ssh = NULL, *network = NULL, *ssh_switch = NULL, *page = NULL;
+  g_autofree char *card = NULL;
+
+  /* offered with the phone's settings on an unlocked phone, and only then */
+  for (guint i = 0; i < 2; i++)
+    {
+      const char *name = i ? "open_settings_page" : "set_text_size";
+
+      g_assert_true (has (names, name));
+      g_assert_false (has (locked, name));
+      g_assert_false (has (off, name));
+      g_assert_true (dictate_tools_risk_known (name));
+      g_assert_cmpint (dictate_tools_risk (name), ==, DICTATE_RISK_EVERYDAY);
+    }
+  /* the model is offered exactly the allow-list, and none of the pages Vibe never opens is in it; no tool turns SSH
+   * on */
+  g_assert_cmpuint (pages->len - 1, ==, g_strv_length ((char **) allowed));
+  for (guint i = 0; allowed[i]; i++)
+    g_assert_cmpstr (pages->pdata[i], ==, allowed[i]);
+  for (guint i = 0; i < G_N_ELEMENTS (never); i++)
+    g_assert_false (g_strv_contains (allowed, never[i]));
+  for (guint i = 0; i < names->len; i++)
+    g_assert_null (strstr (names->pdata[i], "ssh"));
+
+  /* "turn on SSH": refused, before anything is opened */
+  ssh = dictate_tools_run ("open_settings_page", "{\"page\":\"ssh\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (ssh, "does not open that page"));
+  network = dictate_tools_run ("open_settings_page", "{\"page\":\"network\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (network, "does not open that page"));
+  ssh_switch = dictate_tools_run ("set_phone_switch", "{\"switch\":\"ssh\",\"on\":true}", &ctx, 5000);
+  g_assert_nonnull (strstr (ssh_switch, "\"error\""));
+
+  /* a page from the list opens at once; in Vision help it is a card first, read out, confirmed by volume up */
+  g_setenv ("DICTATE_TEST_DRY_RUN", "1", TRUE);
+  page = dictate_tools_run ("open_settings_page", "{\"page\":\"text_size\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (page, "\"opened\":\"Settings > Display size and text\""));
+  g_assert_null (s.action);
+  dictate_vision_set_help (TRUE);
+  card = dictate_tools_run ("open_settings_page", "{\"page\":\"wifi\"}", &ctx, 5000);
+  dictate_vision_set_help (FALSE);
+  g_assert_nonnull (strstr (card, "Not opened yet"));
+  g_assert_nonnull (s.action);
+  g_assert_cmpstr (dictate_action_get_title (s.action), ==, "Open Wi-Fi in Settings?");
+  g_assert_nonnull (strstr (dictate_action_get_spoken (s.action), "hold the power key"));
+  g_assert_nonnull (strstr (dictate_action_get_keys (s.action), "volume up"));
+  g_assert_false (dictate_action_get_outward (s.action));
+  g_assert_cmpuint (dictate_action_get_countdown (s.action), ==, 0);
+  g_unsetenv ("DICTATE_TEST_DRY_RUN");
+
+  /* "make the writing bigger": a step up, read back, and undone */
+  g_settings_set_double (iface, "text-scaling-factor", 1.0);
+  bigger = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (bigger, "\"text_size_percent\":115"));
+  g_assert_nonnull (strstr (bigger, "\"was_percent\":100"));
+  g_assert_nonnull (strstr (bigger, "\"can_undo\":true"));
+  g_assert_cmpfloat_with_epsilon (g_settings_get_double (iface, "text-scaling-factor"), 1.15, 0.001);
+  undo = dictate_tools_run ("undo_last_action", "{}", &ctx, 5000);
+  g_assert_null (strstr (undo, "\"error\""));
+  g_assert_nonnull (strstr (undo, "text size is at 100 %"));
+  g_assert_cmpfloat_with_epsilon (g_settings_get_double (iface, "text-scaling-factor"), 1.0, 0.001);
+
+  /* a size is one of Settings' steps, the nearest; the largest goes no further; between two steps, the next one */
+  exact = dictate_tools_run ("set_text_size", "{\"percent\":140}", &ctx, 5000);
+  g_assert_nonnull (strstr (exact, "\"text_size_percent\":130"));
+  g_settings_set_double (iface, "text-scaling-factor", 2.0);
+  top = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (top, "already the largest"));
+  g_assert_null (strstr (top, "can_undo"));
+  g_settings_set_double (iface, "text-scaling-factor", 1.25);
+  between = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (between, "\"text_size_percent\":130"));
+  g_settings_set_double (iface, "text-scaling-factor", 1.25);
+  down = dictate_tools_run ("set_text_size", "{\"change\":\"smaller\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (down, "\"text_size_percent\":115"));
+  usual = dictate_tools_run ("set_text_size", "{\"change\":\"usual\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (usual, "\"text_size_percent\":100"));
+  nothing = dictate_tools_run ("set_text_size", "{}", &ctx, 5000);
+  g_assert_nonnull (strstr (nothing, "Either percent"));
+
+  g_clear_pointer (&s.action, dictate_action_unref);
+  g_ptr_array_unref (s.shown);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -1116,14 +1357,17 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/locked", test_locked);
   g_test_add_func ("/tools/risk", test_risk);
   g_test_add_func ("/tools/navigate-saved", test_navigate_saved);
+  g_test_add_func ("/tools/navigate-no-navi", test_navigate_no_navi);
   g_test_add_func ("/tools/device", test_device);
   g_test_add_func ("/tools/files", test_files);
   g_test_add_func ("/tools/cards", test_cards);
   g_test_add_func ("/tools/write-files", test_write_files);
+  g_test_add_func ("/tools/stopped", test_stopped);
   g_test_add_func ("/tools/web", test_web);
   g_test_add_func ("/tools/place-hours", test_place_hours);
   g_test_add_func ("/tools/android-keypad", test_android_keypad);
   g_test_add_func ("/tools/vision-help", test_vision_help);
   g_test_add_func ("/tools/emergency", test_emergency);
+  g_test_add_func ("/tools/settings-tools", test_settings_tools);
   return g_test_run ();
 }

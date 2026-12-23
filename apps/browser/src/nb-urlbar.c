@@ -26,7 +26,7 @@ draw_fade (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer da
   NbTab *t = data;
   const char *text = gtk_editable_get_text (GTK_EDITABLE (t->entry));
   g_autoptr (PangoLayout) layout = gtk_widget_create_pango_layout (t->entry, text);
-  GdkRGBA card = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGHEST);
+  GdkRGBA card = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGH);   /* the search field's (vibeos.css) */
   int w;
 
   pango_layout_get_pixel_size (layout, &w, NULL);
@@ -438,6 +438,131 @@ count_button (NbTab *t)
   return t->count;
 }
 
+/* ---- the URL card's place ---- */
+
+/* The row before the tab count, which the card fills (16 dp in from the left, 4 dp before the count) on a phone and
+ * in a narrow window. On a wide window (vibeos-search.h), and in a window of its own whatever its width, the card is
+ * half the window's width, never under VIBEOS_SEARCH_FIELD_MAX, in the middle of the bar as far as the row lets it:
+ * the header keeps room on both sides to take hold of (vibeos-window-mode.h), and in a window of its own no less than
+ * its rule's (vibeos_search_field_fit: in a 640 dp window the card is narrower than VIBEOS_SEARCH_FIELD_MAX). It
+ * follows the window's width as it changes. */
+
+#define CARD_LEFT  16
+#define CARD_RIGHT 4
+
+#define NB_TYPE_URL_SLOT (nb_url_slot_get_type ())
+G_DECLARE_FINAL_TYPE (NbUrlSlot, nb_url_slot, NB, URL_SLOT, GtkWidget)
+
+struct _NbUrlSlot {
+  GtkWidget  parent;
+  GtkWidget *card;
+};
+
+G_DEFINE_FINAL_TYPE (NbUrlSlot, nb_url_slot, GTK_TYPE_WIDGET)
+
+static void
+nb_url_slot_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *minimum, int *natural,
+                     int *minimum_baseline, int *natural_baseline)
+{
+  NbUrlSlot *self = NB_URL_SLOT (widget);
+
+  if (orientation == GTK_ORIENTATION_HORIZONTAL) {
+    gtk_widget_measure (self->card, orientation, -1, minimum, natural, NULL, NULL);
+    *minimum += CARD_LEFT + CARD_RIGHT;
+    *natural += CARD_LEFT + CARD_RIGHT;
+  } else
+    gtk_widget_measure (self->card, orientation, for_size < 0 ? -1 : MAX (for_size - CARD_LEFT - CARD_RIGHT, 0),
+                        minimum, natural, NULL, NULL);
+}
+
+static void
+nb_url_slot_size_allocate (GtkWidget *widget, int width, int height, int baseline)
+{
+  NbUrlSlot *self = NB_URL_SLOT (widget);
+  GtkRoot *root = gtk_widget_get_root (widget);
+  GtkWidget *row = gtk_widget_get_parent (widget);
+  int room = MAX (width - CARD_LEFT - CARD_RIGHT, 0), card = room, x = CARD_LEFT;
+  int window = root ? gtk_widget_get_width (GTK_WIDGET (root)) : 0;
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+  graphene_point_t at;
+
+  /* (a window of its own: its content's width, without GTK's shadow round it) */
+  if (floating)
+    window = gtk_widget_get_width (GTK_WIDGET (vibeos_window_get_overlay (widget)));
+  if ((window > VIBEOS_SEARCH_WIDE_WINDOW || floating) && row &&
+      gtk_widget_compute_point (widget, row, &GRAPHENE_POINT_INIT (0, 0), &at)) {
+    int minimum;
+
+    gtk_widget_measure (self->card, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, NULL, NULL, NULL);
+    card = CLAMP (MAX (window / 2, VIBEOS_SEARCH_FIELD_MAX), minimum, MAX (room, minimum));
+    card = MAX ((int) vibeos_search_field_fit (widget, card), minimum);
+    /* the bar's middle, in the row's own coordinates (the row is the bar's width) */
+    x = CLAMP ((int) round (gtk_widget_get_width (row) / 2.0 - at.x - card / 2.0), CARD_LEFT,
+               MAX (CARD_LEFT, width - CARD_RIGHT - card));
+  }
+  gtk_widget_size_allocate (self->card, &(GtkAllocation) { x, 0, card, height }, baseline);
+}
+
+static void
+nb_url_slot_dispose (GObject *object)
+{
+  NbUrlSlot *self = NB_URL_SLOT (object);
+
+  g_clear_pointer (&self->card, gtk_widget_unparent);
+  G_OBJECT_CLASS (nb_url_slot_parent_class)->dispose (object);
+}
+
+static void
+nb_url_slot_class_init (NbUrlSlotClass *klass)
+{
+  GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
+
+  G_OBJECT_CLASS (klass)->dispose = nb_url_slot_dispose;
+  widget_class->measure = nb_url_slot_measure;
+  widget_class->size_allocate = nb_url_slot_size_allocate;
+}
+
+static void
+nb_url_slot_init (NbUrlSlot *self)
+{
+  gtk_widget_set_hexpand (GTK_WIDGET (self), TRUE);
+}
+
+static GtkWidget *
+url_slot_new (GtkWidget *card)
+{
+  NbUrlSlot *self = g_object_new (NB_TYPE_URL_SLOT, NULL);
+
+  self->card = card;
+  gtk_widget_set_parent (card, GTK_WIDGET (self));
+  return GTK_WIDGET (self);
+}
+
+/* The suggestions drop from the card, as wide as it: on a phone and in a narrow window by their margins (16 dp, and
+ * the count and ⋮ at the end); on a wide window from the card where it is. The dropdown is the page's overlay
+ * (nb-tab.c), which allocates the bar before it. */
+static gboolean
+place_dropdown (GtkOverlay *page, GtkWidget *child, GdkRectangle *allocation, NbTab *t)
+{
+  GtkWidget *card = g_object_get_data (G_OBJECT (t->entry), "nb-card");
+  GtkRoot *root = gtk_widget_get_root (child);
+  gboolean rtl = gtk_widget_get_direction (child) == GTK_TEXT_DIR_RTL;
+  int left = rtl ? gtk_widget_get_margin_end (child) : gtk_widget_get_margin_start (child);
+  int right = rtl ? gtk_widget_get_margin_start (child) : gtk_widget_get_margin_end (child);
+  graphene_rect_t bounds;
+  int height;
+
+  if (child != t->dropdown || !root || gtk_widget_get_width (GTK_WIDGET (root)) <= VIBEOS_SEARCH_WIDE_WINDOW ||
+      !gtk_widget_compute_bounds (card, GTK_WIDGET (page), &bounds))
+    return FALSE;
+  allocation->x = (int) round (bounds.origin.x) - left;
+  allocation->width = (int) round (bounds.size.width) + left + right;
+  allocation->y = 0;
+  gtk_widget_measure (child, GTK_ORIENTATION_VERTICAL, allocation->width, NULL, &height, NULL, NULL);
+  allocation->height = MIN (height, gtk_widget_get_height (GTK_WIDGET (page)));
+  return TRUE;
+}
+
 /* ---- building ---- */
 
 static GtkWidget *
@@ -459,6 +584,7 @@ url_group (NbTab *t)
   GtkWidget *text = gtk_overlay_new ();
   GtkWidget *fade = gtk_drawing_area_new ();
 
+  gtk_widget_add_css_class (card, "vibeos-search-field");
   gtk_widget_add_css_class (card, "nb-url-card");
   gtk_widget_set_hexpand (card, TRUE);
   /* the pill clips: the fading edge is a rectangle that would otherwise square off its round end */
@@ -506,7 +632,8 @@ url_group (NbTab *t)
   gtk_overlay_add_overlay (GTK_OVERLAY (text), fade);
   g_object_set_data (G_OBJECT (t->entry), "nb-fade", fade);
   gtk_box_append (GTK_BOX (card), text);
-  gtk_box_append (GTK_BOX (row), card);
+  g_object_set_data (G_OBJECT (t->entry), "nb-card", card);
+  gtk_box_append (GTK_BOX (row), url_slot_new (card));
 
   gtk_box_append (GTK_BOX (row), count_button (t));
   t->more = bar_icon_button ("vibeos-more-symbolic", _("More"), "nb-bar-icon");
@@ -528,6 +655,7 @@ find_group (NbTab *t)
   g_signal_connect_swapped (cancel, "clicked", G_CALLBACK (on_find_cancel), t);
   gtk_box_append (GTK_BOX (row), cancel);
 
+  gtk_widget_add_css_class (card, "vibeos-search-field");
   gtk_widget_add_css_class (card, "nb-find-card");
   gtk_widget_set_hexpand (card, TRUE);
   t->find_entry = gtk_entry_new ();
@@ -556,11 +684,13 @@ find_group (NbTab *t)
   g_signal_connect_swapped (t->find_clear, "clicked", G_CALLBACK (clear_search), t);
   gtk_widget_set_visible (t->find_clear, FALSE);
   gtk_box_append (GTK_BOX (card), t->find_clear);
-  gtk_box_append (GTK_BOX (row), card);
+  /* a search field: on a wide window no wider than a phone's, in the middle between ✕ and the arrows */
+  gtk_box_append (GTK_BOX (row), vibeos_search_clamp_new (card));
 
   t->find_prev = bar_icon_button ("jelly-prev-symbolic", _("Previous"), "nb-bar-icon");
   t->find_next = bar_icon_button ("jelly-next-symbolic", _("Next"), "nb-bar-icon");
-  gtk_widget_set_margin_end (t->find_next, 4);
+  /* where every top bar has its last button (vibeos-top-bar.h) */
+  gtk_widget_add_css_class (t->find_next, "vibeos-top-bar-end");
   g_signal_connect (t->find_prev, "clicked", G_CALLBACK (on_find_step), t);
   g_signal_connect (t->find_next, "clicked", G_CALLBACK (on_find_step), t);
   gtk_box_append (GTK_BOX (row), t->find_prev);
@@ -593,9 +723,10 @@ nb_urlbar_new (NbTab *t)
   gtk_widget_add_css_class (t->dropdown, "nb-dropdown");
   gtk_widget_set_valign (t->dropdown, GTK_ALIGN_START);
   gtk_widget_set_margin_start (t->dropdown, 16);
-  /* the card ends before the tab count and the menu button */
+  /* the card ends before the tab count and the menu button, 6 + 52 dp down */
   gtk_widget_set_margin_end (t->dropdown, 104);
-  gtk_widget_set_margin_top (t->dropdown, 56);
+  gtk_widget_set_margin_top (t->dropdown, 6 + VIBEOS_SEARCH_BAR_HEIGHT);
+  g_signal_connect (t->page, "get-child-position", G_CALLBACK (place_dropdown), t);
   t->dropdown_rows = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (t->dropdown), t->dropdown_rows);
   gtk_widget_set_visible (t->dropdown, FALSE);

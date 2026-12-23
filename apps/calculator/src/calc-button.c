@@ -161,6 +161,14 @@ on_stopped (GtkGestureClick *click, CalcButton *self)
   vibeos_ripple_release (&self->ripple);
 }
 
+/* the compositor took the touch (a window's resize handle, the system's swipes): GtkGesture::cancel has the sequence
+ * before the data, which on_stopped took for the button */
+static void
+on_cancel (GtkGesture *gesture, GdkEventSequence *sequence, CalcButton *self)
+{
+  on_stopped (GTK_GESTURE_CLICK (gesture), self);
+}
+
 static void
 calc_button_dispose (GObject *object)
 {
@@ -218,7 +226,7 @@ calc_button_init (CalcButton *self)
   g_signal_connect (click, "pressed", G_CALLBACK (on_pressed), self);
   g_signal_connect (click, "released", G_CALLBACK (on_released), self);
   g_signal_connect (click, "stopped", G_CALLBACK (on_stopped), self);
-  g_signal_connect (click, "cancel", G_CALLBACK (on_stopped), self);
+  g_signal_connect (click, "cancel", G_CALLBACK (on_cancel), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (click));
   g_object_set_data (G_OBJECT (self), "vibeos-tappable", GINT_TO_POINTER (1));
   g_signal_connect_object (vibeos_text_get_default (), "changed", G_CALLBACK (on_text_changed), self,

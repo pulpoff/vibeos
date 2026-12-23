@@ -1,0 +1,312 @@
+#!/usr/bin/python3
+# surya-call-uplink: keep the microphone's uplink alive during modem calls (POCO X3 NFC, q6voice), and mask the voice
+# in it when Phone's Settings > Voice masking is on.
+#
+# q6voiced opens the hostless VoiceMMode1 PCM (hw:0,4) when a call starts; the ADSP then mixes the call itself. The
+# downlink plays, but the far end hears nothing until the mic's AFE port (TX_CODEC_DMA_TX_3) also has a running MONO
+# capture on it: a 2-channel capture, or a mono one only prepared, leaves the uplink silent (tested on calls,
+# 2026-10-13). So while hw:0,4's capture side is open, a 1-channel 48 kHz capture runs on MultiMedia3 (hw:0,2, which
+# PipeWire does not use).
+#
+# That capture is surya-call-mask (0.3.0), which also lowers the voice on command: "1" on its stdin, while the
+# session's user has vibeos.Dialer voice-masking on (read as the user, and followed during the call: gsettings
+# monitor), "0" when it goes off. It says "masking", "unmasked", "busy" or "failed REASON" back; a failure (a kernel
+# whose q6voice has no "Voice Playback Mode") gets a notification that the other person hears the real voice. The
+# uplink never goes silent for it: should surya-call-mask be missing, fail to start or die during the call, the plain
+# capture (arecord, throwing the samples away) takes over at once for the rest of the call, and "Voice Playback Mode"
+# goes back to Mixed (the microphones in the call again). Masking stands aside while a Bluetooth device with a
+# hands-free profile has the call (its microphone is not the one masked).
+#
+# It waits on inotify for the PCM node to be opened or closed, and polls nothing between calls (once a second during
+# one, for the capture's health). The node only exists once the sound card is up, which can take minutes (the ADSP
+# self-heal restarts the DSP at ~80 s when audio did not come up), and goes away when the card does: until it is
+# there, the directory is watched for it.
+import ctypes
+import os
+import pwd
+import select
+import signal
+import struct
+import subprocess
+import sys
+import threading
+
+NODE = "/dev/snd/pcmC0D4c"
+STATUS = "/proc/asound/card0/pcm4c/sub0/status"
+ROUTE = "MultiMedia3 Mixer TX_CODEC_DMA_TX_3"
+MODE_CTL = "Voice Playback Mode"
+CAPTURE = ["arecord", "-q", "-D", "hw:0,2", "-f", "S16_LE", "-r", "48000", "-c", "1", "-t", "raw", "/dev/null"]
+MASK = os.environ.get("SURYA_CALL_MASK") or "/usr/local/sbin/surya-call-mask"
+SCHEMA, KEY = "vibeos.Dialer", "voice-masking"
+
+IN_OPEN, IN_CLOSE_WRITE, IN_CLOSE_NOWRITE = 0x20, 0x08, 0x10
+IN_CREATE, IN_DELETE_SELF, IN_IGNORED = 0x100, 0x400, 0x8000
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def call_open():
+    try:
+        with open(STATUS) as f:
+            return f.readline().strip() != "closed"
+    except OSError:
+        return False
+
+
+def node_gone(buf, node_wd):
+    """inotify events: struct inotify_event {int wd; u32 mask, cookie, len; char name[len]}"""
+    i = 0
+    while i + 16 <= len(buf):
+        wd, mask, _cookie, n = struct.unpack_from("iIII", buf, i)
+        if wd == node_wd and mask & (IN_DELETE_SELF | IN_IGNORED):
+            return True
+        i += 16 + n
+    return False
+
+
+def amixer_set(name, value):
+    subprocess.run(["amixer", "-q", "-c0", "cset", f"name={name}", value], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def session_user():
+    """(name, uid, home) of seat0's active session, else uid 1000's; None without either"""
+    uid = None
+    try:
+        sid = subprocess.run(["loginctl", "show-seat", "seat0", "-p", "ActiveSession", "--value"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        if sid:
+            uid = int(subprocess.run(["loginctl", "show-session", sid, "-p", "User", "--value"],
+                                     capture_output=True, text=True, timeout=5).stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        uid = None
+    for u in (uid, 1000):
+        if u is None:
+            continue
+        try:
+            p = pwd.getpwuid(u)
+            return p.pw_name, u, p.pw_dir
+        except KeyError:
+            pass
+    return None
+
+
+def as_user(user, argv):
+    name, uid, home = user
+    return ["runuser", "-u", name, "--", "env", f"XDG_RUNTIME_DIR=/run/user/{uid}",
+            f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus", f"HOME={home}"] + argv
+
+
+class Call:
+    """one call's capture: surya-call-mask with the user's masking setting, or arecord"""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = None            # the capture now
+        self.engine = False         # it is surya-call-mask
+        self.monitor = None         # gsettings monitor, as the user
+        self.user = None
+        self.want = False           # the setting
+        self.car = False            # a hands-free device has the call
+        self.notified = False
+        self.ended = False
+
+    def start(self):
+        amixer_set(ROUTE, "1")
+        if os.access(MASK, os.X_OK):
+            try:
+                self.proc = subprocess.Popen([MASK], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                             bufsize=1)
+                self.engine = True
+                log(f"call: surya-call-mask running (pid {self.proc.pid})")
+                threading.Thread(target=self.read_engine, args=(self.proc,), daemon=True).start()
+                self.user = session_user()
+                threading.Thread(target=self.follow_setting, daemon=True).start()
+                return
+            except OSError as e:
+                log(f"call: surya-call-mask: {e}")
+        self.plain("no surya-call-mask")
+
+    def plain(self, why):
+        """the plain capture for the rest of the call (the microphones in the call: Mixed)"""
+        amixer_set(MODE_CTL, "Mixed")
+        self.engine = False
+        self.proc = subprocess.Popen(CAPTURE)
+        log(f"call: mono capture on MultiMedia3 running (pid {self.proc.pid}): {why}")
+
+    def check(self):
+        """once a second during the call: the capture still running, or the plain one in its place"""
+        with self.lock:
+            if self.ended or not self.proc or self.proc.poll() is None:
+                return
+            rc = self.proc.returncode
+            was = "surya-call-mask" if self.engine else "arecord"
+            self.plain(f"{was} ended (exit {rc}) during the call")
+            if was == "surya-call-mask" and self.want:
+                self.notify()
+
+    def send(self, on):
+        with self.lock:
+            if self.ended or not self.engine or not self.proc or self.proc.poll() is not None:
+                return
+            try:
+                self.proc.stdin.write("1\n" if on else "0\n")
+                self.proc.stdin.flush()
+            except OSError:
+                pass
+
+    def apply(self):
+        self.send(self.want and not self.car)
+
+    def read_engine(self, proc):
+        for line in proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            log(f"surya-call-mask: {line}")
+            if line.startswith("failed") and self.want:
+                self.notify()
+
+    def notify(self):
+        if self.notified or not self.user:
+            return
+        self.notified = True
+        subprocess.Popen(as_user(self.user, [
+            "gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+            "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify",
+            "Phone", "0", "call-start-symbolic", "Voice masking stopped",
+            "The other person hears your own voice in this call.", "[]", "{}", "-1"]),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def follow_setting(self):
+        """the setting now, then its changes, as the session's user, until the call ends"""
+        if not self.user:
+            log("masking: no session user: off")
+            return
+        try:
+            r = subprocess.run(as_user(self.user, ["gsettings", "get", SCHEMA, KEY]), capture_output=True,
+                               text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"masking: the setting not read ({e}): off")
+            return
+        if r.returncode != 0:
+            log(f"masking: no {SCHEMA} {KEY}: off")
+            return
+        self.want = r.stdout.strip() == "true"
+        self.car = self.want and hands_free(self.user)
+        if self.car:
+            log("masking: a Bluetooth hands-free device has the call: its microphone is not masked")
+        if self.want:
+            self.apply()
+        with self.lock:
+            if self.ended:
+                return
+            self.monitor = subprocess.Popen(as_user(self.user, ["gsettings", "monitor", SCHEMA, KEY]),
+                                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                            start_new_session=True)
+        for line in self.monitor.stdout:
+            value = line.rsplit(":", 1)[-1].strip()
+            if value in ("true", "false") and (value == "true") != self.want:
+                self.want = value == "true"
+                log(f"masking: switched {'on' if self.want else 'off'} in Phone's settings")
+                self.apply()
+
+    def end(self):
+        with self.lock:
+            self.ended = True
+            proc, engine, mon = self.proc, self.engine, self.monitor
+        if mon and mon.poll() is None:
+            try:
+                os.killpg(mon.pid, signal.SIGTERM)
+            except OSError:
+                pass
+        if proc and proc.poll() is None:
+            if engine:
+                try:
+                    proc.stdin.close()          # the end of input: masking off, then out
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.terminate()
+            else:
+                proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        if engine:
+            amixer_set(MODE_CTL, "Mixed")
+        log("call over: capture stopped")
+
+
+def hands_free(user):
+    """a Bluetooth device with a hands-free profile is connected (PipeWire's, as the session's user)"""
+    import json
+    try:
+        out = subprocess.run(as_user(user, ["pw-dump"]), capture_output=True, text=True, timeout=10).stdout
+        objs = json.loads(out or "[]")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    for o in objs:
+        info = o.get("info") or {}
+        if o.get("type") != "PipeWire:Interface:Device" or (info.get("props") or {}).get("device.api") != "bluez5":
+            continue
+        for p in (info.get("params") or {}).get("EnumProfile") or []:
+            if str(p.get("name", "")).startswith("headset-head-unit") and p.get("available") != "no":
+                return True
+    return False
+
+
+def main():
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    fd = libc.inotify_init1(0)
+    if fd < 0:
+        sys.exit(f"surya-call-uplink: inotify: {os.strerror(ctypes.get_errno())}")
+    call = None
+
+    def term(*_):
+        if call:
+            call.end()
+        sys.exit(0)
+    signal.signal(signal.SIGTERM, term)
+    signal.signal(signal.SIGINT, term)
+    amixer_set(MODE_CTL, "Mixed")       # a call's leftover from a crash: the microphones in the call
+
+    while True:
+        # no card yet (or it went away): wait in /dev/snd until the node is created
+        while (node_wd := libc.inotify_add_watch(fd, NODE.encode(), IN_OPEN | IN_CLOSE_WRITE | IN_CLOSE_NOWRITE)) < 0:
+            os.makedirs(os.path.dirname(NODE), exist_ok=True)
+            wd = libc.inotify_add_watch(fd, os.path.dirname(NODE).encode(), IN_CREATE)
+            if not os.path.exists(NODE):
+                os.read(fd, 4096)
+            libc.inotify_rm_watch(fd, wd)
+        log(f"watching {NODE}")
+
+        while True:
+            if call_open():
+                if call is None:
+                    call = Call()
+                    call.start()
+                else:
+                    call.check()
+            elif call is not None:
+                call.end()
+                call = None
+            # block until the node is opened or closed again (several events may arrive at once); during a call,
+            # look at the capture once a second
+            if call is not None and not select.select([fd], [], [], 1.0)[0]:
+                continue
+            if node_gone(os.read(fd, 4096), node_wd):
+                log(f"{NODE} went away")
+                if call is not None:
+                    call.end()
+                    call = None
+                break
+
+
+if __name__ == "__main__":
+    main()

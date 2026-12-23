@@ -1,14 +1,14 @@
 #!/bin/sh
-# overview-gesture-test.sh [SHELL]: patches/gnome-shell/0010. A startup held with holdStartup() (0004) has no startup
+# overview-gesture-test.sh [SHELL]: patches/gnome-shell/0009. A startup held with holdStartup() (0004) has no startup
 # animation, so the overview is first shown by a gesture, and its controls have never been allocated: the boxes the
-# gesture's distance is taken from are missing. Without 0010 every swipe from the bottom edge then logged "Invalid
+# gesture's distance is taken from are missing. Without 0009 every swipe from the bottom edge then logged "Invalid
 # position" from swipeTracker.js and threw in vfunc_allocate(), and a swipe up and back down left the overview over the
 # app.
 #
 # A headless GNOME Shell Mobile of the test's own, in a session mode whose only extension holds the startup and lets it
 # go, with an app's window (overview-gesture-app.js); overview-gesture.js, its automation script, swipes with a virtual
 # touchscreen. The shell's own ui/overviewControls.js (from its libshell-51.so) is replaced through
-# G_RESOURCE_OVERLAYS, once without 0010 and once with it: the first run must see the bug, the second must not.
+# G_RESOURCE_OVERLAYS, once without 0009 and once with it: the first run must see the bug, the second must not.
 #
 # SHELL is /opt/gnome-mobile/bin/gnome-shell by default (run it with
 # GSETTINGS_SCHEMA_DIR=/opt/gnome-mobile/share/glib-2.0/schemas); stock GNOME Shell has none of these gestures and no
@@ -18,7 +18,7 @@
 # emulated (qemu-user) shell each run takes a few minutes.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-fix=$here/../../patches/gnome-shell/0010-overviewControls-lay-out-the-controls-before-a-gesture-reads-their-boxes.patch
+fix=$here/../../patches/gnome-shell/0009-overviewControls-lay-out-the-controls-before-a-gesture-reads-their-boxes.patch
 shell=${1:-/opt/gnome-mobile/bin/gnome-shell}
 bin=$(readlink -f "$(command -v "$shell")")
 case $bin in
@@ -31,13 +31,13 @@ bus=
 trap 'set +e; [ -z "$bus" ] || kill "$bus" 2>/dev/null; rm -rf "${t:?}"' EXIT
 failed=0
 
-# the tag's file without 0010 and with it, whichever the library has
+# the tag's file without 0009 and with it, whichever the library has
 mkdir -p "$t/without/js/ui" "$t/with/js/ui"
 gresource extract "$lib" /org/gnome/shell/ui/overviewControls.js > "$t/with/js/ui/overviewControls.js"
 cp "$t/with/js/ui/overviewControls.js" "$t/without/js/ui/"
 if patch -s -d "$t/without" -p1 -R --dry-run < "$fix" > /dev/null 2>&1; then
 	patch -s -d "$t/without" -p1 -R < "$fix"
-	echo "$lib has 0010"
+	echo "$lib has 0009"
 else
 	patch -s -d "$t/with" -p1 < "$fix"
 fi
@@ -90,7 +90,7 @@ run() {
 		dbus-run-session -- timeout -k 10 "${SHELL_TIMEOUT:-600}" "$shell" --headless --wayland --no-x11 \
 		--mode=overview-gesture --virtual-monitor 360x780 --automation-script "$t/overview-gesture.js" \
 		> "$t/$1.log" 2>&1 || true
-	echo "-- $1 0010"
+	echo "-- $1 0009"
 	sed -n 's/.*: TEST /  /p' "$t/$1.log"
 	invalid=$(grep -c 'Invalid position' "$t/$1.log" || true)
 	echo "  LOG 'Invalid position' lines: $invalid"
@@ -99,16 +99,16 @@ run() {
 echo "$("$shell" --version), the overview's gestures after a held startup:"
 run without
 if grep -q ': TEST FAIL C' "$t/without.log" && [ "$invalid" -gt 0 ]; then
-	echo "ok   without 0010 the test sees the bug"
+	echo "ok   without 0009 the test sees the bug"
 else
-	echo "FAIL without 0010 the test does not see the bug"
+	echo "FAIL without 0009 the test does not see the bug"
 	failed=$((failed + 1))
 fi
 run with
 if grep -q ': TEST ALL PASSED$' "$t/with.log" && [ "$invalid" -eq 0 ]; then
-	echo "ok   with 0010 both swipes do what they should, and nothing is logged"
+	echo "ok   with 0009 both swipes do what they should, and nothing is logged"
 else
-	echo "FAIL with 0010"
+	echo "FAIL with 0009"
 	grep -A8 'JS ERROR\|Script failed' "$t/with.log" | head -40
 	failed=$((failed + 1))
 fi

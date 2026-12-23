@@ -360,30 +360,28 @@ obd_empty_new (const char *icon, const char *title, const char *text)
   return box;
 }
 
+/* libvibeos's filled and tonal buttons (vibeos.css), every app's; the label is the button's first child. 40 dp beside
+ * something taller too (a text button's 48, a field's 42) */
 static GtkWidget *
-button_new (const char *label, const char *css, VibeosColor fill)
+button_new (const char *label, const char *css)
 {
-  GtkWidget *text = gtk_label_new (label);
-  GtkWidget *button = vibeos_pressable_new (text);
+  GtkWidget *button = gtk_button_new_with_label (label);
 
-  gtk_widget_add_css_class (button, "obd-button");
   gtk_widget_add_css_class (button, css);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button), fill, FALSE);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
+  gtk_widget_set_valign (button, GTK_ALIGN_CENTER);
   return button;
 }
 
 GtkWidget *
 obd_filled_button_new (const char *label)
 {
-  return button_new (label, "obd-filled", VIBEOS_PRIMARY);
+  return button_new (label, "vibeos-filled-button");
 }
 
 GtkWidget *
 obd_tonal_button_new (const char *label)
 {
-  return button_new (label, "obd-tonal", VIBEOS_SECONDARY_CONTAINER);
+  return button_new (label, "vibeos-tonal-button");
 }
 
 /* ---- the connection ---- */

@@ -107,13 +107,17 @@ const char *dictate_action_kind          (DictateAction *self);
 gboolean  tool_launch_app         (const char *id, ToolRun *run, GError **error);
 
 /* the phone's own tools (dictate-tools-device.c): the flashlight, the quick settings' switches, the volumes, the
- * brightness, what plays, where the phone is, the user's files */
+ * brightness, the text size, a page of Settings, what plays, where the phone is, the user's files */
 JsonNode *tool_set_flashlight     (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_vision_help    (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_phone_switch   (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_get_phone_switches (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_volume         (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_set_brightness     (JsonObject *args, ToolRun *run, GError **error);
+JsonNode *tool_set_text_size      (JsonObject *args, ToolRun *run, GError **error);
+JsonNode *tool_open_settings_page (JsonObject *args, ToolRun *run, GError **error);
+/* the pages open_settings_page opens, by the names the model gives (its allow-list), NULL-terminated */
+const char *const *tool_settings_pages (void);
 JsonNode *tool_media_control      (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_get_location       (JsonObject *args, ToolRun *run, GError **error);
 JsonNode *tool_find_files         (JsonObject *args, ToolRun *run, GError **error);

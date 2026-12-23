@@ -48,7 +48,8 @@ shell; the device images do.
 | `vibeos-speech-common` | The speech settings Dictate and Vibe share (the vibeos.Dictate schema) |
 | `vibeos-sounds` | LineageOS's ringtones, notification sounds and alarm sounds, with its defaults (Orion, Argon, Hassium): what Settings picks from and the Phone, Messages, the Clock and the shell play (`sounds/README`) |
 | `vibeos-podcasts` | Podcasts, the podcast player; not in the metapackage: installed from Software |
-| `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh` |
+| `vibeos-racer` | Racer, an arcade rally across a paper map (OpenGL ES 3.0, libmanette for game pads); not in the metapackage: installed from Software |
+| `vibeos-navi` | Navi, car navigation with MapLibre Native inside; built on its own by `apps/navi/pkg/build-deb.sh`. Installed from Software, not by `vibeos` (from 0.3.0: a phone that had it keeps it, and System update keeps it up to date) |
 | `vibeos-car` | Car: the phone on a car's screen, wireless or by USB; installed from Software, not by `vibeos`. Its H.264 encoder where the phone has none is OpenH264 (Cisco, BSD-2-Clause), Debian's own package, through GStreamer |
 | `vibeos-sandbox` | The sandbox the apps installed from Software run in, with Android's permissions: they ask for the camera, the microphone and the location |
 | `vibeos-iconpack-vibeos` | The VibeOS icons, the default: large Material Symbols glyphs on squircles in each app's colour |
@@ -103,11 +104,15 @@ sudo curl -fsSLo /usr/share/keyrings/vibeos-archive-keyring.gpg \
 sudo curl -fsSLo /etc/apt/sources.list.d/vibeos.sources \
   https://vibeos.top/apt/vibeos.sources
 sudo apt update
-sudo apt install vibeos vibeos-navi
+sudo apt install vibeos
 ```
 
-The key's fingerprint is `0802 5010 73FA FEAC CFF5 B808 FF24 1881 81F7 82CB`. The archive's `main` has the VibeOS
-packages; the patched mutter is in its own component, `mutter`, for those who add it.
+Navi, Car, OBD2, Podcasts, Getit and Racer are apps from Software, not part of `vibeos`; with apt, name the ones you want
+(`sudo apt install vibeos-navi`).
+
+The key's fingerprint is `0802 5010 73FA FEAC CFF5 B808 FF24 1881 81F7 82CB`. The archive's `system` component has
+the VibeOS release, the apps from Software among it; `main` has the keyring, third-party apps and VibeOS 0.1.6 for
+the phones that still run it. The patched mutter is in its own component, `mutter`, for those who add it.
 
 Or download the `.deb` files from the [latest release](https://github.com/pulpoff/vibeos/releases/latest) into an
 empty folder, check them against `SHA256SUMS`, then:
@@ -136,8 +141,8 @@ To run without a display manager, see `/usr/share/doc/vibeos-session/README.Debi
 A single-zip install image puts VibeOS on a whole phone in one step from LineageOS's recovery. One file,
 `vibeos-VERSION-DEVICE.zip`, holds both the system and the phone's own part: kernel modules, firmware and the boot
 loader. It asks nothing, erases Android and everything on the internal storage, and restarts into VibeOS. LineageOS's
-recovery stays on the phone, so you can install again or go back to Android. The current images, 0.2.4 (their
-VibeOS packages at 1:0.2.4+1), are for:
+recovery stays on the phone, so you can install again or go back to Android. The current images, 0.2.5 (their
+VibeOS packages at 1:0.2.5), are for:
 
 - the Samsung Galaxy S10e (`beyond0lte`), from LineageOS 23 or newer recovery
 - the Samsung Galaxy S20 FE, Exynos (`r8s`), from LineageOS 23 or newer recovery

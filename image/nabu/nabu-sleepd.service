@@ -1,0 +1,14 @@
+# A suspend when the screen goes off (nabu-sleepd), as on the phones: logind's suspend, so that sleep.target's units
+# (nabu-sleep-screen, nabu-sleep-audio, nabu-sensors-resume) run around each one. nabu.nosleep on the kernel command
+# line, or this unit stopped, leaves only gnome-settings-daemon's automatic suspend.
+[Unit]
+Description=Xiaomi Pad 5: a suspend when the screen goes off
+After=systemd-logind.service
+
+[Service]
+ExecStart=/usr/libexec/vibeos-device/nabu-sleepd
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

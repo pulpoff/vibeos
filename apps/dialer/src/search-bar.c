@@ -6,21 +6,23 @@
 #include <math.h>
 #include <vibeos.h>
 
-#define TOOLBAR_HEIGHT  64      /* the expanded bar's row */
-#define COLLAPSED_HEIGHT 48
+#define BAR_HEIGHT      VIBEOS_SEARCH_BAR_HEIGHT        /* the collapsed pill and the expanded row: every search bar's */
 #define MARGIN          8       /* round the collapsed bar; none once expanded */
-#define CORNER          28
+#define CORNER          (BAR_HEIGHT / 2.0)
 #define BUTTON          48
 #define ICON            24
-#define START           8       /* the magnifier's and the back arrow's inset */
-#define TEXT_START      (START + BUTTON + 8)
+#define START           8       /* the magnifier's inset */
+#define BACK_START      (VIBEOS_TOP_BAR_BACK_CENTRE - BUTTON / 2)       /* the back arrow's: every back arrow's */
+#define TEXT_START      (START + BUTTON + 8)    /* the collapsed hint's, from the pill's start: 72 dp in with the margin */
+#define FIELD_START     VIBEOS_TOP_BAR_TITLE_BACK_X     /* the field's: where a title starts after the back arrow */
+#define CLEAR_END       (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2)        /* the ✕'s glyph 22 dp from the end */
 #define EXPAND_MS       200
 #define MARGIN_FRACTION 0.8     /* where the expand animation starts the margins from */
 
 #define BACKGROUND      VIBEOS_SURFACE_CONTAINER_HIGHEST
 #define BAR_ICON        VIBEOS_ON_SURFACE_VARIANT
 
-#define HINT_STYLE      ((TextStyle) { TEXT_GSF, 16, 700 })     /* the collapsed bar's "Search contacts" */
+#define HINT_STYLE      ((TextStyle) { TEXT_ROBOTO, 16, 700 })  /* the collapsed bar's "Search contacts": the field's */
 
 struct _DialerSearchBar
 {
@@ -31,7 +33,7 @@ struct _DialerSearchBar
   VibeosRipple ripple;
   VibeosAnim *anim;
   double progress;              /* the cross-fade: 0 the collapsed row … 1 the expanded one */
-  double fraction;              /* the margins and the row's height, 0 expanded to 1 collapsed */
+  double fraction;              /* the margins, 0 expanded to 1 collapsed */
   gboolean expanded;
   gboolean rounded;             /* the rounded background; the expanded bar is square once it is open */
   gboolean focus;               /* the field takes the focus when the expand ends */
@@ -45,10 +47,10 @@ static guint signals[N_SIGNALS];
 
 /* ---- geometry ------------------------------------------------------------------------------------------------- */
 
-/* the margins and the expanded row's height are rounded down to whole device pixels. The row
- * starts at COLLAPSED_HEIGHT with MARGIN margins (which fraction 1 gives too); after a collapse they stay where the
- * animation left them, at MARGIN_FRACTION, so a bar that has been opened once is a little taller (the expanded row
- * is invisible, not gone, and still sizes the bar). */
+/* the bar is BAR_HEIGHT tall, collapsed or expanded; its margins are rounded down to whole device pixels. It
+ * starts with MARGIN margins (which fraction 1 gives too); after a collapse they stay where the animation left them,
+ * at MARGIN_FRACTION, so a bar that has been opened once sits a little higher. The widget is the bar and both
+ * margins tall in every state: expanded, the row is at its top. */
 static double
 px_floor (GtkWidget *widget, double dp)
 {
@@ -57,54 +59,133 @@ px_floor (GtkWidget *widget, double dp)
   return floor (dp * scale) / scale;
 }
 
+/* the bar's row: the widget's width, or on a wide window a phone's in the middle of it (in a window of its own the
+ * window's middle, and no more than its header leaves it), the header free at its sides (libvibeos's
+ * vibeos-search.h); only the row takes touches */
+static double
+row_start (GtkWidget *widget, double *row)
+{
+  double width = gtk_widget_get_width (widget);
+
+  double x;
+
+  *row = vibeos_search_field_width (widget, width);
+  x = vibeos_search_field_x (widget, width, *row);
+  /* (from the left: the field's x is from the start, the right in a right-to-left language) */
+  if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+    x = width - x - *row;
+  return px_floor (widget, x);
+}
+
+/* at the top of a tablet's window of its own (libvibeos's vibeos-window-mode.h): the bar, collapsed or expanded, in
+ * the middle of the window's header band with the window's other header parts (the owner, 12-19: "in window header
+ * the texts and ... and x buttons are not vertically centered"), and the open row the band's tone, with no colour of
+ * its own (one top bar) */
+static gboolean
+in_band (GtkWidget *widget)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+  GtkOverlay *overlay = vibeos_window_get_overlay (widget);
+  graphene_point_t top;
+
+  return GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root)) && overlay &&
+         gtk_widget_compute_point (widget, GTK_WIDGET (overlay), &GRAPHENE_POINT_INIT (0, 0), &top) &&
+         fabs (top.y) < 1;
+}
+
+/* In a window of its own, a row narrower than the bar at the window's end: its ⋮ out of it, at the bar's end, its
+ * centre one 48 dp target before the ×'s as every header's ⋮ (the owner's one rule, 12-19), and the row short of it;
+ * -1 where the ⋮ is in the row */
+static double
+menu_out (DialerSearchBar *self, double start, double row)
+{
+  GtkWidget *widget = GTK_WIDGET (self);
+  GtkOverlay *overlay = vibeos_window_get_overlay (widget);
+  double width = gtk_widget_get_width (widget);
+  graphene_point_t end;
+
+  if (row >= width || !in_band (widget) || !overlay ||
+      !gtk_widget_compute_point (widget, GTK_WIDGET (overlay), &GRAPHENE_POINT_INIT (width, 0), &end) ||
+      fabs (end.x - gtk_widget_get_width (GTK_WIDGET (overlay))) > 1)
+    return -1;
+  return width - VIBEOS_TOP_BAR_END_CENTRE - 48 - BUTTON / 2.0;
+}
+
 static graphene_rect_t
-bar_rect (DialerSearchBar *self, double *row_height)
+bar_rect (DialerSearchBar *self)
 {
   GtkWidget *widget = GTK_WIDGET (self);
   double margin = px_floor (widget, MARGIN * self->fraction);
-  double row = px_floor (widget, TOOLBAR_HEIGHT - (TOOLBAR_HEIGHT - COLLAPSED_HEIGHT) * self->fraction);
+  double row, start = row_start (widget, &row), menu = menu_out (self, start, row);
 
-  *row_height = row;
-  return GRAPHENE_RECT_INIT (margin, margin, gtk_widget_get_width (widget) - 2 * margin, MAX (COLLAPSED_HEIGHT, row));
+  if (menu >= 0)
+    row = MAX (MIN (row, menu - 4 + margin - start), 2 * margin + 2 * BUTTON + TEXT_START);
+
+  GtkRoot *root = gtk_widget_get_root (widget);
+  /* on a tablet's window of its own, its end clear of the window's × (libvibeos's vibeos-window-mode.h): the bar is at
+   * the window's top, its ⋮ where the × goes; the ⋮'s centre one 48 dp target before the ×'s, which is a top bar's ⋮'s
+   * place (VIBEOS_TOP_BAR_END_CENTRE), the bar's end then where the ×'s target begins (the owner, 12-19: "... and x
+   * being too close"; 48 alone left it 56 dp from the ×); a phone's row in the middle of a wide window is clear of it */
+  double room = row >= gtk_widget_get_width (widget) && GTK_IS_WINDOW (root) &&
+                vibeos_window_is_floating (GTK_WINDOW (root))
+                  ? VIBEOS_TOP_BAR_END_CENTRE + 48 - margin - BUTTON / 2.0 : 0;
+
+  start += gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL ? room : 0;
+  return GRAPHENE_RECT_INIT (start + margin, in_band (widget) ? (VIBEOS_TOP_BAR_HEIGHT - BAR_HEIGHT) / 2.0 : margin,
+                             row - 2 * margin - room, BAR_HEIGHT);
+}
+
+/* the background: the bar, and as it expands on a wide window out to the widget's sides, the open row's band across
+ * as on a phone */
+static graphene_rect_t
+band_rect (DialerSearchBar *self, const graphene_rect_t *bar)
+{
+  GtkWidget *widget = GTK_WIDGET (self);
+  double row, start = row_start (widget, &row);
+  double before = start * self->progress, after = (gtk_widget_get_width (widget) - start - row) * self->progress;
+
+  return GRAPHENE_RECT_INIT (bar->origin.x - before, bar->origin.y, bar->size.width + before + after, BAR_HEIGHT);
 }
 
 static void
 dialer_search_bar_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   DialerSearchBar *self = DIALER_SEARCH_BAR (widget);
-  double row;
-  graphene_rect_t bar = bar_rect (self, &row);
+  graphene_rect_t bar = bar_rect (self);
   double x = bar.origin.x, right = bar.origin.x + bar.size.width;
-  double collapsed_y = bar.origin.y + (bar.size.height - BUTTON) / 2;
-  double expanded_y = bar.origin.y + (row - BUTTON) / 2;
-  double field_end = gtk_widget_get_visible (self->clear) ? right - BUTTON : right;
+  double button_y = bar.origin.y + (BAR_HEIGHT - BUTTON) / 2;
+  double field_end = gtk_widget_get_visible (self->clear) ? right - CLEAR_END - BUTTON : right;
   int field_h;
 
-  /* collapsed: centred in the bar; ⋮ at the end, the mic before it */
+  double row, start = row_start (widget, &row), menu = menu_out (self, start, row);
+  int in_row = menu >= 0 ? 1 : 2;
+
+  /* collapsed: centred in the bar; ⋮ at the end (or out of it, at the bar's end: menu_out), the mic before it */
   gtk_widget_allocate (self->menu, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - BUTTON, collapsed_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (menu >= 0 ? menu : right - BUTTON,
+                                                                            button_y)));
   gtk_widget_allocate (self->mic, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - 2 * BUTTON, collapsed_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - in_row * BUTTON, button_y)));
   /* the collapsed hint ends short of the mic, ellipsized at a large font size */
-  pango_layout_set_width (self->hint, MAX (0, (int) ((right - 2 * BUTTON - x - TEXT_START) * PANGO_SCALE)));
+  pango_layout_set_width (self->hint, MAX (0, (int) ((right - in_row * BUTTON - x - TEXT_START) * PANGO_SCALE)));
   pango_layout_set_ellipsize (self->hint, PANGO_ELLIPSIZE_END);
-  /* expanded: the row at the bar's top, its views centred in it */
+  /* expanded: the same row, its views centred in it */
   gtk_widget_allocate (self->back, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x + START, expanded_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x + BACK_START, button_y)));
   gtk_widget_allocate (self->clear, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - BUTTON, expanded_y)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (right - CLEAR_END - BUTTON, button_y)));
   gtk_widget_measure (self->field, GTK_ORIENTATION_VERTICAL, -1, NULL, &field_h, NULL, NULL);
   field_h = MAX (field_h, BUTTON);
-  gtk_widget_allocate (self->field, MAX (0, (int) (field_end - x - TEXT_START)), field_h, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x + TEXT_START,
-                                                                            bar.origin.y + (row - field_h) / 2)));
+  gtk_widget_allocate (self->field, MAX (0, (int) (field_end - x - FIELD_START)), field_h, -1,
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (x + FIELD_START,
+                                                                            bar.origin.y + (BAR_HEIGHT - field_h) / 2)));
 }
 
 static void
 dialer_search_bar_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *minimum, int *natural,
                            int *minimum_baseline, int *natural_baseline)
 {
-  *minimum = *natural = orientation == GTK_ORIENTATION_VERTICAL ? TOOLBAR_HEIGHT : 0;
+  *minimum = *natural = orientation == GTK_ORIENTATION_VERTICAL ? BAR_HEIGHT + 2 * MARGIN : 0;
 }
 
 /* a new font size: the hint in it */
@@ -121,15 +202,17 @@ static void
 dialer_search_bar_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
   DialerSearchBar *self = DIALER_SEARCH_BAR (widget);
-  double row;
-  graphene_rect_t bar = bar_rect (self, &row);
+  graphene_rect_t bar = bar_rect (self), band = band_rect (self, &bar);
   GskRoundedRect shape;
   GdkRGBA background = text_rgb (BACKGROUND);
 
-  /* the radius clamped to half the height: fully round ends */
-  gsk_rounded_rect_init_from_rect (&shape, &bar, self->rounded ? MIN (CORNER, bar.size.height / 2) : 0);
+  /* in a window's header band, the open row has the band's tone: the pill's colour fades out as it opens */
+  if (in_band (widget))
+    background.alpha *= 1 - self->progress;
+  /* fully round ends */
+  gsk_rounded_rect_init_from_rect (&shape, &band, self->rounded ? CORNER : 0);
   gtk_snapshot_push_rounded_clip (snapshot, &shape);
-  gtk_snapshot_append_color (snapshot, &background, &bar);
+  gtk_snapshot_append_color (snapshot, &background, &band);
   /* the bar's ripple, the theme's */
   if (vibeos_ripple_is_active (&self->ripple))
     {
@@ -329,6 +412,16 @@ on_stopped (GtkGestureClick *click, DialerSearchBar *self)
   vibeos_ripple_release (&self->ripple);
 }
 
+/* the row only: on a wide window a touch beside it is the header's, the window's handle (vibeos-window-mode.h) */
+static gboolean
+dialer_search_bar_contains (GtkWidget *widget, double x, double y)
+{
+  double row, start = row_start (widget, &row);
+
+  return x >= start && x < start + row &&
+         GTK_WIDGET_CLASS (dialer_search_bar_parent_class)->contains (widget, x, y);
+}
+
 /* ---- GObject -------------------------------------------------------------------------------------------------- */
 
 static void
@@ -354,6 +447,7 @@ dialer_search_bar_class_init (DialerSearchBarClass *klass)
   widget_class->measure = dialer_search_bar_measure;
   widget_class->size_allocate = dialer_search_bar_size_allocate;
   widget_class->snapshot = dialer_search_bar_snapshot;
+  widget_class->contains = dialer_search_bar_contains;
   gtk_widget_class_set_css_name (widget_class, "dialer-search-bar");
   signals[SEARCH_CLICKED] = g_signal_new ("search-clicked", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL,
                                           NULL, NULL, G_TYPE_NONE, 0);

@@ -35,13 +35,29 @@ tile (#B71C1C), its lens black. The lens is a hole in the glyph; the script draw
 hole's radius (ICONS' lens). Podcasts' are our own too: white on a deep purple (#8E24AA), a purple redder and darker
 than Dictate's violet.
 
-Eleven glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
+Thirteen glyphs are Font Awesome Free's, solid style, unchanged: "phone" (the phone icon), "comment" (messaging),
 "camera", "box-open" (App Installer), "bag-shopping" (the store: Software), "note-sticky" (Notes), "microchip" (Info, white on a deep pink
-of our own, #AD1457, as H2O has no icon for it), "car-on" (OBD2), "podcast" (Podcasts) and "car" (Car, white on a deep orange of our own,
-#D84315, as H2O has no icon for it), from 7.0.0, and "magnet" (Getit), from 7.3.1, in
+of our own, #AD1457, as H2O has no icon for it), "car-on" (OBD2), "podcast" (Podcasts), "flag-checkered" (Racer, white on an olive green of
+our own, #558B2F: a terrace's) and "car" (Car, white on a deep orange of our own,
+#D84315, as H2O has no icon for it), from 7.0.0, and "magnet" (Getit) and "head-side-cough" (the speech packs), from 7.3.1, in
 fontawesome/ beside the script (Fonticons, Inc., CC BY 4.0 for the icons; fontawesome/LICENSE.txt; from
 @fortawesome/fontawesome-free, svgs/solid/). A Font Awesome glyph fills its 512-unit box, so it is drawn at
 40/48 of the Material glyphs' box, the share a Material glyph's 40 units take of its 48.
 
 The console's glyph, a prompt's chevron and a cursor's underscore, is drawn for VibeOS: own/terminal.svg ("own/<name>"
 in ICONS). Like a Font Awesome glyph it fills its view box's width, centred in it, and is drawn at the same 40/48.
+
+The speech packs' icons (vibe-stt-<model>, vibe-tts-<model>: the models Vibe and Dictate use, installed from Software;
+their packaging is not in this tree) are made by the same script from its SPEECH table:
+
+    python3 -I make-vibeos-pack.py --speech speech [RENDERDIR]
+
+Every pack has the same icon, Font Awesome Free's "head-side-cough" in white on the pack's squircle, at the size and
+place of every other Font Awesome glyph here; only the tile's colour changes, the colour of the pack's language
+(SPEECH_COLOURS: Material's 600 to 900 shades, each checked at 4.5:1 or more against the white glyph; English, Hebrew
+and Ukrainian keep the hues their packs had before, English's and Ukrainian's a shade darker). A language with no
+colour of its own gets one of those by its code, the same every time. speech/<id>.svg is the icon a pack installs in
+hicolor/scalable/apps and names as its metainfo's stock icon; the store makes its 96 and 192 px icons from it.
+speech/speech-pack.svg.in is the same icon with @COLOUR@ for the tile's colour, for a pack made elsewhere. A new
+pack: a line in SPEECH (its AppStream id and language), then the command again. With RENDERDIR, the script also
+writes RENDERDIR/96/<id>.png and RENDERDIR/192/<id>.png as the store renders them (at 512 px, then scaled down).

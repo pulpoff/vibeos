@@ -151,7 +151,7 @@ void       ns_group_remove (GtkWidget *group, GtkWidget *row);
 
 /* a switch for a row of the caller's own */
 GtkWidget *ns_switch_new (void);
-/* a button with a label: `filled` the accent's, otherwise tonal */
+/* a button with a label, libvibeos's: `filled` the accent's, otherwise tonal */
 GtkWidget *ns_button_new (const char *label, gboolean filled);
 
 /* dialogs over the page `parent` is on. ns_ask: a line of text, `done` gets it, or NULL when cancelled */

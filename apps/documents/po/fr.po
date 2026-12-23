@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-documents\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 12:37+0100\n"
+"POT-Creation-Date: 2026-12-22 04:20+0100\n"
 "PO-Revision-Date: 2026-12-17 12:37+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -21,12 +21,12 @@ msgid "Documents"
 msgstr "Documents"
 
 #: data/vibeos.Documents.desktop.in
-msgid "Read PDFs, comic books and scanned documents"
-msgstr "Lire des PDF, des bandes dessinées et des documents numérisés"
+msgid "Read PDFs, e-books, office documents, comic books and text"
+msgstr "Lire des PDF, des livres numériques, des documents Office, des bandes dessinées et du texte"
 
 #: data/vibeos.Documents.desktop.in
-msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
-msgstr "PDF;Document;Lecteur;Visionneuse;Livre;Manuel;Lire;BD;Bande dessinée;CBZ;CBR;TIFF;Numérisation;"
+msgid "PDF;Document;Reader;Viewer;Book;E-book;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Text;TXT;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
+msgstr "PDF;Document;Lecteur;Visionneuse;Livre;Livre numérique;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Texte;TXT;Manuel;Lire;BD;Bande dessinée;CBZ;CBR;TIFF;Numérisation;"
 
 #: src/pdf-library.c
 msgid "Today"
@@ -88,7 +88,9 @@ msgstr "Aucun document pour l’instant"
 
 #: src/pdf-library.c
 msgid "Open one in Files, or with Open below. The ones you read come here."
-msgstr "Ouvrez-en un dans Fichiers, ou avec Ouvrir ci-dessous. Ceux que vous lisez s’affichent ici."
+msgstr ""
+"Ouvrez-en un dans Fichiers, ou avec Ouvrir ci-dessous. Ceux que vous lisez "
+"s’affichent ici."
 
 #: src/pdf-library.c
 msgid "Recent"
@@ -100,8 +102,8 @@ msgstr "Sur ce téléphone"
 
 #. Translators: the file chooser's filter: the kinds of file the app opens
 #: src/pdf-library.c
-msgid "Documents and comic books"
-msgstr "Documents et bandes dessinées"
+msgid "Documents, books and comic books"
+msgstr "Documents, livres et bandes dessinées"
 
 #: src/pdf-library.c
 msgid "Open a document"
@@ -112,8 +114,12 @@ msgid "Clear recent files?"
 msgstr "Effacer les fichiers récents ?"
 
 #: src/pdf-library.c src/pdf-settings.c
-msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
-msgstr "La liste est vidée, avec l’endroit où vous en étiez dans chaque fichier et ses signets. Les fichiers eux-mêmes restent où ils sont."
+msgid ""
+"The list is emptied, with where you were in each file and its bookmarks. The "
+"files themselves stay where they are."
+msgstr ""
+"La liste est vidée, avec l’endroit où vous en étiez dans chaque fichier et "
+"ses signets. Les fichiers eux-mêmes restent où ils sont."
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
 msgid "Cancel"
@@ -158,6 +164,17 @@ msgstr "%s (%d / %d)"
 #, c-format
 msgid "%d / %d"
 msgstr "%d / %d"
+
+#. TRANSLATORS: a notice when a document goes full screen
+#: src/pdf-reader.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Plein écran. Balayez depuis le bord vers l'intérieur pour quitter."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/pdf-reader.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Quitter"
 
 #. Translators: a button after a link was followed: back to where it was
 #: src/pdf-reader.c
@@ -258,7 +275,12 @@ msgstr "Aller"
 
 #: src/pdf-reader.c
 msgid "There is no text on this page. It may be a picture of one."
-msgstr "Cette page ne contient pas de texte. C’est peut-être l’image d’un texte."
+msgstr ""
+"Cette page ne contient pas de texte. C’est peut-être l’image d’un texte."
+
+#: src/pdf-reader.c
+msgid "Copied"
+msgstr "Copié"
 
 #: src/pdf-reader.c
 msgid "Previous page"
@@ -356,6 +378,10 @@ msgid "Contents and bookmarks"
 msgstr "Sommaire et signets"
 
 #: src/pdf-reader.c
+msgid "Text size and font"
+msgstr "Taille du texte et police"
+
+#: src/pdf-reader.c
 msgid "Text view"
 msgstr "Vue texte"
 
@@ -379,6 +405,7 @@ msgstr "Page par page"
 msgid "Reading a document"
 msgstr "Lecture d’un document"
 
+#. libvibeos's search view's back (vibeos-search.c), where it has it: 4 dp from the start
 #: src/pdf-reader.c
 msgid "Close the search"
 msgstr "Fermer la recherche"
@@ -485,8 +512,112 @@ msgid "From Documents and Download"
 msgstr "De Documents et Téléchargements"
 
 #: src/pdf-settings.c
-msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
-msgstr "Aucun mot de passe n’est conservé. Un fichier protégé est listé sans sa première page et demande son mot de passe à chaque ouverture."
+msgid ""
+"A password is never kept. A protected file is listed without its first page, "
+"and asks for its password each time it is opened."
+msgstr ""
+"Aucun mot de passe n’est conservé. Un fichier protégé est listé sans sa "
+"première page et demande son mot de passe à chaque ouverture."
+
+#. "Normal" twice, in two contexts: a language may say it of margins and of a spacing in two ways
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Narrow"
+msgstr "Étroites"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Normal"
+msgstr "Normales"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Wide"
+msgstr "Larges"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Compact"
+msgstr "Serré"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Normal"
+msgstr "Normal"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Relaxed"
+msgstr "Aéré"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Loose"
+msgstr "Très aéré"
+
+#. Translators: the size of a book's text, in pixels: "18 px"
+#: src/pdf-textsheet.c
+#, c-format
+msgid "%d px"
+msgstr "%d px"
+
+#: src/pdf-textsheet.c
+msgid "The book's own"
+msgstr "Celle du livre"
+
+#: src/pdf-textsheet.c
+msgid "Font"
+msgstr "Police"
+
+#: src/pdf-textsheet.c
+msgid "Margins"
+msgstr "Marges"
+
+#: src/pdf-textsheet.c
+msgid "Line spacing"
+msgstr "Interligne"
+
+#: src/pdf-textsheet.c
+msgid "Text"
+msgstr "Texte"
+
+#: src/pdf-textsheet.c
+msgid "Text size"
+msgstr "Taille du texte"
+
+#. Translators: makes a book's text smaller; read out as "Smaller text"
+#: src/pdf-textsheet.c
+msgid "A−"
+msgstr "A−"
+
+#: src/pdf-textsheet.c
+msgid "Smaller text"
+msgstr "Texte plus petit"
+
+#. Translators: makes a book's text larger; read out as "Larger text"
+#: src/pdf-textsheet.c
+msgid "A+"
+msgstr "A+"
+
+#: src/pdf-textsheet.c
+msgid "Larger text"
+msgstr "Texte plus grand"
+
+#: src/pdf-textsheet.c
+msgid "Justify"
+msgstr "Justifier"
+
+#: src/pdf-textsheet.c
+msgid "Lines of a paragraph as wide as the page"
+msgstr "Toutes les lignes d'un paragraphe aussi larges que la page"
+
+#: src/pdf-textsheet.c
+msgid "Hyphenation"
+msgstr "Césure"
+
+#: src/pdf-textsheet.c
+msgid "Long words broken at the end of a line"
+msgstr "Les mots longs coupés en fin de ligne"
 
 #. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
 #: src/pdf-view.c
@@ -495,20 +626,36 @@ msgid "Page %s (%d of %d)"
 msgstr "Page %s (%d sur %d)"
 
 #: src/pdf-window.c
-msgid "PDFium"
-msgstr "PDFium"
+msgid "MuPDF"
+msgstr "MuPDF"
 
 #: src/pdf-window.c
-msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
-msgstr "Les pages sont dessinées par <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, sous licence BSD à 3 clauses, au moyen du module Qt PDF de <a href=\"https://www.qt.io/\">Qt</a>, sous licence GNU LGPL version 3."
+msgid "Documents and books are read and drawn by <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, under the GNU Affero General Public License version 3 or later."
+msgstr "Les documents et les livres sont lus et dessinés par <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, sous la GNU Affero General Public License version 3 ou ultérieure."
+
+#: src/pdf-window.c
+msgid "Text files"
+msgstr "Fichiers texte"
+
+#: src/pdf-window.c
+msgid "The encoding of a text file is found by <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, under the Mozilla Public License 1.1."
+msgstr "L'encodage d'un fichier texte est détecté par <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, sous la Mozilla Public License 1.1."
 
 #: src/pdf-window.c
 msgid "Comic books and TIFF"
 msgstr "Bandes dessinées et TIFF"
 
 #: src/pdf-window.c
-msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
-msgstr "Les archives de bandes dessinées sont lues par <a href=\"https://libarchive.org/\">libarchive</a>, sous licence BSD à 2 clauses, et les fichiers TIFF par <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, sous sa propre licence permissive."
+msgid ""
+"Comic book archives are read by <a href=\"https://libarchive.org/"
+"\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a "
+"href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
+"permissive licence."
+msgstr ""
+"Les archives de bandes dessinées sont lues par <a href=\"https://"
+"libarchive.org/\">libarchive</a>, sous licence BSD à 2 clauses, et les "
+"fichiers TIFF par <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</"
+"a>, sous sa propre licence permissive."
 
 #: src/pdf-window.c
 msgid "Password needed"
@@ -539,7 +686,9 @@ msgstr "Il est protégé d’une façon que cette application ne connaît pas."
 
 #: src/pdf-window.c
 msgid "It is not a kind of document this app reads, or it is damaged."
-msgstr "Ce n’est pas un type de document que cette application lit, ou il est endommagé."
+msgstr ""
+"Ce n’est pas un type de document que cette application lit, ou il est "
+"endommagé."
 
 #: src/pdf-window.c
 msgid "Remove from recent files"
@@ -553,8 +702,3 @@ msgstr "Fermer"
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
 msgstr "Seuls les fichiers de ce téléphone peuvent être ouverts"
-
-#. a long press on the Text view's text: the page's text is on the clipboard
-#: src/pdf-reader.c
-msgid "Copied"
-msgstr "Copié"

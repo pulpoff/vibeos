@@ -8,29 +8,9 @@ info-tab-strip {
   background-color: @vibeos_surface_container;
 }
 
-/* ---- the tabs under the bar ---- */
+/* ---- the tabs under the bar: libvibeos's (.vibeos-tab), their indicator drawn by the strip (info-tab-strip.c) ---- */
 
-.info-tab {
-  min-height: 48dp;
-  padding: 0 16dp;
-}
-
-.info-tab-icon,
-.info-tab-label {
-  color: @vibeos_on_surface_variant;
-}
-
-.info-tab-label {
-  font-size: 14sp;
-  font-weight: 500;
-}
-
-.info-tab.selected .info-tab-icon,
-.info-tab.selected .info-tab-label {
-  color: @vibeos_primary;
-}
-
-.info-tab:focus-visible {
+info-tab-strip .vibeos-tab:focus-visible {
   outline: 3dp solid @vibeos_primary;
   outline-offset: -3dp;
   border-radius: 8dp;

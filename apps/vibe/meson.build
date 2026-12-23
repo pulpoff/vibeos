@@ -73,7 +73,8 @@ vibe_sources = ['src/dictate-stage.c', 'src/vibe-band.c', 'src/vibe-face.c', 'sr
                 'src/dictate-models-page.c',
                 'src/dictate-dev-page.c', 'src/dictate-agent-page.c', 'src/dictate-projects-page.c']
 
-vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', dictate / 'src/dictate-env.c',
+vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', 'src/vibe-watchdog.c',
+                         dictate / 'src/dictate-env.c',
                          'src/dictate-talk.c', 'src/dictate-voicematch.c', 'src/dictate-fbank.c',
                          brain_sources,
                          'src/dictate-access.c', 'src/dictate-cues.c', 'src/dictate-handsfree.c', vibe_sources,
@@ -168,13 +169,15 @@ executable('ru-golden', 'tests/ru-golden.c', include_directories: inc,
            dependencies: [dependency('gio-2.0'), speech, cc.find_library('m')])
 
 # what Vibe is told it can use, from the settings' switches (the schema compiled here, a memory backend), with
-# libvibeos's vibeos.Interface beside it for Vision help (dictate-vision.h)
+# libvibeos's vibeos.Interface beside it for Vision help (dictate-vision.h), and a stand-in for GNOME's
+# org.gnome.desktop.interface with its text-scaling-factor (set_text_size): the tests' own directories hide the system's
 schemas = custom_target('schemas',
                         input: [dictate / 'data/vibeos.Dictate.gschema.xml',
-                                '../../libvibeos/data/vibeos.Interface.gschema.xml'],
+                                '../../libvibeos/data/vibeos.Interface.gschema.xml',
+                                'tests/org.gnome.desktop.interface.gschema.xml'],
                         output: 'gschemas.compiled',
-                        command: ['sh', '-c', 'mkdir -p "$1" && cp "$2" "$3" "$1" && exec "$4" --strict --targetdir="$5" "$1"',
-                                  'schemas', '@PRIVATE_DIR@', '@INPUT0@', '@INPUT1@',
+                        command: ['sh', '-c', 'mkdir -p "$1" && cp "$2" "$3" "$4" "$1" && exec "$5" --strict --targetdir="$6" "$1"',
+                                  'schemas', '@PRIVATE_DIR@', '@INPUT0@', '@INPUT1@', '@INPUT2@',
                                   find_program('glib-compile-schemas'), '@OUTDIR@'])
 test('access', executable('test-access', 'tests/test-access.c', 'src/dictate-access.c', include_directories: inc,
                           c_args: args, dependencies: dependency('gio-2.0')),
@@ -217,6 +220,10 @@ test('remote', executable('test-remote', 'tests/test-remote.c', 'src/dictate-rem
                           'src/dictate-debuglog.c', include_directories: inc, c_args: args,
                           dependencies: [dependency('glib-2.0'), dependency('gio-2.0')] + remote_deps))
 
+# the main loop watched: one that stands still is said once, with what its thread waits for, and again when it runs
+test('watchdog', executable('test-watchdog', 'tests/test-watchdog.c', 'src/vibe-watchdog.c', include_directories: inc,
+                            dependencies: dependency('glib-2.0')))
+
 # sign-in codes hidden from the model in messages and notifications (a11y-r3 item 9)
 test('codes', executable('test-codes', 'tests/test-codes.c', 'src/dictate-codes.c', include_directories: inc,
                          dependencies: dependency('glib-2.0')))
@@ -248,6 +255,7 @@ test('stage', find_program('tests/test-stage.sh'),
 test('volume-keys', find_program('tests/test-stage.sh'),
      args: [executable('test-volume-keys', 'tests/test-volume-keys.c', resources,
                        objects: vibeos_vibe.extract_objects(dictate / 'src/dictate-env.c', 'src/dictate-talk.c',
+                                                            'src/vibe-watchdog.c',
                                                             'src/dictate-voicematch.c', 'src/dictate-fbank.c',
                                                             brain_sources, 'src/dictate-access.c',
                                                             'src/dictate-cues.c', 'src/dictate-handsfree.c',

@@ -13,7 +13,20 @@
  * empty one, or an id that is not on the phone is the automatic choice, which the phone made before there was one:
  * dictate_model_find's order, dictate_voice_find's voice. dictate_model_find () and dictate_voice_choose () follow it,
  * so everything that hears or speaks does: the engine takes it at its next start, a voice from its next sentence
- * (dictate_voice_is_choice_key). */
+ * (dictate_voice_is_choice_key).
+ *
+ * Names. A speech model or voice is named for the user as a module of its language, the same in VibeOS's store
+ * (vibeos.top) and in Vibe, Dictate and Settings: "LANGUAGE STT" for a speech model (speech to text), "LANGUAGE TTS"
+ * for a voice (text to speech), its language's name for itself ("English STT", "Deutsch TTS"). The first of a
+ * language's models, or of its voices, has no number; the others have theirs after the name, " 2", " 3", in the
+ * order they were published: "English TTS 2". A number is given once and never changes, nor is it given again to
+ * another, even once the one it was given to is gone: it is its table entry's own (DictatePack's and
+ * DictateModelPackage's number), and a new model or voice takes the next free number of its language's models (packs
+ * and packages together) or voices. The model's or voice's own name, its size, licence and maker go under the name:
+ * the option's title here ("Parakeet CTC model"), a package's metainfo summary and description in the store
+ * ("Parakeet CTC speech recognition model, 93 MB"). A model's package is named the same in both, its metainfo's name
+ * the store's (English STT: vibe-stt-parakeet-english's top.vibeos.SpeechEnglishParakeet). STT and TTS are not
+ * translated; the format, "%s STT", is, for a language that puts the name elsewhere. */
 #pragma once
 
 #include "dictate-download.h"
@@ -47,6 +60,8 @@ typedef struct {
   const DictatePack *pack;      /* its download, NULL for none */
   const DictateModelPackage *package;   /* the package it comes in, NULL for none */
   char *path;                   /* on the phone: a model's directory, a voice's model file; NULL when it is not */
+  char *name;                   /* for the user, its name as a module, translated: "English STT", "English TTS 2"; its
+                                 * title where no table has it (its id) */
 } DictateOption;
 
 /* every option of `kind` for `language` (DictateOption *): what is on the phone first, in the order the automatic
@@ -69,6 +84,13 @@ void           dictate_catalogue_choose  (GSettings *settings, const char *langu
                                           const char *id);
 /* a downloaded option taken off the phone (DICTATE_OPTION_DOWNLOADED only) */
 gboolean       dictate_catalogue_remove  (const DictateOption *option, GError **error);
+
+/* the name of `language`'s model (DICTATE_OPTION_RECOGNISER) or voice of `number` (1 or more), as the names above say,
+ * translated: "English STT", "English TTS 2" */
+char          *dictate_module_name           (const char *language, DictateOptionKind kind, guint number);
+/* a pack's and a model's package's, by their number */
+char          *dictate_pack_name             (const DictatePack *pack);
+char          *dictate_model_package_name    (const DictateModelPackage *package);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (DictateOption, dictate_option_free)
 

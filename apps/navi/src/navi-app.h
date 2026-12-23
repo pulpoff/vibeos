@@ -201,6 +201,7 @@ double navi_distance_from_car (Navi *navi, double lat, double lng);
 /* a point of interest's kind in words, "Gas station", from its group (navi-poi.h); NULL for an unknown one */
 const char *navi_poi_label (const char *group);
 NaviPanels *navi_panels_new (Navi *navi);
+void        navi_panels_set_tablet (NaviPanels *p, gboolean tablet);
 /* the voice and the countdowns stop: the window is going */
 void navi_panels_quiet (NaviPanels *panels);
 void navi_panels_free (NaviPanels *panels);

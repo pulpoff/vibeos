@@ -255,6 +255,8 @@ static const struct {
   { "get_phone_switches", DICTATE_RISK_EVERYDAY },
   { "set_volume", DICTATE_RISK_EVERYDAY },
   { "set_brightness", DICTATE_RISK_EVERYDAY },
+  { "set_text_size", DICTATE_RISK_EVERYDAY },
+  { "open_settings_page", DICTATE_RISK_EVERYDAY },
   { "media_control", DICTATE_RISK_EVERYDAY },
 
   { "get_recent_calls", DICTATE_RISK_PERSONAL },
@@ -326,6 +328,7 @@ struct _ToolRun {
   GMutex lock;
   GCond cond;
   gboolean finished, abandoned;
+  gboolean stopped;             /* the turn's cancellable (DictateToolContext.cancellable) went off */
   const DictateTool *tool;
   JsonObject *args;
   DictateToolContext ctx;
@@ -643,6 +646,18 @@ run_thread (gpointer data)
   return NULL;
 }
 
+/* the turn the run is for stopped (on whichever thread stops it): its wait is over */
+static void
+on_turn_stopped (GCancellable *cancellable, gpointer data)
+{
+  ToolRun *run = data;
+
+  g_mutex_lock (&run->lock);
+  run->stopped = TRUE;
+  g_cond_signal (&run->cond);
+  g_mutex_unlock (&run->lock);
+}
+
 char *
 dictate_tools_run (const char *name, const char *arguments, const DictateToolContext *ctx, guint timeout_ms)
 {
@@ -651,6 +666,7 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
   g_autofree char *emergency_args = NULL;
   ToolRun *run;
   gint64 deadline;
+  gulong stop;
   char *result;
 
   /* (the tool's name only, for whoever debugs a turn: never what it was given or what it found) */
@@ -715,14 +731,18 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
   run->tool = tool;
   run->args = json_object_ref (json_node_get_object (args));
   run->ctx = *ctx;
+  /* the turn's is the caller's, for the wait only: the run has its own, which may outlive the turn */
+  run->ctx.cancellable = NULL;
   run->cancellable = g_cancellable_new ();
   run->sent = g_ptr_array_new_with_free_func (g_free);
   g_atomic_ref_count_inc (&run->ref);
   g_thread_unref (g_thread_new ("dictate-tool", run_thread, run));
 
+  /* the turn stopped meanwhile (or before): the wait ends then (called at once when it already has) */
+  stop = ctx->cancellable ? g_cancellable_connect (ctx->cancellable, G_CALLBACK (on_turn_stopped), run, NULL) : 0;
   deadline = g_get_monotonic_time () + timeout_ms * G_TIME_SPAN_MILLISECOND;
   g_mutex_lock (&run->lock);
-  while (!run->finished)
+  while (!run->finished && !run->stopped)
     if (!g_cond_wait_until (&run->cond, &run->lock, deadline))
       break;
   if (run->finished)
@@ -736,9 +756,12 @@ dictate_tools_run (const char *name, const char *arguments, const DictateToolCon
       /* left to finish on its own: what it finds, and what it would propose, is dropped */
       run->abandoned = TRUE;
       g_cancellable_cancel (run->cancellable);
-      result = error_json ("That took too long, so it was stopped.");
+      result = error_json (run->stopped ? "The user stopped this turn, so it was stopped."
+                                        : "That took too long, so it was stopped.");
     }
   g_mutex_unlock (&run->lock);
+  /* not under the run's lock, which the handler takes: this waits for one that is running (NULL, 0: nothing) */
+  g_cancellable_disconnect (ctx->cancellable, stop);
   run_unref (run);
   /* what the phone's stores hold (a message's text, a contact's name) may not be valid UTF-8, and the request with
    * it would be refused: the bad bytes become U+FFFD */

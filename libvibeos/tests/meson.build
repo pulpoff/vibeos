@@ -34,6 +34,12 @@ test_focus = executable('test-focus', 'test-focus.c', test_schemas, dependencies
 test('focus', find_program('test-live-theme.sh'), args: [test_focus],
   env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
 
+# window mode on a tablet (vibeos-window-mode.h): its rules, then a window put in and out of a window of its own,
+# its × and the ⋮s that move in for it, and its menu row; the display's as test-focus's, the screen a tablet's
+test_window_mode = executable('test-window-mode', 'test-window-mode.c', test_schemas, dependencies: vibeos_dep)
+test('window-mode', find_program('test-live-theme.sh'), args: [test_window_mode],
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'VIBEOS_WINDOW_MODE=1'], timeout: 60)
+
 # Font size, Bold text and the font: the curve and the stylesheets, then the settings as they change, the environment
 # over them, and no schemas at all
 test_text = executable('test-text', 'test-text.c', test_schemas, dependencies: vibeos_dep)
@@ -53,6 +59,16 @@ test('original-colors', test_original, env: test_env + ['GSETTINGS_SCHEMA_DIR=' 
 test_locale = executable('test-locale', 'test-locale.c', test_schemas, dependencies: vibeos_dep)
 test('locale', test_locale, env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()])
 
+# one style in every app (the owner, 2026-12-19): the titles' size, weight and start, one end inset, medium 500, the
+# search bar's and fields' 52 dp and 16 sp, the buttons', chips' and tabs' sizes; on a headless weston, as focus's
+test_one_style = executable('test-one-style', 'test-one-style.c', test_schemas, dependencies: vibeos_dep)
+test('one-style', find_program('test-live-theme.sh'), args: [test_one_style],
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
+# and on a tablet's wide screen: a search field a phone's, in the middle (VIBEOS_TEST_WIDTH: the display's width)
+test('one-style-wide', find_program('test-live-theme.sh'), args: [test_one_style],
+  env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'VIBEOS_TEST_WIDTH=1280',
+                   'VIBEOS_TEST_HEIGHT=800'], timeout: 60)
+
 # a program starting over in the session's new language (vibeos-restart.c): in place, or by systemd for a Type=dbus
 # service, on a bus of the test's own with a mock systemd user manager
 test_restart_child = executable('test-restart-child', 'test-restart-child.c', '../vibeos-restart.c',
@@ -65,3 +81,8 @@ test_fit = executable('test-fit', 'test-fit.c',
   dependencies: [vibeos_dep, dependency('fontconfig'), dependency('pangocairo'), libm],
   c_args: ['-DFONT="@0@"'.format(meson.current_source_dir() / '..' / 'fonts' / 'VibeosRoboto.ttf')])
 test('fit', test_fit, env: test_env)
+
+# an app's icon from the launcher's icon pack (vibeos-app-icon.h), in a data dir and a schema dir of the test's own
+test_app_icon = executable('test-app-icon', 'test-app-icon.c', dependencies: [vibeos_dep, dependency('gio-unix-2.0')])
+test('app-icon', test_app_icon,
+  args: [meson.project_source_root() / '..' / 'vibeos-launcher' / 'data' / 'vibeos.Shell.gschema.xml'])

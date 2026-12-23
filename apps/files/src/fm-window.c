@@ -203,13 +203,12 @@ fm_shell_snackbar (FmShell *shell, const char *text, const char *action, FmSnack
                    GDestroyNotify destroy)
 {
   Shell *s = SHELL (shell);
-  g_autofree char *caps = action ? fm_caps (action) : NULL;
 
   snack_clear (s);
   s->snack_cb = action_cb;
   s->snack_data = data;
   s->snack_destroy = destroy;
-  vibeos_snackbar_show (VIBEOS_SNACKBAR (shell->snackbar), text, action_cb ? caps : NULL,
+  vibeos_snackbar_show (VIBEOS_SNACKBAR (shell->snackbar), text, action_cb ? action : NULL,
                      action_cb ? on_snack_action : NULL, s, VIBEOS_SNACKBAR_LONG);
 }
 
@@ -1154,6 +1153,7 @@ typedef enum {
   OVERFLOW_NEW_FOLDER,
   OVERFLOW_REFRESH,
   OVERFLOW_SETTINGS,
+  OVERFLOW_WINDOW_MODE,
   OVERFLOW_ABOUT,
 } OverflowChoice;
 
@@ -1164,7 +1164,7 @@ static void
 on_overflow_chosen (int index, gpointer data)
 {
   FmShell *shell = data;
-  OverflowChoice choices[4];
+  OverflowChoice choices[5];
   int n = 0;
 
   /* the same list on_overflow made */
@@ -1172,10 +1172,11 @@ on_overflow_chosen (int index, gpointer data)
     choices[n++] = OVERFLOW_NEW_FOLDER;
   choices[n++] = OVERFLOW_REFRESH;
   if (shell->page == FM_PAGE_HOME)
-    {
-      choices[n++] = OVERFLOW_SETTINGS;
-      choices[n++] = OVERFLOW_ABOUT;
-    }
+    choices[n++] = OVERFLOW_SETTINGS;
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    choices[n++] = OVERFLOW_WINDOW_MODE;
+  if (shell->page == FM_PAGE_HOME)
+    choices[n++] = OVERFLOW_ABOUT;
   if (index < 0 || index >= n)
     return;
   switch (choices[index])
@@ -1189,6 +1190,10 @@ on_overflow_chosen (int index, gpointer data)
     case OVERFLOW_SETTINGS:
       fm_shell_show_page (shell, FM_PAGE_SETTINGS);
       break;
+    case OVERFLOW_WINDOW_MODE:
+      /* a tablet's window mode (libvibeos's vibeos-window-mode.h) */
+      vibeos_window_set_floating (GTK_WINDOW (shell->window), !vibeos_window_is_floating (GTK_WINDOW (shell->window)));
+      break;
     case OVERFLOW_ABOUT:
       vibeos_about_present (shell->window, &fm_about);
       break;
@@ -1199,17 +1204,19 @@ on_overflow_chosen (int index, gpointer data)
 static void
 on_overflow (VibeosPressable *button, FmShell *shell)
 {
-  const char *labels[4];
+  const char *labels[5];
   int n = 0;
 
   if (shell->page == FM_PAGE_BROWSER && !fm_browser_is_virtual (shell->browser))
     labels[n++] = C_("menu item that makes a folder", "New folder");
   labels[n++] = _("Refresh");
   if (shell->page == FM_PAGE_HOME)
-    {
-      labels[n++] = _("Settings");
-      labels[n++] = _("About");
-    }
+    labels[n++] = _("Settings");
+  /* on a tablet: "Open as window" or "Full screen" */
+  if (vibeos_window_mode_menu_label (GTK_WINDOW (shell->window)))
+    labels[n++] = vibeos_window_mode_menu_label (GTK_WINDOW (shell->window));
+  if (shell->page == FM_PAGE_HOME)
+    labels[n++] = _("About");
   fm_popup_show (GTK_WIDGET (button), labels, n, FM_POPUP_OVER_END, 0, 0, on_overflow_chosen, shell);
 }
 
@@ -1643,12 +1650,13 @@ shell_free (gpointer data)
 static GtkWidget *
 title_label (const char *text)
 {
-  /* every top bar's title (VibeosTopBar's), 72 dp from the start */
-  GtkWidget *label = fm_label (text, "fm-title", 22, FALSE);
+  /* every top bar's title (VibeosTopBar's), 72 dp from the start after the 4 + 48 dp of ☰, ✕ or ← (a tablet's has
+   * no ☰: on_layout_changed) */
+  GtkWidget *label = fm_label (text, "vibeos-top-bar-title", 22, FALSE);
 
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (label, TRUE);
-  gtk_widget_set_margin_start (label, 20);
+  gtk_widget_set_margin_start (label, VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48);
   return label;
 }
 
@@ -1705,12 +1713,13 @@ toolbar_new (Shell *s)
   gtk_stack_add_named (GTK_STACK (stack), normal, "normal");
 
   /* search: ←, the field with its hint, the spinner while the folders are searched */
-  button = fm_icon_button ("go-previous-symbolic", _("Back"), 48, 48);
+  button = fm_icon_button ("vibeos-back-symbolic", _("Back"), 48, 48);
   gtk_widget_set_margin_start (button, 4);
   g_signal_connect (button, "clicked", G_CALLBACK (on_back_button), shell);
   gtk_box_append (GTK_BOX (search), button);
   shell->search_entry = gtk_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (shell->search_entry), _("Search"));
+  gtk_widget_add_css_class (shell->search_entry, "vibeos-search-field");
   gtk_widget_add_css_class (shell->search_entry, "fm-search-entry");
   gtk_widget_set_hexpand (shell->search_entry, TRUE);
   gtk_widget_set_valign (shell->search_entry, GTK_ALIGN_CENTER);
@@ -1722,7 +1731,8 @@ toolbar_new (Shell *s)
   gtk_widget_set_valign (shell->search_spinner, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (shell->search_spinner, "fm-search-spinner");
   gtk_box_append (GTK_BOX (search), shell->search_spinner);
-  gtk_stack_add_named (GTK_STACK (stack), search, "search");
+  /* on a wide window the row is a phone's, in the middle of the bar (vibeos-search.h) */
+  gtk_stack_add_named (GTK_STACK (stack), vibeos_search_clamp_new (search), "search");
 
   /* selection: ✕, "N selected", Select All, Select a range */
   button = fm_icon_button ("window-close-symbolic", _("Done"), 48, 48);
@@ -1754,6 +1764,9 @@ on_layout_changed (VibeosLayout *layout, FmShell *shell)
   fm_drawer_set_docked (shell->drawer, SHELL (shell)->row, sideways);
   gtk_widget_set_visible (fm_drawer_get_rail (shell->drawer), tablet && !sideways);
   gtk_widget_set_visible (shell->nav, !tablet);
+  /* the title where a bar's is without a leading button, or after ☰ */
+  gtk_widget_set_margin_start (shell->title, tablet ? VIBEOS_TOP_BAR_TITLE_X
+                                                    : VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48);
 }
 
 GtkWidget *

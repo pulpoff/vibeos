@@ -1,0 +1,25 @@
+Description: GTK: render pages at the display refresh rate, not near 60 fps
+ PreferPageRenderingUpdatesNear60FPSEnabled is on for every port but visionOS; on a 120 Hz
+ phone panel it held pages to 60 fps (40-60 fps while touch scrolling).
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+diff --git a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+index f0e43a5..ae4f240 100644
+--- a/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
++++ b/Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml
+@@ -6823,12 +6823,15 @@ PreferPageRenderingUpdatesNear60FPSEnabled:
+   defaultValue:
+     WebKitLegacy:
+       "PLATFORM(VISION)": false
++      "PLATFORM(GTK)": false
+       default: true
+     WebKit:
+       "PLATFORM(VISION)": false
++      "PLATFORM(GTK)": false
+       default: true
+     WebCore:
+       "PLATFORM(VISION)": false
++      "PLATFORM(GTK)": false
+       default: true
+ 
+ PreferSpatialAudioExperience:

@@ -6,17 +6,10 @@
   background-color: @vibeos_surface_container;
 }
 
-/* --- the top bars */
+/* --- the top bars: their titles are every top bar's (.vibeos-top-bar-title) */
 
 .msg-action-bar {
   background: none;
-}
-
-.msg-action-title {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
 }
 
 .msg-action-icon,
@@ -89,7 +82,7 @@
 .msg-row-name.unread,
 .msg-row-snippet.unread,
 .msg-row-time.unread {
-  font-weight: 700;
+  font-weight: 500;
   color: @vibeos_on_surface;
 }
 
@@ -126,7 +119,7 @@
   background-color: @vibeos_original_surface_container;
 }
 
-.msg-conversation-bar .msg-action-title {
+.msg-conversation-bar .vibeos-top-bar-title {
   color: @vibeos_original_on_surface;
 }
 
@@ -323,11 +316,6 @@
   background-color: @vibeos_surface_container;
 }
 
-.msg-search-pill {
-  background-color: @vibeos_surface;
-  border-radius: 24dp;
-}
-
 .msg-search-field {
   font-family: "VibeOS Roboto", Roboto, sans-serif;
   font-size: 16sp;
@@ -339,16 +327,6 @@
 
 .msg-search-field > placeholder {
   color: @vibeos_on_surface_variant;
-}
-
-.msg-search-chip {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-  border-radius: 8dp;
-  padding: 4dp 8dp;
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
 }
 
 .msg-tile {
@@ -377,7 +355,7 @@
   background-color: @vibeos_original_surface_container;
 }
 
-.msg-picker-page .msg-action-title {
+.msg-picker-page .vibeos-top-bar-title {
   color: @vibeos_original_on_surface;
 }
 
@@ -385,13 +363,10 @@
   color: @vibeos_original_on_surface;
 }
 
-.msg-picker-pill,
+/* To: is every search field's pill (.vibeos-search-field), in these colours */
+.msg-picker-page .msg-picker-pill,
 .msg-picker-page .msg-card {
   background-color: @vibeos_original_surface_container_high;
-}
-
-.msg-picker-pill {
-  border-radius: 24dp;
 }
 
 .msg-picker-to,
@@ -456,15 +431,11 @@
   border-radius: 28dp;
 }
 
-/* the rows clear of the pane's round sides, so that the one open beside the list shows as a card of its own; the
- * title over them in line with their pictures */
+/* the rows clear of the pane's round sides, so that the one open beside the list shows as a card of its own (the
+ * title over them where every top bar has it, 24 dp from the pane's start) */
 .msg-split #conversation_list {
   margin-left: 8dp;
   margin-right: 8dp;
-}
-
-.msg-split .msg-list-bar {
-  padding-left: 8dp;
 }
 
 /* the conversation's bar on the window's surface, its messages and the compose bar on a pane of their own */
@@ -558,13 +529,6 @@
   font-size: 16sp;
   font-weight: 400;
   color: @vibeos_on_surface;
-}
-
-.msg-blocked-unblock {
-  font-family: "VibeOS Roboto", Roboto, sans-serif;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
 }
 
 .msg-options-header,

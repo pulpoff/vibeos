@@ -1,14 +1,20 @@
-/* pdf-engine: one open document, from C: a PDF (PDFium, through Qt's PDF module, libqt6pdf6), a comic book archive
- * (CBZ, CBR, CB7, CBT: libarchive) or a TIFF (libtiff), each a backend (pdf-backend.h) chosen by the file's first bytes,
- * whatever its name says. A PDF compressed whole with gzip, bzip2 or xz (.pdf.gz and the like) is read into memory and
+/* pdf-engine: one open document, from C, each kind a backend (pdf-backend.h) chosen by the file's first bytes, whatever
+ * its name says (but plain text, which has none of its own): MuPDF for PDF, XPS, EPUB, Kindle books (MOBI, AZW, AZW3:
+ * made an EPUB's files first, pdf-mobi.c), FictionBook (FB2, FBZ), Word, Excel and PowerPoint (DOCX, XLSX, PPTX),
+ * Markdown and plain text (made HTML first, pdf-txt.c); libarchive for comic book archives (CBZ, CBR, CB7, CBT);
+ * libtiff for TIFF. A PDF compressed whole with gzip, bzip2 or xz (.pdf.gz and the like) is read into memory and
  * opened as a PDF.
  *
- * Everything here is synchronous and belongs to one thread at a time: pdf-doc.c calls it from its worker only. No Qt
- * event loop is needed (nothing here waits for one): the document loads from its path, the outline and the links are
- * read at once, and the search is pdf-search.c's over the page's characters.
+ * A book (EPUB, a Kindle book, FB2, Word, text: MuPDF's HTML engine) has no pages of its own: it is laid out to the
+ * reader's page and text (PdfReflow), and again whenever those change; its pages are then all that size. Until it is
+ * laid out (pdf_engine_layout) it has one page. Its chapters (an EPUB's files, one for the others) are where a place
+ * in it is kept from one layout to another (pdf-doc.h's positions).
  *
- * Sizes and places on a page are in points (1/72 inch), from the page's top left corner, as Qt PDF gives them; a
- * picture's pixel is a point, unless the file says how many it has to the inch. */
+ * Everything here is synchronous and belongs to one thread at a time: pdf-doc.c calls it from its worker only. The
+ * outline and the links are read at once, and the search is pdf-search.c's over the page's characters.
+ *
+ * Sizes and places on a page are in points (1/72 inch), from the page's top left corner; a book's in the reader's px;
+ * a picture's pixel is a point, unless the file says how many it has to the inch. */
 #pragma once
 
 #include <glib.h>
@@ -22,7 +28,8 @@ typedef enum {
   PDF_ENGINE_NOT_FOUND,          /* no such file, or it cannot be read */
   PDF_ENGINE_NOT_PDF,            /* not a document of a kind this reads, or a damaged one */
   PDF_ENGINE_PASSWORD,           /* it needs a password: none was given, or not this one */
-  PDF_ENGINE_UNSUPPORTED,        /* its encryption is one PDFium does not know (or an archive's, libarchive) */
+  PDF_ENGINE_UNSUPPORTED,        /* its encryption is one MuPDF does not know (an archive's, libarchive; a Kindle
+                                    book's DRM) */
   PDF_ENGINE_FAILED,             /* anything else */
 } PdfEngineStatus;
 
@@ -53,10 +60,33 @@ typedef struct {
   double x, y, width, height;
 } PdfRect;
 
+/* the page a book is laid out to, and its text: the page's size in the reader's px, the text's size (1 em) in px, and
+ * the reader's own style sheet over the book's (pdf-style.h's: the font, the margins, the line spacing ...) */
+typedef struct {
+  double width, height;
+  double em;
+  const char *css;
+} PdfReflow;
+
+/* the font families the reader offers for a book's text (those installed are), as Settings offers the system's: the
+ * system's font engine gives MuPDF these, and only these */
+extern const char *const pdf_reader_fonts[];
+
 /* NULL with *status other than OK; `password` may be NULL */
 PdfEngine  *pdf_engine_open         (const char *path, const char *password, PdfEngineStatus *status);
 void        pdf_engine_free         (PdfEngine *engine);
 gboolean    pdf_engine_is_pictures  (PdfEngine *engine);           /* comics, TIFF: never shown inverted */
+/* a book, laid out to the reader's page */
+gboolean    pdf_engine_is_reflowable (PdfEngine *engine);
+/* read right to left (Hebrew, Arabic): its pages turned the other way, a spread's first on the right */
+gboolean    pdf_engine_is_right_to_left (PdfEngine *engine);
+/* a book laid out (again) to `reflow`: its pages are then that many, that size; nothing for a document with pages */
+void        pdf_engine_layout       (PdfEngine *engine, const PdfReflow *reflow);
+/* the first page of each chapter, from 0, ascending (a document with pages: one chapter) */
+GArray     *pdf_engine_chapters     (PdfEngine *engine);           /* of int */
+/* the book's cover (its metadata's picture: an EPUB's, a Kindle book's, a FictionBook's) drawn `width` px wide, its
+ * height in `*height`, as pdf_engine_render () draws a page; NULL where it has none */
+GBytes     *pdf_engine_render_cover (PdfEngine *engine, int width, int *height, gsize *stride);
 
 int         pdf_engine_n_pages      (PdfEngine *engine);
 void        pdf_engine_page_size    (PdfEngine *engine, int page, double *width, double *height);
@@ -73,8 +103,8 @@ GDateTime  *pdf_engine_date         (PdfEngine *engine, gboolean modified);
 GBytes     *pdf_engine_render       (PdfEngine *engine, int page, int full_width, int full_height,
                                      int x, int y, int width, int height, gsize *stride);
 
-/* the page's characters as PDFium reads them, one per element (NUL-terminated; a character outside the BMP takes
- * two elements, the second 0), in its reading order, with "\r\n" between lines; `*length` elements */
+/* the page's characters in their reading order, one per element (NUL-terminated; a character outside the BMP takes
+ * two elements, the second 0), with "\r\n" between lines; `*length` elements */
 gunichar   *pdf_engine_page_chars   (PdfEngine *engine, int page, gsize *length);
 /* the page's text, UTF-8 */
 char       *pdf_engine_page_text    (PdfEngine *engine, int page);

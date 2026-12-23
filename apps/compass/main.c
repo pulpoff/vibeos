@@ -10,13 +10,19 @@
  * Both are claimed only while the window is in front: in the background the sensor hub stops streaming (several
  * DSP and CPU wakeups a second) and the GPS is let go. iio-sensor-proxy crashes on a quick claim / release / claim
  * of the compass, so the sensor is released only after 3 s in the background, and coming back within that time
- * keeps it.
+ * keeps it. Its answer to a claim comes with the compass's first reading, and a release, or the app quitting, before
+ * that left iio-sensor-proxy 3.9-1+vibeos1 waiting for that reading for good and crashing at the next claim (the
+ * Xiaomi Pad 5, 12-19; 3.9-1+vibeos2 fixes it): the release waits for the answer, and a window closed meanwhile keeps
+ * the app running until then (CLAIM_WAIT_S at most).
  *
  * The window and its colours are libvibeos's: the dial is drawn in the theme's colours, light or dark, with north
  * and the pointer in its error red. The dial's text grows with the dial; the line under it follows Font size, and
  * all of it Bold text.
  *
- * ⋮ in the top end corner, over the dial, opens the menu: About, VibeOS's About sheet. */
+ * ⋮ in the top end corner, over the dial, opens the menu: About, VibeOS's About sheet. Beside it, as the Terminal
+ * has it, full screen: the dial over the whole screen, the shell's status bar gone and the two buttons with it (they
+ * slide up out of the way, as the Terminal's bar). A notice says the way out, as Vibe's does; back (the shell's
+ * gesture) leaves full screen, and only that: the buttons come back, and the next back takes the app home. */
 #include <vibeos.h>
 #include <glib/gi18n.h>
 #include <locale.h>
@@ -29,10 +35,13 @@
 #define GEO_BUS     "org.freedesktop.GeoClue2"
 #define GEO_MANAGER "/org/freedesktop/GeoClue2/Manager"
 #define RELEASE_S   3
+#define CLAIM_WAIT_S 10        /* a closed window waits this long at most for a claim's answer, to release it */
 /* the needle closes 15 % of the gap per 60 Hz frame in the GJS app; as a time constant it is the same at 120 Hz */
 #define EASE_TAU_US 102600.0
 #define GEO_EXACT   8          /* GClueAccuracyLevel: exact (the dial prints tenths of a second) */
 #define PHONE_RADIUS 155.0     /* the dial's radius on an upright phone, which the ticks and pointer are drawn for */
+#define NOTICE_MS   6000       /* the full screen notice, as long as Vibe's */
+#define FULLSCREEN_MS 250       /* the buttons sliding away into full screen and back, as the Terminal's bar */
 
 /* TRANSLATORS: the compass points, as the dial and the heading ("245°SW") show them */
 static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"), NC_("direction", "E"),
@@ -41,12 +50,21 @@ static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"
 
 typedef struct {
   GtkWidget    *win, *area, *status;
+  GtkWidget    *full;           /* the full screen button, beside the ⋮ */
+  GtkWidget    *end;            /* both, sliding away in full screen */
+  GtkWidget    *back;           /* full screen's unseen Back button, for the shell's back gesture */
+  VibeosSnackbar *snackbar;     /* the notice on going full screen */
   gboolean      active;         /* in front: the sensor and the GPS are wanted */
   guint         release_id;
 
   GDBusProxy   *sensor;
   gboolean      sensor_asked;   /* the proxy is being made */
-  gboolean      claimed;
+  gboolean      claimed;        /* ClaimCompass sent, not released */
+  gboolean      claiming;       /* ... its answer not back yet (iio-sensor-proxy answers with the first reading) */
+  gboolean      release_wanted; /* released meanwhile: ReleaseCompass sent once the answer is back */
+  gboolean      closed;         /* the window closed: no widget to show anything in */
+  GApplication *held;           /* the app, held running until the claim's answer and its release */
+  guint         hold_id;
   double        heading;        /* degrees, < 0 = no reading yet: where the screen's top points */
   double        sensor_heading; /* ... where the device's top points, as the sensor gives it */
   int           rotation;       /* the screen's clockwise turn from the device's own upright, degrees */
@@ -202,6 +220,26 @@ sensor_error_text (const GError *error)
   return _("The compass cannot be read right now.");
 }
 
+/* the app let go once the claim is answered and released (a closed window's) */
+static void
+drop_hold (Compass *c)
+{
+  g_clear_handle_id (&c->hold_id, g_source_remove);
+  if (c->held)
+    g_application_release (g_steal_pointer (&c->held));
+}
+
+static gboolean
+on_hold_timeout (gpointer data)
+{
+  Compass *c = data;
+
+  c->hold_id = 0;
+  g_message ("compass: no answer to the claim in %d s: quitting with it unanswered", CLAIM_WAIT_S);
+  drop_hold (c);
+  return G_SOURCE_REMOVE;
+}
+
 static void
 on_claimed (GObject *src, GAsyncResult *res, gpointer data)
 {
@@ -209,21 +247,36 @@ on_claimed (GObject *src, GAsyncResult *res, gpointer data)
   g_autoptr (GError) error = NULL;
   g_autoptr (GVariant) ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (src), res, &error);
 
+  c->claiming = FALSE;
   if (!ret) {
     c->claimed = FALSE;
+    c->release_wanted = FALSE;
     g_message ("compass: claim failed: %s", error->message);
-    set_status (c, sensor_error_text (error));
+    if (!c->closed)
+      set_status (c, sensor_error_text (error));
+    drop_hold (c);
     return;
   }
-  set_status (c, _("Hold the device flat, away from metal. Move it in a figure 8 to calibrate."));
+  if (c->release_wanted) {
+    c->release_wanted = FALSE;
+    release (c);
+    return;
+  }
+  if (!c->closed)
+    set_status (c, _("Hold the device flat, away from metal. Move it in a figure 8 to calibrate."));
 }
 
 static void
 claim_call (Compass *c)
 {
-  if (!c->active || c->claimed || !c->sensor)
+  if (!c->active || !c->sensor)
+    return;
+  /* back in front before a release asked for meanwhile was sent: the claim kept */
+  c->release_wanted = FALSE;
+  if (c->claimed)
     return;
   c->claimed = TRUE;
+  c->claiming = TRUE;
   g_dbus_proxy_call (c->sensor, "ClaimCompass", NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, on_claimed, c);
 }
 
@@ -265,12 +318,27 @@ claim (Compass *c)
 }
 
 static void
+on_released (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GVariant) ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (src), res, NULL);
+
+  drop_hold (data);
+}
+
+/* not before the claim is answered: sent once it is (on_claimed) */
+static void
 release (Compass *c)
 {
-  if (!c->claimed || !c->sensor)
+  if (!c->claimed || !c->sensor) {
+    drop_hold (c);
     return;
+  }
+  if (c->claiming) {
+    c->release_wanted = TRUE;
+    return;
+  }
   c->claimed = FALSE;
-  g_dbus_proxy_call (c->sensor, "ReleaseCompass", NULL, G_DBUS_CALL_FLAGS_NONE, 1000, NULL, NULL, NULL);
+  g_dbus_proxy_call (c->sensor, "ReleaseCompass", NULL, G_DBUS_CALL_FLAGS_NONE, 1000, NULL, on_released, c);
 }
 
 /* ---- where you are: one GeoClue client, started while in front ---- */
@@ -448,6 +516,14 @@ on_close (GtkWindow *win, gpointer data)
 
   g_clear_handle_id (&c->release_id, g_source_remove);
   stop_tick (c);
+  c->closed = TRUE;
+  c->active = FALSE;
+  /* the app runs on until the claim is answered and released (iio-sensor-proxy: see the top) */
+  if (c->claimed && !c->held) {
+    c->held = G_APPLICATION (gtk_window_get_application (win));
+    g_application_hold (c->held);
+    c->hold_id = g_timeout_add_seconds (CLAIM_WAIT_S, on_hold_timeout, c);
+  }
   release (c);
   geo_stop (c);
   return FALSE;
@@ -638,7 +714,10 @@ draw (GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
 /* text in sp, sizes in dp: libvibeos converts them for Font size; the status is body text, as every app's (14 sp) */
 static const char CSS[] =
   "window.compass, window.compass .compass-bg { background-color: @vibeos_surface; color: @vibeos_on_surface; }"
-  ".compass-status { color: @vibeos_on_surface_variant; font-size: 14sp; font-weight: 400; }";
+  ".compass-status { color: @vibeos_on_surface_variant; font-size: 14sp; font-weight: 400; }"
+  /* full screen's "Back": there for the shell's back gesture to click, never seen or touched (the Terminal's) */
+  ".compass-back-probe { opacity: 0; min-width: 48dp; min-height: 40dp; padding: 0; border: none; background: none;"
+  " box-shadow: none; }";
 
 static const VibeosAboutInfo compass_about = { .name = N_("Compass"), .icon_name = APP_ID };
 
@@ -648,6 +727,56 @@ on_more (GtkWidget *button, gpointer data)
   VibeosMenu *menu = vibeos_menu_new ();
   vibeos_menu_append_about (menu, &compass_about);
   vibeos_menu_present (menu, button);
+}
+
+/* ---- full screen ---- */
+
+static void
+leave_fullscreen (gpointer data)
+{
+  Compass *c = data;
+
+  if (c->win && gtk_window_is_fullscreen (GTK_WINDOW (c->win)))
+    gtk_window_unfullscreen (GTK_WINDOW (c->win));
+}
+
+static void
+on_full (GtkWidget *button, gpointer data)
+{
+  Compass *c = data;
+
+  if (gtk_window_is_fullscreen (GTK_WINDOW (c->win)))
+    {
+      gtk_window_unfullscreen (GTK_WINDOW (c->win));
+      return;
+    }
+  gtk_window_fullscreen (GTK_WINDOW (c->win));
+  /* the way out, said and at hand, as Vibe has it */
+  /* TRANSLATORS: a notice when the compass goes full screen */
+  vibeos_snackbar_show (c->snackbar, _("Full screen. Swipe in from the side to leave."),
+                        /* TRANSLATORS: that notice's button: out of full screen */
+                        C_("full screen", "Leave"), leave_fullscreen, c, NOTICE_MS);
+}
+
+static void
+on_back (GtkButton *button, gpointer data)
+{
+  leave_fullscreen (data);
+}
+
+/* Full screen, as the Terminal's: no buttons on top, the dial alone. The shell's back gesture clicks the showing button
+ * named "Back" in the window's top band (extension/a11y.js), so full screen has one that no one sees or touches, as
+ * the Terminal's; out of full screen there is none, and back takes the app home as ever */
+static void
+on_fullscreened (GtkWindow *window, GParamSpec *pspec, gpointer data)
+{
+  Compass *c = data;
+  gboolean full = gtk_window_is_fullscreen (window);
+
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), !full);
+  gtk_widget_set_visible (c->back, full);
+  if (!full)
+    vibeos_snackbar_dismiss (c->snackbar);
 }
 
 static void
@@ -682,16 +811,46 @@ on_activate (GtkApplication *app, gpointer data)
   gtk_box_append (GTK_BOX (box), c->status);
   GtkWidget *over = gtk_overlay_new ();
   gtk_overlay_set_child (GTK_OVERLAY (over), box);
+  /* full screen and the ⋮ side by side, as a top bar's actions (vibeos-top-bar.h): the ⋮ centred on the bar's 64 dp,
+   * 22 dp from the end, the box's class putting it there (and moving both in beside a window's ×) */
+  GtkWidget *end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (end, "vibeos-top-bar-end");
+  gtk_widget_set_margin_top (end, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
+  c->full = vibeos_icon_button_new ("compass-fullscreen-symbolic");
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
+  g_signal_connect (c->full, "clicked", G_CALLBACK (on_full), c);
+  gtk_box_append (GTK_BOX (end), c->full);
   GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
-  /* where every top bar has its ⋮ (vibeos-top-bar.h): centred on the bar's 64 dp, 22.17 dp from the end */
-  gtk_widget_add_css_class (more, "vibeos-top-bar-end");
-  gtk_widget_set_halign (more, GTK_ALIGN_END);
-  gtk_widget_set_valign (more, GTK_ALIGN_START);
-  gtk_widget_set_margin_top (more, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), NULL);
-  gtk_overlay_add_overlay (GTK_OVERLAY (over), more);
+  gtk_box_append (GTK_BOX (end), more);
+  /* in full screen they slide up out of the way, as the Terminal's bar does (over the dial, they take no room) */
+  c->end = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (c->end), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (c->end), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (c->end), end);
+  gtk_widget_set_halign (c->end, GTK_ALIGN_END);
+  gtk_widget_set_valign (c->end, GTK_ALIGN_START);
+  gtk_overlay_add_overlay (GTK_OVERLAY (over), c->end);
+  c->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
+  gtk_overlay_add_overlay (GTK_OVERLAY (over), GTK_WIDGET (c->snackbar));
   vibeos_window_set_content (GTK_WINDOW (c->win), over);
+
+  c->back = gtk_button_new ();
+  gtk_widget_set_focusable (c->back, FALSE);
+  gtk_widget_set_can_target (c->back, FALSE);
+  gtk_widget_set_halign (c->back, GTK_ALIGN_START);
+  gtk_widget_set_valign (c->back, GTK_ALIGN_START);
+  gtk_widget_add_css_class (c->back, "compass-back-probe");
+  /* TRANSLATORS: the shell's back gesture clicks the showing button named "Back" */
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->back), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
+                                  _("Exit full screen"), -1);
+  gtk_widget_set_visible (c->back, FALSE);
+  g_signal_connect (c->back, "clicked", G_CALLBACK (on_back), c);
+  gtk_overlay_add_overlay (vibeos_window_get_overlay (c->win), c->back);
+  g_signal_connect (c->win, "notify::fullscreened", G_CALLBACK (on_fullscreened), c);
 
   g_signal_connect (c->win, "close-request", G_CALLBACK (on_close), c);
   g_signal_connect (c->win, "notify::is-active", G_CALLBACK (on_window_notify), c);

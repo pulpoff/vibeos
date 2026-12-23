@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 01:01+0100\n"
+"POT-Creation-Date: 2026-12-23 06:02+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -169,7 +169,7 @@ msgid "power dim health temperature voltage capacity"
 msgstr "חשמל עמעום תקינות טמפרטורה מתח קיבולת"
 
 # android: Settings header_category_system
-#: src/main.c src/ns-pages.c
+#: src/main.c src/ns-datausage.c src/ns-pages.c
 msgid "System"
 msgstr "מערכת"
 
@@ -253,7 +253,7 @@ msgid "zoom contrast screen reader animations font size bold text display size"
 msgstr "הגדלה זום ניגודיות קורא מסך אנימציות גודל הגופן טקסט מודגש גודל התצוגה"
 
 # android: Settings wifi_settings
-#: src/main.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
+#: src/main.c src/ns-datausage.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -288,6 +288,24 @@ msgstr "מצב טיסה"
 #: src/main.c
 msgid "flight mode offline radios"
 msgstr "מצב טיסה אופליין ללא רשת רדיו"
+
+# android: Settings data_usage_summary_title
+#. each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers
+#: src/main.c src/ns-datausage.c src/ns-pages.c
+msgid "Data usage"
+msgstr "שימוש בנתונים"
+
+#: src/main.c
+msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr "חבילת גלישה נתונים wifi תעבורה אפליקציות שימוש מחזור אזהרה מגבלה מגה-בייט ג׳יגה-בייט"
+
+#: src/main.c src/ns-datausage.c src/ns-net.c
+msgid "Data warning"
+msgstr "אזהרה לגבי שימוש בנתונים"
+
+#: src/main.c
+msgid "data limit cycle billing reset date notification"
+msgstr "מגבלת נתונים מחזור חיוב איפוס תאריך התראה"
 
 #: src/main.c src/ns-net.c src/ns-pages.c
 msgid "Network and VPN"
@@ -605,6 +623,8 @@ msgid "hardware keyboard slow keys bounce keys"
 msgstr "מקלדת פיזית האטת המקשים סינון הקשות חוזרות"
 
 # android: Settings homepage_search (adapted)
+#. every app's search bar, as libvibeos makes it: 52 dp, filled, the hint 72 dp in (it was Android 17's outlined
+#. * pill, its magnifier and hint further in; one search bar, the owner's rule of 2026-12-19)
 #: src/main.c
 msgid "Search settings"
 msgstr "חיפוש בהגדרות"
@@ -1781,6 +1801,206 @@ msgstr "לא נטענה במלואה ב-24 השעות האחרונות"
 msgid "Charge history appears after some use"
 msgstr "היסטוריית הטעינה תופיע אחרי זמן שימוש מסוים"
 
+#. TRANSLATORS: the units of a size, as Android writes them: bytes, kilobytes (1000 bytes), megabytes, ...
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "B"
+msgstr "B"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "kB"
+msgstr "kB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "MB"
+msgstr "MB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "GB"
+msgstr "GB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "TB"
+msgstr "TB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "PB"
+msgstr "PB"
+
+#. TRANSLATORS: a size: the number, then its unit ("4.96 GB"), as Android's fileSizeSuffix
+#: src/ns-datausage-model.c
+#, c-format
+msgctxt "size"
+msgid "%1$s %2$s"
+msgstr "%1$s %2$s"
+
+# android: Settings tether_settings_title_all (adapted)
+#: src/ns-datausage.c
+msgid "Hotspot and tethering"
+msgstr "‏שיתוף אינטרנט (hotspot ו-tethering)"
+
+#: src/ns-datausage.c
+msgid "Android apps"
+msgstr "אפליקציות Android"
+
+# android: SystemUI tuner_other_apps (short)
+#: src/ns-datausage.c
+msgid "Other apps"
+msgstr "אפליקציות אחרות"
+
+#: src/ns-datausage.c
+msgid "Removed apps"
+msgstr "אפליקציות שהוסרו"
+
+#. TRANSLATORS: the data a cycle used, as One UI's head: %s is the size ("4.96 GB"), drawn large
+#: src/ns-datausage.c
+#, c-format
+msgctxt "data usage"
+msgid "%s used"
+msgstr "נעשה שימוש ב-%s"
+
+# android: SystemUI quick_settings_cellular_detail_data_warning
+#. TRANSLATORS: the data warning's line on the chart: %s is its size ("2.00 GB")
+#: src/ns-datausage.c
+#, c-format
+msgid "%s warning"
+msgstr "אזהרה – %s"
+
+#: src/ns-datausage.c
+msgid "Data warning and cycle"
+msgstr "אזהרה ומחזור"
+
+#. the note's box, with its mark
+#: src/ns-datausage.c
+msgid "This phone does not count the data its apps use."
+msgstr "הטלפון הזה לא סופר את הנתונים שהאפליקציות שלו משתמשות בהם."
+
+#: src/ns-datausage.c
+msgid "This tablet does not count the data its apps use."
+msgstr "הטאבלט הזה לא סופר את הנתונים שהאפליקציות שלו משתמשות בהם."
+
+# android: Settings internet_source_mobile_data (several translations, short)
+#: src/ns-datausage.c src/ns-net.c
+msgid "Mobile data"
+msgstr "חבילת גלישה"
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
+msgstr "השימוש בנתונים נמדד על ידי הטלפון. הוא עשוי להיות שונה מהמדידות של הספק."
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
+msgstr "השימוש בנתונים נמדד על ידי הטאבלט. הוא עשוי להיות שונה מהמדידות של הספק."
+
+#: src/ns-datausage.c
+msgid "No data used in this period"
+msgstr "לא נעשה שימוש בנתונים בתקופה הזו"
+
+# android: Settings app_cellular_data_usage
+#. Android's title, the app's icon and name under it
+#. Android's App data usage and Data warning & limit (vibeos-datausage)
+#: src/ns-datausage.c src/ns-net.c
+msgid "App data usage"
+msgstr "שימוש בנתונים באפליקציות"
+
+#: src/ns-datausage.c
+msgid "Foreground"
+msgstr "בחזית"
+
+#: src/ns-datausage.c
+msgid "Background"
+msgstr "ברקע"
+
+#: src/ns-datausage.c
+msgid "Received"
+msgstr "התקבלו"
+
+#: src/ns-datausage.c
+msgid "Sent"
+msgstr "נשלחו"
+
+# android: Settings application_info_label (several translations, short)
+#: src/ns-datausage.c
+msgid "App info"
+msgstr "פרטי האפליקציה"
+
+# android: Settings apn_not_set_for_mvno (several translations, short)
+#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+msgid "Not set"
+msgstr "לא הוגדר"
+
+#: src/ns-datausage.c
+msgid "In gigabytes (GB)"
+msgstr "בג׳יגה-בייט (GB)"
+
+# android: Settings data_usage_cycle_editor_positive (several translations, short)
+#: src/ns-datausage.c src/ns-system.c
+msgid "Set"
+msgstr "הגדרה"
+
+#: src/ns-datausage.c
+msgid "Wi-Fi data warning"
+msgstr "אזהרה לגבי שימוש ב-Wi-Fi"
+
+#: src/ns-datausage.c
+msgid "Usage cycle reset date"
+msgstr "תאריך איפוס של מחזור השימוש"
+
+#. TRANSLATORS: when the data's monthly cycle starts again
+#: src/ns-datausage.c
+#, c-format
+msgid "Day %u of each month"
+msgstr "היום ה-%u בכל חודש"
+
+# android: Settings set_data_warning
+#: src/ns-datausage.c
+msgid "Set data warning"
+msgstr "הגדרת אזהרה לגבי שימוש בנתונים"
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "תופיע התראה כשהנתונים שהטלפון הזה מדד יגיעו לסף האזהרה. הם עשויים להיות שונים מהמדידות של הספק."
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "תופיע התראה כשהנתונים שהטאבלט הזה מדד יגיעו לסף האזהרה. הם עשויים להיות שונים מהמדידות של הספק."
+
+#. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
+#. * dates (“Dec 1 – 31”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used %s"
+msgstr "%s מחבילת הגלישה בתאריכים %s"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used %s"
+msgstr "%s של נתוני Wi-Fi בתאריכים %s"
+
+#: src/ns-datausage.c
+msgid "Data limit reached"
+msgstr "הגעת למגבלת הנתונים"
+
+#: src/ns-datausage.c
+msgid "Data warning reached"
+msgstr "הגעת לסף האזהרה"
+
+#. TRANSLATORS: %s is the data used so far in this cycle (“2.01 GB”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used in this cycle"
+msgstr "%s מחבילת הגלישה במחזור הזה"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used in this cycle"
+msgstr "%s של נתוני Wi-Fi במחזור הזה"
+
 #. Translators: a refresh rate in hertz, whole ("60 Hz") or with decimals ("59.94 Hz"); the space is a no-break
 #. space (U+00A0), keep it
 #: src/ns-displays.c
@@ -2422,6 +2642,16 @@ msgstr "רשת מוסתרת, או רשת שאינה בטווח"
 msgid "Share the mobile data over Wi-Fi"
 msgstr "שיתוף חבילת הגלישה דרך Wi-Fi"
 
+# android: Settings wifi_data_usage
+#. Android's Non-carrier data usage
+#: src/ns-net.c
+msgid "Wi-Fi data usage"
+msgstr "‏שימוש ב-Wi-Fi"
+
+#: src/ns-net.c
+msgid "Data used by apps over Wi-Fi"
+msgstr "נתונים שאפליקציות משתמשות בהם ב-Wi-Fi"
+
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #. ---- Joining by hand: a hidden network, or WPA Enterprise (802.1X) ----
 #: src/ns-net.c
@@ -2638,10 +2868,9 @@ msgstr "מודם"
 msgid "None found"
 msgstr "לא נמצאו"
 
-# android: Settings internet_source_mobile_data (several translations, short)
 #: src/ns-net.c
-msgid "Mobile data"
-msgstr "חבילת גלישה"
+msgid "Usage cycle, warning"
+msgstr "מחזור שימוש, אזהרה"
 
 #: src/ns-net.c
 msgid "Ask for the SIM PIN"
@@ -2991,6 +3220,12 @@ msgstr "%s בלבד"
 msgid "%s, prefer %s"
 msgstr "%1$s, עדיפות ל-%2$s"
 
+#. TRANSLATORS: the Network mode row while the modem uses only 4G (or 5G): %s is the mode, as "4G only"
+#: src/ns-mobile-modes.c
+#, c-format
+msgid "%s: calls may not get through"
+msgstr "%s: ייתכן ששיחות לא יעברו"
+
 #: src/ns-pages.c
 msgid "Networks, saved networks"
 msgstr "רשתות, רשתות שמורות"
@@ -3006,6 +3241,10 @@ msgstr "השבתה של ה-Wi-Fi, ה-Bluetooth והרשת הסלולרית"
 #: src/ns-pages.c
 msgid "Share the mobile data"
 msgstr "שיתוף חבילת הגלישה"
+
+#: src/ns-pages.c
+msgid "Mobile data and Wi-Fi used by apps"
+msgstr "חבילת גלישה ו-Wi-Fi שאפליקציות משתמשות בהם"
 
 #: src/ns-pages.c
 msgid "VPN, wired, proxy"
@@ -3669,6 +3908,14 @@ msgid "VibeOS split"
 msgstr "VibeOS מפוצל"
 
 #: src/ns-pages.c
+msgid "VibeOS Business"
+msgstr "VibeOS עסקים"
+
+#: src/ns-pages.c
+msgid "VibeOS Space"
+msgstr "VibeOS חלל"
+
+#: src/ns-pages.c
 msgid "GNOME"
 msgstr "GNOME"
 
@@ -3790,6 +4037,21 @@ msgstr "מגש עליון"
 #: src/ns-pages.c
 msgid "Back gesture"
 msgstr "מחוות חזרה"
+
+#. TRANSLATORS: Settings > Home screen > Themes: the look of every VibeOS app's parts (cards, switches, buttons)
+#: src/ns-pages.c
+msgid "UI"
+msgstr "ממשק"
+
+#. TRANSLATORS: the VibeOS Business look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Business"
+msgstr "Business"
+
+#. TRANSLATORS: the VibeOS Space look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Space"
+msgstr "Space"
 
 #: src/ns-pages.c
 msgid "Language, formats"
@@ -4779,11 +5041,6 @@ msgstr "תמונות"
 msgid "Choose photo"
 msgstr "בחירת תמונה"
 
-# android: Settings apn_not_set_for_mvno (several translations, short)
-#: src/ns-system.c src/ns-ui.c
-msgid "Not set"
-msgstr "לא הוגדר"
-
 #: src/ns-system.c
 msgid "Administrator"
 msgstr "מנהל מערכת"
@@ -4886,11 +5143,6 @@ msgstr "הגדרה כטפט"
 #: src/ns-system.c
 msgid "On the home screen and the lock screen"
 msgstr "במסך הבית ובמסך הנעילה"
-
-# android: Settings data_usage_cycle_editor_positive (several translations, short)
-#: src/ns-system.c
-msgid "Set"
-msgstr "הגדרה"
 
 #: src/ns-system.c
 msgid "Pictures"

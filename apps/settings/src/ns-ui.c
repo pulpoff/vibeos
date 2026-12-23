@@ -684,8 +684,9 @@ GtkWidget *
 ns_row_app (GtkWidget *group, GAppInfo *app, const char *subtitle)
 {
   GtkWidget *row = ns_row (group, NULL, g_app_info_get_display_name (app), subtitle);
-  GIcon *gi = g_app_info_get_icon (app);
-  GtkWidget *img = gi ? gtk_image_new_from_gicon (gi) : gtk_image_new_from_icon_name ("application-x-executable");
+  /* as the home screen shows it: the launcher's icon pack's picture of it when the pack has one */
+  g_autoptr (GIcon) gi = vibeos_app_icon (app);
+  GtkWidget *img = gtk_image_new_from_gicon (gi);
   gtk_image_set_pixel_size (GTK_IMAGE (img), 40);
   vibeos_list_row_set_start_widget (VIBEOS_LIST_ROW (row), img);
   g_object_set_data (G_OBJECT (row), "ns-icon", img);
@@ -721,6 +722,8 @@ ns_row_scale (GtkWidget *group, const char *title, const char *icon, double lo, 
     gtk_widget_set_valign (img, GTK_ALIGN_CENTER);
     gtk_widget_add_css_class (img, "vibeos-list-row-icon");
     gtk_widget_add_css_class (img, "ns-scale-icon");
+    /* a coin, as the rows' glyphs, while Business is the UI */
+    gtk_widget_add_css_class (img, "vibeos-coin-icon");
     gtk_box_append (GTK_BOX (item), img);
   } else {
     gtk_widget_add_css_class (item, "ns-no-icon");
@@ -1205,7 +1208,7 @@ GtkWidget *
 ns_button_new (const char *label, gboolean filled)
 {
   GtkWidget *b = gtk_button_new_with_label (label);
-  gtk_widget_add_css_class (b, filled ? "ns-filled" : "ns-tonal");
+  gtk_widget_add_css_class (b, filled ? "vibeos-filled-button" : "vibeos-tonal-button");
   return b;
 }
 

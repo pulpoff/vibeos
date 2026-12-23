@@ -92,11 +92,14 @@
       <choices>
         <choice value="vibeos"/>
         <choice value="vibeos2"/>
+        <choice value="material"/>
         <choice value="gnome"/>
+        <choice value="vibeos-business"/>
+        <choice value="vibeos-space"/>
       </choices>
       <default>'vibeos'</default>
       <summary>Notification shade theme</summary>
-      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2 (VibeOS split in Settings): two pages in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). gnome: the mobile shell's own panel and shade left up instead of VibeOS's, its own icons and widgets. A change shows the next pull, except gnome, which only takes effect at the next restart of the shell.</description>
+      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2 (VibeOS split in Settings): two pages in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). material: the cards of the shade in Android's own motion: on the first pull the tiles squeeze and the notifications spread out under them, on the second the header grows into the big clock and the notifications slide down off the screen. gnome: the mobile shell's own panel and shade left up instead of VibeOS's, its own icons and widgets. A change shows the next pull, except gnome, which only takes effect at the next restart of the shell. vibeos-business and vibeos-space (VibeOS Business, VibeOS Space): the vibeos shade drawn as objects lit by a sun, of leather, walnut and rose gold, or of gunmetal and lit glass over a blueprint grid: its quick settings, its notifications, and with them the volume popup, the power menu and the charging animation; their pictures are made once, while they are not showing.</description>
     </key>
     <key name="charging-theme" type="s">
       <choices>
@@ -106,7 +109,7 @@
       </choices>
       <default>'vibeos'</default>
       <summary>Charging animation theme</summary>
-      <description>What the screen shows when a charger is plugged in while the phone is locked (Settings > Home screen). vibeos (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it. oneui: a green bar along the bottom that fills to the battery's level, with the percent in it. none: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
+      <description>What the lock screen shows when a charger is plugged in while it is lit (Settings > Home screen). With the screen off it stays dark whichever is picked, and only the plug sound plays. vibeos (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it. oneui: a green bar along the bottom that fills to the battery's level, with the percent in it. none: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
     </key>
     <key name="search-drawer-enabled" type="b">
       <!-- off by default: Settings > Home screen > Layout turns it on -->

@@ -660,8 +660,8 @@ export async function run() {
     await shot('4-end');
 
     // T: the full screen button, beside ⋮: the bar's buttons are 48 dp, the last one's centre VIBEOS_TOP_BAR_END_CENTRE
-    // (66.5 / 3 dp) from its end, on the 64 dp bar's middle
-    const fullAt = [frame0.x + frame0.width - 66.5 / 3 - 48, frame0.y + 64 / 2];
+    // (22 dp) from its end, on the 64 dp bar's middle
+    const fullAt = [frame0.x + frame0.width - 22 - 48, frame0.y + 64 / 2];
     const whole = () => {
         const r = win.get_frame_rect(), m = Main.layoutManager.primaryMonitor;
         return r.x === m.x && r.y === m.y && r.width === m.width && r.height === m.height;
@@ -778,7 +778,7 @@ export async function run() {
     await until(() => sideways() && win.get_frame_rect().width > win.get_frame_rect().height, 10000);
     await sleep(1500);
     const sideFrame = win.get_frame_rect();
-    await tap(sideFrame.x + sideFrame.width - 66.5 / 3 - 48, sideFrame.y + 64 / 2);
+    await tap(sideFrame.x + sideFrame.width - 22 - 48, sideFrame.y + 64 / 2);
     await until(full, 5000);
     await sleep(1500);
     check('T: sideways, the button puts the window full screen', full(), state());
@@ -851,7 +851,7 @@ export async function run() {
     check('S: a phone\'s screen, turned', !units.TABLET && sideways(), `${Main.layoutManager.primaryMonitor.width}x` +
         `${Main.layoutManager.primaryMonitor.height} at ${units.SCREEN_SCALE}`);
     const sideFrame2 = win.get_frame_rect(), px = 3 / units.SCALE;
-    await tap(sideFrame2.x + sideFrame2.width - (66.5 / 3 + 48) * px, sideFrame2.y + 64 / 2 * px);
+    await tap(sideFrame2.x + sideFrame2.width - (22 + 48) * px, sideFrame2.y + 64 / 2 * px);
     await until(full, 5000);
     await sleep(1500);
     await closeKeyboard();

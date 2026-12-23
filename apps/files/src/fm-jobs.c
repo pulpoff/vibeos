@@ -123,7 +123,7 @@ fail (Job *job, const char *message)
 /* ---- the conflict question --------------------------------------------------------------------------------------- */
 
 static void
-on_conflict_answer (VibeosPressable *button, VibeosDialog *dialog)
+on_conflict_answer (GtkButton *button, VibeosDialog *dialog)
 {
   vibeos_dialog_respond (dialog, GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "fm-answer")));
 }
@@ -157,8 +157,9 @@ show_conflict (gpointer data)
   gtk_box_append (GTK_BOX (content), all);
   for (int i = 0; i < 3; i++)
     {
-      GtkWidget *button = fm_text_button (labels[i]);
+      GtkWidget *button = gtk_button_new_with_label (labels[i]);
 
+      gtk_widget_add_css_class (button, "vibeos-filled-button");
       gtk_widget_add_css_class (button, "fm-conflict-button");
       g_object_set_data (G_OBJECT (button), "fm-answer", GINT_TO_POINTER (i));
       g_signal_connect (button, "clicked", G_CALLBACK (on_conflict_answer), dialog);

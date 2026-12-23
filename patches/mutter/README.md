@@ -24,6 +24,16 @@ commit causes beside another window, and 0009 a crash 0005 brought in when an ap
 51.0-3+gp1: [`image/build-mutter.sh`](../../image/build-mutter.sh) still names its build that, though its changelog
 line now lists 0001-0009.
 
+The phones' shell crashes for want of 0009. On 12-19 a Mi Pad 5 with 1:0.2.5 crashed (SIGSEGV at address 0x18)
+as LibreOffice Writer closed, with the stack 0009 names: `meta_window_get_display` <- `surface_size_changed` <- ... <-
+`meta_shaped_texture_set_texture` <- `meta_surface_actor_wayland_dispose` <- ... <- `surface_container_dispose`.
+The shipped `surface_size_changed` (offset 0x1b9ce0 in its libmutter) asks for the display with no check, and the
+crash's return address is the instruction after that call. On the desk, mutter-mobile with 0001-0008 under gdb
+crashes the same way when a window that keeps its buffer is torn down: mousepad's (GTK 3) closed by the shell or its
+client killed, and LibreOffice's first window as it starts. With 0009 none of them does. A surface with a
+viewport destination size (GTK 4 sets one at a fractional scale) keeps its size as its buffer goes (`update_size`), so
+the handler is not called for it.
+
 Each build lists the patches it applied, one file name a line, beside its library: `/opt/gnome-mobile/share/vibeos/mutter-patches`
 ([`image/build-mobile.sh`](../../image/build-mobile.sh)) and `/usr/share/vibeos/mutter-patches` in `libmutter-51-0`
 ([`image/build-mutter.sh`](../../image/build-mutter.sh)), both from the build's own record of what applied
@@ -48,9 +58,12 @@ the same patches and code but is not byte-identical to the archive's source pack
 **mutter-mobile 51.1.mobile.22** in `/opt/gnome-mobile` (`lib/libmutter-51.so.0`, `lib/mutter-51/`), the
 compositor of the phones' GNOME Shell mobile: the mobile shell project's
 [mutter-mobile](https://gitlab.gnome.org/World/MobileShell/mutter-mobile) at tag 51.1.mobile.22 (commit
-7e7b25f68c7719ebf3b651808824e0c8bd33020d). The system image's copy was built on a phone on 5-7 November 2026 with
-0001, 0002, 0003 and 0005; 0004 was written later, for Debian's mutter. [`image/build-mobile.sh`](../../image/build-mobile.sh)
-builds `/opt/gnome-mobile` from the tag with all five:
+7e7b25f68c7719ebf3b651808824e0c8bd33020d). The system image's first copy was built on a phone on 5-7 November 2026
+with 0001, 0002, 0003 and 0005. The one the phones run in 1:0.2.5, in `vibeos-mobile-shell` 51.1.mobile.22-1+vibeos1
+(from `gnome-mobile-20261117-0005.tar`), has 0001-0005: its `lib/libmutter-51.so.0.0.0` (build-id
+`0ddb0c84abd74166f8727b9ee8be6d4090757230`) exports 0004's two functions. It was built in the arm64 build chroot
+with gcc 16.2.0-4 and is ninja's output as it is (the build directory's RPATH, its symbols kept).
+[`image/build-mobile.sh`](../../image/build-mobile.sh) builds `/opt/gnome-mobile` from the tag with all nine:
 
     sudo image/build-mobile.sh OUT.tar      # mutter-mobile + gnome-shell-mobile 51.1.mobile.22 + patches
 

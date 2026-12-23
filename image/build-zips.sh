@@ -80,10 +80,12 @@ cp "$UB" "$W/META-INF/com/google/android/update-binary"
 cp "$Z/vibeos-lib.sh" "$W/vibeos-lib.sh"
 sum() { set -- "$1" "$2" "$(stat -L -c %s "$2")" "$(sha256sum < "$2" | cut -d' ' -f1)"; echo "$1 $3 $4"; }
 # pkg_guard ROOTFS: the packages every zip carries (owner, 2026-12-06: the sounds, every icon pack, every parallax
-# wallpaper set and VibeOS's fonts), each "install ok installed" in the root's dpkg status, or no zip is built.
-# OnePlus's icon pack stays out (owner, 2026-11-12)
+# wallpaper set and VibeOS's fonts; 2026-12-23: VibeOS Business's pack too, and VibeOS Space's with it), each
+# "install ok installed" in the root's dpkg status, or no zip is built. OnePlus's icon pack stays out (owner,
+# 2026-11-12)
 MUST_PKGS="vibeos-sounds vibeos-iconpack-gnome-free vibeos-iconpack-h2o vibeos-iconpack-oneui vibeos-iconpack-vibeos
-	vibeos-parallax-sets vibeos-parallax-solar-system fonts-vibeos-roboto fonts-vibeos-sansflex"
+	vibeos-iconpack-business vibeos-iconpack-space vibeos-parallax-sets vibeos-parallax-solar-system fonts-vibeos-roboto
+	fonts-vibeos-sansflex"
 pkg_guard() {
 	st=$("$(command -v debugfs || echo /sbin/debugfs)" -R "cat /var/lib/dpkg/status" "$1" 2>/dev/null |
 		awk -v RS= -F'\n' '{ p = s = ""; for (i = 1; i <= NF; i++) { if ($i ~ /^Package: /) p = substr($i, 10); if ($i ~ /^Status: /) s = substr($i, 9) }
@@ -269,7 +271,10 @@ full)
 	# the system's part, then the device's (its installer as dinstall.sh), one updater-script for both
 	sys_files 0.76
 	dev_files $FDEV dinstall.sh
-	[ "$V" = "$SV" ] || { echo "full $FDEV: the device package is $V, the system image $SV: not one release" >&2; exit 1; }
+	# DEVICE_RELEASE (0.2.4's one-zips, owner 2026-12-17): the device package's release when it is not the system
+	# image's: the 0.2.4 system with each device's 0.1.8 package (the newest the archive has; no device built again)
+	# is the intended pair. Unset, the two must be one release, as before
+	[ "$V" = "${DEVICE_RELEASE:-$SV}" ] || { echo "full $FDEV: the device package is $V, the system image $SV${DEVICE_RELEASE:+ (DEVICE_RELEASE $DEVICE_RELEASE)}: not one release" >&2; exit 1; }
 	# the end of a one-zip install: VibeOS starts at once. The S10e's U-Boot is in BOOT alone (RECOVERY keeps
 	# LineageOS's recovery), so power-on starts VibeOS, not "restart to recovery" as its device zip's
 	case $FDEV in

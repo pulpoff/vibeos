@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-video\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-04 23:27+0100\n"
+"POT-Creation-Date: 2026-12-21 03:08+0100\n"
 "PO-Revision-Date: 2026-11-24 16:54+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -36,6 +36,17 @@ msgstr "Reproduciendo audio"
 #: main.c
 msgid "Can’t play this video"
 msgstr "No se puede reproducir este vídeo"
+
+#. TRANSLATORS: a notice when the video player goes full screen by its button
+#: main.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Pantalla completa. Desliza desde el borde hacia dentro para salir."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: main.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Salir"
 
 #: main.c
 msgid "Exit full screen"
@@ -121,6 +132,7 @@ msgstr "Volumen"
 msgid "Brightness"
 msgstr "Brillo"
 
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
 #: main.c
 msgid "Back"
 msgstr "Atrás"

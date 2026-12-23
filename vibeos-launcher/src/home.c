@@ -1,6 +1,6 @@
-/* The home screen: the workspace (cols × rows cells, 5 × 5 unless Settings picked another grid; the clock widget
- * across the first page's top row), the dock (5 cells whatever the grid) and the page dots, with paging: 1:1 drag
- * after the paging slop, fling or snap with the quintic
+/* The home screen: the workspace (cols × rows cells, 5 × 5 unless Settings picked another grid; the widgets over the
+ * cells they take, a fresh one's clock across the first page's top row), the dock (5 cells whatever the grid) and the
+ * page dots, with paging: 1:1 drag after the paging slop, fling or snap with the quintic
  * scroller, and the edge stretch past the first and last page. Pages sit PAGE_SPACING_DP apart.
  *
  * While an icon is dragged (drag.c) the workspace is zoomed out to take the drop: every page, its cell area included,
@@ -11,7 +11,9 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "vibeos.h"
+#include "space.h"
 #include "vibeos-locale.h"
+#include "widgets.h"
 
 #define PAGING_SLOP_DP        16          /* 2 × the touch slop */
 #define TOUCH_SLOP_DP         8
@@ -22,12 +24,6 @@
 #define SNAP_MS               750.0
 #define MAX_ANGLE             (G_PI / 3)  /* 60°: never a page swipe */
 #define DAMP_ANGLE            (G_PI / 6)  /* 30°: the slop grows from here */
-
-#define CLOCK_TIME_DP         51
-#define CLOCK_TIME_BASELINE_DP (208.5 / 3.0)   /* below the widget cell's top */
-#define CLOCK_DATE_DP         9
-#define CLOCK_DATE_BASELINE_DP (247 / 3.0)
-#define CLOCK_TIME_RGB        0xE0E0E0      /* a soft grey-white, the owner's choice over the accent (0xA9EEF8) */
 
 #define PAGE_SPACING_DP       10.77         /* between pages */
 #define CARD_PAD_TOP_DP       12.7          /* the card's room around its cells */
@@ -49,7 +45,7 @@ static struct {
   float label_y;                   /* the label's baseline below the icon's top */
   /* the grid as it is shown: the model's (cols × rows), but on a TV the same cells in reading order at twice the
    * columns and half the rows, a landscape block across the screen (owner, 12-15: "layout is not landscape (its
-   * centered)"); the clock then takes the first page's first cols cells, the left of its top row */
+   * centered); a widget shows where its cells make a rectangle there (a full row's: the left or right of a row) */
   int gcols, grows;
 
   /* paging */
@@ -67,13 +63,10 @@ static struct {
   double      snap_t0, snap_ms;
   float       snap_from, snap_to;
 
-  /* the clock widget */
-  TextFont   *time_font, *date_font;
-  TextLayout *time, *date;
-
   /* a TV's keyboard focus (home_focus_key): a cell of the current page or, in the dock, a slot */
   bool        focus, focus_dock;
   int         focus_index;
+  char       *focus_widget;       /* … or a widget of the page (its id) */
 } H;
 
 #define FOCUS_PAD_DP          8
@@ -102,6 +95,23 @@ home_label_width (void)
     return dp ((N.W > N.H ? &TABLET_LAND : &TABLET_PORT)->label_max);
   float span = N.W - 2 * dp (WS_SIDE_DP);
   return dp (LABEL_HOME_MAX_DP) + span / N.model->cols - span / LABEL_REF_COLS;
+}
+
+/* a label's room (labels.h): the width above, or its cell's less 3 dp a side for a name that does not fit it; down to
+ * 6 dp above the icon under it, and in the last row to 3 dp above the page dots; nothing until the home has its cells */
+void
+home_label_room (LabelRoom *r)
+{
+  *r = (LabelRoom) { 0 };
+  if (H.cell_w <= 0 || H.icon <= 0)
+    return;
+  float ink = H.label_y - LABEL_CAP_HEIGHT * dp (N.tablet ? TAB_LABEL_SP : LABEL_SP);
+  float last_icon = H.cell_y0 + (H.grows - 1) * H.cell_h + H.icon_top;
+  float dots = H.dots_y - dp (PAGE_DOT_DP) / 2 - dp (3) - last_icon;
+  r->narrow = home_label_width ();
+  r->wide = MAX (r->narrow, H.cell_w - dp (6));
+  r->baseline = H.label_y;
+  r->depth = MIN (H.cell_h - dp (6), dots) - ink;
 }
 
 /* A tablet's: the columns and the dock's cells a pitch apart and centred, the rows a pitch apart from the first one's
@@ -178,30 +188,6 @@ home_layout (void)
   H.pitch = N.W + dp (PAGE_SPACING_DP);
   H.page = CLAMP (H.page, 0, n_pages () - 1);
   H.scroll = H.page * H.pitch;
-  if (!H.time_font) {
-    H.time_font = text_font_axes ("VibeOS Roboto", 600, dp (CLOCK_TIME_DP), "opsz=144,wdth=86");
-    H.date_font = text_font_axes ("VibeOS Roboto", 700, dp (CLOCK_DATE_DP), "opsz=18,ROND=100");
-  }
-  home_clock_tick ();
-}
-
-/* the font picked changed (main.c font_apply): the clock's fonts asked for again, by home_layout next */
-void
-home_font_changed (void)
-{
-  H.time_font = H.date_font = NULL;
-}
-
-void
-home_clock_tick (void)
-{
-  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-  g_autofree char *time = vibeos_format_clock (now);
-  g_autofree char *date = vibeos_format_date (now, "EEEMMMd");
-  text_layout_free (H.time);
-  text_layout_free (H.date);
-  H.time = text_layout (H.time_font, time, 0, 1, TEXT_CENTER);
-  H.date = text_layout (H.date_font, date, 0, 1, TEXT_CENTER);
   wl_schedule (N.wl);
 }
 
@@ -211,8 +197,6 @@ home_clock_tick (void)
 static void
 slot_rect (int page, int slot, float *x, float *y)
 {
-  if (page == 0)
-    slot += N.model->reserved;
   int col = slot % H.gcols, row = slot / H.gcols;
   *x = roundf (page * H.pitch + H.cell_x0 + col * H.cell_w + (H.cell_w - H.icon) / 2);
   *y = roundf (H.cell_y0 + row * H.cell_h + H.icon_top);
@@ -225,35 +209,96 @@ dock_rect (int slot, float *x, float *y)
   *y = roundf (H.dock_icon_top);
 }
 
-/* The clock widget takes the first page's top row: a tap anywhere on that row opens the Clock app */
-#define CLOCK_APP "vibeos.Clock.desktop"
+/* ---- the widgets ----------------------------------------------------------------------------------------------- */
 
+/* the box of w × h cells from col, row of a page (the strip's coordinates); false where they make no rectangle (a
+ * TV's grid, whose rows are two of the model's side by side) */
 bool
-home_clock_at (float x, float y)
+home_span_box (int page, int col, int row, int w, int h, float r[4])
 {
-  if (N.external)
-    return floorf ((x + H.scroll) / H.pitch) == 0 && x + H.scroll >= H.cell_x0 &&
-           x + H.scroll < H.cell_x0 + N.model->reserved * H.cell_w && y >= H.cell_y0 && y < H.cell_y0 + H.cell_h;
-  return floorf ((x + H.scroll) / H.pitch) == 0 && x + H.scroll < N.W && y >= H.cell_y0 && y < H.cell_y0 + H.cell_h;
-}
-
-/* the clock's middle across: the screen's, or on a TV the middle of the cells it takes */
-static float
-clock_cx (void)
-{
-  return N.external ? H.cell_x0 + N.model->reserved * H.cell_w / 2 : N.W / 2;
+  int gc0 = col, gr0 = row, gw = w, gh = h;
+  if (N.external) {
+    /* the model's cells in reading order on the TV's grid: their bounds, and whether they fill them */
+    int x0 = G_MAXINT, y0 = G_MAXINT, x1 = -1, y1 = -1;
+    for (int rr = row; rr < row + h; rr++)
+      for (int cc = col; cc < col + w; cc++) {
+        int i = rr * N.model->cols + cc, gx = i % H.gcols, gy = i / H.gcols;
+        x0 = MIN (x0, gx);
+        y0 = MIN (y0, gy);
+        x1 = MAX (x1, gx);
+        y1 = MAX (y1, gy);
+      }
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) != w * h)
+      return false;
+    gc0 = x0;
+    gr0 = y0;
+    gw = x1 - x0 + 1;
+    gh = y1 - y0 + 1;
+  }
+  r[0] = page * H.pitch + H.cell_x0 + gc0 * H.cell_w;
+  r[1] = H.cell_y0 + gr0 * H.cell_h;
+  r[2] = gw * H.cell_w;
+  r[3] = gh * H.cell_h;
+  return true;
 }
 
 void
-home_open_clock (void)
+home_cell_size (float *w, float *h)
 {
-  Tile *t = tiles_get (CLOCK_APP);
-  if (!t)
-    return;
-  /* the window grows out of an icon-sized square in the middle of the time */
-  float size = home_icon_size ();
-  float cy = H.cell_y0 + dp (CLOCK_TIME_BASELINE_DP) - dp (CLOCK_TIME_DP) / 2;
-  tile_launch (t, clock_cx () - H.scroll - size / 2, cy - size / 2, size, false);
+  *w = H.cell_w;
+  *h = H.cell_h;
+}
+
+/* the cell (column, row of the model's grid) at x, y of a page (the strip's coordinates); false off its cells */
+bool
+home_cell_at (int page, float x, float y, int *col, int *row)
+{
+  float fx = (x - page * H.pitch - H.cell_x0) / H.cell_w, fy = (y - H.cell_y0) / H.cell_h;
+  if (fx < 0 || fy < 0 || fx >= H.gcols || fy >= H.grows)
+    return false;
+  int i = (int) fy * H.gcols + (int) fx;
+  *col = i % N.model->cols;
+  *row = i / N.model->cols;
+  return *row < N.model->rows;
+}
+
+/* the widget at x, y on the screen (the pages at rest), and its box on the screen */
+ModelWidget *
+home_widget_at (float x, float y, float r[4])
+{
+  int page = (int) floorf ((x + H.scroll) / H.pitch), col, row;
+  if (!home_cell_at (page, x + H.scroll, y, &col, &row))
+    return NULL;
+  ModelWidget *w = model_widget_at (N.model, page, col, row);
+  if (!w || !home_span_box (page, w->col, w->row, w->w, w->h, r))
+    return NULL;
+  r[0] -= H.scroll;
+  return w;
+}
+
+/* the widget's app, its window growing out of the widget */
+void
+home_open_widget (ModelWidget *w, const float r[4])
+{
+  const WidgetInfo *info = widget_info (w->kind);
+  Tile *t = info ? tiles_get (info->app) : NULL;
+  if (t)
+    tile_launch_rect (t, r[0], r[1], r[2], r[3]);
+}
+
+static void
+draw_widgets (int page)
+{
+  for (guint i = 0; i < N.model->widgets->len; i++) {
+    ModelWidget *w = N.model->widgets->pdata[i];
+    if (w->page != page || wedit_hides (w))
+      continue;
+    int col = w->col, row = w->row, ww = w->w, hh = w->h;
+    float r[4];
+    wedit_span (w, &col, &row, &ww, &hh);
+    if (home_span_box (page, col, row, ww, hh, r))
+      wdraw (w->id, w->kind, w->style, r[0], r[1], r[2], r[3], 1);
+  }
 }
 
 Tile *
@@ -276,13 +321,16 @@ home_tile_at (float x, float y, float *ix, float *iy, ModelPos *pos)
     float rx, ry;
     slot_rect (page, i, &rx, &ry);
     rx -= H.scroll;
-    /* the icon and its label, with a margin around them for the finger */
+    /* the icon and its label (its second line too), with a margin around them for the finger */
+    Tile *t = tiles_get (items->pdata[i]);
     float h = N.labels ? H.label_y : H.icon;
+    if (N.labels && t && t->label.layout)
+      h = MAX (h, t->label.top + text_layout_height (t->label.layout) - dp (8));
     if (x >= rx - dp (8) && x < rx + H.icon + dp (8) && y >= ry - dp (8) && y < ry + h + dp (8)) {
       *ix = rx;
       *iy = ry;
       *pos = (ModelPos) { -1, page, i };
-      return tiles_get (items->pdata[i]);
+      return t;
     }
   }
   return NULL;
@@ -322,17 +370,21 @@ home_icon_rect (const char *id, float r[4])
 /* ---- drawing -------------------------------------------------------------------------------------------------- */
 
 static void draw_focus (void);
+static Tile *focus_tile (void);
 
-/* the box an icon at x, y takes with its label (a TV's hover and keyboard focus) */
+/* the box an icon at x, y takes with its label (a TV's hover and keyboard focus): as wide as its label's room, and as
+ * deep as its lines where they go lower than one line's */
 static void
-cell_box (float x, float y, bool label, float r[4])
+cell_box (Tile *t, float x, float y, bool label, float r[4])
 {
   bool l = label && N.labels;
-  float w = l ? MAX (H.icon, home_label_width ()) : H.icon;
+  float w = l ? MAX (H.icon, t && t->label.layout ? t->label.room : home_label_width ()) : H.icon;
   r[0] = x + H.icon / 2 - w / 2;
   r[1] = y;
   r[2] = w;
   r[3] = l ? H.label_y + dp (6) : H.icon;
+  if (l && t && t->label.layout)
+    r[3] = MAX (r[3], t->label.top + text_layout_height (t->label.layout) + dp (2));
 }
 
 static void
@@ -342,27 +394,13 @@ draw_icon_and_label (Tile *t, float x, float y, bool label)
     return;
   if (t == N.hover) {
     float r[4];
-    cell_box (x, y, label, r);
+    cell_box (t, x, y, label, r);
     tile_hover_draw (r[0], r[1], r[2], r[3]);
   }
   tile_draw_icon (t, x, y, H.icon, 1);
-  if (label && N.labels) {
-    float lw = home_label_width ();
-    label_draw (t->label, x + H.icon / 2 - lw / 2, y + H.label_y - text_ascent (N.label_font),
-                (GfxColor) { 1, 1, 1, 1 }, true);
-  }
-}
-
-static void
-draw_clock (float x0)
-{
-  float top = H.cell_y0, cx = x0 + clock_cx ();
-  if (H.time)
-    text_draw (H.time, cx, top + dp (CLOCK_TIME_BASELINE_DP) - text_ascent (H.time_font),
-               GFX_RGBA (CLOCK_TIME_RGB, 1));
-  if (H.date)
-    label_draw (H.date, cx, top + dp (CLOCK_DATE_BASELINE_DP) - text_ascent (H.date_font),
-                (GfxColor) { 1, 1, 1, 1 }, false);
+  if (label && N.labels)
+    label_draw (t->label.layout, x + H.icon / 2 - t->label.room / 2, y + t->label.top, (GfxColor) { 1, 1, 1, 1 },
+                true);
 }
 
 static void
@@ -421,7 +459,41 @@ draw_cell (int page, int i, const char *id, bool label)
   else
     slot_rect (page, i, &x, &y);
   drag_offset (page, i, &dx, &dy);
+  if (page >= 0) {
+    float wx, wy;
+    wedit_offset (page, i, &wx, &wy);
+    dx += wx;
+    dy += wy;
+  }
   draw_icon_and_label (tiles_get (id), x + dx, y + dy, label);
+}
+
+/* the Space look's dock: a gunmetal shelf under its icons, as the Space mock-ups' home has, its top edge lit; a
+ * phone's across the width from a little above the icons to the bottom, a tablet's round the dock's cells */
+static void
+draw_dock_shelf (void)
+{
+  if (wdraw_look () != WDRAW_LOOK_SPACE || !N.model->dock->len)
+    return;
+  float top = H.dock_icon_top - dp (16), x = 0, w = N.W, h = N.H - top, r = 0;
+  if (H.tab) {
+    x = H.dock_x0 - dp (12);
+    w = N.model->dock_size * H.dock_w + dp (24);
+    h = H.icon + dp (32);
+    r = dp (SPACE_RADIUS_DP);
+  }
+  const float corners[4] = { r, r, r, r };
+  gfx_rect_corners (x, top, w, h, corners, GFX_RGBA (SPACE_CARD_RGB, 0.92f));
+  /* lit from above: lighter along its top, darker towards the bottom */
+  gfx_rect (x, top, w, MIN (h, dp (24)), r, GFX_RGBA (0xffffff, 0.035f));
+  gfx_rect (x, top + h * 0.55f, w, h * 0.45f, r, GFX_RGBA (0x000000, 0.18f));
+  if (!H.tab) {
+    gfx_rect (x, top - dp (1), w, dp (1), 0, GFX_RGBA (SPACE_SEAM_RGB, 0.8f));
+    gfx_rect (x, top, w, dp (1.5f), 0, GFX_RGBA (SPACE_RIM_RGB, 1));
+    gfx_rect (x, top + dp (0.25f), w, dp (0.5f), 0, GFX_RGBA (SPACE_CREST_RGB, 0.45f));
+  } else {
+    gfx_ring (x, top, w, h, r, dp (1.5f), GFX_RGBA (SPACE_RIM_RGB, 1));
+  }
 }
 
 void
@@ -450,15 +522,16 @@ home_draw (float content_scale)
       if (p == over)
         gfx_ring (r[0], r[1], r[2], r[3], dp (CARD_RADIUS_DP), dp (CARD_STROKE_DP), GFX_RGBA (CARD_RGB, q));
     }
-    if (p == 0)
-      draw_clock (0);
+    draw_widgets (p);
     GPtrArray *items = page_cells (p);
     for (guint i = 0; items && i < items->len; i++)
       draw_cell (p, i, items->pdata[i], true);
     drag_draw_cells (p);
+    wedit_draw_page (p);
   }
   gfx_restore ();
   draw_dots (q);
+  draw_dock_shelf ();
   for (guint i = 0; i < N.model->dock->len; i++)
     draw_cell (-1, i, N.model->dock->pdata[i], false);
   drag_draw_cells (-1);
@@ -560,9 +633,8 @@ home_grid (int *cols, int *rows)
 void
 home_cell_grid (int page, int index, int *col, int *row)
 {
-  int slot = page < 0 ? index : index + (page == 0 ? N.model->reserved : 0);
-  *col = page < 0 ? slot : slot % H.gcols;
-  *row = page < 0 ? 0 : slot / H.gcols;
+  *col = page < 0 ? index : index % H.gcols;
+  *row = page < 0 ? 0 : index / H.gcols;
 }
 
 void
@@ -595,12 +667,10 @@ home_icon_pos (int page, int index, float *x, float *y)
 int
 home_cell_nearest (int page, float x, float y)
 {
-  /* on the first page the clock's row is never one: the row under it is nearest */
-  int cols = H.gcols, top = page == 0 ? N.model->reserved / cols : 0;
+  int cols = H.gcols;
   int col = CLAMP ((int) floorf ((x - page * H.pitch - H.cell_x0) / H.cell_w), 0, cols - 1);
-  int row = CLAMP ((int) floorf ((y - H.cell_y0) / H.cell_h), top, H.grows - 1);
-  int slot = row * cols + col, reserved = page == 0 ? N.model->reserved : 0;
-  return slot < reserved ? -1 : slot - reserved;
+  int row = CLAMP ((int) floorf ((y - H.cell_y0) / H.cell_h), 0, H.grows - 1);
+  return row * cols + col;
 }
 
 bool
@@ -608,6 +678,19 @@ home_in_dock (float sx, float sy)
 {
   return sy >= H.dock_top && sy < N.H - dp (NAV_GESTURE_DP) && sx >= H.dock_x0 &&
          sx < H.dock_x0 + N.model->dock_size * H.dock_w;
+}
+
+/* page p's left edge in the strip */
+float
+home_page_left (int page)
+{
+  return page * H.pitch;
+}
+
+float
+home_dock_top (void)
+{
+  return H.dock_top;
 }
 
 int
@@ -622,7 +705,7 @@ home_tidy_pages (void)
 {
   int before = 0;
   for (int p = 1; p < H.page && p < (int) N.model->pages->len; p++)
-    before += ((GPtrArray *) N.model->pages->pdata[p])->len == 0;
+    before += model_page_empty (N.model, p);
   H.extra = false;
   model_tidy (N.model);
   H.page -= before;
@@ -809,10 +892,12 @@ home_snap (int page, double ms)
 
 /* ---- a TV's keyboard ------------------------------------------------------------------------------------------- */
 
-/* the apps the arrows go over: a page's icons and the dock's, at their icons' centres on screen (the page at rest) */
+/* the apps the arrows go over: a page's icons and widgets and the dock's icons, at their icons' (or the widgets')
+ * centres on screen (the page at rest) */
 typedef struct {
   bool  dock;
   int   index;
+  const char *widget;
   float x, y;
 } Cell;
 
@@ -827,43 +912,79 @@ focus_cells (int page, bool dock, Cell *out)
     if (cells->pdata[i] && tiles_get (cells->pdata[i])) {
       float x, y;
       slot_rect (page, i, &x, &y);
-      out[n++] = (Cell) { false, i, x - page * H.pitch + H.icon / 2, y + H.icon / 2 };
+      out[n++] = (Cell) { false, i, NULL, x - page * H.pitch + H.icon / 2, y + H.icon / 2 };
     }
+  for (guint i = 0; i < N.model->widgets->len && n < MAX_CELLS; i++) {
+    ModelWidget *w = N.model->widgets->pdata[i];
+    float r[4];
+    if (w->page == page && home_span_box (page, w->col, w->row, w->w, w->h, r))
+      out[n++] = (Cell) { false, -1, w->id, r[0] - page * H.pitch + r[2] / 2, r[1] + r[3] / 2 };
+  }
   for (guint i = 0; dock && i < N.model->dock->len && n < MAX_CELLS; i++)
     if (N.model->dock->pdata[i] && tiles_get (N.model->dock->pdata[i])) {
       float x, y;
       dock_rect (i, &x, &y);
-      out[n++] = (Cell) { true, i, x + H.icon / 2, y + H.icon / 2 };
+      out[n++] = (Cell) { true, i, NULL, x + H.icon / 2, y + H.icon / 2 };
     }
   return n;
+}
+
+static ModelWidget *
+focus_widget (void)
+{
+  ModelWidget *w = H.focus_widget ? model_widget_find (N.model, H.focus_widget) : NULL;
+  return w && w->page == H.page ? w : NULL;
+}
+
+static void
+focus_set (const Cell *c)
+{
+  H.focus_dock = c->dock;
+  H.focus_index = c->index;
+  g_free (H.focus_widget);
+  H.focus_widget = g_strdup (c->widget);
 }
 
 static void
 focus_box (float r[4])
 {
   float x, y;
+  ModelWidget *w = focus_widget ();
+  if (w && home_span_box (H.page, w->col, w->row, w->w, w->h, r)) {
+    r[0] -= H.page * H.pitch;
+    return;
+  }
   if (H.focus_dock) {
     dock_rect (H.focus_index, &x, &y);
   } else {
     slot_rect (H.page, H.focus_index, &x, &y);
     x -= H.page * H.pitch;
   }
-  cell_box (x, y, !H.focus_dock, r);
+  cell_box (focus_tile (), x, y, !H.focus_dock, r);
 }
 
 static Tile *
 focus_tile (void)
 {
+  if (H.focus_widget)
+    return NULL;
   GPtrArray *cells = H.focus_dock ? N.model->dock : page_cells (H.page);
   if (!cells || H.focus_index < 0 || H.focus_index >= (int) cells->len || !cells->pdata[H.focus_index])
     return NULL;
   return tiles_get (cells->pdata[H.focus_index]);
 }
 
+/* the focus is on something: an app, or a widget */
+static bool
+focus_valid (void)
+{
+  return focus_tile () || focus_widget ();
+}
+
 static void
 draw_focus (void)
 {
-  if (!H.focus || H.snapping || H.dragging || drawer_progress () > 0 || !focus_tile ())
+  if (!H.focus || H.snapping || H.dragging || drawer_progress () > 0 || !focus_valid ())
     return;
   float r[4], pad = dp (FOCUS_PAD_DP);
   focus_box (r);
@@ -898,8 +1019,7 @@ focus_nearest (int page, bool dock, float x, float y)
   if (best < 0)
     return false;
   H.focus = true;
-  H.focus_dock = cells[best].dock;
-  H.focus_index = cells[best].index;
+  focus_set (&cells[best]);
   return true;
 }
 
@@ -910,7 +1030,7 @@ focus_move (int dx, int dy)
 {
   float r[4];
   focus_box (r);
-  float cx = r[0] + r[2] / 2, cy = r[1] + H.icon / 2;
+  float cx = r[0] + r[2] / 2, cy = focus_widget () ? r[1] + r[3] / 2 : r[1] + H.icon / 2;
   Cell cells[MAX_CELLS];
   int n = focus_cells (H.page, true, cells), best = -1;
   float best_score = 0;
@@ -926,8 +1046,7 @@ focus_move (int dx, int dy)
     }
   }
   if (best >= 0) {
-    H.focus_dock = cells[best].dock;
-    H.focus_index = cells[best].index;
+    focus_set (&cells[best]);
     return;
   }
   /* (the dock is the same on every page: its ends turn none) */
@@ -958,34 +1077,37 @@ home_focus_key (guint32 keysym)
   case XKB_KEY_KP_Enter:
   case XKB_KEY_space: {
     Tile *t = H.focus ? focus_tile () : NULL;
-    if (t) {
-      float r[4];
+    ModelWidget *w = H.focus ? focus_widget () : NULL;
+    float r[4];
+    if (t || w)
       focus_box (r);
+    if (t)
       tile_launch (t, r[0] + r[2] / 2 - H.icon / 2, r[1], H.icon, false);
-    }
-    return t != NULL;
+    else if (w)
+      home_open_widget (w, r);             /* a widget: its app, as a tap on it */
+    return t || w;
   }
   case XKB_KEY_Left:
-    if (H.focus && focus_tile ())
+    if (H.focus && focus_valid ())
       focus_move (-1, 0);
     break;
   case XKB_KEY_Right:
-    if (H.focus && focus_tile ())
+    if (H.focus && focus_valid ())
       focus_move (1, 0);
     break;
   case XKB_KEY_Up:
-    if (H.focus && focus_tile ())
+    if (H.focus && focus_valid ())
       focus_move (0, -1);
     break;
   case XKB_KEY_Down:
-    if (H.focus && focus_tile ())
+    if (H.focus && focus_valid ())
       focus_move (0, 1);
     break;
   default:
     return false;
   }
-  /* the first arrow shows the focus, on the page's first app (the dock's without one) */
-  if (!H.focus || !focus_tile ()) {
+  /* the first arrow shows the focus, on the page's first app or widget (the dock's without one) */
+  if (!H.focus || !focus_valid ()) {
     H.focus = focus_nearest (H.page, false, 0, 0) || focus_nearest (H.page, true, 0, 0);
   }
   wl_schedule (N.wl);

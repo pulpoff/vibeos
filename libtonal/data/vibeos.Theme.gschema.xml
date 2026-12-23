@@ -38,6 +38,17 @@
       <default>false</default>
       <summary>In dark mode, black backgrounds instead of the scheme's near-black</summary>
     </key>
+    <key name="ui-theme" type="s">
+      <choices><choice value="vibeos"/><choice value="business"/><choice value="space"/></choices>
+      <default>"vibeos"</default>
+      <summary>The look of the VibeOS apps' elements</summary>
+      <description>Settings > Home screen > Themes > UI. "vibeos": VibeOS's own look, Material 3 in the colours
+        above. "business": VibeOS Business, dark leather cards in polished rose-gold rims, rose-gold coins and
+        switches, cream and bronze text. "space": VibeOS Space, gunmetal plates in machined frames with screws and
+        vents, machined bezels round the glyphs, blue-lit switches, white and blue-grey text. Business and Space are
+        always dark, in colours of their own (the seed, style and pure black do not apply). Every VibeOS app
+        (libvibeos) follows a change at once.</description>
+    </key>
 
     <!-- What vibeos-theme --apply computes from the keys above, for programs that do not compute it themselves -->
     <key name="light-roles" type="a{su}">

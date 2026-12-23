@@ -1,0 +1,100 @@
+From 6ad5378bb7a6135df5afb9db048d4ab39efddb8c Mon Sep 17 00:00:00 2001
+From: pulpoff <pashkovsky@gmail.com>
+Date: Thu, 10 Dec 2026 15:16:30 +0100
+Subject: [PATCH 10/10] dts: exynos9820-tmu: throttling starts at 62-70 C
+ instead of 80-85 C
+
+The trip points were chiffathefox's, the same for every Exynos 9820 phone;
+in the S10e's small case they let the SoC run hot for long before anything
+slowed it down. New trips (old in brackets):
+
+  cpucl0 (A55)  little-switch-on 58 C (75), little-mitigate 62 C (80)
+  cpucl1 (A75)  mid-switch-on    58 C (75), mid-mitigate    65 C (83)
+  cpucl2 (M4)   big-switch-on    58 C (75), big-mitigate    70 C (83),
+                big-hotplug      80 C (96), the 520 MHz cap
+  g3d           g3d-alert        65 C (85)
+
+catbomb's values, except big_mitigate 70 and big_hotplug 80 instead of 65
+and 72. Hysteresis, the hot and critical trips and the cooling maps are
+unchanged. With the default step_wise governor the switch-on trips have no
+cooling map and do nothing; throttling starts at the mitigate trips. The
+S10 and S10+ get the same trips (their devicetrees include the S10e's).
+
+On the S10e since 2026-12-10.
+
+Suggested by catbomb (XDA forums).
+---
+ .../src/arm64/exynos/exynos9820-tmu.dtsi         | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/dts/upstream/src/arm64/exynos/exynos9820-tmu.dtsi b/dts/upstream/src/arm64/exynos/exynos9820-tmu.dtsi
+index c7798a81..cdc35ba4 100644
+--- a/dts/upstream/src/arm64/exynos/exynos9820-tmu.dtsi
++++ b/dts/upstream/src/arm64/exynos/exynos9820-tmu.dtsi
+@@ -17,13 +17,13 @@
+ 
+ 			trips {
+ 				little_switch_on: little-switch-on {
+-					temperature = <75000>;
++					temperature = <58000>;
+ 					hysteresis = <2000>;
+ 					type = "passive";
+ 				};
+ 
+ 				little_mitigate: little-mitigate {
+-					temperature = <80000>;
++					temperature = <62000>;
+ 					hysteresis = <5000>;
+ 					type = "passive";
+ 				};
+@@ -59,13 +59,13 @@
+ 
+ 			trips {
+ 				mid_switch_on: mid-switch-on {
+-					temperature = <75000>;
++					temperature = <58000>;
+ 					hysteresis = <2000>;
+ 					type = "passive";
+ 				};
+ 
+ 				mid_mitigate: mid-mitigate {
+-					temperature = <83000>;
++					temperature = <65000>;
+ 					hysteresis = <5000>;
+ 					type = "passive";
+ 				};
+@@ -99,19 +99,19 @@
+ 
+ 			trips {
+ 				big_switch_on: big-switch-on {
+-					temperature = <75000>;
++					temperature = <58000>;
+ 					hysteresis = <2000>;
+ 					type = "passive";
+ 				};
+ 
+ 				big_mitigate: big-mitigate {
+-					temperature = <83000>;
++					temperature = <70000>;
+ 					hysteresis = <5000>;
+ 					type = "passive";
+ 				};
+ 
+ 				big_hotplug: big-hotplug {
+-					temperature = <96000>;
++					temperature = <80000>;
+ 					hysteresis = <5000>;
+ 					type = "passive";
+ 				};
+@@ -152,7 +152,7 @@
+ 
+ 			trips {
+ 				g3d_alert: g3d-alert {
+-					temperature = <85000>;
++					temperature = <65000>;
+ 					hysteresis = <5000>;
+ 					type = "passive";
+ 				};
+-- 
+2.47.3
+

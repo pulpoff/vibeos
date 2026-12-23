@@ -13,6 +13,7 @@
 #define TIME_ROW        74.67     /* the time's row, font padding included: a whole 224 px at 3x */
 #define START           16        /* the content's inset from the card's start */
 #define TEXT_PAD        4         /* the rows' own start padding */
+#define BUTTON_PAD      12        /* a text button's own padding (vibeos.css): Delete in line with the rows' text */
 #define ICON_GAP        16        /* between a row's icon and its text */
 #define CARET_END       4         /* the expand arrow's inset from the end */
 #define SWITCH_END      22        /* the switch's inset from the end: 16, and its own 6 */
@@ -461,7 +462,7 @@ alarm_card_size_allocate (GtkWidget *widget, int width, int height, int baseline
   place (self->caret, width - CARET_END - ROW, top, ROW, ROW, TRUE);
   place (self->repeat, START, top + lerp (repeat_c, repeat_e, t), width - START - SWITCH_END - 52, ROW, TRUE);
   place (self->toggle, width - SWITCH_END - 52, top + lerp (repeat_c, repeat_e, t), 52, ROW, TRUE);
-  place (self->dismiss, START, top + lerp (dismiss_c, dismiss_e, t), -1, ROW, dismiss);
+  place (self->dismiss, START + TEXT_PAD - BUTTON_PAD, top + lerp (dismiss_c, dismiss_e, t), -1, ROW, dismiss);
 
   /* the seven buttons' left edges are at sevenths of the row (layout_constraintGuide_percent 0, 0.143, ...) */
   for (int i = 0; i < 7; i++)
@@ -474,7 +475,7 @@ alarm_card_size_allocate (GtkWidget *widget, int width, int height, int baseline
   place (self->ringtone, START, top + sound_e, width - 2 * START, ROW, extra);
   /* without a vibrator the row is hidden but keeps its place, so the card keeps its height */
   place (self->vibrate, START, top + vibrate_e, width - 2 * START, ROW, extra && clock_has_vibrator ());
-  place (self->delete, START, top + delete_e, -1, ROW, extra);
+  place (self->delete, START + TEXT_PAD - BUTTON_PAD, top + delete_e, -1, ROW, extra);
 }
 
 static void
@@ -885,7 +886,6 @@ alarm_card_init (AlarmCard *self)
   gtk_widget_set_parent (self->toggle, widget);
 
   self->dismiss = vibeos_text_button_new (NULL);
-  gtk_widget_add_css_class (self->dismiss, "alarm-text-button");
   g_signal_connect (self->dismiss, "clicked", G_CALLBACK (on_dismiss), self);
   gtk_widget_set_parent (self->dismiss, widget);
 
@@ -913,7 +913,6 @@ alarm_card_init (AlarmCard *self)
   gtk_widget_set_parent (self->vibrate, widget);
 
   self->delete = vibeos_text_button_new (_("Delete"));
-  gtk_widget_add_css_class (self->delete, "alarm-text-button");
   g_signal_connect (self->delete, "clicked", G_CALLBACK (on_delete), self);
   gtk_widget_set_parent (self->delete, widget);
 

@@ -1,6 +1,7 @@
 /* Which packages run sandboxed (vs-registry.h) */
 #include "vs-registry.h"
 #include "vs-bwrap.h"
+#include "vs-companions.h"
 #include "vs-exec.h"
 #include "vs-usb.h"
 
@@ -235,6 +236,7 @@ dpkg_package_free (VsDpkgPackage *p)
   g_free (p->name);
   g_free (p->version);
   g_free (p->arch);
+  g_strfreev (p->depends);
   g_free (p);
 }
 
@@ -249,6 +251,7 @@ vs_dpkg_installed (const VsDirs *dirs, GError **error)
   g_auto (GStrv) paragraphs = g_regex_split_simple ("\n\\s*\n", text, 0, 0);
   for (guint i = 0; paragraphs[i]; i++) {
     g_autofree char *name = NULL, *version = NULL, *arch = NULL, *status = NULL;
+    g_autoptr (GString) depends = g_string_new (NULL);
     g_auto (GStrv) lines = g_strsplit (paragraphs[i], "\n", -1);
     for (guint j = 0; lines[j]; j++) {
       const char *l = lines[j];
@@ -260,6 +263,8 @@ vs_dpkg_installed (const VsDirs *dirs, GError **error)
         arch = g_strstrip (g_strdup (l + 14));
       else if (g_str_has_prefix (l, "Status: "))
         status = g_strstrip (g_strdup (l + 8));
+      else if (g_str_has_prefix (l, "Depends: ") || g_str_has_prefix (l, "Pre-Depends: "))
+        g_string_append_printf (depends, "%s,", strchr (l, ' ') + 1);
     }
     if (!name || !status || !g_str_has_suffix (status, " installed") || g_hash_table_contains (installed, name))
       continue;
@@ -267,6 +272,7 @@ vs_dpkg_installed (const VsDirs *dirs, GError **error)
     p->name = g_steal_pointer (&name);
     p->version = version ? g_steal_pointer (&version) : g_strdup ("");
     p->arch = arch ? g_steal_pointer (&arch) : g_strdup ("all");
+    p->depends = vs_depends_names (depends->str);
     g_hash_table_insert (installed, p->name, p);
   }
   return installed;
@@ -384,6 +390,7 @@ package_new (const char *name)
   p->bus_names = g_ptr_array_new_with_free_func (g_free);
   p->written = g_ptr_array_new_with_free_func (g_free);
   p->masked = g_ptr_array_new_with_free_func (g_free);
+  p->env = g_ptr_array_new_with_free_func (g_free);
   return p;
 }
 
@@ -402,6 +409,7 @@ vs_package_free (VsPackage *p)
   g_ptr_array_unref (p->bus_names);
   g_ptr_array_unref (p->written);
   g_ptr_array_unref (p->masked);
+  g_ptr_array_unref (p->env);
   g_free (p);
 }
 
@@ -470,6 +478,11 @@ vs_package_scan (const VsDirs *dirs, const VsDpkgPackage *installed, GError **er
   }
   if (!p->apps->len && !p->services->len)
     return NULL;
+  /* what its toolkit needs in the sandbox, by what it depends on (companions.conf) */
+  g_autoptr (GKeyFile) rules = vs_companions_load (dirs);
+  g_autoptr (VsNeeds) needs = vs_needs_for (rules, installed->name, (const char *const *) installed->depends);
+  for (guint i = 0; i < needs->env->len; i++)
+    g_ptr_array_add (p->env, g_strdup (needs->env->pdata[i]));
   return g_steal_pointer (&p);
 }
 
@@ -523,12 +536,14 @@ vs_registry_load (const VsDirs *dirs, const char *name)
   g_auto (GStrv) names = g_key_file_get_string_list (k, "Package", "BusNames", NULL, NULL);
   g_auto (GStrv) written = g_key_file_get_string_list (k, "Package", "Files", NULL, NULL);
   g_auto (GStrv) masked = g_key_file_get_string_list (k, "Package", "Masked", NULL, NULL);
+  g_auto (GStrv) env = g_key_file_get_string_list (k, "Package", "Environment", NULL, NULL);
   strv_into (p->services, services);
   strv_into (p->autostart, autostart);
   strv_into (p->units, units);
   strv_into (p->bus_names, names);
   strv_into (p->written, written);
   strv_into (p->masked, masked);
+  strv_into (p->env, env);
   return p;
 }
 
@@ -581,6 +596,7 @@ save_record (const VsDirs *dirs, VsPackage *p, GError **error)
   set_list (k, "Package", "BusNames", p->bus_names);
   set_list (k, "Package", "Files", p->written);
   set_list (k, "Package", "Masked", p->masked);
+  set_list (k, "Package", "Environment", p->env);
   for (guint i = 0; i < p->apps->len; i++) {
     VsApp *app = p->apps->pdata[i];
     g_autofree char *group = g_strconcat ("App ", app->app_id, NULL);

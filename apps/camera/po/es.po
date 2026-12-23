@@ -494,3 +494,8 @@ msgstr "No se encontró ninguna cámara"
 #: src/cam-window.c
 msgid "The camera is not responding"
 msgstr "La cámara no responde"
+
+#. TRANSLATORS: over the empty viewfinder: the camera did not start after a few tries; a tap tries again
+#: src/cam-window.c
+msgid "Camera not available"
+msgstr "Cámara no disponible"

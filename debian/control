@@ -49,10 +49,12 @@ Build-Depends: debhelper-compat (= 13),
                libsecret-1-dev,
                libarchive-dev,
                libtiff-dev,
-               qt6-pdf-dev (>= 6.5),
+               libmupdf-dev (>= 1.24),
+               libuchardet-dev,
                libgcr-4-dev,
                libpulse-dev,
                libpipewire-0.3-dev (>= 0.3.40),
+               libmanette-0.2-dev,
                libssl-dev (>= 3.0),
                libasound2-dev,
                libwebkitgtk-6.0-dev (>= 2.46),
@@ -117,6 +119,8 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-terminal (>= ${source:Version}),
             vibeos-iconpack-vibeos (>= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
+            vibeos-iconpack-business (>= ${source:Version}),
+            vibeos-iconpack-space (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
             fonts-vibeos-sansflex (>= ${source:Version}),
             fonts-adwaita-sans,
@@ -223,6 +227,10 @@ Description: VibeOS system helpers
   * vibeos-wakeup wakes the phone from suspend at the times apps ask for (alarm
     clocks, calendar reminders), over D-Bus (vibeos.Wakeup), and publishes
     the next alarm clock;
+  * vibeos-datausage counts each app's mobile data and Wi-Fi with the
+    kernel's cgroup BPF counters, per day, for Settings' Data usage (over
+    D-Bus, vibeos.DataUsage), and says when a data warning is reached. The
+    figures stay on the device, in /var/lib/vibeos-datausage;
   * input-boost raises the GPU's and the CPUs' clock floors while the screen
     is touched (with a finger or a pen) and while a camera or a recording
     runs. It is not enabled by default: the device's package enables it, with
@@ -435,6 +443,10 @@ Description: Roboto variable font as Android ships it, for the VibeOS apps
  ships it, under the family name "VibeOS Roboto" so that a static Roboto
  installed on the system never stands in for it. libvibeos draws the VibeOS
  apps' text with it.
+ .
+ It also comes before DejaVu Sans wherever text falls back to sans-serif,
+ so that Cyrillic and Greek, which the user's font may lack, look the same
+ in the shell, every app and web pages as in the launcher.
 
 Package: fonts-vibeos-sansflex
 Architecture: all
@@ -621,6 +633,23 @@ Description: car diagnostics through an ELM327 adapter for VibeOS
  It reads the standard OBD-II services (SAE J1979); a maker's own sensors
  are not read. It is installed from Software: the vibeos metapackage does not
  bring it.
+
+Package: vibeos-racer
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Description: arcade rally across a paper map for VibeOS
+ In Racer, six little kit cars race from pin to pin across a relief map
+ drawn like paper: terraces with inked edges, roads, woods, villages and the
+ sea. Any way to the next pin counts: the road, across a meadow, or off a
+ terrace's edge in a jump. Every car leaves an ink line behind it; driving in
+ a rival's fresh line fills the boost. Quick race draws a new map each time;
+ Map of the day is the same map for everyone on a date.
+ .
+ It is played with the touchscreen, a keyboard or a game pad (through
+ libmanette), and draws with OpenGL ES 3.0. The maps and the sounds are made
+ by the game itself. It is installed from Software: the vibeos metapackage
+ does not bring it.
 
 Package: vibeos-camera
 Architecture: any
@@ -881,6 +910,28 @@ Description: gnome-free icon pack for the VibeOS launcher
  and the GNOME apps it keeps, a white Material Symbols glyph on a gradient
  disc in each app's colour. VibeOS Settings' Home screen switches packs.
 
+Package: vibeos-iconpack-business
+Architecture: all
+Depends: ${misc:Depends},
+Recommends: vibeos-launcher,
+Description: VibeOS Business icon pack for the VibeOS launcher
+ The VibeOS Business icons: rose-gold glyphs raised out of stitched dark
+ leather in polished rose-gold rims, for VibeOS's apps and the GNOME apps it
+ keeps; any other app's own icon sits on the same leather in the same rim.
+ It goes with the Business UI and top shade. VibeOS Settings' Home screen
+ switches packs.
+
+Package: vibeos-iconpack-space
+Architecture: all
+Depends: ${misc:Depends},
+Recommends: vibeos-launcher,
+Description: VibeOS Space icon pack for the VibeOS launcher
+ The VibeOS Space icons: solid silver glyphs embossed on chunky machined
+ gunmetal plates with cut corners, notched sides, a screw in each corner and,
+ on some, lit blue strips, for VibeOS's apps and the GNOME apps it keeps; any
+ other app's own icon sits in the same plate. It goes with the Space UI and
+ top shade. VibeOS Settings' Home screen switches packs.
+
 Package: vibeos-iconpack-vibeos
 Architecture: all
 Depends: ${misc:Depends},
@@ -935,15 +986,33 @@ Package: vibeos-documents
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
+         fonts-dejavu-core,
+         fonts-droid-fallback,
+         hyphen-de,
+         hyphen-es,
+         hyphen-fr,
+         hyphen-it,
+         hyphen-nl,
+         hyphen-pl,
+         hyphen-ru,
+         hyphen-uk,
+         catdoc,
 Provides: pdf-viewer
-Description: document viewer for VibeOS
- VibeOS Documents reads PDFs, comic book archives (CBZ, CBR, CB7, CBT) and
- TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
+Description: document and e-book reader for VibeOS
+ VibeOS Documents reads PDF and XPS documents, e-books (EPUB, MOBI, AZW and
+ AZW3 without DRM, FictionBook FB2 and FBZ), Word, Excel and PowerPoint files
+ (DOCX, XLSX, PPTX, and the old DOC and XLS as text), OpenDocument texts,
+ spreadsheets and presentations (ODT, ODS, ODP), plain text, comic book
+ archives (CBZ, CBR, CB7, CBT) and TIFF scans on a phone or a tablet: continuous or page-by-page reading, pinch
  and double-tap zoom, two pages side by side on a wide screen held sideways,
  search, contents, bookmarks, links, password-protected files, dark and sepia
- pages, and a text view of a page. Where each file was left is remembered.
- PDF pages are drawn by PDFium through Qt's PDF module. It is the default
- application for these documents, in place of GNOME's Papers.
+ pages, and a text view of a page. Books are laid out to the screen in the
+ reader's text size, font, margins and line spacing, justified or not, with
+ hyphenation. Where each file was left is remembered.
+ .
+ Documents and books are read by MuPDF (AGPL-3.0), the old Word and Excel
+ files by catdoc. It is the default application for PDFs, XPS, e-books and
+ comic books, in place of GNOME's Papers.
 
 Package: vibeos-podcasts
 Architecture: any

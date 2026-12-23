@@ -8,7 +8,7 @@ include /usr/share/dpkg/pkg-info.mk
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
-APPS := calculator calendar clock compass contacts dialer messaging browser settings weather camera gallery notes files dictate vibe installer software video terminal documents info obd2 getit podcasts car
+APPS := calculator calendar clock compass contacts dialer messaging browser settings weather camera gallery notes files dictate vibe installer software video terminal documents info obd2 getit podcasts car racer
 # build directory:source directory
 PROJECTS := top:. libvibeos:libvibeos speech:speech devtools:devtools extension:extension session:session $(foreach a,$(APPS),$(a):apps/$(a))
 BUILDDIRS := $(foreach p,$(PROJECTS),obj-$(firstword $(subst :, ,$(p))))
@@ -53,7 +53,7 @@ override_dh_auto_clean:
 
 # Nothing that would take over a desktop is enabled: the phone session without a display manager, the docked desktop
 # and the dock switcher are the user's choice (README.Debian), and input-boost's clock floor is the device's to tune.
-# vibeos-wakeup and sim-apn run from boot, and so does vibeos-logind-user-refresh, on every device: it does nothing
+# vibeos-wakeup, vibeos-datausage and sim-apn run from boot, and so does vibeos-logind-user-refresh, on every device: it does nothing
 # where logind's user record is current, and runs from the next boot.
 # --no-start alone also stops the unit before an upgrade and never starts it again: an apt upgrade took the phone's
 # screen away (the session is the whole UI). So the session units stay up through an upgrade (the new one runs from the
@@ -64,6 +64,7 @@ override_dh_installsystemd:
 	dh_installsystemd -pvibeos-session --no-start vibeos-logind-user-refresh.service
 	dh_installsystemd -pvibeos-daemons --no-enable --no-start --restart-after-upgrade input-boost.service
 	dh_installsystemd -pvibeos-daemons vibeos-wakeup.service
+	dh_installsystemd -pvibeos-daemons vibeos-datausage.service
 	dh_installsystemd -psim-apn
 	# the System update's units: never stopped by an upgrade of vibeos-installer, which they install themselves
 	# (its preinst would stop recover, and so the install it runs, at its own unpack)

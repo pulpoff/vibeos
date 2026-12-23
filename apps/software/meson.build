@@ -25,12 +25,15 @@ secret = dependency('libsecret-1')
 spongy = dependency('spongy-gtk-1')
 resources = gnome.compile_resources('software-resources', 'src/software.gresource.xml',
                                     source_dir: ['src', 'data'])
-executable('vibeos-software', 'src/sw-main.c', 'src/sw-window.c', 'src/sw-widgets.c', 'src/sw-image.c',
-           'src/sw-menu.c', 'src/sw-installer.c', 'src/sw-updates.c', 'src/sw-account.c', 'src/sw-featured.c',
-           'src/sw-list.c', 'src/sw-app-page.c', 'src/sw-reviews.c', 'src/sw-search.c', 'src/sw-mine.c',
-           'src/sw-account-pages.c', 'src/sw-viewer.c', 'src/sw-system.c', resources, link_with: core, install: true,
-           dependencies: [gio, soup, json, vibeos, gtk, gtk_wayland, secret, spongy,
-                          meson.get_compiler('c').find_library('m')])
+# the window and its pages, apart from main () so that a test can build widgets with them
+ui_deps = [gio, soup, json, vibeos, gtk, gtk_wayland, secret, spongy, meson.get_compiler('c').find_library('m')]
+ui = static_library('software-ui', 'src/sw-window.c', 'src/sw-widgets.c', 'src/sw-image.c',
+                    'src/sw-menu.c', 'src/sw-installer.c', 'src/sw-updates.c', 'src/sw-account.c', 'src/sw-featured.c',
+                    'src/sw-list.c', 'src/sw-app-page.c', 'src/sw-reviews.c', 'src/sw-search.c', 'src/sw-mine.c',
+                    'src/sw-account-pages.c', 'src/sw-viewer.c', 'src/sw-system.c', link_with: core,
+                    dependencies: ui_deps)
+executable('vibeos-software', 'src/sw-main.c', resources, link_with: [ui, core], install: true,
+           dependencies: ui_deps)
 
 service = configuration_data({'bindir': get_option('prefix') / get_option('bindir')})
 configure_file(input: 'data/vibeos.Software.service.in', output: 'vibeos.Software.service',
@@ -72,4 +75,12 @@ test('check', executable('test-check', 'tests/test-check.c', include_directories
                          dependencies: [gio, soup, json, vibeos]),
      env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory',
            'GIO_USE_NETWORK_MONITOR=base', 'GIO_USE_PROXY_RESOLVER=dummy', 'GNOTIFICATION_BACKEND=gtk'],
+     depends: schemas, timeout: 60)
+# a strip's app tiles: each as wide as asked whatever its name (long ones in every language Software is in, left to
+# right and right to left), its icon square; laid out off screen, skipped (77) without a display (GDK_BACKEND=broadway
+# with gtk4-broadwayd will do). Its settings from the schema compiled here, in memory
+test('tile', executable('test-tile', 'tests/test-tile.c', resources, include_directories: src, link_with: [ui, core],
+                        dependencies: ui_deps),
+     env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory', 'GTK_A11Y=none',
+           'NO_AT_BRIDGE=1'],
      depends: schemas, timeout: 60)

@@ -1,0 +1,23 @@
+# The S10e's big cores (M4, cpufreq policy6) up to 1976 MHz in place of 2530, its middle cores (A75, policy4) up to
+# 2002 MHz in place of 2314; the A55s as they were. The owner, 2026-12-19: the phone "gets hot when I scroll", and
+# "reduce the speed bumps to reasonable values to have good response but not waste battery"; tried on the phone from
+# 22:21, "feels fine". From the phone's energy model (/sys/kernel/debug/energy_model), one core at its top step:
+#   M4   2530 MHz: 0.788 mW/MHz, 1.99 W    1976 MHz: 0.532 mW/MHz, 1.05 W    -22 % speed, -47 % power
+#   A75  2314 MHz: 0.357 mW/MHz, 0.83 W    2002 MHz: 0.270 mW/MHz, 0.54 W    -13 % speed, -35 % power
+# Each is the policy's user limit (scaling_max_freq, a frequency QoS request): the policy keeps it while its cores are
+# offline, so neither deep sleep (which takes the other cores down) nor s2idle undoes it, and thermal limits still
+# apply below it. cpufreq-dt and ACPM's clocks are built into the kernel: the policies are there before userspace.
+# Stopping the unit gives the cores their full speed (cpuinfo_max_freq) back.
+[Unit]
+Description=S10e: big cores up to 1976 MHz, middle cores up to 2002 MHz
+ConditionPathExists=/sys/devices/system/cpu/cpufreq/policy6
+ConditionPathExists=/sys/devices/system/cpu/cpufreq/policy4
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo 1976000 > /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq && echo 2002000 > /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq'
+ExecStop=/bin/sh -c 'cat /sys/devices/system/cpu/cpufreq/policy6/cpuinfo_max_freq > /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq; cat /sys/devices/system/cpu/cpufreq/policy4/cpuinfo_max_freq > /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq'
+
+[Install]
+WantedBy=multi-user.target

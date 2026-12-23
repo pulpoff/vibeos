@@ -16,15 +16,28 @@ parse (const char *text, GVariant *current)
 }
 
 static void
-assert_labels (NsMobileModes *m, const char *const *want)
+assert_strv (gchar **got, const char *const *want)
 {
-  g_auto (GStrv) labels = ns_mobile_modes_labels (m);
   guint n = 0;
   while (want[n])
     n++;
   for (guint i = 0; i < n; i++)
-    g_assert_cmpstr (labels[i], ==, want[i]);
-  g_assert_null (labels[n]);
+    g_assert_cmpstr (got[i], ==, want[i]);
+  g_assert_null (got[n]);
+}
+
+static void
+assert_labels (NsMobileModes *m, const char *const *want)
+{
+  g_auto (GStrv) labels = ns_mobile_modes_labels (m);
+  assert_strv (labels, want);
+}
+
+static void
+assert_summaries (NsMobileModes *m, const char *const *want)
+{
+  g_auto (GStrv) summaries = ns_mobile_modes_summaries (m);
+  assert_strv (summaries, want);
 }
 
 static void
@@ -132,13 +145,56 @@ test_one_automatic (void)
   ns_mobile_modes_free (m);
 }
 
-/* the S10e (generic plugin): one combination, nothing to choose; Settings hides the row */
+/* a generic modem without +WS46 modes (the S10e before ModemManager +surya14): one combination, nothing to choose;
+ * Settings hides the row */
 static void
 test_single (void)
 {
   g_autoptr (GVariant) current = g_variant_new_parsed ("(uint32 8, uint32 0)");
   NsMobileModes *m = parse ("[(uint32 8, uint32 0)]", current);
   g_assert_cmpuint (m->len, ==, 1);
+  ns_mobile_modes_free (m);
+}
+
+/* the Galaxy S10 family (generic plugin, +WS46, ModemManager 1.24.2-2+surya14 and exynos-cpd's list of 12, 25, 28
+ * and 29) as mmcli lists it: 4G only warns that calls may not get through (no VoLTE there) */
+static void
+test_s10 (void)
+{
+  g_autoptr (GVariant) current = g_variant_new_parsed ("(uint32 14, uint32 0)");
+  NsMobileModes *m = parse ("[(uint32 2, uint32 0), (uint32 8, uint32 0), (uint32 6, uint32 0), "
+                            "(uint32 14, uint32 0)]", current);
+  const char *labels[] = { "Automatic", "2G only", "4G only", "2G/3G", NULL };
+  const char *summaries[] = { "Automatic", "2G only", "4G only: calls may not get through", "2G/3G", NULL };
+  assert_labels (m, labels);
+  assert_summaries (m, summaries);
+  g_assert_cmpuint (ns_mobile_modes_current (m, current), ==, 0);
+  g_autoptr (GVariant) four = g_variant_new_parsed ("(uint32 8, uint32 0)");
+  g_assert_cmpuint (ns_mobile_modes_current (m, four), ==, 2);
+  ns_mobile_modes_free (m);
+}
+
+/* the warning: only where neither 2G, 3G nor CS is allowed (none of these is the union of all, so no Automatic), and
+ * never on Automatic */
+static void
+test_calls_warning (void)
+{
+  g_autoptr (GVariant) current = g_variant_new_parsed ("(uint32 8, uint32 0)");
+  NsMobileModes *m = parse ("[(uint32 16, uint32 0), (uint32 24, uint32 16), (uint32 12, uint32 8), "
+                            "(uint32 9, uint32 0), (uint32 8, uint32 8), (uint32 24, uint32 0)]", current);
+  const char *labels[] = { "5G only", "4G/5G, prefer 5G", "3G/4G, prefer 4G", "CS/4G", "4G, prefer 4G", "4G/5G",
+                           NULL };
+  const char *summaries[] = { "5G only: calls may not get through", "4G/5G, prefer 5G: calls may not get through",
+                              "3G/4G, prefer 4G", "CS/4G", "4G, prefer 4G: calls may not get through",
+                              "4G/5G: calls may not get through", NULL };
+  assert_labels (m, labels);
+  assert_summaries (m, summaries);
+  ns_mobile_modes_free (m);
+
+  g_autoptr (GVariant) any = g_variant_new_parsed ("(uint32 4294967295, uint32 0)");
+  m = parse ("[(uint32 4294967295, uint32 0), (uint32 8, uint32 0)]", any);
+  const char *any_summaries[] = { "Automatic", "4G only: calls may not get through", NULL };
+  assert_summaries (m, any_summaries);
   ns_mobile_modes_free (m);
 }
 
@@ -174,6 +230,8 @@ main (int argc, char **argv)
   g_test_add_func ("/mobile-modes/surya", test_surya);
   g_test_add_func ("/mobile-modes/one-automatic", test_one_automatic);
   g_test_add_func ("/mobile-modes/single", test_single);
+  g_test_add_func ("/mobile-modes/s10", test_s10);
+  g_test_add_func ("/mobile-modes/calls-warning", test_calls_warning);
   g_test_add_func ("/mobile-modes/any", test_any);
   g_test_add_func ("/mobile-modes/wrong-type", test_wrong_type);
   return g_test_run ();

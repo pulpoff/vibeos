@@ -630,6 +630,8 @@ customize_new (GtkWidget *window, GtkWidget *filter_page)
                                                    _("Customize view"), &actions, NULL));
   save = ct_text_button (_("Save"), "ct-toolbar-text-action");
   gtk_widget_set_valign (save, GTK_ALIGN_CENTER);
+  /* in from the end as the navigation button from the start */
+  gtk_widget_set_margin_end (save, (int) CT_TOOLBAR_START_DP);
   g_signal_connect (save, "clicked", G_CALLBACK (on_customize_save), c);
   gtk_box_append (GTK_BOX (actions), save);
 

@@ -288,6 +288,15 @@ class Service {
         return this._grabbedAccelerators.get(action) === sender && this._ungrabAccelerator(action);
     }
 
+    // a client gone from the bus: its grabs let go
+    _onGrabberBusNameVanished(connection, name) {
+        for (const [action, sender] of [...this._grabbedAccelerators]) {
+            if (sender === name)
+                this._ungrabAccelerator(action);
+        }
+        this._grabbers.delete(name);
+    }
+
     async GrabAccelerators(accelerators, sender) {
         await idle();
         return accelerators.map(([accelerator, modes, flags]) =>
@@ -516,6 +525,22 @@ async function restarts() {
         [p.display.grabbed(UP)?.flags, p.display.grabbed(DOWN)?.flags, p.display.toApp, p.gsd.acted, p.gsd.unknown],
         [TRIGGER_RELEASE, TRIGGER_RELEASE, [], [], 0]);
     check('... no grab of gnome-settings-daemon\'s refused', p.gsd.grabFailed, []);
+    // a key held down while gnome-settings-daemon grabs it again: its grab becomes gnome-settings-daemon's, and the
+    // release still comes to it (a grab made then would never hear of it: mutter reports it to the grab that took the
+    // press, and the app in front would get it)
+    ext.destroy();
+    ext = enable();
+    const held = p.server.level;
+    p.display.key(UP, true);
+    await settled(p);
+    const during = p.display.get_keybinding_action(UP, 0);
+    p.display.key(UP, false);
+    await wait(60);
+    check('a key held while gnome-settings-daemon grabs the keys again: one step, its grab now its, the release heard',
+        [p.server.level - held, p.service._grabbedAccelerators.get(during), p.display.grabbed(UP)?.flags,
+            p.display.grabbed(UP)?.releasePending, p.display.toApp, p.gsd.acted],
+        [1, p.gsd.sender, TRIGGER_RELEASE, false, [], []]);
+    check('... and the next press its own grab\'s, a step', await steps(p), [1, -1]);
     // given up for good: its keys are its own again, as it grabs them, and their presses its own
     ext.destroy();
     await settled(p);

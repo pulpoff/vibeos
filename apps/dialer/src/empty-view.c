@@ -4,10 +4,6 @@
 #include <vibeos.h>
 
 #define IMAGE_SIZE      108     /* the picture's height; an icon is scaled up to it */
-#define BUTTON_MIN_W    88
-#define BUTTON_HEIGHT   48
-#define BUTTON_PADDING  16
-#define BUTTON_COLOR    VIBEOS_PRIMARY  /* the theme's, read as the button draws */
 
 typedef struct
 {
@@ -65,19 +61,11 @@ empty_view_new (const char *icon_name, const char *message, const char *action, 
 
   if (action)
     {
-      /* the action: a filled pill, its text in capitals; a press shows no ripple */
-      g_autofree char *caps = g_utf8_strup (action, -1);
-      GtkWidget *label = gtk_label_new (caps);
-      GtkWidget *button;
+      /* the action: every app's filled button (vibeos.css) */
+      GtkWidget *button = gtk_button_new_with_label (action);
       Action *what = g_new (Action, 1);
 
-      gtk_widget_add_css_class (label, "dialer-empty-button");
-      gtk_widget_set_margin_start (label, BUTTON_PADDING);
-      gtk_widget_set_margin_end (label, BUTTON_PADDING);
-      gtk_widget_set_size_request (label, BUTTON_MIN_W - 2 * BUTTON_PADDING, BUTTON_HEIGHT);
-      button = vibeos_pressable_new (label);
-      vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button), BUTTON_COLOR, FALSE);
-      vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_NONE, BUTTON_HEIGHT / 2.0);
+      gtk_widget_add_css_class (button, "vibeos-filled-button");
       gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
       gtk_widget_set_margin_top (button, 16);
       what->callback = callback;

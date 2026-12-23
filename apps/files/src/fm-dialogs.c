@@ -33,9 +33,7 @@ fm_dialog_new (const char *title, GtkWidget **content)
 GtkWidget *
 fm_dialog_add_button (VibeosDialog *dialog, const char *label, int response)
 {
-  g_autofree char *caps = fm_caps (label);
-
-  return vibeos_dialog_add_button (dialog, caps, response);
+  return vibeos_dialog_add_button (dialog, label, response);
 }
 
 GtkWidget *
@@ -328,8 +326,7 @@ fm_batch_rename_dialog (GtkWidget *parent, const char *const *names, guint n_nam
   gtk_box_append (GTK_BOX (row), batch->extension);
   gtk_box_append (GTK_BOX (content), row);
 
-  more = fm_caps (_("More"));
-  batch->more = vibeos_dialog_add_neutral_button (dialog, more);
+  batch->more = vibeos_dialog_add_neutral_button (dialog, _("More"));
   g_signal_connect (batch->more, "clicked", G_CALLBACK (on_batch_more), batch);
   fm_dialog_add_button (dialog, _("Cancel"), VIBEOS_RESPONSE_CANCEL);
   batch->ok = fm_dialog_add_button (dialog, _("OK"), VIBEOS_RESPONSE_OK);

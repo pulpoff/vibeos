@@ -28,8 +28,8 @@ vibeos_settings_scroller_new (GtkWidget *child)
   return sc;
 }
 
-/* A page that scrolls has the collapsing title: large at the top of the content, then, scrolled under the bar, the
- * bar's own. One that does not keeps the small title. */
+/* A page that scrolls asks for the collapsing title, which the bar no longer shows (one title style, the bar's own,
+ * vibeos-top-bar.h); the large title stays in the content, hidden, for an app that looks for it there. */
 static GtkWidget *
 page_with (const char *title, GtkWidget *child, gboolean scroll)
 {

@@ -26,7 +26,7 @@ G_DEFINE_FINAL_TYPE (PodStore, pod_store, G_TYPE_OBJECT)
 G_DEFINE_FINAL_TYPE (PodFeed, pod_feed, G_TYPE_OBJECT)
 G_DEFINE_FINAL_TYPE (PodEpisode, pod_episode, G_TYPE_OBJECT)
 
-static guint feed_changed_signal, episode_changed_signal;
+static guint feed_changed_signal, episode_changed_signal, episode_progress_signal;
 static PodStore *default_store;
 
 /* ---- the objects ---------------------------------------------------------------------------------------------- */
@@ -106,6 +106,9 @@ pod_episode_class_init (PodEpisodeClass *klass)
   G_OBJECT_CLASS (klass)->finalize = pod_episode_finalize;
   episode_changed_signal = g_signal_new ("changed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL,
                                          NULL, G_TYPE_NONE, 0);
+  /* a running download's progress alone: a row redraws its ring, nothing else of it is touched */
+  episode_progress_signal = g_signal_new ("progress-changed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL,
+                                          NULL, NULL, G_TYPE_NONE, 0);
 }
 
 static void
@@ -1551,11 +1554,15 @@ void
 pod_store_set_download (PodStore *self, PodEpisode *episode, PodDownloadState state, const char *file, gint64 bytes,
                         const char *error)
 {
-  sqlite3_stmt *s = stmt (self, "UPDATE episodes SET download = ?, file = ?, downloaded = ?, download_error = ?"
-                                " WHERE id = ?");
+  sqlite3_stmt *s;
   gboolean lists = (episode->download == POD_DOWNLOAD_NONE) != (state == POD_DOWNLOAD_NONE)
                    || (episode->download == POD_DOWNLOAD_DONE) != (state == POD_DOWNLOAD_DONE);
 
+  /* as it was (a download going on again after a break): nothing written, nothing told */
+  if (episode->download == state && !g_strcmp0 (episode->file, file) && episode->downloaded == bytes
+      && !g_strcmp0 (episode->download_error, error))
+    return;
+  s = stmt (self, "UPDATE episodes SET download = ?, file = ?, downloaded = ?, download_error = ? WHERE id = ?");
   sqlite3_bind_int (s, 1, state);
   bind_text (s, 2, file);
   sqlite3_bind_int64 (s, 3, bytes);
@@ -1576,8 +1583,16 @@ pod_store_set_download (PodStore *self, PodEpisode *episode, PodDownloadState st
 void
 pod_store_set_progress (PodStore *self, PodEpisode *episode, double progress)
 {
-  episode->progress = CLAMP (progress, 0, 1);
-  g_signal_emit (episode, episode_changed_signal, 0);
+  progress = CLAMP (progress, 0, 1);
+  /* told when it shows: a percent more (the episode page's "Cancel · 40%", a step of the row's ring); every telling
+   * draws the window again */
+  if ((int) (episode->progress * 100) == (int) (progress * 100))
+    {
+      episode->progress = progress;
+      return;
+    }
+  episode->progress = progress;
+  g_signal_emit (episode, episode_progress_signal, 0);
 }
 
 static gint64

@@ -51,7 +51,7 @@ frame_new (NbTab *t, const char *title, const char *css, GtkWidget *actions, Gtk
   gtk_widget_add_css_class (f->page, "nb-page");
   gtk_widget_add_css_class (f->page, css);
   g_object_set_data_full (G_OBJECT (f->page), "nb-frame", f, g_free);
-  f->toolbar = nb_toolbar_new (title, 0, G_CALLBACK (on_up), f, actions);
+  f->toolbar = nb_toolbar_new (title, G_CALLBACK (on_up), f, actions);
   gtk_box_append (GTK_BOX (f->page), f->toolbar);
 
   GtkWidget *body = gtk_overlay_new ();

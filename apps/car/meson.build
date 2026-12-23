@@ -51,7 +51,7 @@ i18n = import('i18n')
 home_resources = gnome.compile_resources('car-home-resources', 'data/car-home.gresource.xml',
                                          source_dir: 'data', c_name: 'car_home')
 executable('vibeos-car-home', 'src/home/home-main.c', 'src/home/home-media.c', 'src/home/home-phone.c',
-           'src/home/home-messages.c', 'src/home/home-pages.c', home_resources,
+           'src/home/home-messages.c', 'src/home/home-pages.c', 'src/home/home-software.c', home_resources,
            install: true, dependencies: [gtk, gio, sqlite])
 
 # Car's window on the phone (app id vibeos.Car): the connection's state, "Connect to car by USB", the connection log.
@@ -87,6 +87,11 @@ if not get_option('usb')
   test('car-usb-off', executable('test-car-usb-off', 'tests/test-car-usb-off.c', dependencies: gio),
        args: [car], env: test_env, timeout: 180)
 endif
+# the car home without Navi (an app from Software): not installed, and Software asked for its page on a private bus
+# (a stand-in Software), or opened as it is when it has no "show-app"
+test('car-home-software', executable('test-car-home-software', 'tests/test-car-home-software.c',
+                                     'src/home/home-software.c', include_directories: src, dependencies: gio),
+     env: test_env, timeout: 60)
 test('car-video', executable('test-car-video', 'tests/test-car-video.c', include_directories: src,
                              link_with: [core, media], dependencies: [core_deps, gst, cairo]),
      env: test_env, timeout: 60)

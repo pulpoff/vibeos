@@ -1,5 +1,7 @@
 /* VibeosPressable: see vibeos-pressable.h. */
 #include "vibeos-pressable.h"
+#include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-focus-private.h"
 #include "vibeos-ripple.h"
 #include "vibeos-style.h"
@@ -23,6 +25,7 @@ struct _VibeosPressable {
   gboolean        has_color;          /* else the default ripple colour, as it is when the ripple draws */
   GdkRGBA         fill;               /* drawn in the shape, under the ripple; alpha 0 for none */
   int             fill_role;          /* a FAB's fill: the theme's colour as it is when the button draws; -1 none */
+  gboolean        business_bare;      /* no fill in Business or Space (its glyph bare, as a top bar's back arrow) */
   gboolean        elevated;
   double          scale;
 
@@ -194,6 +197,8 @@ vibeos_pressable_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   }
   gboolean ripple = self->shape != VIBEOS_RIPPLE_NONE && vibeos_ripple_is_active (&self->ripple);
   GdkRGBA fill = self->fill_role >= 0 ? vibeos_color (self->fill_role) : self->fill;
+  if (self->business_bare && (_vibeos_business () || _vibeos_space ()))
+    fill.alpha = 0;
   if (fill.alpha > 0 || ripple) {
     GdkRGBA color = self->has_color ? self->color : vibeos_ripple_default_color ();
     gtk_snapshot_push_rounded_clip (snapshot, &shape);
@@ -394,6 +399,13 @@ vibeos_pressable_set_fill_role (VibeosPressable *self, VibeosColor role, gboolea
   self->fill = vibeos_color (role);
   self->fill_role = role;
   self->elevated = elevated;
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+void
+_vibeos_pressable_set_business_bare (VibeosPressable *self, gboolean bare)
+{
+  self->business_bare = bare;
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 

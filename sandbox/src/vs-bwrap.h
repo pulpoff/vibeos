@@ -4,7 +4,8 @@
  * at the device and fills a VsSandbox, so the tests can describe any device.
  *
  * Inside, the app sees:
- *   /usr, /etc, /opt     the system's, read-only; /etc/machine-id is the app's own random id
+ *   /usr, /etc, /opt     the system's, read-only; /etc/machine-id is the app's own random id; /usr/bin also has the
+ *                        sandbox's flatpak-spawn (vs-spawn.c), where libraries that see /.flatpak-info look for it
  *   its home             the same path as the user's, but the app's own directory
  *                        ($XDG_DATA_HOME/vibeos-sandbox/data/<package>); with the files permission the shared folders
  *                        (Documents, Download, Music, Pictures, Videos…) and removable media are the real ones
@@ -61,9 +62,13 @@ typedef struct {
                                     * fonts */
   const char *const *extra_ro;  /* host directories made readable at the same path (a developer's preview of a
                                  * project: its build and its files); normally none */
+  const char *const *app_env;   /* NAME=VALUE its toolkit needs here (vs-companions.h: LibreOffice's plugin for
+                                 * Wayland), each set unless the launcher's environment has it */
   const char *chdir;          /* where it starts; NULL: its home */
   gboolean has_opt;
   gboolean disable_userns;    /* bubblewrap can stop the app making user namespaces of its own */
+  const char *spawn_dir;      /* the directory with the sandbox's flatpak-spawn (vs-spawn.c), laid read-only over
+                               * /usr/bin; NULL where it cannot be (no overlayfs, an old bubblewrap) */
 
   const char *const *own_names;   /* bus names the app may own besides its id */
   VsGrants grants;

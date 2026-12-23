@@ -1,0 +1,263 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -20,7 +20,7 @@
+ # frames whose payload identifies the phone, the SIM or where it is (the IMSI, the serving cell, its IP
+ # configuration): logged without data, even with -v
+ PRIVATE = {(0xa, 0x03), (0x5, 0x05), (0x5, 0x02), (0x5, 0x07), (0xc, 0x06), (0x2, 0x06), (0x4, 0x02), (0x4, 0x01), (0x2, 0x01),
+-           (0xa, 0x02), (0x8, 0x05), (0xd, 0x09)}
++           (0xa, 0x02), (0x8, 0x05), (0xd, 0x09), (0xc, 0x08)}
+ 
+ NV_SIZE = 0x100000
+ NV_SECRET = b'Samsung_Android_RIL'
+@@ -380,6 +380,9 @@
+         self.apns = None                # attach APNs still to try for this SIM
+         self.apn_at = 0                 # when to try the next one if still unregistered
+         self.smsdir = os.path.join(state, 'sms')
++        self.cscs = 'IRA'               # the TE character set ModemManager chose (+CSCS): IRA or UTF-8
++        self.cusd_n = 0                 # +CUSD result codes presented (+CUSD=1)
++        self.ussd = None                # 'sent': waiting for the network's answer; 'request': it waits for ours
+ 
+     # --- output
+     def out(self, txt):
+@@ -537,6 +540,8 @@
+                 self.load_imsi()
+             if d[0] in (0x00, 0x82, 0x83) and not st['smsc']:
+                 self.ipc.send(0x04, 0x0a, GET)      # fails (0x8003) until the SIM is up
++        elif (g, i) == (0x0c, 0x08) and t != GET and len(d) >= 3:
++            self.ussd_rx(d)
+         elif (g, i) == (0x0d, 0x09) and d:
+             self.pdp[d[0]] = d          # IP config: the context is up (0d:10 follows)
+         elif (g, i) == (0x0d, 0x10) and len(d) >= 3:
+@@ -787,11 +792,29 @@
+         elif name == '+CHUP':
+             self.hangup()
+             return False
+-        elif name in ('+CLIP', '+COLP', '+CCWA', '+CRC', '+CSSN', '+CSCS', '+CNMI', '+CSMS',
+-                      '+CGEREP', '+CMER', '+CUSD', '+CTZR', '+CTZU', '+CLIR'):
++        elif name in ('+CLIP', '+COLP', '+CCWA', '+CRC', '+CSSN', '+CNMI', '+CSMS',
++                      '+CGEREP', '+CMER', '+CTZR', '+CTZU', '+CLIR'):
+             if q or test:
+-                info('%s: %s' % (name, {'+CSCS': '"IRA"', '+CSMS': '0,1,1,1', '+CNMI': '2,1,0,0,0'}
+-                                 .get(name, '0')))
++                info('%s: %s' % (name, {'+CSMS': '0,1,1,1', '+CNMI': '2,1,0,0,0'}.get(name, '0')))
++        elif name == '+CSCS':
++            # IRA, and UTF-8 for the USSD texts' sake (ModemManager takes UTF-8 when offered): nothing else of
++            # ours depends on it (SMS are PDUs; numbers and operator names are ASCII or already UTF-8)
++            if test:
++                info('+CSCS: ("IRA","UTF-8")')
++            elif q:
++                info('+CSCS: "%s"' % self.cscs)
++            elif arg.strip().strip('"').upper() in ('IRA', 'UTF-8'):
++                self.cscs = arg.strip().strip('"').upper()
++            else:
++                self.final(False, 4)
++                return False
++        elif name == '+CUSD':
++            if test:
++                info('+CUSD: (0-2)')
++            elif q:
++                info('+CUSD: %d' % self.cusd_n)
++            else:
++                return self.cusd(arg)
+         elif name == '+CMGF':
+             if q:
+                 info('+CMGF: 0')
+@@ -994,6 +1017,95 @@
+         self.give_up[m] = time.time() + 10
+         return False
+ 
++    # --- USSD: AT+CUSD (3GPP TS 27.007 7.15) <-> SS 0c:08 (IPC_SS_USSD), as libsec-ril's IpcProtocol41Ss builds and
++    # reads it (USSD_FRAME). ModemManager's generic USSD: +CUSD=? says there is USSD, +CUSD=1 asks for the result
++    # codes, +CUSD=1,"<the text in hex, in the +CSCS character set>",15 sends a code or the answer to the network's
++    # question, +CUSD=2 ends the session; the network's text comes as +CUSD: <m>,"<hex>",<dcs>. The OK comes as soon
++    # as the CP has the frame: the answer may take seconds, and an ERROR would make ModemManager send it again
++    # unencoded. The texts never reach the log, only their length: a code may carry a voucher, an answer a balance.
++    def cusd(self, arg):
++        m = CUSD_SET.match(arg)
++        if not m:
++            self.final(False, 50)
++            return False
++        n, text = int(m.group(1)), m.group(2)
++        if n == 2:
++            # cancel: the session ends at the CP (state 3, no text), whatever cpd thought of it
++            log('USSD: cancelled')
++            self.ussd = None
++            m = self.ipc.send(0x0c, 0x08, EXEC, USSD_CANCEL)
++            self.wait_res(m, lambda code: None)
++            self.give_up[m] = time.time() + 10
++            return None
++        if n not in (0, 1):
++            self.final(False, 50)
++            return False
++        self.cusd_n = n
++        if text is None:
++            return None
++        text = self.cusd_text(text)
++        packed = gsm7_pack(text)
++        if not text or len(packed) > USSD_MAX:
++            self.final(False, 50)
++            return False
++        answer = self.ussd == 'request'
++        log('USSD: %s, %d characters' % ('an answer' if answer else 'a code', len(text)))
++        frame = bytes([USSD_ANSWER if answer else USSD_REQUEST, 0x0f, len(packed)]) + packed
++        m = self.ipc.send(0x0c, 0x08, EXEC, frame.ljust(USSD_FRAME, b'\0'))
++        self.ussd = 'sent'
++        wake_lock('cpd-ussd', 30000)        # the network answers in seconds; the phone stays up for it
++
++        def res(code):
++            if code != 0x8000 and self.ussd == 'sent':
++                log('USSD: the CP did not take it (%s)' % ('no answer' if code is None else '0x%04x' % code))
++                self.ussd = None
++                self.cusd_urc(4)                    # "operation not supported": ModemManager's error for it
++        self.wait_res(m, res)
++        self.give_up[m] = time.time() + 10
++        self.final(True)
++        return False
++
++    def cusd_text(self, s):
++        """+CUSD's <str>: ModemManager sends it as hex of the text in the +CSCS character set, and plain only when
++        the hex was refused"""
++        if s and len(s) % 2 == 0 and all(c in '0123456789abcdefABCDEF' for c in s):
++            try:
++                t = bytes.fromhex(s).decode('utf-8' if self.cscs == 'UTF-8' else 'ascii')
++                if t.isprintable():
++                    return t
++            except UnicodeDecodeError:
++                pass
++        return s
++
++    def cusd_urc(self, m, text=None, dcs=0x0f):
++        if not self.cusd_n:
++            return
++        if text is None:
++            return self.urc('+CUSD: %d' % m)
++        if self.cscs == 'UTF-8':
++            raw = text.encode('utf-8')
++        else:
++            raw = ascii_only(text).encode('ascii')
++        self.urc('+CUSD: %d,"%s",%d' % (m, raw.hex().upper(), dcs))
++
++    def ussd_rx(self, d):
++        """0c:08 from the CP: u8 state (1 no action required, 2 action required, 3 released by the network, 4
++        another client answered, 5 not supported, 6 timed out), u8 DCS, u8 length, the text as the network coded it"""
++        state, dcs, n = d[0], d[1], d[2]
++        wake_lock('cpd-ussd', 10000)        # ModemManager and the Phone show it before the phone sleeps again
++        text = ussd_decode(dcs, d[3:3 + n])
++        m = {1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5}.get(state, 4)
++        if m == 2 and text and self.ussd == 'sent':
++            m = 0                           # the answer came with the release: shown, not lost
++        elif m in (0, 1) and not text:
++            m = 2                           # nothing to show (or compressed): for ModemManager, the end
++        log('USSD: from the network, m=%d (CP state %d, DCS %02x), %d characters' % (m, state, dcs, len(text or '')))
++        self.ussd = 'request' if m == 1 else None
++        if m in (0, 1):
++            self.cusd_urc(m, text, dcs)
++        else:
++            self.cusd_urc(m)
++
+     # --- actions
+     def wait_res(self, mseq, then=None):
+         def cb(code):
+@@ -1091,6 +1203,102 @@
+         else:                           # 0x80xx: RP cause xx (0x801d: no credit on this SIM)
+             self.out('\r\n+CMS ERROR: %d\r\n' % (ack & 0xff if ack != 0xffff else 500))
+ 
++# USSD frames, as libsec-ril's IpcProtocol41Ss::IpcTxSsSendUssd and IpcTxSsCancelUssd build them (192 bytes with
++# the header): state (1 a code, 2 the answer to the network's question, 3 the end of the session), DCS 0x0f (GSM 7-bit,
++# no language), the length in octets, the text packed in GSM 7-bit (at most 182 octets). IpcRxSsUssd reads the CP's
++# 0c:08 the same way (DecodeUssd: the length in octets, 7-bit text packed).
++USSD_REQUEST, USSD_ANSWER, USSD_FRAME, USSD_MAX = 1, 2, 185, 160
++USSD_CANCEL = bytes([3]).ljust(USSD_FRAME, b'\0')
++CUSD_SET = re.compile(r'^\s*(\d)\s*(?:,\s*"([^"]*)"\s*(?:,\s*(\d+)\s*)?)?$')
++GSM7_EXT = {0x0a: '\x0c', 0x14: '^', 0x28: '{', 0x29: '}', 0x2f: '\\', 0x3c: '[', 0x3d: '~', 0x3e: ']', 0x40: '|',
++            0x65: '\u20ac'}
++GSM7_CODE = {c: i for i, c in enumerate(GSM7) if i != 0x1b}
++GSM7_EXT_CODE = {c: i for i, c in GSM7_EXT.items()}
++
++
++def gsm7_pack(text):
++    """text in the GSM 7-bit default alphabet (3GPP TS 23.038), packed; '?' for a character it lacks. Seven spare
++    bits at the end are a CR, as 6.1.2.3.1 has it for USSD, not an @"""
++    septets = []
++    for c in text:
++        if c in GSM7_CODE:
++            septets.append(GSM7_CODE[c])
++        elif c in GSM7_EXT_CODE:
++            septets += [0x1b, GSM7_EXT_CODE[c]]
++        else:
++            septets.append(GSM7_CODE['?'])
++    if len(septets) % 8 == 7:
++        septets.append(0x0d)
++    out, acc, bits = bytearray(), 0, 0
++    for s in septets:
++        acc |= s << bits
++        bits += 7
++        while bits >= 8:
++            out.append(acc & 0xff)
++            acc >>= 8
++            bits -= 8
++    if bits:
++        out.append(acc & 0xff)
++    return bytes(out)
++
++
++def gsm7_unpack(data):
++    """packed GSM 7-bit to text, with the extension table; a CR or @ in the 7 spare bits of the last octet is fill"""
++    septets, acc, bits = [], 0, 0
++    for byte in data:
++        acc |= byte << bits
++        bits += 8
++        while bits >= 7:
++            septets.append(acc & 0x7f)
++            acc >>= 7
++            bits -= 7
++    if data and len(data) % 7 == 0 and septets[-1] in (0x0d, 0x00):
++        septets.pop()
++    out, esc = [], False
++    for s in septets:
++        if esc:
++            out.append(GSM7_EXT.get(s, ' '))
++            esc = False
++        elif s == 0x1b:
++            esc = True
++        else:
++            out.append(GSM7[s])
++    return ''.join(out)
++
++
++def ussd_decode(dcs, data):
++    """the network's text by its data coding scheme (3GPP TS 23.038 5, the CBS coding groups), or None for a
++    compressed one"""
++    group = dcs >> 4
++    try:
++        if dcs == 0x10:                     # GSM 7-bit, the first three characters the language and a CR
++            return gsm7_unpack(data)[3:]
++        if dcs == 0x11:                     # UCS2, after two octets of language in GSM 7-bit
++            return data[2:].decode('utf-16-be', errors='replace')
++        if group in (0x4, 0x5, 0x6, 0x7, 0x9):
++            if dcs & 0x20:
++                return None                 # compressed
++            alphabet = (dcs >> 2) & 3
++            if alphabet == 1:
++                return data.decode('latin-1')
++            if alphabet == 2:
++                return data.decode('utf-16-be', errors='replace')
++            return gsm7_unpack(data)
++        if group == 0xf and dcs & 0x04:
++            return data.decode('latin-1')   # 8-bit data
++        return gsm7_unpack(data)            # 0x, 1x, 2x, 3x, Fx: GSM 7-bit; the reserved groups as the default
++    except (IndexError, ValueError):
++        return None
++
++
++def ascii_only(text):
++    """text for a TE on IRA: the accents off, the euro as EUR, any other character outside ASCII a ?"""
++    import unicodedata
++    text = text.replace('\u20ac', 'EUR').replace('\u00df', 'ss')
++    text = unicodedata.normalize('NFKD', text)
++    return ''.join(c if ord(c) < 128 else '?' for c in text if not unicodedata.combining(c))
++
++
+ # The network mode: NET 08:0a (NET_MODE_SEL), one byte, the radio access technologies the CP may use, a mask of
+ # GSM 0x01, WCDMA 0x02 and LTE 0x08 (CDMA 0x04, TD-SCDMA 0x10, EV-DO 0x20 and NR 0x40 are not this phone's), as
+ # Samsung's RIL makes it from Android's preferred network type (libsec-ril's

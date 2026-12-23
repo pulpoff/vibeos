@@ -1258,7 +1258,7 @@ nt_editor_new (NtApp *app, NtNote *note, gboolean fresh)
 
   /* the top: back, then pin, reminder, archive */
   gtk_widget_add_css_class (top, "nt-editor-top");
-  self->back = bar_button (self, "go-previous-symbolic", _ ("Back"), G_CALLBACK (on_back));
+  self->back = bar_button (self, "vibeos-back-symbolic", _ ("Back"), G_CALLBACK (on_back));
   gtk_widget_set_hexpand (spacer, TRUE);
   self->pin = bar_button (self, "nt-fa-thumbtack-symbolic", _ ("Pin"), G_CALLBACK (on_pin));
   self->remind = bar_button (self, "nt-fa-bell-symbolic", _ ("Remind me"), G_CALLBACK (on_remind));

@@ -90,18 +90,16 @@ label_new (const char *text, const char *css_class, gboolean wrap)
   return label;
 }
 
-/* a button filled with the primary colour (Subscribe, Import) */
+/* a button filled with the primary colour (Subscribe, Import): libvibeos's, its label with no padding of its own, or
+ * a phone's preview had room only for "Open pod…" */
 static GtkWidget *
 filled_button_new (const char *text, GtkWidget **label_out)
 {
-  GtkWidget *label = gtk_label_new (text), *button;
+  GtkWidget *label = gtk_label_new (text), *button = gtk_button_new ();
 
-  gtk_widget_add_css_class (label, "pod-filled-button-label");
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
-  button = vibeos_pressable_new (label);
-  gtk_widget_add_css_class (button, "pod-filled-button");
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button), VIBEOS_PRIMARY, FALSE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
+  gtk_button_set_child (GTK_BUTTON (button), label);
+  gtk_widget_add_css_class (button, "vibeos-filled-button");
   if (label_out)
     *label_out = label;
   return button;
@@ -2040,7 +2038,8 @@ search_page_new (const char *text, Directory only)
   gtk_widget_set_valign (field, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (field, "pod-bar-search");
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), field);
-  page_append (GTK_WIDGET (self), overlay);
+  /* the row as a phone's: on a wide window 360 dp in the middle, the header free on both sides (vibeos-search.h) */
+  page_append (GTK_WIDGET (self), vibeos_search_clamp_new (overlay));
 
   /* a directory that did not answer, over the others' results */
   self->errors = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
@@ -2243,6 +2242,7 @@ discover_page_new (void)
   gtk_label_set_ellipsize (GTK_LABEL (self->country), PANGO_ELLIPSIZE_END);
   gtk_box_append (GTK_BOX (chip), self->country);
   gtk_box_append (GTK_BOX (chip), gtk_image_new_from_icon_name ("pod-collapse-symbolic"));
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   gtk_widget_add_css_class (chip, "pod-country");
   press = vibeos_pressable_new (chip);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (press), VIBEOS_RIPPLE_BOUNDED, 8);
@@ -2969,8 +2969,10 @@ pod_add_page_new (void)
   gtk_widget_set_hexpand (self->entry, TRUE);
   g_signal_connect (self->entry, "activate", G_CALLBACK (on_add_search), self);
   gtk_box_append (GTK_BOX (pill), self->entry);
+  gtk_widget_add_css_class (pill, "vibeos-search-field");
   gtk_widget_add_css_class (pill, "pod-search-pill");
-  gtk_box_append (GTK_BOX (column), pill);
+  /* with the room at its sides, as a phone's: on a wide window 360 dp in the middle (vibeos-search.h) */
+  gtk_box_append (GTK_BOX (column), vibeos_search_clamp_new (pill));
 
   /* Apple's top podcasts here, and Discover for the rest */
   self->grid = pod_add_grid_new (76, 96, 8, TRUE);

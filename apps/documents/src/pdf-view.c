@@ -6,6 +6,8 @@
 #include <spongy-gtk.h>
 #include <vibeos.h>
 
+#include "pdf-style.h"
+
 #define BASE_MAX_PIXELS   2400000.0  /* a page drawn whole at most this large; sharper is the part on the screen */
 #define CACHE_BYTES       (128 * 1024 * 1024)
 #define DETAIL_SLACK      1.15       /* the whole page's drawing shown this much enlarged: the part on the screen
@@ -22,6 +24,7 @@
 #define KEY_STEP          56
 #define OVERPULL          0.22       /* page by page, zoomed in: pulled past the screen's edge this share of the
                                         window, the next page comes */
+#define REFLOW_MS         150        /* a book laid out again once the view's size has stayed this long */
 
 typedef struct {
   GdkTexture *texture;
@@ -62,7 +65,14 @@ struct _PdfView {
   GHashTable *bases, *details;
   guint64 frame;
   gsize cache_bytes;
-  guint requests_idle, detail_timeout, settle_timeout, text_timeout, tap_timeout;
+  guint requests_idle, detail_timeout, settle_timeout, text_timeout, tap_timeout, reflow_timeout;
+  double em;                     /* a book's text */
+  char *css;
+  double position;               /* a book's place while it is laid out again */
+  double anchor_sx, anchor_sy;   /* the scroll that showed it after: unmoved since, the same words are kept, not the
+                                    top of their page (a size changed twice drifts no page back) */
+  gboolean anchored;
+  gulong layout_changing, layout_changed;
 
   GHashTable *hits;
   int hit_page, hit_index;
@@ -87,6 +97,7 @@ enum {
   SIGNAL_SETTLED,
   SIGNAL_TAPPED,
   SIGNAL_LINK,
+  SIGNAL_RELAID_OUT,
   N_SIGNALS
 };
 
@@ -601,6 +612,101 @@ relayout (PdfView *self, double width, double height, int top, int bottom)
   moved (self);
 }
 
+/* ---- a book laid out to the view -------------------------------------------------------------------------------- */
+
+static gboolean
+is_book (PdfView *self)
+{
+  return self->doc && pdf_doc_is_reflowable (self->doc);
+}
+
+/* the book laid out to the view's room and the text, if it is not already */
+static gboolean
+on_reflow_timeout (gpointer data)
+{
+  PdfView *self = data;
+  const PdfReflow *now;
+  PdfReflow reflow = { 0 };
+
+  self->reflow_timeout = 0;
+  if (!is_book (self) || self->width <= 0)
+    return G_SOURCE_REMOVE;
+  now = pdf_doc_get_reflow (self->doc);
+  pdf_style_page (self->width, self->height, self->inset_top, self->inset_bottom,
+                  pdf_layout_get_spreads (self->layout), &reflow.width, &reflow.height);
+  /* a little more room (full screen) keeps the pages as they are */
+  if (!pdf_style_page_changed (now->width, now->height, reflow.width, reflow.height))
+    {
+      reflow.width = now->width;
+      reflow.height = now->height;
+    }
+  reflow.em = self->em > 0 ? self->em : now->em;
+  reflow.css = self->css ? self->css : now->css;
+  pdf_doc_relayout (self->doc, &reflow);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+reflow_soon (PdfView *self)
+{
+  if (!is_book (self))
+    return;
+  g_clear_handle_id (&self->reflow_timeout, g_source_remove);
+  self->reflow_timeout = g_timeout_add (REFLOW_MS, on_reflow_timeout, self);
+}
+
+static void
+on_layout_changing (PdfDoc *doc, PdfView *self)
+{
+  PdfPlace place;
+
+  if (self->anchored && self->sx == self->anchor_sx && self->sy == self->anchor_sy)
+    return;
+  pdf_view_get_place (self, &place);
+  self->position = pdf_doc_position (doc, place.page, MAX (place.y, 0));
+  self->anchored = FALSE;
+}
+
+static void
+on_layout_changed (PdfDoc *doc, PdfView *self)
+{
+  int n = pdf_doc_get_n_pages (doc);
+  g_autofree double *sizes = g_new (double, 2 * MAX (n, 1));
+  PdfPlace place = { 0, 0, 0.5 };
+
+  stop_anim (self);
+  clear_cache (self);
+  pdf_view_clear_hits (self);
+  for (int i = 0; i < n; i++)
+    pdf_doc_get_page_size (doc, i, &sizes[2 * i], &sizes[2 * i + 1]);
+  pdf_layout_set_pages (self->layout, n, sizes);
+  pdf_layout_set_right_to_left (self->layout, pdf_doc_is_right_to_left (doc));
+  pdf_doc_find_position (doc, self->position, &place.page, &place.y);
+  /* page by page, the page the words are on, from its top */
+  if (pdf_layout_get_paged (self->layout))
+    place.y = 0;
+  self->page = -1;
+  if (self->place_pending || self->width <= 0)
+    {
+      self->pending = place;
+      self->place_pending = TRUE;
+    }
+  else
+    {
+      double x, y;
+
+      pdf_layout_scroll_for (self->layout, &place, &x, &y);
+      self->sx = x;
+      self->sy = y;
+      moved (self);
+      settle_soon (self);
+      self->anchor_sx = self->sx;
+      self->anchor_sy = self->sy;
+      self->anchored = TRUE;
+    }
+  g_signal_emit (self, signals[SIGNAL_RELAID_OUT], 0);
+}
+
 /* ---- the widget ------------------------------------------------------------------------------------------------ */
 
 static void
@@ -611,6 +717,7 @@ pdf_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 
   if (width == self->width && height == self->height)
     return;
+  reflow_soon (self);
   /* the place kept is that of the old size, made before the new size is taken */
   if (!first)
     relayout (self, width, height, self->inset_top, self->inset_bottom);
@@ -875,22 +982,24 @@ drag_update (GtkGestureDrag *drag, double dx, double dy, PdfView *self)
   moved (self);
 }
 
-/* page by page, let go: the screen it goes to, by how far and how fast it was swiped */
+/* page by page, let go: the screen it goes to, by how far and how fast it was swiped. In screens from the left (a book
+ * right to left has its first on the right: pdf_layout_get_screen) */
 static void
 snap (PdfView *self, double vx)
 {
   double zoom = pdf_layout_get_zoom (self->layout), span = self->width * zoom;
-  int n = pdf_layout_get_n_slots (self->layout), slot = self->drag_slot, target = slot;
-  double left = pdf_layout_get_slot_x (self->layout, slot), x, y = self->sy;
+  int n = pdf_layout_get_n_slots (self->layout), screen = pdf_layout_get_screen (self->layout, self->drag_slot);
+  int target = screen;
+  double left = pdf_layout_get_slot_x (self->layout, self->drag_slot), x, y = self->sy;
 
   if (zoom > 1.001)
     {
       /* zoomed in: pulled well past the screen's edge, on to the next screen, at its near side */
-      if (self->sx < left - self->width * OVERPULL && slot > 0)
-        target = slot - 1;
-      else if (self->sx > left + span - self->width + self->width * OVERPULL && slot < n - 1)
-        target = slot + 1;
-      if (target == slot)
+      if (self->sx < left - self->width * OVERPULL && screen > 0)
+        target = screen - 1;
+      else if (self->sx > left + span - self->width + self->width * OVERPULL && screen < n - 1)
+        target = screen + 1;
+      if (target == screen)
         {
           double xl = left, xh = left + span - self->width, distance;
 
@@ -906,19 +1015,21 @@ snap (PdfView *self, double vx)
           animate_scroll (self, x, y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
           return;
         }
-      x = target > slot ? pdf_layout_get_slot_x (self->layout, target)
-                        : pdf_layout_get_slot_x (self->layout, target) + span - self->width;
+      x = pdf_layout_get_slot_x (self->layout, pdf_layout_get_screen (self->layout, target));
+      if (target < screen)
+        x += span - self->width;
       animate_scroll (self, x, y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
       return;
     }
   if (vx < -PAGE_FLING && self->sx > left)
-    target = slot + 1;
+    target = screen + 1;
   else if (vx > PAGE_FLING && self->sx < left)
-    target = slot - 1;
+    target = screen - 1;
   else
     target = (int) round (self->sx / span);
-  target = CLAMP (target, MAX (slot - 1, 0), MIN (slot + 1, n - 1));
-  animate_scroll (self, pdf_layout_get_slot_x (self->layout, target), y, SNAP_MS, SPONGY_FAST_OUT_SLOW_IN);
+  target = CLAMP (target, MAX (screen - 1, 0), MIN (screen + 1, n - 1));
+  animate_scroll (self, pdf_layout_get_slot_x (self->layout, pdf_layout_get_screen (self->layout, target)), y, SNAP_MS,
+                  SPONGY_FAST_OUT_SLOW_IN);
 }
 
 static void
@@ -1143,8 +1254,10 @@ on_scroll (GtkEventControllerScroll *controller, double dx, double dy, PdfView *
   stop_anim (self);
   if (pdf_layout_get_paged (self->layout) && pdf_layout_get_zoom (self->layout) <= 1.001)
     {
-      /* a screen at a time: a wheel's step, or a touchpad's swipe of some length */
-      self->wheel += wheel ? dy + dx : (dy + dx) / 120;
+      /* a screen at a time: a wheel's step, or a touchpad's swipe of some length (sideways: the way the pages go) */
+      double across = pdf_layout_get_right_to_left (self->layout) ? -dx : dx;
+
+      self->wheel += wheel ? dy + across : (dy + across) / 120;
       if (fabs (self->wheel) >= 1)
         {
           pdf_view_step (self, self->wheel > 0 ? 1 : -1);
@@ -1226,19 +1339,20 @@ on_key (GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModif
       else
         key_scroll (self, 0, -KEY_STEP);
       return TRUE;
+    /* to the next page or the one before, whichever is that way (a book right to left: its next on the left) */
     case GDK_KEY_Right:
     case GDK_KEY_KP_Right:
       if (zoomed)
         key_scroll (self, KEY_STEP, 0);
       else
-        pdf_view_step (self, 1);
+        pdf_view_step (self, pdf_layout_get_right_to_left (self->layout) ? -1 : 1);
       return TRUE;
     case GDK_KEY_Left:
     case GDK_KEY_KP_Left:
       if (zoomed)
         key_scroll (self, -KEY_STEP, 0);
       else
-        pdf_view_step (self, -1);
+        pdf_view_step (self, pdf_layout_get_right_to_left (self->layout) ? 1 : -1);
       return TRUE;
     case GDK_KEY_Page_Down:
     case GDK_KEY_KP_Page_Down:
@@ -1300,10 +1414,16 @@ pdf_view_dispose (GObject *object)
   g_clear_handle_id (&self->settle_timeout, g_source_remove);
   g_clear_handle_id (&self->text_timeout, g_source_remove);
   g_clear_handle_id (&self->tap_timeout, g_source_remove);
+  g_clear_handle_id (&self->reflow_timeout, g_source_remove);
   g_clear_pointer (&self->anim, vibeos_anim_free);
   if (self->bases)
     clear_cache (self);
   g_signal_handlers_disconnect_by_func (vibeos_theme_get_default (), on_theme_changed, self);
+  if (self->doc)
+    {
+      g_clear_signal_handler (&self->layout_changing, self->doc);
+      g_clear_signal_handler (&self->layout_changed, self->doc);
+    }
   g_clear_object (&self->doc);
   G_OBJECT_CLASS (pdf_view_parent_class)->dispose (object);
 }
@@ -1314,6 +1434,7 @@ pdf_view_finalize (GObject *object)
   PdfView *self = PDF_VIEW (object);
 
   g_clear_object (&self->cancel);
+  g_free (self->css);
   g_hash_table_unref (self->bases);
   g_hash_table_unref (self->details);
   g_hash_table_unref (self->hits);
@@ -1343,6 +1464,8 @@ pdf_view_class_init (PdfViewClass *klass)
                                          G_TYPE_NONE, 0);
   signals[SIGNAL_LINK] = g_signal_new ("link", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
                                        G_TYPE_NONE, 1, G_TYPE_POINTER);
+  signals[SIGNAL_RELAID_OUT] = g_signal_new ("relaid-out", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL,
+                                             NULL, NULL, G_TYPE_NONE, 0);
 }
 
 static void
@@ -1409,10 +1532,23 @@ pdf_view_set_doc (PdfView *self, PdfDoc *doc, const PdfPlace *place)
 
   clear_cache (self);
   pdf_view_clear_hits (self);
+  if (self->doc)
+    {
+      g_clear_signal_handler (&self->layout_changing, self->doc);
+      g_clear_signal_handler (&self->layout_changed, self->doc);
+    }
   g_set_object (&self->doc, doc);
+  self->anchored = FALSE;
+  if (doc)
+    {
+      self->layout_changing = g_signal_connect (doc, "layout-changing", G_CALLBACK (on_layout_changing), self);
+      self->layout_changed = g_signal_connect (doc, "layout-changed", G_CALLBACK (on_layout_changed), self);
+    }
   for (int i = 0; i < n; i++)
     pdf_doc_get_page_size (doc, i, &sizes[2 * i], &sizes[2 * i + 1]);
   pdf_layout_set_pages (self->layout, n, sizes);
+  pdf_layout_set_natural (self->layout, is_book (self));
+  pdf_layout_set_right_to_left (self->layout, doc && pdf_doc_is_right_to_left (doc));
   pdf_layout_set_zoom (self->layout, 1);
   self->sx = self->sy = 0;
   self->page = -1;
@@ -1428,6 +1564,18 @@ pdf_view_set_doc (PdfView *self, PdfDoc *doc, const PdfPlace *place)
       self->sy = y;
     }
   moved (self);
+  reflow_soon (self);
+}
+
+void
+pdf_view_set_text (PdfView *self, double em, const char *css)
+{
+  if (self->em == em && !g_strcmp0 (self->css, css))
+    return;
+  self->em = em;
+  g_free (self->css);
+  self->css = g_strdup (css);
+  reflow_soon (self);
 }
 
 PdfDoc *
@@ -1468,6 +1616,7 @@ pdf_view_set_spreads (PdfView *self, gboolean spreads)
 
   if (pdf_layout_get_spreads (self->layout) == !!spreads)
     return;
+  reflow_soon (self);
   if (!has_pages (self) || self->place_pending)
     {
       pdf_layout_set_spreads (self->layout, spreads);
@@ -1503,6 +1652,7 @@ pdf_view_set_insets (PdfView *self, int top, int bottom)
     return;
   self->inset_top = top;
   self->inset_bottom = bottom;
+  reflow_soon (self);
   if (self->width > 0)
     relayout (self, self->width, self->height, top, bottom);
 }
@@ -1671,7 +1821,7 @@ pdf_view_is_ready (PdfView *self)
   int first, last;
 
   if (!has_pages (self) || self->requests_idle || self->detail_timeout || self->dragging || self->pinching
-      || vibeos_anim_is_running (self->anim))
+      || vibeos_anim_is_running (self->anim) || self->reflow_timeout || pdf_doc_is_laying_out (self->doc))
     return FALSE;
   if (!pdf_layout_get_visible (self->layout, self->sx, self->sy, &first, &last))
     return TRUE;

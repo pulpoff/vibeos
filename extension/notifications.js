@@ -23,7 +23,10 @@ import {RoundRect} from './roundrect.js';
 import {SpongyList, stretchUnmap} from './spongy.js';
 import {shadeLook} from './shellthemes.js';
 import {Color, cogl, font, fontName, rgba, SurfaceEffect, TabletShade, themed} from './palette.js';
+import {ButtonSkin, PillSkin, PlateSkin, Press, prebake, showPress, SINK, watchPress} from './qsskin.js';
+import {packIcon} from './packicon.js';
 import {openSettings} from './settings.js';
+import {PART, SkinSurface} from './skin.js';
 import {symbolicIcon} from './statusbar.js';
 import {HEIGHT, px, SCALE, SCREEN_H, SCREEN_W, WIDTH} from './units.js';
 
@@ -36,6 +39,7 @@ const TOP_PADDING = 48;                 // between the scrim top and the first r
 const DISMISS_X = 1032;                 // a dismissed row leaves to ±(W − side padding)
 const BOTTOM_INSET = 48;                // the stack scrolls to end above the navigation handle
 const EMPTY_ROW = 64;                   // a tablet's short panel for "No notifications": this, the inset above and below
+const EMPTY_PLATE_H = 2 * 48 + EMPTY_ROW;   // ... and a phone's plate round it in a sculpted look, as tall
 
 // --- a row (the 2025 templates); y relative to the row's top
 export const MIN_H = 216;               // a collapsed row
@@ -48,9 +52,12 @@ const RADIUS_SMALL = 12;                // the corners between rows
 // The look is read when the shade lays out (setFrame).
 const MIUI_RADIUS = 66;
 const MIUI_GAP = 18;
-const look = {miui: false};
-const gapBetween = () => look.miui ? MIUI_GAP : GAP;
-const cornerRadii = () => look.miui ? [MIUI_RADIUS, MIUI_RADIUS] : [RADIUS_SMALL, RADIUS];
+// A sculpted look (Settings: VibeOS Business, VibeOS Space; the shade's setSkin) has HyperOS's cards apart too, each
+// a plate of its own (PART.CARD), the panel behind them its panel, the texts in its colours (makeText's roles).
+const look = {miui: false, skin: null};
+const apart = () => look.miui || !!look.skin;
+const gapBetween = () => apart() ? MIUI_GAP : GAP;
+const cornerRadii = () => apart() ? [MIUI_RADIUS, MIUI_RADIUS] : [RADIUS_SMALL, RADIUS];
 const ICON_POS = 48;
 const ICON = 120;                       // the app's circle; GLYPH is the symbol in it
 const GLYPH = 72;
@@ -67,6 +74,8 @@ const BIG_TEXT_BASELINE = 245;
 const LINE = 60;                        // the body's line pitch
 const MAX_LINES = 8;
 const MAX_ACTIONS = 3;
+const CUT_FADE = 48;                    // a sculpted look's row cut short: each text line fades out over this above the
+const CUT_DESCENT = 14;                 // ... cut, gone before it reaches the line's glyphs (its baseline and this)
 const ACTIONS_TOP = 12;                 // the action band starts under the last text line
 const ACTIONS_H = 144;
 const ACTION_BASELINE = 90;
@@ -131,10 +140,37 @@ const CAP_HEIGHT = 0.73;                // of the em
 const fadeIn = p => ALPHA_IN(clamp((p - 0.5) / 0.5));
 const fadeOut = p => 1 - ALPHA_OUT(clamp(p / 0.5));
 
-// in `color` (a palette colour: as the theme changes too), in the font of now (palette.js fonts)
-function makeText(name, color, params = {}) {
+// a sculpted look's colour for a text's role: label, secondary, dim (skin.text), pill (on its pill) or accent
+function skinColor(role) {
+    const skin = look.skin;
+    if (role === 'accent')
+        return skin.accent;
+    return role === 'pill' ? skin.text.pill ?? skin.text.label : skin.text[role];
+}
+
+// the texts that have a role, coloured again when the look changes (restyleTexts)
+const roleTexts = new Set();
+
+function restyleTexts() {
+    for (const apply of roleTexts)
+        apply();
+}
+
+// in `color` (a palette colour: as the theme changes too), in the font of now (palette.js fonts); in a sculpted look,
+// in its colour for @role, and a label in its weight
+function makeText(name, color, params = {}, role = null) {
     const text = new Clutter.Text({font_name: fontName(name), ...params});
-    themed(text, () => (text.color = cogl(color)));
+    const apply = () => {
+        const skin = role && look.skin;
+        text.color = cogl(skin ? skinColor(role) : color);
+        if (role === 'label' && name === TITLE_FONT)
+            text.font_name = fontName(skin ? font(14, skin.text.weight ?? 600) : name);
+    };
+    themed(text, apply);
+    if (role) {
+        roleTexts.add(apply);
+        text.connect('destroy', () => roleTexts.delete(apply));
+    }
     return text;
 }
 
@@ -261,6 +297,45 @@ function plainBody(notification) {
     return body.trim();
 }
 
+// A sculpted look's app icon (skin.card.icon): the app's picture from the look's own icon pack, a coin already
+// (skinbusiness.js card.pack), else a coin of the look's (PART.COIN: one picture for every row, iconCoin) with the
+// app's icon, the sender's picture or the small symbolic icon (in the look's metal) on its face
+function iconCoin(skin, size) {
+    const coin = new SkinSurface(PART.COIN);
+    coin.setSkin(skin);
+    coin.place(0, 0, size, size);
+    coin.setParams([size / 2, size / 2, skin.card.icon.r * size]);
+    coin.setMix(1);
+    return coin;
+}
+
+function coinIcon(skin, app, gicon, symbolic) {
+    const size = Math.round(px(ICON));
+    const packed = skin.card.pack && app ? packIcon(skin.card.pack, app.get_id()) : null;
+    if (packed)
+        return new St.Icon({gicon: packed, icon_size: size, width: size, height: size});
+    const box = new St.Widget({width: size, height: size});
+    box.add_child(iconCoin(skin, size));
+    const face = Math.round(skin.card.icon.face * size);
+    let child;
+    if (symbolic) {
+        const glyph = Math.round(face * GLYPH / ICON * 1.1);
+        child = new St.Icon({
+            gicon: symbolic, icon_size: glyph, width: glyph, height: glyph,
+            style: ['color', 'warning-color', 'error-color', 'success-color']
+                .map(c => `${c}: ${rgba(skin.glyph)};`).join(' '),
+        });
+    } else {
+        // a sender's picture fills the face; an app's icon fills it if it is a tile, else lies on it
+        const picture = !app && !(gicon instanceof Gio.ThemedIcon);
+        child = appCircle(gicon, face, {disc: false, fill: picture});
+    }
+    const [w] = child.get_size();
+    child.set_position(Math.round((size - (w || face)) / 2), Math.round((size - (w || face)) / 2));
+    box.add_child(child);
+    return box;
+}
+
 // --- a notification row
 
 // @stack takes the row's taps and swipes; a heads-up has a card of its own colour (@card [rgb, alpha]), and the
@@ -313,14 +388,14 @@ class Row extends St.Widget {
         this._content.add_child(this._iconBox);
 
         const ellipsize = Pango.EllipsizeMode.END;
-        this._title = makeText(TITLE_FONT, Color.onSurface, {ellipsize});
-        this._app = makeText(INFO_FONT, Color.onSurface, {ellipsize});
-        this._dot = makeText(INFO_FONT, Color.onSurface, {text: '•'});
-        this._time = makeText(INFO_FONT, Color.onSurface);
-        this._text = makeText(TEXT_FONT, Color.onSurface, {ellipsize});
+        this._title = makeText(TITLE_FONT, Color.onSurface, {ellipsize}, 'label');
+        this._app = makeText(INFO_FONT, Color.onSurface, {ellipsize}, 'dim');
+        this._dot = makeText(INFO_FONT, Color.onSurface, {text: '•'}, 'dim');
+        this._time = makeText(INFO_FONT, Color.onSurface, {}, 'dim');
+        this._text = makeText(TEXT_FONT, Color.onSurface, {ellipsize}, 'secondary');
         this._bigText = makeText(TEXT_FONT, Color.onSurface, {
             ellipsize, line_wrap: true, line_wrap_mode: Pango.WrapMode.WORD_CHAR,
-        });
+        }, 'secondary');
         for (const text of [this._title, this._app, this._dot, this._time, this._text, this._bigText])
             this._content.add_child(text);
         this._dotW = naturalWidth(this._dot);
@@ -341,8 +416,8 @@ class Row extends St.Widget {
         const pillBg = new St.Widget({
             x: px(PILL_TOUCH), y: px(PILL_TOUCH), width: px(PILL_W), height: px(PILL_H),
         });
-        themed(pillBg, () => (pillBg.style =
-            `background-color: ${rgba(PILL_FILL)}; border-radius: ${px(PILL_H / 2).toFixed(2)}px;`));
+        this._pillBg = pillBg;
+        themed(pillBg, () => this._stylePill());
         this._chevron = new VectorIcon('ic_notification_2025_expand', px(PILL_ICON), Color.onSurface);
         this._chevron.set_position(px((PILL_W - PILL_ICON) / 2), px((PILL_H - PILL_ICON) / 2));
         pillBg.add_child(this._chevron);
@@ -363,10 +438,16 @@ class Row extends St.Widget {
         swipe.connect('cancel', () => this._endSwipe(true));
         this.add_action(swipe);
 
+        // a sculpted look's plate (setSkin) and its press
+        this._plate = null;
+        this._platePress = null;
+        this._unwatchPlatePress = null;
+
         // a chronometer ticks while the row is on screen
         this._tickId = 0;
         this.connect('notify::mapped', () => this._setTime(false));
         this.connect('destroy', () => {
+            this._dropPlate();
             this._swipeAnim?.stop();
             this._magneticAnim?.stop();
             this._roundAnim?.stop();
@@ -374,8 +455,51 @@ class Row extends St.Widget {
                 GLib.source_remove(this._tickId);
         });
 
-        this._applyCard();
+        this.setSkin(look.skin, true);
         this.update();
+    }
+
+    // A sculpted look's card, or the theme's (null): a plate of the look's (one picture for every card of its width,
+    // cut to each one's height: qsskin.js PlateSkin), sinking a little as it is pressed
+    setSkin(skin, making = false) {
+        if (skin === (this._plate?.skin ?? null)) {
+            this._applyCard();
+            return;
+        }
+        this._dropPlate();
+        if (skin) {
+            const card = skin.card;
+            this._plate = new PlateSkin(this._shape, skin, PART.CARD, {bakeH: card.bake, cap: card.cap,
+                blend: card.blend, radius: card.radius});
+            const plate = this._plate.surface;
+            this._platePress = new Press(this._card, v => showPress(plate, plate, v, SINK / 3));
+            this._unwatchPlatePress = watchPress(this._card, this._platePress);
+        }
+        // (made, update() shows its icon and actions next)
+        if (!making) {
+            this._iconKey = null;
+            this._updateIcon();
+            this._actionLabels = null;
+            this._updateActions();
+        }
+        this._stylePill();
+        this._chevron.setColor(skin ? skin.text.label : Color.onSurface);
+        this._applyCard();
+    }
+
+    _dropPlate() {
+        this._platePress?.stop();
+        this._unwatchPlatePress?.();
+        this._plate?.destroy();
+        this._plate = this._platePress = this._unwatchPlatePress = null;
+    }
+
+    // the expand pill: the theme's translucent fill, or in a sculpted look a dark one in a thin line of its accent
+    _stylePill() {
+        const skin = look.skin, r = `border-radius: ${px(PILL_H / 2).toFixed(2)}px;`;
+        this._pillBg.style = skin
+            ? `background-color: rgba(0, 0, 0, 0.28); border: 1px solid ${rgba(skin.accent, 0.45)}; ${r}`
+            : `background-color: ${rgba(PILL_FILL)}; ${r}`;
     }
 
     get silent() {
@@ -449,11 +573,13 @@ class Row extends St.Widget {
         this._bigText.set_markup(markup);
         this._bigText.set_size(px(this._expandedEnd - CONTENT_X), -1);
         this._bigText.remove_clip();
+        this._bigClip = 0;
         this._lines = this._hasText ? countLines(this._bigText, markup, this._expandedEnd - CONTENT_X) : 0;
         if (this._lines > MAX_LINES) {
             // a fixed height ends the wrapped text in an ellipsis at that line
             this._bigText.height = px(MAX_LINES * LINE);
-            this._bigText.set_clip(0, 0, px(this._expandedEnd - CONTENT_X), px(MAX_LINES * LINE));
+            this._bigClip = px(MAX_LINES * LINE);
+            this._bigText.set_clip(0, 0, px(this._expandedEnd - CONTENT_X), this._bigClip);
             this._lines = MAX_LINES;
         }
         // the collapsed line is cut short: the expanded text cross-fades in over it
@@ -512,6 +638,10 @@ class Row extends St.Widget {
         this._iconBox.destroy_all_children();
 
         const symbolic = app ? null : symbolicIcon(gicon ?? new Gio.ThemedIcon({name: 'dialog-information'}));
+        if (look.skin) {
+            this._iconBox.add_child(coinIcon(look.skin, app, app ? app.get_icon() : gicon, symbolic));
+            return;
+        }
         if (symbolic) {
             // made again when the theme changes (setColors)
             const circle = new St.Widget({width: px(ICON), height: px(ICON)});
@@ -542,7 +672,7 @@ class Row extends St.Widget {
         this._actionButtons = [];
         let x = CONTENT_X;
         for (const action of actions) {
-            const label = makeText(ACTION_FONT, Color.primary, {text: action.label});
+            const label = makeText(ACTION_FONT, Color.primary, {text: action.label}, 'accent');
             const w = naturalWidth(label);
             const button = new St.Button({
                 x: px(x - ACTION_PAD), y: 0,
@@ -600,7 +730,8 @@ class Row extends St.Widget {
         const titleW = lerp(Math.min(this._titleW, this._collapsedEnd - CONTENT_X - infoW),
             Math.min(this._titleW, this._expandedEnd - CONTENT_X), p);
         this._title.width = px(Math.max(titleW, 0));
-        placeBaseline(this._title, CONTENT_X, lerp(collapsedBaseline, BIG_TITLE_BASELINE, p));
+        const titleBaseline = lerp(collapsedBaseline, BIG_TITLE_BASELINE, p);
+        placeBaseline(this._title, CONTENT_X, titleBaseline);
 
         // "• time": behind the title collapsed, behind the app name expanded
         const appW = Math.min(this._appW, this._expandedEnd - CONTENT_X - infoW);
@@ -615,8 +746,8 @@ class Row extends St.Widget {
 
         this._text.visible = this._hasText;
         this._bigText.visible = this._hasText && this._crossFade && p > 0;
+        const baseline = lerp(TEXT_BASELINE, BIG_TEXT_BASELINE, p);
         if (this._hasText) {
-            const baseline = lerp(TEXT_BASELINE, BIG_TEXT_BASELINE, p);
             placeBaseline(this._text, CONTENT_X, baseline);
             this._text.opacity = this._crossFade ? Math.round(255 * (1 - p)) : 255;
             placeBaseline(this._bigText, CONTENT_X, baseline);
@@ -634,6 +765,44 @@ class Row extends St.Widget {
         // the pill: centred in a one-line row, at the top otherwise
         const pillY = this._hasText ? PILL_Y : lerp((MIN_H - PILL_H) / 2, PILL_Y, p);
         this._pill.set_position(px(this._w - (ROW_W - PILL_X) - PILL_TOUCH), px(pillY - PILL_TOUCH));
+
+        // each line's own alpha and baseline, for a cut (_applyCut)
+        this._cutLines = [[this._title, 255, titleBaseline], [this._app, this._app.opacity, HEADER_BASELINE],
+            [this._dot, 255, infoBaseline], [this._time, 255, infoBaseline],
+            [this._actions, this._actions.opacity, actionsY + ACTION_BASELINE]];
+        if (this._hasText)
+            this._cutLines.push([this._text, this._text.opacity, baseline]);
+        this._bodyBaseline = baseline;
+        this._bodyAlpha = this._bigText.opacity;
+        this._applyCut();
+    }
+
+    // A sculpted look's row the stack's end cuts short (setVisibleRange): no line is cut through its glyphs. Each line
+    // fades out over CUT_FADE above the cut, gone before the cut reaches it; the wrapped body shows whole lines only.
+    // Opacities and a clip, nothing drawn offscreen.
+    _applyCut() {
+        if (!this._cutLines)
+            return;
+        const cut = look.skin && this._visibleH < this.heightFor(this.expandP) - 0.5 ? this._visibleH : Infinity;
+        const fade = baseline => (cut === Infinity ? 1 : clamp((cut - baseline - CUT_DESCENT) / CUT_FADE));
+        for (const [actor, alpha, baseline] of this._cutLines)
+            actor.opacity = Math.round(alpha * fade(baseline));
+        if (!this._hasText)
+            return;
+        // the body's lines wholly above the fade
+        let shown = this._lines;
+        while (shown > 0 && fade(this._bodyBaseline + (shown - 1) * LINE) < 1)
+            shown--;
+        const w = px(this._expandedEnd - CONTENT_X);
+        this._bigText.opacity = shown > 0 ? this._bodyAlpha : 0;
+        if (shown < this._lines) {
+            const bottom = px(this._bodyBaseline + (shown - 1) * LINE + CUT_DESCENT) - this._bigText.y;
+            this._bigText.set_clip(0, 0, w, Math.max(bottom, 0));
+        } else if (this._bigClip) {
+            this._bigText.set_clip(0, 0, w, this._bigClip);
+        } else {
+            this._bigText.remove_clip();
+        }
     }
 
     // --- the card: its height (the stack's clip) and corners
@@ -653,6 +822,7 @@ class Row extends St.Widget {
         this._card.set_size(px(this._w), px(bottom - top));
         this._shape.set_size(px(this._w), px(bottom - top));
         this._content.set_clip(0, px(top), px(this._w), px(bottom - top));
+        this._applyCut();
     }
 
     // the content's alpha in a heads-up's appear animation
@@ -708,6 +878,11 @@ class Row extends St.Widget {
         const [small, large] = cornerRadii();
         const rt = px(lerp(small, large, top)), rb = px(lerp(small, large, bottom));
         this._shape.setRadii(rt, rt, rb, rb);
+        // a sculpted look's plate is the card (its press its own)
+        if (this._plate) {
+            this._shape.setColor(0, 0, 0, 0);
+            return;
+        }
         // pressed: the press highlight over the card, as one colour
         const [rgb, alpha] = this._cardColor;
         if (!this._card.pressed) {
@@ -905,7 +1080,7 @@ class SectionHeader extends St.Widget {
     constructor() {
         super({width: px(SCREEN_W), height: px(HEADER_H)});
         /* TRANSLATORS: the heading of the low-priority notifications in the shade */
-        this._label = makeText(SECTION_FONT, Color.onSurface, {text: _('Silent')});
+        this._label = makeText(SECTION_FONT, Color.onSurface, {text: _('Silent')}, 'secondary');
         this.add_child(this._label);
         // the cap height centred in the header
         placeBaseline(this._label, HEADER_LABEL_X, HEADER_H / 2 + CAP_HEIGHT * 14 * 3 / 2);
@@ -935,7 +1110,7 @@ class Footer extends St.Widget {
         const label = new St.Widget({layout_manager: new Clutter.BinLayout()});
         const clearAll = pgettext('notifications', 'Clear all');
         this._clearAll = clearAll;
-        this._clearText = makeText(CLEAR_ALL_FONT, Color.onSurface, {text: clearAll});
+        this._clearText = makeText(CLEAR_ALL_FONT, Color.onSurface, {text: clearAll}, 'pill');
         label.add_child(this._clearText);
         const clear = this._button(CLEAR_X, CLEAR_W, clearAll, label);
         const settings = this._button(SETTINGS_X, ICON_BUTTON_W, _('Notification settings'),
@@ -946,6 +1121,9 @@ class Footer extends St.Widget {
         this._buttons = [history, clear, settings];
         this._miui = false;
         this._rowW = 0;
+        this._skin = null;              // a sculpted look's (setSkin): its pill under Clear all, its glyphs
+        this._skins = [];
+        this._clearSkin = null;
         // this phone keeps no notification history: both icon buttons open the notification settings
         history.connect('clicked', () => stack.openSettings());
         settings.connect('clicked', () => stack.openSettings());
@@ -982,8 +1160,35 @@ class Footer extends St.Widget {
     }
 
     _styleButton(button) {
+        if (this._skin) {
+            button.style = null;
+            return;
+        }
         button.style = `background-color: ${rgba(...this._fill)}; ` +
             `border-radius: ${px(this._pillH / 2).toFixed(2)}px;`;
+    }
+
+    // A sculpted look's footer, or the theme's (null): Clear all on the look's pill, the two icon buttons its glyphs
+    setSkin(skin) {
+        if (skin === this._skin)
+            return;
+        for (const s of this._skins)
+            s.destroy();
+        this._clearSkin?.destroy();
+        this._skins = [];
+        this._clearSkin = null;
+        this._skin = skin;
+        if (skin) {
+            this._clearSkin = new PillSkin(this, skin, {texts: [this._clearText], button: this._clear,
+                below: this._clear});
+            for (const [button, icon] of [[this._history, 'notif_footer_btn_history'],
+                [this._settings, 'notif_footer_btn_settings']]) {
+                this._skins.push(new ButtonSkin(button, skin, FOOTER_PILL_H, icon));
+                button.get_child().x_align = Clutter.ActorAlign.CENTER;
+            }
+        }
+        this.setFill(this._fill);
+        this._place();
     }
 
     // the pills' top in the footer and their height (a phone's are taller, nearer the last card)
@@ -1025,6 +1230,8 @@ class Footer extends St.Widget {
             this._clear.x = px(CLEAR_X);
             this._clear.width = px(rowW - 2 * (CLEAR_X - HISTORY_X));
         }
+        const c = this._clear;
+        this._clearSkin?.place(c.x * SCALE, c.y * SCALE, c.width * SCALE, c.height * SCALE);
     }
 });
 
@@ -1050,6 +1257,10 @@ class NotificationStack extends St.Widget {
         this._rowColors = {};           // ... and its cards' colours
         this._endShift = 0;             // a tablet's panel on its way in: how far above its place it is now
         this._clipTop = 0;              // ... and the line it comes out from under
+        this._standIn = null;           // a sculpted look's card kept baked at the rows' width (setSkin)
+        this._standInCoin = null;       // ... and its app icons' coin
+        this._emptyPlate = null;        // ... and a phone's plate round "No notifications"
+        this._unbake = null;
 
         this._header = new SectionHeader();
         this._header.visible = false;
@@ -1057,7 +1268,7 @@ class NotificationStack extends St.Widget {
         this._footer = new Footer(this);
         this._footer.visible = false;
         this.add_child(this._footer);
-        this._empty = makeText(EMPTY_FONT, Color.onSurface, {text: _('No notifications')});
+        this._empty = makeText(EMPTY_FONT, Color.onSurface, {text: _('No notifications')}, 'label');
         this.add_child(this._empty);
         this._emptyAlpha = {now: 1, from: 1, to: 1};
 
@@ -1114,7 +1325,61 @@ class NotificationStack extends St.Widget {
         this._footer.setRowWidth(frame.width);
         this._footer.setFill(this._rowColors.card);
         this._footer.setPill(frame.footerPillY ?? FOOTER_PILL_Y, frame.footerPillH ?? FOOTER_PILL_H);
+        this._bakeAhead();
         this._relayout(false);
+    }
+
+    // A sculpted look (skin.js skinOf), or the theme's (null): its cards, its texts' colours, its footer; taken while
+    // the shade is shut (shade.js _syncSkin), its card's picture baked then for the rows to come
+    setSkin(skin) {
+        if (skin === look.skin)
+            return;
+        look.skin = skin;
+        restyleTexts();
+        const rows = new Set([...this._rows.values(), ...[...this._layout.keys()].filter(a => a instanceof Row)]);
+        for (const row of rows)
+            row.setSkin(skin);
+        this._footer.setSkin(skin);
+        this._standIn?.destroy();
+        this._standInCoin?.destroy();
+        this._emptyPlate?.destroy();
+        this._standIn = this._standInCoin = this._emptyPlate = null;
+        if (skin) {
+            // never shown: a card of a collapsed row's height and an app icon's coin, their pictures kept
+            // (setPinned) for every row
+            this._standIn = new SkinSurface(PART.CARD);
+            this._standIn.setSkin(skin);
+            this._standIn.setSlices(px(skin.card.bake), px(skin.card.cap), 0, px(skin.card.blend));
+            this._standIn.setParams([px(skin.card.radius)]);
+            this._standInCoin = iconCoin(skin, Math.round(px(ICON)));
+            for (const s of [this._standIn, this._standInCoin]) {
+                s.setPinned(true);
+                this.add_child(s);
+                s.visible = false;
+            }
+            // a phone's "No notifications" on the look's notification panel (a tablet's is the shade's panel itself)
+            this._emptyPlate = new St.Widget({visible: false});
+            this.insert_child_below(this._emptyPlate, this._empty);
+            const panelStyle = skin.card.panelStyle;
+            new PlateSkin(this._emptyPlate, skin, panelStyle ? PART.CARD : PART.PANEL, {
+                bakeH: EMPTY_PLATE_H, cap: skin.card.cap, blend: skin.card.blend, radius: skin.card.radius,
+                style: panelStyle ?? 0,
+            });
+            this._emptyPlate.set_size(px(this._bounds.width), px(EMPTY_PLATE_H));
+        }
+        this._bakeAhead();
+        this._relayout(false);
+    }
+
+    _bakeAhead() {
+        this._unbake?.();
+        this._unbake = null;
+        if (!this._standIn)
+            return;
+        this._standIn.place(0, 0, px(this._bounds.width), px(look.skin.card.bake));
+        this._standIn.visible = false;
+        this._emptyPlate.set_size(px(this._bounds.width), px(EMPTY_PLATE_H));
+        this._unbake = prebake([this]);
     }
 
     // stackY: the scrim top (screen px); ratio: the stack's expansion without the shelf
@@ -1150,15 +1415,20 @@ class NotificationStack extends St.Widget {
 
     // --- scrolling, when the stack is longer than the screen under the QQS; the shade hands its drags over
 
-    // from the heights as shown, so a row leaving a scrolled stack does not jump it
-    get _maxScroll() {
+    // The rows' height as they are laid out, unsqueezed: from the first row's top to the footer's end, screen px; 0
+    // with none. From the heights as shown, so a row leaving a scrolled stack does not jump it.
+    get rowsHeight() {
         let height = 0;
         for (const state of this._layout.values()) {
             if (!state.leaving)
                 height = Math.max(height, state.offset + state.h);
         }
+        return height;
+    }
+
+    get _maxScroll() {
         const bounds = this._bounds;
-        const bottom = this._stackY + bounds.top + height;
+        const bottom = this._stackY + bounds.top + this.rowsHeight;
         return Math.max(0, bottom - bounds.scrollEnd);
     }
 
@@ -1512,6 +1782,16 @@ class NotificationStack extends St.Widget {
             this._empty.set_position(px(bounds.left + bounds.width / 2) - w / 2, px(centreY) - h / 2);
             this._empty.opacity = Math.round(255 * emptyAlpha);
         }
+        if (this._emptyPlate) {
+            // a phone's plate round it, in a sculpted look
+            this._emptyPlate.visible = !fit && emptyAlpha > 0;
+            if (this._emptyPlate.visible) {
+                const centreY = (this._stackY + bounds.end) / 2;
+                this._emptyPlate.set_position(px(bounds.left), px(centreY - EMPTY_PLATE_H / 2));
+                this._emptyPlate.set_size(px(bounds.width), px(EMPTY_PLATE_H));
+                this._emptyPlate.opacity = Math.round(255 * emptyAlpha);
+            }
+        }
         if (fit)
             this._shade.stackPanelChanged?.(panelHeight);
     }
@@ -1605,6 +1885,7 @@ class NotificationStack extends St.Widget {
     }
 
     _onDestroy() {
+        this._unbake?.();
         this._transition?.stop();
         this._scrollAnim?.stop();
         this._fadeFooter?.stop();

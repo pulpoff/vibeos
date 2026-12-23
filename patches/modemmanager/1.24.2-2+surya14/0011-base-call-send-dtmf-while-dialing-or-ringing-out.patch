@@ -1,0 +1,35 @@
+Description: send DTMF while the call is dialing or ringing out, not only when active
+ Call.SendDtmf refused any call that was not ACTIVE. A bank's or an operator's
+ voice menu often answers with early media: the network plays it while the
+ call still alerts (RINGING_OUT, in-band information, 3GPP TS 24.008), and the
+ menu waits for a key before the call is ever answered. A phone sends those
+ keys; ModemManager answered "This call was not active, cannot send dtmf".
+ Tones are now sent in DIALING and RINGING_OUT as well. The generic AT path
+ sends AT+VTS, the QMI path starts and stops a continuous DTMF on the call's
+ index (set when the dial request returns; before that it is refused as an
+ invalid call index, as it was); a modem or a network that does not take
+ tones then answers with an error, which the caller gets. Nothing changes for
+ an active call, and held, waiting or terminated calls are still refused.
+Author: VibeOS
+Forwarded: no
+Last-Update: 2026-12-05
+---
+--- a/src/mm-base-call.c
++++ b/src/mm-base-call.c
+@@ -801,8 +801,14 @@
+         return;
+     }
+ 
+-    /* We can only send_dtmf when call is in ACTIVE state */
+-    if (state != MM_CALL_STATE_ACTIVE ){
++    /* We can only send_dtmf when call is in ACTIVE state. VibeOS: or while it is
++     * dialing or ringing out, as a phone does: a menu that answers with early
++     * media (in-band information while the call alerts, 3GPP TS 24.008) takes
++     * tones before the call is answered. The modem or the network refuses them
++     * where it does not take them then. */
++    if (state != MM_CALL_STATE_ACTIVE &&
++        state != MM_CALL_STATE_DIALING &&
++        state != MM_CALL_STATE_RINGING_OUT) {
+         mm_dbus_method_invocation_return_error_literal (ctx->invocation, MM_CORE_ERROR, MM_CORE_ERROR_FAILED,
+                                                         "This call was not active, cannot send dtmf");
+         handle_send_dtmf_context_free (ctx);

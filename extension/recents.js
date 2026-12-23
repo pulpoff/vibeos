@@ -13,7 +13,7 @@
 // On a tablet the overview is a grid: two rows of cards, the newest at the top right, the older ones filling it
 // column by column to the left, Clear all past the oldest. The swipe up still runs the row above (the app shrinks,
 // the others come in beside it); letting go into recents forms the grid (toGrid), and from the home screen the grid
-// slides in at once. The grid scrolls freely, sideways.
+// slides in at once. The grid scrolls freely, sideways. The memory map is under the grid, above the taskbar.
 //
 // Lengths are device px (1080 × 2280; a tablet's reference px, 3 to the dp); actors are placed in stage units (÷ the
 // monitor scale).
@@ -121,6 +121,9 @@ const GRID_PORT = {w: 800, h: 1280, cardH: 430, top: 143.5, right: 680};
 const GRID_ROW_GAP = 36, GRID_COL_GAP = 44, GRID_CLEAR_LEFT = 64, GRID_CLEAR_GAP = 64, GRID_CLEAR_BELOW = 36;
 const GRID_REFLOW_MS = 180;             // the cards closing a gap; the clip took 150 to 200 ms
 let GRID = null;                        // in reference px, the screen as it is turned now; null on a phone
+// the taskbar's pill top above the screen's bottom, px (taskbar.js: PILL_BOTTOM + PILL_H, 24 + 77 dp): the memory map
+// goes in the middle of the space between the grid and it (Recents._fitRam)
+const TASKBAR_TOP = (24 + 77) * 3;
 
 // the lengths above that follow the screen (task.js's, read again when it changes)
 function layoutScreen() {
@@ -421,7 +424,8 @@ class TaskMenu {
 // ---- memory -----------------------------------------------------------------------------------------------------
 //
 // Each app's memory beside its name, and the phone's memory as a coloured map above the Screenshot button: the GJS
-// launcher's recents (its RamBar), same design.
+// launcher's recents (its RamBar), same design. A tablet has it under the grid: whole on its side, laid out wide, and
+// upright only the total and what is used.
 
 const RAM_COLOURS = {used: [0xef, 0x53, 0x50], cache: [0xff, 0xb7, 0x4d], free: [0x66, 0xbb, 0x6a]};
 const RAM = {barH: 30, gap: 18, legendGap: 42, lineGap: 6, badgePadX: 24, badgePadY: 3, badgeBorder: 3};
@@ -479,10 +483,15 @@ function measureApps(keys, done) {
 // kernel can drop at once) and free, and under it a legend, centred: the whole memory as a badge on the left (no
 // colour of its own, it is not a part of the bar), the three parts on the right, one per line. Shared memory counts
 // as used, not cache: here that is mostly GPU buffers, which the kernel cannot reclaim.
+// A tablet's (fit()): 'wide', the bar across the grid and the legend in one row under it, the badge first, then the
+// three parts; or 'brief', no bar, only the badge and the used part in that row.
 class RamMap {
     constructor(scale, parent) {
         const u = v => v / scale;
         this._scale = scale;
+        this._kind = 'phone';
+        this._left = TASK[0];
+        this._width = TASK_W;
         this.root = new Clutter.Actor({opacity: 0, offscreen_redirect: Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY});
 
         this._bar = new Canvas({width: u(TASK_W), height: u(RAM.barH)});
@@ -508,10 +517,31 @@ class RamMap {
         this.refresh();
     }
 
-    // the map's height, screen px: the bar, the gap, the legend's three lines
+    // the map's height, screen px: the bar, the gap, the legend's three lines; a tablet's, the bar ('wide'), the gap
+    // and the legend's one row
     get height() {
         const line = this._parts[0].label.textHeight;
-        return RAM.barH + RAM.gap + 3 * line + 2 * RAM.lineGap;
+        if (this._kind === 'phone')
+            return RAM.barH + RAM.gap + 3 * line + 2 * RAM.lineGap;
+        return (this._kind === 'wide' ? RAM.barH + RAM.gap : 0) + Math.max(line, this._badgeH());
+    }
+
+    _badgeH() {
+        return this._total.textHeight + 2 * (RAM.badgePadY + RAM.badgeBorder);
+    }
+
+    // a tablet's: kind 'wide' or 'brief', across left … left + width (screen px), the grid's
+    fit(kind, left, width) {
+        const u = v => v / this._scale;
+        this._kind = kind;
+        this._left = left;
+        this._width = width;
+        this._bar.visible = kind !== 'brief';
+        this._bar.set_size(u(width), u(RAM.barH));
+        for (const {key, dot, label} of this._parts)
+            dot.visible = label.visible = kind !== 'brief' || key === 'used';
+        this._layout();
+        this._bar.queue_repaint();
     }
 
     refresh() {
@@ -542,28 +572,45 @@ class RamMap {
         this._bar.queue_repaint();
     }
 
-    // the legend centred under the bar: the badge, a gap, the parts' column; the badge centred on the column
+    // the legend centred under the bar: the badge, a gap, the parts' column; the badge centred on the column. A
+    // tablet's: the badge, then each part after the same gap, in one row, the parts centred on the badge
     _layout() {
         const u = v => v / this._scale;
         const line = this._parts[0].label.textHeight;
-        const top = RAM.barH + RAM.gap;
-        const columnH = 3 * line + 2 * RAM.lineGap;
+        const top = this._kind === 'brief' ? 0 : RAM.barH + RAM.gap;
         const badgeW = this._total.textWidth + 2 * (RAM.badgePadX + RAM.badgeBorder);
-        const badgeH = this._total.textHeight + 2 * (RAM.badgePadY + RAM.badgeBorder);
+        const badgeH = this._badgeH();
         const dotW = this._parts[0].dot.textWidth;
-        const columnW = dotW + Math.max(...this._parts.map(p => p.label.textWidth));
-        const x0 = (TASK_W - (badgeW + RAM.legendGap + columnW)) / 2;
-
-        this._badge.set_position(u(x0), u(top + (columnH - badgeH) / 2));
         this._badge.set_size(u(badgeW), u(badgeH));
         this._total.set_position(u(RAM.badgePadX + RAM.badgeBorder - this._total.inset),
             u(RAM.badgePadY + RAM.badgeBorder - this._total.inset));
-        const x1 = x0 + badgeW + RAM.legendGap;
-        this._parts.forEach(({dot, label}, i) => {
-            const y = top + i * (line + RAM.lineGap);
-            dot.set_position(u(x1 - dot.inset), u(y - dot.inset));
-            label.set_position(u(x1 + dotW - label.inset), u(y - label.inset));
-        });
+
+        if (this._kind === 'phone') {
+            const columnH = 3 * line + 2 * RAM.lineGap;
+            const columnW = dotW + Math.max(...this._parts.map(p => p.label.textWidth));
+            const x0 = (this._width - (badgeW + RAM.legendGap + columnW)) / 2;
+            this._badge.set_position(u(x0), u(top + (columnH - badgeH) / 2));
+            const x1 = x0 + badgeW + RAM.legendGap;
+            this._parts.forEach(({dot, label}, i) => {
+                const y = top + i * (line + RAM.lineGap);
+                dot.set_position(u(x1 - dot.inset), u(y - dot.inset));
+                label.set_position(u(x1 + dotW - label.inset), u(y - label.inset));
+            });
+            return;
+        }
+        const rowH = Math.max(line, badgeH);
+        const parts = this._parts.filter(p => p.label.visible);
+        const rowW = parts.reduce((w, p) => w + RAM.legendGap + dotW + p.label.textWidth, badgeW);
+        let x = (this._width - rowW) / 2;
+        this._badge.set_position(u(x), u(top + (rowH - badgeH) / 2));
+        x += badgeW;
+        const y = top + (rowH - line) / 2;
+        for (const {dot, label} of parts) {
+            x += RAM.legendGap;
+            dot.set_position(u(x - dot.inset), u(y - dot.inset));
+            label.set_position(u(x + dotW - label.inset), u(y - label.inset));
+            x += dotW + label.textWidth;
+        }
     }
 
     // the three parts in one rounded track
@@ -571,15 +618,15 @@ class RamMap {
         if (!this._m)
             return;
         screenPixels(cr);
-        const {total} = this._m, h = RAM.barH, r = h / 2;
+        const {total} = this._m, h = RAM.barH, r = h / 2, width = this._width;
         cr.newPath();
         cr.arc(r, r, r, 0.5 * Math.PI, 1.5 * Math.PI);
-        cr.arc(TASK_W - r, r, r, 1.5 * Math.PI, 0.5 * Math.PI);
+        cr.arc(width - r, r, r, 1.5 * Math.PI, 0.5 * Math.PI);
         cr.closePath();
         cr.clip();
         let x = 0;
         for (const key of ['used', 'cache', 'free']) {
-            const w = TASK_W * this._m[key] / total;
+            const w = width * this._m[key] / total;
             setSource(cr, RAM_COLOURS[key]);
             cr.rectangle(x, 0, w + 0.5, h);
             cr.fill();
@@ -587,12 +634,12 @@ class RamMap {
         }
     }
 
-    // top: the bar's top edge, screen px; the map is a card wide, at the resting card's x
+    // top: the bar's top edge, screen px; the map is a card wide, at the resting card's x (a tablet's, as fit() has it)
     place(top, alpha) {
         this.root.visible = alpha > 0;
         if (!alpha)
             return;
-        this.root.set_position(TASK[0] / this._scale, top / this._scale);
+        this.root.set_position(this._left / this._scale, top / this._scale);
         this.root.opacity = Math.round(255 * alpha);
     }
 
@@ -750,11 +797,15 @@ export class Recents {
         this._clearAll = new Button(pgettext('recent apps', 'Clear all'), null, this._scale, this.layer);
         this._screenshot = new Button(_('Screenshot'), 'ic_screenshot', this._scale, this.layer);
 
-        // the phone's memory between the cards and the Screenshot pill, which moves down to make room
+        // the phone's memory between the cards and the Screenshot pill, which moves down to make room (a tablet's
+        // under the grid: _fitRam)
         this._ram = new RamMap(this._scale, this.layer);
         this._ramTop = TASK[3] + MAP_MARGIN;
         const down = this._ramTop + this._ram.height + MAP_MARGIN - ACTIONS[1];
         this._actions = [ACTIONS[0], ACTIONS[1] + down, ACTIONS[2], ACTIONS[3] + down];
+        this._ramFits = true;
+        if (GRID)
+            this._fitRam();
 
         // each app's memory beside its name, measured once per opening
         const keys = this._tasks.map(task => (task.memoryKey = memoryKey(task.win, task.app)));
@@ -824,7 +875,24 @@ export class Recents {
         }
         if (this._gridMode)
             this._scroll = clamp(this._scroll, 0, this._maxScroll());
+        if (GRID)
+            this._fitRam();
         this.layout();
+    }
+
+    // A tablet's memory map, in the middle of the space between the grid and the taskbar, across the grid's two
+    // newest columns: on its side the whole map, laid out wide; upright only the total and what is used. A space too
+    // short for the whole map, MAP_MARGIN from either side (a screen wider than the Tab S5e's), has the brief one; one
+    // too short for that, none.
+    _fitRam() {
+        const left = GRID.right - GRID.cardW - GRID.colPitch;
+        const bottom = GRID.top + GRID.rowPitch + GRID.cardH;
+        const space = SCREEN_H - TASKBAR_TOP - bottom;
+        this._ram.fit(SCREEN_W >= SCREEN_H ? 'wide' : 'brief', left, GRID.right - left);
+        if (this._ram.height + 2 * MAP_MARGIN > space)
+            this._ram.fit('brief', left, GRID.right - left);
+        this._ramFits = this._ram.height + 2 * MAP_MARGIN <= space;
+        this._ramTop = bottom + (space - this._ram.height) / 2;
     }
 
     // the message with no apps open: the carousel icon over the text
@@ -1054,10 +1122,10 @@ export class Recents {
             this._clearAll.place(place([cx + this._exitTx, CARD_CENTER_Y - BUTTON_H / 2, cx + w + this._exitTx,
                 CARD_CENTER_Y + BUTTON_H / 2]), ca * this._actionsAlpha * this._content);
         }
-        // the actions hide with no tasks; a tablet has none (and no memory map)
+        // the actions hide with no tasks; a tablet has none, only the memory map, once the grid is there
         this._screenshot.place(this._actions, this._tasks.length && !GRID ? this._actionsAlpha * (1 - ca) : 0,
             !this._scrolling);
-        this._ram.place(this._ramTop, GRID ? 0 : this._actionsAlpha);
+        this._ram.place(this._ramTop, !GRID || (this._gridMode && this._ramFits) ? this._actionsAlpha : 0);
         if (this._empty)
             this._empty.opacity = Math.round(255 * this._content);
         if (this._menu)

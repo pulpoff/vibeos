@@ -5,6 +5,8 @@
  * tap target with the ripple (a VibeosPressable with nothing in it), then the parts. Only the switch takes taps of
  * its own; a tap anywhere else falls through to the target. */
 #include "vibeos-list-row.h"
+#include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 #include "vibeos-switch.h"
@@ -33,6 +35,9 @@
 #define OUTER_RADIUS      20
 #define SELECTED_RADIUS   28
 #define HIGHLIGHT_RADIUS  20
+#define SPACE_DIVIDER_IN  18    /* Space's divider between two rows: its ends in from the plate's sides */
+#define SPACE_UPRIGHT_GAP 10    /* Space's groove before a switch: how far before the switch, how tall */
+#define SPACE_UPRIGHT_H   24
 #define FOCUS_RING        3     /* the keyboard focus's ring, inside the card (normal-r1 P1-5) */
 /* Beside an end widget or a value, the text needs at least this many ems of the summary's size and room for its
  * longest word; with less (large text, a long button), the end goes on a line of its own under the text, where it
@@ -384,6 +389,8 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   graphene_rect_t box = GRAPHENE_RECT_INIT (0, 0, w, h);
   GskRoundedRect card = card_shape (self, w, h);
   GdkRGBA fill = vibeos_color (VIBEOS_SURFACE_BRIGHT);
+  gboolean business = _vibeos_business ();
+  gboolean space = !business && _vibeos_space ();
 
   /* selected, the row is a pill in the colour of the pane beside it instead of its card */
   if (self->selected)
@@ -391,8 +398,48 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
       gsk_rounded_rect_init_from_rect (&card, &box, MIN (SELECTED_RADIUS, h / 2));
       fill = vibeos_color (VIBEOS_SURFACE_CONTAINER);
     }
+  /* Business: its part of the card's leather and rim, the grain laid from the list's corner so the rows of a card
+   * show one hide, and the hairline over it from the row above (vibeos-business.c); the card list puts the rows of a
+   * card edge to edge (vibeos-card-list.c) */
+  if (business && !self->selected)
+    {
+      GtkWidget *parent = gtk_widget_get_parent (widget);
+      graphene_point_t at = GRAPHENE_POINT_INIT (0, 0);
+      VibeosBusinessEdges edges = (self->top_radius >= 8 ? VIBEOS_BUSINESS_TOP : 0) |
+                                  (self->bottom_radius >= 8 ? VIBEOS_BUSINESS_BOTTOM : 0);
+
+      if (parent && !gtk_widget_compute_point (widget, parent, &GRAPHENE_POINT_INIT (0, 0), &at))
+        at = GRAPHENE_POINT_INIT (0, 0);
+      _vibeos_business_card (snapshot, widget, &card, edges, -at.x, -at.y);
+      if (!(edges & VIBEOS_BUSINESS_TOP))
+        {
+          double x0 = text_x (self), x1 = w - END_PAD;
+
+          if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+            x0 = END_PAD, x1 = w - text_x (self);
+          _vibeos_business_separator (snapshot, widget, x0, x1, 0);
+        }
+      fill.alpha = 0;
+    }
+  /* Space: its part of the plate and its frame, the brushing laid from the list's corner, and the notched divider
+   * over it from the row above (vibeos-space.c); the corners' radii only say where a plate starts and ends */
+  if (space && !self->selected)
+    {
+      GtkWidget *parent = gtk_widget_get_parent (widget);
+      graphene_point_t at = GRAPHENE_POINT_INIT (0, 0);
+      VibeosSpaceEdges edges = (self->top_radius >= 8 ? VIBEOS_SPACE_TOP : 0) |
+                               (self->bottom_radius >= 8 ? VIBEOS_SPACE_BOTTOM : 0);
+
+      if (parent && !gtk_widget_compute_point (widget, parent, &GRAPHENE_POINT_INIT (0, 0), &at))
+        at = GRAPHENE_POINT_INIT (0, 0);
+      _vibeos_space_card (snapshot, widget, &box, edges, -at.x, -at.y);
+      if (!(edges & VIBEOS_SPACE_TOP))
+        _vibeos_space_separator (snapshot, widget, SPACE_DIVIDER_IN, w - SPACE_DIVIDER_IN, 0, w);
+      fill.alpha = 0;
+    }
   gtk_snapshot_push_rounded_clip (snapshot, &card);
-  gtk_snapshot_append_color (snapshot, &fill, &box);
+  if (fill.alpha > 0)
+    gtk_snapshot_append_color (snapshot, &fill, &box);
   /* the press highlight, kept on while the page it opens comes */
   if (gtk_widget_has_css_class (widget, "vibeos-highlighted"))
     {
@@ -410,6 +457,18 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 
       if (!holder || !gtk_widget_compute_bounds (holder, widget, &circle))
         circle = GRAPHENE_RECT_INIT (CIRCLE_X, (h - CIRCLE) / 2, CIRCLE, CIRCLE);
+      if (business && self->start_kind == START_CIRCLE)
+        {
+          /* a rose-gold coin, the icon pressed into it, whatever colours the app gave the circle */
+          _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
+          goto text;
+        }
+      if (space && self->start_kind == START_CIRCLE)
+        {
+          /* a machined bezel, the icon pale on its face, whatever colours the app gave the circle */
+          _vibeos_space_bezel (snapshot, widget, &circle, self->glyph_name, ICON);
+          goto text;
+        }
       gsk_rounded_rect_init_from_rect (&round, &circle, CIRCLE / 2.0);
       gtk_snapshot_push_rounded_clip (snapshot, &round);
       gtk_snapshot_append_color (snapshot, &self->start_fill, &circle);
@@ -421,9 +480,28 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
         gtk_widget_snapshot_child (widget, holder, snapshot);
       gtk_snapshot_pop (snapshot);
     }
+  else if (business && self->start_kind == START_ICON && self->glyph_name)
+    {
+      /* a plain glyph is a coin too while Business is the UI, where the menu's circles are, its glyph pressed in */
+      graphene_rect_t circle = GRAPHENE_RECT_INIT (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL
+                                                    ? w - CIRCLE_X - CIRCLE : CIRCLE_X, (h - CIRCLE) / 2, CIRCLE,
+                                                   CIRCLE);
+
+      _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
+    }
+  else if (space && self->start_kind == START_ICON && self->glyph_name)
+    {
+      /* and a bezel while Space is */
+      graphene_rect_t circle = GRAPHENE_RECT_INIT (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL
+                                                    ? w - CIRCLE_X - CIRCLE : CIRCLE_X, (h - CIRCLE) / 2, CIRCLE,
+                                                   CIRCLE);
+
+      _vibeos_space_bezel (snapshot, widget, &circle, self->glyph_name, ICON);
+    }
   else if (self->start)
     gtk_widget_snapshot_child (widget, self->start, snapshot);
 
+text:
   gtk_widget_snapshot_child (widget, self->title, snapshot);
   gtk_widget_snapshot_child (widget, self->summary, snapshot);
   if (self->end_kind == END_SPLIT)
@@ -438,6 +516,19 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
     }
   if (self->end)
     gtk_widget_snapshot_child (widget, self->end, snapshot);
+  /* Space: a short upright groove before a switch, as the mock-ups' rows of switches */
+  if (space && !self->selected && self->end && self->end_kind != END_SPLIT && VIBEOS_IS_SWITCH (self->end))
+    {
+      graphene_rect_t sw;
+
+      if (gtk_widget_compute_bounds (self->end, widget, &sw))
+        {
+          gboolean rtl = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL;
+
+          _vibeos_space_upright (snapshot, rtl ? sw.origin.x + sw.size.width + SPACE_UPRIGHT_GAP
+                                               : sw.origin.x - SPACE_UPRIGHT_GAP, h / 2, SPACE_UPRIGHT_H);
+        }
+    }
 
   /* the keyboard's focus on the row (normal-r1 P1-5): a ring inside the card's own shape, which the target, a plain
    * box under the card's corners, could not draw (vibeos.css leaves it to the row) */
@@ -585,6 +676,9 @@ vibeos_list_row_set_icon (VibeosListRow *self, const char *icon_name)
   gtk_widget_add_css_class (image, "vibeos-list-row-icon");
   self->start = part (self, image);
   self->start_kind = START_ICON;
+  /* a symbolic glyph, which Business presses into a coin; an icon in colours of its own stays as it is */
+  g_free (self->glyph_name);
+  self->glyph_name = icon_name && g_str_has_suffix (icon_name, "-symbolic") ? g_strdup (icon_name) : NULL;
 }
 
 void

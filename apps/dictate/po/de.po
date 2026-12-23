@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:13+0100\n"
+"POT-Creation-Date: 2026-12-21 03:08+0100\n"
 "PO-Revision-Date: 2026-11-24 16:47+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -95,6 +95,18 @@ msgstr "Abbrechen"
 msgid "Clear"
 msgstr "Löschen"
 
+#. the button that brought it is gone with the bar: the way out, said and at hand, as Vibe has it
+#. TRANSLATORS: a notice when Dictate goes full screen
+#: src/dictate-window.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Vollbild. Wische vom Rand nach innen, um es zu verlassen."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/dictate-window.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Verlassen"
+
 #: src/dictate-window.c
 msgid "New"
 msgstr "Neu"
@@ -115,10 +127,15 @@ msgstr "Alles auswählen"
 msgid "Full screen"
 msgstr "Vollbild"
 
-#. Material's ⋮, as the other actions' glyphs (Adwaita's view-more is a size larger beside them)
+#. libvibeos's ⋮, as every top bar has it (Adwaita's view-more is a size larger beside the other glyphs)
 #: src/dictate-window.c
 msgid "More options"
 msgstr "Weitere Optionen"
+
+#. TRANSLATORS: the shell's back gesture clicks the showing button named "Back"
+#: src/dictate-window.c
+msgid "Back"
+msgstr "Zurück"
 
 #: src/dictate-window.c
 msgid "Exit full screen"

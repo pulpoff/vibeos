@@ -922,7 +922,7 @@ on_event (GtkEventControllerLegacy *legacy, GdkEvent *event, TermView *self)
 /* ---- the terminal --------------------------------------------------------------------------------------------- */
 
 /* the 16 colours of the scheme chosen in Settings (GNOME's, as GNOME Console has them, by default), over the chosen
- * background (black by default); the text is the theme's */
+ * background (black by default); the text is the theme's, dark's over a dark background (term-window.c) */
 static void
 apply_colors (TermView *self)
 {

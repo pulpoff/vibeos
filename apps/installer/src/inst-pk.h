@@ -146,6 +146,9 @@ void      inst_pk_tx_free (InstPkTx *tx);
 
 void      inst_pk_tx_resolve          (InstPkTx *tx, guint64 filters, const char *const *names);
 void      inst_pk_tx_get_details      (InstPkTx *tx, const char *const *package_ids);
+/* the packages these depend on, as Package signals (inst_pk_tx_get_packages); `recursive`: theirs too */
+void      inst_pk_tx_depends_on       (InstPkTx *tx, guint64 filters, const char *const *package_ids,
+                                       gboolean recursive);
 void      inst_pk_tx_refresh_cache    (InstPkTx *tx, gboolean force);
 void      inst_pk_tx_install_files    (InstPkTx *tx, guint64 flags, const char *path);
 void      inst_pk_tx_install_packages (InstPkTx *tx, guint64 flags, const char *const *package_ids);

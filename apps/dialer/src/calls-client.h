@@ -88,6 +88,20 @@ void calls_client_release_tones (CallsClient *self);
 /* the in-call screen is in front or not: the service keeps a ringing call's notification from peeking over it */
 void calls_client_set_incall_visible (CallsClient *self, gboolean visible);
 
+/* USSD (the service's ussd.h): "" (no modem that can), "idle", "active" (a code or an answer on its way),
+ * "user-response" (the network's question up) */
+const char *calls_client_get_ussd_state (CallsClient *self);
+/* @error: the ask refused (another code running, no modem, not a USSD code), in the user's words; NULL: taken, and
+ * what comes of it comes as "ussd-message" or "ussd-failed" */
+typedef void (*CallsDone) (const GError *error, gpointer data);
+void  calls_client_ussd_initiate (CallsClient *self, const char *code, CallsDone done, gpointer data);
+void  calls_client_ussd_respond (CallsClient *self, const char *text, CallsDone done, gpointer data);
+void  calls_client_ussd_cancel (CallsClient *self);
+/* *#06#: each modem's IMEI */
+void  calls_client_get_device_ids (CallsClient *self, GCancellable *cancellable, GAsyncReadyCallback callback,
+                                   gpointer data);
+GStrv calls_client_get_device_ids_finish (CallsClient *self, GAsyncResult *result, GError **error);
+
 /* the call log, newest first: CallLogEntry (call-log.h), in a GPtrArray that frees them */
 void       calls_client_get_call_log (CallsClient *self, GCancellable *cancellable, GAsyncReadyCallback callback,
                                       gpointer data);
@@ -100,7 +114,9 @@ void       calls_client_mark_missed_read (CallsClient *self);
 void       calls_client_mark_calls_read (CallsClient *self, const gint64 *ids, guint n);
 
 /* Signals: "changed" (the calls), "audio-changed" (mute, speaker), "status-changed" (status, features, country,
- * can record), "missed-changed", "call-log-changed", and "failed" (s method, u call id or 0, s message): the service
+ * can record), "missed-changed", "call-log-changed", "ussd-changed" (the USSD state), "ussd-message" (s text,
+ * b needs_reply) and "ussd-failed" (s message) for a USSD session this app started or answered in, and "failed"
+ * (s method, u call id or 0, s message): the service
  * refused an ask (the modem cannot hold, the call ended meanwhile), or could not do it after all (a recording that did
  * not start, keypad tones that could not be sent) */
 

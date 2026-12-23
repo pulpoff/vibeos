@@ -127,8 +127,9 @@ ct_page_toolbar (CtPage *self, const char *css_class, const char *nav_icon, cons
       g_signal_connect (nav, "clicked", G_CALLBACK (on_nav), self);
       gtk_box_append (GTK_BOX (bar), nav);
     }
-  /* the title starts a gap after the navigation button */
-  label = ct_label (title ? title : "", "ct-toolbar-title", CT_TOOLBAR_TITLE_SP);
+  /* every top bar's title, 72 dp from the start after the navigation button, 24 without one */
+  label = ct_label (title ? title : "", "vibeos-top-bar-title", CT_TOOLBAR_TITLE_SP);
+  gtk_widget_set_margin_start (label, nav_icon ? CT_TOOLBAR_TITLE_GAP_DP : VIBEOS_TOP_BAR_TITLE_X);
   gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
   gtk_widget_set_hexpand (label, TRUE);

@@ -1,0 +1,607 @@
+Description: GTK: the display link ticks at the panel's real refresh rate, on every device
+ WebKit paces page rendering, scrolling and requestAnimationFrame with a vblank monitor in the UI
+ process. On GTK it found the monitor's KMS connector by its size in millimetres only, and GDK swaps
+ that size for a monitor turned by 90/270 degrees: on a tablet held in landscape (Xiaomi Pad 5,
+ 1600x2560 DSI panel at 120 Hz shown at 270 degrees) nothing matched and WebKit fell back to a fixed
+ 60 Hz timer. It also fell back for good when the screen was off as the browser started, and gave
+ up on the first failed wait when the screen went off later (msm answers EINVAL, not EPERM).
+ 2.54.3 finds the connector by its name itself (Debian 2.54.3-1); this patch keeps its own lookup, which
+ also matches a turned panel by its size, tells a screen that is off, and reads the CRTC's refresh rate.
+ .
+ Now the connector is found by name ("DSI-1", GdkMonitor's connector), by size in either
+ orientation when that fails, on every KMS node; a screen that is off makes the monitor wait for its
+ CRTC (checked ten times a second) instead of failing; GTK's timer fallback ticks at the monitor's
+ own refresh rate on a steady deadline (it was 60 Hz, in whole-millisecond sleeps).
+Author: VibeOS
+Forwarded: no
+Last-Update: 2026-11-25
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitor.cpp b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitor.cpp
+index c1266e4..dd30fe8 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitor.cpp
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitor.cpp
+@@ -49,7 +49,7 @@ std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitor::create(PlatformDispl
+ {
+     static const char* forceTimer = getenv("WEBKIT_FORCE_VBLANK_TIMER");
+     if (!displayID || (forceTimer && strcmp(forceTimer, "0")))
+-        return DisplayVBlankMonitorTimer::create();
++        return DisplayVBlankMonitorTimer::create(displayID);
+ 
+ #if ENABLE(WPE_PLATFORM)
+     if (WKWPE::isUsingWPEPlatformAPI()) {
+@@ -57,7 +57,7 @@ std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitor::create(PlatformDispl
+             return monitor;
+ 
+         RELEASE_LOG_FAULT(DisplayLink, "Failed to create WPE vblank monitor, falling back to timer");
+-        return DisplayVBlankMonitorTimer::create();
++        return DisplayVBlankMonitorTimer::create(displayID);
+     }
+ #endif
+ 
+@@ -67,7 +67,7 @@ std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitor::create(PlatformDispl
+     RELEASE_LOG_FAULT(DisplayLink, "Failed to create DRM vblank monitor, falling back to timer");
+ #endif
+ 
+-    return DisplayVBlankMonitorTimer::create();
++    return DisplayVBlankMonitorTimer::create(displayID);
+ }
+ IGNORE_CLANG_WARNINGS_END
+ 
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.cpp b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.cpp
+index 415f906..c28f194 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.cpp
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.cpp
+@@ -29,14 +29,17 @@
+ #if USE(LIBDRM)
+ 
+ #include "Logging.h"
++#include <WebCore/AnimationFrameRate.h>
+ #include <WebCore/PlatformDisplay.h>
+ #include <chrono>
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <thread>
++#include <wtf/MonotonicTime.h>
+ #include <wtf/SafeStrerror.h>
+ #include <wtf/Threading.h>
+ #include <wtf/Vector.h>
++#include <wtf/text/MakeString.h>
+ #include <xf86drm.h>
+ #include <xf86drmMode.h>
+ 
+@@ -52,101 +55,98 @@
+ namespace WebKit {
+ 
+ #if PLATFORM(GTK)
+-#if USE(GTK4)
+-static CStringView monitorConnectorName(GdkMonitor* monitor)
++static uint32_t modeRefreshRate(const drmModeModeInfo* info)
+ {
+-    return CStringView::unsafeFromUTF8(gdk_monitor_get_connector(monitor));
++    uint64_t refresh = (info->clock * 1000000LL / info->htotal + info->vtotal / 2) / info->vtotal;
++    if (info->flags & DRM_MODE_FLAG_INTERLACE)
++        refresh *= 2;
++    if (info->flags & DRM_MODE_FLAG_DBLSCAN)
++        refresh /= 2;
++    if (info->vscan > 1)
++        refresh /= info->vscan;
++    return refresh;
+ }
+-#else
+-static GUniquePtr<char> monitorConnectorName(GdkMonitor* monitor)
++
++// The KMS output a GdkMonitor shows on, found by its connector name ("DSI-1"), or when GDK has none (or a name of its
++// own, like X11 drivers that say "eDP1") by its size in millimetres. GDK swaps the size of a monitor turned by 90 or
++// 270 degrees (a tablet held in landscape) and KMS does not, so either orientation matches.
++static bool connectorMatchesName(const drmModeConnector* connector, const DisplayVBlankMonitorDRM::Output& output)
+ {
+-    auto* display = gdk_monitor_get_display(monitor);
+-    auto* screen = gdk_display_get_default_screen(display);
+-    if (!screen)
+-        return { };
++    if (output.connector.isEmpty())
++        return false;
++    const char* typeName = drmModeGetConnectorTypeName(connector->connector_type);
++    return makeString(String::fromLatin1(typeName ? typeName : "Unknown"), '-', connector->connector_type_id) == output.connector;
++}
+ 
+-    const int monitorCount = gdk_display_get_n_monitors(display);
+-    for (int i = 0; i < monitorCount; ++i) {
+-        if (gdk_display_get_monitor(display, i) != monitor)
+-            continue;
+-        ALLOW_DEPRECATED_DECLARATIONS_BEGIN
+-        return GUniquePtr<char>(gdk_screen_get_monitor_plug_name(screen, i));
+-        ALLOW_DEPRECATED_DECLARATIONS_END
+-    }
+-    return { };
++static bool connectorMatchesSize(const drmModeConnector* connector, const DisplayVBlankMonitorDRM::Output& output)
++{
++    if (!output.widthMM || !output.heightMM)
++        return false;
++    return (connector->mmWidth == output.widthMM && connector->mmHeight == output.heightMM)
++        || (connector->mmWidth == output.heightMM && connector->mmHeight == output.widthMM);
+ }
+-#endif
+ 
+-static std::optional<std::pair<uint32_t, uint32_t>> findCrtc(int fd, GdkMonitor* monitor)
++// Looks for the output on one KMS node. Found: it drives the CRTC with this index at this refresh rate. Off: its
++// connector is there but drives no CRTC right now (the screen is off). drmModeGetConnectorCurrent: no probing, so
++// a lookup costs a few ioctls and never reads an EDID.
++static DisplayVBlankMonitorDRM::Lookup findCrtc(int fd, const DisplayVBlankMonitorDRM::Output& output, uint32_t& crtcIndex, unsigned& refreshRate)
+ {
+     drmModeRes* resources = drmModeGetResources(fd);
+     if (!resources)
+-        return std::nullopt;
+-
+-    uint32_t widthMM = gdk_monitor_get_width_mm(monitor);
+-    uint32_t heightMM = gdk_monitor_get_height_mm(monitor);
+-#if USE(GTK4)
+-    auto connectorName = monitorConnectorName(monitor);
+-#else
+-    auto name = monitorConnectorName(monitor);
+-    auto connectorName = CStringView::unsafeFromUTF8(name.get());
+-#endif
+-    const auto connectorNameSpan = connectorName.span();
+-    const auto dash = reverseFind(connectorNameSpan, u8'-');
+-    const auto connectorTypeID = dash != notFound ? parseInteger<uint32_t>(connectorNameSpan.subspan(dash + 1)) : std::nullopt;
++        return DisplayVBlankMonitorDRM::Lookup::NotFound;
+ 
+-    Vector<drmModeConnector*, 1> connectors;
++    drmModeConnector* byName = nullptr;
++    drmModeConnector* bySize = nullptr;
+     for (uint32_t connectorId : unsafeMakeSpan(resources->connectors, resources->count_connectors)) {
+-        auto* connector = drmModeGetConnector(fd, connectorId);
++        auto* connector = drmModeGetConnectorCurrent(fd, connectorId);
+         if (!connector)
+             continue;
+-
+-        if (connector->connection != DRM_MODE_CONNECTED || !connector->encoder_id || !connector->count_modes) {
+-            drmModeFreeConnector(connector);
++        if (connector->connection == DRM_MODE_CONNECTED && !byName && connectorMatchesName(connector, output)) {
++            byName = connector;
+             continue;
+         }
+-
+-        if (!connectorName.isEmpty()) {
+-            const auto connectorTypeName = CStringView::unsafeFromUTF8(drmModeGetConnectorTypeName(connector->connector_type));
+-            if (!connectorTypeID || *connectorTypeID != connector->connector_type_id || !equalSpans(connectorNameSpan.first(dash), connectorTypeName.span())) {
+-                drmModeFreeConnector(connector);
+-                continue;
+-            }
+-        } else if (widthMM != connector->mmWidth || heightMM != connector->mmHeight) {
+-            drmModeFreeConnector(connector);
++        if (connector->connection == DRM_MODE_CONNECTED && !bySize && connectorMatchesSize(connector, output)) {
++            bySize = connector;
+             continue;
+         }
+-
+-        connectors.append(connector);
+-    }
+-
+-    if (connectors.isEmpty()) {
+-        drmModeFreeResources(resources);
+-        return std::nullopt;
++        drmModeFreeConnector(connector);
+     }
+-
+-    std::optional<std::pair<uint32_t, uint32_t>> returnValue;
+-
+-    // FIXME: if there are multiple connectors, check other properties.
+-    if (drmModeEncoder* encoder = drmModeGetEncoder(fd, connectors[0]->encoder_id)) {
+-        const auto crtcIds = unsafeMakeSpan(resources->crtcs, resources->count_crtcs);
+-        for (unsigned i = 0; i < crtcIds.size(); ++i) {
+-            if (crtcIds[i] == encoder->crtc_id) {
+-                returnValue = { i, gdk_monitor_get_refresh_rate(monitor) };
++    drmModeConnector* connector = byName ? byName : bySize;
++
++    auto result = DisplayVBlankMonitorDRM::Lookup::NotFound;
++    if (connector) {
++        result = DisplayVBlankMonitorDRM::Lookup::Off;
++        drmModeEncoder* encoder = connector->encoder_id ? drmModeGetEncoder(fd, connector->encoder_id) : nullptr;
++        if (encoder && encoder->crtc_id) {
++            const auto crtcIds = unsafeMakeSpan(resources->crtcs, resources->count_crtcs);
++            for (unsigned i = 0; i < crtcIds.size(); ++i) {
++                if (crtcIds[i] != encoder->crtc_id)
++                    continue;
++                if (drmModeCrtc* crtc = drmModeGetCrtc(fd, crtcIds[i])) {
++                    if (crtc->mode_valid) {
++                        crtcIndex = i;
++                        refreshRate = modeRefreshRate(&crtc->mode);
++                        result = DisplayVBlankMonitorDRM::Lookup::Found;
++                    }
++                    drmModeFreeCrtc(crtc);
++                }
+                 break;
+             }
+         }
+-        drmModeFreeEncoder(encoder);
++        if (encoder)
++            drmModeFreeEncoder(encoder);
+     }
+ 
+-    while (!connectors.isEmpty())
+-        drmModeFreeConnector(connectors.takeLast());
+-
++    if (byName)
++        drmModeFreeConnector(byName);
++    if (bySize)
++        drmModeFreeConnector(bySize);
+     drmModeFreeResources(resources);
+-
+-    return returnValue;
++    return result;
+ }
+-#elif PLATFORM(WPE)
++#endif
++
++#if PLATFORM(WPE)
+ static std::optional<std::pair<uint32_t, uint32_t>> findCrtc(int fd)
+ {
+     drmModeRes* resources = drmModeGetResources(fd);
+@@ -205,80 +205,185 @@ static std::optional<std::pair<uint32_t, uint32_t>> findCrtc(int fd)
+ }
+ #endif
+ 
+-struct DrmNodeWithCrtc {
+-    UnixFileDescriptor drmNodeFd;
+-    std::pair<uint32_t, uint32_t> crtcInfo;
+-};
++static int crtcBitmaskForIndex(uint32_t crtcIndex)
++{
++    if (crtcIndex > 1)
++        return ((crtcIndex << DRM_VBLANK_HIGH_CRTC_SHIFT) & DRM_VBLANK_HIGH_CRTC_MASK);
++    if (crtcIndex > 0)
++        return DRM_VBLANK_SECONDARY;
++    return 0;
++}
++
++static bool waitForVBlankOn(int fd, int crtcBitmask, unsigned sequence, int* error = nullptr)
++{
++    drmVBlank vblank;
++    vblank.request.type = static_cast<drmVBlankSeqType>(DRM_VBLANK_RELATIVE | crtcBitmask);
++    vblank.request.sequence = sequence;
++    vblank.request.signal = 0;
++    auto ret = drmWaitVBlank(fd, &vblank);
++    if (error)
++        *error = ret;
++    return !ret;
++}
++
+ #if PLATFORM(GTK)
+-static std::optional<DrmNodeWithCrtc> findDrmNodeWithCrtc(GdkMonitor* monitor)
+-#else
+-static std::optional<DrmNodeWithCrtc> findDrmNodeWithCrtc()
+-#endif
++// Every KMS node is asked, not only the one the GPU renders with: the display controller and the GPU are separate
++// DRM devices on many SoCs.
++static DisplayVBlankMonitorDRM::Lookup findOutput(const DisplayVBlankMonitorDRM::Output& output, UnixFileDescriptor& nodeFd, int& crtcBitmask, unsigned& refreshRate)
+ {
+     std::array<drmDevicePtr, 64> devices;
+     const int devicesNum = drmGetDevices2(0, devices.data(), devices.size());
+     if (devicesNum <= 0)
+-        return { };
+-    for (int i = 0; i < devicesNum; i++) {
++        return DisplayVBlankMonitorDRM::Lookup::NotFound;
++    auto result = DisplayVBlankMonitorDRM::Lookup::NotFound;
++    for (int i = 0; i < devicesNum && result == DisplayVBlankMonitorDRM::Lookup::NotFound; i++) {
+         if (!(devices[i]->available_nodes & (1 << DRM_NODE_PRIMARY)))
+             continue;
+         auto fd = UnixFileDescriptor { open(devices[i]->nodes[DRM_NODE_PRIMARY], O_RDWR | O_CLOEXEC), UnixFileDescriptor::Adopt };
+         if (!fd)
+             continue;
+-        std::optional<std::pair<uint32_t, uint32_t>> crtcInfo;
+-#if PLATFORM(GTK)
+-        crtcInfo = findCrtc(fd.value(), monitor);
+-#else
+-        crtcInfo = findCrtc(fd.value());
+-#endif
+-        if (crtcInfo) {
+-            drmFreeDevices(devices.data(), devicesNum);
+-            return DrmNodeWithCrtc { WTF::move(fd), *crtcInfo };
++        uint32_t crtcIndex = 0;
++        result = findCrtc(fd.value(), output, crtcIndex, refreshRate);
++        if (result != DisplayVBlankMonitorDRM::Lookup::NotFound) {
++            nodeFd = WTF::move(fd);
++            crtcBitmask = crtcBitmaskForIndex(crtcIndex);
+         }
+     }
+     drmFreeDevices(devices.data(), devicesNum);
+-    return { };
++    return result;
+ }
+ 
+-static int crtcBitmaskForIndex(uint32_t crtcIndex)
++static unsigned monitorRefreshRate(GdkMonitor* monitor)
+ {
+-    if (crtcIndex > 1)
+-        return ((crtcIndex << DRM_VBLANK_HIGH_CRTC_SHIFT) & DRM_VBLANK_HIGH_CRTC_MASK);
+-    if (crtcIndex > 0)
+-        return DRM_VBLANK_SECONDARY;
+-    return 0;
++    // mHz, and 119999 for a 120 Hz panel: round it
++    unsigned refreshRate = (gdk_monitor_get_refresh_rate(monitor) + 500) / 1000;
++    return refreshRate ? refreshRate : WebCore::FullSpeedFramesPerSecond;
+ }
+ 
+ std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitorDRM::create(PlatformDisplayID displayID)
+ {
+-#if PLATFORM(GTK)
+     auto* screen = ScreenManager::singleton().screen(displayID);
+     if (!screen) {
+         RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: no screen found", displayID);
+         return nullptr;
+     }
+-#endif
+ 
+-    std::optional<DrmNodeWithCrtc> drmNodeWithCrtcInfo;
+-#if PLATFORM(GTK)
+-    drmNodeWithCrtcInfo = findDrmNodeWithCrtc(screen);
+-#elif PLATFORM(WPE)
+-    drmNodeWithCrtcInfo = findDrmNodeWithCrtc();
+-#endif
++    Output output { String::fromUTF8(gdk_monitor_get_connector(screen)).isolatedCopy(), static_cast<uint32_t>(gdk_monitor_get_width_mm(screen)), static_cast<uint32_t>(gdk_monitor_get_height_mm(screen)) };
++    UnixFileDescriptor fd;
++    int crtcBitmask = 0;
++    unsigned refreshRate = monitorRefreshRate(screen);
++    auto lookup = findOutput(output, fd, crtcBitmask, refreshRate);
++    switch (lookup) {
++    case Lookup::NotFound:
++        RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: no KMS connector for %s", displayID, output.connector.utf8().data());
++        return nullptr;
++    case Lookup::Found: {
++        int error = 0;
++        if (!waitForVBlankOn(fd.value(), crtcBitmask, 0, &error)) {
++            RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: drmWaitVBlank failed: %s", displayID, safeStrerror(-error).data());
++            return nullptr;
++        }
++        RELEASE_LOG(DisplayLink, "[UI] vblank monitor for display %u: %s at %u Hz", displayID, output.connector.utf8().data(), refreshRate);
++        break;
++    }
++    case Lookup::Off:
++        // The screen is off: the monitor waits for its CRTC to come back
++        RELEASE_LOG(DisplayLink, "[UI] vblank monitor for display %u: %s is off, %u Hz when it is on", displayID, output.connector.utf8().data(), refreshRate);
++        break;
++    }
++    return makeUnique<DisplayVBlankMonitorDRM>(refreshRate, WTF::move(output), WTF::move(fd), crtcBitmask, lookup == Lookup::Found);
++}
++
++DisplayVBlankMonitorDRM::DisplayVBlankMonitorDRM(unsigned refreshRate, Output&& output, UnixFileDescriptor&& fd, int crtcBitmask, bool crtcActive)
++    : DisplayVBlankMonitorThreaded(refreshRate)
++    , m_output(WTF::move(output))
++    , m_fd(WTF::move(fd))
++    , m_crtcBitmask(crtcBitmask)
++    , m_crtcActive(crtcActive)
++{
++}
++
++// Upstream gave up for good on the first failed wait (and took the 60 Hz timer when the screen was off as the
++// browser started). A wait fails when the screen goes off (msm answers EINVAL) or the output moves to another CRTC:
++// look for the output again, ten times a second while it is off, and wait on its CRTC as soon as it is back.
++bool DisplayVBlankMonitorDRM::waitForVBlank() const
++{
++    if (m_crtcActive) {
++        int error = 0;
++        if (waitForVBlankOn(m_fd.value(), m_crtcBitmask, 1, &error))
++            return true;
++        RELEASE_LOG(DisplayLink, "[UI] vblank wait on %s failed (%s): looking for it again", m_output.connector.utf8().data(), safeStrerror(-error).data());
++        m_crtcActive = false;
++    }
++
++    unsigned refreshRate = 0;
++    uint32_t crtcIndex = 0;
++    auto lookup = Lookup::NotFound;
++    if (m_fd)
++        lookup = findCrtc(m_fd.value(), m_output, crtcIndex, refreshRate);
++    if (lookup == Lookup::NotFound) {
++        // the connector left this node (unplugged): look on every node, once a second
++        auto now = MonotonicTime::now();
++        if (now >= m_nextNodeSearch) {
++            int crtcBitmask = 0;
++            m_fd = { };
++            lookup = findOutput(m_output, m_fd, crtcBitmask, refreshRate);
++            if (lookup == Lookup::Found)
++                m_crtcBitmask = crtcBitmask;
++            m_nextNodeSearch = now + 1_s;
++        }
++    } else if (lookup == Lookup::Found)
++        m_crtcBitmask = crtcBitmaskForIndex(crtcIndex);
++
++    if (lookup == Lookup::Found && waitForVBlankOn(m_fd.value(), m_crtcBitmask, 1)) {
++        RELEASE_LOG(DisplayLink, "[UI] vblank monitor: %s is on again", m_output.connector.utf8().data());
++        m_crtcActive = true;
++        return true;
++    }
++
++    // No CRTC to wait on (the screen is off): keep the display link going slowly.
++    std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    return true;
++}
++#else
++struct DrmNodeWithCrtc {
++    UnixFileDescriptor drmNodeFd;
++    std::pair<uint32_t, uint32_t> crtcInfo;
++};
++
++static std::optional<DrmNodeWithCrtc> findDrmNodeWithCrtc()
++{
++    std::array<drmDevicePtr, 64> devices;
++    const int devicesNum = drmGetDevices2(0, devices.data(), devices.size());
++    if (devicesNum <= 0)
++        return { };
++    for (int i = 0; i < devicesNum; i++) {
++        if (!(devices[i]->available_nodes & (1 << DRM_NODE_PRIMARY)))
++            continue;
++        auto fd = UnixFileDescriptor { open(devices[i]->nodes[DRM_NODE_PRIMARY], O_RDWR | O_CLOEXEC), UnixFileDescriptor::Adopt };
++        if (!fd)
++            continue;
++        if (auto crtcInfo = findCrtc(fd.value())) {
++            drmFreeDevices(devices.data(), devicesNum);
++            return DrmNodeWithCrtc { WTF::move(fd), *crtcInfo };
++        }
++    }
++    drmFreeDevices(devices.data(), devicesNum);
++    return { };
++}
++
++std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitorDRM::create(PlatformDisplayID displayID)
++{
++    auto drmNodeWithCrtcInfo = findDrmNodeWithCrtc();
+     if (!drmNodeWithCrtcInfo) {
+         RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: no drm node with CRTC found", displayID);
+         return nullptr;
+     }
+ 
+     auto crtcBitmask = crtcBitmaskForIndex(drmNodeWithCrtcInfo->crtcInfo.first);
+-
+-    drmVBlank vblank;
+-    vblank.request.type = static_cast<drmVBlankSeqType>(DRM_VBLANK_RELATIVE | crtcBitmask);
+-    vblank.request.sequence = 0;
+-    vblank.request.signal = 0;
+-    auto ret = drmWaitVBlank(drmNodeWithCrtcInfo->drmNodeFd.value(), &vblank);
+-    if (ret) {
+-        RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: drmWaitVBlank failed: %s", displayID, safeStrerror(-ret).data());
++    int error = 0;
++    if (!waitForVBlankOn(drmNodeWithCrtcInfo->drmNodeFd.value(), crtcBitmask, 0, &error)) {
++        RELEASE_LOG_FAULT(DisplayLink, "Could not create a vblank monitor for display %u: drmWaitVBlank failed: %s", displayID, safeStrerror(-error).data());
+         return nullptr;
+     }
+ 
+@@ -312,6 +417,7 @@ bool DisplayVBlankMonitorDRM::waitForVBlank() const
+     }
+     return true;
+ }
++#endif
+ 
+ } // namespace WebKit
+ 
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.h b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.h
+index 09e82e5..4a0173b 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.h
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorDRM.h
+@@ -28,6 +28,8 @@
+ #if USE(LIBDRM)
+ 
+ #include "DisplayVBlankMonitorThreaded.h"
++#include <wtf/MonotonicTime.h>
++#include <wtf/text/WTFString.h>
+ #include <wtf/unix/UnixFileDescriptor.h>
+ 
+ namespace WebKit {
+@@ -35,14 +37,34 @@ namespace WebKit {
+ class DisplayVBlankMonitorDRM final : public DisplayVBlankMonitorThreaded {
+ public:
+     static std::unique_ptr<DisplayVBlankMonitor> create(PlatformDisplayID);
++#if PLATFORM(GTK)
++    // The output a GdkMonitor shows on, as KMS names it
++    struct Output {
++        String connector;
++        uint32_t widthMM { 0 };
++        uint32_t heightMM { 0 };
++    };
++    enum class Lookup { NotFound, Off, Found };
++    DisplayVBlankMonitorDRM(unsigned, Output&&, WTF::UnixFileDescriptor&&, int, bool);
++#else
+     DisplayVBlankMonitorDRM(unsigned, WTF::UnixFileDescriptor&&, int);
++#endif
+ 
+ private:
+     Type type() const override { return Type::Drm; }
+     bool waitForVBlank() const override;
+ 
++#if PLATFORM(GTK)
++    // all but m_output belong to the vblank thread once it runs
++    Output m_output;
++    mutable WTF::UnixFileDescriptor m_fd;
++    mutable int m_crtcBitmask { 0 };
++    mutable bool m_crtcActive { false };
++    mutable MonotonicTime m_nextNodeSearch;
++#else
+     WTF::UnixFileDescriptor m_fd;
+     int m_crtcBitmask { 0 };
++#endif
+ };
+ 
+ } // namespace WebKit
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.cpp b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.cpp
+index 036c08e..2c76c32 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.cpp
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.cpp
+@@ -27,24 +27,47 @@
+ #include "DisplayVBlankMonitorTimer.h"
+ 
+ #include <WebCore/AnimationFrameRate.h>
++
++#if PLATFORM(GTK)
++#include "ScreenManager.h"
++#include <gtk/gtk.h>
++#endif
+ #include <chrono>
+ #include <thread>
++#include <wtf/MonotonicTime.h>
+ 
+ namespace WebKit {
+ 
+-std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitorTimer::create()
++// Without a vblank to wait on, tick at the screen's refresh rate (GTK says what it is), not at a fixed 60 Hz: on a
++// 120 Hz panel the pages and their scrolling were held to half its rate.
++std::unique_ptr<DisplayVBlankMonitor> DisplayVBlankMonitorTimer::create(PlatformDisplayID displayID)
+ {
+-    return makeUnique<DisplayVBlankMonitorTimer>();
++    unsigned refreshRate = WebCore::FullSpeedFramesPerSecond;
++#if PLATFORM(GTK)
++    if (auto* screen = displayID ? ScreenManager::singleton().screen(displayID) : nullptr) {
++        if (unsigned rate = (gdk_monitor_get_refresh_rate(screen) + 500) / 1000)
++            refreshRate = rate;
++    }
++#else
++    UNUSED_PARAM(displayID);
++#endif
++    return makeUnique<DisplayVBlankMonitorTimer>(refreshRate);
+ }
+ 
+-DisplayVBlankMonitorTimer::DisplayVBlankMonitorTimer()
+-    : DisplayVBlankMonitorThreaded(WebCore::FullSpeedFramesPerSecond)
++DisplayVBlankMonitorTimer::DisplayVBlankMonitorTimer(unsigned refreshRate)
++    : DisplayVBlankMonitorThreaded(refreshRate)
+ {
+ }
+ 
+ bool DisplayVBlankMonitorTimer::waitForVBlank() const
+ {
+-    std::this_thread::sleep_for(std::chrono::milliseconds(1000 / m_refreshRate));
++    // a steady deadline: 1000 / 120 ms in whole milliseconds made 125 Hz, and every sleep's lateness added up
++    auto interval = 1_s / m_refreshRate;
++    auto now = MonotonicTime::now();
++    if (m_nextTick < now - interval)
++        m_nextTick = now;
++    m_nextTick += interval;
++    std::this_thread::sleep_for(std::chrono::microseconds(static_cast<int64_t>((m_nextTick - now).microseconds())));
+     return true;
+ }
+ 
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.h b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.h
+index a50958d..1e9ac05 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.h
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorTimer.h
+@@ -26,17 +26,20 @@
+ #pragma once
+ 
+ #include "DisplayVBlankMonitorThreaded.h"
++#include <wtf/MonotonicTime.h>
+ 
+ namespace WebKit {
+ 
+ class DisplayVBlankMonitorTimer final : public DisplayVBlankMonitorThreaded {
+ public:
+-    static std::unique_ptr<DisplayVBlankMonitor> create();
+-    explicit DisplayVBlankMonitorTimer();
++    static std::unique_ptr<DisplayVBlankMonitor> create(PlatformDisplayID = 0);
++    explicit DisplayVBlankMonitorTimer(unsigned refreshRate);
+ 
+ private:
+     Type type() const override { return Type::Timer; }
+     bool waitForVBlank() const override;
++
++    mutable MonotonicTime m_nextTick;
+ };
+ 
+ } // namespace WebKit

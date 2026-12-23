@@ -1,0 +1,40 @@
+From: pulpoff <pashkovsky@gmail.com>
+Subject: [PATCH] workspacesView: Connect monitors-changed before building the views
+
+WorkspacesDisplay built its views, one per monitor, and connected its
+own 'monitors-changed' handler after them. Each view's workspaces have a
+WorkspaceBackground that connects to 'monitors-changed' as well, to make
+its background again, so at the first change after the shell started
+the backgrounds ran first: a view of a monitor just gone made a
+Meta.BackgroundActor for a monitor index mutter no longer has, four
+libmutter criticals (meta_display_get_monitor_geometry: assertion
+'monitor >= 0 && monitor < n_logical_monitors' failed), before
+WorkspacesDisplay destroyed that view in the same emission. Views built
+by the handler itself connect after it, so later changes were clean.
+Connect the handler before the first views are built.
+
+Seen as a phone with VibeOS 0.1.8 starts locked with a TV plugged in:
+VibeOS's extension turns the TV off until the unlock, the first monitor
+change after the shell started (extension/tests/lock-fail-closed.sh tv).
+
+For gnome-shell-mobile 51.1.mobile.22, after 0006.
+---
+diff --git a/js/ui/workspacesView.js b/js/ui/workspacesView.js
+index f6af4ba..03dc147 100644
+--- a/js/ui/workspacesView.js
++++ b/js/ui/workspacesView.js
+@@ -790,9 +790,13 @@ export class WorkspacesDisplay extends St.Widget {
+ 
+         this._gestureActive = false; // touch(pad) gestures
+ 
+-        this._updateWorkspacesViews();
++        // Connected before the views are built: their workspaces' backgrounds
++        // connect to 'monitors-changed' too, and have to run after this
++        // handler, which replaces their views. Before it, a view of a monitor
++        // just gone made its backgrounds again for that monitor.
+         Main.layoutManager.connectObject('monitors-changed',
+             () => this._updateWorkspacesViews(), this);
++        this._updateWorkspacesViews();
+ 
+         Main.overview.connectObject(
+             'windows-restacked', this._onRestacked.bind(this),

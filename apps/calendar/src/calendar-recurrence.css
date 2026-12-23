@@ -71,7 +71,7 @@
 .cal-recur-number text {
   padding: 0;
   background: none;
-  font-size: 14sp;
+  font-size: 16sp;                       /* every text input's */
   font-weight: 400;
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
@@ -107,9 +107,9 @@
   min-height: 48dp;
 }
 
-.cal-recur-day-face {                    /* bold (900 with "Bold text" on), in caps */
+.cal-recur-day-face {                    /* medium as every label (800 with "Bold text" on), in caps */
   font-size: 12sp;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* the monthly choices: a radio mark, then the text */
@@ -160,22 +160,6 @@
   padding: 4dp 2dp 0 2dp;
 }
 
-.cal-recur-done {
-  min-height: 48dp;
-  color: @vibeos_primary;
-}
-
-.cal-recur-done label {
-  font-size: 14sp;
-  font-weight: 500;
-}
-
-.cal-recur-done:disabled {
+.cal-recur-done:disabled {               /* every app's text button otherwise */
   color: alpha(@vibeos_on_surface, 0.38);
-}
-
-/* the editor's Repeat button off (a rule the dialog cannot show) */
-.cal-outlined:disabled {
-  color: alpha(@vibeos_on_surface, 0.38);
-  border-color: alpha(@vibeos_on_surface, 0.12);
 }

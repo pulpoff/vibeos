@@ -150,7 +150,7 @@ if [ -n "$FULL" ] && [ $DEVICE = nabu ]; then
 fi
 # the partition the one-zip keeps the table from before in (its last 512 KiB), its name, and the table's sectors
 # (the protective MBR, the primary header and entries; the backup entries and header)
-GPN= GPP= GT0= GT1=
+GPN= GPP= GT0= GT1= NOTABLE=
 case $TABLE in s5e) GPN=recovery GPP=$PREC GT0=34 GT1=33 ;; nabu) GPN=boot$S GPP=$PBOOT GT0=3 GT1=5 ;; esac
 RN=${RN:-$PNAME}
 [ "${EXPECT:-}" != slot ] || { echo "EXPECT=slot: gone with the Xiaomi Pad 5's r6 zip, which installs into the slot its recovery runs in (ZT_SLOT=_b: a case of its own)" >&2; exit 2; }
@@ -519,7 +519,11 @@ if [ -n "${HELD:-}" ]; then
 	echo "  (harness: $VTH maps userdata and stays, as a recovery with metadata encryption keeps its map)"
 	run sys.zip held; SRC=$?
 	echo "  prop: $(tr '\n' ' ' < $R/tmp/vibeos.prop)"
-	[ $SRC != 0 ] && grep -q '^error=.*restart into recovery and install' $R/tmp/vibeos.prop &&
+	# a recovery that can restart into itself: restart into recovery and install again; the Pad 5's TWRP, which is
+	# booted from the computer (0.1.8's wording, checked in full with the held run's screen below): "Step 1 of 2 is
+	# done (not an error)", and sideload the same zip again
+	[ $SRC != 0 ] && grep -q -e '^error=.*restart into recovery and install' \
+		-e '^error=Step 1 of 2 is done (not an error): .*sideload the same zip' $R/tmp/vibeos.prop &&
 		ok "held: stopped, telling to restart and install again: $(grep '^error=' $R/tmp/vibeos.prop | cut -c7-80)..." ||
 		bad "held: exit $SRC, $(grep '^error=' $R/tmp/vibeos.prop)"
 	ch=$(changed | tr ' ' '\n' | grep -vx -e "$PNEW" -e '' | tr '\n' ' ')	# (PRE existing: the earlier PNAME behind userdata is gone)
@@ -705,7 +709,7 @@ s5e_full() {
 	[ -z "$ch" ] && ok "every other partition untouched" || bad "partitions changed:$ch"
 	[ "$MODE" != inplace ] || { sed -n 's/^ui_print *//p' $F/system.screen | grep -qx "Android's data partition (userdata) becomes VibeOS's, the whole storage. The partition table is not changed." &&
 		ok "the screen: userdata becomes VibeOS's, the table not changed" || bad "the screen: no word that the table stays"; }
-	case $PRE in fresh|r3stuck) ;; *) echo "  (PRE $PRE: no table from before to keep)"; return 0 ;; esac
+	case $PRE in fresh|r3stuck) ;; *) echo "  (PRE $PRE: no table from before to keep)"; NOTABLE=1; return 0 ;; esac
 	[ -s $F/gpt-orig.bin ] || { bad "no gpt-orig.bin"; return 0; }
 	GH=$(sha256sum < $F/gpt-orig.bin | cut -d' ' -f1) GB=$(stat -c %s $F/gpt-orig.bin)
 	sudo -n dd if=$RP bs=4096 skip=$TB count=1 status=none | tr -d '\000' > $F/gpt-stash.txt
@@ -776,7 +780,7 @@ nabu_full() {
 		grep -q "^# (a second run: the first run's copy of the partition table was taken out of boot$S's copy again;" $F/boot-dtbo-before.txt &&
 			ok "the second run: boot$S's copy made again from the first run's record" || bad "the second run: boot-dtbo-before.txt does not say the copy was made again"
 	fi
-	[ -s $F/gpt-orig.bin ] || { echo "  (no table from before to keep)"; return 0; }
+	[ -s $F/gpt-orig.bin ] || { echo "  (no table from before to keep)"; NOTABLE=1; return 0; }
 	GH=$(sha256sum < $F/gpt-orig.bin | cut -d' ' -f1) GB=$(stat -c %s $F/gpt-orig.bin)
 	sudo -n dd if=$RP bs=4096 skip=$TB count=1 status=none | tr -d '\000' > $F/gpt-stash.txt
 	sudo -n dd if=$RP bs=4096 skip=$((TB + 1)) count=$(((GB + 4095) / 4096)) status=none | head -c $GB > $F/gpt-stash.bin
@@ -1083,7 +1087,8 @@ fi
 # 4 (INSTALL-nabu.txt's alike, from boot_b), as adb shell runs them, with recovery's own toybox in its chroot: the copy
 # read from the end of recovery (boot_b) (blockdev, dd, tr), its sha256 checked, then its two dd lines, must put the
 # table back byte for byte as it was before session 1. WBACK: it came to its verdict (an error in a word of the block
-# would leave it without one, silently)
+# would leave it without one, silently). NOTABLE: the case keeps no table from before (s5e_full, nabu_full), so it
+# has no way back to check
 WBACK=
 if [ -n "$GPN" ] && [ "${DRC:-}" = 0 ] && [ -s $F/gpt-stash.txt ]; then
 	L1=$(grep '^dd ' $F/gpt-stash.txt | sed -n 1p) L2=$(grep '^dd ' $F/gpt-stash.txt | sed -n 2p)
@@ -1112,6 +1117,6 @@ if [ -n "$GPN" ] && [ "${DRC:-}" = 0 ] && [ -s $F/gpt-stash.txt ]; then
 		bad "the way back: the copy's dd lines are not the ones expected: '$L1' '$L2'"; WBACK=1
 	fi
 fi
-[ -z "$GPN" ] || [ "${DRC:-}" != 0 ] || [ -n "$WBACK" ] || bad "the way back did not come to a verdict (no copy of the table read, or an error in the harness)"
+[ -z "$GPN" ] || [ "${DRC:-}" != 0 ] || [ -n "$WBACK" ] || [ -n "$NOTABLE" ] || bad "the way back did not come to a verdict (no copy of the table read, or an error in the harness)"
 echo "== $FAILS failures"
 [ $FAILS = 0 ]

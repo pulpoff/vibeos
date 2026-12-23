@@ -8,6 +8,7 @@
 #include "call-speaker.h"
 #include "call-tones.h"
 #include "contacts.h"
+#include "mmi.h"
 #include "modem.h"
 #include "phone.h"
 #include "phone-number.h"
@@ -1240,6 +1241,21 @@ post_dial_of (const char *number)
   return g_string_free (out, FALSE);
 }
 
+gboolean
+calls_in_call (Calls *self)
+{
+  for (guint i = 0; i < self->calls->len; i++)
+    if (is_live (self->calls->pdata[i]))
+      return TRUE;
+  return FALSE;
+}
+
+Modem *
+calls_get_modem (Calls *self)
+{
+  return self->modem;
+}
+
 guint
 calls_dial (Calls *self, const char *number, GError **error)
 {
@@ -1256,6 +1272,13 @@ calls_dial (Calls *self, const char *number, GError **error)
   if (!*digits)
     {
       g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, _("No number to call"));
+      return 0;
+    }
+  /* a code (*100#, **21*…#, #31#…) is not a number: the Phone's dialpad sends it as what it is (USSD), and other
+   * apps open the dialpad with it. An emergency number is a number, whatever it looks like */
+  if (mmi_classify (number, calls_in_call (self), NULL, NULL) != MMI_NUMBER)
+    {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, _("This is a code, not a number to call"));
       return 0;
     }
   /* no SIM, or no network of its own: only the emergency numbers go through (and the modem knows which) */

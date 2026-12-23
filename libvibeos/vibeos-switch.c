@@ -1,6 +1,8 @@
 /* VibeosSwitch: see vibeos-switch.h. */
 #include "vibeos-switch.h"
 #include "vibeos-anim.h"
+#include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-focus-private.h"
 #include "vibeos-style.h"
 
@@ -13,6 +15,14 @@
 #define THUMB_PLAIN    16      /* without an icon, off: a smaller thumb */
 #define TARGET_H       48      /* the touch target, tall enough for a thumb */
 #define TOGGLE_MS      250
+/* Business's (vibeos-business.c): a lower track, the knob nearly as tall, as on the mock-ups it was drawn from */
+#define BUSINESS_TRACK_H  30
+#define BUSINESS_KNOB     26
+#define BUSINESS_INSET    2
+/* Space's (vibeos-space.c): smaller again, a slim lit track, as the Space mock-ups' */
+#define SPACE_TRACK_W     46
+#define SPACE_TRACK_H     26
+#define SPACE_KNOB        22
 
 struct _VibeosSwitch {
   GtkWidget  parent;
@@ -49,6 +59,22 @@ vibeos_switch_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   double w = gtk_widget_get_width (widget), h = gtk_widget_get_height (widget);
   double x = (w - TRACK_W) / 2, y = (h - TRACK_H) / 2;
   float t = self->position;
+
+  /* Business: a glowing rose-gold track with a brushed-bronze knob on, a dark groove with a dark metal knob off */
+  if (_vibeos_business ())
+    {
+      _vibeos_business_switch (snapshot, widget, x, (h - BUSINESS_TRACK_H) / 2, TRACK_W, BUSINESS_TRACK_H,
+                               BUSINESS_KNOB, BUSINESS_INSET, t);
+      return;
+    }
+  /* Space: a steel knob, on at the end of a track of blue-lit glass, off at the start of a dark one (the same
+   * parts as Business's, smaller) */
+  if (_vibeos_space ())
+    {
+      _vibeos_space_switch (snapshot, widget, x + (TRACK_W - SPACE_TRACK_W) / 2.0, (h - SPACE_TRACK_H) / 2,
+                            SPACE_TRACK_W, SPACE_TRACK_H, SPACE_KNOB, BUSINESS_INSET, t);
+      return;
+    }
 
   /* every colour blends with the thumb's position, so they change as it slides */
   GdkRGBA track_off = vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGHEST), track_on = vibeos_color (VIBEOS_PRIMARY);

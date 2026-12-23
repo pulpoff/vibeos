@@ -49,13 +49,6 @@
   color: @vibeos_secondary;
 }
 
-/* Delete and Dismiss: borderless buttons with the body text's look */
-.vibeos-text-button.alarm-text-button {
-  font-size: 14sp;
-  font-weight: 500;
-  padding: 0 12dp 0 4dp;
-}
-
 /* the empty list: the picture over "No Alarms", both faint */
 .no-alarms {
   color: alpha(@vibeos_on_surface, 0.38);
@@ -81,17 +74,14 @@
 }
 
 /* a tablet: the big clock larger (at 100 sp and more it no longer grows with Font size), the date and the next alarm
- * a size up; the title and the tab bar's labels keep their size whatever the Font size, as their bars do */
+ * a size up; the tab bar's labels keep their size whatever the Font size, as their bar does (the title is every
+ * bar's, 22 sp, as on a phone) */
 window.tablet .main-clock {
   font-size: 125sp;
 }
 
 window.tablet clock-page .body {
   font-size: 18sp;
-}
-
-window.tablet .vibeos-app-bar > .vibeos-top-bar-title {
-  font-size: 22dp;
 }
 
 window.tablet .vibeos-nav-label {
@@ -275,9 +265,9 @@ timer-setup {
 
 /* --- the cities picker */
 
-/* the index: larger for a letter than for a GMT offset */
+/* the index: larger for a letter than for a GMT offset, medium as every label */
 .city-index {
-  font-weight: 600;
+  font-weight: 500;
   color: @vibeos_on_surface;
 }
 
@@ -336,12 +326,15 @@ timer-setup {
   background-image: linear-gradient(to bottom, alpha(@vibeos_shadow, 0.3), alpha(@vibeos_shadow, 0));
 }
 
-/* the expanded search field, and its hint */
+/* the expanded search field: every app's (.vibeos-search-field, 52 dp, 16 sp) between Up and ⋮ (on a wide window
+ * no wider than a phone's, in the middle: city-picker.c), the query 16 dp in and the close button inside its end; and
+ * the hint */
+.city-search-field {
+  margin: 0 4dp;
+}
+
 .city-search {
-  font-size: 16sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-  caret-color: @vibeos_primary;
+  margin-left: 16dp;
 }
 
 .city-search > placeholder {

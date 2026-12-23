@@ -215,12 +215,11 @@ info_tab_strip_append (InfoTabStrip *self, const char *icon_name, const char *la
   gtk_widget_add_css_class (box, "info-tab-content");
   gtk_widget_set_halign (box, GTK_ALIGN_CENTER);
   gtk_image_set_pixel_size (GTK_IMAGE (image), 18);
-  gtk_widget_add_css_class (image, "info-tab-icon");
-  gtk_widget_add_css_class (text, "info-tab-label");
   gtk_box_append (GTK_BOX (box), image);
   gtk_box_append (GTK_BOX (box), text);
   tab = vibeos_pressable_new (box);
-  gtk_widget_add_css_class (tab, "info-tab");
+  /* libvibeos's tab (vibeos.css): the icon and the label in its colours */
+  gtk_widget_add_css_class (tab, "vibeos-tab");
   gtk_widget_set_hexpand (tab, TRUE);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tab), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);

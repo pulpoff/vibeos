@@ -45,6 +45,8 @@ grep -q "'./gi-St.js'" "$t/m/statusbar.js" && grep -q "'./gi-NM.js'" "$t/m/state
 printf "\nexport {TILES as _TILES};\n" >> "$t/m/qs.js"
 # the tiles' order as it is (its default and sizes), the edit mode a stand-in
 cp "$src/tileorder.js" "$t/m/"
+# Material's geometry (shadematerial.js: plain arithmetic), as it is
+cp "$src/shadematerial.js" "$t/m/"
 printf "export class TileEditPage {}\n" > "$t/m/tileedit.js"
 # icons.js: its painters as they are, its actor classes (St.DrawingArea's virtual functions) stand-ins
 sed -E -e "s#'gi://St'#'./gi-St.js'#" -e '/^\/\/ St.DrawingArea draws its picture again/,$d' "$src/icons.js" \
@@ -164,6 +166,16 @@ printf "export const setUserOrientationLock = () => {};\nexport const userOrient
 	> "$t/m/rotation.js"
 printf "export const addEndMark = () => {};\n" > "$t/m/endmark.js"
 printf "export class MediaCard {}\n" > "$t/m/media.js"
+# the Top shade's sculpted looks (qsskin.js): none chosen here
+cat > "$t/m/qsskin.js" <<'EOF'
+export class ButtonSkin {}
+export class PanelSkin {}
+export class PillSkin {}
+export class SliderSkin {}
+export class TileSkin {}
+export const dropSkinCaches = () => {};
+export const prebake = () => () => {};
+EOF
 printf "export class SpongyList {}\n" > "$t/m/spongy.js"
 cat > "$t/m/volume.js" <<'EOF'
 export const RINGER_MODES = [{profile: 'full', icon: 'ic_volume_ringer'},

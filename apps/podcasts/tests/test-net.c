@@ -2,7 +2,9 @@
  * the size limit, the ways real feeds failed (a redirect chain, gone, a server's trouble, a redirect to nowhere, a
  * firewall's User-Agent rules, gzip and deflate, a charset, a dropped connection, no answer), progress, pictures cached; downloads whole, resumed after a broken connection, restarted when the file
  * changed, refused when a web page comes instead, cancelled, held back on a network that counts the data, and
- * deleted. */
+ * deleted. Downloads broken off going on by themselves from their part (after a wait, or at once when the network
+ * comes back), waiting for Wi-Fi rather than going on over mobile data, failing after too many breaks; and the phone
+ * kept awake (a logind of the test's own, on a bus of its own) while one runs, and only then. */
 #include "pod-download.h"
 #include "pod-feed.h"
 #include "pod-net.h"
@@ -10,8 +12,13 @@
 #include "pod-store.h"
 #include "pod-test-server.h"
 
+#include <fcntl.h>
+#include <gio/gunixfdlist.h>
+#include <glib-unix.h>
 #include <glib/gstdio.h>
+#include <poll.h>
 #include <string.h>
+#include <unistd.h>
 
 static PodTestServer *server;
 static char *tmp;
@@ -357,42 +364,155 @@ test_download (void)
   }
 }
 
+typedef struct {
+  gboolean failed, none;
+} States;
+
+static void
+on_state (PodEpisode *e, States *seen)
+{
+  seen->failed |= e->download == POD_DOWNLOAD_FAILED;
+  seen->none |= e->download == POD_DOWNLOAD_NONE;
+}
+
+static void
+wait_hits (const char *path, guint hits)
+{
+  for (int i = 0; i < 500 && pod_test_server_hits (server, path) < hits; i++)
+    pod_test_spin (10);
+  g_assert_cmpuint (pod_test_server_hits (server, path), >=, hits);
+}
+
 static void
 test_resume (void)
 {
   g_autoptr (PodEpisode) e = episode_for ("broken", 2);
+  States seen = { 0 };
+  gulong id = g_signal_connect (e, "changed", G_CALLBACK (on_state), &seen);
   Outcome o;
 
   pod_test_server_set_breaks (server, 1);
   o = download (e);
-  /* broke off half way: failed, the part kept */
-  g_assert_false (o.ok);
-  g_assert_cmpint (e->download, ==, POD_DOWNLOAD_FAILED);
-  g_assert_cmpuint (pod_test_server_range_hits (server, "/broken/2.wav"), ==, 0);
-  /* again: from where it broke */
-  o = download (e);
+  /* broke off half way, and went on by itself from where it broke: never failed meanwhile, one range asked for */
   g_assert_true (o.ok);
+  g_assert_false (seen.failed);
+  g_assert_false (seen.none);
+  g_assert_cmpuint (pod_test_server_hits (server, "/broken/2.wav"), ==, 2);
   g_assert_cmpuint (pod_test_server_range_hits (server, "/broken/2.wav"), ==, 1);
   assert_tone (e->file, 2);
+  g_signal_handler_disconnect (e, id);
 }
 
 static void
 test_resume_changed (void)
 {
   g_autoptr (PodEpisode) e = episode_for ("broken", 3);
-  Outcome o;
-  guint before;
+  PodDownloader *d = pod_downloader_get_default ();
+  Outcome o = { 0 };
+  gulong a = g_signal_connect (d, "finished", G_CALLBACK (on_finished), &o);
+  guint before = pod_test_server_range_hits (server, "/broken/3.wav");
 
+  g_setenv ("POD_RETRY_MS", "1500", TRUE);
   pod_test_server_set_breaks (server, 1);
-  o = download (e);
-  g_assert_false (o.ok);
+  pod_downloader_add (d, e, FALSE);
+  wait_hits ("/broken/3.wav", 1);
+  pod_test_spin (300);
+  /* broken off, waiting to go on: still downloading */
+  g_assert_false (o.finished);
+  g_assert_true (pod_downloader_busy (d));
+  g_assert_cmpint (e->download, ==, POD_DOWNLOAD_RUNNING);
   /* the file changed on the server meanwhile: If-Range does not match, the whole of it comes, nothing spliced */
   pod_test_server_touch_audio (server);
-  before = pod_test_server_range_hits (server, "/broken/3.wav");
-  o = download (e);
+  g_assert_true (pod_test_wait (&o.finished, 15));
   g_assert_true (o.ok);
   g_assert_cmpuint (pod_test_server_range_hits (server, "/broken/3.wav"), ==, before + 1);
   assert_tone (e->file, 3);
+  g_signal_handler_disconnect (d, a);
+  g_setenv ("POD_RETRY_MS", "50", TRUE);
+}
+
+/* the network back while it waits a long while to go on: it goes on at once */
+static void
+test_network_back (void)
+{
+  g_autoptr (PodEpisode) e = episode_for ("broken", 4);
+  PodDownloader *d = pod_downloader_get_default ();
+  Outcome o = { 0 };
+  gulong a = g_signal_connect (d, "finished", G_CALLBACK (on_finished), &o);
+
+  g_setenv ("POD_RETRY_MS", "60000", TRUE);
+  pod_test_server_set_breaks (server, 1);
+  pod_downloader_add (d, e, FALSE);
+  wait_hits ("/broken/4.wav", 1);
+  pod_test_spin (300);
+  g_assert_false (o.finished);
+  g_assert_true (pod_downloader_busy (d));
+  /* a minute's wait: the phone may sleep meanwhile */
+  g_assert_false (pod_downloader_holds_sleep (d));
+  g_signal_emit_by_name (g_network_monitor_get_default (), "network-changed", TRUE);
+  g_assert_true (pod_test_wait (&o.finished, 5));
+  g_assert_true (o.ok);
+  g_assert_cmpuint (pod_test_server_range_hits (server, "/broken/4.wav"), ==, 1);
+  assert_tone (e->file, 4);
+  g_assert_false (pod_downloader_busy (d));
+  g_signal_handler_disconnect (d, a);
+  g_setenv ("POD_RETRY_MS", "50", TRUE);
+}
+
+/* broken off on Wi-Fi, on mobile data (mobile-download off) when it would go on: not asked about, it waits, and goes
+ * on from its part once the network is one it may use */
+static void
+test_waits_for_wifi (void)
+{
+  g_autoptr (PodEpisode) e = episode_for ("broken", 1);
+  PodDownloader *d = pod_downloader_get_default ();
+  Outcome o = { 0 };
+  gulong a = g_signal_connect (d, "finished", G_CALLBACK (on_finished), &o);
+  gulong b = g_signal_connect (d, "blocked", G_CALLBACK (on_blocked), &o);
+
+  g_setenv ("POD_RETRY_MS", "500", TRUE);
+  pod_test_server_set_breaks (server, 1);
+  pod_downloader_add (d, e, FALSE);
+  wait_hits ("/broken/1.wav", 1);
+  g_setenv ("POD_METERED", "1", TRUE);
+  pod_test_spin (1500);
+  g_assert_false (o.finished);
+  g_assert_false (o.blocked);
+  g_assert_true (pod_downloader_busy (d));
+  g_assert_false (pod_downloader_holds_sleep (d));
+  g_assert_cmpint (e->download, ==, POD_DOWNLOAD_RUNNING);
+  g_assert_cmpuint (pod_test_server_hits (server, "/broken/1.wav"), ==, 1);
+  /* Wi-Fi again */
+  g_setenv ("POD_METERED", "0", TRUE);
+  g_signal_emit_by_name (g_network_monitor_get_default (), "network-changed", TRUE);
+  g_assert_true (pod_test_wait (&o.finished, 5));
+  g_assert_true (o.ok);
+  g_assert_cmpuint (pod_test_server_range_hits (server, "/broken/1.wav"), ==, 1);
+  assert_tone (e->file, 1);
+  g_unsetenv ("POD_METERED");
+  g_signal_handler_disconnect (d, a);
+  g_signal_handler_disconnect (d, b);
+  g_setenv ("POD_RETRY_MS", "50", TRUE);
+}
+
+/* a server busy every time, the network there: failed after eight waits, the error kept */
+static void
+test_gives_up (void)
+{
+  g_autoptr (PodEpisode) e = NULL;
+  Outcome o;
+
+  if (!g_network_monitor_get_network_available (g_network_monitor_get_default ()))
+    {
+      g_test_skip ("no network here: breaks without one do not count");
+      return;
+    }
+  e = episode_for ("busy", 1);
+  o = download (e);
+  g_assert_false (o.ok);
+  g_assert_cmpint (e->download, ==, POD_DOWNLOAD_FAILED);
+  g_assert_nonnull (strstr (e->download_error, "503"));
+  g_assert_cmpuint (pod_test_server_hits (server, "/busy/1.wav"), ==, 9);
 }
 
 static void
@@ -474,17 +594,217 @@ test_file_names (void)
   g_assert_cmpstr (c, ==, "a b.mp3");
 }
 
+/* ---- the phone kept awake: a logind of the test's own ---- */
+
+static const char logind_xml[] =
+  "<node><interface name='org.freedesktop.login1.Manager'>"
+  "<method name='Inhibit'><arg type='s' direction='in'/><arg type='s' direction='in'/>"
+  "<arg type='s' direction='in'/><arg type='s' direction='in'/><arg type='h' direction='out'/></method>"
+  "</interface></node>";
+
+typedef struct {
+  GDBusConnection *bus;
+  guint            calls;
+  char            *what, *who, *why, *mode;
+  int              reader;      /* the far end of the last descriptor given: EOF once it is let go */
+} Logind;
+
+static void
+logind_call (GDBusConnection *bus, const char *sender, const char *path, const char *iface, const char *method,
+             GVariant *params, GDBusMethodInvocation *invocation, gpointer data)
+{
+  Logind *l = data;
+  g_autoptr (GUnixFDList) fds = NULL;
+  int pipe[2];
+
+  g_assert_cmpstr (method, ==, "Inhibit");
+  g_clear_pointer (&l->what, g_free);
+  g_clear_pointer (&l->who, g_free);
+  g_clear_pointer (&l->why, g_free);
+  g_clear_pointer (&l->mode, g_free);
+  g_variant_get (params, "(ssss)", &l->what, &l->who, &l->why, &l->mode);
+  g_assert_true (g_unix_open_pipe (pipe, FD_CLOEXEC, NULL));
+  if (l->reader >= 0)
+    close (l->reader);
+  l->reader = pipe[0];
+  fds = g_unix_fd_list_new_from_array (&pipe[1], 1);
+  l->calls++;
+  g_dbus_method_invocation_return_value_with_unix_fd_list (invocation, g_variant_new ("(h)", 0), fds);
+}
+
+/* the descriptor last given is let go (by every copy of it: logind's own is gone once sent) */
+static gboolean
+let_go (Logind *l)
+{
+  for (int i = 0; i < 300; i++)
+    {
+      struct pollfd p = { l->reader, POLLIN, 0 };
+      char c;
+
+      if (poll (&p, 1, 0) > 0 && read (l->reader, &c, 1) == 0)
+        return TRUE;
+      pod_test_spin (10);
+    }
+  return FALSE;
+}
+
+static gboolean
+still_held (Logind *l)
+{
+  struct pollfd p = { l->reader, POLLIN, 0 };
+
+  pod_test_spin (100);
+  return poll (&p, 1, 0) == 0;
+}
+
+static void
+wait_calls (Logind *l, guint calls)
+{
+  for (int i = 0; i < 500 && l->calls < calls; i++)
+    pod_test_spin (10);
+  g_assert_cmpuint (l->calls, ==, calls);
+}
+
+static void
+on_named (GDBusConnection *bus, const char *name, gpointer data)
+{
+  *(gboolean *) data = TRUE;
+}
+
+static void
+test_inhibit (void)
+{
+  g_autoptr (GTestDBus) dbus = NULL;
+  g_autoptr (GDBusNodeInfo) info = g_dbus_node_info_new_for_xml (logind_xml, NULL);
+  static const GDBusInterfaceVTable vtable = { logind_call, NULL, NULL, { 0 } };
+  PodDownloader *d = pod_downloader_get_default ();
+  Logind l = { .reader = -1 };
+  Outcome o = { 0 };
+  gulong a = g_signal_connect (d, "finished", G_CALLBACK (on_finished), &o);
+  g_autoptr (PodEpisode) one = NULL, two = NULL, page = NULL, busy = NULL;
+  g_autofree char *daemon = g_find_program_in_path ("dbus-daemon");
+  guint registration, owner;
+  gboolean named = FALSE;
+
+  if (!daemon)
+    {
+      g_test_skip ("no dbus-daemon for a bus of the test's own");
+      g_signal_handler_disconnect (d, a);
+      return;
+    }
+  dbus = g_test_dbus_new (G_TEST_DBUS_NONE);
+  g_test_dbus_up (dbus);
+  l.bus = g_dbus_connection_new_for_address_sync (g_test_dbus_get_bus_address (dbus),
+                                                  G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT
+                                                    | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
+                                                  NULL, NULL, NULL);
+  g_assert_nonnull (l.bus);
+  registration = g_dbus_connection_register_object (l.bus, "/org/freedesktop/login1", info->interfaces[0], &vtable,
+                                                    &l, NULL, NULL);
+  owner = g_bus_own_name_on_connection (l.bus, "org.freedesktop.login1", G_BUS_NAME_OWNER_FLAGS_NONE, on_named, NULL,
+                                        &named, NULL);
+  g_assert_true (pod_test_wait (&named, 5));
+  g_unsetenv ("POD_NO_INHIBIT");
+  g_setenv ("POD_LOGIND_BUS", "session", TRUE);
+
+  /* nothing running: nothing held */
+  g_assert_false (pod_downloader_holds_sleep (d));
+  /* running: held, as the player holds it, until it is done */
+  one = episode_for ("held", 1);
+  pod_downloader_add (d, one, FALSE);
+  wait_calls (&l, 1);
+  g_assert_cmpstr (l.what, ==, "sleep");
+  g_assert_cmpstr (l.who, ==, "Podcasts");
+  g_assert_cmpstr (l.why, ==, "Downloading episodes");
+  g_assert_cmpstr (l.mode, ==, "block");
+  g_assert_true (pod_downloader_holds_sleep (d));
+  g_assert_true (still_held (&l));
+  g_assert_cmpuint (pod_test_server_held (server), ==, 1);
+  pod_test_server_release_held (server);
+  g_assert_true (pod_test_wait (&o.finished, 10));
+  g_assert_true (o.ok);
+  g_assert_false (pod_downloader_holds_sleep (d));
+  g_assert_true (let_go (&l));
+
+  /* cancelled: let go */
+  o.finished = FALSE;
+  two = episode_for ("held", 2);
+  pod_downloader_add (d, two, FALSE);
+  wait_calls (&l, 2);
+  g_assert_true (still_held (&l));
+  pod_downloader_cancel (d, two);
+  g_assert_true (pod_test_wait (&o.finished, 10));
+  g_assert_false (pod_downloader_holds_sleep (d));
+  g_assert_true (let_go (&l));
+  pod_test_server_release_held (server);
+
+  /* failed: let go */
+  o.finished = FALSE;
+  page = episode_for ("html", 2);
+  pod_downloader_add (d, page, FALSE);
+  g_assert_true (pod_test_wait (&o.finished, 10));
+  g_assert_false (o.ok);
+  g_assert_false (pod_downloader_holds_sleep (d));
+  wait_calls (&l, 3);
+  g_assert_true (let_go (&l));
+
+  /* broken off with a long wait ahead: let go meanwhile, still to be downloaded */
+  g_setenv ("POD_RETRY_MS", "60000", TRUE);
+  busy = episode_for ("busy", 2);
+  pod_downloader_add (d, busy, FALSE);
+  wait_hits ("/busy/2.wav", 1);
+  pod_test_spin (200);
+  g_assert_true (pod_downloader_busy (d));
+  g_assert_false (pod_downloader_holds_sleep (d));
+  wait_calls (&l, 4);
+  g_assert_true (let_go (&l));
+  /* a short one, the network there: kept awake through it */
+  if (g_network_monitor_get_network_available (g_network_monitor_get_default ()))
+    {
+      g_setenv ("POD_RETRY_MS", "5000", TRUE);
+      g_signal_emit_by_name (g_network_monitor_get_default (), "network-changed", TRUE);
+      wait_hits ("/busy/2.wav", 2);
+      pod_test_spin (200);
+      g_assert_true (pod_downloader_holds_sleep (d));
+    }
+  pod_downloader_cancel (d, busy);
+  g_assert_false (pod_downloader_busy (d));
+  g_assert_false (pod_downloader_holds_sleep (d));
+  pod_test_spin (200);
+  g_setenv ("POD_RETRY_MS", "50", TRUE);
+
+  g_signal_handler_disconnect (d, a);
+  g_setenv ("POD_NO_INHIBIT", "1", TRUE);
+  g_unsetenv ("POD_LOGIND_BUS");
+  g_bus_unown_name (owner);
+  g_dbus_connection_unregister_object (l.bus, registration);
+  g_dbus_connection_close_sync (l.bus, NULL, NULL);
+  g_object_unref (l.bus);
+  if (l.reader >= 0)
+    close (l.reader);
+  g_free (l.what);
+  g_free (l.who);
+  g_free (l.why);
+  g_free (l.mode);
+  g_test_dbus_down (dbus);
+}
+
 int
 main (int argc, char **argv)
 {
   int status;
 
+  /* GIO's own files, not GVfs's: GVfs would take the session bus (the desk's), which test_inhibit brings its own of */
+  g_setenv ("GIO_USE_VFS", "local", TRUE);
   tmp = g_dir_make_tmp ("pod-net-XXXXXX", NULL);
   g_setenv ("POD_DATA_DIR", tmp, TRUE);
   g_setenv ("POD_CACHE_DIR", tmp, TRUE);
   g_unsetenv ("POD_METERED");
   /* a server that never answers fails in 2 s, not 30 */
   g_setenv ("POD_NET_TIMEOUT", "2", TRUE);
+  /* the downloads' waits to go on after a break, short; logind not asked but by test_inhibit, on a bus of its own */
+  g_setenv ("POD_RETRY_MS", "50", TRUE);
+  g_setenv ("POD_NO_INHIBIT", "1", TRUE);
   g_test_init (&argc, &argv, NULL);
   pod_store_set_default (pod_store_new (":memory:", NULL));
   server = pod_test_server_new ();
@@ -497,10 +817,14 @@ main (int argc, char **argv)
   g_test_add_func ("/download/whole", test_download);
   g_test_add_func ("/download/resume", test_resume);
   g_test_add_func ("/download/resume-changed", test_resume_changed);
+  g_test_add_func ("/download/network-back", test_network_back);
+  g_test_add_func ("/download/waits-for-wifi", test_waits_for_wifi);
+  g_test_add_func ("/download/gives-up", test_gives_up);
   g_test_add_func ("/download/html-instead", test_html_instead);
   g_test_add_func ("/download/metered", test_metered);
   g_test_add_func ("/download/cancel", test_cancel);
   g_test_add_func ("/download/file-names", test_file_names);
+  g_test_add_func ("/download/inhibit", test_inhibit);
   status = g_test_run ();
   pod_test_server_free (server);
   pod_test_remove_tree (tmp);

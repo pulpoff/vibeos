@@ -86,6 +86,19 @@ msgstr "À propos de %s"
 msgid "About"
 msgstr "À propos"
 
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Fermer"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "Plein écran"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Ouvrir dans une fenêtre"
+
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -95,11 +108,6 @@ msgstr "Retour"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Effacer"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Fermer"
 
 # android: Framework cancel
 #: vibeos-time-picker.c
