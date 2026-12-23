@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 14:00+0100\n"
+"POT-Creation-Date: 2026-12-23 06:02+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -179,7 +179,7 @@ msgid "power dim health temperature voltage capacity"
 msgstr "живлення затемнення стан акумулятора температура напруга ємність"
 
 # android: Settings header_category_system
-#: src/main.c src/ns-pages.c
+#: src/main.c src/ns-datausage.c src/ns-pages.c
 msgid "System"
 msgstr "Система"
 
@@ -265,7 +265,7 @@ msgstr ""
 "жирний текст масштаб"
 
 # android: Settings wifi_calling_mode_choices_v2[0] (several translations, short)
-#: src/main.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
+#: src/main.c src/ns-datausage.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -302,6 +302,24 @@ msgstr "Режим польоту"
 #: src/main.c
 msgid "flight mode offline radios"
 msgstr "режим польоту літак офлайн радіомодулі"
+
+# android: Settings data_usage_summary_title
+#. each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers
+#: src/main.c src/ns-datausage.c src/ns-pages.c
+msgid "Data usage"
+msgstr "Використання даних"
+
+#: src/main.c
+msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr "мобільний трафік інтернет wifi wi-fi додатки використання даних цикл застереження ліміт мегабайти гігабайти"
+
+#: src/main.c src/ns-datausage.c src/ns-net.c
+msgid "Data warning"
+msgstr "Застереження про трафік"
+
+#: src/main.c
+msgid "data limit cycle billing reset date notification"
+msgstr "ліміт трафіку цикл розрахунковий скидання дата сповіщення"
 
 #: src/main.c src/ns-net.c src/ns-pages.c
 msgid "Network and VPN"
@@ -1819,6 +1837,206 @@ msgstr "Не заряджався повністю протягом останн
 msgid "Charge history appears after some use"
 msgstr "Історія заряджання з’явиться згодом"
 
+#. TRANSLATORS: the units of a size, as Android writes them: bytes, kilobytes (1000 bytes), megabytes, ...
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "B"
+msgstr "Б"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "kB"
+msgstr "КБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "MB"
+msgstr "МБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "GB"
+msgstr "ГБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "TB"
+msgstr "ТБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "PB"
+msgstr "ПБ"
+
+#. TRANSLATORS: a size: the number, then its unit ("4.96 GB"), as Android's fileSizeSuffix
+#: src/ns-datausage-model.c
+#, c-format
+msgctxt "size"
+msgid "%1$s %2$s"
+msgstr "%1$s %2$s"
+
+# android: Settings tether_settings_title_all (adapted)
+#: src/ns-datausage.c
+msgid "Hotspot and tethering"
+msgstr "Точка доступу й модем"
+
+#: src/ns-datausage.c
+msgid "Android apps"
+msgstr "Додатки Android"
+
+# android: SystemUI tuner_other_apps (short)
+#: src/ns-datausage.c
+msgid "Other apps"
+msgstr "Інші додатки"
+
+#: src/ns-datausage.c
+msgid "Removed apps"
+msgstr "Видалені додатки"
+
+#. TRANSLATORS: the data a cycle used, as One UI's head: %s is the size ("4.96 GB"), drawn large
+#: src/ns-datausage.c
+#, c-format
+msgctxt "data usage"
+msgid "%s used"
+msgstr "Використано %s"
+
+# android: SystemUI quick_settings_cellular_detail_data_warning
+#. TRANSLATORS: the data warning's line on the chart: %s is its size ("2.00 GB")
+#: src/ns-datausage.c
+#, c-format
+msgid "%s warning"
+msgstr "Застереження: %s"
+
+#: src/ns-datausage.c
+msgid "Data warning and cycle"
+msgstr "Застереження і цикл"
+
+#. the note's box, with its mark
+#: src/ns-datausage.c
+msgid "This phone does not count the data its apps use."
+msgstr "Цей телефон не рахує трафік додатків."
+
+#: src/ns-datausage.c
+msgid "This tablet does not count the data its apps use."
+msgstr "Цей планшет не рахує трафік додатків."
+
+# android: Settings internet_source_mobile_data
+#: src/ns-datausage.c src/ns-net.c
+msgid "Mobile data"
+msgstr "Мобільний трафік"
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
+msgstr "Трафік вимірює телефон. Дані оператора можуть відрізнятися."
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
+msgstr "Трафік вимірює планшет. Дані оператора можуть відрізнятися."
+
+#: src/ns-datausage.c
+msgid "No data used in this period"
+msgstr "За цей період трафік не використано"
+
+# android: Settings app_cellular_data_usage
+#. Android's title, the app's icon and name under it
+#. Android's App data usage and Data warning & limit (vibeos-datausage)
+#: src/ns-datausage.c src/ns-net.c
+msgid "App data usage"
+msgstr "Використання трафіку додатками"
+
+#: src/ns-datausage.c
+msgid "Foreground"
+msgstr "Активний режим"
+
+#: src/ns-datausage.c
+msgid "Background"
+msgstr "Фоновий режим"
+
+#: src/ns-datausage.c
+msgid "Received"
+msgstr "Отримано"
+
+#: src/ns-datausage.c
+msgid "Sent"
+msgstr "Надіслано"
+
+# android: Settings applications_settings (several translations, short)
+#: src/ns-datausage.c
+msgid "App info"
+msgstr "Про додаток"
+
+# android: Settings screen_timeout_summary_not_set (several translations, short)
+#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+msgid "Not set"
+msgstr "Не вказано"
+
+#: src/ns-datausage.c
+msgid "In gigabytes (GB)"
+msgstr "У гігабайтах (ГБ)"
+
+# android: Settings data_usage_cycle_editor_positive (several translations, short)
+#: src/ns-datausage.c src/ns-system.c
+msgid "Set"
+msgstr "Установити"
+
+#: src/ns-datausage.c
+msgid "Wi-Fi data warning"
+msgstr "Застереження про трафік Wi-Fi"
+
+#: src/ns-datausage.c
+msgid "Usage cycle reset date"
+msgstr "Дата скидання циклу використання даних"
+
+#. TRANSLATORS: when the data's monthly cycle starts again
+#: src/ns-datausage.c
+#, c-format
+msgid "Day %u of each month"
+msgstr "%u-го числа кожного місяця"
+
+# android: Settings set_data_warning
+#: src/ns-datausage.c
+msgid "Set data warning"
+msgstr "Сповіщення щодо трафіку"
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Коли трафік, виміряний телефоном, досягне порогу, з'явиться сповіщення. Дані оператора можуть відрізнятися."
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Коли трафік, виміряний планшетом, досягне порогу, з'явиться сповіщення. Дані оператора можуть відрізнятися."
+
+#. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
+#. * dates (“Dec 1 – 31”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used %s"
+msgstr "%s мобільного трафіку за період %s"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used %s"
+msgstr "%s трафіку Wi-Fi за період %s"
+
+#: src/ns-datausage.c
+msgid "Data limit reached"
+msgstr "Досягнуто ліміту трафіку"
+
+#: src/ns-datausage.c
+msgid "Data warning reached"
+msgstr "Досягнуто порогу застереження"
+
+#. TRANSLATORS: %s is the data used so far in this cycle (“2.01 GB”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used in this cycle"
+msgstr "%s мобільного трафіку за цей цикл"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used in this cycle"
+msgstr "%s трафіку Wi-Fi за цей цикл"
+
 #. Translators: a refresh rate in hertz, whole ("60 Hz") or with decimals ("59.94 Hz"); the space is a no-break
 #. space (U+00A0), keep it
 #: src/ns-displays.c
@@ -2472,6 +2690,16 @@ msgstr "Прихована мережа або мережа поза зоною 
 msgid "Share the mobile data over Wi-Fi"
 msgstr "Роздавати мобільний трафік через Wi-Fi"
 
+# android: Settings wifi_data_usage
+#. Android's Non-carrier data usage
+#: src/ns-net.c
+msgid "Wi-Fi data usage"
+msgstr "Трафік Wi-Fi"
+
+#: src/ns-net.c
+msgid "Data used by apps over Wi-Fi"
+msgstr "Трафік додатків через Wi-Fi"
+
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #. ---- Joining by hand: a hidden network, or WPA Enterprise (802.1X) ----
 #: src/ns-net.c
@@ -2692,10 +2920,9 @@ msgstr "Модем"
 msgid "None found"
 msgstr "Нічого не знайдено"
 
-# android: Settings internet_source_mobile_data
 #: src/ns-net.c
-msgid "Mobile data"
-msgstr "Мобільний трафік"
+msgid "Usage cycle, warning"
+msgstr "Цикл використання, застереження"
 
 #: src/ns-net.c
 msgid "Ask for the SIM PIN"
@@ -3068,6 +3295,10 @@ msgstr "Вимкнути Wi-Fi, Bluetooth і мобільну мережу"
 #: src/ns-pages.c
 msgid "Share the mobile data"
 msgstr "Роздавати мобільний трафік"
+
+#: src/ns-pages.c
+msgid "Mobile data and Wi-Fi used by apps"
+msgstr "Мобільний трафік і Wi-Fi за додатками"
 
 #: src/ns-pages.c
 msgid "VPN, wired, proxy"
@@ -4862,11 +5093,6 @@ msgstr "Зображення"
 msgid "Choose photo"
 msgstr "Вибрати фото"
 
-# android: Settings screen_timeout_summary_not_set (several translations, short)
-#: src/ns-system.c src/ns-ui.c
-msgid "Not set"
-msgstr "Не вказано"
-
 #: src/ns-system.c
 msgid "Administrator"
 msgstr "Адміністратор"
@@ -4968,11 +5194,6 @@ msgstr "Установити як фоновий малюнок"
 #: src/ns-system.c
 msgid "On the home screen and the lock screen"
 msgstr "На головному й заблокованому екранах"
-
-# android: Settings data_usage_cycle_editor_positive (several translations, short)
-#: src/ns-system.c
-msgid "Set"
-msgstr "Установити"
 
 #: src/ns-system.c
 msgid "Pictures"

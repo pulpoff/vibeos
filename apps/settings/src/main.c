@@ -4,6 +4,7 @@
  * BlueZ, the sound server) are connected at start, in the background. */
 #include "ns-bt.h"
 #include "ns-caps.h"
+#include "ns-datausage.h"
 #include "ns-net.h"
 #include "ns-pages.h"
 #include "ns-sound.h"
@@ -200,6 +201,10 @@ static const Inner inner[] = {
   { N_("Wi-Fi hotspot"), N_("access point tethering share mobile data"), "hotspot", ns_page_connections, NS_CAP_MODEM },
   { N_("SIMs"), N_("sim mobile data roaming apn carrier operator pin"), "mobile", ns_page_connections, NS_CAP_MODEM },
   { N_("Airplane mode"), N_("flight mode offline radios"), "network", ns_page_connections },
+  { N_("Data usage"), N_("mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"), "data-usage",
+    ns_page_connections },
+  { N_("Data warning"), N_("data limit cycle billing reset date notification"), "data-warning", ns_page_connections,
+    NS_CAP_MODEM },
   { N_("Network and VPN"), N_("vpn wired ethernet proxy"), "vpn", ns_page_connections },
   { N_("Bluetooth"), N_("pair pairing headphones headset speaker watch earbuds"), "bluetooth",
     ns_page_connected_devices },
@@ -559,6 +564,11 @@ static const struct {
   { "wallpaper", ns_page_wallpaper }, { "background", ns_page_wallpaper }, { "appearance", ns_page_wallpaper },
   { "wifi", ns_page_wifi, ns_page_connections }, { "wlan", ns_page_wifi, ns_page_connections },
   { "hotspot", ns_page_hotspot, ns_page_connections }, { "wifi-hotspot", ns_page_hotspot, ns_page_connections },
+  /* each app's data (vibeos-datausage); "data-usage-mobile" and "-wifi" are its notification's */
+  { "data-usage", ns_page_data_usage, ns_page_connections, TRUE },
+  { "data-usage-mobile", ns_page_data_usage_mobile, ns_page_connections, TRUE },
+  { "data-usage-wifi", ns_page_data_usage_wifi, ns_page_connections, TRUE },
+  { "data-warning", ns_page_data_warning, ns_page_connections, TRUE },
   { "wwan", ns_page_mobile, ns_page_connections }, { "mobile-broadband", ns_page_mobile, ns_page_connections },
   { "mobile", ns_page_mobile, ns_page_connections },
   { "network", ns_page_connections }, { "connections", ns_page_connections },
@@ -670,6 +680,13 @@ open_page (GApplication *app, const char *name, const char *arg)
   }
   if (!show_panel (name) && name && *name)
     g_message ("no page for the panel '%s': the main menu", name);
+}
+
+/* the data warning reached (vibeos-datausage asks over the session bus): the notification, in the user's language */
+static void
+data_usage_alert (GSimpleAction *action, GVariant *param, gpointer app)
+{
+  ns_data_usage_alert (G_APPLICATION (app), param);
 }
 
 /* org.gnome.Settings' "launch-panel" (and Mobile Settings' "set-panel"): (panel, [parameters]) */
@@ -788,6 +805,8 @@ main (int argc, char **argv)
   static const GActionEntry actions[] = {
     { .name = "launch-panel", .activate = launch_panel, .parameter_type = "(sav)" },
     { .name = "set-panel", .activate = launch_panel, .parameter_type = "(sav)" },
+    /* vibeos-datausage's, when the data reaches the warning */
+    { .name = "data-usage-alert", .activate = data_usage_alert, .parameter_type = "(sstt)" },
   };
   g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);
   g_signal_connect (app, "startup", G_CALLBACK (startup), NULL);

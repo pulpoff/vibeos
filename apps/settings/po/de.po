@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 14:00+0100\n"
+"POT-Creation-Date: 2026-12-23 06:02+0100\n"
 "PO-Revision-Date: 2026-11-24 03:44+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -175,7 +175,7 @@ msgid "power dim health temperature voltage capacity"
 msgstr "energie dimmen zustand temperatur spannung kapazität"
 
 # android: Settings header_category_system
-#: src/main.c src/ns-pages.c
+#: src/main.c src/ns-datausage.c src/ns-pages.c
 msgid "System"
 msgstr "System"
 
@@ -261,7 +261,7 @@ msgstr ""
 "zoom kontrast screenreader animationen schriftgröße fettdruck anzeigegröße"
 
 # android: Settings wifi_settings
-#: src/main.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
+#: src/main.c src/ns-datausage.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
 msgid "Wi-Fi"
 msgstr "WLAN"
 
@@ -298,6 +298,24 @@ msgstr "Flugmodus"
 #: src/main.c
 msgid "flight mode offline radios"
 msgstr "flugmodus offline funk"
+
+# android: Settings data_usage_summary_title
+#. each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers
+#: src/main.c src/ns-datausage.c src/ns-pages.c
+msgid "Data usage"
+msgstr "Datennutzung"
+
+#: src/main.c
+msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr "mobile daten wlan wifi datenvolumen traffic app nutzung zyklus warnung limit megabyte gigabyte"
+
+#: src/main.c src/ns-datausage.c src/ns-net.c
+msgid "Data warning"
+msgstr "Datenwarnung"
+
+#: src/main.c
+msgid "data limit cycle billing reset date notification"
+msgstr "datenlimit zyklus abrechnung zurücksetzen datum benachrichtigung warnung"
 
 #: src/main.c src/ns-net.c src/ns-pages.c
 msgid "Network and VPN"
@@ -1828,6 +1846,205 @@ msgstr "In den letzten 24 Std. nicht voll geladen"
 msgid "Charge history appears after some use"
 msgstr "Der Ladeverlauf erscheint nach einiger Zeit der Nutzung"
 
+#. TRANSLATORS: the units of a size, as Android writes them: bytes, kilobytes (1000 bytes), megabytes, ...
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "B"
+msgstr "B"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "kB"
+msgstr "kB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "MB"
+msgstr "MB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "GB"
+msgstr "GB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "TB"
+msgstr "TB"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "PB"
+msgstr "PB"
+
+#. TRANSLATORS: a size: the number, then its unit ("4.96 GB"), as Android's fileSizeSuffix
+#: src/ns-datausage-model.c
+#, c-format
+msgctxt "size"
+msgid "%1$s %2$s"
+msgstr "%1$s %2$s"
+
+# android: Settings tether_settings_title_all (adapted)
+#: src/ns-datausage.c
+msgid "Hotspot and tethering"
+msgstr "Hotspot & Tethering"
+
+#: src/ns-datausage.c
+msgid "Android apps"
+msgstr "Android-Apps"
+
+# android: SystemUI tuner_other_apps (several translations, short)
+#: src/ns-datausage.c
+msgid "Other apps"
+msgstr "Sonstige Apps"
+
+#: src/ns-datausage.c
+msgid "Removed apps"
+msgstr "Entfernte Apps"
+
+#. TRANSLATORS: the data a cycle used, as One UI's head: %s is the size ("4.96 GB"), drawn large
+#: src/ns-datausage.c
+#, c-format
+msgctxt "data usage"
+msgid "%s used"
+msgstr "Verbrauchte Daten: %s"
+
+# android: SystemUI quick_settings_cellular_detail_data_warning
+#. TRANSLATORS: the data warning's line on the chart: %s is its size ("2.00 GB")
+#: src/ns-datausage.c
+#, c-format
+msgid "%s warning"
+msgstr "Warnung für %s"
+
+#: src/ns-datausage.c
+msgid "Data warning and cycle"
+msgstr "Datenwarnung und Zyklus"
+
+#. the note's box, with its mark
+#: src/ns-datausage.c
+msgid "This phone does not count the data its apps use."
+msgstr "Dieses Telefon zählt nicht, wie viele Daten seine Apps nutzen."
+
+#: src/ns-datausage.c
+msgid "This tablet does not count the data its apps use."
+msgstr "Dieses Tablet zählt nicht, wie viele Daten seine Apps nutzen."
+
+# android: Settings internet_source_mobile_data
+#: src/ns-datausage.c src/ns-net.c
+msgid "Mobile data"
+msgstr "Mobile Daten"
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
+msgstr "Die Datennutzung wird von deinem Telefon gemessen. Sie kann von der Messung deines Mobilfunkanbieters abweichen."
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
+msgstr "Die Datennutzung wird von deinem Tablet gemessen. Sie kann von der Messung deines Mobilfunkanbieters abweichen."
+
+#: src/ns-datausage.c
+msgid "No data used in this period"
+msgstr "In diesem Zeitraum wurden keine Daten genutzt"
+
+# android: Settings app_cellular_data_usage
+#. Android's title, the app's icon and name under it
+#. Android's App data usage and Data warning & limit (vibeos-datausage)
+#: src/ns-datausage.c src/ns-net.c
+msgid "App data usage"
+msgstr "Datennutzung durch Apps"
+
+#: src/ns-datausage.c
+msgid "Foreground"
+msgstr "Vordergrund"
+
+#: src/ns-datausage.c
+msgid "Background"
+msgstr "Hintergrund"
+
+#: src/ns-datausage.c
+msgid "Received"
+msgstr "Empfangen"
+
+#: src/ns-datausage.c
+msgid "Sent"
+msgstr "Gesendet"
+
+# android: Settings applications_settings (several translations, short)
+#: src/ns-datausage.c
+msgid "App info"
+msgstr "App-Info"
+
+# android: Settings screen_timeout_summary_not_set (several translations, short)
+#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+msgid "Not set"
+msgstr "Nicht festgelegt"
+
+#: src/ns-datausage.c
+msgid "In gigabytes (GB)"
+msgstr "In Gigabyte (GB)"
+
+#: src/ns-datausage.c src/ns-system.c
+msgid "Set"
+msgstr "Festlegen"
+
+#: src/ns-datausage.c
+msgid "Wi-Fi data warning"
+msgstr "WLAN-Datenwarnung"
+
+#: src/ns-datausage.c
+msgid "Usage cycle reset date"
+msgstr "Tag, an dem der Nutzungszyklus zurückgesetzt wird"
+
+#. TRANSLATORS: when the data's monthly cycle starts again
+#: src/ns-datausage.c
+#, c-format
+msgid "Day %u of each month"
+msgstr "%u. Tag jedes Monats"
+
+# android: Settings set_data_warning
+#: src/ns-datausage.c
+msgid "Set data warning"
+msgstr "Datenwarnung festlegen"
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Eine Benachrichtigung erscheint, wenn die von diesem Telefon gemessenen Daten die Warnung erreichen. Sie können von der Messung deines Mobilfunkanbieters abweichen."
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Eine Benachrichtigung erscheint, wenn die von diesem Tablet gemessenen Daten die Warnung erreichen. Sie können von der Messung deines Mobilfunkanbieters abweichen."
+
+#. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
+#. * dates (“Dec 1 – 31”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used %s"
+msgstr "%s mobile Daten genutzt (%s)"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used %s"
+msgstr "%s WLAN-Daten genutzt (%s)"
+
+#: src/ns-datausage.c
+msgid "Data limit reached"
+msgstr "Datenlimit erreicht"
+
+#: src/ns-datausage.c
+msgid "Data warning reached"
+msgstr "Datenwarnung erreicht"
+
+#. TRANSLATORS: %s is the data used so far in this cycle (“2.01 GB”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used in this cycle"
+msgstr "%s mobile Daten in diesem Zyklus genutzt"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used in this cycle"
+msgstr "%s WLAN-Daten in diesem Zyklus genutzt"
+
 #. Translators: a refresh rate in hertz, whole ("60 Hz") or with decimals ("59.94 Hz"); the space is a no-break
 #. space (U+00A0), keep it
 #: src/ns-displays.c
@@ -2488,6 +2705,16 @@ msgstr "Ein verborgenes Netzwerk oder eines außer Reichweite"
 msgid "Share the mobile data over Wi-Fi"
 msgstr "Mobile Daten über WLAN teilen"
 
+# android: Settings wifi_data_usage
+#. Android's Non-carrier data usage
+#: src/ns-net.c
+msgid "Wi-Fi data usage"
+msgstr "WLAN-Datennutzung"
+
+#: src/ns-net.c
+msgid "Data used by apps over Wi-Fi"
+msgstr "Von Apps über WLAN genutzte Daten"
+
 #. ---- Joining by hand: a hidden network, or WPA Enterprise (802.1X) ----
 #: src/ns-net.c
 msgctxt "Wi-Fi security"
@@ -2707,10 +2934,9 @@ msgstr "Modem"
 msgid "None found"
 msgstr "Keine gefunden"
 
-# android: Settings internet_source_mobile_data
 #: src/ns-net.c
-msgid "Mobile data"
-msgstr "Mobile Daten"
+msgid "Usage cycle, warning"
+msgstr "Nutzungszyklus, Warnung"
 
 #: src/ns-net.c
 msgid "Ask for the SIM PIN"
@@ -3085,6 +3311,10 @@ msgstr "WLAN, Bluetooth und Mobilfunknetz deaktivieren"
 #: src/ns-pages.c
 msgid "Share the mobile data"
 msgstr "Mobile Daten teilen"
+
+#: src/ns-pages.c
+msgid "Mobile data and Wi-Fi used by apps"
+msgstr "Von Apps genutzte mobile Daten und WLAN"
 
 #: src/ns-pages.c
 msgid "VPN, wired, proxy"
@@ -4888,11 +5118,6 @@ msgstr "Bilder"
 msgid "Choose photo"
 msgstr "Foto auswählen"
 
-# android: Settings screen_timeout_summary_not_set (several translations, short)
-#: src/ns-system.c src/ns-ui.c
-msgid "Not set"
-msgstr "Nicht festgelegt"
-
 #: src/ns-system.c
 msgid "Administrator"
 msgstr "Administrator"
@@ -4995,10 +5220,6 @@ msgstr "Als Hintergrund festlegen"
 #: src/ns-system.c
 msgid "On the home screen and the lock screen"
 msgstr "Auf dem Start- und dem Sperrbildschirm"
-
-#: src/ns-system.c
-msgid "Set"
-msgstr "Festlegen"
 
 #: src/ns-system.c
 msgid "Pictures"

@@ -3,6 +3,7 @@
  * answers fill the page when they come. */
 #include "ns-caps.h"
 #include "ns-charge.h"
+#include "ns-datausage.h"
 #include "ns-fonts.h"
 #include "ns-pages.h"
 #include "ns-parallax.h"
@@ -141,6 +142,10 @@ ns_page_connections (GtkWidget *row, gpointer data)
   r = page_row (g, "network-wireless-hotspot-symbolic", _("Wi-Fi hotspot"), _("Share the mobile data"),
                 ns_page_hotspot);
   ns_caps_bind_visible (r, NS_CAP_MODEM);
+  /* each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers */
+  r = page_row (g, "network-transmit-receive-symbolic", _("Data usage"), _("Mobile data and Wi-Fi used by apps"),
+                ns_page_data_usage);
+  ns_data_usage_summary (r);
   g = ns_group (c, NULL);
   page_row (g, "network-vpn-symbolic", _("Network and VPN"), _("VPN, wired, proxy"), ns_page_network);
   /* logins over the network (OpenSSH's server): on or off, and what to type on each link */
