@@ -1,10 +1,10 @@
 vibeos (1:0.3.0) unstable; urgency=medium
 
-  * Themes: VibeOS Business, in leather, walnut and rose gold, for the
-    whole phone: its own icon for every app, Settings and every VibeOS
-    app's switches, cards and charts, the top shade, and a home screen
-    clock with Business's dial. VibeOS Space is a top shade of gunmetal
-    panels with cyan lights, and Material is Android's own top shade. The
+  * Themes: VibeOS Business, in leather, walnut and rose gold, and VibeOS
+    Space, in gunmetal with blue lights, each for the whole phone: its own
+    icon for every app, Settings and every VibeOS app's switches, cards and
+    charts (Data usage's among them), the top shade, and a home screen
+    clock of its own. Material is Android's own top shade. The
     notifications (their cards, the apps' icons on the look's coins, the
     panel and "No notifications"), the volume popup, the power button's
     menu and the charging animation follow the top shade's look. All of
@@ -94,7 +94,7 @@ vibeos (1:0.3.0) unstable; urgency=medium
     the libraries apps use are under the LGPL-2.1-or-later, so apps under
     any licence can use them.
 
- -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 13:28:59 +0100
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 16:18:05 +0100
 
 vibeos (1:0.2.5) unstable; urgency=medium
 
