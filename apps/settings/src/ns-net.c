@@ -1398,8 +1398,11 @@ modems_got (GObject *src, GAsyncResult *res, gpointer page)
       if (m->mode_list && m->mode_list->len > 1) {
         g_auto (GStrv) labels = ns_mobile_modes_labels (m->mode_list);
         guint selected = ns_mobile_modes_current (m->mode_list, current);
+        g_auto (GStrv) summaries = ns_mobile_modes_summaries (m->mode_list);
         GtkWidget *row = ns_row_pick_names (m->modes, _("Network mode"), (const char * const *) labels, selected,
                                             mode_picked, m);
+        /* the row says the mode, and for 4G only (or 5G) that calls may not get through */
+        ns_row_pick_set_summaries (row, (const char * const *) summaries);
         g_object_set_data (G_OBJECT (row), "ns-mode-index", GUINT_TO_POINTER (selected));
         ns_group_set_visible (m->modes, TRUE);
         gtk_widget_set_visible (m->mode_note, TRUE);
