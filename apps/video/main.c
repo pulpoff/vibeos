@@ -44,11 +44,14 @@
  * shell reads it from vibeos.Shell's cutout-extend-apps, where this app's id is listed (the default) or not, and
  * follows a change at once, while the film plays.
  *
- * The button beside ⋮ puts the player full screen (no status bar) and takes it out again. On a screen wider than tall
- * (a phone or tablet turned sideways, a TV) it opens full screen, and turning the screen chooses again: sideways full
- * screen, upright not; the button changes that until the next turn. Full screen, a film shot the way the screen is
- * turned fills it, cropped to the screen's shape (mpv's pan-and-scan), as Android's players zoom a film to fill; one
- * shot the other way (a wide film on an upright phone) stays whole: filled, most of it would be cut away.
+ * The button beside ⋮ puts the player full screen, as the Terminal's: no status bar, and no top bar (it slides up
+ * out of the way; a tap brings the middle row and the seek bar, not it). Going in by the button, a notice with Leave
+ * in it says the way out, as Vibe's does. Back (the shell's gesture, Escape) leaves full screen, and only that: the
+ * top bar comes back, and the next back closes the player. On a screen wider than tall (a phone or tablet turned
+ * sideways, a TV) it opens full screen, and turning the screen chooses again: sideways full screen, upright not; the
+ * button changes that until the next turn. Full screen, a film shot the way the screen is turned fills it, cropped to
+ * the screen's shape (mpv's pan-and-scan), as Android's players zoom a film to fill; one shot the other way (a wide
+ * film on an upright phone) stays whole: filled, most of it would be cut away.
  *
  * On the session bus the player is an MPRIS one (org.mpris.MediaPlayer2.vibeos.Video), as an Android player has a
  * media session: what plays and whether it plays, and play, pause and seek from outside. WirePlumber pauses it
@@ -80,6 +83,8 @@
 #define SIDE_BUTTON_DP 56
 #define TOP_BUTTON_DP 48
 #define STALL_MS 2000
+#define NOTICE_MS 6000          /* the full screen notice, as long as Vibe's */
+#define FULLSCREEN_MS 250       /* the top bar sliding away into full screen and back, as the Terminal's */
 #define LEVEL_HIDE_MS 1000
 #define EDGE_DP 30              /* the shell's back swipe starts in a strip this wide at each side */
 #define NAV_DP 32               /* and its gesture bar along the bottom */
@@ -92,6 +97,10 @@ typedef enum { ICON_BACK, ICON_PLAY, ICON_PAUSE, ICON_REPLAY, ICON_FORWARD, ICON
 typedef struct {
   GtkApplication *app;
   GtkWidget *win, *area, *controls, *title, *notice, *full, *more, *play, *position, *length, *seek, *spinner, *message;
+  GtkWidget *bottom;      /* the controls' bottom bar: the times and the seek bar */
+  GtkWidget *top;         /* the controls' top bar, gone in full screen */
+  GtkWidget *back_probe;  /* full screen's unseen Back button, for the shell's back gesture */
+  VibeosSnackbar *snackbar; /* the notice on going full screen by the button */
   /* the file has no film: sound only, or a still with it (a song's cover); the note drawn where a picture would be */
   gboolean audio;
   GtkWidget *art;
@@ -896,23 +905,82 @@ go_back (Player *p)
 
 /* ---- full screen ---- */
 
+static void toggle_fullscreen (Player *p);
+
+static void
+on_notice_leave (gpointer data)
+{
+  Player *p = data;
+
+  if (gtk_window_is_fullscreen (GTK_WINDOW (p->win)))
+    toggle_fullscreen (p);
+}
+
+/* Full screen by the button (or F): the way out, said and at hand, as Vibe has it; not when a turn brought it, which
+ * a turn takes away. It sits over the film just above the bottom bar, never on the seek bar. */
+static void
+show_notice (Player *p)
+{
+  gtk_widget_set_margin_bottom (GTK_WIDGET (p->snackbar), gtk_widget_get_height (p->bottom));
+  /* TRANSLATORS: a notice when the video player goes full screen by its button */
+  vibeos_snackbar_show (p->snackbar, _("Full screen. Swipe in from the side to leave."),
+                        /* TRANSLATORS: that notice's button: out of full screen */
+                        C_("full screen", "Leave"), on_notice_leave, p, NOTICE_MS);
+}
+
 static void
 toggle_fullscreen (Player *p)
 {
   if (gtk_window_is_fullscreen (GTK_WINDOW (p->win)))
     gtk_window_unfullscreen (GTK_WINDOW (p->win));
-  else
+  else {
     gtk_window_fullscreen (GTK_WINDOW (p->win));
+    show_notice (p);
+  }
   show_controls (p, TRUE);
 }
 
+/* back in full screen: out of it, and nothing more (the next back closes the player) */
+static gboolean
+leave_fullscreen (Player *p)
+{
+  if (!gtk_window_is_fullscreen (GTK_WINDOW (p->win)))
+    return FALSE;
+  gtk_window_unfullscreen (GTK_WINDOW (p->win));
+  show_controls (p, TRUE);
+  return TRUE;
+}
+
+static void
+on_back_probe (GtkButton *button, Player *p)
+{
+  leave_fullscreen (p);
+}
+
+/* Full screen, as the Terminal's: no top bar (its Back closes the player), so the shell's back gesture, which clicks
+ * the showing button named "Back" in the window's top band (extension/a11y.js), finds the unseen one there only then,
+ * and leaves full screen */
 static void
 on_fullscreen (GtkWindow *win, GParamSpec *pspec, Player *p)
 {
   p->fullscreen = gtk_window_is_fullscreen (win);
   gtk_widget_set_tooltip_text (p->full, p->fullscreen ? _("Exit full screen") : _("Full screen"));
   gtk_widget_queue_draw (gtk_button_get_child (GTK_BUTTON (p->full)));
+  gtk_revealer_set_reveal_child (GTK_REVEALER (p->top), !p->fullscreen);
+  gtk_widget_set_visible (p->back_probe, p->fullscreen);
   sync_crop (p, FALSE);
+  /* out by the button, a turn or the shell: the notice goes with it */
+  if (!p->fullscreen)
+    vibeos_snackbar_dismiss (p->snackbar);
+}
+
+/* a widget picked under a finger is the notice's */
+static gboolean
+on_notice (Player *p, GtkWidget *hit)
+{
+  GtkWidget *notice = GTK_WIDGET (p->snackbar);
+
+  return hit && notice && (hit == notice || gtk_widget_is_ancestor (hit, notice));
 }
 
 /* The screen the window is on (before the window is up, the only screen there is) is wider than tall: 1, or 0; -1
@@ -1409,6 +1477,9 @@ on_video_pressed (GtkGestureClick *click, int n, double x, double y, Player *p)
                                     GTK_PICK_DEFAULT);
   if (hit && gtk_widget_get_ancestor (hit, GTK_TYPE_BUTTON))
     return;
+  /* and one on the full screen notice is the notice's */
+  if (on_notice (p, hit))
+    return;
   /* on a tablet, while the controls show, the top bar's empty places are the window's handle (a double tap there
    * makes the player a window: libvibeos's vibeos-window-mode.h) */
   if (vibeos_window_mode_owns_point (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (click)), x, y))
@@ -1660,7 +1731,8 @@ on_level_begin (GtkGestureDrag *drag, double x, double y, Player *p)
   if (p->dragging || x < EDGE_DP || x > w - EDGE_DP || y > h - NAV_DP)
     return;
   GtkWidget *hit = gtk_widget_pick (overlay, x, y, GTK_PICK_DEFAULT);
-  if (hit && (gtk_widget_get_ancestor (hit, GTK_TYPE_BUTTON) || gtk_widget_get_ancestor (hit, GTK_TYPE_RANGE)))
+  if (hit && (gtk_widget_get_ancestor (hit, GTK_TYPE_BUTTON) || gtk_widget_get_ancestor (hit, GTK_TYPE_RANGE) ||
+              on_notice (p, hit)))
     return;
   if (vibeos_window_mode_owns_point (overlay, x, y))
     return;
@@ -1760,7 +1832,9 @@ on_key (GtkEventControllerKey *keys, guint keyval, guint keycode, GdkModifierTyp
     toggle_fullscreen (p);
     return TRUE;
   case GDK_KEY_Escape:
-    go_back (p);
+    /* as the shell's back: full screen first */
+    if (!leave_fullscreen (p))
+      go_back (p);
     return TRUE;
   default:
     return FALSE;
@@ -1783,6 +1857,9 @@ static const char CSS[] =
   ".video-icon { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; }"
   ".video-level { font-size: 14sp; transition: opacity 300ms ease-out; }"
   ".video-level.hidden { opacity: 0; }"
+  /* full screen's Back: there for the shell's back gesture to click, never seen or touched */
+  ".video-back-probe { opacity: 0; min-width: 48dp; min-height: 40dp; padding: 0; border: none; background: none;"
+  " box-shadow: none; }"
   ".video-message { font-size: 16sp; background-color: alpha(black, 0.6); border-radius: 12dp; padding: 12dp 20dp; }"
   ".video-seek trough { min-height: 4dp; border-radius: 2dp; background-color: alpha(white, 0.3); }"
   ".video-seek highlight { background-color: white; border-radius: 2dp; }"
@@ -1878,7 +1955,13 @@ build (Player *p)
   /* where every top bar has its ⋮ (vibeos-top-bar.h) */
   gtk_widget_add_css_class (p->more, "vibeos-top-bar-end");
   gtk_box_append (GTK_BOX (top), p->more);
-  gtk_box_append (GTK_BOX (p->controls), top);
+  /* gone in full screen, sliding up out of the way as the Terminal's bar */
+  p->top = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (p->top), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (p->top), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (p->top), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (p->top), top);
+  gtk_box_append (GTK_BOX (p->controls), p->top);
 
   GtkWidget *middle = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 48);
   gtk_widget_set_halign (middle, GTK_ALIGN_CENTER);
@@ -1911,6 +1994,7 @@ build (Player *p)
   gtk_box_append (GTK_BOX (bottom), p->seek);
   gtk_box_append (GTK_BOX (bottom), p->length);
   gtk_box_append (GTK_BOX (p->controls), bottom);
+  p->bottom = bottom;
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), p->controls);
 
   p->spinner = gtk_spinner_new ();
@@ -1936,11 +2020,30 @@ build (Player *p)
   gtk_widget_set_can_target (p->message, FALSE);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), p->message);
 
+  /* the notice on going full screen, over everything */
+  p->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), GTK_WIDGET (p->snackbar));
+
   GtkEventController *keys = gtk_event_controller_key_new ();
   g_signal_connect (keys, "key-pressed", G_CALLBACK (on_key), p);
   gtk_widget_add_controller (p->win, keys);
 
   vibeos_window_set_content (GTK_WINDOW (p->win), overlay);
+
+  p->back_probe = gtk_button_new ();
+  gtk_widget_add_css_class (p->back_probe, "video-back-probe");
+  gtk_widget_set_focusable (p->back_probe, FALSE);
+  gtk_widget_set_can_target (p->back_probe, FALSE);
+  gtk_widget_set_halign (p->back_probe, GTK_ALIGN_START);
+  gtk_widget_set_valign (p->back_probe, GTK_ALIGN_START);
+  /* TRANSLATORS: the shell's back gesture clicks the showing button named "Back" */
+  gtk_accessible_update_property (GTK_ACCESSIBLE (p->back_probe), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (p->back_probe), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
+                                  _("Exit full screen"), -1);
+  gtk_widget_set_visible (p->back_probe, FALSE);
+  g_signal_connect (p->back_probe, "clicked", G_CALLBACK (on_back_probe), p);
+  gtk_overlay_add_overlay (vibeos_window_get_overlay (p->win), p->back_probe);
+
   g_signal_connect (p->win, "notify::suspended", G_CALLBACK (on_suspended), p);
   g_signal_connect (p->win, "notify::fullscreened", G_CALLBACK (on_fullscreen), p);
   g_signal_connect (p->win, "realize", G_CALLBACK (on_window_realize), p);

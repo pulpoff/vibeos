@@ -278,6 +278,23 @@ test_read (void)
   g_assert_true (pdf_reader_back (reader ()));   /* the search closes first */
   g_assert_true (PDF_IS_READER (vibeos_page_stack_get_top (shell->pages)));
 
+  /* full screen: the way out said the first time for a document, and gone when back ends full screen */
+  pdf_reader_set_immersive (reader (), TRUE);
+  pump (400);
+  g_assert_true (gtk_widget_get_visible (shell->snackbar));
+  g_assert_cmpstr (gtk_label_get_text (GTK_LABEL (find (shell->snackbar, GTK_TYPE_LABEL))), ==,
+                   "Full screen. Swipe in from the side to leave.");
+  g_assert_true (pdf_reader_back (reader ()));   /* the first back leaves full screen, and only that */
+  g_assert_true (PDF_IS_READER (vibeos_page_stack_get_top (shell->pages)));
+  g_assert_false (pdf_reader_get_immersive (reader ()));
+  pump (400);
+  g_assert_false (gtk_widget_get_visible (shell->snackbar));
+  pdf_reader_set_immersive (reader (), TRUE);
+  pump (400);
+  g_assert_false (gtk_widget_get_visible (shell->snackbar));
+  pdf_reader_set_immersive (reader (), FALSE);
+  pump (300);
+
   /* dark pages: a margin of the page white before, dark after */
   pdf_view_go_to (view, 1, -1);
   g_assert_true (wait_for (view_ready, view, 5000));

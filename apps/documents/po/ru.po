@@ -160,6 +160,17 @@ msgstr "%s (%d / %d)"
 msgid "%d / %d"
 msgstr "%d / %d"
 
+#. TRANSLATORS: a notice when a document goes full screen
+#: src/pdf-reader.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Полноэкранный режим. Чтобы выйти, проведите от края к центру."
+
+#. TRANSLATORS: that notice's button: out of full screen
+#: src/pdf-reader.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Выйти"
+
 #. Translators: a button after a link was followed: back to where it was
 #: src/pdf-reader.c
 #, c-format

@@ -13,6 +13,7 @@
 #define PILL_MS        1500
 #define SAVE_MS        800
 #define FILTER_FROM    20        /* contents this long have a filter over them */
+#define NOTICE_MS      6000      /* the full screen notice, as long as Vibe's */
 
 struct _PdfReader {
   GtkWidget parent;
@@ -29,6 +30,7 @@ struct _PdfReader {
   GtkWidget *pill, *chip, *probe;
   GtkWidget *sheet;
   gboolean immersive, pane_open, searching;
+  gboolean noticed;              /* the full screen notice was shown for this document */
   gboolean has_link_from;
   PdfPlace link_from;
 
@@ -39,6 +41,7 @@ struct _PdfReader {
   gboolean jumped;               /* the search went to its first hit */
 
   guint search_timeout, save_timeout, pill_timeout;
+  guint notice_timeout;          /* while the full screen notice shows */
   guint inhibit;
   gulong layout_changed, theme_changed, settings_changed;
 };
@@ -164,6 +167,48 @@ update_insets (PdfReader *self)
   pdf_view_set_insets (self->view, top, 0);
 }
 
+/* the notice's Leave: the document being read leaves full screen (the shell's, which outlives a reader) */
+static void
+on_notice_leave (gpointer data)
+{
+  PdfShell *shell = data;
+  GtkWidget *top = vibeos_page_stack_get_top (shell->pages);
+
+  if (PDF_IS_READER (top))
+    pdf_reader_set_immersive (PDF_READER (top), FALSE);
+}
+
+static gboolean
+on_notice_timeout (gpointer data)
+{
+  PdfReader *self = data;
+
+  self->notice_timeout = 0;
+  return G_SOURCE_REMOVE;
+}
+
+/* The way out of full screen, said and at hand, as Vibe has it: the first time it comes for a document, not at each
+ * tap (a tap brings it and takes it away, often, while reading). It goes when full screen does. */
+static void
+show_notice (PdfReader *self, gboolean immersive)
+{
+  if (immersive && !self->noticed)
+    {
+      self->noticed = TRUE;
+      /* TRANSLATORS: a notice when a document goes full screen */
+      vibeos_snackbar_show (VIBEOS_SNACKBAR (self->shell->snackbar), _("Full screen. Swipe in from the side to leave."),
+                            /* TRANSLATORS: that notice's button: out of full screen */
+                            C_("full screen", "Leave"), on_notice_leave, self->shell, NOTICE_MS);
+      g_clear_handle_id (&self->notice_timeout, g_source_remove);
+      self->notice_timeout = g_timeout_add (NOTICE_MS, on_notice_timeout, self);
+    }
+  else if (!immersive && self->notice_timeout)
+    {
+      g_clear_handle_id (&self->notice_timeout, g_source_remove);
+      vibeos_snackbar_dismiss (VIBEOS_SNACKBAR (self->shell->snackbar));
+    }
+}
+
 void
 pdf_reader_set_immersive (PdfReader *self, gboolean immersive)
 {
@@ -181,6 +226,7 @@ pdf_reader_set_immersive (PdfReader *self, gboolean immersive)
     show_pill (self);
   else
     gtk_widget_set_opacity (self->pill, 1);
+  show_notice (self, immersive);
 }
 
 gboolean
@@ -1362,6 +1408,8 @@ pdf_reader_dispose (GObject *object)
   g_clear_handle_id (&self->search_timeout, g_source_remove);
   g_clear_handle_id (&self->save_timeout, g_source_remove);
   g_clear_handle_id (&self->pill_timeout, g_source_remove);
+  /* (a notice still showing goes by itself: its Leave asks the shell for the document read then) */
+  g_clear_handle_id (&self->notice_timeout, g_source_remove);
   g_clear_signal_handler (&self->layout_changed, self->shell->layout);
   g_clear_signal_handler (&self->theme_changed, vibeos_theme_get_default ());
   if (self->shell->settings)

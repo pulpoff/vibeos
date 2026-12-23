@@ -19,7 +19,10 @@
  * and the pointer in its error red. The dial's text grows with the dial; the line under it follows Font size, and
  * all of it Bold text.
  *
- * ⋮ in the top end corner, over the dial, opens the menu: About, VibeOS's About sheet. */
+ * ⋮ in the top end corner, over the dial, opens the menu: About, VibeOS's About sheet. Beside it, as the Terminal
+ * has it, full screen: the dial over the whole screen, the shell's status bar gone and the two buttons with it (they
+ * slide up out of the way, as the Terminal's bar). A notice says the way out, as Vibe's does; back (the shell's
+ * gesture) leaves full screen, and only that: the buttons come back, and the next back takes the app home. */
 #include <vibeos.h>
 #include <glib/gi18n.h>
 #include <locale.h>
@@ -37,6 +40,8 @@
 #define EASE_TAU_US 102600.0
 #define GEO_EXACT   8          /* GClueAccuracyLevel: exact (the dial prints tenths of a second) */
 #define PHONE_RADIUS 155.0     /* the dial's radius on an upright phone, which the ticks and pointer are drawn for */
+#define NOTICE_MS   6000       /* the full screen notice, as long as Vibe's */
+#define FULLSCREEN_MS 250       /* the buttons sliding away into full screen and back, as the Terminal's bar */
 
 /* TRANSLATORS: the compass points, as the dial and the heading ("245°SW") show them */
 static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"), NC_("direction", "E"),
@@ -45,6 +50,10 @@ static const char *const NAMES[] = {NC_("direction", "N"), NC_("direction", "NE"
 
 typedef struct {
   GtkWidget    *win, *area, *status;
+  GtkWidget    *full;           /* the full screen button, beside the ⋮ */
+  GtkWidget    *end;            /* both, sliding away in full screen */
+  GtkWidget    *back;           /* full screen's unseen Back button, for the shell's back gesture */
+  VibeosSnackbar *snackbar;     /* the notice on going full screen */
   gboolean      active;         /* in front: the sensor and the GPS are wanted */
   guint         release_id;
 
@@ -705,7 +714,10 @@ draw (GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
 /* text in sp, sizes in dp: libvibeos converts them for Font size; the status is body text, as every app's (14 sp) */
 static const char CSS[] =
   "window.compass, window.compass .compass-bg { background-color: @vibeos_surface; color: @vibeos_on_surface; }"
-  ".compass-status { color: @vibeos_on_surface_variant; font-size: 14sp; font-weight: 400; }";
+  ".compass-status { color: @vibeos_on_surface_variant; font-size: 14sp; font-weight: 400; }"
+  /* full screen's "Back": there for the shell's back gesture to click, never seen or touched (the Terminal's) */
+  ".compass-back-probe { opacity: 0; min-width: 48dp; min-height: 40dp; padding: 0; border: none; background: none;"
+  " box-shadow: none; }";
 
 static const VibeosAboutInfo compass_about = { .name = N_("Compass"), .icon_name = APP_ID };
 
@@ -715,6 +727,56 @@ on_more (GtkWidget *button, gpointer data)
   VibeosMenu *menu = vibeos_menu_new ();
   vibeos_menu_append_about (menu, &compass_about);
   vibeos_menu_present (menu, button);
+}
+
+/* ---- full screen ---- */
+
+static void
+leave_fullscreen (gpointer data)
+{
+  Compass *c = data;
+
+  if (c->win && gtk_window_is_fullscreen (GTK_WINDOW (c->win)))
+    gtk_window_unfullscreen (GTK_WINDOW (c->win));
+}
+
+static void
+on_full (GtkWidget *button, gpointer data)
+{
+  Compass *c = data;
+
+  if (gtk_window_is_fullscreen (GTK_WINDOW (c->win)))
+    {
+      gtk_window_unfullscreen (GTK_WINDOW (c->win));
+      return;
+    }
+  gtk_window_fullscreen (GTK_WINDOW (c->win));
+  /* the way out, said and at hand, as Vibe has it */
+  /* TRANSLATORS: a notice when the compass goes full screen */
+  vibeos_snackbar_show (c->snackbar, _("Full screen. Swipe in from the side to leave."),
+                        /* TRANSLATORS: that notice's button: out of full screen */
+                        C_("full screen", "Leave"), leave_fullscreen, c, NOTICE_MS);
+}
+
+static void
+on_back (GtkButton *button, gpointer data)
+{
+  leave_fullscreen (data);
+}
+
+/* Full screen, as the Terminal's: no buttons on top, the dial alone. The shell's back gesture clicks the showing button
+ * named "Back" in the window's top band (extension/a11y.js), so full screen has one that no one sees or touches, as
+ * the Terminal's; out of full screen there is none, and back takes the app home as ever */
+static void
+on_fullscreened (GtkWindow *window, GParamSpec *pspec, gpointer data)
+{
+  Compass *c = data;
+  gboolean full = gtk_window_is_fullscreen (window);
+
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), !full);
+  gtk_widget_set_visible (c->back, full);
+  if (!full)
+    vibeos_snackbar_dismiss (c->snackbar);
 }
 
 static void
@@ -749,16 +811,46 @@ on_activate (GtkApplication *app, gpointer data)
   gtk_box_append (GTK_BOX (box), c->status);
   GtkWidget *over = gtk_overlay_new ();
   gtk_overlay_set_child (GTK_OVERLAY (over), box);
+  /* full screen and the ⋮ side by side, as a top bar's actions (vibeos-top-bar.h): the ⋮ centred on the bar's 64 dp,
+   * 22 dp from the end, the box's class putting it there (and moving both in beside a window's ×) */
+  GtkWidget *end = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (end, "vibeos-top-bar-end");
+  gtk_widget_set_margin_top (end, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
+  c->full = vibeos_icon_button_new ("compass-fullscreen-symbolic");
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->full), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Full screen"), -1);
+  g_signal_connect (c->full, "clicked", G_CALLBACK (on_full), c);
+  gtk_box_append (GTK_BOX (end), c->full);
   GtkWidget *more = vibeos_icon_button_new ("vibeos-more-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (more), GTK_ACCESSIBLE_PROPERTY_LABEL, _("More options"), -1);
-  /* where every top bar has its ⋮ (vibeos-top-bar.h): centred on the bar's 64 dp, 22 dp from the end */
-  gtk_widget_add_css_class (more, "vibeos-top-bar-end");
-  gtk_widget_set_halign (more, GTK_ALIGN_END);
-  gtk_widget_set_valign (more, GTK_ALIGN_START);
-  gtk_widget_set_margin_top (more, (VIBEOS_TOP_BAR_HEIGHT - 48) / 2);
   g_signal_connect (more, "clicked", G_CALLBACK (on_more), NULL);
-  gtk_overlay_add_overlay (GTK_OVERLAY (over), more);
+  gtk_box_append (GTK_BOX (end), more);
+  /* in full screen they slide up out of the way, as the Terminal's bar does (over the dial, they take no room) */
+  c->end = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (c->end), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (c->end), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (c->end), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (c->end), end);
+  gtk_widget_set_halign (c->end, GTK_ALIGN_END);
+  gtk_widget_set_valign (c->end, GTK_ALIGN_START);
+  gtk_overlay_add_overlay (GTK_OVERLAY (over), c->end);
+  c->snackbar = VIBEOS_SNACKBAR (vibeos_snackbar_new ());
+  gtk_overlay_add_overlay (GTK_OVERLAY (over), GTK_WIDGET (c->snackbar));
   vibeos_window_set_content (GTK_WINDOW (c->win), over);
+
+  c->back = gtk_button_new ();
+  gtk_widget_set_focusable (c->back, FALSE);
+  gtk_widget_set_can_target (c->back, FALSE);
+  gtk_widget_set_halign (c->back, GTK_ALIGN_START);
+  gtk_widget_set_valign (c->back, GTK_ALIGN_START);
+  gtk_widget_add_css_class (c->back, "compass-back-probe");
+  /* TRANSLATORS: the shell's back gesture clicks the showing button named "Back" */
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (c->back), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
+                                  _("Exit full screen"), -1);
+  gtk_widget_set_visible (c->back, FALSE);
+  g_signal_connect (c->back, "clicked", G_CALLBACK (on_back), c);
+  gtk_overlay_add_overlay (vibeos_window_get_overlay (c->win), c->back);
+  g_signal_connect (c->win, "notify::fullscreened", G_CALLBACK (on_fullscreened), c);
 
   g_signal_connect (c->win, "close-request", G_CALLBACK (on_close), c);
   g_signal_connect (c->win, "notify::is-active", G_CALLBACK (on_window_notify), c);
