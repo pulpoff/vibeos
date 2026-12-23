@@ -32,12 +32,14 @@ typedef struct {
   int                target_w, target_h;        /* cells it is added at when the grid has them, 0: from min_w/min_h */
   WidgetResize       resize;
   const WidgetStyle *styles;       /* ends with { NULL }; NULL: no style to choose */
-  bool               business;     /* offered only while the UI is Business (vibeos.Theme ui-theme), kept after */
+  const char        *look;         /* "business", "space": offered only in that look (wdraw_look_name ()), kept after;
+                                     * NULL: in every look */
 } WidgetInfo;
 
 #define WIDGET_CLOCK_DIGITAL   "clock-digital"
 #define WIDGET_CLOCK_ANALOG    "clock-analog"
 #define WIDGET_CLOCK_BUSINESS  "clock-business"
+#define WIDGET_CLOCK_SPACE     "clock-space"
 #define WIDGET_WEATHER         "weather"
 #define WIDGET_WEATHER_TODAY   "weather-today"
 #define WIDGET_WEATHER_FORECAST "weather-forecast"

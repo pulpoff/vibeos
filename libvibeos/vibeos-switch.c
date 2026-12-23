@@ -2,6 +2,7 @@
 #include "vibeos-switch.h"
 #include "vibeos-anim.h"
 #include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-focus-private.h"
 #include "vibeos-style.h"
 
@@ -18,6 +19,10 @@
 #define BUSINESS_TRACK_H  30
 #define BUSINESS_KNOB     26
 #define BUSINESS_INSET    2
+/* Space's (vibeos-space.c): smaller again, a slim lit track, as the Space mock-ups' */
+#define SPACE_TRACK_W     46
+#define SPACE_TRACK_H     26
+#define SPACE_KNOB        22
 
 struct _VibeosSwitch {
   GtkWidget  parent;
@@ -60,6 +65,14 @@ vibeos_switch_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
     {
       _vibeos_business_switch (snapshot, widget, x, (h - BUSINESS_TRACK_H) / 2, TRACK_W, BUSINESS_TRACK_H,
                                BUSINESS_KNOB, BUSINESS_INSET, t);
+      return;
+    }
+  /* Space: a steel knob, on at the end of a track of blue-lit glass, off at the start of a dark one (the same
+   * parts as Business's, smaller) */
+  if (_vibeos_space ())
+    {
+      _vibeos_space_switch (snapshot, widget, x + (TRACK_W - SPACE_TRACK_W) / 2.0, (h - SPACE_TRACK_H) / 2,
+                            SPACE_TRACK_W, SPACE_TRACK_H, SPACE_KNOB, BUSINESS_INSET, t);
       return;
     }
 

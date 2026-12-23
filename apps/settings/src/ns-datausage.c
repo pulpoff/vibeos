@@ -162,7 +162,11 @@ static void
 set_total (GtkWidget *label, guint64 bytes)
 {
   g_autofree char *size = ns_du_size (bytes);
-  g_autofree char *big = g_markup_printf_escaped ("<span size='250%%' weight='500'>%s</span>", size);
+  /* Space: the figure bold and white, the label's own colour (its stylesheet's blue) for the words round it */
+  gboolean space = vibeos_theme_get_ui (vibeos_theme_get_default ()) == VIBEOS_UI_SPACE;
+  g_autofree char *big = space ? g_markup_printf_escaped ("<span size='250%%' weight='700' foreground='#f3f6f9'>%s"
+                                                          "</span>", size)
+                               : g_markup_printf_escaped ("<span size='250%%' weight='500'>%s</span>", size);
   /* TRANSLATORS: the data a cycle used, as One UI's head: %s is the size ("4.96 GB"), drawn large */
   g_autofree char *text = g_strdup_printf (C_ ("data usage", "%s used"), big);
   gtk_label_set_markup (GTK_LABEL (label), text);
@@ -505,6 +509,7 @@ period_card (View *v, GtkWidget *content)
   gtk_box_append (GTK_BOX (box), space);
   if (!v->app) {
     GtkWidget *gear = vibeos_icon_button_new ("emblem-system-symbolic");
+    gtk_widget_add_css_class (gear, "vibeos-bezel");   /* a bezel while Space is the UI */
     gtk_widget_set_tooltip_text (gear, _("Data warning and cycle"));
     gtk_accessible_update_property (GTK_ACCESSIBLE (gear), GTK_ACCESSIBLE_PROPERTY_LABEL,
                                     _("Data warning and cycle"), -1);
@@ -514,6 +519,7 @@ period_card (View *v, GtkWidget *content)
   GtkWidget *g = ns_group (content, NULL);
   GtkWidget *item = ns_row_widget (g, NULL, box);
   gtk_widget_add_css_class (item, "ns-data-period-card");
+  gtk_widget_add_css_class (item, "vibeos-space-lit");   /* a plate of controls, its lights lit, while Space is */
 }
 
 /* ---- the pages ---- */

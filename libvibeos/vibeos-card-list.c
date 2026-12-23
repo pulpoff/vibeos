@@ -5,13 +5,14 @@
  * the way down only if nothing is rounded on the way. */
 #include "vibeos-card-list.h"
 #include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-list-row.h"
 #include "vibeos-style.h"
 #include "vibeos-text.h"
 
 #include <math.h>
 
-#define SIDE          16      /* the cards' margin from the list's sides */
+#define SIDE          16      /* the cards' margin from the list's sides (Space's 12 on a phone: vibeos-space.c) */
 #define ROW_GAP       2       /* between the rows of a group */
 #define GROUP_GAP     16      /* between groups */
 #define HEADER_H      52      /* a header's band: the space over its line, the line, the space under it */
@@ -26,7 +27,9 @@
 #define BUSINESS_ROW_GAP       0
 #define BUSINESS_OUTER_RADIUS  12
 #define BUSINESS_INNER_RADIUS  0
-#define row_gap()     (_vibeos_business () ? BUSINESS_ROW_GAP : ROW_GAP)
+/* Space's the same: a group's rows one plate, edge to edge, the notched dividers between them (its corners are cut,
+ * vibeos-space.c: the radii only mark a plate's first and last rows) */
+#define row_gap()     (_vibeos_business () || _vibeos_space () ? BUSINESS_ROW_GAP : ROW_GAP)
 
 typedef struct {
   GtkWidget *widget;
@@ -57,7 +60,7 @@ set_place (GtkWidget *row, gboolean first, gboolean last)
 {
   if (VIBEOS_IS_LIST_ROW (row))
     {
-      gboolean business = _vibeos_business ();
+      gboolean business = _vibeos_business () || _vibeos_space ();
       double outer = business ? BUSINESS_OUTER_RADIUS : OUTER_RADIUS, inner = business ? BUSINESS_INNER_RADIUS
                                                                                        : INNER_RADIUS;
 
@@ -124,7 +127,8 @@ static double
 layout (VibeosCardList *self, int width, gboolean allocate)
 {
   double y = self->top;
-  int card_w = MAX (width - 2 * SIDE, 0);
+  int side = _vibeos_space_side (SIDE, width);
+  int card_w = MAX (width - 2 * side, 0);
   enum { NOTHING, ROW, HEADER } before = NOTHING;
   gboolean new_group = FALSE;       /* a hidden header or group start since the last row shown */
 
@@ -162,7 +166,7 @@ layout (VibeosCardList *self, int width, gboolean allocate)
 
         if (allocate)
           gtk_widget_allocate (e->widget, card_w, (int) ceil (h - 0.001), -1,
-                               gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (SIDE, y)));
+                               gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (side, y)));
         y += h;
       }
       before = ROW;
@@ -210,6 +214,44 @@ static void
 vibeos_card_list_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   layout (VIBEOS_CARD_LIST (widget), width, TRUE);
+}
+
+/* Space: a card of an app's own (a slider's, an app's row of Data usage) on its part of a plate, as a list row draws
+ * its own (vibeos-list-row.c): the plate's frame along the card's own edges (its vibeos-card-first and -last), the
+ * notched divider over it from the card above; space.css leaves such cards without a background of their own. A card
+ * of controls (the class vibeos-space-lit: Data usage's period) has its lights lit. */
+static void
+vibeos_card_list_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
+{
+  VibeosCardList *self = VIBEOS_CARD_LIST (widget);
+  gboolean space = _vibeos_space ();
+
+  for (guint i = 0; i < self->entries->len; i++)
+    {
+      Entry *e = entry (self, i);
+      graphene_rect_t b;
+
+      if (!gtk_widget_get_visible (e->widget))
+        continue;
+      if (space && !e->header && !VIBEOS_IS_LIST_ROW (e->widget) &&
+          gtk_widget_compute_bounds (e->widget, widget, &b))
+        {
+          gboolean first = gtk_widget_has_css_class (e->widget, "vibeos-card-first");
+          gboolean last = gtk_widget_has_css_class (e->widget, "vibeos-card-last");
+          gboolean lit = gtk_widget_has_css_class (e->widget, "vibeos-space-lit");
+
+          _vibeos_space_card (snapshot, widget, &b, (first ? VIBEOS_SPACE_TOP : 0) | (last ? VIBEOS_SPACE_BOTTOM : 0) |
+                                                    (lit ? VIBEOS_SPACE_LIT : 0), 0, 0);
+          if (!first)
+            {
+              gtk_snapshot_save (snapshot);
+              gtk_snapshot_translate (snapshot, &b.origin);
+              _vibeos_space_separator (snapshot, widget, 18, b.size.width - 18, 0, b.size.width);
+              gtk_snapshot_restore (snapshot);
+            }
+        }
+      gtk_widget_snapshot_child (widget, e->widget, snapshot);
+    }
 }
 
 /* ---- the children ---------------------------------------------------------------------------------------------- */
@@ -316,6 +358,7 @@ vibeos_card_list_class_init (VibeosCardListClass *klass)
   widget_class->measure = vibeos_card_list_measure;
   widget_class->get_request_mode = vibeos_card_list_get_request_mode;
   widget_class->size_allocate = vibeos_card_list_size_allocate;
+  widget_class->snapshot = vibeos_card_list_snapshot;
   gtk_widget_class_set_css_name (widget_class, "vibeos-card-list");
   gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_LIST);
 }

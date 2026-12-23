@@ -3,7 +3,9 @@
  * The colours are the theme's, read as the chart draws (a new theme or scheme redraws the window): the data in the
  * primary colour, the warning in the tertiary one (the error colour is a limit's, for when one cuts the data), the
  * text and the lines in the chart's own CSS colour (.ns-data-chart, style.css), so that a theme's stylesheet can
- * change them. */
+ * change them. In the Space UI (vibeos.Theme ui-theme "space") the chart is a screen of its own, as the mock-ups
+ * Space was drawn from: a dark grid under the data, the area a glowing blue glass with its lines lit, the warning's
+ * line glowing. */
 #include "ns-datachart.h"
 
 #include <math.h>
@@ -89,6 +91,25 @@ draw (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
   double scale = most ? (bottom - top) / ((double) most * (c->warning ? 1.0 : 1.08)) : 0;
 #define Y(v) (bottom - (double) (v) * scale)
 
+  gboolean space = vibeos_theme_get_ui (vibeos_theme_get_default ()) == VIBEOS_UI_SPACE;
+
+  /* Space: the grid, six columns, four rows */
+  if (space) {
+    rgba (cr, &fg, 0.16);
+    cairo_set_line_width (cr, 1);
+    for (int i = 0; i <= 6; i++) {
+      double x = round (left + (right - left) * i / 6) + 0.5;
+      cairo_move_to (cr, x, top);
+      cairo_line_to (cr, x, bottom);
+    }
+    for (int i = 0; i < 4; i++) {
+      double y = round (top + (bottom - top) * i / 4) + 0.5;
+      cairo_move_to (cr, left, y);
+      cairo_line_to (cr, right, y);
+    }
+    cairo_stroke (cr);
+  }
+
   /* the base line */
   rgba (cr, &fg, 0.4);
   cairo_set_line_width (cr, 1);
@@ -129,23 +150,72 @@ draw (GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
     smooth_path (cr, xs, ys, n + 1);
     cairo_line_to (cr, xs[n], bottom);
     cairo_close_path (cr);
-    rgba (cr, &primary, 0.85);
-    cairo_fill (cr);
-    cairo_move_to (cr, xs[0], ys[0]);
-    smooth_path (cr, xs, ys, n + 1);
-    rgba (cr, &primary, 1);
-    cairo_set_line_width (cr, 2);
-    cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
-    cairo_stroke (cr);
+    if (space) {
+      /* blue glass: brighter towards the top, ruled with fine lines across, its outline lit and glowing */
+      double hi = bottom;
+      for (guint i = 0; i <= n; i++)
+        hi = MIN (hi, ys[i]);
+      cairo_pattern_t *glass = cairo_pattern_create_linear (0, hi, 0, bottom);
+      cairo_pattern_add_color_stop_rgba (glass, 0, primary.red, primary.green, primary.blue, 0.62);
+      cairo_pattern_add_color_stop_rgba (glass, 1, primary.red, primary.green, primary.blue, 0.14);
+      cairo_set_source (cr, glass);
+      cairo_fill_preserve (cr);
+      cairo_pattern_destroy (glass);
+      cairo_save (cr);
+      cairo_clip (cr);
+      cairo_set_source_rgba (cr, 1, 1, 1, 0.07);
+      cairo_set_line_width (cr, 1);
+      for (double y = floor (hi) + 0.5; y < bottom; y += 3) {
+        cairo_move_to (cr, left, y);
+        cairo_line_to (cr, right, y);
+      }
+      cairo_stroke (cr);
+      cairo_restore (cr);
+      cairo_new_path (cr);
+      cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      for (int pass = 0; pass < 2; pass++) {
+        cairo_move_to (cr, xs[0], ys[0]);
+        smooth_path (cr, xs, ys, n + 1);
+        cairo_line_to (cr, xs[n], bottom);
+        if (pass == 0) {
+          rgba (cr, &primary, 0.28);
+          cairo_set_line_width (cr, 7);
+        } else {
+          cairo_set_source_rgba (cr, 0.80, 0.93, 1.0, 1);
+          cairo_set_line_width (cr, 2);
+        }
+        cairo_stroke (cr);
+      }
+    } else {
+      rgba (cr, &primary, 0.85);
+      cairo_fill (cr);
+      cairo_move_to (cr, xs[0], ys[0]);
+      smooth_path (cr, xs, ys, n + 1);
+      rgba (cr, &primary, 1);
+      cairo_set_line_width (cr, 2);
+      cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+      cairo_stroke (cr);
+    }
   }
 
   if (c->warning && !c->bars) {
     double y = round (Y (c->warning)) + 0.5;
+    if (space) {
+      /* glowing */
+      rgba (cr, &warn, 0.25);
+      cairo_set_line_width (cr, 6);
+      cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+      cairo_move_to (cr, left + 3, y);
+      cairo_line_to (cr, right - 3, y);
+      cairo_stroke (cr);
+    }
     rgba (cr, &warn, 1);
-    cairo_set_line_width (cr, 1.5);
+    cairo_set_line_width (cr, space ? 2.5 : 1.5);
     cairo_move_to (cr, left, y);
     cairo_line_to (cr, right, y);
     cairo_stroke (cr);
+    cairo_set_line_cap (cr, CAIRO_LINE_CAP_BUTT);
     if (c->warning_text) {
       pango_layout_set_width (l, (int) ((right - left) * PANGO_SCALE));
       pango_layout_set_alignment (l, PANGO_ALIGN_RIGHT);

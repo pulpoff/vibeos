@@ -64,6 +64,8 @@ install_data('data/vibeos.Shell.gschema.xml', install_dir: get_option('datadir')
 install_data('data/layout.json', install_dir: get_option('datadir') / 'vibeos-launcher')
 # the Business clock widget's pictures (tools/iconpack-business/make-business-pack.py --widgets makes them)
 install_subdir('widgets/business', install_dir: get_option('datadir') / 'vibeos-launcher' / 'widgets')
+# and the Space clock's (tools/iconpack-space/make-space-pack.py --widgets)
+install_subdir('widgets/space', install_dir: get_option('datadir') / 'vibeos-launcher' / 'widgets')
 # the icon packs: VibeOS (tools/iconpack-vibeos makes it), packaged apart as vibeos-iconpack-vibeos with its default
 # override, and gnome-free (tools/iconpack-gnome-free; called Round before VibeOS), packaged as vibeos-iconpack-gnome-free
 install_subdir('iconpacks/vibeos', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
@@ -71,6 +73,9 @@ install_subdir('iconpacks/gnome-free', install_dir: get_option('datadir') / 'vib
 # and VibeOS Business (tools/iconpack-business makes it: leather in rose-gold rims), packaged as
 # vibeos-iconpack-business
 install_subdir('iconpacks/business', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
+# and VibeOS Space (tools/iconpack-space makes it: gunmetal plates with screws and lit slots), packaged as
+# vibeos-iconpack-space
+install_subdir('iconpacks/space', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
 install_data('iconpacks/95_vibeos-iconpack-vibeos.gschema.override',
              install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 # the NASA solar-system parallax set (tools/parallax-solar-system makes it), packaged apart as vibeos-parallax-solar-system

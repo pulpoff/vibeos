@@ -6,6 +6,7 @@
  * its own; a tap anywhere else falls through to the target. */
 #include "vibeos-list-row.h"
 #include "vibeos-business-private.h"
+#include "vibeos-space-private.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 #include "vibeos-switch.h"
@@ -34,6 +35,9 @@
 #define OUTER_RADIUS      20
 #define SELECTED_RADIUS   28
 #define HIGHLIGHT_RADIUS  20
+#define SPACE_DIVIDER_IN  18    /* Space's divider between two rows: its ends in from the plate's sides */
+#define SPACE_UPRIGHT_GAP 10    /* Space's groove before a switch: how far before the switch, how tall */
+#define SPACE_UPRIGHT_H   24
 #define FOCUS_RING        3     /* the keyboard focus's ring, inside the card (normal-r1 P1-5) */
 /* Beside an end widget or a value, the text needs at least this many ems of the summary's size and room for its
  * longest word; with less (large text, a long button), the end goes on a line of its own under the text, where it
@@ -386,6 +390,7 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   GskRoundedRect card = card_shape (self, w, h);
   GdkRGBA fill = vibeos_color (VIBEOS_SURFACE_BRIGHT);
   gboolean business = _vibeos_business ();
+  gboolean space = !business && _vibeos_space ();
 
   /* selected, the row is a pill in the colour of the pane beside it instead of its card */
   if (self->selected)
@@ -416,6 +421,22 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
         }
       fill.alpha = 0;
     }
+  /* Space: its part of the plate and its frame, the brushing laid from the list's corner, and the notched divider
+   * over it from the row above (vibeos-space.c); the corners' radii only say where a plate starts and ends */
+  if (space && !self->selected)
+    {
+      GtkWidget *parent = gtk_widget_get_parent (widget);
+      graphene_point_t at = GRAPHENE_POINT_INIT (0, 0);
+      VibeosSpaceEdges edges = (self->top_radius >= 8 ? VIBEOS_SPACE_TOP : 0) |
+                               (self->bottom_radius >= 8 ? VIBEOS_SPACE_BOTTOM : 0);
+
+      if (parent && !gtk_widget_compute_point (widget, parent, &GRAPHENE_POINT_INIT (0, 0), &at))
+        at = GRAPHENE_POINT_INIT (0, 0);
+      _vibeos_space_card (snapshot, widget, &box, edges, -at.x, -at.y);
+      if (!(edges & VIBEOS_SPACE_TOP))
+        _vibeos_space_separator (snapshot, widget, SPACE_DIVIDER_IN, w - SPACE_DIVIDER_IN, 0, w);
+      fill.alpha = 0;
+    }
   gtk_snapshot_push_rounded_clip (snapshot, &card);
   if (fill.alpha > 0)
     gtk_snapshot_append_color (snapshot, &fill, &box);
@@ -442,6 +463,12 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
           _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
           goto text;
         }
+      if (space && self->start_kind == START_CIRCLE)
+        {
+          /* a machined bezel, the icon pale on its face, whatever colours the app gave the circle */
+          _vibeos_space_bezel (snapshot, widget, &circle, self->glyph_name, ICON);
+          goto text;
+        }
       gsk_rounded_rect_init_from_rect (&round, &circle, CIRCLE / 2.0);
       gtk_snapshot_push_rounded_clip (snapshot, &round);
       gtk_snapshot_append_color (snapshot, &self->start_fill, &circle);
@@ -462,6 +489,15 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 
       _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
     }
+  else if (space && self->start_kind == START_ICON && self->glyph_name)
+    {
+      /* and a bezel while Space is */
+      graphene_rect_t circle = GRAPHENE_RECT_INIT (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL
+                                                    ? w - CIRCLE_X - CIRCLE : CIRCLE_X, (h - CIRCLE) / 2, CIRCLE,
+                                                   CIRCLE);
+
+      _vibeos_space_bezel (snapshot, widget, &circle, self->glyph_name, ICON);
+    }
   else if (self->start)
     gtk_widget_snapshot_child (widget, self->start, snapshot);
 
@@ -480,6 +516,19 @@ text:
     }
   if (self->end)
     gtk_widget_snapshot_child (widget, self->end, snapshot);
+  /* Space: a short upright groove before a switch, as the mock-ups' rows of switches */
+  if (space && !self->selected && self->end && self->end_kind != END_SPLIT && VIBEOS_IS_SWITCH (self->end))
+    {
+      graphene_rect_t sw;
+
+      if (gtk_widget_compute_bounds (self->end, widget, &sw))
+        {
+          gboolean rtl = gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL;
+
+          _vibeos_space_upright (snapshot, rtl ? sw.origin.x + sw.size.width + SPACE_UPRIGHT_GAP
+                                               : sw.origin.x - SPACE_UPRIGHT_GAP, h / 2, SPACE_UPRIGHT_H);
+        }
+    }
 
   /* the keyboard's focus on the row (normal-r1 P1-5): a ring inside the card's own shape, which the target, a plain
    * box under the card's corners, could not draw (vibeos.css leaves it to the row) */
