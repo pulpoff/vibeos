@@ -5,6 +5,7 @@
  * tap target with the ripple (a VibeosPressable with nothing in it), then the parts. Only the switch takes taps of
  * its own; a tap anywhere else falls through to the target. */
 #include "vibeos-list-row.h"
+#include "vibeos-baked-private.h"
 #include "vibeos-business-private.h"
 #include "vibeos-space-private.h"
 #include "vibeos-pressable.h"
@@ -502,8 +503,19 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
     gtk_widget_snapshot_child (widget, self->start, snapshot);
 
 text:
-  gtk_widget_snapshot_child (widget, self->title, snapshot);
-  gtk_widget_snapshot_child (widget, self->summary, snapshot);
+  if (business || space)
+    {
+      /* the text pressed into the leather or the metal: its shade drawn here from copies of its glyphs, as the look's
+       * stylesheet would give it (business.css, space.css: none for a row's own labels), but without GTK's offscreen
+       * blur of each label each frame */
+      _vibeos_snapshot_shaded (widget, self->title, snapshot, 1, space ? 2 : 1, space ? 0.7f : 0.65f);
+      _vibeos_snapshot_shaded (widget, self->summary, snapshot, 1, 1, space ? 0.55f : 0.5f);
+    }
+  else
+    {
+      gtk_widget_snapshot_child (widget, self->title, snapshot);
+      gtk_widget_snapshot_child (widget, self->summary, snapshot);
+    }
   if (self->end_kind == END_SPLIT)
     {
       GdkRGBA line = vibeos_color (VIBEOS_OUTLINE_VARIANT);
@@ -514,7 +526,9 @@ text:
                                                        ? w - divider_x (self, (int) w) - 1 : divider_x (self, (int) w),
                                                        (h - DIVIDER_H) / 2, 1, DIVIDER_H));
     }
-  if (self->end)
+  if (self->end && self->end_kind == END_VALUE && (business || space))
+    _vibeos_snapshot_shaded (widget, self->end, snapshot, 1, 1, space ? 0.55f : 0.5f);
+  else if (self->end)
     gtk_widget_snapshot_child (widget, self->end, snapshot);
   /* Space: a short upright groove before a switch, as the mock-ups' rows of switches */
   if (space && !self->selected && self->end && self->end_kind != END_SPLIT && VIBEOS_IS_SWITCH (self->end))

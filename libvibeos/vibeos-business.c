@@ -1,6 +1,7 @@
 /* vibeos-business: see vibeos-business-private.h. */
 #include "vibeos-business-private.h"
 #include "vibeos-style.h"
+#include "vibeos-baked-private.h"
 
 #include <math.h>
 
@@ -61,27 +62,47 @@ _vibeos_business_leather (GtkSnapshot *snapshot, GtkWidget *widget, const graphe
                           double oy)
 {
   GdkTexture *t = texture ("leather.png");
-  double tile = gdk_texture_get_width (t) / TEX_DP;
-  /* the tile that holds the rect's corner, on the grid laid from (ox, oy) */
-  double x0 = ox + floor ((rect->origin.x - ox) / tile) * tile, y0 = oy + floor ((rect->origin.y - oy) / tile) * tile;
-  graphene_rect_t child = GRAPHENE_RECT_INIT (x0, y0, tile, tile);
 
-  gtk_snapshot_push_repeat (snapshot, rect, &child);
-  gtk_snapshot_append_texture (snapshot, t, &child);
-  gtk_snapshot_pop (snapshot);
+  _vibeos_snapshot_tiles (snapshot, t, rect, ox, oy, gdk_texture_get_width (t) / TEX_DP);
 }
 
-void
-_vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRoundedRect *shape,
-                       VibeosBusinessEdges edges, double ox, double oy)
+/* a card piece to bake: its corners, its edges */
+typedef struct {
+  GskRoundedRect      shape;      /* at (0, 0) */
+  VibeosBusinessEdges edges;
+} Rim;
+
+/* the leather's two outlines in a piece: inside the rim (the dark line's outside), and inside that line */
+static void
+leather_outlines (const GskRoundedRect *shape, VibeosBusinessEdges edges, GskRoundedRect *seam, GskRoundedRect *inner)
 {
-  const graphene_rect_t *b = &shape->bounds;
   gboolean top = edges & VIBEOS_BUSINESS_TOP, bottom = edges & VIBEOS_BUSINESS_BOTTOM;
-  GskRoundedRect band = *shape, crest = *shape, foot = *shape, inner = *shape;
-  double r = MAX (shape->corner[GSK_CORNER_TOP_LEFT].width, shape->corner[GSK_CORNER_BOTTOM_LEFT].width);
-  double span = MAX (r, 12), hgt = b->size.height;
   const double W = VIBEOS_BUSINESS_RIM_W;
 
+  *seam = *shape;
+  gsk_rounded_rect_shrink (seam, top ? W - 0.67 : 0, W - 0.67, bottom ? W - 0.67 : 0, W - 0.67);
+  *inner = *seam;
+  gsk_rounded_rect_shrink (inner, top ? 0.67 : 0, 0.67, bottom ? 0.67 : 0, 0.67);
+}
+
+/* the rim and its shade on the leather, the leather's place clear: the same for every piece of its size, corners and
+ * edges, so drawn once and kept (vibeos-baked), in its own coordinates */
+static void
+rim_baked (GtkSnapshot *snapshot, double w, double h, gconstpointer data)
+{
+  const Rim *rim = data;
+  const GskRoundedRect *shape = &rim->shape;
+  const graphene_rect_t *b = &shape->bounds;
+  gboolean top = rim->edges & VIBEOS_BUSINESS_TOP, bottom = rim->edges & VIBEOS_BUSINESS_BOTTOM;
+  GskRoundedRect band = *shape, crest = *shape, foot = *shape, seam, inner;
+  double r = MAX (shape->corner[GSK_CORNER_TOP_LEFT].width, shape->corner[GSK_CORNER_BOTTOM_LEFT].width);
+  double span = MAX (r, 12), hgt = b->size.height;
+
+  leather_outlines (shape, rim->edges, &seam, &inner);
+  /* all of it but the leather inside the dark line */
+  gtk_snapshot_push_mask (snapshot, GSK_MASK_MODE_INVERTED_ALPHA);
+  fill_rounded (snapshot, &inner, 0x000000, 1);
+  gtk_snapshot_pop (snapshot);
   /* The rim, a polished band with a broad flat crown (review 3: 6 px across at 1080 px, L 188-225), from the outside
    * in: its dark edge, the crown, the polish's brighter line along its middle, then a dark line 2 px wide (L 31-45)
    * where it meets the leather; lit from above, so brightest along the top and darkest along the bottom (the
@@ -125,22 +146,10 @@ _vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRounde
                                          &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 2);
   }
   gtk_snapshot_pop (snapshot);
-  /* the dark line inside the crown, then the leather */
-  gsk_rounded_rect_shrink (&inner, top ? W - 0.67 : 0, W - 0.67, bottom ? W - 0.67 : 0, W - 0.67);
-  fill_rounded (snapshot, &inner, VIBEOS_BUSINESS_SEAM, 1);
-  gsk_rounded_rect_shrink (&inner, top ? 0.67 : 0, 0.67, bottom ? 0.67 : 0, 0.67);
+  /* the dark line inside the crown */
+  fill_rounded (snapshot, &seam, VIBEOS_BUSINESS_SEAM, 1);
+  gtk_snapshot_pop (snapshot);
   gtk_snapshot_push_rounded_clip (snapshot, &inner);
-  _vibeos_business_leather (snapshot, widget, &inner.bounds, ox, oy);
-  {
-    /* a soft sheen from the top left, as a lamp above the card gives */
-    GskColorStop sheen[2] = {
-      { 0, { 1, 0.9f, 0.8f, 0.04f } },
-      { 1, { 0, 0, 0, 0.14f } },
-    };
-    gtk_snapshot_append_linear_gradient (snapshot, &inner.bounds, &GRAPHENE_POINT_INIT (inner.bounds.origin.x, oy),
-                                         &GRAPHENE_POINT_INIT (inner.bounds.origin.x + inner.bounds.size.width,
-                                                               oy + 600), sheen, 2);
-  }
   {
     /* the rim's shade on the leather: along the card's own edges only, so a row in the middle of a card shows none
      * where it meets the next (the shadow's outline runs on past those, clipped) */
@@ -159,6 +168,46 @@ _vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRounde
     gtk_snapshot_append_inset_shadow (snapshot, &outline, &bevel, 0, 0, 0.7, 0.6);
   }
   gtk_snapshot_pop (snapshot);
+}
+
+/* how deep the kept pieces of a rim reach in from its edges: the rim and its shade on the leather (about 6 dp at most),
+ * and along the top and the bottom the corners' turn */
+#define BAKED_SIDE      (VIBEOS_BUSINESS_RIM_W + 8.0)
+
+void
+_vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRoundedRect *shape,
+                       VibeosBusinessEdges edges, double ox, double oy)
+{
+  const graphene_rect_t *b = &shape->bounds;
+  gboolean top = edges & VIBEOS_BUSINESS_TOP, bottom = edges & VIBEOS_BUSINESS_BOTTOM;
+  double rt = MAX (shape->corner[GSK_CORNER_TOP_LEFT].height, shape->corner[GSK_CORNER_TOP_RIGHT].height);
+  double rb = MAX (shape->corner[GSK_CORNER_BOTTOM_LEFT].height, shape->corner[GSK_CORNER_BOTTOM_RIGHT].height);
+  GskRoundedRect seam, inner;
+  Rim rim = { *shape, edges };
+  char key[160];
+
+  /* the leather, laid from (ox, oy) as the rest of its card, inside the dark line (it runs on under the line, which
+   * the rim drawn over it hides), and a soft sheen from the top left, as a lamp above the card gives */
+  leather_outlines (shape, edges, &seam, &inner);
+  gtk_snapshot_push_rounded_clip (snapshot, &seam);
+  _vibeos_business_leather (snapshot, widget, &seam.bounds, ox, oy);
+  {
+    GskColorStop sheen[2] = {
+      { 0, { 1, 0.9f, 0.8f, 0.04f } },
+      { 1, { 0, 0, 0, 0.14f } },
+    };
+    gtk_snapshot_append_linear_gradient (snapshot, &seam.bounds, &GRAPHENE_POINT_INIT (inner.bounds.origin.x, oy),
+                                         &GRAPHENE_POINT_INIT (inner.bounds.origin.x + inner.bounds.size.width,
+                                                               oy + 600), sheen, 2);
+  }
+  gtk_snapshot_pop (snapshot);
+  /* the rim over it, from its kept pieces */
+  gsk_rounded_rect_offset (&rim.shape, -b->origin.x, -b->origin.y);
+  g_snprintf (key, sizeof key, "business-rim %u %.2f,%.2f %.2f,%.2f %.2f,%.2f %.2f,%.2f", (guint) edges,
+              shape->corner[0].width, shape->corner[0].height, shape->corner[1].width, shape->corner[1].height,
+              shape->corner[2].width, shape->corner[2].height, shape->corner[3].width, shape->corner[3].height);
+  _vibeos_baked (snapshot, widget, key, b, BAKED_SIDE, BAKED_SIDE, top ? MAX (rt, 0) + BAKED_SIDE : 0,
+                 bottom ? MAX (rb, 0) + BAKED_SIDE : 0, rim_baked, &rim);
 }
 
 void
