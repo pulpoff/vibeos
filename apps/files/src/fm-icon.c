@@ -53,6 +53,7 @@ glyph_names (FmGlyph glyph)
     case FM_GLYPH_ARCHIVE: NAMES ("package-x-generic", "application-x-generic")
     case FM_GLYPH_CODE: NAMES ("text-x-script", "text-x-generic")
     case FM_GLYPH_WEB: NAMES ("text-html", "text-x-generic")
+    case FM_GLYPH_BOOK: NAMES ("application-epub+zip", "x-office-document", "text-x-generic")
     case FM_GLYPH_PACKAGE: NAMES ("application-vnd.android.package-archive", "package-x-generic",
                                   "application-x-executable")
     case FM_GLYPH_FOLDER:

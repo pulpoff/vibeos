@@ -231,14 +231,40 @@ Comment:
  a few drawn for the app in the same style (the filled bookmark, up, down,
  text, contents, dark pages).
 
-Files: apps/documents/src/pdf-qt.cpp
+Files: apps/documents/src/pdf-mupdf.c
+       apps/documents/src/pdf-mobi.c
+       apps/documents/src/pdf-engine.c
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
 License: GPL-3+
 Comment:
- Documents reads PDFs with PDFium (BSD-3-Clause) through Qt's PDF module
- (libqt6pdf6, LGPL-3), linked dynamically; this file is the only one that
- uses it. Debian has no PDFium of its own outside Qt. Comic books are read
- with libarchive (BSD-2-Clause), TIFF with LibTIFF.
+ Documents reads PDF, XPS, EPUB, FictionBook, MOBI, Word, Excel, PowerPoint
+ and plain text with MuPDF (libmupdf, Debian's shared library), which is
+ Copyright Artifex Software, Inc. and under the GNU Affero General Public
+ License version 3 or later (AGPL-3+). Documents itself stays under GPL-3+:
+ section 13 of the GNU GPL version 3 permits a covered work to be linked or
+ combined with a work under the GNU AGPL version 3 into a single combined
+ work, the GPL-3 still applying to Documents' own part and the AGPL-3's
+ terms, its section 13 included, to the combination as a whole. AGPL-3
+ section 13 asks that users who interact with a modified program over a
+ network be offered its source; Documents is no network service (it reads
+ local files), so it is met by the source being offered as for any of
+ VibeOS's packages: the full source of Documents is in this package's
+ source, MuPDF's in Debian's mupdf source package (its licence below,
+ AGPL-3+). Kindle books (AZW3, KF8) are converted to EPUB in pdf-mobi.c,
+ written here from the MobileRead wiki's description of the format. Comic
+ books are read with libarchive (BSD-2-Clause), TIFF with LibTIFF, a text
+ file's encoding is found with uchardet (MPL-1.1, GPL-2+ or LGPL-2.1+).
+
+Files: apps/documents/tests/books/*
+Copyright: 2026 pulpoff <pashkovsky@gmail.com>
+License: CC0-1.0
+Comment:
+ The three Kindle books here were made once with calibre's ebook-convert from
+ the EPUBs tests/make-books.py writes, the old Word and Excel files with
+ LibreOffice from its DOCX and XLSX; that script writes the tests' other
+ books, office documents and text files at build time. All of them hold only
+ text written for the tests, nothing taken from a published work
+ (tests/books/SOURCES lists each).
 
 Files: apps/software/data/icons/*
 Copyright: Google LLC (Material Symbols)
@@ -1047,3 +1073,15 @@ License: 0BSD
  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
  OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
  PERFORMANCE OF THIS SOFTWARE.
+
+License: AGPL-3+
+ MuPDF, which vibeos-documents is linked with (see apps/documents above):
+ .
+ This program is free software: you can redistribute it and/or modify it
+ under the terms of the GNU Affero General Public License as published by the
+ Free Software Foundation, either version 3 of the License, or (at your
+ option) any later version.
+ .
+ The complete text of the GNU Affero General Public License version 3 is at
+ https://www.gnu.org/licenses/agpl-3.0.html; Debian has no copy in
+ /usr/share/common-licenses.

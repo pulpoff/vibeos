@@ -1,4 +1,4 @@
-/* PdfDoc: an open PDF for the app's main thread, its engine (pdf-engine.h) on a thread of its own.
+/* PdfDoc: an open document for the app's main thread, its engine (pdf-engine.h) on a thread of its own.
  *
  * The document is loaded there (pdf_doc_load: a status back, and with it what is read once: the pages' sizes and
  * labels, the outline, the metadata), then pages are drawn, their links and text read and searched there, one
@@ -6,7 +6,13 @@
  * GCancellable is cancelled before its turn is not done, and its callback never runs; one cancelled while it runs is
  * finished but not answered. The thread ends when the document is freed, once every request has been answered.
  *
- * Pages are counted from 0. Sizes are in points. */
+ * A book (pdf_doc_is_reflowable) is laid out to the reader's page as it loads (pdf_doc_set_reflow first), and again
+ * when the page or the text changes (pdf_doc_relayout), before anything asked after it: "layout-changing" is emitted
+ * then, with the old pages still there, and "layout-changed" with the new ones (their number, sizes, outline); the
+ * requests made for the old pages are not answered (their pages are gone). A place in a book that outlives its
+ * layout is a position: its chapter and how far through it (pdf_doc_position).
+ *
+ * Pages are counted from 0. Sizes are in points (a book's in px). */
 #pragma once
 
 #include <gtk/gtk.h>
@@ -38,6 +44,22 @@ gboolean    pdf_doc_is_locked      (PdfDoc *self);
 /* its pages are pictures (a comic book, a TIFF): no text, never shown inverted */
 gboolean    pdf_doc_is_pictures    (PdfDoc *self);
 const char *pdf_doc_get_path       (PdfDoc *self);
+/* a book, laid out to the reader's page */
+gboolean    pdf_doc_is_reflowable  (PdfDoc *self);
+/* read right to left (pdf_engine_is_right_to_left) */
+gboolean    pdf_doc_is_right_to_left (PdfDoc *self);
+/* before pdf_doc_load: the page and text a book is laid out to as it loads (the window's, the reader's) */
+void        pdf_doc_set_reflow     (PdfDoc *self, const PdfReflow *reflow);
+/* a book laid out again to `reflow`: nothing when it is so already, or is about to be */
+void        pdf_doc_relayout       (PdfDoc *self, const PdfReflow *reflow);
+/* a layout asked for is not back yet */
+gboolean    pdf_doc_is_laying_out  (PdfDoc *self);
+/* what it was last asked to be laid out to (laid out already, or not yet) */
+const PdfReflow *pdf_doc_get_reflow (PdfDoc *self);
+/* where (`page`, and `y` down it: 0 to 1) is in the document whatever its layout: its chapter, and how far through
+ * it as a share (3.25: a quarter through the fourth chapter); and back */
+double      pdf_doc_position       (PdfDoc *self, int page, double y);
+void        pdf_doc_find_position  (PdfDoc *self, double position, int *page, double *y);
 
 int         pdf_doc_get_n_pages    (PdfDoc *self);
 void        pdf_doc_get_page_size  (PdfDoc *self, int page, double *width, double *height);
@@ -59,6 +81,9 @@ typedef void (*PdfDocRendered) (GdkTexture *texture, gpointer data);
 void        pdf_doc_render         (PdfDoc *self, int page, int full_width, int full_height, int x, int y,
                                     int width, int height, PdfPriority priority, GCancellable *cancellable,
                                     PdfDocRendered done, gpointer data);
+
+/* the document's cover for the library, `width` px wide: a book's own picture, else its first page */
+void        pdf_doc_cover          (PdfDoc *self, int width, PdfDocRendered done, gpointer data);
 
 /* the page's links, read once and kept; NULL until they have been read (pdf_doc_links asks) */
 GPtrArray  *pdf_doc_peek_links     (PdfDoc *self, int page);

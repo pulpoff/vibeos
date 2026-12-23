@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-documents\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 12:37+0100\n"
+"POT-Creation-Date: 2026-12-22 04:20+0100\n"
 "PO-Revision-Date: 2026-12-17 12:37+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -22,12 +22,12 @@ msgid "Documents"
 msgstr "Документи"
 
 #: data/vibeos.Documents.desktop.in
-msgid "Read PDFs, comic books and scanned documents"
-msgstr "Читайте PDF, комікси й скановані документи"
+msgid "Read PDFs, e-books, office documents, comic books and text"
+msgstr "Читайте PDF, електронні книжки, офісні документи, комікси й текст"
 
 #: data/vibeos.Documents.desktop.in
-msgid "PDF;Document;Reader;Viewer;Book;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
-msgstr "PDF;Документ;Читалка;Перегляд;Книга;Посібник;Читати;Комікс;CBZ;CBR;TIFF;Скан;"
+msgid "PDF;Document;Reader;Viewer;Book;E-book;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Text;TXT;Manual;Read;Comic;CBZ;CBR;TIFF;Scan;"
+msgstr "PDF;Документ;Читалка;Перегляд;Книга;Електронна книга;Ebook;EPUB;MOBI;AZW3;Kindle;FB2;Word;DOCX;Excel;PowerPoint;XPS;Текст;TXT;Посібник;Читати;Комікс;CBZ;CBR;TIFF;Скан;"
 
 #: src/pdf-library.c
 msgid "Today"
@@ -89,7 +89,9 @@ msgstr "Документів ще немає"
 
 #: src/pdf-library.c
 msgid "Open one in Files, or with Open below. The ones you read come here."
-msgstr "Відкрийте документ у Файлах або кнопкою «Відкрити» внизу. Прочитане з'явиться тут."
+msgstr ""
+"Відкрийте документ у Файлах або кнопкою «Відкрити» внизу. Прочитане "
+"з'явиться тут."
 
 #: src/pdf-library.c
 msgid "Recent"
@@ -101,8 +103,8 @@ msgstr "На цьому телефоні"
 
 #. Translators: the file chooser's filter: the kinds of file the app opens
 #: src/pdf-library.c
-msgid "Documents and comic books"
-msgstr "Документи й комікси"
+msgid "Documents, books and comic books"
+msgstr "Документи, книжки й комікси"
 
 #: src/pdf-library.c
 msgid "Open a document"
@@ -113,8 +115,12 @@ msgid "Clear recent files?"
 msgstr "Очистити нещодавні файли?"
 
 #: src/pdf-library.c src/pdf-settings.c
-msgid "The list is emptied, with where you were in each file and its bookmarks. The files themselves stay where they are."
-msgstr "Список очиститься разом із місцем, де ви зупинилися в кожному файлі, і його закладками. Самі файли залишаться на місці."
+msgid ""
+"The list is emptied, with where you were in each file and its bookmarks. The "
+"files themselves stay where they are."
+msgstr ""
+"Список очиститься разом із місцем, де ви зупинилися в кожному файлі, і його "
+"закладками. Самі файли залишаться на місці."
 
 #: src/pdf-library.c src/pdf-reader.c src/pdf-settings.c src/pdf-window.c
 msgid "Cancel"
@@ -273,6 +279,10 @@ msgid "There is no text on this page. It may be a picture of one."
 msgstr "На цій сторінці немає тексту. Можливо, це зображення тексту."
 
 #: src/pdf-reader.c
+msgid "Copied"
+msgstr "Скопійовано"
+
+#: src/pdf-reader.c
 msgid "Previous page"
 msgstr "Попередня сторінка"
 
@@ -368,6 +378,10 @@ msgid "Contents and bookmarks"
 msgstr "Зміст і закладки"
 
 #: src/pdf-reader.c
+msgid "Text size and font"
+msgstr "Розмір тексту й шрифт"
+
+#: src/pdf-reader.c
 msgid "Text view"
 msgstr "Текст сторінки"
 
@@ -391,6 +405,7 @@ msgstr "Посторінково"
 msgid "Reading a document"
 msgstr "Читання документа"
 
+#. libvibeos's search view's back (vibeos-search.c), where it has it: 4 dp from the start
 #: src/pdf-reader.c
 msgid "Close the search"
 msgstr "Закрити пошук"
@@ -497,8 +512,112 @@ msgid "From Documents and Download"
 msgstr "З тек «Документи» й «Завантаження»"
 
 #: src/pdf-settings.c
-msgid "A password is never kept. A protected file is listed without its first page, and asks for its password each time it is opened."
-msgstr "Паролі ніколи не зберігаються. Захищений файл показано в списку без першої сторінки, і він щоразу запитує пароль."
+msgid ""
+"A password is never kept. A protected file is listed without its first page, "
+"and asks for its password each time it is opened."
+msgstr ""
+"Паролі ніколи не зберігаються. Захищений файл показано в списку без першої "
+"сторінки, і він щоразу запитує пароль."
+
+#. "Normal" twice, in two contexts: a language may say it of margins and of a spacing in two ways
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Narrow"
+msgstr "Вузькі"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Normal"
+msgstr "Звичайні"
+
+#: src/pdf-textsheet.c
+msgctxt "margins"
+msgid "Wide"
+msgstr "Широкі"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Compact"
+msgstr "Щільний"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Normal"
+msgstr "Звичайний"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Relaxed"
+msgstr "Вільний"
+
+#: src/pdf-textsheet.c
+msgctxt "line spacing"
+msgid "Loose"
+msgstr "Дуже вільний"
+
+#. Translators: the size of a book's text, in pixels: "18 px"
+#: src/pdf-textsheet.c
+#, c-format
+msgid "%d px"
+msgstr "%d пкс"
+
+#: src/pdf-textsheet.c
+msgid "The book's own"
+msgstr "Шрифт книжки"
+
+#: src/pdf-textsheet.c
+msgid "Font"
+msgstr "Шрифт"
+
+#: src/pdf-textsheet.c
+msgid "Margins"
+msgstr "Поля"
+
+#: src/pdf-textsheet.c
+msgid "Line spacing"
+msgstr "Міжрядковий інтервал"
+
+#: src/pdf-textsheet.c
+msgid "Text"
+msgstr "Текст"
+
+#: src/pdf-textsheet.c
+msgid "Text size"
+msgstr "Розмір тексту"
+
+#. Translators: makes a book's text smaller; read out as "Smaller text"
+#: src/pdf-textsheet.c
+msgid "A−"
+msgstr "A−"
+
+#: src/pdf-textsheet.c
+msgid "Smaller text"
+msgstr "Менший текст"
+
+#. Translators: makes a book's text larger; read out as "Larger text"
+#: src/pdf-textsheet.c
+msgid "A+"
+msgstr "A+"
+
+#: src/pdf-textsheet.c
+msgid "Larger text"
+msgstr "Більший текст"
+
+#: src/pdf-textsheet.c
+msgid "Justify"
+msgstr "За шириною"
+
+#: src/pdf-textsheet.c
+msgid "Lines of a paragraph as wide as the page"
+msgstr "Усі рядки абзацу на всю ширину сторінки"
+
+#: src/pdf-textsheet.c
+msgid "Hyphenation"
+msgstr "Перенесення"
+
+#: src/pdf-textsheet.c
+msgid "Long words broken at the end of a line"
+msgstr "Довгі слова переносяться в кінці рядка"
 
 #. Translators: a page with a label of its own (a book's "iv"): "Page iv (4 of 12)"
 #: src/pdf-view.c
@@ -507,20 +626,35 @@ msgid "Page %s (%d of %d)"
 msgstr "Сторінка %s (%d з %d)"
 
 #: src/pdf-window.c
-msgid "PDFium"
-msgstr "PDFium"
+msgid "MuPDF"
+msgstr "MuPDF"
 
 #: src/pdf-window.c
-msgid "Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, under the BSD 3-Clause License, through the Qt PDF module of <a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3."
-msgstr "Сторінки малює <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a> за ліцензією BSD 3-Clause через модуль Qt PDF з <a href=\"https://www.qt.io/\">Qt</a> за ліцензією GNU LGPL версії 3."
+msgid "Documents and books are read and drawn by <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, under the GNU Affero General Public License version 3 or later."
+msgstr "Документи й книжки читає і малює <a href=\"https://mupdf.com/\">MuPDF</a>, © Artifex Software, за ліцензією GNU Affero General Public License версії 3 або новішої."
+
+#: src/pdf-window.c
+msgid "Text files"
+msgstr "Текстові файли"
+
+#: src/pdf-window.c
+msgid "The encoding of a text file is found by <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, under the Mozilla Public License 1.1."
+msgstr "Кодування текстового файлу визначає <a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, за ліцензією Mozilla Public License 1.1."
 
 #: src/pdf-window.c
 msgid "Comic books and TIFF"
 msgstr "Комікси й TIFF"
 
 #: src/pdf-window.c
-msgid "Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own permissive licence."
-msgstr "Архіви коміксів читає <a href=\"https://libarchive.org/\">libarchive</a> за ліцензією BSD 2-Clause, а файли TIFF — <a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a> за власною дозвільною ліцензією."
+msgid ""
+"Comic book archives are read by <a href=\"https://libarchive.org/"
+"\">libarchive</a>, under the BSD 2-Clause License, and TIFF files by <a "
+"href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
+"permissive licence."
+msgstr ""
+"Архіви коміксів читає <a href=\"https://libarchive.org/\">libarchive</a> за "
+"ліцензією BSD 2-Clause, а файли TIFF — <a href=\"https://libtiff.gitlab.io/"
+"libtiff/\">LibTIFF</a> за власною дозвільною ліцензією."
 
 #: src/pdf-window.c
 msgid "Password needed"
@@ -565,8 +699,3 @@ msgstr "Закрити"
 #: src/pdf-window.c
 msgid "Only files on this phone can be opened"
 msgstr "Відкривати можна лише файли на цьому телефоні"
-
-#. a long press on the Text view's text: the page's text is on the clipboard
-#: src/pdf-reader.c
-msgid "Copied"
-msgstr "Скопійовано"

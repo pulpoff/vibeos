@@ -35,6 +35,7 @@ was checked against the build that made the shipped binaries; each README says h
 | [libfprint](libfprint/1.94.100-1+surya1/) | 1:1.94.100-1+surya1 | libfprint 1.94.100 (80a4b5e) with Debian libfprint 1:1.94.10-1's packaging | never shipped: replaced by +surya2 (its first claim after each fprintd start saw no finger IRQ) | LGPL-2.1-or-later |
 | [libfprint](libfprint/1.94.100-1+surya2/) | 1:1.94.100-1+surya2 | libfprint 1.94.100 (80a4b5e) with Debian libfprint 1:1.94.10-1's packaging | the system component from 1:0.1.8+2 (POCO X3 NFC fingerprint, `vibeos-fingerprint-qsee`); not in an image yet | LGPL-2.1-or-later |
 | [qsee-supplicant](qsee-supplicant/0.1.1-1+vibeos1/) | 0.1.1-1+vibeos1 | qsee-supplicant tag v0.1.1, its own Debian packaging | the system component from 1:0.1.8+2 (POCO X3 NFC fingerprint, `vibeos-fingerprint-qsee`); not in an image yet | BSD-2-Clause |
+| [mupdf](mupdf/1.28.2+ds1-4+vibeos1/) | 1.28.2+ds1-4+vibeos1 | Debian mupdf 1.28.2+ds1-4 | not in the archive or an image yet (built for Documents on MuPDF, 2026-12-22) | AGPL-3.0-or-later |
 
 "System image" is the VibeOS system image (`vibeos-system`, 0.1.4.3 and later), which every device image is built
 on. A device image installs its own builds over the system image's where the table names one.
