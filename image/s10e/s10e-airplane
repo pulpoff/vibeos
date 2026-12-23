@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
+#
+# s10e-airplane: airplane mode switches the Galaxy S10 family's cellular radio off and on again.
+#
+# gnome-settings-daemon's airplane mode turns NetworkManager's WwanEnabled off, and NetworkManager has ModemManager
+# disable the modem; but ModemManager's generic plugin, which this modem uses, has no power-down and never sends
+# +CFUN=4 (the S10e, 2026-12-22 23:13: "Requested power transition is not supported by this modem"), so the CP
+# stayed registered on LTE and kept transmitting, and a caller heard it ring. This follows WwanEnabled instead: off,
+# it writes RADIO_OFF and says "radio off" on exynos-cpd's command FIFO (PWR_PHONE_STATE low power, as Samsung's RIL
+# sends it for Android's airplane mode); on again, it removes RADIO_OFF and says "radio on" (normal). exynos-cpd
+# reads RADIO_OFF when it starts, so a CP booted again in airplane mode stays quiet too. One journal line a change.
+#
+# S10E_AIRPLANE_FIFO, S10E_AIRPLANE_FLAG (tests only): other paths for the FIFO and the mark.
+set -u
+FIFO=${S10E_AIRPLANE_FIFO:-/var/lib/exynos-cp/cmd}
+FLAG=${S10E_AIRPLANE_FLAG:-/run/exynos-cpd.radio-off}
+NM=org.freedesktop.NetworkManager
+
+# NetworkManager's WwanEnabled: true, false, or nothing while NetworkManager is not there
+wwan() {
+	busctl get-property $NM /org/freedesktop/NetworkManager $NM WwanEnabled 2>/dev/null | sed -n 's/^b //p'
+}
+
+apply() {
+	case $1 in
+	false)	[ -e "$FLAG" ] && return 0
+		: > "$FLAG"; say=off; mode=on ;;
+	true)	[ -e "$FLAG" ] || return 0
+		rm -f "$FLAG"; say=on; mode=off ;;
+	*)	return 0 ;;
+	esac
+	if [ -p "$FIFO" ] && timeout 5 sh -c 'echo "radio $1" > "$2"' sh "$say" "$FIFO"; then
+		echo "airplane mode $mode: the CP's radio $say"
+	else
+		echo "airplane mode $mode: exynos-cpd is not there; it reads $FLAG when it starts"
+	fi
+}
+
+apply "$(wwan)"
+# a WwanEnabled change, or NetworkManager (back) on the bus: read it again. gdbus ending ends this, and systemd
+# starts it again
+gdbus monitor --system --dest $NM --object-path /org/freedesktop/NetworkManager 2>&1 | while read -r line; do
+	case $line in
+	*WwanEnabled* | *"is owned by"*) apply "$(wwan)" ;;
+	esac
+done

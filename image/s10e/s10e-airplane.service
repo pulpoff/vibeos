@@ -1,0 +1,11 @@
+[Unit]
+Description=Airplane mode switches the S10 family's cellular radio (s10e-airplane)
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/local/sbin/s10e-airplane
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

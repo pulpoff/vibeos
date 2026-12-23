@@ -1,0 +1,97 @@
+--- a/usr/local/sbin/exynos-cpd
++++ b/usr/local/sbin/exynos-cpd
+@@ -1017,8 +1017,16 @@
+         if fun not in (0, 1, 4):
+             self.final(False, 50)                       # incorrect parameters
+             return False
++        self.radio_set(fun, '+CFUN=%d' % fun, lambda ok: self.final(ok, 100))
++        return False
++
++    # ModemManager's generic plugin, which this modem uses, has no power-down: it never sends +CFUN=4 when airplane
++    # mode disables the modem (the S10e, 2026-12-22 23:13). s10e-airplane follows NetworkManager's WwanEnabled
++    # instead and says "radio off" or "radio on" on the command FIFO, with RADIO_OFF there while it is off, so that a
++    # CP booted again in airplane mode (a SIM swap, a crash: cpd starts over) powers on in low power too
++    def radio_set(self, fun, why, then=None):
+         word = b'\x02\x02' if fun == 1 else b'\x01\x00'
+-        log('radio: +CFUN=%d -> PWR_PHONE_STATE %s' % (fun, 'normal' if fun == 1 else 'low power'))
++        log('radio: %s -> PWR_PHONE_STATE %s' % (why, 'normal' if fun == 1 else 'low power'))
+ 
+         def done(code):
+             if code == 0x8000:
+@@ -1027,11 +1035,11 @@
+                     self.apn_at = time.time() + 30      # give the CP its own registration first
+             else:
+                 log('radio: the CP refused PWR_PHONE_STATE (%s)' % ('no answer' if code is None else '%04x' % code))
+-            self.final(code == 0x8000, 100)
++            if then:
++                then(code == 0x8000)
+         m = self.ipc.send(0x01, 0x07, EXEC, word)
+         self.wait_res(m, done)
+         self.give_up[m] = time.time() + 10
+-        return False
+ 
+     # --- the network mode: AT+WS46 <-> NET 08:0a (WS46_MODE)
+     def mode_get(self, tries=2):
+@@ -1367,6 +1375,9 @@
+ MODE_RATS = 0x0b
+ 
+ # rild's opening on ipc0 after a modem boot (kit/modem/private/rfsboot.decoded.txt)
++# s10e-airplane's mark while airplane mode is on: the CP powers on with its radio off (low power)
++RADIO_OFF = '/run/exynos-cpd.radio-off'
++
+ POWER_ON = [
+     (0x0f, 0x3b, GET, b'{"jver":"1.0"}'),
+     (0x01, 0x07, EXEC, b'\x02\x02'),          # PWR_PHONE_STATE: normal (radio on)
+@@ -1425,6 +1436,29 @@
+             bytes(88) + b'\x01\x06\x00')
+ 
+ 
++def power_on_frame(f, at):
++    """a POWER_ON frame as it goes out: its PWR_PHONE_STATE the low power (radio off) while RADIO_OFF is there,
++    looked at as it is sent, so that a "radio off" in cpd's first second is not undone by the boot's normal"""
++    if f[:2] != (0x01, 0x07) or not os.path.exists(RADIO_OFF):
++        return f
++    log('radio: airplane mode (%s): the CP powers on in low power' % RADIO_OFF)
++    if at:
++        at.cfun = 4
++    return f[:3] + (b'\x01\x00',)
++
++
++def fifo_line(line, ipc, at):
++    """a command FIFO line: "group index type hexdata" (e.g. "05 01 02" = SEC_PIN_STATUS GET), or "radio off" /
++    "radio on" from s10e-airplane"""
++    w = line.split()
++    if len(w) == 2 and w[0] == 'radio' and w[1] in ('off', 'on'):
++        if at:
++            at.radio_set(4 if w[1] == 'off' else 1, 'airplane mode %s' % ('on' if w[1] == 'off' else 'off'))
++        return
++    if len(w) >= 3:
++        ipc.send(int(w[0], 16), int(w[1], 16), int(w[2], 16), bytes.fromhex(''.join(w[3:])))
++
++
+ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument('--state', default='/var/lib/exynos-cp')
+@@ -1486,12 +1520,8 @@
+                     log('%s RX (undecoded: %s)' % (ch.name, mask(repr(e))),
+                         payload(b, (b[4], b[5]) if len(b) > 5 else None, 32))
+             elif fd == cmd:
+-                # "group index type hexdata", e.g. "05 01 02" = SEC_PIN_STATUS GET
+                 for line in os.read(fd, 4096).decode(errors='replace').splitlines():
+-                    w = line.split()
+-                    if len(w) >= 3:
+-                        ipc0.send(int(w[0], 16), int(w[1], 16), int(w[2], 16),
+-                                  bytes.fromhex(''.join(w[3:])))
++                    fifo_line(line, ipc0, at)
+         if at:
+             at.tick()
+         # A swapped SIM is never read again by a running CP (Android restarts the radio too): re-boot it
+@@ -1501,7 +1531,7 @@
+             log('SIM changed: exiting so the CP is re-booted with the new card')
+             return 0
+         if todo and time.time() >= next_tx:
+-            ipc0.send(*todo.pop(0))
++            ipc0.send(*power_on_frame(todo.pop(0), at))
+             next_tx = time.time() + 0.1
+ 
+ 
