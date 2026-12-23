@@ -104,8 +104,12 @@ sudo curl -fsSLo /usr/share/keyrings/vibeos-archive-keyring.gpg \
 sudo curl -fsSLo /etc/apt/sources.list.d/vibeos.sources \
   https://vibeos.top/apt/vibeos.sources
 sudo apt update
-sudo apt install vibeos
+sudo apt install vibeos libonnxruntime-providers=1.23.2+dfsg-6.1+b1
 ```
+
+The second name keeps the speech engine's library at the version VibeOS is built with: Debian unstable moved to
+ONNX Runtime 1.32 on 23 December 2026, and the archive carries Debian's own 1.23 packages, which apt takes only when
+asked by version. Phones already on VibeOS have them.
 
 Navi, Car, OBD2, Podcasts, Getit and Racer are apps from Software, not part of `vibeos`; with apt, name the ones you want
 (`sudo apt install vibeos-navi`).
