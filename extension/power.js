@@ -14,6 +14,11 @@
 // the shell's alone until it wakes: whatever else turns them on meanwhile (gnome-settings-daemon at a charger in or
 // out, at any input, at a resume) is put back before a frame reaches the panel (_powerSaveChanged).
 //
+// A charger in or out with the screen off leaves it as it was, on every device (owner, 12-23: "phone should not react
+// with screen, only the gnome sound"): no charging animation then (_playCharge), only gnome-settings-daemon's
+// power-plug or power-unplug sound (chargesound.js). The AOD's own rule stays: a panel without a low power mode shows
+// it only on a charger, when it is on (_aodWanted).
+//
 // With a TV or monitor on beside the phone (one it was unlocked with: tvhold.js), the screen off is the phone's own
 // panel alone (owner, 12-05: "no change, just switch off the phone panel"): black over the panel and its low power
 // mode where it has one, no outputs off, no screen saver active (a suspended phone drops the TV), no grab (the TV's
@@ -226,7 +231,7 @@ export class Power extends Signals.EventEmitter {
         });
         this._aod = new Aod(this._panel, state);
         this.layer.add_child(this._aod);
-        // the charging animation (Settings > Home screen > Themes > Charging), over the AOD
+        // the charging animation (Settings > Home screen > Themes > Charging), over the lit lock screen (_playCharge)
         this._charge = new MiuiCharge();
         this._chargeBar = new OneUiCharge();
         this._chargeNow = null;     // the one of the two that was played last
@@ -239,7 +244,6 @@ export class Power extends Signals.EventEmitter {
         this._system = state;
         this._plugged = state?.battery.plugged ?? false;
         this._plugWaitId = 0;
-        this._chargeWaitId = 0;     // a tablet's charging animation, waiting for its wake floor (_playCharge)
         state?.connectObject('changed', () => this._syncPlugged(), this);
         // the screen as it is turned now: a layer left the size it was built at covered part of a turned screen
         geometry.connectObject('changed', () => this._fit(), this);
@@ -515,74 +519,43 @@ export class Power extends Signals.EventEmitter {
         this._applyPlugged();
         if (plugged && !was)
             this._playCharge();
-        else
-            this._cancelChargeWait();
     }
 
-    // A charger goes in while the phone is locked: the ring and beam ("vibeos"), or One UI's bar, whichever the theme
-    // is; nothing with "none". The screen off, it lights up for it (the layer's own black, or the AOD, is under it) and
-    // goes back (_chargeDone: a black screen's outputs off again); the lock screen lit, the layer comes up over it and
-    // goes again, or at a touch.
+    // A charger goes in on the lit lock screen: the ring and beam ("vibeos"), or One UI's bar, whichever the theme is;
+    // nothing with "none". The layer comes up over the lock screen for it and goes again once it is over, or at a
+    // touch. With the screen off (black, or the AOD on a panel with a low power mode) nothing plays and nothing lights,
+    // on every device: the plug sound alone tells of it (owner, 12-23). Until then the screen lit for the animation
+    // and went back, on a tablet once its wake floor was over.
     _playCharge() {
-        const look = chargeLook();
-        if (this._destroyed || this._besideTv || look === 'none')
+        if (this._destroyed || this._besideTv)
             return;
-        if (this.interactive) {
-            if (!this._keyguard.showing)
-                return;
-            this._chargeOver = true;
-            this._fit();
-            this._showLayer();
-            this._fade(255, 300, LINEAR);
-        } else {
-            // a tablet's panel that went off only just now lights for it once its wake floor is over, as for a wake
-            if (TABLET && this._outputsAreOff && this._floorLeft() > 0) {
-                this._waitForCharge();
-                return;
-            }
-            this._outputsOff(false);
-            this._panel.lowPower(false);
+        if (!this.interactive) {
+            log('vibeos: a charger went in with the screen off: no charging animation, the screen left dark');
+            return;
         }
+        const look = chargeLook();
+        if (look === 'none' || !this._keyguard.showing)
+            return;
+        this._chargeOver = true;
+        this._fit();
+        this._showLayer();
+        this._fade(255, 300, LINEAR);
         log('vibeos: a charger went in: the charging animation');
         this._chargeNow = look === 'oneui' ? this._chargeBar : this._charge;
         this._chargeNow.play(this._system?.battery.level ?? 0, () => this._chargeDone());
     }
 
+    // the animation over the lock screen is over: the layer goes (a sleep or a wake meanwhile stopped it, _stopCharge)
     _chargeDone() {
-        if (this._chargeOver) {
-            this._chargeOver = false;
-            if (this.interactive)
-                this._fade(0, 400, LINEAR, () => this._hideLayer());
+        if (!this._chargeOver)
             return;
-        }
-        // back to what the sleep was: the AOD stays up, black goes to the panel's low power
-        if (this._state === State.ASLEEP) {
-            this._panel.lowPower(true);
-            this._outputsOff(true);
-        }
-    }
-
-    // the charger still in and the screen still off once the floor is over: the animation
-    _waitForCharge() {
-        if (this._chargeWaitId)
-            return;
-        this._chargeWaitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, this._floorLeft(), () => {
-            this._chargeWaitId = 0;
-            if (this._plugged && !this.interactive)
-                this._playCharge();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    _cancelChargeWait() {
-        if (this._chargeWaitId)
-            GLib.source_remove(this._chargeWaitId);
-        this._chargeWaitId = 0;
+        this._chargeOver = false;
+        if (this.interactive)
+            this._fade(0, 400, LINEAR, () => this._hideLayer());
     }
 
     // ended before its time (a wake, a sleep, a touch): what _chargeDone would have put back is the caller's
     _stopCharge() {
-        this._cancelChargeWait();
         const over = this._chargeOver;
         this._chargeOver = false;
         this._charge.stop();
@@ -1133,7 +1106,6 @@ export class Power extends Signals.EventEmitter {
         if (this._plugWaitId)
             GLib.source_remove(this._plugWaitId);
         this._plugWaitId = 0;
-        this._cancelChargeWait();
         this._system?.disconnectObject(this);
         if (this._activeId)
             GLib.source_remove(this._activeId);

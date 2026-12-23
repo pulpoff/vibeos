@@ -12,15 +12,20 @@
 // 15 s there, 2 s here), as any input does (idle_became_active_cb) and a resume (handle_resume_actions). Its other rules
 // change nothing here (no idle inhibitor, the lid open, the session active).
 //
+// A charger in or out with the screen off lights nothing, whichever the charging theme (owner, 12-23: "phone should not
+// react with screen, only the gnome sound"): no animation plays then. On the lit lock screen it still plays over it.
+//
 //   tablet   (the Xiaomi Pad 5: no low power mode, a wake floor, the screen saver told only after it) unplugged asleep,
 //            with only gnome-settings-daemon seeing it (a full battery, 12-22) or the shell too: the panel stays dark,
-//            and Power then lights it at once; plugged in asleep with the charging theme "none": dark; with "vibeos"
-//            (the ring) or "oneui" (the bar): lit for the animation alone, then dark again whatever
-//            gnome-settings-daemon does; plugged in just after the screen went off: the animation only after the wake
-//            floor; a resume, a volume key: dark; Power while the outputs are being put back: awake and lit
-//   phone    the POCO (no low power mode): unplugged and plugged in asleep, a resume, a volume key: dark; the AOD on a
-//            charger: lit while plugged in, dark from the unplug on; the S10e (a low power mode): its outputs are never
-//            turned off or on, a charger in or out changes nothing
+//            and Power then lights it at once; plugged in asleep with the charging theme "none", "vibeos" (the ring) or
+//            "oneui" (the bar): no animation, dark whatever gnome-settings-daemon does; plugged in just after the
+//            screen went off: dark within the wake floor and after it; a resume, a volume key: dark; Power while the
+//            outputs are being put back: awake and lit
+//   phone    the POCO (no low power mode, the theme "vibeos" as on the owner's): unplugged and plugged in asleep, with
+//            the ring or the bar picked, a resume, a volume key: no animation, dark; the lock screen lit: the animation
+//            over it, then gone; unlocked: none; the AOD on a charger: lit while plugged in, dark from the unplug on;
+//            the S10e (a low power mode, the AOD on): its outputs are never turned off or on, and a charger in or out
+//            changes nothing, its low power mode neither
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
@@ -265,10 +270,12 @@ function makePower({hasLowPower, plugged, aod = false}) {
         _panel: {hasLowPower, lowPower: on => did.push(`lpm ${on}`), wakeGesture() {}},
         _aod: {visible: false, prepare() {}, shown: () => did.push('aod'), hidden() {}},
         _charge: new MiuiCharge(), _chargeBar: new OneUiCharge(), _chargeNow: null, _chargeOver: false,
-        _system: {battery: {plugged, level: 50}}, _plugged: plugged, _plugWaitId: 0, _chargeWaitId: 0,
+        _system: {battery: {plugged, level: 50}}, _plugged: plugged, _plugWaitId: 0,
         layer, _fadeAnim: null, _monitors: monitors, _framesHeld: null, _framesDark: false, _holdId: 0, _modeCheck: 0,
         _putBack: false, _offAt: 0, _activeId: 0, _wakeWaitId: 0,
-        _fit() {}, _showLayer() {}, _hideLayer() {}, _syncTimeout() {},
+        _fit() {}, _syncTimeout() {},
+        // the black layer up and down (over the lock screen, for a charging animation)
+        _showLayer: () => did.push('layer up'), _hideLayer: () => did.push('layer down'),
         // the sleep's fade ends at once
         _fade(to, duration, interpolator, onDone) {
             onDone?.();
@@ -283,7 +290,7 @@ function makePower({hasLowPower, plugged, aod = false}) {
 // done with a Power: none of its timers left to run into the next one's
 function retire(p) {
     p._destroyed = true;
-    for (const id of ['_activeId', '_wakeWaitId', '_plugWaitId', '_chargeWaitId', '_holdId']) {
+    for (const id of ['_activeId', '_wakeWaitId', '_plugWaitId', '_holdId']) {
         if (p[id])
             GLib.source_remove(p[id]);
         p[id] = 0;
@@ -348,61 +355,38 @@ async function tablet() {
         p.did.every(d => d !== 'lpm false'), `${lits()} ${p.did.join(', ')}`);
     retire(p);
 
-    // plugged in asleep, the charging theme "none": nothing lights
-    look.charge = 'none';
-    p = start('asleep', {hasLowPower: false, plugged: false});
-    p.goToSleep('power');
-    await wait(PAST_FLOOR_MS);
-    await charger(p, true);
-    await wait(SETTLE_MS);
-    check('plugged in asleep, the theme "none": dark, though gnome-settings-daemon asked for on',
-        dark() && mutter.lits.length === 0 && gsd.asked.includes(ON), `${lits()} ${JSON.stringify(gsd.asked)}`);
-    await wait(UNIDLE_MS);
-    check('... and dark after its unidle ran out', dark() && mutter.lits.length === 0, lits());
-    retire(p);
-
-    // plugged in asleep, a charging theme picked: lit for the animation, then dark, gnome-settings-daemon's "on"
-    // coming during the animation ("vibeos") or after it ("oneui")
-    for (const [theme, gsdAfter] of [['vibeos', 50], ['oneui', 600]]) {
+    // plugged in asleep, whichever charging theme: no animation, and nothing lights, gnome-settings-daemon's "on"
+    // coming at once or later (owner, 12-23: only the sound)
+    for (const [theme, gsdAfter] of [['none', 50], ['vibeos', 50], ['oneui', 600]]) {
         look.charge = theme;
         p = start('asleep', {hasLowPower: false, plugged: false});
         p.goToSleep('power');
         await wait(PAST_FLOOR_MS);
-        mutter.moment = 'the animation';
-        const charge = theme === 'oneui' ? p._chargeBar : p._charge;
         await charger(p, true, {gsdAfter});
-        check(`plugged in asleep, the theme "${theme}": its animation plays`, charge.plays === 1);
-        mutter.moment = 'after the animation';
-        await wait(800);
-        check(`... lit for it, then dark again (gnome-settings-daemon's "on" ${gsdAfter > 400 ? 'after' : 'during'} it)`,
-            dark() && lits() === '["the animation"]' && !charge.playing, `${lits()} ${mutter.mode}`);
+        await wait(SETTLE_MS);
+        check(`plugged in asleep, the theme "${theme}": no animation, dark, though gnome-settings-daemon asked for on`,
+            p._charge.plays + p._chargeBar.plays === 0 && dark() && mutter.lits.length === 0 &&
+            gsd.asked.includes(ON) && p.did.every(d => d !== 'lpm false'),
+            `${lits()} ${JSON.stringify(gsd.asked)} ${p.did.join(', ')}`);
         await wait(UNIDLE_MS);
-        check('... and dark after its unidle ran out', dark() && lits() === '["the animation"]', lits());
+        check('... and dark after its unidle ran out', dark() && mutter.lits.length === 0, lits());
         retire(p);
     }
 
-    // plugged in just after the screen went off: the panel lights for the animation only once the wake floor is over
+    // plugged in just after the screen went off: nothing within the wake floor, and nothing once it is over
     look.charge = 'vibeos';
     p = start('the floor', {hasLowPower: false, plugged: false});
     p.goToSleep('power');
-    const offAt = GLib.get_monotonic_time();
     await wait(200);
-    p._system.battery.plugged = true;
-    p._syncPlugged();
+    await charger(p, true);
     await wait(800);
-    check('plugged in 0.2 s after the screen went off: no animation within the floor', mutter.lits.length === 0 &&
-        p._chargeWaitId !== 0 && p._charge.plays === 0, lits());
-    mutter.moment = 'the animation';
-    await wait(800);
-    const litAfter = Math.round((mutter.litAt - offAt) / 1000);
-    check('... the animation after it, the panel lit no sooner than 1.5 s after it went off',
-        p._charge.plays === 1 && lits() === '["the animation"]' && litAfter >= 1450 * SLOW,
-        `${lits()} at ${litAfter} ms`);
-    await wait(SETTLE_MS + 400);
-    check('... then dark', dark() && lits() === '["the animation"]', lits());
+    check('plugged in 0.2 s after the screen went off: no animation within the floor, dark', mutter.lits.length === 0 &&
+        p._charge.plays === 0 && dark(), lits());
+    await wait(PAST_FLOOR_MS);
+    check('... nor after it: dark', p._charge.plays === 0 && dark() && mutter.lits.length === 0, lits());
     retire(p);
 
-    // unplugged within the floor, before its animation: none, and dark
+    // plugged in and out within the floor: no animation, dark
     p = start('the floor', {hasLowPower: false, plugged: false});
     p.goToSleep('power');
     await wait(200);
@@ -412,8 +396,8 @@ async function tablet() {
     p._system.battery.plugged = false;
     p._syncPlugged();
     await wait(PAST_FLOOR_MS);
-    check('plugged in and out within the floor: no animation, dark', p._charge.plays === 0 && !p._chargeWaitId &&
-        dark() && mutter.lits.length === 0, lits());
+    check('plugged in and out within the floor: no animation, dark', p._charge.plays === 0 && dark() &&
+        mutter.lits.length === 0, lits());
     retire(p);
 
     // gnome-settings-daemon's other "on"s while asleep: a resume, a volume key
@@ -446,11 +430,44 @@ async function tablet() {
     check('... and lit still once its unidle ran out (its blank refused while awake)', mutter.lit &&
         mutter.mode === ON, `${mutter.mode}`);
     retire(p);
+
+    await lockScreenLit('tablet');
+}
+
+// the lock screen lit (woken, not unlocked): a charger in plays the animation over it, the layer up for it and gone
+// once it is over, the outputs as they were; with the theme "none", or unlocked, nothing
+async function lockScreenLit(name) {
+    look.charge = 'vibeos';
+    const p = start('lit', {hasLowPower: false, plugged: false});
+    p._keyguard.showing = true;
+    await charger(p, true);
+    check(`${name}, the lock screen lit, plugged in: the ring over it`, p._charge.plays === 1 && p._chargeOver &&
+        p.did.includes('layer up'), p.did.join(', '));
+    await wait(600);
+    check('... and the layer gone once it is over', !p._chargeOver && !p._charge.playing &&
+        p.did[p.did.length - 1] === 'layer down', p.did.join(', '));
+    await charger(p, false);
+    look.charge = 'none';
+    p.did.length = 0;
+    await charger(p, true);
+    check('... the theme "none": nothing', p._charge.plays === 1 && p._chargeBar.plays === 0 && p.did.length === 0,
+        p.did.join(', '));
+    await charger(p, false);
+    look.charge = 'oneui';
+    p._keyguard.showing = false;
+    await charger(p, true);
+    check('... unlocked, the theme "oneui": nothing', p._chargeBar.plays === 0 && p.did.length === 0,
+        p.did.join(', '));
+    await wait(SETTLE_MS);
+    check('... the panel lit throughout, its outputs never changed', mutter.lit && mutter.mode === ON &&
+        mutter.changes === 0 && mutter.lits.length === 0, `${mutter.changes} ${lits()}`);
+    retire(p);
 }
 
 async function phone() {
-    // the POCO: no low power mode, the screen saver active at once; the AOD off
-    look.charge = 'none';
+    // the POCO: no low power mode, the screen saver active at once; the AOD off, the charging theme "vibeos" (the
+    // owner's, 12-23)
+    look.charge = 'vibeos';
     let p = start('asleep', {hasLowPower: false, plugged: true});
     p.goToSleep('power');
     await wait(SETTLE_MS);
@@ -462,8 +479,18 @@ async function phone() {
         dark() && mutter.lits.length === 0, `${lits()} ${JSON.stringify(gsd.asked)}`);
     await wait(UNIDLE_MS);
     await charger(p, true);
+    await wait(SETTLE_MS);
+    check('POCO plugged in asleep, the theme "vibeos": no ring, dark', p._charge.plays === 0 && dark() &&
+        mutter.lits.length === 0 && p.did.every(d => d !== 'lpm false'), `${lits()} ${p.did.join(', ')}`);
+    await wait(UNIDLE_MS);
+    check('... and dark after gnome-settings-daemon\'s unidle ran out', dark() && mutter.lits.length === 0, lits());
+    look.charge = 'oneui';
+    await charger(p, false);
     await wait(SETTLE_MS + UNIDLE_MS);
-    check('POCO plugged in asleep, the theme "none": dark', dark() && mutter.lits.length === 0, lits());
+    await charger(p, true);
+    await wait(SETTLE_MS + UNIDLE_MS);
+    check('POCO out and in again asleep, the theme "oneui": no bar, dark', p._chargeBar.plays === 0 && dark() &&
+        mutter.lits.length === 0, lits());
     gsd.resume();
     await wait(SETTLE_MS);
     gsd.input();
@@ -491,7 +518,11 @@ async function phone() {
         lits() === '["the AOD"]', lits());
     retire(p);
 
-    // the S10e: a low power mode, the outputs never off; gnome-settings-daemon's blank refused, its "on" changes nothing
+    await lockScreenLit('POCO');
+
+    // the S10e: a low power mode, the outputs never off; gnome-settings-daemon's blank refused, its "on" changes
+    // nothing. The AOD on and the ring picked: the AOD stays at its few nits, no animation lights the panel
+    look.charge = 'vibeos';
     p = start('asleep', {hasLowPower: true, plugged: false, aod: true});
     p.goToSleep('power');
     await wait(SETTLE_MS);
@@ -500,9 +531,10 @@ async function phone() {
     await wait(SETTLE_MS);
     await charger(p, false);
     await wait(SETTLE_MS + UNIDLE_MS);
-    check('S10e: a charger in and out asleep changes neither the outputs nor the low power mode',
+    check('S10e: a charger in and out asleep changes neither the outputs nor the low power mode, no ring',
         p.state === State.DOZING && mutter.changes === 0 && mutter.mode === ON && p.did.length === 0 &&
-        gsd.asked.includes(OFF), `${mutter.changes} ${p.did.join(', ')} ${JSON.stringify(gsd.asked)}`);
+        p._charge.plays === 0 && gsd.asked.includes(OFF),
+        `${mutter.changes} ${p.did.join(', ')} ${JSON.stringify(gsd.asked)}`);
     retire(p);
 }
 

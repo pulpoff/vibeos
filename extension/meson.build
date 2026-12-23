@@ -175,10 +175,10 @@ if gjs.found() and dbus_run_session.found()
 endif
 
 # a charger plugged in or out with the screen off, on a tablet and on the phones: the panel stays dark whatever
-# gnome-settings-daemon asks of the outputs (its "temporary unidle", an input, a resume), lit only for a charging
-# animation that was picked, against stand-ins for mutter's power save mode and frames and gnome-settings-daemon's
-# power plugin on a bus of the test's own (tests/plug-asleep.sh); needs gjs and a D-Bus daemon. About 50 s of waits, four
-# times that under emulation (VIBEOS_TEST_EMULATED)
+# gnome-settings-daemon asks of the outputs (its "temporary unidle", an input, a resume) and whichever charging
+# animation was picked (it plays only over the lit lock screen), against stand-ins for mutter's power save mode and
+# frames and gnome-settings-daemon's power plugin on a bus of the test's own (tests/plug-asleep.sh); needs gjs and a
+# D-Bus daemon. About 50 s of waits, four times that under emulation (VIBEOS_TEST_EMULATED)
 if gjs.found() and dbus_run_session.found()
   test('plug-asleep', find_program('tests/plug-asleep.sh'), args: [meson.current_source_dir()], timeout: 300)
 endif
