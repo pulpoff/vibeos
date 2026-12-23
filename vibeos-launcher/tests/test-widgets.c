@@ -34,15 +34,23 @@ test_registry (void)
   g_assert_cmpstr (widget_info (WIDGET_WEATHER_FORECAST)->app, ==, "vibeos.Weather.desktop");
   g_assert_cmpstr (widget_info (WIDGET_CALENDAR_MONTH)->app, ==, "vibeos.Calendar.desktop");
   g_assert_cmpstr (widget_info (WIDGET_BROWSER_SEARCH)->app, ==, "vibeos.Browser.desktop");
-  /* the Business clock: the Clock's, offered only in the Business look, the only kind that is, sized as Analog */
-  const WidgetInfo *business = widget_info (WIDGET_CLOCK_BUSINESS), *analog = widget_info (WIDGET_CLOCK_ANALOG);
-  g_assert_cmpstr (business->app, ==, "vibeos.Clock.desktop");
-  for (guint i = 0; i < widget_n_infos (); i++)
-    g_assert_true (widget_info_nth (i)->business == (widget_info_nth (i) == business));
-  g_assert_cmpfloat (business->min_w, ==, analog->min_w);
-  g_assert_cmpfloat (business->min_resize_w, ==, analog->min_resize_w);
-  g_assert_cmpint (business->target_w, ==, analog->target_w);
-  g_assert_cmpint (business->resize, ==, analog->resize);
+  /* the Business and the Space clocks: the Clock's, each offered only in its own look, the only kinds that are,
+   * sized as Analog */
+  const WidgetInfo *business = widget_info (WIDGET_CLOCK_BUSINESS), *space = widget_info (WIDGET_CLOCK_SPACE);
+  const WidgetInfo *analog = widget_info (WIDGET_CLOCK_ANALOG);
+  g_assert_cmpstr (business->look, ==, "business");
+  g_assert_cmpstr (space->look, ==, "space");
+  for (guint i = 0; i < widget_n_infos (); i++) {
+    const WidgetInfo *w = widget_info_nth (i);
+    g_assert_true ((w->look != NULL) == (w == business || w == space));
+  }
+  for (const WidgetInfo *const *k = (const WidgetInfo *const[]) { business, space, NULL }; *k; k++) {
+    g_assert_cmpstr ((*k)->app, ==, "vibeos.Clock.desktop");
+    g_assert_cmpfloat ((*k)->min_w, ==, analog->min_w);
+    g_assert_cmpfloat ((*k)->min_resize_w, ==, analog->min_resize_w);
+    g_assert_cmpint ((*k)->target_w, ==, analog->target_w);
+    g_assert_cmpint ((*k)->resize, ==, analog->resize);
+  }
 }
 
 static void

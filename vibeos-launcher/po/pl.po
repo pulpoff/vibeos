@@ -168,6 +168,10 @@ msgid "Business clock"
 msgstr "Zegar Business"
 
 #: src/widgets.c
+msgid "Space clock"
+msgstr "Zegar Space"
+
+#: src/widgets.c
 msgid "Weather"
 msgstr "Pogoda"
 

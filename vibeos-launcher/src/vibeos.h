@@ -361,7 +361,13 @@ bool   wdraw_tap         (const char *id, const char *kind, float tx, float ty, 
 void   wdraw_tick        (void);                         /* the minute: the clocks and the month again */
 void   wdraw_shown       (bool shown);                   /* the home shown again, or hidden */
 void   wdraw_added       (void);                         /* a widget put on the home */
-bool   wdraw_business    (void);                         /* the UI is Business (vibeos.Theme ui-theme) */
+/* the home's look: VibeOS's, or Business's or Space's while the UI is (vibeos.Theme ui-theme) or the icon pack is */
+typedef enum { WDRAW_LOOK_VIBEOS, WDRAW_LOOK_BUSINESS, WDRAW_LOOK_SPACE } WdrawLook;
+WdrawLook wdraw_look     (void);
+const char *wdraw_look_name (void);                      /* "business", "space", or NULL for VibeOS's */
+/* of three, the one for the home's look */
+#define WDRAW_LOOK_PICK(vibeos, business, space) \
+  (wdraw_look () == WDRAW_LOOK_BUSINESS ? (business) : wdraw_look () == WDRAW_LOOK_SPACE ? (space) : (vibeos))
 void   wdraw_texts_changed (void);                       /* a new language or font */
 /* the clocks and the month at `now` from now on, as at the minute, instead of the time (NULL: the time again); for a
  * script's clock step (main.c) */

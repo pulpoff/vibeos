@@ -31,7 +31,11 @@ static const WidgetInfo INFOS[] = {
   /* TRANSLATORS: a clock widget's name: the Business look's analog clock (Settings > Home screen > Themes > UI:
    * Business), a leather dial in rose gold; "Business" as the look is called there */
   { WIDGET_CLOCK_BUSINESS, "vibeos.Clock.desktop", N_("Business clock"), 170, 170, 55, 55, 2, 2,
-    WIDGET_RESIZE_BOTH, NULL, true },
+    WIDGET_RESIZE_BOTH, NULL, "business" },
+  /* TRANSLATORS: a clock widget's name: the Space look's analog clock (Settings > Home screen > Themes > UI: Space),
+   * an aviation dial in a steel bezel; "Space" as the look is called there */
+  { WIDGET_CLOCK_SPACE, "vibeos.Clock.desktop", N_("Space clock"), 170, 170, 55, 55, 2, 2,
+    WIDGET_RESIZE_BOTH, NULL, "space" },
   { WIDGET_WEATHER, "vibeos.Weather.desktop", N_("Weather"), 110, 40, 40, 40, 0, 0, WIDGET_RESIZE_BOTH, NULL },
   /* TRANSLATORS: a weather widget's name: today's weather on a card */
   { WIDGET_WEATHER_TODAY, "vibeos.Weather.desktop", N_("Today"), 130, 130, 110, 110, 0, 0, WIDGET_RESIZE_BOTH,

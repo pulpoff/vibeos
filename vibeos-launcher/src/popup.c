@@ -19,6 +19,7 @@
 
 #include "vibeos.h"
 #include "business.h"
+#include "space.h"
 #include "popup_icons.h"
 
 #define POP_W_DP          216
@@ -434,10 +435,12 @@ popup_draw (void)
   anim (&s, &a);
   if (a <= 0)
     return;
-  /* Business: the widgets' leather brown, cream text, rose-gold glyphs */
-  bool biz = wdraw_business ();
-  GfxColor card = GFX_RGBA (biz ? BIZ_CARD_RGB : CARD_RGB, 1), text = GFX_RGBA (biz ? BIZ_TEXT_RGB : TEXT_RGB, 1);
-  GfxColor glyph = biz ? GFX_RGBA (BIZ_ACCENT_RGB, 1) : text;
+  /* Business: the widgets' leather brown, cream text, rose-gold glyphs; Space: their gunmetal, white text, blue
+   * glyphs */
+  GfxColor card = GFX_RGBA (WDRAW_LOOK_PICK (CARD_RGB, BIZ_CARD_RGB, SPACE_CARD_RGB), 1);
+  GfxColor text = GFX_RGBA (WDRAW_LOOK_PICK (TEXT_RGB, BIZ_TEXT_RGB, SPACE_TEXT_RGB), 1);
+  GfxColor glyph = wdraw_look () == WDRAW_LOOK_VIBEOS ? text
+                   : GFX_RGBA (WDRAW_LOOK_PICK (TEXT_RGB, BIZ_ACCENT_RGB, SPACE_ACCENT_RGB), 1);
   gfx_save ();
   gfx_opacity (a);
   gfx_scale (s, s, P.px, P.py);

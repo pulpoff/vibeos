@@ -166,6 +166,10 @@ msgid "Business clock"
 msgstr "Horloge Business"
 
 #: src/widgets.c
+msgid "Space clock"
+msgstr "Horloge Space"
+
+#: src/widgets.c
 msgid "Weather"
 msgstr "Météo"
 

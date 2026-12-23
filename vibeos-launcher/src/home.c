@@ -11,6 +11,7 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "vibeos.h"
+#include "space.h"
 #include "vibeos-locale.h"
 #include "widgets.h"
 
@@ -467,6 +468,34 @@ draw_cell (int page, int i, const char *id, bool label)
   draw_icon_and_label (tiles_get (id), x + dx, y + dy, label);
 }
 
+/* the Space look's dock: a gunmetal shelf under its icons, as the Space mock-ups' home has, its top edge lit; a
+ * phone's across the width from a little above the icons to the bottom, a tablet's round the dock's cells */
+static void
+draw_dock_shelf (void)
+{
+  if (wdraw_look () != WDRAW_LOOK_SPACE || !N.model->dock->len)
+    return;
+  float top = H.dock_icon_top - dp (16), x = 0, w = N.W, h = N.H - top, r = 0;
+  if (H.tab) {
+    x = H.dock_x0 - dp (12);
+    w = N.model->dock_size * H.dock_w + dp (24);
+    h = H.icon + dp (32);
+    r = dp (SPACE_RADIUS_DP);
+  }
+  const float corners[4] = { r, r, r, r };
+  gfx_rect_corners (x, top, w, h, corners, GFX_RGBA (SPACE_CARD_RGB, 0.92f));
+  /* lit from above: lighter along its top, darker towards the bottom */
+  gfx_rect (x, top, w, MIN (h, dp (24)), r, GFX_RGBA (0xffffff, 0.035f));
+  gfx_rect (x, top + h * 0.55f, w, h * 0.45f, r, GFX_RGBA (0x000000, 0.18f));
+  if (!H.tab) {
+    gfx_rect (x, top - dp (1), w, dp (1), 0, GFX_RGBA (SPACE_SEAM_RGB, 0.8f));
+    gfx_rect (x, top, w, dp (1.5f), 0, GFX_RGBA (SPACE_RIM_RGB, 1));
+    gfx_rect (x, top + dp (0.25f), w, dp (0.5f), 0, GFX_RGBA (SPACE_CREST_RGB, 0.45f));
+  } else {
+    gfx_ring (x, top, w, h, r, dp (1.5f), GFX_RGBA (SPACE_RIM_RGB, 1));
+  }
+}
+
 void
 home_draw (float content_scale)
 {
@@ -502,6 +531,7 @@ home_draw (float content_scale)
   }
   gfx_restore ();
   draw_dots (q);
+  draw_dock_shelf ();
   for (guint i = 0; i < N.model->dock->len; i++)
     draw_cell (-1, i, N.model->dock->pdata[i], false);
   drag_draw_cells (-1);
