@@ -1827,10 +1827,12 @@ static const char *const shape_labels[] = { N_("Pack / system"), N_("Circle"), N
                                             N_("Square"), N_("Teardrop"), N_("Cupertino"), N_("Cylinder"), N_("Egg"),
                                             N_("Octagon"), N_("Hexagon"), N_("Diamond"), NULL };
 
-/* the UI's: the look of every VibeOS app's parts (libvibeos, vibeos.Theme ui-theme): VibeOS's own, or Business's
- * (leather in rose-gold rims, as the VibeOS Business top shade) */
-static const char *const ui_look_values[] = { "vibeos", "business", NULL };
-static const char *const ui_look_labels[] = { N_("VibeOS"), N_("Business"), NULL };
+/* the UI's: the look of every VibeOS app's parts (libvibeos, vibeos.Theme ui-theme): VibeOS's own, Business's
+ * (leather in rose-gold rims, as the VibeOS Business top shade) or Space's (gunmetal plates in machined frames, as the
+ * VibeOS Space top shade) */
+static const char *const ui_look_values[] = { "vibeos", "business", "space", NULL };
+/* TRANSLATORS: the VibeOS Space look's name, a product name: keep it as it is */
+static const char *const ui_look_labels[] = { N_("VibeOS"), N_("Business"), N_("Space"), NULL };
 
 /* the shell's looks (extension/shellthemes.js). The back gesture: VibeOS's (the edge bulging under the finger) or
  * Material's (the pill with its arrow) */
