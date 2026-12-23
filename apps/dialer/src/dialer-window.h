@@ -15,5 +15,9 @@ void       dialer_window_show_recents (GtkWidget *window);
 void       dialer_window_show_dialpad (GtkWidget *window, const char *number);
 /* the window's snackbar with @message: why a call another app asked for did not go out */
 void       dialer_window_show_message (GtkWidget *window, const char *message);
+/* a call button's number (a contact's, a recent call's) that is a code, not a number (mmi.h: *100#, **21*…#): the
+ * dialpad opens with it, to be sent with the dial button as one typed would be, and TRUE. A code is never run from a
+ * list, a link or another app with one tap. FALSE: a number (an emergency number is one), to be called */
+gboolean   dialer_window_open_code    (GtkWidget *widget, const char *number);
 
 G_END_DECLS

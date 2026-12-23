@@ -1,0 +1,10 @@
+# a minute after boot, then every five minutes awake (a timer does not wake the phone)
+[Unit]
+Description=S10e: look at the PMU's INFORM3 again
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

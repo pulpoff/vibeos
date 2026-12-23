@@ -1,23 +1,24 @@
-project('vibeos-documents', 'c', 'cpp', version: '1.0', meson_version: '>= 1.0',
-        default_options: ['warning_level=2', 'c_std=gnu11', 'cpp_std=c++17'])
+project('vibeos-documents', 'c', version: '1.0', meson_version: '>= 1.0',
+        default_options: ['warning_level=2', 'c_std=gnu11'])
 add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers',
                       '-DGETTEXT_PACKAGE="vibeos-documents"',
                       '-DLOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
-                      language: ['c', 'cpp'])
+                      language: 'c')
 # Every multiply and add rounded on its own, as libtonal does: on arm64 GCC otherwise fuses them, and a place turned
 # into a scroll position and back is a few 1e-16 off (the top of a document not at 0, a page's edge on the next page)
 add_project_arguments(meson.get_compiler('c').get_supported_arguments('-ffp-contract=off'), language: 'c')
-add_project_arguments(meson.get_compiler('cpp').get_supported_arguments('-ffp-contract=off'), language: 'cpp')
 
 gnome = import('gnome')
 i18n = import('i18n')
 glib = [dependency('glib-2.0', version: '>= 2.76'), dependency('gio-2.0')]
 json = dependency('json-glib-1.0')
 m = meson.get_compiler('c').find_library('m')
-# PDFium, through Qt's PDF module (libqt6pdf6: LGPL-3, PDFium BSD-3-Clause), the only engine in Debian whose licence
-# lets it be linked here (poppler is GPL, MuPDF AGPL): see DESIGN.md. Called from one C++ file, built position
-# independent as Qt asks.
-qtpdf = dependency('Qt6Pdf', version: '>= 6.5')
+# MuPDF (libmupdf: AGPL-3.0, Artifex; on VibeOS its build of Debian's source without fonts or OCR, patches/mupdf/;
+# Debian's own works as well): PDF, XPS, EPUB, FictionBook, MOBI, Word, Excel and PowerPoint, plain text as HTML;
+# Kindle's AZW3 through pdf-mobi.c, OpenDocument files through pdf-odf.c (GLib's XML parser), the old .doc, .xls and
+# .ppt through catdoc's tools in a process of their own (pdf-msole.c; the package depends on catdoc). Fonts from fontconfig (the system's: the books' as Settings offers them, and what
+# MuPDF has not built in), a text file's encoding found by uchardet: see DESIGN.md
+mupdf = [dependency('mupdf', version: '>= 1.24'), dependency('fontconfig'), dependency('uchardet')]
 # comic book archives (libarchive, BSD-2-Clause) and TIFF (libtiff), their pictures decoded by gdk-pixbuf: the other
 # kinds of document GNOME's Papers opened, but DjVu (its only library, DjVuLibre, is GPL: DESIGN.md)
 pictures = [dependency('libarchive'), dependency('libtiff-4'), dependency('gdk-pixbuf-2.0')]
@@ -25,23 +26,38 @@ pictures = [dependency('libarchive'), dependency('libtiff-4'), dependency('gdk-p
 gui = [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'), dependency('spongy-gtk-1'), json, m]
 
 # the engine and the search over a page's text: no GTK, shared by the app and the tests
-engine_deps = [glib, qtpdf, pictures]
-engine = static_library('engine', 'src/pdf-engine.c', 'src/pdf-qt.cpp', 'src/pdf-comics.c', 'src/pdf-tiff.c',
-                        'src/pdf-search.c', dependencies: engine_deps, pic: true)
-# the recent files kept, a page's text in paragraphs, where the pages go: no GTK either
-core = static_library('core', 'src/pdf-recent.c', 'src/pdf-text.c', 'src/pdf-layout.c', dependencies: [glib, json, m])
+engine_deps = [glib, mupdf, pictures, m]
+engine = static_library('engine', 'src/pdf-engine.c', 'src/pdf-mupdf.c', 'src/pdf-mobi.c', 'src/pdf-txt.c',
+                        'src/pdf-odf.c', 'src/pdf-msole.c', 'src/pdf-comics.c', 'src/pdf-tiff.c', 'src/pdf-search.c',
+                        dependencies: engine_deps)
+# the recent files kept, a page's text in paragraphs, where the pages go, a book's text style: no GTK either
+core = static_library('core', 'src/pdf-recent.c', 'src/pdf-text.c', 'src/pdf-layout.c', 'src/pdf-style.c',
+                      dependencies: [glib, json, m])
 resources = gnome.compile_resources('pdf-resources', 'src/vibeos-documents.gresource.xml', source_dir: ['src', 'data'])
 # the app's widgets, for the app and its tests (the resources go into each program: an object of a static library that
 # nothing calls into is left out, and the resources' constructor with it)
-ui = static_library('ui', 'src/pdf-doc.c', 'src/pdf-view.c', 'src/pdf-reader.c', 'src/pdf-library.c',
-                    'src/pdf-settings.c', 'src/pdf-window.c', link_with: [engine, core], dependencies: gui)
+ui = static_library('ui', 'src/pdf-doc.c', 'src/pdf-view.c', 'src/pdf-reader.c', 'src/pdf-textsheet.c',
+                    'src/pdf-library.c', 'src/pdf-settings.c', 'src/pdf-window.c', link_with: [engine, core],
+                    dependencies: [gui, dependency('fontconfig')])
 
 executable('vibeos-documents', 'src/pdf-main.c', resources, link_with: [ui, engine, core], dependencies: [gui, engine_deps], install: true)
 
 # the PDFs the tests open, written by a script (no PDF library): built only for the tests
 pdfs = custom_target('test-pdfs', output: ['sample.pdf', 'locked.pdf', 'broken.pdf', 'sample.pdf.gz', 'comic.cbz',
-                                           'scan.tiff'], build_by_default: false,
+                                           'scan.tiff', 'fonts.pdf'], build_by_default: false,
                      command: [find_program('python3'), '-I', files('tests/make-pdfs.py'), '@OUTDIR@'])
+# the books, office documents and text files they open: written by a script too, but the Kindle books, which calibre
+# made once (tests/books/SOURCES)
+books = custom_target('test-books', output: ['book-uk.epub', 'book-en.epub', 'book-he.fb2', 'book-uk.fbz',
+                                             'text-uk.txt', 'text-en.txt', 'notes.docx', 'moons.xlsx', 'slides.pptx',
+                                             'pages.xps', 'book.azw3', 'book.mobi', 'book-both.mobi', 'drm.mobi',
+                                             'log.odt', 'moons.ods', 'slides.odp', 'log.fodt', 'notes.doc',
+                                             'moons.xls'],
+                      build_by_default: false,
+                      depend_files: files('tests/books/book.azw3', 'tests/books/book.mobi', 'tests/books/book-both.mobi',
+                                          'tests/books/notes.doc', 'tests/books/moons.xls'),
+                      command: [find_program('python3'), '-I', files('tests/make-books.py'), '@OUTDIR@',
+                                meson.current_source_dir() / 'tests' / 'books'])
 # the schema compiled in the build tree, for the tests
 schemas = custom_target('schemas', output: 'gschemas.compiled', input: 'data/vibeos.Documents.gschema.xml',
                         command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
@@ -51,6 +67,20 @@ schemas = custom_target('schemas', output: 'gschemas.compiled', input: 'data/vib
 # PDF, a comic book and a TIFF of two pages
 test('engine', executable('test-engine', 'tests/test-engine.c', link_with: engine, dependencies: [engine_deps, m]),
      args: [meson.current_build_dir()], depends: pdfs)
+# books (EPUB, FictionBook, Kindle's), office documents, text and XPS: laid out, their contents, links, text, covers,
+# Cyrillic and Hebrew; a text file's encoding and kind
+test('books', executable('test-books', 'tests/test-books.c', link_with: [engine, core], dependencies: [engine_deps, m]),
+     args: [meson.current_build_dir()], depends: books, timeout: 120)
+# text in fonts MuPDF has not (VibeOS's has only the 14 standard ones): the system's stand-ins for a PDF's unembedded
+# fonts (the standard ones, Russian, Hebrew, Chinese, Japanese, Korean), and for a book's letters its font has not
+test('fonts', executable('test-fonts', 'tests/test-fonts.c', link_with: [engine, core], dependencies: [engine_deps, m]),
+     args: [meson.current_build_dir()], depends: [pdfs, books], timeout: 120)
+# OpenDocument files (pdf-odf.c) and the old Word and Excel ones (catdoc's tools, pdf-msole.c): what they show, what
+# they leave out, their pictures, tables, lists and notes, a spreadsheet's repeated rows, a flat file
+test('office', executable('test-office', 'tests/test-office.c', link_with: [engine, core], dependencies: [engine_deps, m]),
+     args: [meson.current_build_dir()], depends: books, timeout: 120)
+# a book's text style: its style sheet, its page, when it is laid out again
+test('style', executable('test-style', 'tests/test-style.c', link_with: core, dependencies: glib))
 # the search on made-up text: capitals, accents, ligatures, spaces and line breaks, broken words
 test('search', executable('test-search', 'tests/test-search.c', link_with: engine, dependencies: engine_deps))
 # the lines of a page joined into paragraphs (Text view)
@@ -68,7 +98,7 @@ foreach size : [['phone', '720', '1520'], ['phone-sideways', '1520', '720'], ['t
                 ['tablet-sideways', '2560', '1600']]
   test('ui-' + size[0], find_program('tests/run-ui.sh'), args: [test_ui, size[0], size[1], size[2]],
        env: {'PDF_TEST_DIR': meson.current_build_dir(), 'GSETTINGS_SCHEMA_DIR': meson.current_build_dir()},
-       depends: [pdfs, schemas], timeout: 240, is_parallel: false)
+       depends: [pdfs, books, schemas], timeout: 240, is_parallel: false)
 endforeach
 
 i18n.merge_file(input: 'data/vibeos.Documents.desktop.in', output: 'vibeos.Documents.desktop', type: 'desktop', po_dir: 'po',

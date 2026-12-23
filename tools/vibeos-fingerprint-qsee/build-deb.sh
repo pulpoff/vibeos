@@ -24,8 +24,8 @@ set -eu
 umask 022
 OUT=${1:?usage: build-deb.sh OUTDIR}
 # The next build's version must be above 1:0.1.8+2, the one published (2026-12-07) with an MIT copyright file: this
-# package's copyright is PolyForm Noncommercial's since 2026-12-17, so the same version would be a different package.
-# Give it, e.g. VERSION=1:0.2.5 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
+# package's copyright file has changed since (GPL-3.0-or-later from 2026-12-20), so the same version would be a
+# different package. Give it, e.g. VERSION=1:0.3.0 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
 VERSION=${VERSION:-}
 dpkg --compare-versions "$VERSION" gt 1:0.1.8+2 ||
 	{ echo "build-deb.sh: VERSION must be above 1:0.1.8+2 (the last version under the MIT License)" >&2; exit 1; }
@@ -50,16 +50,16 @@ cat > "$D/copyright" <<-EOF
 
 	Files: *
 	Copyright: 2026 pulpoff <pashkovsky@gmail.com>
-	License: PolyForm-Noncommercial-1.0.0
+	License: GPL-3+
 	Comment:
-	 Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10): the versions published before
-	 2026-12-10 (up to 1:0.1.8+2) stay under the MIT License.
+	 The versions published before 2026-12-10 (up to 1:0.1.8+2) are under the MIT License.
 
 	EOF
-# the licence's text, the stand-alone paragraph of VibeOS's debian/copyright
-awk '/^License: PolyForm-Noncommercial-1.0.0$/ && prev == "" { p = 1 } p && /^$/ { exit } p { print } { prev = $0 }' \
+# the licence's paragraph, the stand-alone one of VibeOS's debian/copyright
+awk '/^License: GPL-3\+$/ && prev == "" { p = 1 } p && /^$/ { exit } p { print } { prev = $0 }' \
 	"$here/../../debian/copyright" >> "$D/copyright"
-grep -q '^ ## Acceptance$' "$D/copyright" || { echo "no PolyForm text in debian/copyright" >&2; exit 1; }
+grep -q '^ version 3 can be found in "/usr/share/common-licenses/GPL-3".$' "$D/copyright" ||
+	{ echo "no GPL-3+ paragraph in debian/copyright" >&2; exit 1; }
 cat > "$D/changelog.Debian" <<-EOF
 	vibeos-fingerprint-qsee ($VERSION) unstable; urgency=medium
 

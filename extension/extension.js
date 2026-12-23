@@ -410,13 +410,17 @@ export default class VibeosExtension extends Extension {
         // GNOME's on-screen keyboard's keys tick under the finger (paused while VibeOS's keyboard is in use)
         this._keyHaptics = new KeyHaptics();
         this._keyHaptics.pause(this._keyboardSwap?.active ?? false);
-        // the keyboard's and the volume's sounds (on where there is no motor to tick): made now so that the key's click
-        // is in the server's cache before the first key
+        // the keyboard's and the volume's sounds (on where there is no motor to tick): made now, so that their
+        // connection to the sound server is made from an idle after the start, not at the first key
         sounds();
-        // and while the keyboard is up with the screen on, its stream of silence, so that a click does not wait for the
-        // output to start (sounds.js ClickStream); let go as the keyboard hides or the screen goes off
-        this._syncKeyboardSound = () =>
-            sounds().keyboardShown(!!Main.keyboard?.visible && (this._power?.interactive ?? true));
+        // held ready (sounds.js): the volume sounds while the screen is on, the clicks and the keyboard's stream of
+        // silence (so that a click does not wait for the output to start) while the keyboard is up with the screen on;
+        // let go as the keyboard hides or the screen goes off
+        this._syncKeyboardSound = () => {
+            const on = this._power?.interactive ?? true;
+            sounds().screenOn(on);
+            sounds().keyboardShown(!!Main.keyboard?.visible && on);
+        };
         Main.keyboard?.connectObject?.('visibility-changed', () => this._syncKeyboardSound?.(), this);
         this._power.connectObject('state-changed', () => this._syncKeyboardSound?.(), this);
         this._syncKeyboardSound();

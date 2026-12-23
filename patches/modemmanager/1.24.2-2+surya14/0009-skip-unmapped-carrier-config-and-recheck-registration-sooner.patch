@@ -1,0 +1,72 @@
+Description: skip the carrier config load without a mapping file; recheck registration every 1 s
+ During initialization ModemManager loads the modem's current carrier config
+ (QMI PDC List Configs), and with no carrier mapping file it never sets one up:
+ the load only names the config on D-Bus. The POCO X3 NFC (SM7150) never sends
+ the PDC indication, so every boot waited the 5 s load timeout before the modem
+ was even enabled. Without a mapping file the load is now skipped (the
+ CarrierConfiguration property stays empty, as it did after the timeout);
+ with one, nothing changes.
+ .
+ While connecting, the registration is checked every 3 s; a modem that
+ registered and attached just after a check (1.4 s into the search) waited up
+ to 3 s more. Check every second.
+Author: VibeOS
+Forwarded: no
+Last-Update: 2026-11-25
+---
+diff --git a/src/mm-iface-modem-3gpp.c b/src/mm-iface-modem-3gpp.c
+index faaa4df..8db0023 100644
+--- a/src/mm-iface-modem-3gpp.c
++++ b/src/mm-iface-modem-3gpp.c
+@@ -587,13 +587,15 @@ run_registration_checks_ready (MMIfaceModem3gpp *self,
+     }
+ 
+     /* If we're still waiting for automatic registration to complete or
+-     * fail, check again in a few seconds.
++     * fail, check again in a second.
+      *
+-     * This 3s timeout will catch results from automatic registrations as
+-     * well.
++     * This timeout will catch results from automatic registrations as
++     * well. It was 3 s: a modem registered and attached right after a
++     * check (the POCO X3 NFC, 1.4 s into the search) left the connection
++     * waiting up to 3 s more for the next one.
+      */
+     mm_obj_dbg (self, "not yet registered in a 3GPP network... will recheck soon");
+-    g_timeout_add_seconds (3, (GSourceFunc)run_registration_checks, task);
++    g_timeout_add_seconds (1, (GSourceFunc)run_registration_checks, task);
+ }
+ 
+ static gboolean
+diff --git a/src/mm-iface-modem.c b/src/mm-iface-modem.c
+index d9b2e00..960dc8e 100644
+--- a/src/mm-iface-modem.c
++++ b/src/mm-iface-modem.c
+@@ -5917,11 +5917,22 @@ interface_initialization_step (GTask *task)
+         if (mm_gdbus_modem_get_carrier_configuration (ctx->skeleton) == NULL &&
+             MM_IFACE_MODEM_GET_IFACE (self)->load_carrier_config &&
+             MM_IFACE_MODEM_GET_IFACE (self)->load_carrier_config_finish) {
+-            MM_IFACE_MODEM_GET_IFACE (self)->load_carrier_config (
+-                self,
+-                (GAsyncReadyCallback)load_carrier_config_ready,
+-                task);
+-            return;
++            g_autofree gchar *carrier_config_mapping = NULL;
++
++            /* Without a mapping file the carrier config is never set up (see
++             * INITIALIZATION_STEP_SETUP_CARRIER_CONFIG), and loading it only names it
++             * on D-Bus. A modem that never answers it (the POCO X3 NFC's PDC) held
++             * the whole initialization for the 5 s load timeout: skip it. */
++            g_object_get (self, MM_IFACE_MODEM_CARRIER_CONFIG_MAPPING, &carrier_config_mapping, NULL);
++            if (!carrier_config_mapping)
++                mm_obj_dbg (self, "not loading carrier config: mapping file not configured");
++            else {
++                MM_IFACE_MODEM_GET_IFACE (self)->load_carrier_config (
++                    self,
++                    (GAsyncReadyCallback)load_carrier_config_ready,
++                    task);
++                return;
++            }
+         }
+         ctx->step++;
+         /* fall-through */

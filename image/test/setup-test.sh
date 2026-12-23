@@ -236,7 +236,7 @@ if [ -n "${OLD:-}" ]; then
 	debfiles "$(ls "$OLD"/debs/vibeos-device-*.deb)" > "$W/old-files.txt"
 	debfiles "$(ls "$D"/debs/vibeos-device-*.deb)" > "$W/new-files.txt"
 	dpkg-deb -I "$(ls "$OLD"/debs/vibeos-device-*.deb)" conffiles 2>/dev/null | LC_ALL=C sort > "$W/old-conffiles.txt"
-	comm -23 "$W/old-files.txt" "$W/new-files.txt" | comm -23 - "$W/old-conffiles.txt" > "$W/old-only.txt"
+	LC_ALL=C comm -23 "$W/old-files.txt" "$W/new-files.txt" | LC_ALL=C comm -23 - "$W/old-conffiles.txt" > "$W/old-only.txt"
 	# as the device zip does it: its payload over the root, the debs replaced, no result
 	rm -rf "$M/var/lib/vibeos/device/debs"; rm -f "$M/var/lib/vibeos/device/result"
 fi
@@ -256,7 +256,9 @@ if { [ -s "$M/etc/vibeos/zip-divert.list" ] || [ -s "$M/etc/vibeos/zip-remove.li
 	[ ! -s "$M/etc/vibeos/zip-divert.list" ] ||
 		while read -r x to; do case $x in /*) echo "$(sha256sum < "$M$x" | cut -d' ' -f1) $x${to:+ $to}" ;; esac; done < "$M/etc/vibeos/zip-divert.list" > "$W/zipdivert-before.txt"
 	[ ! -s "$M/etc/vibeos/zip-remove.list" ] || cp "$M/etc/vibeos/zip-remove.list" "$W/zipremove.txt"
-	n=0; while IFS= read -r x; do [ ! -e "$M$x" ] || { bad "$x (left out) is in the payload"; n=1; }; done < "$W/zipremove.txt"
+	# the payload's own list, not the root: with OLD, the earlier device package's setup may have put the path there
+	tar -tf "$D/payload.tar" | sed -n 's|^\./|/|p' | sed 's|/$||' | LC_ALL=C sort -u > "$W/payload-files.txt"
+	n=0; while IFS= read -r x; do ! grep -qxF -- "$x" "$W/payload-files.txt" || { bad "$x (left out) is in the payload"; n=1; }; done < "$W/zipremove.txt"
 	[ $n = 0 ] && [ -s "$W/zipremove.txt" ] && ok "left out of the payload: $(tr '\n' ' ' < "$W/zipremove.txt")"
 	chroot "$M" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/local/sbin/vibeos-zip-divert > "$W/zipdivert.out" 2>&1 ||
 		bad "vibeos-zip-divert failed: $(cat "$W/zipdivert.out")"
@@ -321,6 +323,24 @@ if [ -n "${RELDEBS:-}" ]; then
 	[ $n = 0 ] && ok "the release's $(ls "$RELDEBS"/*.deb | wc -l) debs: held or not as the 0.1.8 setup had them"
 fi
 [ "$(cat "$M/etc/hostname")" != vibeos ] && ok "hostname $(cat "$M/etc/hostname")" || bad "hostname still vibeos"
+# the system users and groups of the device's debs (their sysusers.d files), there after the setup: a postinst made by
+# dh_installsysusers makes its own, vibeos-gnss's none, and at the setup's restart systemd-sysusers.service runs only
+# when /usr changed (ConditionNeedsUpdate), so the setup runs systemd-sysusers. On the GNSS devices vibeos-gnss's
+# gnss-host and gnss-vendor by name: without them vibeos-gnss.socket fails on every boot ("Failed to resolve user
+# 'gnss-host'") and there is no GPS (the 0.1.8 and first 0.2.4 images)
+SUF=$(for f in "$D"/debs/*.deb; do { dpkg-deb --fsys-tarfile "$f" | tar -xOf - --wildcards './usr/lib/sysusers.d/*.conf' 2> /dev/null; } || true; done)
+SU=$(echo "$SUF" | awk '$1 == "u" || $1 == "u!" {print $2}' | LC_ALL=C sort -u | tr '\n' ' ')
+SG=$(echo "$SUF" | awk '$1 == "g" {print $2}' | LC_ALL=C sort -u | tr '\n' ' ')
+n=0
+for u in $SU; do chroot "$M" getent passwd "$u" > /dev/null || { bad "user $u (sysusers.d of the device's debs) missing: getent passwd finds nothing"; n=1; }; done
+for g in $SG; do chroot "$M" getent group "$g" > /dev/null || { bad "group $g (sysusers.d of the device's debs) missing: getent group finds nothing"; n=1; }; done
+[ $n = 0 ] && ok "the device's debs' sysusers.d: users (${SU:-none }) and groups (${SG:-none }) there (getent)"
+case $DEV in
+s10e|s20)
+	g=$(chroot "$M" getent passwd gnss-host gnss-vendor | cut -d: -f1 | tr '\n' ' ')
+	[ "$g" = "gnss-host gnss-vendor " ] && ok "GNSS: getent passwd gnss-host gnss-vendor finds both (vibeos-gnss.socket can start)" ||
+		bad "GNSS: getent passwd gnss-host gnss-vendor finds '${g% }', not both (vibeos-gnss.socket fails: no GPS)" ;;
+esac
 ls "$M/var/lib/initramfs-tools" > /dev/null 2>&1 && bad "an initramfs-tools state appeared: $(ls "$M/var/lib/initramfs-tools")" || ok "no initramfs state"
 ls "$M"/boot/initrd.img-* > /dev/null 2>&1 && bad "an initrd in /boot: update-initramfs would rebuild it on the device" || ok "no initrd in /boot (update-initramfs has nothing to rebuild)"
 grep -q "update-initramfs: Generating" "$W/setup.out" && bad "update-initramfs generated an initramfs" || true

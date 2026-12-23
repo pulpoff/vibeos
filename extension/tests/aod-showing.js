@@ -200,6 +200,31 @@ async function showing() {
     await wait(100);
     check('each change announced once', JSON.stringify(announced) === '[true,false,true]', JSON.stringify(announced));
 
+    // FocusedApp: the app in front with the screen on, "" with it off; each change announced once, for the data usage
+    // daemon (vibeos-datausage)
+    const fronts = [];
+    client.signal_subscribe('vibeos.Shell', 'org.freedesktop.DBus.Properties', 'PropertiesChanged', '/vibeos/Shell',
+        null, Gio.DBusSignalFlags.NONE, (_c, _sender, _path, _iface, _signal, params) => {
+            const [iface, changed] = params.deepUnpack();
+            if (iface === 'vibeos.Shell' && 'FocusedApp' in changed)
+                fronts.push(changed.FocusedApp.deepUnpack());
+        });
+    check('FocusedApp: the screen off, none', await get('FocusedApp') === '', await get('FocusedApp'));
+    shellState.focusApp = {get_id: () => 'vibeos.Browser.desktop'};
+    power._state = State.AWAKE;
+    power.emit('state-changed');
+    await wait(100);
+    check('FocusedApp: the screen on, the Browser in front', await get('FocusedApp') === 'vibeos.Browser',
+        await get('FocusedApp'));
+    power._state = State.ASLEEP;
+    power.emit('state-changed');
+    power.emit('state-changed');
+    await wait(100);
+    check('FocusedApp: the screen off again, none', await get('FocusedApp') === '');
+    check('FocusedApp: each change announced once', JSON.stringify(fronts) === '["vibeos.Browser",""]',
+        JSON.stringify(fronts));
+    shellState.focusApp = null;
+
     // AodInterval: Settings' aod-interval, 15 minutes unless set; a change announced, for the sleep daemon's next sleep
     check('AodInterval: 15 by default', await get('AodInterval') === 15, `${await get('AodInterval')}`);
     const vibeos = new Gio.Settings({schema_id: 'vibeos.Shell'});

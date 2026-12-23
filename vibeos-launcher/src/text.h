@@ -34,6 +34,15 @@ float       text_line_height   (TextFont *f);
 /* `utf8` shaped and broken into at most max_lines lines no wider than max_width (0: unbounded, one line); the last
  * line that still does not fit ends in an ellipsis. Glyphs new to the atlas are uploaded before the next pass. */
 TextLayout *text_layout        (TextFont *f, const char *utf8, float max_width, int max_lines, TextAlign align);
+/* The same, the lines broken only after spaces; with `hyphenate` a word too wide for a line is also broken inside, at
+ * a likely syllable's start (a consonant before a vowel) where one fits, a hyphen ending the line. *fits: it took no
+ * more than max_lines lines, each within max_width, with no word cut but by a hyphen and no ellipsis. (An app's
+ * label: tiles.c.) */
+TextLayout *text_layout_words  (TextFont *f, const char *utf8, float max_width, int max_lines, TextAlign align,
+                                bool hyphenate, bool *fits);
+/* whether text_layout_words would fit, measured only (nothing goes into the glyph atlas); *lines: the lines it takes */
+bool        text_fits_words    (TextFont *f, const char *utf8, float max_width, int max_lines, bool hyphenate,
+                                int *lines);
 void        text_layout_free   (TextLayout *l);
 float       text_layout_width  (TextLayout *l);   /* the widest line */
 float       text_layout_height (TextLayout *l);   /* lines × line height */

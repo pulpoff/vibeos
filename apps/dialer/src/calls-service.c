@@ -9,6 +9,9 @@
  * and bridges them to SIP, and a second answerer on the same modem would ring and pick up the same call. */
 #include "call-log.h"
 #include "calls.h"
+#include "mmi.h"
+#include "phone.h"
+#include "ussd.h"
 
 #include <glib/gi18n.h>
 #include <glib-unix.h>
@@ -37,6 +40,9 @@ static const char introspection[] =
   /* a call can be recorded here: the sound card has the call's capture, and the announcement, when it is on, can
    * be played to the other side (calls.h, calls_get_can_record) */
   "    <property name='CanRecord' type='b' access='read'/>"
+  /* USSD (ussd.h): '' (no modem that can), idle, active (a code or an answer on its way), user-response (the
+   * network's question shown, the user's answer awaited) */
+  "    <property name='UssdState' type='s' access='read'/>"
   "    <method name='Dial'><arg name='number' type='s' direction='in'/>"
   "      <arg name='id' type='u' direction='out'/></method>"
   "    <method name='Answer'><arg name='id' type='u' direction='in'/></method>"
@@ -74,6 +80,18 @@ static const char introspection[] =
   "    <method name='MarkMissedRead'/>"
   /* these calls are seen: a missed call's row opened in Recents */
   "    <method name='MarkCallsRead'><arg name='ids' type='ax' direction='in'/></method>"
+  /* a USSD code (*100#) sent to the network; its answer comes as UssdMessage or UssdFailed. Only a USSD code (mmi.h):
+   * the supplementary services' codes (**21*…#) and the SIM's are refused */
+  "    <method name='UssdInitiate'><arg name='code' type='s' direction='in'/></method>"
+  /* the user's answer to the network's question */
+  "    <method name='UssdRespond'><arg name='text' type='s' direction='in'/></method>"
+  "    <method name='UssdCancel'/>"
+  /* the IMEI of each modem, for *#06# */
+  "    <method name='GetDeviceIds'><arg name='ids' type='as' direction='out'/></method>"
+  /* the network's text in the session the caller started or answered in; with no such caller still on the bus (or
+   * a text the network sent on its own) the Phone app's 'show-ussd' action has it instead */
+  "    <signal name='UssdMessage'><arg name='text' type='s'/><arg name='needs_reply' type='b'/></signal>"
+  "    <signal name='UssdFailed'><arg name='message' type='s'/></signal>"
   "    <signal name='CallLogChanged'/>"
   /* a call's recording did not start after all (no audio from the call, the file not written, the announcement
    * not played): what to show the user */
@@ -92,6 +110,9 @@ typedef struct {
   GDBusProxy *gateway;
   char *visible_sender;         /* the in-call screen in front, and its name watch */
   guint visible_watch;
+  Ussd *ussd;
+  char *ussd_sender;            /* the app in the USSD session (it sent the code or the last answer), and its watch */
+  guint ussd_watch;
 } Service;
 
 /* --- telling the apps */
@@ -122,6 +143,8 @@ get_property (GDBusConnection *bus, const char *sender, const char *path, const 
     return g_variant_new_uint32 (call_log_count_new_missed (self->log));
   if (g_str_equal (property, "CanRecord"))
     return g_variant_new_boolean (calls_get_can_record (self->calls));
+  if (g_str_equal (property, "UssdState"))
+    return g_variant_new_string (self->ussd ? ussd_get_state (self->ussd) : "");
   return NULL;
 }
 
@@ -130,7 +153,7 @@ static void
 emit_properties (Service *self)
 {
   static const char * const names[] = { "Calls", "Muted", "Speaker", "Status", "Features", "Country",
-                                        "MissedCount", "CanRecord", NULL };
+                                        "MissedCount", "CanRecord", "UssdState", NULL };
   GVariantBuilder changed;
 
   if (!self->registration)
@@ -179,6 +202,81 @@ on_log_changed (gpointer data)
     return;
   g_dbus_connection_emit_signal (self->session, NULL, CALLS_PATH, CALLS_INTERFACE, "CallLogChanged", NULL, NULL);
   emit_properties (self);
+}
+
+/* --- USSD */
+
+static void set_ussd_sender (Service *self, const char *sender);
+
+static void
+on_ussd_sender_vanished (GDBusConnection *bus, const char *name, gpointer data)
+{
+  Service *self = data;
+
+  /* the app closed with the network's question up: the session ends, as Android's dialog dismissed */
+  if (g_str_equal (ussd_get_state (self->ussd), "user-response"))
+    ussd_cancel (self->ussd);
+  set_ussd_sender (self, NULL);
+}
+
+static void
+set_ussd_sender (Service *self, const char *sender)
+{
+  if (g_strcmp0 (sender, self->ussd_sender) == 0)
+    return;
+  if (self->ussd_watch)
+    g_bus_unwatch_name (self->ussd_watch);
+  self->ussd_watch = 0;
+  g_clear_pointer (&self->ussd_sender, g_free);
+  if (sender)
+    {
+      self->ussd_sender = g_strdup (sender);
+      self->ussd_watch = g_bus_watch_name_on_connection (self->session, sender, G_BUS_NAME_WATCHER_FLAGS_NONE, NULL,
+                                                         on_ussd_sender_vanished, self, NULL);
+    }
+}
+
+static void
+on_ussd_state (gpointer data)
+{
+  emit_properties (data);
+}
+
+/* to the app in the session, or the Phone app opened with it: kind "message", "request" (an answer is awaited) or
+ * "error" */
+static void
+tell_ussd (Service *self, const char *kind, const char *text, gboolean from_network)
+{
+  if (!self->registration)
+    return;
+  if (self->ussd_sender && !from_network)
+    {
+      if (g_str_equal (kind, "error"))
+        g_dbus_connection_emit_signal (self->session, self->ussd_sender, CALLS_PATH, CALLS_INTERFACE, "UssdFailed",
+                                       g_variant_new ("(s)", text), NULL);
+      else
+        g_dbus_connection_emit_signal (self->session, self->ussd_sender, CALLS_PATH, CALLS_INTERFACE, "UssdMessage",
+                                       g_variant_new ("(sb)", text, g_str_equal (kind, "request")), NULL);
+      return;
+    }
+  phone_open_app (self->session, DIALER_APP_ID, "show-ussd", g_variant_new ("(ss)", kind, text));
+}
+
+static void
+on_ussd_message (const char *text, gboolean needs_reply, gboolean from_network, gpointer data)
+{
+  Service *self = data;
+
+  /* the network's own text: the Phone app answers it, whichever app had the last session */
+  if (from_network)
+    set_ussd_sender (self, NULL);
+  tell_ussd (self, needs_reply ? "request" : "message", text, from_network);
+}
+
+static void
+on_ussd_failed (const char *message, gpointer data)
+{
+  tell_ussd (data, "error", message, FALSE);
 }
 
 /* --- the in-call screen in front */
@@ -315,6 +413,39 @@ on_method_call (GDBusConnection *bus, const char *sender, const char *path, cons
       else if (g_strcmp0 (sender, self->visible_sender) == 0)
         set_visible_sender (self, NULL);
     }
+  else if (g_str_equal (method, "UssdInitiate"))
+    {
+      const char *given;
+      g_autofree char *code = NULL;
+
+      g_variant_get (parameters, "(&s)", &given);
+      if (mmi_classify (given, calls_in_call (self->calls), &code, NULL) != MMI_USSD)
+        {
+          g_set_error (&error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, _("This code cannot be sent to the network"));
+          done = FALSE;
+        }
+      else if ((done = ussd_initiate (self->ussd, code, modem_get_emergency_only (calls_get_modem (self->calls)),
+                                      &error)))
+        set_ussd_sender (self, sender);
+    }
+  else if (g_str_equal (method, "UssdRespond"))
+    {
+      const char *text;
+
+      g_variant_get (parameters, "(&s)", &text);
+      if ((done = ussd_respond (self->ussd, text, &error)))
+        set_ussd_sender (self, sender);
+    }
+  else if (g_str_equal (method, "UssdCancel"))
+    ussd_cancel (self->ussd);
+  else if (g_str_equal (method, "GetDeviceIds"))
+    {
+      g_auto(GStrv) ids = modem_get_equipment_ids (calls_get_modem (self->calls));
+
+      g_dbus_method_invocation_return_value (invocation,
+                                             g_variant_new ("(^as)", ids));
+      return;
+    }
   else if (g_str_equal (method, "GetCallLog"))
     {
       g_autoptr(GPtrArray) entries = call_log_list (self->log, CALL_LOG_LIMIT);
@@ -443,6 +574,8 @@ main (int argc, char **argv)
   static const CallsCallbacks callbacks = { .changed = on_calls_changed, .log_changed = on_log_changed,
                                             .recording_failed = on_recording_failed,
                                             .tones_failed = on_tones_failed };
+  static const UssdCallbacks ussd_callbacks = { .state_changed = on_ussd_state, .message = on_ussd_message,
+                                                .failed = on_ussd_failed };
   Service service = { 0 };
   g_autoptr(GError) error = NULL;
   g_autoptr(GDBusNodeInfo) node = NULL;
@@ -476,6 +609,7 @@ main (int argc, char **argv)
   if (!service.log)
     g_error ("%s", error->message);
   service.calls = calls_new (service.session, service.system, service.settings, service.log, &callbacks, &service);
+  service.ussd = ussd_new (calls_get_modem (service.calls), &ussd_callbacks, &service);
 
   node = g_dbus_node_info_new_for_xml (introspection, NULL);
   service.registration = g_dbus_connection_register_object (service.session, CALLS_PATH, node->interfaces[0],
@@ -497,6 +631,10 @@ main (int argc, char **argv)
   if (service.visible_watch)
     g_bus_unwatch_name (service.visible_watch);
   g_free (service.visible_sender);
+  if (service.ussd_watch)
+    g_bus_unwatch_name (service.ussd_watch);
+  g_free (service.ussd_sender);
+  ussd_free (service.ussd);
   if (service.gateway)
     g_signal_handlers_disconnect_by_data (service.gateway, &service);
   g_clear_object (&service.gateway);

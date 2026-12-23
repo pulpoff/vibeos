@@ -27,8 +27,8 @@ typedef struct {
   guint n;
   const DictateRecogniserClass *library;        /* its recogniser, whose library is not installed */
   const char *package;                          /* the library's package, to install */
-  const char *title;                            /* or a model's own package's: its name ("Parakeet CTC model"),
-                                                 * not the recogniser's that runs it */
+  const DictateModelPackage *model;             /* or a model's own package: named as a module ("English STT"),
+                                                 * not by the recogniser that runs it */
   gboolean nothing;                             /* something it lacks has no download */
 } Needs;
 
@@ -79,7 +79,7 @@ find_option_needs (const char *language, DictateOptionKind kind, const char *id,
       needs->library = recogniser;
       needs->package = recogniser->installed () ? option->package->package : recogniser->package;
       if (recogniser->installed ())
-        needs->title = option->package->title;
+        needs->model = option->package;
     }
   else
     needs->nothing = TRUE;
@@ -129,7 +129,7 @@ find_needs (const char *language, DictateTalk *talk, Want want, DictateOptionKin
     {
       needs->library = recogniser;
       needs->package = model_package->package;
-      needs->title = model_package->title;
+      needs->model = model_package;
     }
   else if (!model)
     {
@@ -338,8 +338,8 @@ static void
 show_failure (Offer *offer, const char *why)
 {
   g_autofree char *title = offer->option
-    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
-     * Piper voice Lessac) */
+    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name as a module (English STT,
+     * English TTS 2) */
     ? g_strdup_printf (C_("model or voice", "%s was not downloaded"), offer->title)
     /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
     : g_strdup_printf (_("%s was not downloaded"), language_name (offer->language));
@@ -403,15 +403,16 @@ show_progress (DictateDownload *download, Offer *offer)
   g_autofree char *got = g_format_size (received), *all = g_format_size (size);
   /* TRANSLATORS: the progress, two sizes: 12.3 MB of 90.4 MB */
   g_autofree char *sizes = g_strdup_printf (_("%s of %s"), got, all);
-  const char *status;
+  g_autofree char *status = NULL;
 
   if (!offer->progress)
     return;
   say_quarter (offer, received, size);
   if (dictate_download_get_state (download) == DICTATE_DOWNLOAD_INSTALLING)
-    status = pack->archive_top ? _("Unpacking and installing…") : _("Installing…");
+    status = g_strdup (pack->archive_top ? _("Unpacking and installing…") : _("Installing…"));
   else
-    status = pack->kind != DICTATE_PACK_MODEL ? _("Voice") : _("Speech recognition");
+    /* what is coming: its name as a module (English TTS) */
+    status = dictate_pack_name (pack);
   gtk_label_set_text (GTK_LABEL (offer->status), status);
   gtk_label_set_text (GTK_LABEL (offer->percent), percent);
   gtk_label_set_text (GTK_LABEL (offer->sizes), sizes);
@@ -478,7 +479,7 @@ show_package (DictatePackage *package, Offer *offer)
   if (!offer->progress)
     return;
   /* TRANSLATORS: in the progress dialog; %s is a speech recogniser (Vosk) */
-  name = offer->needs.title ? g_strdup (offer->needs.title)
+  name = offer->needs.model ? dictate_model_package_name (offer->needs.model)
                             : g_strdup_printf (_("%s speech recogniser"), offer->needs.library->name);
   gtk_label_set_text (GTK_LABEL (offer->status), name);
   gtk_label_set_text (GTK_LABEL (offer->percent), percent);
@@ -528,8 +529,8 @@ static void
 start (Offer *offer)
 {
   g_autofree char *title = offer->option
-    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
-     * Piper voice Lessac) */
+    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name as a module (English STT,
+     * English TTS 2) */
     ? g_strdup_printf (C_("model or voice", "Downloading %s"), offer->title)
     /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
     : g_strdup_printf (_("Downloading %s"), language_name (offer->language));
@@ -675,8 +676,8 @@ ask (Offer *offer)
 {
   const char *name = language_name (offer->language);
   g_autofree char *title = offer->option
-    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model,
-     * Piper voice Lessac) */
+    /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name as a module (English STT,
+     * English TTS 2) */
     ? g_strdup_printf (C_("model or voice", "Download %s?"), offer->title)
     /* TRANSLATORS: a dialog's title; %s is the language's name for itself (Deutsch) */
     : g_strdup_printf (_("Download %s?"), name);
@@ -686,10 +687,10 @@ ask (Offer *offer)
 
   /* the title names the language, in its own name, which a sentence could not decline: the message refers to it */
   if (offer->option && offer->kind == DICTATE_OPTION_VOICE)
-    /* TRANSLATORS: under the title "Download Piper voice Lessac?" */
+    /* TRANSLATORS: under the title "Download English TTS?" */
     message = g_strdup (_("To speak in this voice, Vibe needs it on the phone:"));
   else if (offer->option)
-    /* TRANSLATORS: under the title "Download Vosk small model?" */
+    /* TRANSLATORS: under the title "Download English STT?" */
     message = g_strdup (_("To listen with this model, Vibe needs it on the phone:"));
   else if (offer->app)
     /* TRANSLATORS: under the title "Download Deutsch?"; %s is an app's name (Navi) */
@@ -704,11 +705,16 @@ ask (Offer *offer)
   if (offer->needs.package)
     {
       /* TRANSLATORS: what is installed, in the download dialog; %s is a speech recogniser (Vosk) */
-      g_autofree char *what = offer->needs.title ? g_strdup (offer->needs.title)
+      g_autofree char *what = offer->needs.model ? dictate_model_package_name (offer->needs.model)
                                                  : g_strdup_printf (_("%s speech recogniser"),
                                                                     offer->needs.library->name);
-      /* TRANSLATORS: under it; %s is its Debian package (vibeos-dictate-vosk) */
-      g_autofree char *detail = g_strdup_printf (_("the %s package from the VibeOS archive"), offer->needs.package);
+      g_autofree char *detail = offer->needs.model
+        /* TRANSLATORS: under a speech model's name as a module (English STT): the model's own name, not translated
+         * (Parakeet CTC model), and its Debian package (vibe-stt-parakeet-english) */
+        ? g_strdup_printf (_("%s · the %s package from the VibeOS archive"), offer->needs.model->title,
+                           offer->needs.package)
+        /* TRANSLATORS: under it; %s is its Debian package (vibeos-dictate-vosk) */
+        : g_strdup_printf (_("the %s package from the VibeOS archive"), offer->needs.package);
       GtkWidget *row = item (what, detail, "…");
 
       if (!offer->package)
@@ -721,11 +727,12 @@ ask (Offer *offer)
     {
       const DictatePack *pack = offer->needs.packs[i];
       g_autofree char *host = dictate_pack_host (pack), *size = g_format_size (dictate_pack_size (pack));
-      /* TRANSLATORS: under what is downloaded: what it is, its licence and where it comes from */
+      /* TRANSLATORS: under what is downloaded: what it is (Piper voice Lessac), its licence and where it comes from */
       g_autofree char *detail = g_strdup_printf (_("%s · %s · from %s"), pack->title, pack->licence, host);
+      /* its name as a module: English STT, English TTS */
+      g_autofree char *name = dictate_pack_name (pack);
 
-      gtk_box_append (GTK_BOX (list), item (pack->kind != DICTATE_PACK_MODEL ? _("Voice") : _("Speech recognition"),
-                                            detail, size));
+      gtk_box_append (GTK_BOX (list), item (name, detail, size));
     }
   total_line = total_text (offer);
   sum = gtk_label_new (total_line);
@@ -777,7 +784,7 @@ ensure (GtkWidget *window, const char *language, DictateTalk *talk, const char *
       offer->option = TRUE;
       offer->kind = option->kind;
       offer->id = g_strdup (option->id);
-      offer->title = g_strdup (option->title);
+      offer->title = g_strdup (option->name);
       name = offer->title;
     }
   offer->ready = ready;

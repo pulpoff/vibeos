@@ -19,6 +19,12 @@
     <value nick="family-name-first" value="1"/> <!-- Last name first -->
   </enum>
 
+  <!-- "Answer calls with" -->
+  <enum id="vibeos.Dialer.AnswerWith">
+    <value nick="swipe" value="0"/>             <!-- Swipe: the puck, up to answer, down to decline -->
+    <value nick="buttons" value="1"/>           <!-- Two big buttons: Vision help's two halves, without its speech -->
+  </enum>
+
   <schema id="vibeos.Dialer" path="/vibeos/Dialer/">
     <key name="selected-tab" enum="vibeos.Dialer.Tab">
       <default>'favorites'</default>
@@ -115,8 +121,21 @@
         the user went on: it does not ask again</description>
     </key>
 
+    <!-- Answer calls with, a choice on Settings' first page (dialer-settings.c); the in-call screen reads it at each
+         call (answer-view.c) -->
+    <key name="answer-with" enum="vibeos.Dialer.AnswerWith">
+      <default>'swipe'</default>
+      <summary>Answer calls with</summary>
+      <description>How a ringing call is answered on the screen. 'swipe': the puck, swiped up to answer and down to
+        decline. 'buttons': two big buttons filling the screen's lower part, answer above decline, each taken by
+        two taps (a press of up to about a second each, the second up to 2 s after the first) or by the volume
+        keys, up to answer and down to decline. Vision help (vibeos.Interface vision-help) shows the two buttons
+        whatever this says, with its own timing and speech</description>
+    </key>
+
     <!-- Voice masking, a switch on Settings' first page (dialer-settings.c). The phone's own call audio does it, where
-         it has the helper (VOICE_MASK_HELPER: on the Galaxy S10e, exynos-callaudio-mask) -->
+         it has a helper (VOICE_MASK_HELPER: on the Galaxy S10e, exynos-callaudio-mask; _2: on the POCO X3 NFC,
+         surya-call-mask, which surya-call-uplink runs) -->
     <key name="voice-masking" type="b">
       <default>false</default>
       <summary>Voice masking</summary>

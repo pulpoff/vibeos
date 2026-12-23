@@ -40,7 +40,8 @@ typedef struct {
   const char *language;
   DictatePackKind kind;
   DictateKind recogniser;       /* a model's: the library it needs */
-  const char *title;            /* for the user: "Moonshine", "Piper voice Thorsten" */
+  const char *title;            /* for the user, the model's or voice's own name, under its name as a module (number):
+                                 * "Moonshine tiny streaming model", "Piper voice Thorsten" */
   const char *licence;          /* its licence, for the user */
   const char *source;           /* https://…: the URL its files' names follow, after a / */
   const char *place;            /* under vibeos-dictate: a model's directory, "models/tiny-streaming-de"; a voice's,
@@ -55,6 +56,8 @@ typedef struct {
                                  * and are its own until then (its size, its removal) */
   const char *packaged;         /* a model's: the directory's name the language's package gives the same model, where
                                  * it is not `place`'s (Vosk's vosk-small-ru): the same option on the phone */
+  guint number;                 /* its number among its language's speech models or voices, for its name as a module
+                                 * (dictate-catalogue.h: 1 is "English TTS", 2 "English TTS 2"): given once, kept */
 } DictatePack;
 
 /* `language`'s own speech model or voice to download, the first of its kind in the table; NULL if there is none */
@@ -74,6 +77,8 @@ typedef struct {
   const char *dir;              /* the directory it installs in vibeos-dictate/models: its id */
   const char *title, *licence;  /* for the user, as a pack's */
   guint64 size;                 /* about what it takes on the phone, for the user before it is looked up */
+  guint number;                 /* as a pack's, among the same language's speech models, packs and packages alike: its
+                                 * name as a module, the store's for it too ("English STT") */
 } DictateModelPackage;
 
 /* `language`'s own, the first in the table: NULL where its model is downloaded (dictate_pack_find: English, whose

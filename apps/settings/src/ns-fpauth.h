@@ -1,6 +1,6 @@
 /* Fingerprint: the owner's PIN or pattern, once, before a fingerprint is added or deleted (ns-fpauth.c).
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
 

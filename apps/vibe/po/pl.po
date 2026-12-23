@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 03:02+0100\n"
+"POT-Creation-Date: 2026-12-21 03:02+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -390,7 +390,7 @@ msgstr ""
 "na tym telefonie. Są w aplikacji Oprogramowanie i nic nie zostanie "
 "zainstalowane, dopóki ich tam nie zainstalujesz."
 
-#: src/dictate-dev-page.c src/dictate-models-page.c
+#: src/dictate-dev-page.c src/dictate-models-page.c src/dictate-tools-phone.c
 msgid "Open Software"
 msgstr "Otwórz Oprogramowanie"
 
@@ -2369,6 +2369,108 @@ msgstr "Głośność dzwonka"
 msgid "Alarm volume"
 msgstr "Głośność alarmu"
 
+# android: Framework wfcSpnFormat_wifi (several translations, short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+# android: Framework network_switch_type_name[2] (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/dictate-tools-device.c
+msgid "Wi-Fi hotspot"
+msgstr "Hotspot Wi‑Fi"
+
+#: src/dictate-tools-device.c
+msgid "Sound and vibration"
+msgstr "Dźwięk i wibracje"
+
+#: src/dictate-tools-device.c
+msgid "Notifications"
+msgstr "Powiadomienia"
+
+# android: Settings device_details_battery (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Battery"
+msgstr "Bateria"
+
+#: src/dictate-tools-device.c
+msgid "Display"
+msgstr "Wyświetlacz"
+
+#: src/dictate-tools-device.c
+msgid "Display size and text"
+msgstr "Rozmiar elementów i tekstu"
+
+#: src/dictate-tools-device.c
+msgid "Night light"
+msgstr "Podświetlenie nocne"
+
+#: src/dictate-tools-device.c
+msgid "Wallpaper and style"
+msgstr "Tapeta i styl"
+
+#: src/dictate-tools-device.c
+msgid "Home screen"
+msgstr "Ekran główny"
+
+#: src/dictate-tools-device.c
+msgid "Keyboard"
+msgstr "Klawiatura"
+
+#: src/dictate-tools-device.c
+msgid "Language and region"
+msgstr "Język i region"
+
+#: src/dictate-tools-device.c
+msgid "Date and time"
+msgstr "Data i godzina"
+
+#: src/dictate-tools-device.c
+msgid "Accessibility"
+msgstr "Ułatwienia dostępu"
+
+#: src/dictate-tools-device.c
+msgid "Gestures"
+msgstr "Gesty"
+
+#. TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings?"
+msgstr "Otworzyć „%s” w Ustawieniach?"
+
+#: src/dictate-tools-device.c
+msgid "Settings will cover Vibe. To come back to Vibe, hold the power key."
+msgstr ""
+"Ustawienia zasłonią Vibe. Aby wrócić do Vibe, przytrzymaj przycisk zasilania."
+
+#: src/dictate-tools-device.c
+msgctxt "card button"
+msgid "Open"
+msgstr "Otwórz"
+
+#: src/dictate-tools-device.c
+msgctxt "card done"
+msgid "Opened"
+msgstr "Otwarto"
+
+#. TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings? It covers Vibe: to come back, hold the power key."
+msgstr ""
+"Otworzyć „%s” w Ustawieniach? Zasłoni to Vibe: aby wrócić, przytrzymaj "
+"przycisk zasilania."
+
+#: src/dictate-tools-device.c
+msgid "Press volume up or say yes to open it. Press volume down to stay here."
+msgstr ""
+"Naciśnij głośniej albo powiedz tak, aby otworzyć. Naciśnij ciszej, aby tu "
+"zostać."
+
 # android: Settings power_flashlight (short)
 #: src/dictate-tools-device.c
 msgid "Flashlight"
@@ -2390,6 +2492,10 @@ msgstr "%d%%"
 #: src/dictate-tools-device.c
 msgid "Brightness"
 msgstr "Jasność"
+
+#: src/dictate-tools-device.c
+msgid "Text size"
+msgstr "Rozmiar tekstu"
 
 #: src/dictate-tools-device.c
 msgid "Save a file"
@@ -2460,11 +2566,6 @@ msgstr "%d%%, ładowanie"
 #, c-format
 msgid "%d %%, about %s left"
 msgstr "%d%%, zostało ok. %s"
-
-# android: Settings device_details_battery (short)
-#: src/dictate-tools-phone.c
-msgid "Battery"
-msgstr "Bateria"
 
 #: src/dictate-tools-phone.c
 #, c-format
@@ -2609,19 +2710,30 @@ msgstr "SMS do %s. Treść: %s."
 msgid "Press volume up to send, or volume down to cancel."
 msgstr "Naciśnij głośniej, aby wysłać, albo ciszej, aby anulować."
 
-# android: Framework wfcSpnFormat_wifi (several translations, short)
-#: src/dictate-tools-phone.c
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
 #: src/dictate-tools-phone.c
 msgid "On, not connected"
 msgstr "Włączone, brak połączenia"
 
 # android: Framework network_switch_type_name[2] (short)
+#. TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed
 #: src/dictate-tools-phone.c
-msgid "Bluetooth"
-msgstr "Bluetooth"
+msgid ""
+"Navi, the maps app, is not on this phone. Software has it, and nothing is "
+"installed until you install it there."
+msgstr ""
+"Navi, aplikacji z mapami, nie ma na tym telefonie. Jest w aplikacji "
+"Oprogramowanie i nic nie zostanie zainstalowane, dopóki jej tam nie "
+"zainstalujesz."
+
+#. TRANSLATORS: the title of Vibe's card when Navi, the maps app, is not installed
+#: src/dictate-tools-phone.c
+msgid "Get Navi from Software?"
+msgstr "Pobrać Navi z aplikacji Oprogramowanie?"
+
+#. TRANSLATORS: Vibe's card once its button opened Software
+#: src/dictate-tools-phone.c
+msgid "Software opened"
+msgstr "Otwarto Oprogramowanie"
 
 #. TRANSLATORS: the phone's signal; %1$d is the bars of four (3 or 4), %2$s the network type: 4G
 #: src/dictate-tools-phone.c
@@ -2928,6 +3040,24 @@ msgstr "Zmieniam jasność…"
 #: src/dictate-tools-phone.c
 msgid "changed the brightness"
 msgstr "zmieniono jasność"
+
+#. E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+#. * permissions, the sandbox or the software sources (dev-r2)
+#: src/dictate-tools-phone.c
+msgid "Changing the text size…"
+msgstr "Zmieniam rozmiar tekstu…"
+
+#: src/dictate-tools-phone.c
+msgid "changed the text size"
+msgstr "zmieniono rozmiar tekstu"
+
+#: src/dictate-tools-phone.c
+msgid "Opening Settings…"
+msgstr "Otwieram Ustawienia…"
+
+#: src/dictate-tools-phone.c
+msgid "opened a page of Settings"
+msgstr "otwarto stronę Ustawień"
 
 #: src/dictate-tools-phone.c
 msgid "Controlling what plays…"

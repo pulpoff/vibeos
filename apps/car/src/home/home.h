@@ -39,14 +39,17 @@ struct _Home {
     struct HomePhone *phone;
     struct HomeMessages *messages;
     GtkWidget *dash_media, *dash_phone, *dash_messages;
+    GtkWidget *dash_navi_sub;          /* the dashboard's Navi card's line: "Navi", or where to get it */
     GtkWidget *apps_grid;
+    GAppInfoMonitor *apps_monitor;     /* apps installed and removed (Navi comes from Software) */
 };
 
 /* ---- home-main.c ---- */
 
 /* the page in front, on the car home itself (the apps' windows on the car go out of the way) */
 void home_show_page (Home *home, const char *page);
-/* an app (its desktop id) on the car's monitor, right of the rail */
+/* an app (its desktop id) on the car's monitor, right of the rail; one the phone does not have (Navi comes from
+ * Software): Software on its page, on the phone */
 void home_open_app (Home *home, const char *desktop_id);
 /* the car's own screens back */
 void home_exit (Home *home);
@@ -74,6 +77,11 @@ GtkWidget *home_phone_card (struct HomePhone *phone);
 /* the call in progress over everything (incoming, dialling, up) */
 GtkWidget *home_phone_overlay (struct HomePhone *phone);
 void home_phone_driving_changed (struct HomePhone *phone);
+
+/* ---- home-pages.c: the dashboard and the apps ---- */
+
+/* the dashboard's Navi card says "Navi", or, without Navi on the phone, where to get it */
+void home_dash_navi_update (Home *home);
 
 /* ---- home-messages.c: texts (vibeos.Messaging.Sms, bugle_db) ---- */
 

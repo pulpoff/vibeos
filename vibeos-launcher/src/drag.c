@@ -10,9 +10,10 @@
  *            away in 150 ms, and is a copy.
  *   targets  the bar's Remove (Cancel from the drawer) under the finger once the drag has gone BAR_MIN_PATH_DP;
  *            else the hotseat under the finger; else a neighbouring page when the finger or the drag view's centre
- *            is over the strip of it that shows, the page under the finger otherwise (none over the clock, or off
+ *            is over the strip of it that shows, the page under the finger otherwise (none over a widget, or off
  *            every page). A neighbour scrolls in after 500 ms.
- *   cells    the cell nearest the drag view's centre. An empty one takes the drop preview (a ring fading in over
+ *   cells    the cell nearest the drag view's centre, never one under a widget (a push stops at one). An empty one
+ *            takes the drop preview (a ring fading in over
  *            500 ms, the last ones fading out) and anything pushed aside goes back. On an occupied one, with the
  *            centre inside the circle round its icon, that icon leans toward where it would go, and 650 ms later
  *            the icons move there (150 ms), each moved one then swinging toward its own cell and back.
@@ -20,8 +21,8 @@
  *            later; on Remove it shrinks into the X in 285 ms and the icon goes; anywhere else it flies home (from
  *            the drawer it is just gone).
  *
- * Left out for now: the "Item removed" snackbar with its Undo, the "No room" toast, Uninstall, the fling to
- * Remove, the drag view's parallax and the moved icons' wiggle scale. */
+ * On Remove the snackbar names the app, with Undo (popup.c home_remove_icon, wedit.c). Left out for now: the "No
+ * room" toast, Uninstall, the fling to Remove, the drag view's parallax and the moved icons' wiggle scale. */
 #include <math.h>
 #include <string.h>
 
@@ -152,12 +153,14 @@ static struct {
 
 /* ---- curves ------------------------------------------------------------------------------------------------------ */
 
-static float
-zoom_out (float t)
+float
+drag_zoom_out (float t)
 {
   float x = 1 - t;
   return 1 - (1 - 0.35f / (0.35f + x)) / (1 - 0.35f / 1.35f);
 }
+
+#define zoom_out drag_zoom_out
 
 static float
 decelerate2 (float t)
@@ -173,14 +176,21 @@ progress (double t0, double ms)
 
 /* ---- the spring-loaded state ------------------------------------------------------------------------------------- */
 
-float
-drag_spring (void)
+static float
+icon_spring (void)
 {
   if (!G.sprung)
     return 0;
   if (!G.sp_t0)
     return G.sp_to;
   return G.sp_from + (G.sp_to - G.sp_from) * zoom_out (progress (G.sp_t0, SPRING_MS));
+}
+
+/* an icon's drag, or a widget's (wedit.c) */
+float
+drag_spring (void)
+{
+  return MAX (icon_spring (), wedit_spring ());
 }
 
 static float
@@ -196,7 +206,7 @@ spring_linear (void)
 static void
 spring_to (float to)
 {
-  G.sp_from = drag_spring ();
+  G.sp_from = icon_spring ();
   G.sp_to = to;
   G.sp_t0 = N.now;
   G.sprung = true;
@@ -275,6 +285,13 @@ occupied (int c, int i)
   return model_at (N.model, cell_pos (c, i)) != NULL;
 }
 
+/* a page's cell under a widget: no icon goes there */
+static bool
+covered (int c, int i)
+{
+  return c >= 0 && model_covered (N.model, c, i);
+}
+
 /* home_cells (c), never past the arrays' MAX_CELLS */
 static int
 cell_count (int c)
@@ -286,10 +303,10 @@ static int
 nearest (int c, float x, float y)
 {
   int t = c == DOCK ? home_dock_nearest (x) : home_cell_nearest (c, x, y);
-  return t < cell_count (c) ? t : -1;
+  return t < cell_count (c) && !covered (c, t) ? t : -1;
 }
 
-/* the cell dx, dy away, or -1 off the grid (or in the clock's row) */
+/* the cell dx, dy away, or -1 off the grid (or under a widget) */
 static int
 cell_step (int c, int i, int dx, int dy)
 {
@@ -303,8 +320,8 @@ cell_step (int c, int i, int dx, int dy)
   home_grid (&cols, &rows);
   if (col < 0 || col >= cols || row < 0 || row >= rows)
     return -1;
-  int k = row * cols + col - (c == 0 ? N.model->reserved : 0);
-  return k >= 0 && k < cell_count (c) ? k : -1;
+  int k = row * cols + col;
+  return k >= 0 && k < cell_count (c) && !covered (c, k) ? k : -1;
 }
 
 /* the largest circle round the icon's centre inside its cell (getReorderRadius for a folder-capable icon) */
@@ -543,7 +560,7 @@ solve (int c, int t, float x, float y, int *sol)
   int best = -1;
   float best_d = G_MAXFLOAT, best_dot = -G_MAXFLOAT;
   for (int k = 0; k < n; k++) {
-    if (k == t || sol[k] >= 0)
+    if (k == t || sol[k] >= 0 || covered (c, k))
       continue;
     float kx, ky;
     icon_centre (c, k, &kx, &ky);
@@ -666,7 +683,7 @@ bar_font (void)
 }
 
 static TextLayout *
-bar_label (void)
+bar_label_for (bool cancel)
 {
   if (!G.font) {
     G.font = bar_font ();
@@ -676,8 +693,9 @@ bar_label (void)
     G.remove = text_layout (G.font, _("Remove"), 0, 1, TEXT_LEFT);
     G.cancel = text_layout (G.font, _("Cancel"), 0, 1, TEXT_LEFT);
   }
-  return G.from_drawer ? G.cancel : G.remove;
+  return cancel ? G.cancel : G.remove;
 }
+
 
 /* the drop bar's font asked for again, in the font picked (main.c font_apply): its words laid out in it when it next
  * shows */
@@ -697,30 +715,42 @@ drag_language_changed (void)
 }
 
 static void
-bar_rect (float r[4])
+bar_rect_for (bool cancel, float r[4])
 {
-  float w = 2 * dp (BAR_PAD_DP) + dp (BAR_ICON_DP) + dp (BAR_GAP_DP) + text_layout_width (bar_label ());
+  float w = 2 * dp (BAR_PAD_DP) + dp (BAR_ICON_DP) + dp (BAR_GAP_DP) + text_layout_width (bar_label_for (cancel));
   r[0] = roundf ((N.W - w) / 2);
   r[1] = roundf (dp (N.status_dp + BAR_TOP_DP));
   r[2] = roundf (w);
   r[3] = dp (BAR_H_DP);
 }
 
+bool
+drag_bar_hit (float x, float y, bool cancel)
+{
+  float r[4];
+  bar_rect_for (cancel, r);
+  return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3] + dp (BAR_HIT_BELOW_DP);
+}
+
 static bool
 in_bar (float x, float y)
 {
+  return drag_bar_hit (x, y, G.from_drawer);
+}
+
+void
+drag_bar_glyph (bool cancel, float *x, float *y)
+{
   float r[4];
-  bar_rect (r);
-  return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3] + dp (BAR_HIT_BELOW_DP);
+  bar_rect_for (cancel, r);
+  *x = r[0] + dp (BAR_PAD_DP) + dp (BAR_ICON_DP) / 2;
+  *y = r[1] + r[3] / 2;
 }
 
 static void
 glyph_centre (float *x, float *y)
 {
-  float r[4];
-  bar_rect (r);
-  *x = r[0] + dp (BAR_PAD_DP) + dp (BAR_ICON_DP) / 2;
-  *y = r[1] + r[3] / 2;
+  drag_bar_glyph (G.from_drawer, x, y);
 }
 
 static void
@@ -736,13 +766,11 @@ tinted (GfxTex *tex, float x, float y, float s, GfxColor c)
   q->mode = GFX_MODE_TEX;
 }
 
-static void
-draw_bar (float alpha)
+void
+drag_bar_draw (float alpha, bool hover, bool cancel)
 {
   float r[4];
-  bar_rect (r);
-  /* lit while it is under the finger, and while the icon flies into it */
-  bool hover = G.hover && (G.phase == PHASE_ACTIVE || G.land == LAND_REMOVE);
+  bar_rect_for (cancel, r);
   GfxColor ink = hover ? GFX_RGBA (ON_ACCENT_RGB, alpha) : GFX_RGBA (ACCENT_RGB, alpha);
   if (hover)
     gfx_rect (r[0], r[1], r[2], r[3], r[3] / 2, GFX_RGBA (ACCENT_RGB, alpha));
@@ -750,8 +778,15 @@ draw_bar (float alpha)
     gfx_ring (r[0], r[1], r[2], r[3], r[3] / 2, dp (BAR_STROKE_DP), ink);
   float mid = r[1] + r[3] / 2, x = r[0] + dp (BAR_PAD_DP);
   tinted (G.glyph, roundf (x), roundf (mid - dp (BAR_ICON_DP) / 2), dp (BAR_ICON_DP), ink);
-  text_draw (bar_label (), x + dp (BAR_ICON_DP + BAR_GAP_DP),
+  text_draw (bar_label_for (cancel), x + dp (BAR_ICON_DP + BAR_GAP_DP),
              roundf (mid + CAP_HEIGHT * dp (BAR_TEXT_SP) / 2 - text_ascent (G.font)), ink);
+}
+
+static void
+draw_bar (float alpha)
+{
+  /* lit while it is under the finger, and while the icon flies into it */
+  drag_bar_draw (alpha, G.hover && (G.phase == PHASE_ACTIVE || G.land == LAND_REMOVE), G.from_drawer);
 }
 
 /* ---- the drag view ----------------------------------------------------------------------------------------------- */
@@ -820,7 +855,7 @@ draw_view (float x, float y, float s, float a)
 void
 drag_draw_scrim (void)
 {
-  float q = spring_linear ();
+  float q = MAX (spring_linear (), wedit_scrim ());
   if (q > 0)
     gfx_rect (0, 0, N.W, N.H, 0, GFX_RGBA (SCRIM_RGB, SCRIM_ALPHA * q));
 }
@@ -975,22 +1010,12 @@ inside_page (int p, float x, float y)
   return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 }
 
-/* the first page's clock: no drop over it */
+/* a widget under the finger: no drop over it */
 static bool
-over_clock (float x, float y)
+over_widget (float x, float y)
 {
-  if (!N.model->reserved)
-    return false;
-  float r[4];
-  home_cell_box (0, 0, r);
-  /* its cells are the grid's first ones: a phone's whole top row, a TV's left half of it */
-  int cols, rows;
-  home_grid (&cols, &rows);
-  float x0 = r[0] - r[2] * (N.model->reserved % cols), y0 = r[1] - r[3] * (N.model->reserved / cols);
-  if (x < x0 || y < y0)
-    return false;
-  int col = (int) floorf ((x - x0) / r[2]), row = (int) floorf ((y - y0) / r[3]);
-  return col < cols && row * cols + col < N.model->reserved;
+  int page = home_page_at (x), col, row;
+  return page >= 0 && home_cell_at (page, x, y, &col, &row) && model_widget_at (N.model, page, col, row);
 }
 
 /* setDropLayoutForDragObject: the hotseat under the finger, else a neighbour the finger or the centre is over
@@ -1003,7 +1028,7 @@ drop_layout (float vx, float vy)
   float fx, fy, cx, cy;
   home_from_screen (G.x, G.y, &fx, &fy);
   home_from_screen (vx, vy, &cx, &cy);
-  if (over_clock (fx, fy))
+  if (over_widget (fx, fy))
     return NOWHERE;
   int cur = home_page ();
   if (!home_snapping ())
@@ -1043,8 +1068,15 @@ retarget (void)
   float x, y;
   to_cont (c, vx, vy, &x, &y);
   int t = nearest (c, x, y);
-  if (t < 0)
+  if (t < 0) {
+    /* over a widget's cells: no drop there, and the icons made room for nothing go back */
+    outline_out ();
+    revert (c);
+    G.ti = G.last_i = -1;
+    G.reordered = false;
+    G.alarm_at = 0;
     return;
+  }
   if (t != G.ti) {
     /* setCurrentDropOverCell: a reorder done is let go of (a pending one keeps its alarm) */
     G.ti = t;

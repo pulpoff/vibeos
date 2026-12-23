@@ -7,6 +7,9 @@
 
 G_BEGIN_DECLS
 
+/* At start, before anything else here: VIBEOS_DEVD_ROOT made absolute and canonical in the environment (the developer
+ * sandbox binds only such paths); FALSE, with the reason, for one it could never bind. */
+gboolean devd_paths_init  (GError **error);
 char *devd_projects_dir   (void);                    /* ~/.local/share/vibeos/projects */
 char *devd_project_dir    (const char *app_id);      /* … /<app id> */
 char *devd_state_dir      (void);                    /* ~/.local/state/vibeos/devd: devd.db */

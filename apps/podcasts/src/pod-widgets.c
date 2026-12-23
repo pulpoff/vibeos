@@ -7,16 +7,33 @@
 #include "pod-settings.h"
 
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <glib/gstdio.h>
 #include <glib/gi18n.h>
 #include <math.h>
 #include <spongy-gtk.h>
 #include <string.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <vibeos.h>
 
-/* ---- textures from the cache ---------------------------------------------------------------------------------- */
+/* ---- textures from the cache ---------------------------------------------------------------------------------- *
+ *
+ * A podcast's pictures are often 3000 px: a 12 MB PNG, a 2 MB progressive JPEG. On the S10e one takes 0.36 to 0.64 s
+ * to decode at a row's size through gdk-pixbuf (whose loaders there are glycin's, a sandboxed process for each
+ * picture), 0.19 to 0.37 s through GTK's own loaders and a scaling down; a row draws it at 192 px. A list flung down
+ * a feed binds hundreds of rows a second. So:
+ * - a picture is decoded once at each size drawn, PNG and JPEG by GTK's loaders and scaled down here, and that is
+ *   kept on disk as a small PNG (THUMBS), which loads again in 1.5 ms;
+ * - the decodes run on DECODERS threads at a lower priority than the window's, the latest asked first;
+ * - one picture at one size is fetched and decoded once however many rows wait for it, and dropped before it starts
+ *   (its fetch cancelled) once none waits any longer: a list flung past a hundred rows decodes the ones it stops on. */
 
 /* the textures made lately, by address and size: a list scrolled back and forth draws them again at once */
 #define TEXTURE_CACHE 160
+#define DECODERS      2
+/* sizes kept on disk: a row's and a tile's, not a page's 800 px */
+#define THUMB_MAX     400
 
 typedef struct {
   char *key;
@@ -61,116 +78,383 @@ cache_add (const char *key, GdkTexture *texture)
     }
 }
 
+static int
+texture_size (int px)
+{
+  /* sizes rounded up to a few, so that one decode serves rows and pages alike */
+  px = MAX (px, 16);
+  return px <= 96 ? 96 : px <= 192 ? 192 : px <= 400 ? 400 : 800;
+}
+
+static char *
+texture_key (const char *url, int px)
+{
+  return g_strdup_printf ("%d %s", px, url);
+}
+
+/* a picture at a size, and the callers waiting for it */
 typedef struct {
-  char *path, *key;
-  int   px;
-} Decode;
+  gint          refs;
+  char         *key;
+  char         *path, *thumb;   /* the picture's file, once fetched; its small copy */
+  int           px;
+  guint         seq;            /* when it was asked for: the latest decode first */
+  GCancellable *cancellable;    /* cancelled once none waits */
+  GList        *waiters;        /* Waiter */
+  guint         live;           /* waiters not cancelled */
+  GdkTexture   *texture;        /* from the thread */
+  GError       *error;
+} Load;
 
-static void
-decode_free (gpointer data)
+typedef struct {
+  GTask        *task;           /* NULL once answered */
+  GCancellable *cancellable;
+  gulong        handler;
+  Load         *load;
+} Waiter;
+
+static GHashTable  *loads;      /* key -> Load, until it is done or none waits */
+static GThreadPool *decoders;
+static guint        load_seq;
+static guint        decodes_run;   /* for the tests: decodes that ran, and those that were dropped */
+static guint        decodes_dropped;
+
+static Load *
+load_ref (Load *load)
 {
-  Decode *d = data;
-
-  g_free (d->path);
-  g_free (d->key);
-  g_free (d);
+  g_atomic_int_inc (&load->refs);
+  return load;
 }
 
 static void
-decode_in_thread (GTask *task, gpointer source, gpointer data, GCancellable *cancellable)
+load_unref (Load *load)
 {
-  Decode *d = data;
-  GError *error = NULL;
-  /* decoded at the size it is drawn: a 3000 px cover is not kept whole for a 56 dp row */
-  g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file_at_scale (d->path, d->px, d->px, TRUE, &error);
-
-  if (!pixbuf)
-    {
-      g_task_return_error (task, error);
-      return;
-    }
-  g_task_return_pointer (task, gdk_texture_new_for_pixbuf (pixbuf), g_object_unref);
+  if (!g_atomic_int_dec_and_test (&load->refs))
+    return;
+  g_free (load->key);
+  g_free (load->path);
+  g_free (load->thumb);
+  g_clear_object (&load->cancellable);
+  g_clear_object (&load->texture);
+  g_clear_error (&load->error);
+  g_free (load);
 }
 
 static void
-on_decoded (GObject *source, GAsyncResult *result, gpointer data)
+load_forget (Load *load)
 {
-  GTask *outer = data;
-  Decode *d = g_task_get_task_data (G_TASK (result));
-  GError *error = NULL;
-  GdkTexture *texture = g_task_propagate_pointer (G_TASK (result), &error);
+  if (loads && g_hash_table_lookup (loads, load->key) == load)
+    g_hash_table_remove (loads, load->key);
+}
 
-  if (!texture)
+/* the decode is done (or dropped): every caller still waiting is answered */
+static void
+load_finish (Load *load)
+{
+  GList *waiters = g_steal_pointer (&load->waiters);
+
+  load_forget (load);
+  if (load->texture)
+    cache_add (load->key, load->texture);
+  for (GList *l = waiters; l; l = l->next)
     {
-      g_task_return_error (outer, error);
-      g_object_unref (outer);
-      return;
+      Waiter *w = l->data;
+
+      if (w->handler)
+        g_cancellable_disconnect (w->cancellable, w->handler);
+      if (w->task)
+        {
+          if (load->texture)
+            g_task_return_pointer (w->task, g_object_ref (load->texture), g_object_unref);
+          else
+            g_task_return_error (w->task, load->error ? g_error_copy (load->error)
+                                                      : g_error_new_literal (G_IO_ERROR, G_IO_ERROR_CANCELLED,
+                                                                             "dropped"));
+          g_object_unref (w->task);
+        }
+      g_clear_object (&w->cancellable);
+      g_free (w);
     }
-  cache_add (d->key, texture);
-  g_task_return_pointer (outer, texture, g_object_unref);
-  g_object_unref (outer);
+  g_list_free (waiters);
+}
+
+/* a caller stopped waiting: answered at once; the picture dropped when it was the last one */
+static void
+on_waiter_cancelled (GCancellable *cancellable, gpointer data)
+{
+  Waiter *w = data;
+  Load *load = w->load;
+  GTask *task = g_steal_pointer (&w->task);
+
+  /* the handler stays until the load is done: not disconnected from within its own emission */
+  if (!task)
+    return;
+  g_task_return_error_if_cancelled (task);
+  g_object_unref (task);
+  if (--load->live == 0)
+    {
+      load_forget (load);
+      g_cancellable_cancel (load->cancellable);
+    }
+}
+
+static gboolean
+on_decode_done (gpointer data)
+{
+  Load *load = data;
+
+  load_finish (load);
+  load_unref (load);
+  return G_SOURCE_REMOVE;
+}
+
+static GdkTexture *
+texture_scaled (GdkTexture *whole, int px)
+{
+  int w = gdk_texture_get_width (whole), h = gdk_texture_get_height (whole);
+  int nw = w >= h ? px : MAX (1, (int) round ((double) w * px / h));
+  int nh = h >= w ? px : MAX (1, (int) round ((double) h * px / w));
+  gboolean alpha;
+  g_autoptr (GdkTextureDownloader) downloader = NULL;
+  g_autoptr (GBytes) bytes = NULL;
+  g_autoptr (GdkPixbuf) pixbuf = NULL, scaled = NULL;
+  g_autoptr (GBytes) pixels = NULL;
+  gsize stride;
+
+  switch ((int) gdk_texture_get_format (whole))
+    {
+    case GDK_MEMORY_R8G8B8:
+    case GDK_MEMORY_B8G8R8:
+    case GDK_MEMORY_R16G16B16:
+    case GDK_MEMORY_R16G16B16_FLOAT:
+    case GDK_MEMORY_R32G32B32_FLOAT:
+    case GDK_MEMORY_G8:
+    case GDK_MEMORY_G16:
+      alpha = FALSE;
+      break;
+    default:
+      alpha = TRUE;
+    }
+  downloader = gdk_texture_downloader_new (whole);
+  gdk_texture_downloader_set_format (downloader, alpha ? GDK_MEMORY_R8G8B8A8 : GDK_MEMORY_R8G8B8);
+  bytes = gdk_texture_downloader_download_bytes (downloader, &stride);
+  pixbuf = gdk_pixbuf_new_from_bytes (bytes, GDK_COLORSPACE_RGB, alpha, 8, w, h, (int) stride);
+  scaled = gdk_pixbuf_scale_simple (pixbuf, nw, nh, GDK_INTERP_BILINEAR);
+  pixels = gdk_pixbuf_read_pixel_bytes (scaled);
+  return gdk_memory_texture_new (nw, nh, alpha ? GDK_MEMORY_R8G8B8A8 : GDK_MEMORY_R8G8B8, pixels,
+                                 gdk_pixbuf_get_rowstride (scaled));
+}
+
+/* PNG or JPEG: GTK's own loaders read them, gdk-pixbuf's the rest */
+static gboolean
+gtk_reads (const char *path)
+{
+  guchar head[4] = { 0 };
+  FILE *f = fopen (path, "rb");
+  gboolean yes;
+
+  if (!f)
+    return FALSE;
+  yes = fread (head, 1, sizeof head, f) == sizeof head
+        && ((head[0] == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G')
+            || (head[0] == 0xff && head[1] == 0xd8 && head[2] == 0xff));
+  fclose (f);
+  return yes;
+}
+
+static GdkTexture *
+decode (Load *load, GError **error)
+{
+  g_autoptr (GdkTexture) whole = NULL;
+  GdkTexture *texture;
+
+  /* decoded before at this size */
+  if (load->thumb && g_file_test (load->thumb, G_FILE_TEST_EXISTS))
+    {
+      texture = gdk_texture_new_from_filename (load->thumb, NULL);
+      if (texture)
+        return texture;
+      g_unlink (load->thumb);
+    }
+  if (gtk_reads (load->path))
+    {
+      whole = gdk_texture_new_from_filename (load->path, error);
+      if (!whole)
+        return NULL;
+      if (gdk_texture_get_width (whole) <= load->px && gdk_texture_get_height (whole) <= load->px)
+        return g_steal_pointer (&whole);
+      texture = texture_scaled (whole, load->px);
+    }
+  else
+    {
+      /* decoded at the size it is drawn: a 3000 px picture is not kept whole for a 56 dp row */
+      g_autoptr (GdkPixbuf) pixbuf = gdk_pixbuf_new_from_file_at_scale (load->path, load->px, load->px, TRUE, error);
+      g_autoptr (GBytes) pixels = NULL;
+
+      if (!pixbuf)
+        return NULL;
+      pixels = gdk_pixbuf_read_pixel_bytes (pixbuf);
+      texture = gdk_memory_texture_new (gdk_pixbuf_get_width (pixbuf), gdk_pixbuf_get_height (pixbuf),
+                                        gdk_pixbuf_get_has_alpha (pixbuf) ? GDK_MEMORY_R8G8B8A8 : GDK_MEMORY_R8G8B8,
+                                        pixels, gdk_pixbuf_get_rowstride (pixbuf));
+    }
+  if (load->thumb)
+    {
+      g_autofree char *part = g_strconcat (load->thumb, ".part", NULL);
+
+      if (gdk_texture_save_to_png (texture, part))
+        g_rename (part, load->thumb);
+      else
+        g_unlink (part);
+    }
+  return texture;
 }
 
 static void
-on_cached (GObject *source, GAsyncResult *result, gpointer data)
+decode_in_thread (gpointer data, gpointer unused)
 {
-  GTask *outer = data;
-  Decode *d = g_task_get_task_data (outer);
-  GError *error = NULL;
-  g_autofree char *path = pod_net_cache_image_finish (result, &error);
-  GTask *inner;
+  Load *load = data;
+  static GPrivate niced;
 
-  if (!path)
+  /* below the window's thread: a fling's decodes do not take its frames */
+  if (!g_private_get (&niced))
     {
-      g_task_return_error (outer, error);
-      g_object_unref (outer);
+      setpriority (PRIO_PROCESS, (id_t) syscall (SYS_gettid), 10);
+      g_private_set (&niced, GINT_TO_POINTER (1));
+    }
+  if (g_cancellable_is_cancelled (load->cancellable))
+    g_atomic_int_inc (&decodes_dropped);
+  else
+    {
+      g_atomic_int_inc (&decodes_run);
+      load->texture = decode (load, &load->error);
+    }
+  g_idle_add_full (G_PRIORITY_DEFAULT, on_decode_done, load, NULL);
+}
+
+/* the latest asked first */
+static gint
+latest_first (gconstpointer a, gconstpointer b, gpointer data)
+{
+  const Load *x = a, *y = b;
+
+  return x->seq < y->seq ? 1 : x->seq > y->seq ? -1 : 0;
+}
+
+static void
+on_fetched (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Load *load = data;
+
+  load->path = pod_net_cache_image_finish (result, &load->error);
+  if (!load->path || g_cancellable_is_cancelled (load->cancellable))
+    {
+      /* answered from an idle of its own, as a decode is: never from within a caller's cancellation */
+      g_idle_add_full (G_PRIORITY_DEFAULT, on_decode_done, load, NULL);
       return;
     }
-  inner = g_task_new (NULL, g_task_get_cancellable (outer), on_decoded, outer);
-  {
-    Decode *copy = g_new0 (Decode, 1);
+  if (!decoders)
+    {
+      /* threads of its own: their lower priority is not handed on to other pools' work */
+      decoders = g_thread_pool_new (decode_in_thread, NULL, DECODERS, TRUE, NULL);
+      g_thread_pool_set_sort_function (decoders, latest_first, NULL);
+    }
+  g_thread_pool_push (decoders, load, NULL);
+}
 
-    copy->path = g_steal_pointer (&path);
-    copy->key = g_strdup (d->key);
-    copy->px = d->px;
-    g_task_set_task_data (inner, copy, decode_free);
-  }
-  g_task_run_in_thread (inner, decode_in_thread);
-  g_object_unref (inner);
+static char *
+thumb_path (const char *url, int px)
+{
+  static char *dir;
+  g_autofree char *hash = g_compute_checksum_for_string (G_CHECKSUM_SHA1, url, -1);
+  g_autofree char *name = g_strdup_printf ("%s-%d.png", hash, px);
+
+  if (!dir)
+    {
+      dir = g_build_filename (pod_cache_dir (), "thumbs", NULL);
+      g_mkdir_with_parents (dir, 0700);
+    }
+  return g_build_filename (dir, name, NULL);
 }
 
 void
 pod_texture_load (const char *url, int px, GCancellable *cancellable, GAsyncReadyCallback callback, gpointer data)
 {
   GTask *task = g_task_new (NULL, cancellable, callback, data);
-  Decode *d = g_new0 (Decode, 1);
+  g_autofree char *key = NULL;
   GdkTexture *known;
+  Load *load;
+  Waiter *w;
 
-  d->px = MAX (px, 16);
-  /* sizes rounded up to a few, so that one decode serves rows and pages alike */
-  d->px = d->px <= 96 ? 96 : d->px <= 192 ? 192 : d->px <= 400 ? 400 : 800;
-  d->key = g_strdup_printf ("%d %s", d->px, url ? url : "");
-  g_task_set_task_data (task, d, decode_free);
+  g_task_set_source_tag (task, pod_texture_load);
   if (!url || !*url)
     {
       g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "no picture");
       g_object_unref (task);
       return;
     }
-  known = cache_lookup (d->key);
+  px = texture_size (px);
+  key = texture_key (url, px);
+  known = cache_lookup (key);
   if (known)
     {
       g_task_return_pointer (task, g_object_ref (known), g_object_unref);
       g_object_unref (task);
       return;
     }
-  pod_net_cache_image (url, cancellable, on_cached, task);
+  if (g_task_return_error_if_cancelled (task))
+    {
+      g_object_unref (task);
+      return;
+    }
+  if (!loads)
+    loads = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, (GDestroyNotify) load_unref);
+  load = g_hash_table_lookup (loads, key);
+  if (!load)
+    {
+      load = g_new0 (Load, 1);
+      load->refs = 1;
+      load->key = g_steal_pointer (&key);
+      load->px = px;
+      load->thumb = px <= THUMB_MAX && !g_str_has_prefix (url, "file://") ? thumb_path (url, px) : NULL;
+      load->cancellable = g_cancellable_new ();
+      g_hash_table_insert (loads, load->key, load);
+      load_ref (load);
+      /* a small copy kept: the picture need not be there any more */
+      if (load->thumb && g_file_test (load->thumb, G_FILE_TEST_EXISTS))
+        {
+          GTask *found = g_task_new (NULL, NULL, on_fetched, load);
+
+          g_task_return_pointer (found, g_strdup (load->thumb), g_free);
+          g_object_unref (found);
+        }
+      else
+        pod_net_cache_image (url, load->cancellable, on_fetched, load);
+    }
+  load->seq = ++load_seq;
+  w = g_new0 (Waiter, 1);
+  w->task = task;
+  w->load = load;
+  load->waiters = g_list_prepend (load->waiters, w);
+  load->live++;
+  if (cancellable)
+    {
+      w->cancellable = g_object_ref (cancellable);
+      w->handler = g_cancellable_connect (cancellable, G_CALLBACK (on_waiter_cancelled), w, NULL);
+    }
 }
 
 GdkTexture *
 pod_texture_load_finish (GAsyncResult *result, GError **error)
 {
   return g_task_propagate_pointer (G_TASK (result), error);
+}
+
+void
+pod_texture_counts (guint *run, guint *dropped)
+{
+  *run = g_atomic_int_get (&decodes_run);
+  *dropped = g_atomic_int_get (&decodes_dropped);
 }
 
 /* ---- PodCover ------------------------------------------------------------------------------------------------- */
@@ -181,8 +465,9 @@ struct _PodCover {
   double        radius;
   char         *url, *title;
   GdkTexture   *texture;
-  GCancellable *cancellable;
+  GCancellable *cancellable;    /* the picture loading; NULL once loaded */
   int           loaded_px;
+  gboolean      failed;         /* the picture could not be had */
 };
 
 G_DEFINE_FINAL_TYPE (PodCover, pod_cover, GTK_TYPE_WIDGET)
@@ -222,13 +507,19 @@ on_texture (GObject *source, GAsyncResult *result, gpointer data)
   g_autoptr (GdkTexture) texture = pod_texture_load_finish (result, &error);
   PodCover *self;
 
-  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
-    return;
   self = POD_COVER (data);
-  if (texture)
+  if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     {
-      g_set_object (&self->texture, texture);
-      gtk_widget_queue_draw (GTK_WIDGET (self));
+      /* loaded (or not to be): another pod_cover_set of the same picture asks again */
+      g_clear_object (&self->cancellable);
+      if (texture)
+        {
+          g_set_object (&self->texture, texture);
+          gtk_widget_queue_draw (GTK_WIDGET (self));
+        }
+      else
+        /* not asked for again by the same picture's updates: the placeholder stays */
+        self->failed = TRUE;
     }
   g_object_unref (self);
 }
@@ -367,6 +658,12 @@ pod_cover_new (int size)
   return GTK_WIDGET (self);
 }
 
+GdkTexture *
+pod_cover_get_texture (PodCover *self)
+{
+  return self->texture;
+}
+
 void
 pod_cover_set_radius (PodCover *self, double radius)
 {
@@ -379,28 +676,33 @@ pod_cover_set (PodCover *self, const char *url, const char *title)
 {
   int px;
 
-  if (!g_strcmp0 (url, self->url) && !g_strcmp0 (title, self->title) && (self->texture || !url))
+  /* the same, or the same picture still loading (a row updated as its episode downloads): left as it is */
+  if (!g_strcmp0 (url && *url ? url : NULL, self->url) && !g_strcmp0 (title, self->title)
+      && (self->texture || !self->url || self->cancellable || self->failed))
     return;
   g_free (self->title);
   self->title = g_strdup (title);
-  if (g_strcmp0 (url, self->url))
+  if (g_strcmp0 (url && *url ? url : NULL, self->url))
     {
       g_free (self->url);
       self->url = g_strdup (url && *url ? url : NULL);
       g_clear_object (&self->texture);
+      /* the last picture's load dropped */
+      g_cancellable_cancel (self->cancellable);
+      g_clear_object (&self->cancellable);
+      self->failed = FALSE;
     }
   if (title)
     gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
   gtk_widget_queue_draw (GTK_WIDGET (self));
   /* the size it will be drawn at: its own, or (filling) what it has now, else a tile's */
   px = (int) ((self->size > 0 ? self->size : MAX (gtk_widget_get_width (GTK_WIDGET (self)), 120)) * 3);
-  if (self->url && !self->texture)
+  if (self->url && !self->texture && !self->cancellable && !self->failed)
     {
-      g_autofree char *key = NULL;
-      int rounded = px <= 96 ? 96 : px <= 192 ? 192 : px <= 400 ? 400 : 800;
+      int rounded = texture_size (px);
+      g_autofree char *key = texture_key (self->url, rounded);
       GdkTexture *known;
 
-      key = g_strdup_printf ("%d %s", rounded, self->url);
       known = cache_lookup (key);
       if (known)
         {
@@ -513,7 +815,8 @@ struct _PodEpisodeRow {
   GtkWidget    parent_instance;
   PodRowFlags  flags;
   PodEpisode  *episode;
-  gulong       changed_id;
+  gulong       changed_id, progress_id;
+  const char  *icon;            /* the end button's, as set */
   GtkWidget   *press, *box, *handle, *cover, *podcast, *title, *meta_box, *meta, *dot, *progress;
   GtkWidget   *icon_queue, *icon_download, *icon_star, *icon_video;
   GtkWidget   *action, *action_icon, *ring, *check;
@@ -594,6 +897,14 @@ meta_icon (const char *name)
 }
 
 static void
+ring_update (PodEpisodeRow *self)
+{
+  PodEpisode *e = self->episode;
+
+  ring_set (self->ring, e->download == POD_DOWNLOAD_RUNNING ? e->progress : e->download == POD_DOWNLOAD_QUEUED ? 0 : -1);
+}
+
+static void
 update_row (PodEpisodeRow *self)
 {
   PodEpisode *e = self->episode;
@@ -647,14 +958,18 @@ update_row (PodEpisodeRow *self)
     icon = "pod-stream-symbolic", label = _("Stream");
   else
     icon = "pod-download-symbolic", label = _("Download");
-  gtk_image_set_from_icon_name (GTK_IMAGE (self->action_icon), icon);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (self->action), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
+  /* set again, a GtkImage is cleared and sized again, and the list laid out again: only when it is another */
+  if (g_strcmp0 (self->icon, icon))
+    {
+      self->icon = icon;
+      gtk_image_set_from_icon_name (GTK_IMAGE (self->action_icon), icon);
+      gtk_accessible_update_property (GTK_ACCESSIBLE (self->action), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
+    }
   if (current || downloading)
     gtk_widget_add_css_class (self->action, "pod-accent");
   else
     gtk_widget_remove_css_class (self->action, "pod-accent");
-  ring_set (self->ring, e->download == POD_DOWNLOAD_RUNNING ? e->progress
-                        : e->download == POD_DOWNLOAD_QUEUED ? 0 : -1);
+  ring_update (self);
   gtk_widget_set_visible (self->action, !self->selecting && !(self->flags & POD_ROW_NO_ACTION));
   gtk_widget_set_visible (self->check, self->selecting);
   {
@@ -668,6 +983,13 @@ static void
 on_episode_changed (PodEpisode *e, PodEpisodeRow *self)
 {
   update_row (self);
+}
+
+/* a download's progress: the ring alone redrawn, nothing laid out again */
+static void
+on_episode_progress (PodEpisode *e, PodEpisodeRow *self)
+{
+  ring_update (self);
 }
 
 static void
@@ -865,12 +1187,14 @@ pod_episode_row_set_episode (PodEpisodeRow *self, PodEpisode *episode)
   if (self->episode)
     {
       g_signal_handler_disconnect (self->episode, self->changed_id);
-      self->changed_id = 0;
+      g_signal_handler_disconnect (self->episode, self->progress_id);
+      self->changed_id = self->progress_id = 0;
     }
   g_set_object (&self->episode, episode);
   if (episode)
     {
       self->changed_id = g_signal_connect (episode, "changed", G_CALLBACK (on_episode_changed), self);
+      self->progress_id = g_signal_connect (episode, "progress-changed", G_CALLBACK (on_episode_progress), self);
       update_row (self);
     }
 }
@@ -879,6 +1203,12 @@ PodEpisode *
 pod_episode_row_get_episode (PodEpisodeRow *self)
 {
   return self->episode;
+}
+
+double
+pod_episode_row_get_ring (PodEpisodeRow *self)
+{
+  return POD_RING (self->ring)->fraction;
 }
 
 void

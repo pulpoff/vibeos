@@ -14,6 +14,11 @@
  * Dark pages are the pages' colours turned round, white to a dark grey and black to a light one, with every colour
  * keeping its hue; sepia makes white a warm cream.
  *
+ * A book (pdf_doc_is_reflowable) is laid out to the view: its page is the room the view has (pdf-style.h), shown at
+ * its own size, and its text is the reader's (pdf_view_set_text). When the room changes (a rotation, spreads) or the
+ * text does, the book is laid out again, and the view stays on the same words: the place it had, as a position in
+ * the book (pdf-doc.h), is found in the new pages; then "relaid-out".
+ *
  * For screen readers the view is a document named by its page ("Page 3 of 12"), with that page's text as its
  * description. */
 #pragma once
@@ -42,6 +47,8 @@ void       pdf_view_set_paged      (PdfView *self, gboolean paged);
 void       pdf_view_set_spreads    (PdfView *self, gboolean spreads);
 gboolean   pdf_view_get_spreads    (PdfView *self);
 void       pdf_view_set_colors     (PdfView *self, PdfColors colors);
+/* a book's text: its size (1 em, px) and the reader's style sheet (pdf-style.h's) */
+void       pdf_view_set_text       (PdfView *self, double em, const char *css);
 /* room for bars over the view's top and bottom: the first page starts under the top one */
 void       pdf_view_set_insets     (PdfView *self, int top, int bottom);
 
@@ -67,6 +74,7 @@ void       pdf_view_set_current_hit (PdfView *self, int page, int index);
 gboolean   pdf_view_is_ready       (PdfView *self);
 
 /* Signals: "page-changed" (int page); "settled" (): the pages stopped where the reader left them (the place to keep);
- * "tapped" (): a single tap not on a link; "link" (gpointer PdfLink): a link tapped. */
+ * "tapped" (): a single tap not on a link; "link" (gpointer PdfLink): a link tapped; "relaid-out" (): a book's new
+ * pages shown, at the same place. */
 
 G_END_DECLS

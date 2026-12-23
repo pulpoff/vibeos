@@ -4,6 +4,7 @@
 #include "call-log.h"
 #include "calls-client.h"
 #include "contacts-app.h"
+#include "dialer-window.h"
 #include "empty-view.h"
 #include "phone.h"
 #include "phone-number.h"
@@ -341,6 +342,8 @@ on_detail_dialed (guint id, const GError *error, gpointer data)
 static void
 on_detail_call (StatsDetail *self)
 {
+  if (dialer_window_open_code (GTK_WIDGET (self), self->stat->number))
+    return;
   calls_client_dial (calls_client_get (), self->stat->number, on_detail_dialed, g_object_ref (self));
 }
 

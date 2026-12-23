@@ -1,0 +1,6 @@
+# rmnet0 of the Exynos 9820 CP: ModemManager connects it with +CGACT and takes the IP settings
+# from +CGCONTRDP (modemmanager +surya2, 0002-generic-net-port-cgact.patch)
+ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="rmnet0", DRIVERS=="exynos9820-cp", ENV{ID_MM_NET_CGACT}="1"
+# Its AT port: exynos-cpd answers +WS46 with the CP's network mode (Samsung IPC NET 08:0a), so ModemManager offers
+# Automatic, 2G only, 2G/3G and 4G only and switches between them (modemmanager +surya14, 0012-generic-ws46-network-modes)
+ACTION=="add|change", SUBSYSTEM=="wwan", KERNEL=="wwan*at*", DRIVERS=="exynos9820-cp", ENV{ID_MM_WS46_MODES}="1"

@@ -8,6 +8,10 @@
 # file there that it did not make. GNOME's app stays installed: it still opens the files it is the default for, and
 # other apps can still start it.
 #
+# Also an entry hidden while none of the apps it leads to is installed (GATED): LibreOffice's Start Center, which
+# libreoffice-common brings when GNOME's file previewer pulls it in through LibreOfficeKit with no LibreOffice app at
+# all, shows once Writer, Calc or another of them is there (2026-12-23; the launcher has the same rule, apps.c).
+#
 # The copies are made again from GNOME's files whenever a package changes /usr/share/applications (vibeos-session's
 # dpkg trigger), so an upgrade of Nautilus brings its new file into the copy, and a copy goes when GNOME's app or
 # ours is removed. Only files this script wrote (their first line) are replaced or removed.
@@ -39,6 +43,9 @@ org.gnome.Loupe.desktop vibeos.Gallery.desktop
 org.gnome.Papers.desktop vibeos.Documents.desktop
 org.gnome.Weather.desktop vibeos.Weather.desktop"
 
+# an entry, and the apps any one of which shows it
+GATED="libreoffice-startcenter.desktop libreoffice-writer.desktop libreoffice-calc.desktop libreoffice-impress.desktop libreoffice-draw.desktop libreoffice-math.desktop libreoffice-base.desktop"
+
 ours() { [ -f "$1" ] && [ "$(head -n 1 "$1")" = "$MARK$(basename "$1")" ]; }
 CACHE=$HIDDEN/mimeinfo.cache
 CACHE_MARK="# Written by vibeos-session (vibeos-hide-replaced-apps): the file types of its copies here"
@@ -62,15 +69,16 @@ for f in "$OLD"/*.desktop "$OLD"/mimeinfo.cache; do
 	"$MARK$(basename "$f")" | "# Written by vibeos-session (vibeos-hide-replaced-apps): "*) rm -f "$f" ;;
 	esac
 done
-echo "$PAIRS" | while read -r gnome vibeos; do
-	copy=$HIDDEN/$gnome
-	if ! $clear && [ -f "$APPS/$gnome" ] && [ -f "$APPS/$vibeos" ]; then
+# hidden NAME yes|no: NAME's copy made (again, when its file changed), or, not to be hidden, ours taken away
+hidden() {
+	copy=$HIDDEN/$1
+	if ! $clear && [ "$2" = yes ]; then
 		if [ -e "$copy" ] && ! ours "$copy"; then
 			echo "vibeos-hide-replaced-apps: $copy is not ours: left as it is" >&2
-			continue
+			return 0
 		fi
 		mkdir -p "$HIDDEN"
-		hide "$APPS/$gnome" > "$copy.new"
+		hide "$APPS/$1" > "$copy.new"
 		chmod 644 "$copy.new"
 		if [ -f "$copy" ] && cmp -s "$copy.new" "$copy"; then
 			rm -f "$copy.new"
@@ -80,6 +88,17 @@ echo "$PAIRS" | while read -r gnome vibeos; do
 	elif ours "$copy"; then
 		rm -f "$copy"
 	fi
+}
+echo "$PAIRS" | while read -r gnome vibeos; do
+	if [ -f "$APPS/$gnome" ] && [ -f "$APPS/$vibeos" ]; then hidden "$gnome" yes; else hidden "$gnome" no; fi
+done
+echo "$GATED" | while read -r entry apps; do
+	h=no
+	if [ -f "$APPS/$entry" ]; then
+		h=yes
+		for a in $apps; do [ ! -f "$APPS/$a" ] || h=no; done
+	fi
+	hidden "$entry" $h
 done
 
 # the copies' file types: type=id;id; under [MIME Cache], sorted

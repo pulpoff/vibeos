@@ -1,6 +1,6 @@
 /* pdf-recent: the files read lately, newest first, and what is kept of each: where it was left (its page and the
- * place on it), how many pages it has, its title, its bookmarks, and whether it is password-protected (then no
- * cover of it is kept). A JSON file, written whole and atomically (a temporary file renamed over it); a file that
+ * place on it; a book's position too, pdf-doc.h's, which outlives the book's layout), how many pages it has, its
+ * title, its bookmarks (a book's as positions), and whether it is password-protected (then no cover of it is kept). A JSON file, written whole and atomically (a temporary file renamed over it); a file that
  * cannot be read is an empty list, never an error. Plain GLib and json-glib: no GTK.
  *
  * At most PDF_RECENT_MAX files are kept: the oldest go. */
@@ -22,6 +22,8 @@ typedef struct {
   gint64 opened;                 /* when it was last opened, seconds since 1970 (UTC) */
   gboolean locked;               /* it needs a password */
   GArray *bookmarks;             /* of int: pages, ascending */
+  double position;               /* a book's place (chapter + share through it), -1 for none */
+  GArray *marks;                 /* of double: a book's bookmarks, positions, ascending */
 } PdfRecentItem;
 
 typedef struct _PdfRecent PdfRecent;
@@ -40,6 +42,11 @@ PdfRecentItem *pdf_recent_touch      (PdfRecent *self, const char *uri, const ch
 void           pdf_recent_set_place  (PdfRecent *self, const char *uri, int page, double offset);
 void           pdf_recent_set_info   (PdfRecent *self, const char *uri, const char *title, int n_pages,
                                       gboolean locked);
+/* a book's place, as a position (pdf-doc.h's) */
+void           pdf_recent_set_position (PdfRecent *self, const char *uri, double position);
+/* a book's bookmark at `position` added; the ones from `from` up to (not with) `to` taken off */
+void           pdf_recent_add_mark     (PdfRecent *self, const char *uri, double position);
+void           pdf_recent_remove_marks (PdfRecent *self, const char *uri, double from, double to);
 /* bookmarks `page` or takes its bookmark off; TRUE when it is bookmarked now. Nothing for a file not in the list */
 gboolean       pdf_recent_toggle_bookmark (PdfRecent *self, const char *uri, int page);
 gboolean       pdf_recent_has_bookmark    (PdfRecent *self, const char *uri, int page);

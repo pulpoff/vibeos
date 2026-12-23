@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 01:01+0100\n"
+"POT-Creation-Date: 2026-12-23 06:02+0100\n"
 "PO-Revision-Date: 2026-11-24 03:44+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Russian\n"
@@ -176,7 +176,7 @@ msgid "power dim health temperature voltage capacity"
 msgstr "питание затемнение состояние износ температура напряжение емкость"
 
 # android: Settings header_category_system
-#: src/main.c src/ns-pages.c
+#: src/main.c src/ns-datausage.c src/ns-pages.c
 msgid "System"
 msgstr "Система"
 
@@ -262,7 +262,7 @@ msgstr ""
 "масштаб"
 
 # android: Settings wifi_settings
-#: src/main.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
+#: src/main.c src/ns-datausage.c src/ns-net.c src/ns-pages.c src/ns-ssh.c
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -299,6 +299,24 @@ msgstr "Режим полета"
 #: src/main.c
 msgid "flight mode offline radios"
 msgstr "авиарежим полет офлайн радиомодули"
+
+# android: Settings data_usage_summary_title
+#. each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers
+#: src/main.c src/ns-datausage.c src/ns-pages.c
+msgid "Data usage"
+msgstr "Передача данных"
+
+#: src/main.c
+msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr "мобильный интернет трафик wifi wi-fi приложения передача данных период предупреждение лимит мегабайты гигабайты"
+
+#: src/main.c src/ns-datausage.c src/ns-net.c
+msgid "Data warning"
+msgstr "Предупреждение о трафике"
+
+#: src/main.c
+msgid "data limit cycle billing reset date notification"
+msgstr "лимит трафика период расчётный сброс дата уведомление"
 
 #: src/main.c src/ns-net.c src/ns-pages.c
 msgid "Network and VPN"
@@ -623,6 +641,8 @@ msgid "hardware keyboard slow keys bounce keys"
 msgstr "физическая клавиатура долгие нажатия повторное нажатие"
 
 # android: Settings homepage_search (adapted)
+#. every app's search bar, as libvibeos makes it: 52 dp, filled, the hint 72 dp in (it was Android 17's outlined
+#. * pill, its magnifier and hint further in; one search bar, the owner's rule of 2026-12-19)
 #: src/main.c
 msgid "Search settings"
 msgstr "Поиск настроек"
@@ -1818,6 +1838,206 @@ msgstr "За последние 24 ч полной зарядки не было"
 msgid "Charge history appears after some use"
 msgstr "История зарядки появится через некоторое время"
 
+#. TRANSLATORS: the units of a size, as Android writes them: bytes, kilobytes (1000 bytes), megabytes, ...
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "B"
+msgstr "Б"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "kB"
+msgstr "кБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "MB"
+msgstr "МБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "GB"
+msgstr "ГБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "TB"
+msgstr "ТБ"
+
+#: src/ns-datausage-model.c
+msgctxt "size"
+msgid "PB"
+msgstr "ПБ"
+
+#. TRANSLATORS: a size: the number, then its unit ("4.96 GB"), as Android's fileSizeSuffix
+#: src/ns-datausage-model.c
+#, c-format
+msgctxt "size"
+msgid "%1$s %2$s"
+msgstr "%1$s %2$s"
+
+# android: Settings tether_settings_title_all (adapted)
+#: src/ns-datausage.c
+msgid "Hotspot and tethering"
+msgstr "Точка доступа и модем"
+
+#: src/ns-datausage.c
+msgid "Android apps"
+msgstr "Приложения Android"
+
+# android: SystemUI tuner_other_apps (short)
+#: src/ns-datausage.c
+msgid "Other apps"
+msgstr "Другие приложения"
+
+#: src/ns-datausage.c
+msgid "Removed apps"
+msgstr "Удаленные приложения"
+
+#. TRANSLATORS: the data a cycle used, as One UI's head: %s is the size ("4.96 GB"), drawn large
+#: src/ns-datausage.c
+#, c-format
+msgctxt "data usage"
+msgid "%s used"
+msgstr "Расход: %s"
+
+# android: SystemUI quick_settings_cellular_detail_data_warning
+#. TRANSLATORS: the data warning's line on the chart: %s is its size ("2.00 GB")
+#: src/ns-datausage.c
+#, c-format
+msgid "%s warning"
+msgstr "Предупреждение: %s"
+
+#: src/ns-datausage.c
+msgid "Data warning and cycle"
+msgstr "Предупреждение и период"
+
+#. the note's box, with its mark
+#: src/ns-datausage.c
+msgid "This phone does not count the data its apps use."
+msgstr "Этот телефон не считает трафик приложений."
+
+#: src/ns-datausage.c
+msgid "This tablet does not count the data its apps use."
+msgstr "Этот планшет не считает трафик приложений."
+
+# android: Settings data_usage_enable_mobile (several translations, short)
+#: src/ns-datausage.c src/ns-net.c
+msgid "Mobile data"
+msgstr "Моб. интернет"
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
+msgstr "Трафик измеряется телефоном. Данные оператора могут отличаться."
+
+#: src/ns-datausage.c
+msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
+msgstr "Трафик измеряется планшетом. Данные оператора могут отличаться."
+
+#: src/ns-datausage.c
+msgid "No data used in this period"
+msgstr "За этот период трафик не расходовался"
+
+# android: Settings app_cellular_data_usage
+#. Android's title, the app's icon and name under it
+#. Android's App data usage and Data warning & limit (vibeos-datausage)
+#: src/ns-datausage.c src/ns-net.c
+msgid "App data usage"
+msgstr "Трафик приложений"
+
+#: src/ns-datausage.c
+msgid "Foreground"
+msgstr "Активный режим"
+
+#: src/ns-datausage.c
+msgid "Background"
+msgstr "Фоновый режим"
+
+#: src/ns-datausage.c
+msgid "Received"
+msgstr "Получено"
+
+#: src/ns-datausage.c
+msgid "Sent"
+msgstr "Отправлено"
+
+# android: Settings application_info_label (several translations, short)
+#: src/ns-datausage.c
+msgid "App info"
+msgstr "О приложении"
+
+# android: Settings screen_timeout_summary_not_set (several translations, short)
+#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+msgid "Not set"
+msgstr "Не задано"
+
+#: src/ns-datausage.c
+msgid "In gigabytes (GB)"
+msgstr "В гигабайтах (ГБ)"
+
+# android: Framework date_time_set (several translations, short)
+#: src/ns-datausage.c src/ns-system.c
+msgid "Set"
+msgstr "Установить"
+
+#: src/ns-datausage.c
+msgid "Wi-Fi data warning"
+msgstr "Предупреждение о трафике Wi-Fi"
+
+#: src/ns-datausage.c
+msgid "Usage cycle reset date"
+msgstr "Дата начала периода"
+
+#. TRANSLATORS: when the data's monthly cycle starts again
+#: src/ns-datausage.c
+#, c-format
+msgid "Day %u of each month"
+msgstr "%u-е число каждого месяца"
+
+# android: Settings set_data_warning
+#: src/ns-datausage.c
+msgid "Set data warning"
+msgstr "Установить предупреждение"
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Когда трафик, измеренный телефоном, достигнет порога, появится уведомление. Данные оператора могут отличаться."
+
+#: src/ns-datausage.c
+msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
+msgstr "Когда трафик, измеренный планшетом, достигнет порога, появится уведомление. Данные оператора могут отличаться."
+
+#. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
+#. * dates (“Dec 1 – 31”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used %s"
+msgstr "%s мобильного трафика (%s)"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used %s"
+msgstr "%s трафика Wi-Fi (%s)"
+
+#: src/ns-datausage.c
+msgid "Data limit reached"
+msgstr "Достигнут лимит трафика"
+
+#: src/ns-datausage.c
+msgid "Data warning reached"
+msgstr "Достигнут порог предупреждения"
+
+#. TRANSLATORS: %s is the data used so far in this cycle (“2.01 GB”)
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of mobile data used in this cycle"
+msgstr "%s мобильного трафика за этот период"
+
+#: src/ns-datausage.c
+#, c-format
+msgid "%s of Wi-Fi data used in this cycle"
+msgstr "%s трафика Wi-Fi за этот период"
+
 #. Translators: a refresh rate in hertz, whole ("60 Hz") or with decimals ("59.94 Hz"); the space is a no-break
 #. space (U+00A0), keep it
 #: src/ns-displays.c
@@ -2467,6 +2687,16 @@ msgstr "Скрытая сеть или сеть вне зоны доступа"
 msgid "Share the mobile data over Wi-Fi"
 msgstr "Раздавать мобильный интернет по Wi-Fi"
 
+# android: Settings wifi_data_usage
+#. Android's Non-carrier data usage
+#: src/ns-net.c
+msgid "Wi-Fi data usage"
+msgstr "Трафик Wi-Fi"
+
+#: src/ns-net.c
+msgid "Data used by apps over Wi-Fi"
+msgstr "Трафик приложений через Wi-Fi"
+
 #. ---- Joining by hand: a hidden network, or WPA Enterprise (802.1X) ----
 #: src/ns-net.c
 msgctxt "Wi-Fi security"
@@ -2686,10 +2916,9 @@ msgstr "Модем"
 msgid "None found"
 msgstr "Не найден"
 
-# android: Settings data_usage_enable_mobile (several translations, short)
 #: src/ns-net.c
-msgid "Mobile data"
-msgstr "Моб. интернет"
+msgid "Usage cycle, warning"
+msgstr "Период, предупреждение"
 
 #: src/ns-net.c
 msgid "Ask for the SIM PIN"
@@ -3041,6 +3270,12 @@ msgstr "Только %s"
 msgid "%s, prefer %s"
 msgstr "%1$s, предпочтительно %2$s"
 
+#. TRANSLATORS: the Network mode row while the modem uses only 4G (or 5G): %s is the mode, as "4G only"
+#: src/ns-mobile-modes.c
+#, c-format
+msgid "%s: calls may not get through"
+msgstr "%s: звонки могут не проходить"
+
 #: src/ns-pages.c
 msgid "Networks, saved networks"
 msgstr "Сети, сохраненные сети"
@@ -3056,6 +3291,10 @@ msgstr "Отключить Wi-Fi, Bluetooth и мобильную сеть"
 #: src/ns-pages.c
 msgid "Share the mobile data"
 msgstr "Раздавать мобильный интернет"
+
+#: src/ns-pages.c
+msgid "Mobile data and Wi-Fi used by apps"
+msgstr "Мобильный интернет и Wi-Fi по приложениям"
 
 #: src/ns-pages.c
 msgid "VPN, wired, proxy"
@@ -4858,11 +5097,6 @@ msgstr "Изображения"
 msgid "Choose photo"
 msgstr "Выбрать фото"
 
-# android: Settings screen_timeout_summary_not_set (several translations, short)
-#: src/ns-system.c src/ns-ui.c
-msgid "Not set"
-msgstr "Не задано"
-
 #: src/ns-system.c
 msgid "Administrator"
 msgstr "Администратор"
@@ -4964,11 +5198,6 @@ msgstr "Установить как обои"
 #: src/ns-system.c
 msgid "On the home screen and the lock screen"
 msgstr "На главном и заблокированном экране"
-
-# android: Framework date_time_set (several translations, short)
-#: src/ns-system.c
-msgid "Set"
-msgstr "Установить"
 
 #: src/ns-system.c
 msgid "Pictures"

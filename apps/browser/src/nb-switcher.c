@@ -782,6 +782,7 @@ on_window_destroy (GtkWidget *win, gpointer data)
   nb->switcher = nb->switcher_grid = nb->switcher_title = nb->switcher_empty = NULL;
   switcher_scroll = NULL;
   nb->switcher_open = FALSE;
+  nb->fullscreen_mode = FALSE;
 }
 
 gboolean
@@ -826,6 +827,7 @@ nb_window_get (void)
   g_signal_connect (nb->win, "notify::is-active", G_CALLBACK (on_active), NULL);
   g_signal_connect (nb->win, "close-request", G_CALLBACK (on_close_request), NULL);
   g_signal_connect (nb->win, "destroy", G_CALLBACK (on_window_destroy), NULL);
+  g_signal_connect (nb->win, "notify::fullscreened", G_CALLBACK (nb_window_fullscreened), NULL);
   g_signal_connect_object (vibeos_layout_get_for_window (GTK_WINDOW (nb->win)), "changed",
                            G_CALLBACK (on_layout_changed), nb->win, 0);
   return nb->win;

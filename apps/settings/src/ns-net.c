@@ -6,6 +6,7 @@
  * the same and says so at its top, and fills itself once NetworkManager is there: the client is tried again every
  * 5 s while there is none, and one that is follows NetworkManager starting. */
 #include "ns-caps.h"
+#include "ns-datausage.h"
 #include "ns-ip.h"
 #include "ns-mobile-modes.h"
 #include "ns-net.h"
@@ -646,6 +647,9 @@ ns_page_wifi (GtkWidget *row, gpointer data)
   GtkWidget *hot = ns_row (g, NULL, _("Wi-Fi hotspot"), _("Share the mobile data over Wi-Fi"));
   ns_row_on_activate (hot, ns_page_hotspot, NULL);
   ns_caps_bind_visible (hot, NS_CAP_MODEM);
+  /* Android's Non-carrier data usage */
+  GtkWidget *usage = ns_row (g, NULL, _("Wi-Fi data usage"), _("Data used by apps over Wi-Fi"));
+  ns_row_on_activate (usage, ns_page_data_usage_wifi, NULL);
   w->scan = g_timeout_add_seconds (20, wifi_scan, page);
   with_client (page, wifi_fill);
   ns_push (page);
@@ -1398,8 +1402,11 @@ modems_got (GObject *src, GAsyncResult *res, gpointer page)
       if (m->mode_list && m->mode_list->len > 1) {
         g_auto (GStrv) labels = ns_mobile_modes_labels (m->mode_list);
         guint selected = ns_mobile_modes_current (m->mode_list, current);
+        g_auto (GStrv) summaries = ns_mobile_modes_summaries (m->mode_list);
         GtkWidget *row = ns_row_pick_names (m->modes, _("Network mode"), (const char * const *) labels, selected,
                                             mode_picked, m);
+        /* the row says the mode, and for 4G only (or 5G) that calls may not get through */
+        ns_row_pick_set_summaries (row, (const char * const *) summaries);
         g_object_set_data (G_OBJECT (row), "ns-mode-index", GUINT_TO_POINTER (selected));
         ns_group_set_visible (m->modes, TRUE);
         gtk_widget_set_visible (m->mode_note, TRUE);
@@ -1474,6 +1481,11 @@ ns_page_mobile (GtkWidget *row, gpointer data)
   GtkWidget *g = ns_group (c, NULL);
   m->data = ns_row_toggle (g, NULL, _("Mobile data"), NULL);
   g_signal_connect (ns_row_get_switch (m->data), "notify::active", G_CALLBACK (mobile_data), NULL);
+  /* Android's App data usage and Data warning & limit (vibeos-datausage) */
+  GtkWidget *usage = ns_row (g, NULL, _("App data usage"), NULL);
+  ns_row_on_activate (usage, ns_page_data_usage_mobile, NULL);
+  ns_data_usage_summary (usage);
+  ns_row_on_activate (ns_row (g, NULL, _("Data warning"), _("Usage cycle, warning")), ns_page_data_warning, NULL);
   GSettings *wwan = ns_page_settings (page, "org.gnome.settings-daemon.plugins.wwan");
   if (ns_has_key (wwan, "unlock-sim")) {
     ns_row_switch (g, _("Ask for the SIM PIN"), ns_device_text (_("When the phone starts"),

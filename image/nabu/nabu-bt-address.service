@@ -1,0 +1,14 @@
+# Bluetooth's own address (nabu-mac bt) in place of the DT's, the same on every Xiaomi Pad 5, before bluetoothd
+[Unit]
+Description=Xiaomi Pad 5: Bluetooth's own address
+Before=bluetooth.service
+After=sys-subsystem-bluetooth-devices-hci0.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/vibeos-device/nabu-mac bt
+TimeoutSec=60
+
+[Install]
+WantedBy=bluetooth.target

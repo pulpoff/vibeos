@@ -1,0 +1,741 @@
+# Hebrew translations of vibeos-racer.
+# Translations marked "android:" come from the Android Open Source Project and LineageOS,
+# under the Apache License 2.0 (see tools/i18n/NOTICE).
+msgid ""
+msgstr ""
+"Project-Id-Version: vibeos-racer\n"
+"Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
+"POT-Creation-Date: 2026-12-22 00:03+0100\n"
+"PO-Revision-Date: 2026-12-22 00:03+0100\n"
+"Last-Translator: VibeOS translators\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n==2 ? 1 : 2);\n"
+
+#: data/vibeos.Racer.desktop.in
+msgid "Racer"
+msgstr "Racer"
+
+#: data/vibeos.Racer.desktop.in
+msgid "An arcade rally across a paper map"
+msgstr "ראלי ארקייד על מפת נייר"
+
+#: data/vibeos.Racer.desktop.in
+msgid "race;racing;rally;car;arcade;game;map;"
+msgstr "race;racing;rally;car;arcade;game;map;מרוץ;ראלי;מכונית;משחק;מפה;"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The rivals"
+msgstr "היריבים"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift."
+msgstr "איך נוהגות חמש מכוניות היריבים: הרגועים נשארים על הכבישים, החדים חותכים דרך השטח ומחליקים."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How clearly the touch controls show"
+msgstr "עד כמה בולטים פקדי המגע"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The steering slider and the right thumb's pad, drawn over the race while it is played by touch: fainter or clearer. A thumb on one shows it clearer still."
+msgstr "מחוון ההיגוי ומשטח האגודל הימני, המצוירים מעל המרוץ כשמשחקים במגע: חיוורים יותר או ברורים יותר. אגודל עליהם מבליט אותם עוד יותר."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Races started"
+msgstr "מרוצים שהתחילו"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How many races have been started, so that the controls are explained in words in the first two only."
+msgstr "כמה מרוצים התחילו, כדי שהפקדים יוסברו במילים רק בשניים הראשונים."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The map's look"
+msgstr "מראה המפה"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "How the paper map is printed: day, sepia, winter or blueprint. All but day open with the Atlas's stamps."
+msgstr "איך מודפסת מפת הנייר: יום, ספיה, חורף או שרטוט. כולם מלבד יום נפתחים בחותמות של האטלס."
+
+#: data/vibeos.Racer.gschema.xml src/vr-screens.c
+msgid "Music"
+msgstr "מוזיקה"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Whether the races have their music; the cars and the bumps are heard either way."
+msgstr "האם יש למרוצים מוזיקה; המכוניות וההתנגשויות נשמעות בכל מקרה."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car"
+msgstr "המכונית של השחקן"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "Its body: 0 the buggy, 1 the van, 2 the roadster, 3 the bubble car."
+msgstr "המרכב שלה: 0 באגי, 1 ואן, 2 רודסטר, 3 רכב בועה."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's colour"
+msgstr "צבע המכונית של השחקן"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 orange, 1 blue, 2 amber, 3 green, 4 violet, 5 pink. The rivals take the other colours."
+msgstr "0 כתום, 1 כחול, 2 ענבר, 3 ירוק, 4 סגול, 5 ורוד. היריבים מקבלים את שאר הצבעים."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The player's car's pattern"
+msgstr "הדוגמה של המכונית של השחקן"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "0 plain, 1 a stripe, 2 dots, 3 a zigzag."
+msgstr "0 חלקה, 1 פס, 2 נקודות, 3 זיגזג."
+
+#: data/vibeos.Racer.gschema.xml
+msgid "The maps raced"
+msgstr "המפות שנסעו בהן"
+
+#: data/vibeos.Racer.gschema.xml
+msgid "By each map's six-letter code: the best time on it, in seconds, and the stamps earned there (0 to 3)."
+msgstr "לפי קוד שש האותיות של כל מפה: הזמן הטוב ביותר בה, בשניות, והחותמות שהושגו בה (0 עד 3)."
+
+#. TRANSLATORS: the map of the day's date, strftime-style: "21 December"
+#: src/vr-game.c
+msgid "%-d %B"
+msgstr "%-d ב%B"
+
+#. TRANSLATORS: %s is the date, "21 December"
+#: src/vr-game.c
+#, c-format
+msgid "Map of the day, %s"
+msgstr "מפת היום, %s"
+
+#. TRANSLATORS: a map by its code, "Map KMT RAP"
+#: src/vr-game.c
+#, c-format
+msgid "Map %.3s %.3s"
+msgstr "מפה %.3s %.3s"
+
+#: src/vr-game.c
+msgid "the Sepia map style"
+msgstr "סגנון המפה ספיה"
+
+#: src/vr-game.c
+msgid "the Winter map style"
+msgstr "סגנון המפה חורף"
+
+#: src/vr-game.c
+msgid "the Blueprint map style"
+msgstr "סגנון המפה שרטוט"
+
+#: src/vr-game.c
+msgid "the van"
+msgstr "הוואן"
+
+#: src/vr-game.c
+msgid "the roadster"
+msgstr "הרודסטר"
+
+#: src/vr-game.c
+msgid "the bubble car"
+msgstr "רכב הבועה"
+
+#: src/vr-game.c
+msgid "a new colour"
+msgstr "צבע חדש"
+
+#: src/vr-game.c
+msgid "a new pattern"
+msgstr "דוגמה חדשה"
+
+#: src/vr-game.c
+msgid "Drawing the map…"
+msgstr "המפה מצוירת…"
+
+#: src/vr-game.c
+msgid "Paused"
+msgstr "מושהה"
+
+#: src/vr-game.c
+msgid "Controller disconnected"
+msgstr "השלט התנתק"
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on by touch."
+msgstr "אפשר להדליק אותו שוב או להמשיך לשחק במגע."
+
+#: src/vr-game.c
+msgid "Turn it on again, or play on with the keys."
+msgstr "אפשר להדליק אותו שוב או להמשיך לשחק במקלדת."
+
+#: src/vr-game.c
+msgid "Tap for the menu"
+msgstr "הקשה לתפריט"
+
+#: src/vr-game.c
+msgid "Any button: the menu"
+msgstr "כל כפתור: התפריט"
+
+#: src/vr-game.c
+msgid "Any key: the menu"
+msgstr "כל מקש: התפריט"
+
+#: src/vr-game.c
+msgid "Pause; hold to get back on the road"
+msgstr "השהיה; לחיצה ארוכה מחזירה לכביש"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Back"
+msgstr "חזרה"
+
+#: src/vr-game.c src/vr-screens.c
+msgid "Pause"
+msgstr "השהיה"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Steer"
+msgstr "היגוי"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Gas"
+msgstr "גז"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Brake"
+msgstr "בלם"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Drift"
+msgstr "החלקה"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Boost"
+msgstr "טורבו"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: the whole map"
+msgstr "החזקה: כל המפה"
+
+#: src/vr-hud.c src/vr-screens.c
+msgid "Hold: back on the road"
+msgstr "החזקה: חזרה לכביש"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "1st"
+msgstr "1"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "2nd"
+msgstr "2"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "3rd"
+msgstr "3"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "4th"
+msgstr "4"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "5th"
+msgstr "5"
+
+#: src/vr-hud.c
+msgctxt "place"
+msgid "6th"
+msgstr "6"
+
+#: src/vr-hud.c
+msgid ""
+"Flick up: boost\n"
+"Hold: drift\n"
+"Pull down: brake"
+msgstr ""
+"החלקה למעלה: טורבו\n"
+"החזקה: החלקה\n"
+"משיכה למטה: בלימה"
+
+#. TRANSLATORS: the cars in the race
+#: src/vr-hud.c
+msgid "of 6"
+msgstr "מתוך 6"
+
+#: src/vr-hud.c
+#, c-format
+msgid "Pin %d of %d"
+msgstr "סיכה %d מתוך %d"
+
+#: src/vr-hud.c
+msgid "Finished"
+msgstr "סיים"
+
+#. TRANSLATORS: the tag over the demo's race
+#: src/vr-hud.c src/vr-screens.c
+msgid "Demo"
+msgstr "הדגמה"
+
+#: src/vr-hud.c
+msgid "Go!"
+msgstr "סע!"
+
+#: src/vr-screens.c
+msgid "Left thumb steers; the gas is on. Right thumb: flick up to boost, hold to drift, pull down to brake. Tap the pin count for the whole map."
+msgstr "האגודל השמאלי מנווט; הגז לחוץ מעצמו. אגודל ימין: החלקה למעלה לטורבו, החזקה להחלקה, משיכה למטה לבלימה. הקשה על מונה הסיכות מציגה את כל המפה."
+
+#: src/vr-screens.c
+msgid "Arrows steer, W gas, S brake, Space drift, Shift boost. Hold R to get back on the road, Tab for the whole map; P pauses."
+msgstr "החצים מנווטים, W גז, S בלם, רווח החלקה, Shift טורבו. החזקת R מחזירה לכביש, Tab לכל המפה; P משהה."
+
+#: src/vr-screens.c
+msgid "Choose"
+msgstr "בחירה"
+
+#: src/vr-screens.c
+msgid "Meadow Hills"
+msgstr "גבעות האחו"
+
+#: src/vr-screens.c
+msgid "River Delta"
+msgstr "דלתת הנהר"
+
+#: src/vr-screens.c
+msgid "Dune Coast"
+msgstr "חוף הדיונות"
+
+#: src/vr-screens.c
+msgid "Lake Country"
+msgstr "ארץ האגמים"
+
+#: src/vr-screens.c
+msgid "Highland Steps"
+msgstr "מדרגות הרמה"
+
+#: src/vr-screens.c
+msgid "Open country"
+msgstr "שטח פתוח"
+
+#. TRANSLATORS: an Atlas map: the region's name and the map's number, "Meadow Hills 3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s %d"
+msgstr "%s %d"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d stamp of 3"
+msgid_plural "%d stamps of 3"
+msgstr[0] "חותמת %d מתוך 3"
+msgstr[1] "%d חותמות מתוך 3"
+msgstr[2] "%d חותמות מתוך 3"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opens at %d stamp"
+msgid_plural "Opens at %d stamps"
+msgstr[0] "נפתח בחותמת %d"
+msgstr[1] "נפתח ב־%d חותמות"
+msgstr[2] "נפתח ב־%d חותמות"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Relaxed"
+msgstr "רגועים"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Steady"
+msgstr "יציבים"
+
+#: src/vr-screens.c
+msgctxt "rivals"
+msgid "Sharp"
+msgstr "חדים"
+
+#: src/vr-screens.c
+#, c-format
+msgid "%d of %d stamp"
+msgid_plural "%d of %d stamps"
+msgstr[0] "%d מתוך %d חותמות"
+msgstr[1] "%d מתוך %d חותמות"
+msgstr[2] "%d מתוך %d חותמות"
+
+#. TRANSLATORS: the map of the day's date and today's best time on it, "21 December · best 1:02.3"
+#: src/vr-screens.c
+#, c-format
+msgid "%s · best %s"
+msgstr "%s · הטוב ביותר %s"
+
+#: src/vr-screens.c
+msgid "Race across a paper map. Any way to the next pin counts."
+msgstr "מרוץ על מפת נייר. כל דרך אל הסיכה הבאה כשרה."
+
+#: src/vr-screens.c
+msgid "The cars race by themselves"
+msgstr "המכוניות מתחרות לבד"
+
+#: src/vr-screens.c
+msgid "Atlas"
+msgstr "אטלס"
+
+#: src/vr-screens.c
+msgid "Map of the day"
+msgstr "מפת היום"
+
+#: src/vr-screens.c
+msgid "Quick race"
+msgstr "מרוץ מהיר"
+
+#: src/vr-screens.c
+msgid "A new map"
+msgstr "מפה חדשה"
+
+#: src/vr-screens.c
+msgid "Garage"
+msgstr "מוסך"
+
+#: src/vr-screens.c
+msgid "Map code"
+msgstr "קוד מפה"
+
+#: src/vr-screens.c
+msgid "Options"
+msgstr "אפשרויות"
+
+#: src/vr-screens.c
+msgid "Code"
+msgstr "קוד"
+
+#: src/vr-screens.c
+msgid "Each map's stamps open the next regions, map styles and the garage's cars."
+msgstr "החותמות של כל מפה פותחות את האזורים הבאים, סגנונות מפה ואת המכוניות במוסך."
+
+#: src/vr-screens.c
+msgid "Not raced yet"
+msgstr "עוד לא נסעו בה"
+
+#: src/vr-screens.c
+msgid "Working out the stamps' times…"
+msgstr "מחשבים את זמני החותמות…"
+
+#. TRANSLATORS: the times to beat for one, two and three stamps
+#: src/vr-screens.c
+#, c-format
+msgid "Stamps at %s, %s and %s"
+msgstr "חותמות ב־%s, %s ו־%s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Your best: %s"
+msgstr "הזמן הטוב שלך: %s"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Map code %s"
+msgstr "קוד מפה %s"
+
+#: src/vr-screens.c
+msgid "Race"
+msgstr "לנסוע"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Buggy"
+msgstr "באגי"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Van"
+msgstr "ואן"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Roadster"
+msgstr "רודסטר"
+
+#: src/vr-screens.c
+msgctxt "car"
+msgid "Bubble"
+msgstr "רכב בועה"
+
+#: src/vr-screens.c
+msgid "Orange"
+msgstr "כתום"
+
+#: src/vr-screens.c
+msgid "Blue"
+msgstr "כחול"
+
+#: src/vr-screens.c
+msgid "Amber"
+msgstr "ענבר"
+
+#: src/vr-screens.c
+msgid "Green"
+msgstr "ירוק"
+
+#: src/vr-screens.c
+msgid "Violet"
+msgstr "סגול"
+
+#: src/vr-screens.c
+msgid "Pink"
+msgstr "ורוד"
+
+#: src/vr-screens.c
+msgid "Plain"
+msgstr "חלקה"
+
+#: src/vr-screens.c
+msgid "Stripe"
+msgstr "פס"
+
+#: src/vr-screens.c
+msgid "Dots"
+msgstr "נקודות"
+
+#: src/vr-screens.c
+msgid "Zigzag"
+msgstr "זיגזג"
+
+#: src/vr-screens.c
+msgid "Body"
+msgstr "מרכב"
+
+#: src/vr-screens.c
+msgid "Colour"
+msgstr "צבע"
+
+#: src/vr-screens.c
+msgid "Pattern"
+msgstr "דוגמה"
+
+#: src/vr-screens.c
+msgid "More bodies, colours and patterns open with the Atlas's stamps."
+msgstr "עוד מרכבים, צבעים ודוגמאות נפתחים בחותמות של האטלס."
+
+#: src/vr-screens.c
+msgid "No map has this code. Six letters, as a friend sent them."
+msgstr "לאף מפה אין את הקוד הזה. שש אותיות, כפי שחבר שלח אותן."
+
+#: src/vr-screens.c
+msgid "Six letters for a map: a friend's, sent from their results. Race the same map."
+msgstr "שש אותיות למפה: של חבר, שנשלחה מהתוצאות שלו. נוסעים באותה מפה."
+
+#: src/vr-screens.c
+msgid "With a pad: up and down change a letter, left and right move along."
+msgstr "עם שלט: למעלה ולמטה משנים אות, ימינה ושמאלה זזים."
+
+#: src/vr-screens.c
+msgid "Race this map"
+msgstr "לנסוע במפה הזאת"
+
+#: src/vr-screens.c
+msgid "Rivals"
+msgstr "יריבים"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Day"
+msgstr "יום"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Sepia"
+msgstr "ספיה"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Winter"
+msgstr "חורף"
+
+#: src/vr-screens.c
+msgctxt "style"
+msgid "Blueprint"
+msgstr "שרטוט"
+
+#: src/vr-screens.c
+msgid "Map style"
+msgstr "סגנון מפה"
+
+#. TRANSLATORS: a map style and the stamps it needs, "Winter opens at 20 stamps."
+#: src/vr-screens.c
+#, c-format
+msgid "%s opens at %d stamp."
+msgid_plural "%s opens at %d stamps."
+msgstr[0] "%s נפתח בחותמת %d."
+msgstr[1] "%s נפתח ב־%d חותמות."
+msgstr[2] "%s נפתח ב־%d חותמות."
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "Off"
+msgstr "כבויה"
+
+#: src/vr-screens.c
+msgctxt "music"
+msgid "On"
+msgstr "פועלת"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Faint"
+msgstr "חיוורים"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Medium"
+msgstr "בינוניים"
+
+#: src/vr-screens.c
+msgctxt "controls"
+msgid "Clear"
+msgstr "ברורים"
+
+#: src/vr-screens.c
+msgid "Touch controls"
+msgstr "פקדי מגע"
+
+#: src/vr-screens.c
+msgid "Resume"
+msgstr "המשך"
+
+#: src/vr-screens.c
+msgid "Restart"
+msgstr "מההתחלה"
+
+#: src/vr-screens.c
+msgid "Leave the race"
+msgstr "יציאה מהמרוץ"
+
+#: src/vr-screens.c
+msgid "You"
+msgstr "את/ה"
+
+#: src/vr-screens.c
+msgid "Orange buggy"
+msgstr "באגי כתום"
+
+#: src/vr-screens.c
+msgid "Blue van"
+msgstr "ואן כחול"
+
+#: src/vr-screens.c
+msgid "Amber roadster"
+msgstr "רודסטר ענבר"
+
+#: src/vr-screens.c
+msgid "Green bubble"
+msgstr "רכב בועה ירוק"
+
+#: src/vr-screens.c
+msgid "Violet buggy"
+msgstr "באגי סגול"
+
+#: src/vr-screens.c
+msgid "Pink van"
+msgstr "ואן ורוד"
+
+#. TRANSLATORS: a car's body, only in "Orange %s" and the like below (a rival given another colour than its
+#. * own): capitalised where the body comes first
+#: src/vr-screens.c
+msgid "buggy"
+msgstr "באגי"
+
+#: src/vr-screens.c
+msgid "van"
+msgstr "ואן"
+
+#: src/vr-screens.c
+msgid "roadster"
+msgstr "רודסטר"
+
+#: src/vr-screens.c
+msgid "bubble"
+msgstr "רכב בועה"
+
+#. TRANSLATORS: a rival by its colour and body, "Orange van": %s is one of buggy, van, roadster and bubble above;
+#. * words that agree with all four
+#: src/vr-screens.c
+#, c-format
+msgid "Orange %s"
+msgstr "%s כתום"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Blue %s"
+msgstr "%s כחול"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Amber %s"
+msgstr "%s ענבר"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Green %s"
+msgstr "%s ירוק"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Violet %s"
+msgstr "%s סגול"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Pink %s"
+msgstr "%s ורוד"
+
+#: src/vr-screens.c
+msgid "Results"
+msgstr "תוצאות"
+
+#: src/vr-screens.c
+msgid "Still on the way: timed from how far it had to go"
+msgstr "עדיין בדרך: הזמן לפי הדרך שנשארה"
+
+#: src/vr-screens.c
+#, c-format
+msgid "A new best (it was %s)"
+msgstr "שיא חדש (היה %s)"
+
+#: src/vr-screens.c
+msgid "Your first time here"
+msgstr "הזמן הראשון שלך כאן"
+
+#: src/vr-screens.c
+#, c-format
+msgid "Opened: %s"
+msgstr "נפתח: %s"
+
+#: src/vr-screens.c
+msgid "Race again"
+msgstr "שוב"
+
+#: src/vr-screens.c
+msgid "The same map"
+msgstr "אותה מפה"
+
+#: src/vr-screens.c
+msgid "Next map"
+msgstr "המפה הבאה"
+
+#: src/vr-screens.c
+msgid "New map"
+msgstr "מפה חדשה"
+
+#: src/vr-screens.c
+msgid "Menu"
+msgstr "תפריט"
+
+#: src/vr-screens.c
+msgid "Copy"
+msgstr "העתקה"
+
+#: src/vr-screens.c
+msgid "Copy the code, to send it to a friend"
+msgstr "העתקת הקוד כדי לשלוח אותו לחבר"

@@ -96,15 +96,49 @@ vision_help (void)
   return interface && g_settings_get_boolean (interface, "vision-help");
 }
 
+/* "Answer calls with" (vibeos.Dialer answer-with, the app's Settings): the two big buttons instead of the swipe. FALSE
+ * where the installed schema is older than the key. Read at each ringing call, so a change is the next call's */
+static gboolean
+answer_with_buttons (void)
+{
+  static GSettings *dialer;
+  static gsize once;
+
+  if (g_once_init_enter (&once))
+    {
+      GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+      g_autoptr (GSettingsSchema) schema = source ? g_settings_schema_source_lookup (source, "vibeos.Dialer", TRUE)
+                                                  : NULL;
+
+      if (schema && g_settings_schema_has_key (schema, "answer-with"))
+        dialer = g_settings_new_full (schema, NULL, NULL);
+      g_once_init_leave (&once, 1);
+    }
+  return dialer && g_settings_get_enum (dialer, "answer-with") == 1;
+}
+
+/* how the ringing call is answered on the screen: Vision help's halves, with its speech, whatever answer-with says */
+static AnswerMode
+answer_mode (void)
+{
+  return vision_help () ? ANSWER_MODE_VISION : answer_with_buttons () ? ANSWER_MODE_BUTTONS : ANSWER_MODE_SWIPE;
+}
+
 void
 incall_window_volume_key (int direction)
 {
+  AnswerMode mode;
+
   if (!answer_shown ())
     return;
-  /* Vision help: volume up answers, volume down declines (a11y-r3 item 5), as the screen's swipe does */
-  if (vision_help ())
+  /* with the two halves (Vision help, Two big buttons): volume up answers, volume down declines (a11y-r3 item 5), as
+   * the halves do; never with the swipe, where a key pressed in a pocket would answer. The screen's mode, as it was
+   * set for this call */
+  mode = answer_view_get_mode (ANSWER_VIEW (incall.answer));
+  if (mode != ANSWER_MODE_SWIPE)
     {
-      g_message ("incall: a volume key in Vision help: %s", direction > 0 ? "answer" : "decline");
+      g_message ("incall: a volume key (%s): %s", mode == ANSWER_MODE_VISION ? "Vision help" : "Two big buttons",
+                 direction > 0 ? "answer" : "decline");
       answer_view_perform (ANSWER_VIEW (incall.answer), direction > 0);
       return;
     }
@@ -184,8 +218,8 @@ sync_calls (void)
           active |= call->state == CALL_STATE_ACTIVE;
           held |= call->state == CALL_STATE_ONHOLD;
         }
-      /* Vision help: the yellow screen with its two halves (a11y-r3 item 5) */
-      answer_view_set_vision (ANSWER_VIEW (incall.answer), vision_help ());
+      /* Vision help or Two big buttons: the yellow screen with its two halves (a11y-r3 item 5, elder-r1 P1-3) */
+      answer_view_set_mode (ANSWER_VIEW (incall.answer), answer_mode ());
       answer_view_set_call (ANSWER_VIEW (incall.answer), primary, caller);
       answer_view_set_other_call (ANSWER_VIEW (incall.answer), active, calls_client_has_feature (client, "hold"),
                                   held);

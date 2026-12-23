@@ -474,6 +474,124 @@ window.ns-window button.ns-font:checked {
   color: @vibeos_on_surface_variant;
 }
 
+/* ---- Data usage (ns-datausage.c): One UI's Mobile data usage in the theme's colours ---- */
+
+/* mobile data's tab and Wi-Fi's: Material 3's segmented buttons */
+.ns-data-tabs {
+  margin: 0 16dp 16dp 16dp;
+}
+
+.ns-data-tabs > button {
+  min-height: 40dp;
+  padding: 0 12dp;
+  border-radius: 0;
+  border: 1dp solid @vibeos_outline;
+  background: none;
+  box-shadow: none;
+  color: @vibeos_on_surface;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.ns-data-tabs > button:first-child {
+  border-radius: 20dp 0 0 20dp;
+}
+
+.ns-data-tabs > button:last-child {
+  border-radius: 0 20dp 20dp 0;
+  border-left-width: 0;
+}
+
+.ns-data-tabs > button:checked {
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+/* the cycle's card: its dates, a menu of the others, the gear */
+.ns-data-period-card {
+  padding: 8dp 8dp 8dp 8dp;
+}
+
+.ns-data-period-button {
+  padding: 8dp 12dp;
+  border-radius: 20dp;
+}
+
+.ns-data-period-text {
+  font-size: 18sp;
+  font-weight: 600;
+  color: @vibeos_on_surface;
+}
+
+/* the cycle's data, large, and the chart under it */
+.ns-data-total {
+  font-size: 16sp;
+  color: @vibeos_on_surface;
+  margin: 24dp 24dp 8dp 24dp;
+}
+
+.ns-data-chart {
+  min-height: 220dp;
+  margin: 8dp 24dp 0 24dp;
+  font-size: 13sp;
+  color: @vibeos_on_surface_variant;
+}
+
+.ns-data-chart.ns-data-bars {
+  min-height: 160dp;
+  margin-bottom: 16dp;
+}
+
+.ns-data-note {
+  font-size: 14sp;
+  color: @vibeos_on_surface;
+  margin: 16dp 24dp 16dp 24dp;
+}
+
+/* an app's row: its icon, name, data and a bar to the biggest's */
+.ns-data-row {
+  padding: 16dp 24dp 16dp 16dp;
+}
+
+.ns-data-icon {
+  min-width: 40dp;
+  min-height: 40dp;
+}
+
+/* the system's, the hotspot's, the removed apps': a symbolic icon in a circle */
+.ns-data-special {
+  border-radius: 20dp;
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+.ns-data-special.ns-data-special-big {
+  min-width: 56dp;
+  min-height: 56dp;
+  border-radius: 28dp;
+}
+
+progressbar.ns-data-bar {
+  margin-top: 8dp;
+}
+
+progressbar.ns-data-bar trough,
+progressbar.ns-data-bar progress {
+  min-height: 4dp;
+  margin: 0;
+  border-radius: 2dp;
+  border: none;
+  box-shadow: none;
+}
+
+progressbar.ns-data-bar trough {
+  background-color: @vibeos_surface_container_highest;
+}
+
+progressbar.ns-data-bar progress {
+  background-color: @vibeos_primary;
+}
+
 /* ---- Set pattern, Set PIN ---- */
 
 .ns-pattern {

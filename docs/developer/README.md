@@ -69,8 +69,8 @@ job's log says so at the top, and the audit trail records it. `VIBEOS_DEVD_MEMOR
 
 ## License of what an app uses
 
-libvibeos, libvibeos-speech, libspongy and the SDK's templates are source-available, PolyForm Noncommercial 1.0.0
-(MIT before 2026-12-10), with the VibeOS app exception ([`LICENSE-EXCEPTION`](../../LICENSE-EXCEPTION)): an app under
-any license, commercial ones included, may use them, be sold, and ship those libraries inside its own bundle (a
-Flatpak, say). The app's own license is its author's choice; the template's AppStream entry says MIT until it is
-changed.
+libvibeos, libvibeos-speech and libspongy are LGPL-2.1-or-later: an app under any license, closed ones included, may
+link to them, be sold, and ship those libraries inside its own bundle (a Flatpak, say). The SDK's templates are 0BSD,
+so an app made from one carries no notice from it. The app's own license is its author's choice; the template's
+AppStream entry says MIT until it is changed. [`LICENSING.md`](../../LICENSING.md) says which part of VibeOS is under
+which licence.

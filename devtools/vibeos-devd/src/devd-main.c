@@ -82,12 +82,19 @@ on_name_lost (GDBusConnection *bus, const char *name, gpointer data)
 int
 main (int argc, char **argv)
 {
-  g_autofree char *state = devd_state_dir ();
-  g_autofree char *logs = devd_logs_dir ();
-  g_autofree char *db_path = g_build_filename (state, "devd.db", NULL);
+  g_autofree char *state = NULL;
+  g_autofree char *logs = NULL;
+  g_autofree char *db_path = NULL;
   GError *error = NULL;
   guint owner;
 
+  if (!devd_paths_init (&error)) {
+    g_printerr ("vibeos-devd: %s\n", error->message);
+    return 1;
+  }
+  state = devd_state_dir ();
+  logs = devd_logs_dir ();
+  db_path = g_build_filename (state, "devd.db", NULL);
   if (g_mkdir_with_parents (logs, 0700) != 0) {
     g_printerr ("vibeos-devd: cannot make %s\n", logs);
     return 1;

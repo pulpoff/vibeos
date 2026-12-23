@@ -31,7 +31,8 @@ install_data('dbus/vibeos.Devd1.xml', install_dir: datadir / 'dbus-1/interfaces'
 
 # the daemon and the command line together, on a private session bus. VIBEOS_SANDBOX in the environment names the
 # vibeos-sandbox to test with (debian/rules: the top-level project's build); without one that can run here, and without
-# the user's systemd, the jobs run with the sandbox and the resource caps off and their own tests are skipped
+# the user's systemd, the jobs run with the sandbox and the resource caps off and their own tests are skipped (and a
+# test that fails while the user manager stopped answering is skipped, saying so)
 dbus_run_session = find_program('dbus-run-session', required: false)
 python = find_program('python3', required: false)
 # App Installer's stand-in, for the installs: the tests never ask the real one

@@ -1,6 +1,7 @@
 # The vibeos GNOME Shell extension, installed system-wide (debian/: gnome-shell-extension-vibeos).
 # Its own project, like libvibeos and the apps. Everything in this directory is the extension except the generators in
-# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs) and Python's caches.
+# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs), Python's caches and
+# COPYING (the GPL-2.0's text; the package's copyright file carries the licence).
 project('gnome-shell-extension-vibeos', version: '0.1.0', meson_version: '>= 1.0')
 
 uuid = 'shell@vibeos'
@@ -9,7 +10,7 @@ bindir = get_option('prefix') / get_option('bindir')
 
 install_subdir('.', install_dir: extdir, strip_directory: true,
   exclude_directories: ['tools', 'tests', 'po', '__pycache__'],
-  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README'])
+  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README', 'COPYING'])
 
 # appmem.py runs as a program of its own (recents.js)
 install_data('appmem.py', install_dir: extdir, install_mode: 'rwxr-xr-x')
@@ -42,9 +43,10 @@ if gjs.found() and dbus_run_session.found()
   test('bt-agent', find_program('tests/bt-agent.sh'), args: [meson.current_source_dir()], timeout: 120)
 endif
 
-# the keyboard's click and the volume sound (sounds.js): the motor, the defaults, when they are silent, the throttle,
-# the calls, a Backspace with nothing to delete and the keyboard's stream, against stand-ins on a bus of the test's
-# own (tests/sounds.sh); needs gjs and a D-Bus daemon
+# the keyboard's click and the volume sound (sounds.js): the motor, the defaults, what is held ready and when, what is
+# left out, the connection, the compositor's player without GStreamer, when they are silent, the throttle, the calls,
+# a Backspace with nothing to delete and the keyboard's stream, against stand-ins on a bus of the test's own
+# (tests/sounds.sh); needs gjs and a D-Bus daemon
 glib_compile_schemas = find_program('glib-compile-schemas', required: false)
 if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
   test('sounds', find_program('tests/sounds.sh'), args: [meson.current_source_dir()], timeout: 120)
@@ -96,9 +98,17 @@ if gjs.found()
   test('scale-class', find_program('tests/scale-class.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
-# the click and the volume sound really played, through a PipeWire of the test's own with two null sinks, each
-# recorded (tests/sounds-pipewire.sh); needs PipeWire, WirePlumber, pipewire-pulse, libcanberra-pulse and GSound, and
-# is skipped without them. Alone: what it records and how long a play takes are what it checks
+# the Material top shade's maths and its layout (shadematerial.js, shadelayout.js) against what a POCO X3 NFC showed
+# frame by frame (tests/shade-material.sh); needs gjs. Its run in a whole shell is tests/shade-material-shell.sh, not
+# run here (it starts one)
+if gjs.found()
+  test('shade-material', find_program('tests/shade-material.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
+# the click and the volume sound held ready and really played, through a PipeWire of the test's own with two null
+# sinks, each recorded (tests/sounds-pipewire.sh): what is heard where, and that no tap, step or letting go costs the
+# main loop 25 ms; needs PipeWire, WirePlumber, pipewire-pulse and GStreamer (pulsesink, the Ogg and Vorbis decoders),
+# and is skipped without them. Alone: what it records and how long a play takes are what it checks
 if gjs.found() and dbus_run_session.found()
   test('sounds-pipewire', find_program('tests/sounds-pipewire.sh'), args: [meson.current_source_dir()], timeout: 180,
     is_parallel: false)
@@ -113,9 +123,10 @@ if gjs.found() and dbus_run_session.found()
     args: [meson.current_source_dir(), 'lock-sound-pipewire.js'], timeout: 180, is_parallel: false)
 endif
 
-# how long the keyboard's click takes to be heard, before and after the keyboard's stream of silence (sounds.js
-# ClickStream), through the same private PipeWire (tests/key-click-latency.js): a measurement, printed, not a check
-# (meson test --benchmark); needs GStreamer's pulsesrc too, and is skipped without it
+# how long the keyboard's click takes to be heard held ready, and libcanberra's as it was played before, with the
+# keyboard's stream of silence (sounds.js ClickStream), through the same private PipeWire (tests/key-click-latency.js):
+# a measurement, printed, not a check (meson test --benchmark); needs GStreamer's pulsesrc too, and is skipped without
+# it
 if gjs.found() and dbus_run_session.found()
   benchmark('key-click-latency', find_program('tests/sounds-pipewire.sh'),
     args: [meson.current_source_dir(), 'key-click-latency.js'], timeout: 300)
@@ -181,6 +192,15 @@ endif
 # AodShowing on a bus of the test's own (tests/aod-showing.sh); needs gjs and a D-Bus daemon
 if gjs.found() and dbus_run_session.found()
   test('aod-showing', find_program('tests/aod-showing.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
+# a charger plugged in or out with the screen off, on a tablet and on the phones: the panel stays dark whatever
+# gnome-settings-daemon asks of the outputs (its "temporary unidle", an input, a resume) and whichever charging
+# animation was picked (it plays only over the lit lock screen), against stand-ins for mutter's power save mode and
+# frames and gnome-settings-daemon's power plugin on a bus of the test's own (tests/plug-asleep.sh); needs gjs and a
+# D-Bus daemon. About 50 s of waits, four times that under emulation (VIBEOS_TEST_EMULATED)
+if gjs.found() and dbus_run_session.found()
+  test('plug-asleep', find_program('tests/plug-asleep.sh'), args: [meson.current_source_dir()], timeout: 300)
 endif
 
 # the LAN and the VPN: state.js's ethernet and vpn on a stand-in NetworkManager client; the status bar's icons drawn

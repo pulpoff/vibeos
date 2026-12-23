@@ -4,7 +4,7 @@
  *  - vibeos.Dialer, the app with its tabs (Favorites, Recents, Contacts) and the dialpad. It is D-Bus
  *    activatable: the launcher starts it, a tel: link opens it at the dialpad with the number, another app has a
  *    number called at once ("call", below), and the call service opens it at the call log ("show-call-log", a tap
- *    on a missed call) or to add a call ("add-call").
+ *    on a missed call), to add a call ("add-call"), or with the network's USSD text ("show-ussd").
  *  - vibeos.Dialer.InCall ("vibeos-dialer --incall"), the screen of a call: the answer screen while it rings, the
  *    in-call screen once it is up. The call service has the shell start it for a ringing call; it has a desktop
  *    file of its own so the shell lets it over the lock screen.
@@ -15,8 +15,10 @@
 #include "calls-client.h"
 #include "dialer-window.h"
 #include "incall-window.h"
+#include "mmi.h"
 #include "phone.h"
 #include "phone-number.h"
+#include "ussd-dialog.h"
 
 #include <glib/gi18n.h>
 #include <locale.h>
@@ -86,6 +88,7 @@ on_open (GApplication *app, GFile **files, int n_files, const char *hint, gpoint
  * "'+49…'"`. The number may come as a tel: URI. The call goes out at once and the in-call screen comes up, no window
  * of the Dialer's in between. Except:
  *  - an emergency number is not called this way: the dialpad opens with it, to be called with the dial button;
+ *  - nor a code (mmi.h: *100#, **21*…#): the dialpad opens with it, and it goes only with the dial button;
  *  - no number: the dialpad, empty;
  *  - a call the call service refuses: the dialpad with the number, and why in the snackbar. */
 typedef struct {
@@ -122,7 +125,7 @@ on_call (GSimpleAction *action, GVariant *parameter, gpointer data)
   CallRequest *request;
 
   g_strstrip (number);
-  if (!*number || phone_number_is_emergency (number))
+  if (!*number || phone_number_is_emergency (number) || mmi_classify (number, FALSE, NULL, NULL) != MMI_NUMBER)
     {
       GtkWidget *window = dialer_window (GTK_APPLICATION (app));
 
@@ -146,6 +149,19 @@ on_show_call_log (GSimpleAction *action, GVariant *parameter, gpointer data)
 
   dialer_window_show_recents (window);
   gtk_window_present (GTK_WINDOW (window));
+}
+
+/* "show-ussd" (ss kind, text): the call service's USSD for this app to show, kind "message", "request" (the network
+ * awaits an answer) or "error": the network's own text, or the end of a session whose dialog had gone */
+static void
+on_show_ussd (GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+  GtkWidget *window = dialer_window (GTK_APPLICATION (data));
+  const char *kind, *text;
+
+  g_variant_get (parameter, "(&s&s)", &kind, &text);
+  gtk_window_present (GTK_WINDOW (window));
+  ussd_dialog_show (window, kind, text);
 }
 
 /* the in-call screen's Add call: the dialpad, for the second number */
@@ -216,6 +232,7 @@ main (int argc, char **argv)
         { .name = "show-call-log", .activate = on_show_call_log },
         { .name = "add-call", .activate = on_add_call },
         { .name = "call", .activate = on_call, .parameter_type = "s" },
+        { .name = "show-ussd", .activate = on_show_ussd, .parameter_type = "(ss)" },
       };
 
       g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);

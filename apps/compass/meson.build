@@ -7,7 +7,10 @@ add_project_arguments('-Wno-unused-parameter', '-Wno-missing-field-initializers'
 # the window, its colours and its text are libvibeos's
 deps = [dependency('gtk4', version: '>= 4.14'), dependency('vibeos-1'), meson.get_compiler('c').find_library('m')]
 
-executable('vibeos-compass', 'main.c', dependencies: deps, install: true)
+# the full screen button's icons
+gnome = import('gnome')
+resources = gnome.compile_resources('compass-resources', 'data/compass.gresource.xml', source_dir: 'data')
+executable('vibeos-compass', ['main.c', resources], dependencies: deps, install: true)
 i18n = import('i18n')
 i18n.merge_file(input: 'data/vibeos.Compass.desktop.in', output: 'vibeos.Compass.desktop', type: 'desktop',
                 po_dir: 'po', install: true, install_dir: get_option('datadir') / 'applications')

@@ -1,20 +1,28 @@
 # VibeOS's own builds of Debian packages, which the VibeOS archive carries (the source changes are in the VibeOS source,
-# patches/): a newer build of VibeOS's replaces an older one, Debian's version does not replace VibeOS's even when it
-# is newer, and a phone that already took Debian's newer version goes back to VibeOS's build at its next upgrade
-# (1001: over 1000, apt goes down to it; then nothing changes until VibeOS's next build). VibeOS images held these
-# packages instead (WebKitGTK up to 0.1.6, ModemManager still), and a hold keeps VibeOS's next build out too; the
-# package that installs this file lifts that hold.
+# patches/). VibeOS images held these packages instead (WebKitGTK up to 0.1.6, ModemManager still), and a hold keeps
+# VibeOS's next build out too; the package that installs this file lifts that hold on the packages named here
+# (vibeos-unhold-builds). apt takes a version pattern's "*" only at its end: a regular expression between slashes
+# matches a build's suffix on any base version.
 #
-# WebKitGTK 6.0 (2.54.3-1+neoN: patches/webkit2gtk). apt takes a version pattern's "*" only at its end: a regular
-# expression between slashes matches the +neoN of any base version
+# WebKitGTK 6.0 (2.54.5-1+neoN: patches/webkit2gtk) at 500, Debian's own priority, so that between two versions at the
+# same priority apt takes the higher one: VibeOS's build while it is on Debian's newest version (2.54.5-1+neo6 is
+# higher than 2.54.5-1), Debian's as soon as Debian has a newer one (2.54.6-1 is higher than 2.54.5-1+neo6), and
+# never a downgrade (under 1000 apt does not go down to an older version). Debian's security fixes thus reach
+# every phone at once; VibeOS's patches (smoother scrolling and fling, the panel's refresh rate) come back with the
+# next +neoN on that version. Not 1001 (up to 0.2.4): over 1000 apt took VibeOS's build even when Debian's was newer,
+# and went back down to it from Debian's. Not 990 either: apt takes the highest priority first and compares versions
+# only between equal priorities, so 990 would still take VibeOS's older build over Debian's newer one at 500.
+# archive/check-builds-pin.sh checks this against Debian's and the VibeOS archive's real indexes.
 Package: libwebkitgtk-6.0-4 libjavascriptcoregtk-6.0-1 gir1.2-webkit-6.0 gir1.2-javascriptcoregtk-6.0 libwebkitgtk-6.0-dev libjavascriptcoregtk-6.0-dev
 Pin: version /\+neo[0-9]+$/
-Pin-Priority: 1001
+Pin-Priority: 500
 
 # ModemManager 1.24.2-2+suryaN (patches/modemmanager): one ModemManager on every VibeOS install, the images' and the
 # archive's. The images held it (each of the three at the build it came with: the Galaxy S10e had modemmanager's trial
 # +surya11~t1 beside libmm-glib0 +surya3), and the hold is lifted only on a +suryaN version, a trial ~tN among them;
-# the archive's build then replaces all three, as one set, and Debian's newer versions do not replace it
+# the archive's build then replaces all three, as one set, and Debian's newer versions do not replace it (1001: over
+# 1000, apt takes it even when Debian's is newer, and goes back down to it from Debian's; check-builds-pin.sh says
+# when Debian's is newer)
 Package: modemmanager libmm-glib0 gir1.2-modemmanager-1.0
 Pin: version /\+surya[0-9]+(~t[0-9]+)?$/
 Pin-Priority: 1001

@@ -3,6 +3,7 @@
  * answers fill the page when they come. */
 #include "ns-caps.h"
 #include "ns-charge.h"
+#include "ns-datausage.h"
 #include "ns-fonts.h"
 #include "ns-pages.h"
 #include "ns-parallax.h"
@@ -141,6 +142,10 @@ ns_page_connections (GtkWidget *row, gpointer data)
   r = page_row (g, "network-wireless-hotspot-symbolic", _("Wi-Fi hotspot"), _("Share the mobile data"),
                 ns_page_hotspot);
   ns_caps_bind_visible (r, NS_CAP_MODEM);
+  /* each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers */
+  r = page_row (g, "network-transmit-receive-symbolic", _("Data usage"), _("Mobile data and Wi-Fi used by apps"),
+                ns_page_data_usage);
+  ns_data_usage_summary (r);
   g = ns_group (c, NULL);
   page_row (g, "network-vpn-symbolic", _("Network and VPN"), _("VPN, wired, proxy"), ns_page_network);
   /* logins over the network (OpenSSH's server): on or off, and what to type on each link */
@@ -1834,10 +1839,11 @@ static const char *const back_look_labels[] = { N_("VibeOS"), N_("Material"), NU
 /* the charging animation: none first, then VibeOS's (the ring and the beam) and One UI's (the bar along the bottom) */
 static const char *const charge_look_values[] = { "none", "vibeos", "oneui", NULL };
 static const char *const charge_look_labels[] = { N_("None"), N_("VibeOS"), N_("One UI"), NULL };
-/* the top shade's: its own look, VibeOS split (two pages: the notifications and the quick settings), or the mobile
- * shell's own panel and shade, its own icons and widgets (only takes effect once the shell is restarted) */
-static const char *const shade_look_values[] = { "vibeos", "vibeos2", "gnome", NULL };
-static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("GNOME"), NULL };
+/* the top shade's: its own look, VibeOS split (two pages: the notifications and the quick settings), Material (its
+ * cards in Android's own motion), or the mobile shell's own panel and shade, its own icons and widgets (only takes
+ * effect once the shell is restarted) */
+static const char *const shade_look_values[] = { "vibeos", "vibeos2", "material", "gnome", NULL };
+static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("Material"), N_("GNOME"), NULL };
 
 typedef struct {
   char *id, *title;
@@ -2049,7 +2055,7 @@ shade_theme_changed (GSettings *s, const char *key, GtkWidget *row)
   gboolean was_gnome = g_strcmp0 (prev, "gnome") == 0, now_gnome = g_strcmp0 (v, "gnome") == 0;
   g_object_set_data_full (G_OBJECT (row), "shade-theme-prev", g_strdup (v), g_free);
   /* a restart is needed crossing the "gnome" boundary either way (extension.js builds the mobile shell's own panel,
-   * or VibeOS's, once, at enable()); not between vibeos and vibeos2, which the shell itself reads live */
+   * or VibeOS's, once, at enable()); not among vibeos, vibeos2 and material, which the shell itself reads live */
   if (was_gnome == now_gnome)
     return;
   ns_confirm (row, _("Restart the shell to apply this?"),

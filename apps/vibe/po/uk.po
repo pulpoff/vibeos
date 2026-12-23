@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dictate\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 03:02+0100\n"
+"POT-Creation-Date: 2026-12-21 03:02+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -391,7 +391,7 @@ msgstr ""
 "цьому телефоні. Вони є в Центрі додатків, і нічого не буде встановлено, доки "
 "ви не встановите їх там."
 
-#: src/dictate-dev-page.c src/dictate-models-page.c
+#: src/dictate-dev-page.c src/dictate-models-page.c src/dictate-tools-phone.c
 msgid "Open Software"
 msgstr "Відкрити Центр додатків"
 
@@ -2366,6 +2366,109 @@ msgstr "Гучність дзвінка"
 msgid "Alarm volume"
 msgstr "Гучність будильника"
 
+# android: Framework wfcSpnFormat_wifi (several translations, short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+# android: Framework network_switch_type_name[2] (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/dictate-tools-device.c
+msgid "Wi-Fi hotspot"
+msgstr "Точка доступу Wi‑Fi"
+
+#: src/dictate-tools-device.c
+msgid "Sound and vibration"
+msgstr "Звук і вібрація"
+
+#: src/dictate-tools-device.c
+msgid "Notifications"
+msgstr "Сповіщення"
+
+# android: Settings device_details_battery (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Battery"
+msgstr "Акумулятор"
+
+#: src/dictate-tools-device.c
+msgid "Display"
+msgstr "Екран"
+
+#: src/dictate-tools-device.c
+msgid "Display size and text"
+msgstr "Розмір шрифту й масштаб"
+
+#: src/dictate-tools-device.c
+msgid "Night light"
+msgstr "Нічний екран"
+
+#: src/dictate-tools-device.c
+msgid "Wallpaper and style"
+msgstr "Оформлення й стиль"
+
+#: src/dictate-tools-device.c
+msgid "Home screen"
+msgstr "Головний екран"
+
+#: src/dictate-tools-device.c
+msgid "Keyboard"
+msgstr "Клавіатура"
+
+#: src/dictate-tools-device.c
+msgid "Language and region"
+msgstr "Мова й регіон"
+
+#: src/dictate-tools-device.c
+msgid "Date and time"
+msgstr "Дата й час"
+
+#: src/dictate-tools-device.c
+msgid "Accessibility"
+msgstr "Доступність"
+
+#: src/dictate-tools-device.c
+msgid "Gestures"
+msgstr "Жести"
+
+#. TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings?"
+msgstr "Відкрити «%s» у налаштуваннях?"
+
+#: src/dictate-tools-device.c
+msgid "Settings will cover Vibe. To come back to Vibe, hold the power key."
+msgstr ""
+"Налаштування закриють Vibe. Щоб повернутися до Vibe, утримуйте кнопку "
+"живлення."
+
+#: src/dictate-tools-device.c
+msgctxt "card button"
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/dictate-tools-device.c
+msgctxt "card done"
+msgid "Opened"
+msgstr "Відкрито"
+
+#. TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings? It covers Vibe: to come back, hold the power key."
+msgstr ""
+"Відкрити «%s» у налаштуваннях? Це закриє Vibe: щоб повернутися, утримуйте "
+"кнопку живлення."
+
+#: src/dictate-tools-device.c
+msgid "Press volume up or say yes to open it. Press volume down to stay here."
+msgstr ""
+"Натисніть гучність вгору або скажіть «так», щоб відкрити. Натисніть гучність "
+"вниз, щоб залишитися тут."
+
 # android: Settings power_flashlight (short)
 #: src/dictate-tools-device.c
 msgid "Flashlight"
@@ -2386,6 +2489,10 @@ msgstr "%d%%"
 #: src/dictate-tools-device.c
 msgid "Brightness"
 msgstr "Яскравість"
+
+#: src/dictate-tools-device.c
+msgid "Text size"
+msgstr "Розмір тексту"
 
 #: src/dictate-tools-device.c
 msgid "Save a file"
@@ -2457,11 +2564,6 @@ msgstr "%d %%, заряджається"
 #, c-format
 msgid "%d %%, about %s left"
 msgstr "%d %%, залишилося приблизно %s"
-
-# android: Settings device_details_battery (short)
-#: src/dictate-tools-phone.c
-msgid "Battery"
-msgstr "Акумулятор"
 
 #: src/dictate-tools-phone.c
 #, c-format
@@ -2605,19 +2707,29 @@ msgstr "СМС для %s. Текст: %s."
 msgid "Press volume up to send, or volume down to cancel."
 msgstr "Натисніть гучність вгору, щоб надіслати, або вниз, щоб скасувати."
 
-# android: Framework wfcSpnFormat_wifi (several translations, short)
-#: src/dictate-tools-phone.c
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
 #: src/dictate-tools-phone.c
 msgid "On, not connected"
 msgstr "Увімкнено, не під’єднано"
 
 # android: Framework network_switch_type_name[2] (short)
+#. TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed
 #: src/dictate-tools-phone.c
-msgid "Bluetooth"
-msgstr "Bluetooth"
+msgid ""
+"Navi, the maps app, is not on this phone. Software has it, and nothing is "
+"installed until you install it there."
+msgstr ""
+"Navi, додатка з мапами, немає на цьому телефоні. Він є в Центрі додатків, і "
+"нічого не буде встановлено, доки ви не встановите його там."
+
+#. TRANSLATORS: the title of Vibe's card when Navi, the maps app, is not installed
+#: src/dictate-tools-phone.c
+msgid "Get Navi from Software?"
+msgstr "Отримати Navi з Центру додатків?"
+
+#. TRANSLATORS: Vibe's card once its button opened Software
+#: src/dictate-tools-phone.c
+msgid "Software opened"
+msgstr "Центр додатків відкрито"
 
 #. TRANSLATORS: the phone's signal; %1$d is the bars of four (3 or 4), %2$s the network type: 4G
 #: src/dictate-tools-phone.c
@@ -2922,6 +3034,24 @@ msgstr "Зміна яскравості…"
 #: src/dictate-tools-phone.c
 msgid "changed the brightness"
 msgstr "змінено яскравість"
+
+#. E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+#. * permissions, the sandbox or the software sources (dev-r2)
+#: src/dictate-tools-phone.c
+msgid "Changing the text size…"
+msgstr "Зміна розміру тексту…"
+
+#: src/dictate-tools-phone.c
+msgid "changed the text size"
+msgstr "змінено розмір тексту"
+
+#: src/dictate-tools-phone.c
+msgid "Opening Settings…"
+msgstr "Відкриття налаштувань…"
+
+#: src/dictate-tools-phone.c
+msgid "opened a page of Settings"
+msgstr "відкрито сторінку налаштувань"
 
 #: src/dictate-tools-phone.c
 msgid "Controlling what plays…"

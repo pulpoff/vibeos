@@ -170,14 +170,19 @@ export class ReadySound {
         this._busId = 0;
         this._bus?.remove_signal_watch();
         this._bus = null;
+        // what this waits for on the calling thread: pulsesink's cork (from PLAYING) and flush, answered by the pulse
+        // server at once
+        const letGo = GLib.get_monotonic_time();
         this._pipeline?.set_state(this._Gst.State.NULL);
+        const at = GLib.get_monotonic_time();
         this._pipeline = null;
         if (playing) {
-            const at = GLib.get_monotonic_time();
             this._log(`${stopped ? 'stopped' : error ? `error ${error.message}` : 'played'} ` +
-                `${Math.round((at - this._played) / 1000)} ms after its play t=${at}`);
+                `${Math.round((letGo - this._played) / 1000)} ms after its play t=${letGo}, let go in ${at - letGo} us`);
         } else if (error) {
             this._log(`not ready: ${error.message}`);
+        } else {
+            this._log(`let go unplayed in ${at - letGo} us`);
         }
         const done = this._done;
         this._done = null;

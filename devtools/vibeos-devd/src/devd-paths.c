@@ -1,5 +1,55 @@
 #include "devd-paths.h"
 
+#include "devd-sandbox.h"
+
+#include <gio/gio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* VIBEOS_DEVD_ROOT as the developer sandbox can bind it: absolute (a relative one against the current directory),
+ * without ".", ".." or "//", and without symbolic links when it is there already. "$PWD/../devd-root" was taken as it
+ * was, and every build then failed in the sandbox ("cannot be bound in"). The sandbox never binds /proc, /dev, /sys or
+ * /run, nor a name with control characters: such a root is refused here, at start, with the sandbox on. */
+gboolean
+devd_paths_init (GError **error)
+{
+  const char *given = g_getenv ("VIBEOS_DEVD_ROOT");
+  static const char *const never[] = { "/proc", "/dev", "/sys", "/run", NULL };
+  g_autofree char *path = NULL;
+  char *real;
+
+  if (!given || !*given)
+    return TRUE;
+  path = g_canonicalize_filename (given, NULL);
+  real = realpath (path, NULL);
+  if (real) {
+    g_free (path);
+    path = g_strdup (real);
+    free (real);
+  }
+  for (const char *c = path; *c; c++)
+    if ((guchar) *c < 0x20 || *c == 0x7f) {
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_FILENAME, "VIBEOS_DEVD_ROOT has a control character");
+      return FALSE;
+    }
+  if (devd_sandbox_enabled ())
+    for (int i = 0; never[i]; i++)
+      if (!strcmp (path, never[i]) || (g_str_has_prefix (path, never[i]) && path[strlen (never[i])] == '/')) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_FILENAME,
+                     "VIBEOS_DEVD_ROOT %s is under %s, which the developer sandbox never binds: choose another "
+                     "directory, or turn the sandbox off (VIBEOS_DEVD_SANDBOX=off)", path, never[i]);
+        return FALSE;
+      }
+  if (!strcmp (path, "/")) {
+    g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_INVALID_FILENAME, "VIBEOS_DEVD_ROOT cannot be /");
+    return FALSE;
+  }
+  if (strcmp (path, given))
+    g_message ("vibeos-devd: VIBEOS_DEVD_ROOT %s is %s", given, path);
+  g_setenv ("VIBEOS_DEVD_ROOT", path, TRUE);
+  return TRUE;
+}
+
 static const char *
 root (void)
 {

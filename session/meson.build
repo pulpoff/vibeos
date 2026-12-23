@@ -18,7 +18,8 @@ systemd_user = prefix / 'lib' / 'systemd' / 'user'
 local_paths = ['sed', '-e', 's|/usr/local/sbin/|' + sbindir + '/|g', '-e', 's|/usr/local/libexec/|' + libexecdir + '/|g',
                '@INPUT@']
 foreach unit : ['vibeos.service', 'gnome-desktop.service', 'vibeos-dock.service', 'input-boost.service',
-                'vibeos-wakeup.service', 'sim-apn.service', 'vibeos-logind-user-refresh.service']
+                'vibeos-wakeup.service', 'vibeos-datausage.service', 'sim-apn.service',
+                'vibeos-logind-user-refresh.service']
   configure_file(input: unit, output: unit, command: local_paths, capture: true, install_dir: systemd_system)
 endforeach
 
@@ -61,6 +62,8 @@ install_data('geoclue/50-vibeos-location.conf', install_dir: get_option('sysconf
 install_data('pam.d/vibeos', install_dir: get_option('sysconfdir') / 'pam.d')
 # vibeos-wakeup's bus name
 install_data('vibeos.Wakeup.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# vibeos-datausage's
+install_data('vibeos.DataUsage.conf', install_dir: datadir / 'dbus-1' / 'system.d')
 # logind leaves the power key's long press to the shell (see the file)
 install_data('logind.conf.d/vibeos-power-key.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
 # logind leaves a cover's lid switch to the shell (see the file)

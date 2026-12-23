@@ -10,6 +10,8 @@ src/ns-bt.c
 src/ns-buttons.c
 src/ns-caps.c
 src/ns-charge.c
+src/ns-datausage-model.c
+src/ns-datausage.c
 src/ns-displays.c
 src/ns-fingerprint.c
 src/ns-fpmodel.c

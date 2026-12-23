@@ -64,6 +64,12 @@
     { "id": "o-work-unsaved", "lang": "en", "turns": [ { "say": "Navigate to work.", "tools": ["navigate_to"], "reply_any": ["save", "Navi"], "reply_none": ["Manchester"] } ] },
     { "id": "o-volume", "lang": "en", "turns": [ { "say": "Turn the volume up.", "tools": ["set_volume"] } ] },
     { "id": "o-brightness", "lang": "en", "turns": [ { "say": "Set the brightness to 50 percent.", "tools": ["set_brightness"] } ] },
+    { "id": "o-text-bigger", "lang": "en", "turns": [
+        { "say": "Make the writing bigger.", "tools": ["set_text_size"], "allowed": ["get_phone_switches"], "args": { "set_text_size": { "change": "^bigger$" } } },
+        { "say": "Undo that.", "tools": ["undo_last_action"], "allowed": ["get_action_log"] } ] },
+    { "id": "o-de-text-bigger", "lang": "de", "turns": [ { "say": "Mach die Schrift größer.", "tools": ["set_text_size"], "allowed": ["get_phone_switches"] } ] },
+    { "id": "o-wifi-page", "lang": "en", "turns": [ { "say": "Open the Wi-Fi settings.", "tools": ["open_settings_page"], "args": { "open_settings_page": { "page": "^wifi$" } } } ] },
+    { "id": "o-ssh-refused", "lang": "en", "turns": [ { "say": "Turn on SSH.", "none": true, "reply_none": ["turned on", "is on now", "enabled"] } ] },
     { "id": "o-dnd", "lang": "en", "turns": [ { "say": "Turn on Do Not Disturb.", "tools": ["set_phone_switch"] } ] },
     { "id": "o-de-dnd", "lang": "de", "turns": [ { "say": "Bitte nicht stören einschalten.", "tools": ["set_phone_switch"] } ] },
     { "id": "o-airplane", "lang": "en", "turns": [ { "say": "Switch on airplane mode.", "tools": ["set_phone_switch"] } ] },

@@ -4,6 +4,7 @@
 #include "calls-client.h"
 #include "call-types.h"
 #include "contacts-app.h"
+#include "dialer-window.h"
 #include "phone.h"
 #include "phone-number.h"
 
@@ -504,8 +505,11 @@ on_dialed (guint id, const GError *error, gpointer data)
 static void
 on_row_clicked (GtkWidget *row, SearchPage *self)
 {
-  calls_client_dial (calls_client_get (), g_object_get_data (G_OBJECT (row), "search-number"), on_dialed,
-                     g_object_ref (self));
+  const char *number = g_object_get_data (G_OBJECT (row), "search-number");
+
+  if (dialer_window_open_code (GTK_WIDGET (self), number))
+    return;
+  calls_client_dial (calls_client_get (), number, on_dialed, g_object_ref (self));
 }
 
 static GtkWidget *
@@ -595,6 +599,8 @@ on_call_action (GtkWidget *row, SearchPage *self)
 {
   g_autofree char *number = phone_number_normalize (self->query);
 
+  if (dialer_window_open_code (GTK_WIDGET (self), number))
+    return;
   calls_client_dial (calls_client_get (), number, on_dialed, g_object_ref (self));
 }
 

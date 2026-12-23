@@ -9,6 +9,10 @@
 #   comic.cbz   a comic book: three PNG pages in a folder, named so that only a natural order is right (page2 before
 #               page10), beside a text file and macOS's leftovers, which are not pages
 #   scan.tiff   a TIFF of two pages: 200x100 pixels at 100x50 dpi (so 144x144 points), red; 60x80 at 72 dpi, blue
+#   fonts.pdf   text in fonts it does not embed, which the system's must stand in for (tests/test-fonts.c): the 14
+#               standard ones and Arial (page 1); Russian in Times, Helvetica and Courier (2); Hebrew in DejaVu Sans
+#               (3); Chinese, Japanese and Korean in Adobe's CJK fonts (4). Its viewer preferences say it is read
+#               right to left.
 # The tests' expectations (tests/test-engine.c) follow the text below: "Polaris" is on pages 1, 3 and 3 again (three
 # times), "north star" is split over two lines on page 2, and "Café" is on page 2.
 import gzip
@@ -305,6 +309,82 @@ def tiff(path):
         f.write(out)
 
 
+STANDARD = ['Times-Roman', 'Times-Bold', 'Times-Italic', 'Times-BoldItalic', 'Helvetica', 'Helvetica-Bold',
+            'Helvetica-Oblique', 'Helvetica-BoldOblique', 'Courier', 'Courier-Bold', 'Courier-Oblique',
+            'Courier-BoldOblique', 'Arial,Bold']
+CYRILLIC = 'Съешь же этих мягких французских булок, да выпей чаю'
+HEBREW = 'שלום עולם'
+CJK = [('STSong-Light', 'GB1', 'UniGB-UCS2-H', 6, '中文简体字'), ('MSung-Light', 'CNS1', 'UniCNS-UCS2-H', 6, '繁體中文字'),
+       ('HeiseiKakuGo-W5', 'Japan1', 'UniJIS-UCS2-H', 4, '日本語のテキスト'),
+       ('HYSMyeongJo-Medium', 'Korea1', 'UniKS-UCS2-H', 6, '한국어 텍스트')]
+
+
+def fonts(path):
+    w = Writer()
+    catalog = w.reserve()
+    pages_obj = w.reserve()
+    pages = []
+
+    def page(resources, body):
+        content = w.reserve()
+        w.put(content, w.stream(content, body))
+        pages.append(w.add(b'<< /Type /Page /Parent %d 0 R /MediaBox [0 0 595 842] /Resources << /Font << %s >> >> '
+                           b'/Contents %d 0 R >>' % (pages_obj, resources, content)))
+
+    # 1: the standard fonts by their names, and Arial (Helvetica's metrics); Symbol's Greek, ZapfDingbats' ticks
+    res, body = b'', b''
+    for i, name in enumerate(STANDARD):
+        subtype = b'TrueType' if ',' in name else b'Type1'
+        f = w.add(b'<< /Type /Font /Subtype /%s /BaseFont /%s /Encoding /WinAnsiEncoding >>' % (subtype, name.encode()))
+        res += b'/S%d %d 0 R ' % (i, f)
+        body += text_block(60, 780 - 40 * i, 18, ['%s: Hamburgefonstiv 0123' % name], font='S%d' % i)
+    for i, (name, text) in enumerate([('Symbol', 'abgdpS'), ('ZapfDingbats', '3456H')]):
+        f = w.add(b'<< /Type /Font /Subtype /Type1 /BaseFont /%s >>' % name.encode())
+        res += b'/Y%d %d 0 R ' % (i, f)
+        body += text_block(60, 780 - 40 * (len(STANDARD) + i), 18, [text], font='Y%d' % i)
+    page(res, body)
+    # 2: Russian, its letters by their glyph names (as Windows-1251 has them)
+    differences = b' '.join(b'/uni%04X' % (0x0410 + i) for i in range(64))
+    encoding = w.add(b'<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [192 %s] >>' % differences)
+    res, body = b'', b''
+    for i, name in enumerate(['Times-Roman', 'Helvetica', 'Courier']):
+        f = w.add(b'<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding %d 0 R >>' % (name.encode(), encoding))
+        res += b'/R%d %d 0 R ' % (i, f)
+        line = CYRILLIC.encode('cp1251').replace(b'\\', b'\\\\').replace(b'(', b'\\(').replace(b')', b'\\)')
+        body += b'BT /R%d 16 Tf 60 %d Td (%s) Tj ET\n' % (i, 760 - 60 * i, line)
+    page(res, body)
+    # 3: Hebrew in DejaVu Sans, by glyph names (as Windows-1255), drawn in visual order (right to left); its widths
+    # (MuPDF stretches a font it was not given to a PDF's widths: a vav 640 wide would be a block)
+    differences = b' '.join(b'/uni%04X' % (0x05D0 + i) for i in range(27))
+    widths = [668, 578, 412, 546, 653, 272, 346, 653, 648, 224, 537, 529, 568, 664, 679, 272, 400, 649, 626, 640, 625,
+              540, 593, 709, 564, 708, 657]
+    descriptor = w.add(b'<< /Type /FontDescriptor /FontName /DejaVuSans /Flags 32 /FontBBox [-1021 -463 1793 1232] '
+                       b'/ItalicAngle 0 /Ascent 928 /Descent -236 /CapHeight 729 /StemV 80 >>')
+    f = w.add(b'<< /Type /Font /Subtype /TrueType /BaseFont /DejaVuSans /FirstChar 32 /LastChar 250 /Widths [%s] '
+              b'/Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [224 %s] >> '
+              b'/FontDescriptor %d 0 R >>' % (b' '.join(b'318' if c == 32 else b'%d' % widths[c - 224] if c >= 224
+                                                        else b'600' for c in range(32, 251)), differences, descriptor))
+    line = HEBREW[::-1].encode('cp1255')
+    page(b'/H0 %d 0 R' % f, b'BT /H0 28 Tf 60 700 Td (%s) Tj ET\n' % line)
+    # 4: Chinese (simplified, traditional), Japanese and Korean in Adobe's fonts every reader has a stand-in for
+    res, body = b'', b''
+    for i, (name, ordering, cmap, flags, text) in enumerate(CJK):
+        descriptor = w.add(b'<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [-25 -254 1000 880] '
+                           b'/ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 880 /StemV 93 >>'
+                           % (name.encode(), flags))
+        cid = w.add(b'<< /Type /Font /Subtype /CIDFontType0 /BaseFont /%s /CIDSystemInfo << /Registry (Adobe) '
+                    b'/Ordering (%s) /Supplement 2 >> /FontDescriptor %d 0 R /DW 1000 >>'
+                    % (name.encode(), ordering.encode(), descriptor))
+        f = w.add(b'<< /Type /Font /Subtype /Type0 /BaseFont /%s /Encoding /%s /DescendantFonts [%d 0 R] >>'
+                  % (name.encode(), cmap.encode(), cid))
+        res += b'/C%d %d 0 R ' % (i, f)
+        body += b'BT /C%d 28 Tf 60 %d Td <%s> Tj ET\n' % (i, 740 - 70 * i, text.encode('utf-16-be').hex().encode())
+    page(res, body)
+    w.put(pages_obj, b'<< /Type /Pages /Kids [%s] /Count %d >>' % (b' '.join(b'%d 0 R' % p for p in pages), len(pages)))
+    w.put(catalog, b'<< /Type /Catalog /Pages %d 0 R /ViewerPreferences << /Direction /R2L >> >>' % pages_obj)
+    w.write(path, catalog, None, hashlib.md5(b'fonts').digest())
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -316,6 +396,7 @@ def main():
         g.write(f.read())
     comic(os.path.join(out, 'comic.cbz'))
     tiff(os.path.join(out, 'scan.tiff'))
+    fonts(os.path.join(out, 'fonts.pdf'))
 
 
 main()

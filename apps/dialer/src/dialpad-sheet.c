@@ -4,8 +4,10 @@
 #include "call-types.h"
 #include "calls-client.h"
 #include "dialpad.h"
+#include "mmi.h"
 #include "phone.h"
 #include "popup-menu.h"
+#include "ussd-dialog.h"
 
 #include <glib/gi18n.h>
 #include <math.h>
@@ -157,10 +159,27 @@ on_call_log (GObject *source, GAsyncResult *result, gpointer data)
   g_object_unref (self);
 }
 
+/* a call is up, ringing or held: 0-5 are GSM's call control then (mmi.h) */
+static gboolean
+in_call (void)
+{
+  GPtrArray *calls = calls_client_get_calls (calls_client_get ());
+
+  for (guint i = 0; i < calls->len; i++)
+    if (((CallInfo *) calls->pdata[i])->state != CALL_STATE_DISCONNECTED)
+      return TRUE;
+  return FALSE;
+}
+
+/* the dial button: a number is called; a code (mmi.h) goes to the network as USSD (*100#, 94#), shows the IMEI
+ * (*#06#), or says that it is not done here and sends nothing. An emergency number is a number */
 static void
 on_dial (DialpadSheet *self)
 {
   const char *digits = dialer_dialpad_get_digits (DIALER_DIALPAD (self->dialpad));
+  g_autofree char *code = NULL;
+  MmiService service = MMI_SS_NONE;
+  MmiKind kind;
 
   if (!*digits)
     {
@@ -170,7 +189,26 @@ on_dial (DialpadSheet *self)
       calls_client_get_call_log (calls_client_get (), self->recall, on_call_log, g_object_ref (self));
       return;
     }
-  calls_client_dial (calls_client_get (), digits, on_dialed, g_object_ref (self));
+  kind = mmi_classify (digits, in_call (), &code, &service);
+  switch (kind)
+    {
+    case MMI_NUMBER:
+      calls_client_dial (calls_client_get (), digits, on_dialed, g_object_ref (self));
+      break;
+    case MMI_USSD:
+      /* as a call placed: the digits go, and are not kept anywhere (a code may hold a voucher) */
+      ussd_dialog_run (GTK_WIDGET (self), code);
+      dialer_dialpad_set_digits (DIALER_DIALPAD (self->dialpad), "");
+      break;
+    case MMI_IMEI:
+      ussd_dialog_show_imei (GTK_WIDGET (self));
+      dialer_dialpad_set_digits (DIALER_DIALPAD (self->dialpad), "");
+      break;
+    default:
+      /* kept, to be put right */
+      ussd_dialog_show_unsupported (GTK_WIDGET (self), kind, service);
+      break;
+    }
 }
 
 static void
@@ -256,6 +294,14 @@ static void
 on_key_down (DialerDialpad *dialpad, int c, DialpadSheet *self)
 {
   calls_client_play_tone (calls_client_get (), (char) c);
+  /* *#06# shows the IMEI as its last key is typed, as Android's dialer does; only typed by hand, never from a link
+   * or another app's number put in the dialpad */
+  if (c == '#' && g_str_equal (dialer_dialpad_get_digits (dialpad), "*#06#"))
+    {
+      calls_client_stop_tone (calls_client_get ());
+      dialer_dialpad_set_digits (dialpad, "");
+      ussd_dialog_show_imei (GTK_WIDGET (self));
+    }
 }
 
 static void

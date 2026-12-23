@@ -9,6 +9,8 @@
 #include "pdf-library.h"
 #include "pdf-reader.h"
 #include "pdf-settings.h"
+#include "pdf-style.h"
+#include "pdf-textsheet.h"
 
 #define SAVE_MS      500
 #define COVER_WIDTH  240
@@ -19,9 +21,11 @@ typedef struct {
 } Shell;
 
 static const VibeosAboutSection legal[] = {
-  { N_("PDFium"), N_("Pages are drawn by <a href=\"https://pdfium.googlesource.com/pdfium/\">PDFium</a>, "
-                     "under the BSD 3-Clause License, through the Qt PDF module of "
-                     "<a href=\"https://www.qt.io/\">Qt</a>, under the GNU LGPL version 3.") },
+  { N_("MuPDF"), N_("Documents and books are read and drawn by <a href=\"https://mupdf.com/\">MuPDF</a>, "
+                    "© Artifex Software, under the GNU Affero General Public License version 3 or later.") },
+  { N_("Text files"), N_("The encoding of a text file is found by "
+                         "<a href=\"https://www.freedesktop.org/wiki/Software/uchardet/\">uchardet</a>, under the "
+                         "Mozilla Public License 1.1.") },
   { N_("Comic books and TIFF"), N_("Comic book archives are read by <a href=\"https://libarchive.org/\">libarchive</a>, "
                                    "under the BSD 2-Clause License, and TIFF files by "
                                    "<a href=\"https://libtiff.gitlab.io/libtiff/\">LibTIFF</a>, under its own "
@@ -146,18 +150,16 @@ on_cover (GdkTexture *texture, gpointer data)
   g_free (path);
 }
 
-/* the first page, small, kept as the file's cover in the library (never one of a protected file) */
+/* the book's own cover, or its first page, small, kept as the file's cover in the library (never one of a protected
+ * file) */
 static void
 make_cover (PdfShell *shell, PdfDoc *doc, const char *uri)
 {
   g_autofree char *path = cover_file (shell, uri);
-  double w, h;
 
   if (pdf_doc_is_locked (doc) || !pdf_shell_remembers (shell) || g_file_test (path, G_FILE_TEST_EXISTS))
     return;
-  pdf_doc_get_page_size (doc, 0, &w, &h);
-  pdf_doc_render (doc, 0, COVER_WIDTH, (int) round (COVER_WIDTH * h / w), 0, 0, COVER_WIDTH,
-                  (int) round (COVER_WIDTH * h / w), PDF_PRIORITY_BACKGROUND, NULL, on_cover, g_steal_pointer (&path));
+  pdf_doc_cover (doc, COVER_WIDTH, on_cover, g_steal_pointer (&path));
 }
 
 static void load (Opening *o);
@@ -279,8 +281,14 @@ show_reader (Opening *o)
       item = pdf_recent_touch (shell->recent, o->uri, o->name, g_get_real_time () / G_USEC_PER_SEC);
       pdf_recent_set_info (shell->recent, o->uri, pdf_doc_get_metadata (o->doc, PDF_META_TITLE),
                            pdf_doc_get_n_pages (o->doc), pdf_doc_is_locked (o->doc));
-      /* back where it was left (a page and the place on it); a first time, at the start */
-      if (item->opened && (item->page > 0 || item->offset > 0))
+      /* back where it was left (a page and the place on it; a book's position, its pages are others now); a
+       * first time, at the start */
+      if (pdf_doc_is_reflowable (o->doc) && item->position > 0)
+        {
+          pdf_doc_find_position (o->doc, item->position, &place.page, &place.y);
+          at = &place;
+        }
+      else if (item->opened && (item->page > 0 || item->offset > 0))
         {
           place.page = MIN (item->page, pdf_doc_get_n_pages (o->doc) - 1);
           place.y = item->offset;
@@ -316,12 +324,38 @@ on_loaded (PdfDoc *doc, PdfEngineStatus status, gpointer data)
     }
 }
 
+/* a book is laid out as it loads to the page the reader will have: the window's, under the bar, with the text the
+ * settings say */
+static void
+set_reflow (Opening *o)
+{
+  PdfShell *shell = o->shell;
+  VibeosLayout *layout = shell->layout;
+  PdfTextStyle style;
+  g_autofree char *font = NULL, *css = NULL;
+  PdfReflow reflow = { 0 };
+  int width = gtk_widget_get_width (GTK_WIDGET (shell->window)), height = gtk_widget_get_height (GTK_WIDGET (shell->window));
+  gboolean spreads = pdf_shell_get_boolean (shell, "spreads", TRUE)
+                     && vibeos_layout_get_width_class (layout) == VIBEOS_WIDTH_EXPANDED
+                     && vibeos_layout_is_landscape (layout);
+
+  if (width <= 0 || height <= 0)
+    return;
+  pdf_text_style_read (shell, &style, &font);
+  css = pdf_style_css (&style);
+  pdf_style_page (width, height, VIBEOS_TOP_BAR_HEIGHT, 0, spreads, &reflow.width, &reflow.height);
+  reflow.em = style.size;
+  reflow.css = css;
+  pdf_doc_set_reflow (o->doc, &reflow);
+}
+
 static void
 load (Opening *o)
 {
   g_autoptr (GFile) file = g_file_new_for_uri (o->uri);
   g_autofree char *path = g_file_get_path (file);
 
+  set_reflow (o);
   pdf_doc_load (o->doc, path, o->password, on_loaded, o);
 }
 

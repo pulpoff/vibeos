@@ -56,3 +56,9 @@ static const char SETTING_SVG[] =
   ",3.93,9.47,3.93,9.47z M18.22,6.27c0,0.01,0.01,0.02,0.01,0.02L18.22,6.27z M5.79,6.25L5.78,6.27C5.78,6.27,5.79,6"
   ".26,5.79,6.25z M13.31,3.28 c0,0.01,0,0.01,0,0.02L13.31,3.28z M10.69,3.26l0,0.02C10.69,3.27,10.69,3.27,10.69,3."
   "26z'/><path fill='#fff' d='M8.5,12a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0'/></svg>";
+
+/* Launcher3's ic_widget (Material "widgets", outlined): the options menu's Widgets */
+static const char WIDGETS_SVG[] =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='#fff' d='M16.66,4.52l2.83,2.83 -2.83,2.83"
+  " -2.83,-2.83 2.83,-2.83M9,5v4H5V5h4m10,10v4h-4v-4h4M9,15v4H5v-4h4m7.66,-13.31L11,7.34 16.66,13l5.66,-5.66 -5.66"
+  ",-5.65zM11,3H3v8h8V3zm10,10h-8v8h8v-8zm-10,0H3v8h8v-8z'/></svg>";

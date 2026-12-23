@@ -1,0 +1,17 @@
+#!/bin/sh
+# vibeos-datausage: its counters' maps in the BPF file system go with the package (they count nothing once the daemon
+# has stopped), its figures with a purge.
+set -e
+
+case "$1" in
+remove|purge)
+    rm -rf /sys/fs/bpf/vibeos-datausage-1
+    ;;
+esac
+if [ "$1" = purge ]; then
+    rm -rf /var/lib/vibeos-datausage
+fi
+
+#DEBHELPER#
+
+exit 0

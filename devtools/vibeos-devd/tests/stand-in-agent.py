@@ -17,7 +17,8 @@ typed in; it writes ~/.standin/credentials.json, tries to write its own program,
 does not end by itself; with --show-code it shows a code to enter on the website, as a device flow does. It also
 writes links elsewhere, which devd must not report.
 
-The prompt is JSON, {"mode": ...} (one that is not is "echo"):
+The prompt is what devd tells every session first, then "The task:" and the task, JSON, {"mode": ...} (one that is
+not is "echo"):
   echo  prints its arguments and environment, as RESULT
   wait  says "waiting" and waits to be stopped, saying "still here" every half second
   work  {"app", "other", "read", "write", "own"}: tries to read each of `read` and write each of `write` (paths),
@@ -38,6 +39,8 @@ install_data('data/%(id)s.desktop', install_dir: datadir / 'applications')
 install_data('data/%(id)s.metainfo.xml', install_dir: datadir / 'metainfo')
 install_data('data/%(id)s.svg', install_dir: datadir / 'icons/hicolor/scalable/apps')
 """
+# where the task starts in the prompt devd gives (devd-sessions.c)
+TASK = '\n\nThe task:\n'
 MAIN_C = '#include <stdio.h>\nint main (void) { puts ("made by the stand-in"); return 0; }\n'
 
 
@@ -268,8 +271,10 @@ def main():
         args = args[1:]
     assert args[0] == '--mcp-server' and args[2] == '--model' and len(args) == 5, args
     mcp_path, model, text = args[1], args[3], args[4]
+    # devd tells every session where the rules are before its task (devd-sessions.c): the task is what follows
+    task = text.split(TASK, 1)[1] if TASK in text else text
     try:
-        prompt = json.loads(text)
+        prompt = json.loads(task)
     except ValueError:
         prompt = {'mode': 'echo'}
     mode = prompt['mode']

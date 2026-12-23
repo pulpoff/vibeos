@@ -1,0 +1,29 @@
+[Unit]
+Description=Counts each app's mobile data and Wi-Fi (Settings' Data usage)
+# the counters' maps are pinned in the BPF file system, which systemd mounts
+After=sys-fs-bpf.mount
+Wants=sys-fs-bpf.mount
+
+[Service]
+Type=dbus
+BusName=vibeos.DataUsage
+ExecStart=/usr/local/sbin/vibeos-datausage
+Restart=on-failure
+# root for the system bus name and the kernel's counters, with only the capabilities those need: loading and
+# attaching the programs (BPF, NET_ADMIN), the active session's bus as its user (SETUID), and that user's own
+# desktop files in a home only they may read (DAC_READ_SEARCH)
+CapabilityBoundingSet=CAP_BPF CAP_NET_ADMIN CAP_SETUID CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+StateDirectory=vibeos-datausage
+# this boot's readings of the interfaces, kept through a restart of the daemon (not counted twice)
+RuntimeDirectory=vibeos-datausage
+RuntimeDirectoryPreserve=yes
+ReadWritePaths=/sys/fs/bpf
+
+[Install]
+WantedBy=multi-user.target
