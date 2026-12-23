@@ -1,0 +1,40 @@
+#!/bin/sh
+# surya-iio-sensor-proxy: iio-sensor-proxy for the POCO X3 NFC, started once more when it has no accelerometer 20 s
+# after its start. Its drop-in (50-surya-wait-accel.conf) runs this in place of iio-sensor-proxy itself.
+#
+# The accelerometer is the ADSP's sensor core (libssc). iio-sensor-proxy 3.9 opens it once, when it starts: started
+# before the sensor core answers, it runs on without one, and the screen never turns, while the launcher's parallax
+# (its own libssc client) still moves. On the POCO it starts ~0.5 s after the ADSP's sensors server, ~0.4 s before
+# that server serves the sensor registry (2026-12-21: a whole day's boot without one rotation, the next boot with
+# the accelerometer); the Xiaomi Pad 5 lost the same race (nabu-iio-sensor-proxy). When it has no accelerometer 20 s
+# after its start, it is stopped and started once more, within the service's start (the drop-in's ExecStartPost
+# waits up to 50 s for the accelerometer).
+set -u
+PROXY=${SURYA_IIO_PROXY:-/usr/libexec/iio-sensor-proxy}
+acc() {
+	busctl --system get-property net.hadess.SensorProxy /net/hadess/SensorProxy net.hadess.SensorProxy \
+		HasAccelerometer 2> /dev/null | grep -q true
+}
+"$PROXY" &
+pid=$!
+trap 'kill -TERM $pid 2> /dev/null' TERM INT
+i=0
+while [ $i -lt 40 ] && kill -0 $pid 2> /dev/null && ! acc; do
+	sleep 0.5
+	i=$((i + 1))
+done
+if kill -0 $pid 2> /dev/null && ! acc; then
+	echo "no accelerometer 20 s after the start: iio-sensor-proxy starts once more"
+	kill -TERM $pid 2> /dev/null
+	wait $pid
+	trap - TERM INT
+	exec "$PROXY"
+fi
+echo "the accelerometer found $((i / 2)) s after the start"
+# its own exit status (a signal the trap forwards ends a wait early, with the proxy still there)
+while :; do
+	wait $pid
+	st=$?
+	kill -0 $pid 2> /dev/null || break
+done
+exit $st

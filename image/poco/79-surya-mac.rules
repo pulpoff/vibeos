@@ -1,0 +1,2 @@
+# The Wi-Fi's own address (surya-mac), set as the interface appears: NetworkManager takes it after udev is done with it
+ACTION=="add", SUBSYSTEM=="net", DRIVERS=="ath10k_snoc", RUN+="/usr/libexec/vibeos-device/surya-mac wifi $name"
