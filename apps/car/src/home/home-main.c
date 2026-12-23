@@ -111,7 +111,7 @@ select_rail (Home *home, const char *key)
 void
 home_open_app (Home *home, const char *desktop_id)
 {
-    /* an app from Software the phone does not have (Navi, from 0.2.6): its page in Software, on the phone; the
+    /* an app from Software the phone does not have (Navi, from 0.3.0): its page in Software, on the phone; the
      * page in front stays */
     if (!home_app_installed (desktop_id)) {
         home_software_show (home->bus, desktop_id, NULL, NULL);

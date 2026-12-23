@@ -106,7 +106,7 @@ mountpoint -q "$M" 2>/dev/null && { echo "$M is mounted already" >&2; exit 1; }
 # the package set, before anything changes
 P=$L/debs; mkdir -p "$P"
 PU=	# the point updates (1:SV+N) among them
-# the apps from Software (owner, 2026-12-18: OBD2, Car, Podcasts, Getit; 2026-12-21: Navi, from 0.2.6): never on an
+# the apps from Software (owner, 2026-12-18: OBD2, Car, Podcasts, Getit; 2026-12-21: Navi, from 0.3.0): never on an
 # image, even when VDEBS has them (a dpkg-buildpackage of this tree builds the first four, Navi's own build the
 # fifth). A phone installs them from Software; once installed, its System update moves them with the release
 FROM_SOFTWARE="vibeos-navi vibeos-obd2 vibeos-car vibeos-podcasts vibeos-getit vibeos-racer"

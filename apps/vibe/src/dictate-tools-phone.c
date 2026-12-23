@@ -2588,7 +2588,7 @@ show_in_software (const char *id, const char *search, GError **error)
   return reply != NULL;
 }
 
-/* Navi is an app from Software, not on every phone (from 0.2.6; it came with VibeOS before, and a phone that has it
+/* Navi is an app from Software, not on every phone (from 0.3.0; it came with VibeOS before, and a phone that has it
  * keeps it): where it is not installed, a card offers its page in Software, and nothing happens before the tap */
 static JsonNode *
 offer_navi (ToolRun *run)

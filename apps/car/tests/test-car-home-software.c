@@ -1,4 +1,4 @@
-/* The car home without Navi (home-software.c): Navi comes from Software (from 0.2.6), so the home's Navi may have
+/* The car home without Navi (home-software.c): Navi comes from Software (from 0.3.0), so the home's Navi may have
  * nothing to open. Not installed (the test's own data directories have no vibeos.Navi.desktop; one written there is);
  * its store id and search ("vibeos.Navi", "Navi"); and Software, a stand-in on a private bus (GTestDBus, never the
  * desk's own), asked for Navi's page with its "show-app" action, or, a Software without that action, opened as it is.

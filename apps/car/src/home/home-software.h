@@ -1,4 +1,4 @@
-/* home-software: an app the car screen offers that the phone may not have. Navi comes from Software (from 0.2.6; it
+/* home-software: an app the car screen offers that the phone may not have. Navi comes from Software (from 0.3.0; it
  * came with VibeOS before), so the home's Navi (the rail, the dashboard's "Where to?", the Apps page) may have nothing
  * to open: then Software opens on Navi's page, on the phone, where installing it is the user's tap. No GTK: the tests
  * link it alone. */

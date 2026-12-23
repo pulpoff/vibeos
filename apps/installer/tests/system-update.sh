@@ -11,7 +11,7 @@
 #   - refused: Navi without a 0.1.7 build (it would be removed), a removal nobody replaces, a held Debian package
 #     a dependency needs;
 #   - the steps after the keyring: system without the device package and the keyring, device alone;
-#   - an app from Software (Navi, from 0.2.6) in the system component: moved where installed, never installed where
+#   - an app from Software (Navi, from 0.3.0) in the system component: moved where installed, never installed where
 #     it is not;
 #   - an install cut short: the named plan refuses; a half-installed package's removal is refused; the repair
 #     (--fix-broken alone, the half-installed package unpacked first) removes nothing; the plan after it moves the rest;
@@ -308,7 +308,7 @@ sp=$(sh "$HELPER" selfplan 2>&1)
 [ -z "$sp" ] && ok "App Installer first: at main's newest, nothing" || no "selfplan at 1:0.1.6+4: '$sp'"
 sed -i '/^Package: vibeos-installer$/,/^$/ s/^Version: .*/Version: 1:0.1.6+3/' "$t/dpkg/status"
 
-# 6c. an app from Software (Navi from 0.2.6, as OBD2, Car, Podcasts, Getit and Racer): in the system component with the rest
+# 6c. an app from Software (Navi from 0.3.0, as OBD2, Car, Podcasts, Getit and Racer): in the system component with the rest
 #     of the release (its VibeOS libraries pinned exactly, as the apps'), never in the metapackage or an image. On a
 #     phone that has it, it moves with the release (6 above); on one without it, the update never installs it, and
 #     the rest of the plan is the same

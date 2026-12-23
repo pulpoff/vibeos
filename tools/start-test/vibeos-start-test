@@ -118,7 +118,7 @@ video-nosink|vibeos-video @CLIP@|vibeos.Video|play-nosink
 video-sound|vibeos-video @CLIP@|vibeos.Video|play-sound
 weather|vibeos-weather|vibeos.Weather|window'
 
-# the apps from Software, not on every phone (Navi from 0.2.6, Podcasts): left out, and said so, where their program is
+# the apps from Software, not on every phone (Navi from 0.3.0, Podcasts): left out, and said so, where their program is
 # not installed; any other app missing is a failure
 FROM_SOFTWARE='navi podcasts'
 

@@ -306,7 +306,7 @@ test_navigate_saved (void)
 
 static void keep_action (DictateAction *action, gpointer data);
 
-/* Navi comes from Software (from 0.2.6): on a phone without it (the test's own data directories have no
+/* Navi comes from Software (from 0.3.0): on a phone without it (the test's own data directories have no
  * vibeos.Navi.desktop) a card offers Navi's page in Software, for a place and for Home alike; nothing is looked up,
  * nothing opens before the card's tap, and the log says a card waits. Not a dry run: nothing is done anyway */
 static void

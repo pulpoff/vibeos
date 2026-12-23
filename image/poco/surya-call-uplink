@@ -8,7 +8,7 @@
 # 2026-10-13). So while hw:0,4's capture side is open, a 1-channel 48 kHz capture runs on MultiMedia3 (hw:0,2, which
 # PipeWire does not use).
 #
-# That capture is surya-call-mask (0.2.6), which also lowers the voice on command: "1" on its stdin, while the
+# That capture is surya-call-mask (0.3.0), which also lowers the voice on command: "1" on its stdin, while the
 # session's user has vibeos.Dialer voice-masking on (read as the user, and followed during the call: gsettings
 # monitor), "0" when it goes off. It says "masking", "unmasked", "busy" or "failed REASON" back; a failure (a kernel
 # whose q6voice has no "Voice Playback Mode") gets a notification that the other person hears the real voice. The

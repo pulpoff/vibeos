@@ -25,7 +25,7 @@ umask 022
 OUT=${1:?usage: build-deb.sh OUTDIR}
 # The next build's version must be above 1:0.1.8+2, the one published (2026-12-07) with an MIT copyright file: this
 # package's copyright file has changed since (GPL-3.0-or-later from 2026-12-20), so the same version would be a
-# different package. Give it, e.g. VERSION=1:0.2.6 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
+# different package. Give it, e.g. VERSION=1:0.3.0 build-deb.sh OUTDIR; anything not above 1:0.1.8+2 is refused.
 VERSION=${VERSION:-}
 dpkg --compare-versions "$VERSION" gt 1:0.1.8+2 ||
 	{ echo "build-deb.sh: VERSION must be above 1:0.1.8+2 (the last version under the MIT License)" >&2; exit 1; }
