@@ -70,7 +70,8 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
   * Vibe can set the text size and open a page of Settings when asked.
     The power button's listen on a locked phone waits for the audio to
     start instead of failing, and Vibe no longer stands still for up to a
-    minute when its window closes while the network comes back.
+    minute when its window closes while the network comes back. A stopped
+    turn also stops the tool it is running at once.
   * The Xiaomi Pad 5 sleeps two minutes after its screen goes off and has
     its own Wi-Fi and Bluetooth addresses; the POCO X3 NFC its own Wi-Fi,
     Bluetooth and USB addresses. New install zips say VibeOS in the S10e's
