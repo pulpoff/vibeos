@@ -34,7 +34,7 @@ parse = static_library('podcasts-parse', 'src/pod-feed.c', 'src/pod-parse.c', de
 core_deps = [glib, gio, xml, json, sqlite, soup, gst, pixbuf, m]
 core = static_library('podcasts-core', 'src/pod-store.c', 'src/pod-net.c', 'src/pod-download.c',
                       'src/pod-refresh.c', 'src/pod-player.c', 'src/pod-mpris.c', 'src/pod-focus.c',
-                      'src/pod-settings.c',
+                      'src/pod-inhibit.c', 'src/pod-settings.c',
                       link_with: parse, dependencies: core_deps)
 
 gtk = dependency('gtk4', version: '>= 4.14')
@@ -108,6 +108,15 @@ test('settings', executable('test-settings', 'tests/test-settings.c', include_di
 # test): tests/survey-subscribe.c says how to run it
 executable('survey-subscribe', 'tests/survey-subscribe.c', include_directories: src, link_with: core,
            dependencies: core_deps, build_by_default: false)
+
+# a podcast of 1200 episodes on its page while one in view downloads: its progress redraws its ring alone (the list
+# not asked for again, no row bound again, the page where it was scrolled); covers decoded once, never for rows
+# flung past (tests/test-downloads-ui.c)
+test('ui-downloads', find_program('tests/run-ui.sh'),
+     args: [executable('test-downloads-ui', 'tests/test-downloads-ui.c', resources, link_with: [ui, core],
+                       dependencies: [ui_deps, dependency('cairo')]),
+            'downloads', '720', '1520'],
+     env: ui_env, depends: schemas, timeout: 300, is_parallel: false)
 
 # the app on a headless weston of each size (a phone and a tablet, upright and on their sides, at scale 2): every
 # screen walked to as POD_STEPS does, with a library made first. POD_TEST_SHOTS=DIR keeps a picture of each in DIR.

@@ -1,12 +1,12 @@
 /* pod-player: see pod-player.h */
 #include "pod-player.h"
 #include "pod-download.h"
+#include "pod-inhibit.h"
 #include "pod-net.h"
 #include "pod-parse.h"
 #include "pod-refresh.h"
 #include "pod-settings.h"
 
-#include <gio/gunixfdlist.h>
 #include <gst/gst.h>
 #include <json-glib/json-glib.h>
 #include <unistd.h>
@@ -35,9 +35,8 @@ struct _PodPlayer {
   /* the sleep timer: when it ends (monotonic µs), or at the episode's end; off */
   gboolean     sleep_on, sleep_end_of_episode;
   gint64       sleep_until;
-  /* logind's sleep inhibitor */
-  int          inhibit_fd;
-  gboolean     inhibit_pending;
+  /* logind's sleep inhibitor, while it plays */
+  PodInhibit  *inhibit;
 };
 
 enum { STATE_CHANGED, EPISODE_CHANGED, POSITION, CHAPTERS_CHANGED, SLEEP_CHANGED, BLOCKED, ERROR, SEEKED,
@@ -75,7 +74,6 @@ pod_player_init (PodPlayer *self)
   self->speed = 1;
   self->volume = 1;
   self->chapter = -1;
-  self->inhibit_fd = -1;
 }
 
 /* ---- chapters as the store keeps them ----------------------------------------------------------------------- */
@@ -245,53 +243,11 @@ load_chapters (PodPlayer *self)
 /* ---- the sleep inhibitor ---------------------------------------------------------------------------------------- */
 
 static void
-on_inhibited (GObject *source, GAsyncResult *result, gpointer data)
-{
-  PodPlayer *self = data;
-  g_autoptr (GUnixFDList) fds = NULL;
-  g_autoptr (GVariant) reply = g_dbus_connection_call_with_unix_fd_list_finish (G_DBUS_CONNECTION (source), &fds,
-                                                                                 result, NULL);
-
-  self->inhibit_pending = FALSE;
-  if (!reply || !fds)
-    return;
-  {
-    int fd = g_unix_fd_list_get (fds, 0, NULL);
-
-    /* playing stopped while it was asked for: let it go at once */
-    if (self->state != POD_PLAYER_PLAYING && self->state != POD_PLAYER_BUFFERING)
-      close (fd);
-    else if (self->inhibit_fd < 0)
-      self->inhibit_fd = fd;
-    else
-      close (fd);
-  }
-}
-
-static void
 sync_inhibit (PodPlayer *self)
 {
-  gboolean want = self->state == POD_PLAYER_PLAYING || self->state == POD_PLAYER_BUFFERING;
-  GDBusConnection *bus;
-
-  if (!want && self->inhibit_fd >= 0)
-    {
-      close (self->inhibit_fd);
-      self->inhibit_fd = -1;
-    }
-  if (!want || self->inhibit_fd >= 0 || self->inhibit_pending || g_getenv ("POD_NO_INHIBIT"))
-    return;
-  bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
-  if (!bus)
-    return;
-  self->inhibit_pending = TRUE;
-  g_dbus_connection_call_with_unix_fd_list (bus, "org.freedesktop.login1", "/org/freedesktop/login1",
-                                            "org.freedesktop.login1.Manager", "Inhibit",
-                                            g_variant_new ("(ssss)", "sleep", "Podcasts", "An episode is playing",
-                                                           "block"),
-                                            G_VARIANT_TYPE ("(h)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL,
-                                            on_inhibited, self);
-  g_object_unref (bus);
+  if (!self->inhibit)
+    self->inhibit = pod_inhibit_new ("An episode is playing");
+  pod_inhibit_set (self->inhibit, self->state == POD_PLAYER_PLAYING || self->state == POD_PLAYER_BUFFERING);
 }
 
 /* ---- state ------------------------------------------------------------------------------------------------------ */

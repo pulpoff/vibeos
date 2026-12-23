@@ -30,6 +30,7 @@ struct _PodEpisodePage {
   VibeosLayout *layout;
   gboolean    titled;
   int         chapter;          /* the chapter marked as playing */
+  int         percent;          /* the download's, as shown on its button */
 };
 
 #define POD_TYPE_EPISODE_PAGE (pod_episode_page_get_type ())
@@ -75,6 +76,40 @@ set_button (GtkWidget *icon, GtkWidget *label, GtkWidget *button, const char *ic
   gtk_image_set_from_icon_name (GTK_IMAGE (icon), icon_name);
   gtk_label_set_text (GTK_LABEL (label), text);
   gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, text, -1);
+}
+
+/* the download button and bar; `all`: the button's icon too, else (its progress alone) the text only when the
+ * percentage is another */
+static void
+update_download (PodEpisodePage *self, gboolean all)
+{
+  PodEpisode *e = self->episode;
+  int percent = e->download == POD_DOWNLOAD_RUNNING ? (int) (e->progress * 100) : -1;
+
+  gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (self->loading_bar), CLAMP (e->progress, 0, 1));
+  if (!all && percent == self->percent)
+    return;
+  self->percent = percent;
+  if (is_downloading (e))
+    {
+      g_autofree char *text = e->download == POD_DOWNLOAD_RUNNING
+                                /* TRANSLATORS: the download button while it downloads: "Cancel · 40%" */
+                                ? g_strdup_printf (_("Cancel · %d%%"), percent)
+                                : g_strdup (_("Cancel"));
+
+      if (all)
+        set_button (self->download_icon, self->download_label, self->download, "pod-cancel-symbolic", text);
+      else
+        {
+          gtk_label_set_text (GTK_LABEL (self->download_label), text);
+          gtk_accessible_update_property (GTK_ACCESSIBLE (self->download), GTK_ACCESSIBLE_PROPERTY_LABEL, text, -1);
+        }
+    }
+  else if (pod_episode_is_downloaded (e))
+    set_button (self->download_icon, self->download_label, self->download, "pod-delete-symbolic", _("Delete"));
+  else
+    set_button (self->download_icon, self->download_label, self->download, "pod-download-symbolic", _("Download"));
+  gtk_widget_set_visible (self->loading, e->download == POD_DOWNLOAD_RUNNING);
 }
 
 static void
@@ -155,21 +190,7 @@ update (PodEpisodePage *self)
     set_button (self->play_icon, self->play_label, self->play, "pod-stream-symbolic", _("Stream"));
 
   /* download, cancel it, or delete it */
-  if (is_downloading (e))
-    {
-      g_autofree char *text = e->download == POD_DOWNLOAD_RUNNING
-                                /* TRANSLATORS: the download button while it downloads: "Cancel · 40%" */
-                                ? g_strdup_printf (_("Cancel · %d%%"), (int) (e->progress * 100))
-                                : g_strdup (_("Cancel"));
-
-      set_button (self->download_icon, self->download_label, self->download, "pod-cancel-symbolic", text);
-    }
-  else if (pod_episode_is_downloaded (e))
-    set_button (self->download_icon, self->download_label, self->download, "pod-delete-symbolic", _("Delete"));
-  else
-    set_button (self->download_icon, self->download_label, self->download, "pod-download-symbolic", _("Download"));
-  gtk_widget_set_visible (self->loading, e->download == POD_DOWNLOAD_RUNNING);
-  gtk_progress_bar_set_fraction (GTK_PROGRESS_BAR (self->loading_bar), CLAMP (e->progress, 0, 1));
+  update_download (self, TRUE);
 
   gtk_image_set_from_icon_name (GTK_IMAGE (self->queue_icon), e->in_queue ? "pod-queue-symbolic"
                                                                          : "pod-queue-add-symbolic");
@@ -190,6 +211,12 @@ static void
 on_episode_changed (PodEpisode *episode, PodEpisodePage *self)
 {
   update (self);
+}
+
+static void
+on_download_progress (PodEpisode *episode, PodEpisodePage *self)
+{
+  update_download (self, FALSE);
 }
 
 static void
@@ -768,6 +795,7 @@ pod_episode_page_new (PodEpisode *episode)
   g_signal_connect (spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (self->scroll)), "value-changed",
                     G_CALLBACK (on_scrolled), self);
   g_signal_connect (self->episode, "changed", G_CALLBACK (on_episode_changed), self);
+  g_signal_connect (self->episode, "progress-changed", G_CALLBACK (on_download_progress), self);
   g_signal_connect (player, "state-changed", G_CALLBACK (on_player_changed), self);
   g_signal_connect (player, "episode-changed", G_CALLBACK (on_player_episode), self);
   g_signal_connect (player, "position", G_CALLBACK (on_position), self);

@@ -17,6 +17,7 @@ struct _PodTestServer {
   gboolean    old_moved;
   guint       many;             /* /huge.xml's episodes */
   GList      *paused;           /* /slow.xml's requests, never answered */
+  GList      *held;             /* /held/N.wav's connections, half sent (Held) */
 };
 
 GBytes *
@@ -310,6 +311,75 @@ serve_broken (SoupServerMessage *msg, GBytes *bytes, const char *etag)
                                    g_bytes_get_size (b->out), G_PRIORITY_DEFAULT, NULL, on_broken_written, b);
 }
 
+/* half a file, then nothing until pod_test_server_release_held: a download that runs as long as a test needs */
+typedef struct {
+  GIOStream *stream;
+  GBytes    *rest;
+} Held;
+
+static void
+on_held_written (GObject *source, GAsyncResult *result, gpointer data)
+{
+  g_output_stream_write_all_finish (G_OUTPUT_STREAM (source), result, NULL, NULL);
+}
+
+static void
+serve_held (PodTestServer *server, SoupServerMessage *msg, GBytes *bytes, const char *etag)
+{
+  gsize size;
+  const char *data = g_bytes_get_data (bytes, &size);
+  GString *head = g_string_new (NULL);
+  Held *h = g_new0 (Held, 1);
+  GBytes *out;
+
+  g_string_append_printf (head,
+                          "HTTP/1.1 200 OK\r\nContent-Type: audio/x-wav\r\nContent-Length: %" G_GSIZE_FORMAT "\r\n"
+                          "ETag: %s\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                          size, etag);
+  g_string_append_len (head, data, size / 2);
+  h->stream = soup_server_message_steal_connection (msg);
+  h->rest = g_bytes_new (data + size / 2, size - size / 2);
+  out = g_string_free_to_bytes (head);
+  /* the bytes stay with the write: freed with the server */
+  g_object_set_data_full (G_OBJECT (h->stream), "pod-head", out, (GDestroyNotify) g_bytes_unref);
+  g_output_stream_write_all_async (g_io_stream_get_output_stream (h->stream), g_bytes_get_data (out, NULL),
+                                   g_bytes_get_size (out), G_PRIORITY_DEFAULT, NULL, on_held_written, NULL);
+  server->held = g_list_append (server->held, h);
+}
+
+static void
+on_rest_written (GObject *source, GAsyncResult *result, gpointer data)
+{
+  Held *h = data;
+
+  g_output_stream_write_all_finish (G_OUTPUT_STREAM (source), result, NULL, NULL);
+  g_io_stream_close (h->stream, NULL, NULL);
+  g_object_unref (h->stream);
+  g_bytes_unref (h->rest);
+  g_free (h);
+}
+
+void
+pod_test_server_release_held (PodTestServer *server)
+{
+  GList *held = g_steal_pointer (&server->held);
+
+  for (GList *l = held; l; l = l->next)
+    {
+      Held *h = l->data;
+
+      g_output_stream_write_all_async (g_io_stream_get_output_stream (h->stream), g_bytes_get_data (h->rest, NULL),
+                                       g_bytes_get_size (h->rest), G_PRIORITY_DEFAULT, NULL, on_rest_written, h);
+    }
+  g_list_free (held);
+}
+
+guint
+pod_test_server_held (PodTestServer *server)
+{
+  return g_list_length (server->held);
+}
+
 static void
 handle (SoupServer *soup, SoupServerMessage *msg, const char *path, GHashTable *query, gpointer data)
 {
@@ -520,8 +590,10 @@ handle (SoupServer *soup, SoupServerMessage *msg, const char *path, GHashTable *
 
       respond (msg, SOUP_STATUS_OK, "application/octet-stream", body, size);
     }
+  else if (sscanf (path, "/busy/%d.wav", &n) == 1)
+    respond (msg, SOUP_STATUS_SERVICE_UNAVAILABLE, "text/plain", "busy", 4);
   else if ((sscanf (path, "/audio/%d.wav", &n) == 1 || sscanf (path, "/broken/%d.wav", &n) == 1
-            || sscanf (path, "/html/%d.wav", &n) == 1)
+            || sscanf (path, "/html/%d.wav", &n) == 1 || sscanf (path, "/held/%d.wav", &n) == 1)
            && n >= 1 && n <= 4)
     {
       g_autoptr (GBytes) wav = pod_test_tone_wav (server->seconds, 220 * n);
@@ -540,6 +612,8 @@ handle (SoupServer *soup, SoupServerMessage *msg, const char *path, GHashTable *
           count (server->broken, path);
           serve_broken (msg, wav, etag);
         }
+      else if (g_str_has_prefix (path, "/held/"))
+        serve_held (server, msg, wav, etag);
       else
         serve_file (server, msg, path, wav, etag, "audio/x-wav");
     }
@@ -581,6 +655,16 @@ pod_test_server_free (PodTestServer *server)
   for (GList *l = server->paused; l; l = l->next)
     soup_server_message_unpause (l->data);
   g_list_free_full (server->paused, g_object_unref);
+  for (GList *l = server->held; l; l = l->next)
+    {
+      Held *h = l->data;
+
+      g_io_stream_close (h->stream, NULL, NULL);
+      g_object_unref (h->stream);
+      g_bytes_unref (h->rest);
+      g_free (h);
+    }
+  g_list_free (server->held);
   soup_server_disconnect (server->soup);
   g_object_unref (server->soup);
   g_hash_table_unref (server->hits);

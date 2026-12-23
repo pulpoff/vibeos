@@ -1,5 +1,6 @@
 /* pod-download: see pod-download.h */
 #include "pod-download.h"
+#include "pod-inhibit.h"
 #include "pod-net.h"
 #include "pod-settings.h"
 
@@ -11,23 +12,38 @@
 #define PROGRESS_US (250 * 1000)
 #define CHUNK 65536
 
+/* A download the network or the server broke off goes on from its part by itself: after these waits (seconds), or
+ * at once when the network comes back. It fails after as many breaks in a row with not a byte between them. */
+static const guint retry_after[] = { 1, 3, 10, 30, 60, 120, 300, 600 };
+/* the phone is kept awake through a wait this short; through a longer one it may sleep (and the network coming back
+ * after it wakes starts the download again) */
+#define AWAKE_WAIT_S 10
+
 struct _PodDownloader {
-  GObject  parent_instance;
-  GQueue   waiting;             /* Job */
-  GList   *running;             /* Job */
+  GObject     parent_instance;
+  GQueue      waiting;          /* Job */
+  GList      *running;          /* Job */
+  GList      *paused;           /* Job: broken off, to go on from its part after a wait or on a network it may use */
+  PodInhibit *inhibit;          /* the phone kept awake while a download runs */
+  gulong      network_id;
 };
 
 typedef struct {
   PodDownloader *owner;
   PodEpisode    *episode;
   gboolean       automatic, cancelled;
+  gboolean       resumed;       /* started before: waits for a network it may use rather than asking */
   GCancellable  *cancellable;
   SoupMessage   *msg;
   GInputStream  *in;
   GOutputStream *out;
+  GBytes        *chunk;         /* being written */
   char          *dir, *part, *validator;
   goffset        offset, got, total;
   gint64         last_progress;
+  guint          breaks;        /* in a row, with nothing got between them */
+  guint          retry_id;
+  gboolean       counted;       /* this break counts: the network was there when it started */
 } Job;
 
 enum { BLOCKED, FINISHED, IDLE, N_SIGNALS };
@@ -65,20 +81,36 @@ pod_downloader_get_default (void)
 gboolean
 pod_downloader_busy (PodDownloader *self)
 {
-  return self->running || self->waiting.length;
+  return self->running || self->waiting.length || self->paused;
+}
+
+gboolean
+pod_downloader_holds_sleep (PodDownloader *self)
+{
+  return self->inhibit && pod_inhibit_wanted (self->inhibit);
+}
+
+/* what an attempt had: let go, for the next one or for good */
+static void
+job_reset (Job *job)
+{
+  g_clear_object (&job->cancellable);
+  g_clear_object (&job->msg);
+  g_clear_object (&job->in);
+  g_clear_object (&job->out);
+  g_clear_pointer (&job->chunk, g_bytes_unref);
+  g_clear_pointer (&job->dir, g_free);
+  g_clear_pointer (&job->part, g_free);
+  g_clear_pointer (&job->validator, g_free);
+  job->offset = job->got = job->total = 0;
 }
 
 static void
 job_free (Job *job)
 {
+  g_clear_handle_id (&job->retry_id, g_source_remove);
+  job_reset (job);
   g_clear_object (&job->episode);
-  g_clear_object (&job->cancellable);
-  g_clear_object (&job->msg);
-  g_clear_object (&job->in);
-  g_clear_object (&job->out);
-  g_free (job->dir);
-  g_free (job->part);
-  g_free (job->validator);
   g_free (job);
 }
 
@@ -200,6 +232,45 @@ free_path (const char *dir, const char *name)
 
 static void start_next (PodDownloader *self);
 
+static gboolean
+network_up (void)
+{
+  return g_network_monitor_get_network_available (g_network_monitor_get_default ());
+}
+
+static guint
+retry_ms (Job *job)
+{
+  const char *forced = g_getenv ("POD_RETRY_MS");
+
+  if (forced)
+    return (guint) g_ascii_strtoull (forced, NULL, 10);
+  return retry_after[CLAMP (job->breaks, 1, G_N_ELEMENTS (retry_after)) - 1] * 1000;
+}
+
+/* The phone kept awake (logind's inhibitor, which s10e-sleepd keeps to) while a download runs, or waits a few seconds
+ * to go on with the network there: a phone asleep has its Wi-Fi off, and a download over it breaks. Let go as soon as
+ * none runs: done, failed, cancelled, or waiting for a network it may use. */
+static void
+sync_inhibit (PodDownloader *self)
+{
+  gboolean want = self->running != NULL;
+
+  for (GList *l = self->paused; l && !want; l = l->next)
+    {
+      Job *job = l->data;
+
+      want = job->retry_id && retry_ms (job) <= AWAKE_WAIT_S * 1000 && network_up ();
+    }
+  if (!self->inhibit)
+    {
+      if (!want)
+        return;
+      self->inhibit = pod_inhibit_new ("Downloading episodes");
+    }
+  pod_inhibit_set (self->inhibit, want);
+}
+
 static void
 finish (Job *job, gboolean ok, const char *error)
 {
@@ -207,6 +278,7 @@ finish (Job *job, gboolean ok, const char *error)
   PodStore *store = pod_store_get_default ();
 
   self->running = g_list_remove (self->running, job);
+  self->paused = g_list_remove (self->paused, job);
   if (job->out)
     g_output_stream_close (job->out, NULL, NULL);
   if (ok)
@@ -236,9 +308,14 @@ finish (Job *job, gboolean ok, const char *error)
     }
   else if (job->cancelled)
     {
-      g_autofree char *validator = g_strconcat (job->part, ".validator", NULL);
+      g_autofree char *root = pod_download_dir ();
+      g_autofree char *feed_dir = safe_name (job->episode->feed_title ? job->episode->feed_title : "Podcast", 80);
+      g_autofree char *name = g_strdup_printf (".%" G_GINT64_FORMAT ".part", job->episode->id);
+      /* also a part waiting to go on, its attempt over */
+      g_autofree char *part = job->part ? g_strdup (job->part) : g_build_filename (root, feed_dir, name, NULL);
+      g_autofree char *validator = g_strconcat (part, ".validator", NULL);
 
-      g_unlink (job->part);
+      g_unlink (part);
       g_unlink (validator);
       pod_store_set_download (store, job->episode, POD_DOWNLOAD_NONE, NULL, 0, NULL);
     }
@@ -246,6 +323,109 @@ finish (Job *job, gboolean ok, const char *error)
     pod_store_set_download (store, job->episode, POD_DOWNLOAD_FAILED, NULL, 0, error);
   g_signal_emit (self, signals[FINISHED], 0, job->episode, ok);
   job_free (job);
+  start_next (self);
+}
+
+static gboolean
+on_retry (gpointer data)
+{
+  Job *job = data;
+  PodDownloader *self = job->owner;
+
+  job->retry_id = 0;
+  self->paused = g_list_remove (self->paused, job);
+  g_queue_push_head (&self->waiting, job);
+  start_next (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* the network back (or another one): the downloads it broke go on now */
+static void
+on_network_changed (GNetworkMonitor *monitor, gboolean available, PodDownloader *self)
+{
+  g_autoptr (GList) paused = NULL;
+
+  if (!available || !self->paused)
+    return;
+  paused = g_steal_pointer (&self->paused);
+  for (GList *l = g_list_last (paused); l; l = l->prev)
+    {
+      Job *job = l->data;
+
+      g_clear_handle_id (&job->retry_id, g_source_remove);
+      g_queue_push_head (&self->waiting, job);
+    }
+  start_next (self);
+}
+
+static void
+pause_job (PodDownloader *self, Job *job)
+{
+  self->paused = g_list_append (self->paused, job);
+  if (!self->network_id)
+    self->network_id = g_signal_connect (g_network_monitor_get_default (), "network-changed",
+                                         G_CALLBACK (on_network_changed), self);
+}
+
+/* An error the network or the server may not have next time: the connection broke (the Wi-Fi went, the phone
+ * slept), no answer, no network, no name server, a server busy or failing. Not: a file that cannot be written, a web
+ * page instead of the episode, an address that is wrong. */
+static gboolean
+passing (const GError *error)
+{
+  if (!error)
+    return FALSE;
+  if (error->domain == G_IO_ERROR)
+    switch (error->code)
+      {
+      case G_IO_ERROR_PARTIAL_INPUT:
+      case G_IO_ERROR_CONNECTION_CLOSED:    /* G_IO_ERROR_BROKEN_PIPE */
+      case G_IO_ERROR_TIMED_OUT:
+      case G_IO_ERROR_NETWORK_UNREACHABLE:
+      case G_IO_ERROR_HOST_UNREACHABLE:
+      case G_IO_ERROR_CONNECTION_REFUSED:
+      case G_IO_ERROR_NOT_CONNECTED:
+      case G_IO_ERROR_PROXY_FAILED:
+        return TRUE;
+      default:
+        return FALSE;
+      }
+  return error->domain == G_RESOLVER_ERROR || g_error_matches (error, G_TLS_ERROR, G_TLS_ERROR_EOF);
+}
+
+/* Broken off: when it may pass (`again`), the part kept and the download going on from it after a wait, the episode
+ * still downloading (its progress where it was); failed after too many breaks with nothing got between them, or
+ * when it may not pass. */
+static void
+broke (Job *job, gboolean again, const char *why)
+{
+  PodDownloader *self = job->owner;
+
+  if (job->cancelled || !again)
+    {
+      finish (job, FALSE, job->cancelled ? NULL : why);
+      return;
+    }
+  /* it got some since the last break: counted from the first wait again */
+  if (job->got > 0)
+    job->breaks = 0;
+  /* a break with no network there does not count (the phone may be away from any for hours): it waits as long again */
+  if (job->counted || job->breaks == 0)
+    job->breaks++;
+  if (job->breaks > G_N_ELEMENTS (retry_after))
+    {
+      finish (job, FALSE, why);
+      return;
+    }
+  self->running = g_list_remove (self->running, job);
+  if (job->out)
+    g_output_stream_close (job->out, NULL, NULL);
+  job_reset (job);
+  job->resumed = TRUE;
+  g_message ("download of episode %" G_GINT64_FORMAT " broke off (%s): on again in %u ms", job->episode->id, why,
+             retry_ms (job));
+  job->retry_id = g_timeout_add (retry_ms (job), on_retry, job);
+  pause_job (self, job);
   start_next (self);
 }
 
@@ -257,9 +437,10 @@ on_written (GObject *source, GAsyncResult *result, gpointer data)
   Job *job = data;
   g_autoptr (GError) error = NULL;
 
-  if (!g_output_stream_write_bytes_finish (G_OUTPUT_STREAM (source), result, &error))
+  g_clear_pointer (&job->chunk, g_bytes_unref);
+  if (!g_output_stream_write_all_finish (G_OUTPUT_STREAM (source), result, NULL, &error))
     {
-      finish (job, FALSE, error->message);
+      finish (job, FALSE, job->cancelled ? NULL : error->message);
       return;
     }
   g_input_stream_read_bytes_async (job->in, CHUNK, G_PRIORITY_LOW, job->cancellable, on_chunk, job);
@@ -275,7 +456,7 @@ on_chunk (GObject *source, GAsyncResult *result, gpointer data)
 
   if (!chunk)
     {
-      finish (job, FALSE, job->cancelled ? NULL : error->message);
+      broke (job, passing (error), error->message);
       return;
     }
   if (!g_bytes_get_size (chunk))
@@ -283,8 +464,7 @@ on_chunk (GObject *source, GAsyncResult *result, gpointer data)
       /* the whole of it, or the connection closed early */
       if (job->total > 0 && job->offset + job->got < job->total)
         {
-          job->got += job->offset;
-          finish (job, FALSE, "the connection closed before the end");
+          broke (job, TRUE, "the connection closed before the end");
           return;
         }
       job->got += job->offset;
@@ -298,7 +478,10 @@ on_chunk (GObject *source, GAsyncResult *result, gpointer data)
       pod_store_set_progress (pod_store_get_default (), job->episode,
                               (double) (job->offset + job->got) / (double) job->total);
     }
-  g_output_stream_write_bytes_async (job->out, chunk, G_PRIORITY_LOW, job->cancellable, on_written, job);
+  /* all of it, or the file would have a hole */
+  job->chunk = g_steal_pointer (&chunk);
+  g_output_stream_write_all_async (job->out, g_bytes_get_data (job->chunk, NULL), g_bytes_get_size (job->chunk),
+                                   G_PRIORITY_LOW, job->cancellable, on_written, job);
 }
 
 static void
@@ -315,7 +498,7 @@ on_response (GObject *source, GAsyncResult *result, gpointer data)
   job->in = soup_session_send_finish (SOUP_SESSION (source), result, &error);
   if (!job->in)
     {
-      finish (job, FALSE, job->cancelled ? NULL : error->message);
+      broke (job, passing (error), job->cancelled ? NULL : error->message);
       return;
     }
   status = soup_message_get_status (job->msg);
@@ -327,9 +510,9 @@ on_response (GObject *source, GAsyncResult *result, gpointer data)
 
       if (!soup_message_headers_get_content_range (h, &start, &end, &total) || start != job->offset)
         {
-          /* not the part asked for: from the start again, next time */
+          /* not the part asked for: from the start again */
           g_unlink (job->part);
-          finish (job, FALSE, "the server sent another part of the file");
+          broke (job, TRUE, "the server sent another part of the file");
           return;
         }
       job->total = total > 0 ? total : 0;
@@ -346,8 +529,9 @@ on_response (GObject *source, GAsyncResult *result, gpointer data)
           finish (job, TRUE, NULL);
           return;
         }
+      /* from the start again */
       g_unlink (job->part);
-      finish (job, FALSE, "the file on the server changed");
+      broke (job, TRUE, "the file on the server changed");
       return;
     }
   else if (SOUP_STATUS_IS_SUCCESSFUL (status))
@@ -362,7 +546,8 @@ on_response (GObject *source, GAsyncResult *result, gpointer data)
       g_autofree char *why = g_strdup_printf ("HTTP %u %s", status,
                                               soup_message_get_reason_phrase (job->msg) ?: "");
 
-      finish (job, FALSE, why);
+      /* busy, failing, or too many asked: later */
+      broke (job, status == 408 || status == 429 || SOUP_STATUS_IS_SERVER_ERROR (status), why);
       return;
     }
   type = soup_message_headers_get_content_type (h, NULL);
@@ -388,7 +573,6 @@ on_response (GObject *source, GAsyncResult *result, gpointer data)
     g_file_set_contents (validator_path, validator, -1, NULL);
   else
     g_unlink (validator_path);
-  pod_store_set_download (pod_store_get_default (), job->episode, POD_DOWNLOAD_RUNNING, NULL, 0, NULL);
   if (job->total > 0)
     pod_store_set_progress (pod_store_get_default (), job->episode, (double) job->offset / (double) job->total);
   g_input_stream_read_bytes_async (job->in, CHUNK, G_PRIORITY_LOW, job->cancellable, on_chunk, job);
@@ -404,6 +588,7 @@ start (PodDownloader *self, Job *job)
   GStatBuf st;
 
   self->running = g_list_append (self->running, job);
+  job->counted = network_up ();
   job->dir = g_build_filename (root, feed_dir, NULL);
   g_mkdir_with_parents (job->dir, 0700);
   name = g_strdup_printf (".%" G_GINT64_FORMAT ".part", job->episode->id);
@@ -445,6 +630,14 @@ start_next (PodDownloader *self)
 
       if (!pod_settings_net_allowed (job->automatic ? POD_NET_AUTO_DOWNLOAD : POD_NET_DOWNLOAD))
         {
+          /* one that ran (on Wi-Fi, gone meanwhile): it waits for a network it may use, as it was asked for */
+          if (job->resumed)
+            {
+              g_message ("download of episode %" G_GINT64_FORMAT ": waiting for a network it may use",
+                         job->episode->id);
+              pause_job (self, job);
+              continue;
+            }
           pod_store_set_download (pod_store_get_default (), job->episode, POD_DOWNLOAD_NONE, NULL, 0, NULL);
           if (!job->automatic)
             g_signal_emit (self, signals[BLOCKED], 0, job->episode);
@@ -453,6 +646,7 @@ start_next (PodDownloader *self)
         }
       start (self, job);
     }
+  sync_inhibit (self);
   if (!pod_downloader_busy (self))
     g_signal_emit (self, signals[IDLE], 0);
 }
@@ -472,11 +666,17 @@ find (PodDownloader *self, PodEpisode *episode, gboolean *running)
         *running = FALSE;
         return l->data;
       }
+  for (GList *l = self->paused; l; l = l->next)
+    if (((Job *) l->data)->episode->id == episode->id)
+      {
+        *running = FALSE;
+        return l->data;
+      }
   return NULL;
 }
 
-void
-pod_downloader_add (PodDownloader *self, PodEpisode *episode, gboolean automatic)
+static void
+add (PodDownloader *self, PodEpisode *episode, gboolean automatic, gboolean resumed)
 {
   gboolean running;
   Job *job;
@@ -487,9 +687,16 @@ pod_downloader_add (PodDownloader *self, PodEpisode *episode, gboolean automatic
   job->owner = self;
   job->episode = g_object_ref (episode);
   job->automatic = automatic;
+  job->resumed = resumed;
   g_queue_push_tail (&self->waiting, job);
   pod_store_set_download (pod_store_get_default (), episode, POD_DOWNLOAD_QUEUED, NULL, 0, NULL);
   start_next (self);
+}
+
+void
+pod_downloader_add (PodDownloader *self, PodEpisode *episode, gboolean automatic)
+{
+  add (self, episode, automatic, FALSE);
 }
 
 void
@@ -504,12 +711,20 @@ pod_downloader_cancel (PodDownloader *self, PodEpisode *episode)
       g_cancellable_cancel (job->cancellable);
       return;
     }
+  if (job && g_list_find (self->paused, job))
+    {
+      /* broken off and waiting to go on: its part deleted as a running one's is */
+      job->cancelled = TRUE;
+      finish (job, FALSE, NULL);
+      return;
+    }
   if (job)
     {
       g_queue_remove (&self->waiting, job);
       job_free (job);
     }
   pod_store_set_download (pod_store_get_default (), episode, POD_DOWNLOAD_NONE, NULL, 0, NULL);
+  sync_inhibit (self);
   if (!pod_downloader_busy (self))
     g_signal_emit (self, signals[IDLE], 0);
 }
@@ -559,9 +774,10 @@ pod_downloader_resume_all (PodDownloader *self)
 
       if (e->download == POD_DOWNLOAD_QUEUED || e->download == POD_DOWNLOAD_RUNNING)
         {
-          /* as it was asked for: auto downloads too keep to the user's network rules for downloads */
+          /* as it was asked for: auto downloads too keep to the user's network rules for downloads; not asked about
+           * again, it waits for a network it may use */
           e->download = POD_DOWNLOAD_NONE;
-          pod_downloader_add (self, e, FALSE);
+          add (self, e, FALSE, TRUE);
         }
     }
 }
