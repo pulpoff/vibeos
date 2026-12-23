@@ -1,8 +1,9 @@
 #!/bin/sh
 # vibeos-hide-replaced-apps on a made-up /usr/share/applications: GNOME's entry hidden only while the VibeOS app is
 # there, its other keys and actions kept, made again when GNOME's file changes, gone with either app, and a file of
-# the same name that the script did not write never touched; what an earlier build left in GNOME's directory removed,
-# and only that; and /etc/profile.d/vibeos-data-dirs.sh putting /usr/share/vibeos first in XDG_DATA_DIRS, once.
+# the same name that the script did not write never touched; LibreOffice's Start Center hidden while no LibreOffice app
+# is there; what an earlier build left in GNOME's directory removed, and only that; and /etc/profile.d/vibeos-data-dirs.sh
+# putting /usr/share/vibeos first in XDG_DATA_DIRS, once.
 # $1: the session's source directory
 set -u
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -106,6 +107,31 @@ check "the Image Viewer's copy goes with it, Papers' stays" \
 	"[ ! -e '$V/org.gnome.Loupe.desktop' ] && [ -f '$V/org.gnome.Papers.desktop' ]"
 rm "$T/apps/org.gnome.Papers.desktop" "$T/apps/vibeos.Gallery.desktop" "$T/apps/vibeos.Documents.desktop"
 VIBEOS_HIDDEN_DIR=$V run "$S" --clear
+
+# LibreOffice's Start Center (libreoffice-common, which GNOME's file previewer pulls in with no LibreOffice app): hidden
+# while no LibreOffice app is there, shown once Writer (or Calc alone) is, hidden again when it goes, its copy gone with
+# the Start Center itself; and still opening its types meanwhile
+printf '[Desktop Entry]\nName=LibreOffice\nExec=libreoffice %%U\nNoDisplay=false\nMimeType=application/vnd.oasis.opendocument.text;\n' \
+	> "$T/apps/libreoffice-startcenter.desktop"
+printf '[Desktop Entry]\nName=XSLT based filters\nNoDisplay=true\n' > "$T/apps/libreoffice-xsltfilter.desktop"
+L=$T/hidden4; LS=$L/libreoffice-startcenter.desktop
+VIBEOS_HIDDEN_DIR=$L run "$S"
+check "the Start Center hidden with no LibreOffice app" \
+	"[ \"\$(awk '/^\\[/ {e = (\$0 == \"[Desktop Entry]\")} e && /^NoDisplay=/' '$LS')\" = NoDisplay=true ]"
+check "it still opens its types" "grep -qx 'application/vnd.oasis.opendocument.text=libreoffice-startcenter.desktop;' '$L/mimeinfo.cache'"
+check "libreoffice-common's other entry left as it is" "[ ! -e '$L/libreoffice-xsltfilter.desktop' ]"
+printf '[Desktop Entry]\nName=LibreOffice Writer\nExec=libreoffice --writer %%U\n' > "$T/apps/libreoffice-writer.desktop"
+VIBEOS_HIDDEN_DIR=$L run "$S"
+check "shown once Writer is there" "[ ! -e '$LS' ]"
+rm "$T/apps/libreoffice-writer.desktop"; VIBEOS_HIDDEN_DIR=$L run "$S"
+check "hidden again when Writer goes" "[ -f '$LS' ]"
+printf '[Desktop Entry]\nName=LibreOffice Calc\nExec=libreoffice --calc %%U\n' > "$T/apps/libreoffice-calc.desktop"
+VIBEOS_HIDDEN_DIR=$L run "$S"
+check "shown with Calc alone" "[ ! -e '$LS' ]"
+rm "$T/apps/libreoffice-calc.desktop"; VIBEOS_HIDDEN_DIR=$L run "$S"
+rm "$T/apps/libreoffice-startcenter.desktop" "$T/apps/libreoffice-xsltfilter.desktop"; VIBEOS_HIDDEN_DIR=$L run "$S"
+check "the copy goes with the Start Center" "[ ! -e '$LS' ]"
+VIBEOS_HIDDEN_DIR=$L run "$S" --clear
 
 # what an earlier build left in GNOME's directory (/usr/share/gnome/applications): its copies and cache go, and
 # gnome-menus' own copies (vim.desktop) stay
