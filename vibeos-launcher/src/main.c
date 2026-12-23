@@ -528,9 +528,9 @@ layout_apply (gpointer data)
   /* (a TV's keeps the phone's grid: the phone lays its icons out on a new one, and the file brings them here) */
   if (!N.external)
     model_set_grid (N.model, cols, rows);
-  tiles_relabel ();
   home_layout ();
   drawer_layout ();
+  tiles_relabel ();
   home_model_changed ();
   if (tiles_icon_px () != px)
     tiles_reload_icons ();
@@ -574,16 +574,18 @@ font_apply (gpointer data)
   A.font_id = 0;
   g_autofree char *picked = font_picked ();
   text_set_picked (picked);
-  /* every layout is made again below (the menu's when it next opens, the stats' each second) */
+  N.font_scale = label_scale (g_settings_get_double (A.iface, "text-scaling-factor"));
+  /* every layout is made again below (the menu's when it next opens, the stats' each second), the labels in their
+   * rooms laid out again */
   text_clear_glyphs ();
   wdraw_texts_changed ();
   wedit_texts_changed ();
-  tiles_font_changed ();
   drawer_font_changed ();
   popup_font_changed ();
   drag_font_changed ();
   home_layout ();
   drawer_layout ();
+  tiles_font_changed ();
   wl_schedule (N.wl);
   return G_SOURCE_REMOVE;
 }
@@ -610,9 +612,9 @@ layout_reload (gpointer data)
   tiles_reload_layout (cols, rows);
   N.hover = NULL;
   home_focus_off ();
-  tiles_relabel ();
   home_layout ();
   drawer_layout ();
+  tiles_relabel ();
   home_model_changed ();
   wl_schedule (N.wl);
   return G_SOURCE_REMOVE;
@@ -651,6 +653,9 @@ init_gpu (void)
   g_signal_connect (A.bg, "changed", G_CALLBACK (wallpaper_changed), NULL);
   g_signal_connect (A.iface, "changed::color-scheme", G_CALLBACK (wallpaper_changed), NULL);
   g_signal_connect (A.iface, "changed::clock-format", G_CALLBACK (clock_format_changed), NULL);
+  /* the Font size the labels follow (labels.h), and every text again when it changes, as for a font picked */
+  N.font_scale = label_scale (g_settings_get_double (A.iface, "text-scaling-factor"));
+  g_signal_connect (A.iface, "changed::text-scaling-factor", G_CALLBACK (font_changed), NULL);
   /* the font picked, before any text is laid out */
   {
     GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
@@ -687,6 +692,7 @@ init_gpu (void)
   vibeos_locale_watch (locale_changed, NULL, NULL);
   home_layout ();
   drawer_layout ();
+  tiles_relabel ();               /* the labels in the rooms the home and the list have now */
   nav_init ();
   wdraw_init ();
   screensaver_watch ();
@@ -786,9 +792,9 @@ on_frame (gpointer data, gint64 time)
       if (N.tablet)
         parallax_keep_turned (A.par);
     }
-    tiles_relabel ();               /* the columns' widths changed */
     home_layout ();
     drawer_layout ();
+    tiles_relabel ();               /* the columns' widths changed */
     nav_icons_changed ();
   }
   bool home_moving = home_frame ();

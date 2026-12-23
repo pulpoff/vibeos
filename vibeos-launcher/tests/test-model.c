@@ -1,6 +1,6 @@
 /* The home layout (model.c): the file from before widgets read with its clock row as a widget, the widgets kept
- * across a save and a load, icons moved aside for a widget and never under one, another grid and back. In a home
- * directory of the test's own, with apps of its own (.desktop files in its data directory). */
+ * across a save and a load, icons moved aside for a widget and never under one, another grid and back, a Remove
+ * undone. In a home directory of the test's own, with apps of its own (.desktop files in its data directory). */
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <string.h>
@@ -374,6 +374,82 @@ test_drop (void)
   model_free (m);
 }
 
+/* popup.c's Remove of the last copy: the app into hidden-from-home, its cells emptied, an emptied page taken out */
+static gboolean
+remove_last (Model *m, const char *id, ModelPos pos)
+{
+  g_autoptr (GHashTable) a = apps ();
+  char *hidden[] = { (char *) id, NULL };
+  g_assert_false (model_remove_one (m, id, pos));
+  model_set_hidden (m, hidden);
+  model_reconcile (m, a);
+  gboolean dropped = pos.dock < 0 && model_page_empty (m, pos.page);
+  model_tidy (m);
+  return dropped;
+}
+
+/* and its Undo (wedit.c): the icon back, then the app off hidden-from-home, where it is already */
+static ModelPos
+undo (Model *m, const char *id, ModelPos pos, gboolean dropped)
+{
+  g_autoptr (GHashTable) a = apps ();
+  ModelPos at = model_restore (m, id, pos, dropped);
+  model_set_hidden (m, NULL);
+  model_reconcile (m, a);
+  assert_sound (m);
+  return at;
+}
+
+/* Remove undone: the icon back in its cell; on its page, put back when the icon had left it empty, the widgets after
+ * it a page further again; where its cell was taken since, the page's first free one; in its dock slot */
+static void
+test_undo (void)
+{
+  reset ();
+  Model *m = load (5, 5);
+  const char *L = "vibeos.L.desktop", *C = "vibeos.C.desktop", *K = "vibeos.K.desktop";
+  /* L alone on page 1, a widget on page 2 */
+  char *cells[25] = { NULL };
+  cells[5] = (char *) L;
+  model_drop (m, L, (ModelPos) { -1, 0, 16 }, FALSE, 1, cells, 25);
+  ModelWidget *w = model_widget_add (m, WIDGET_WEATHER, NULL, 2, 0, 0, 2, 1);
+  g_autofree char *wid = g_strdup (w->id);
+  g_autofree char *p0 = cells_of (m, 0);
+  g_assert_cmpuint (m->pages->len, ==, 3);
+
+  gboolean dropped = remove_last (m, L, (ModelPos) { -1, 1, 5 });
+  g_assert_true (dropped);
+  g_assert_cmpuint (m->pages->len, ==, 2);
+  g_assert_cmpint (model_widget_find (m, wid)->page, ==, 1);
+  ModelPos at = undo (m, L, (ModelPos) { -1, 1, 5 }, dropped);
+  g_assert_cmpint (at.page, ==, 1);
+  g_assert_cmpint (at.index, ==, 5);
+  g_assert_cmpuint (m->pages->len, ==, 3);
+  g_autofree char *p1 = cells_of (m, 1);
+  g_assert_cmpstr (p1, ==, "- - - - - L");
+  g_assert_cmpint (model_widget_find (m, wid)->page, ==, 2);
+  g_autofree char *q0 = cells_of (m, 0);
+  g_assert_cmpstr (q0, ==, p0);
+
+  /* C off page 0, K dropped in its cell meanwhile: C in the page's first free cell */
+  g_assert_false (remove_last (m, C, (ModelPos) { -1, 0, 7 }));
+  memset (cells, 0, sizeof cells);
+  cells[7] = (char *) K;
+  model_drop (m, K, (ModelPos) { -1, 0, 15 }, FALSE, 0, cells, 25);
+  at = undo (m, C, (ModelPos) { -1, 0, 7 }, FALSE);
+  g_assert_cmpint (at.page, ==, 0);
+  g_assert_cmpint (at.index, !=, 7);
+  g_assert_cmpstr (model_at (m, at), ==, C);
+  g_assert_cmpstr (model_at (m, ((ModelPos) { -1, 0, 7 })), ==, K);
+
+  /* a dock slot */
+  g_assert_false (remove_last (m, C, at));
+  at = undo (m, C, (ModelPos) { 2, -1, -1 }, FALSE);
+  g_assert_cmpint (at.dock, ==, 2);
+  g_assert_cmpstr (model_at (m, at), ==, C);
+  model_free (m);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -405,6 +481,7 @@ main (int argc, char **argv)
   g_test_add_func ("/model/broken", test_broken);
   g_test_add_func ("/model/grid", test_grid);
   g_test_add_func ("/model/drop", test_drop);
+  g_test_add_func ("/model/undo", test_undo);
   int ret = g_test_run ();
   g_autofree char *cmd = g_strdup_printf ("rm -rf '%s'", root);
   if (g_str_has_prefix (root, g_get_tmp_dir ()) && strstr (root, "vibeos-launcher-test-model-"))

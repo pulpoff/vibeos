@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-launcher\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 13:45+0100\n"
+"POT-Creation-Date: 2026-12-17 19:53+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -108,6 +108,12 @@ msgstr "Stil auswählen"
 #: src/wedit.c
 msgid "Item removed"
 msgstr "Element entfernt"
+
+#. TRANSLATORS: %s is an app's name; Remove took its icon off the home screen, the app is still installed
+#: src/wedit.c
+#, c-format
+msgid "%s removed from the home screen. It is still in the apps list."
+msgstr "%s vom Startbildschirm entfernt. Die App ist weiter in der Liste der Apps."
 
 # android: SystemUI screen_record_undo (several translations, short)
 #: src/wedit.c

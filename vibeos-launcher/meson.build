@@ -48,9 +48,9 @@ endforeach
 
 executable('vibeos-launcher',
   'src/main.c', 'src/vk.c', 'src/gfx.c', 'src/gfx-vk.c', 'src/gfx-gl.c', 'src/wl.c', 'src/text.c', 'src/image.c',
-  'src/parallax.c', 'src/apps.c', 'src/icons.c', 'src/model.c', 'src/tiles.c', 'src/home.c', 'src/drawer.c',
-  'src/nav.c', 'src/popup.c', 'src/drag.c', 'src/pieces.c', 'src/look.c', 'src/accel-iio.c', 'src/widgets.c',
-  'src/widget-draw.c', 'src/wedit.c', '../libvibeos/vibeos-locale.c',
+  'src/parallax.c', 'src/apps.c', 'src/icons.c', 'src/model.c', 'src/tiles.c', 'src/labels.c', 'src/home.c',
+  'src/drawer.c', 'src/nav.c', 'src/popup.c', 'src/drag.c', 'src/pieces.c', 'src/look.c', 'src/accel-iio.c',
+  'src/widgets.c', 'src/widget-draw.c', 'src/wedit.c', '../libvibeos/vibeos-locale.c',
   proto_src,
   include_directories: include_directories('src', 'shaders', '../libvibeos'),
   c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
@@ -124,6 +124,19 @@ test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model
                                      '-DSRCDIR="@0@"'.format(meson.project_source_root())],
                             dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
                                            dependency('json-glib-1.0'), libm]))
+
+# the apps' labels at the system's Font size (labels.c): libvibeos's curve, and every default app's name in the ten
+# languages on one or two lines without "…"
+labels_fonts = configuration_data()
+labels_fonts.set('ROBOTO', meson.current_source_dir() / '..' / 'libvibeos' / 'fonts')
+labels_fonts.set('DEJAVU', '/usr/share/fonts/truetype/dejavu')
+labels_fonts.set('CACHE', meson.current_build_dir() / 'test-labels-cache')
+test('labels', executable('test-labels', 'tests/test-labels.c', 'src/labels.c', 'src/text.c',
+                          include_directories: include_directories('src'),
+                          dependencies: [dependency('glib-2.0'), dependency('freetype2'), dependency('harfbuzz'),
+                                         dependency('fontconfig'), dependency('icu-uc'), libm]),
+     env: ['FONTCONFIG_FILE=' + configure_file(input: 'tests/labels-fonts.conf.in', output: 'test-labels-fonts.conf',
+                                               configuration: labels_fonts).full_path()])
 
 gnome = import('gnome')
 gnome.post_install(glib_compile_schemas: true)

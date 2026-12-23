@@ -53,6 +53,11 @@ gboolean  model_layout_predates_grid (void);
 gboolean  model_reconcile  (Model *self, GHashTable *apps);
 gboolean  model_on_home    (Model *self, const char *id);
 gboolean  model_remove_one (Model *self, const char *id, ModelPos from);
+/* Remove undone: `id` back at `pos` (a dock slot, or a page's cell), the page first put back where it was when
+ * `page_dropped` (model_tidy took it out, the icon having left it empty), the widgets from there on one page further.
+ * Where its place has been taken since (an icon in it, a widget over it), the page's first free cell, else the first
+ * free one after it. Where it went. (Its app is not taken out of `hidden` here.) */
+ModelPos  model_restore    (Model *self, const char *id, ModelPos pos, gboolean page_dropped);
 void      model_add_shortcut (Model *self, const char *id);
 GPtrArray *model_cells     (Model *self, ModelPos pos);     /* the dock's or pos.page's cells, NULL past the last */
 const char *model_at       (Model *self, ModelPos pos);     /* the id in a cell, NULL when it is empty */

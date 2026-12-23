@@ -502,9 +502,11 @@ void
 home_remove_icon (const char *id, ModelPos pos)
 {
   /* one of several copies goes; the last one takes the app off the home screen; its cell stays empty, and a page
-   * it leaves empty goes (not while a drag is on: its end tidies) */
-  if (!model_remove_one (N.model, id, pos))
+   * it leaves empty goes (not while a drag is on: its end tidies); the snackbar's Undo puts it back */
+  bool hidden = !model_remove_one (N.model, id, pos);
+  if (hidden)
     set_hidden (id, true);
+  wedit_icon_removed (id, pos, hidden, pos.dock < 0 && pos.page > 0 && model_page_empty (N.model, pos.page));
   if (drag_holding () || drag_busy ())
     home_model_changed ();
   else

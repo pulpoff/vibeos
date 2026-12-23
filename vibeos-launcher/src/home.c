@@ -96,6 +96,23 @@ home_label_width (void)
   return dp (LABEL_HOME_MAX_DP) + span / N.model->cols - span / LABEL_REF_COLS;
 }
 
+/* a label's room (labels.h): the width above, or its cell's less 3 dp a side for a name that does not fit it; down to
+ * 6 dp above the icon under it, and in the last row to 3 dp above the page dots; nothing until the home has its cells */
+void
+home_label_room (LabelRoom *r)
+{
+  *r = (LabelRoom) { 0 };
+  if (H.cell_w <= 0 || H.icon <= 0)
+    return;
+  float ink = H.label_y - LABEL_CAP_HEIGHT * dp (N.tablet ? TAB_LABEL_SP : LABEL_SP);
+  float last_icon = H.cell_y0 + (H.grows - 1) * H.cell_h + H.icon_top;
+  float dots = H.dots_y - dp (PAGE_DOT_DP) / 2 - dp (3) - last_icon;
+  r->narrow = home_label_width ();
+  r->wide = MAX (r->narrow, H.cell_w - dp (6));
+  r->baseline = H.label_y;
+  r->depth = MIN (H.cell_h - dp (6), dots) - ink;
+}
+
 /* A tablet's: the columns and the dock's cells a pitch apart and centred, the rows a pitch apart from the first one's
  * height, the dock and the dots above the bottom */
 static void
@@ -303,13 +320,16 @@ home_tile_at (float x, float y, float *ix, float *iy, ModelPos *pos)
     float rx, ry;
     slot_rect (page, i, &rx, &ry);
     rx -= H.scroll;
-    /* the icon and its label, with a margin around them for the finger */
+    /* the icon and its label (its second line too), with a margin around them for the finger */
+    Tile *t = tiles_get (items->pdata[i]);
     float h = N.labels ? H.label_y : H.icon;
+    if (N.labels && t && t->label.layout)
+      h = MAX (h, t->label.top + text_layout_height (t->label.layout) - dp (8));
     if (x >= rx - dp (8) && x < rx + H.icon + dp (8) && y >= ry - dp (8) && y < ry + h + dp (8)) {
       *ix = rx;
       *iy = ry;
       *pos = (ModelPos) { -1, page, i };
-      return tiles_get (items->pdata[i]);
+      return t;
     }
   }
   return NULL;
@@ -349,17 +369,21 @@ home_icon_rect (const char *id, float r[4])
 /* ---- drawing -------------------------------------------------------------------------------------------------- */
 
 static void draw_focus (void);
+static Tile *focus_tile (void);
 
-/* the box an icon at x, y takes with its label (a TV's hover and keyboard focus) */
+/* the box an icon at x, y takes with its label (a TV's hover and keyboard focus): as wide as its label's room, and as
+ * deep as its lines where they go lower than one line's */
 static void
-cell_box (float x, float y, bool label, float r[4])
+cell_box (Tile *t, float x, float y, bool label, float r[4])
 {
   bool l = label && N.labels;
-  float w = l ? MAX (H.icon, home_label_width ()) : H.icon;
+  float w = l ? MAX (H.icon, t && t->label.layout ? t->label.room : home_label_width ()) : H.icon;
   r[0] = x + H.icon / 2 - w / 2;
   r[1] = y;
   r[2] = w;
   r[3] = l ? H.label_y + dp (6) : H.icon;
+  if (l && t && t->label.layout)
+    r[3] = MAX (r[3], t->label.top + text_layout_height (t->label.layout) + dp (2));
 }
 
 static void
@@ -369,15 +393,13 @@ draw_icon_and_label (Tile *t, float x, float y, bool label)
     return;
   if (t == N.hover) {
     float r[4];
-    cell_box (x, y, label, r);
+    cell_box (t, x, y, label, r);
     tile_hover_draw (r[0], r[1], r[2], r[3]);
   }
   tile_draw_icon (t, x, y, H.icon, 1);
-  if (label && N.labels) {
-    float lw = home_label_width ();
-    label_draw (t->label, x + H.icon / 2 - lw / 2, y + H.label_y - text_ascent (N.label_font),
-                (GfxColor) { 1, 1, 1, 1 }, true);
-  }
+  if (label && N.labels)
+    label_draw (t->label.layout, x + H.icon / 2 - t->label.room / 2, y + t->label.top, (GfxColor) { 1, 1, 1, 1 },
+                true);
 }
 
 static void
@@ -908,7 +930,7 @@ focus_box (float r[4])
     slot_rect (H.page, H.focus_index, &x, &y);
     x -= H.page * H.pitch;
   }
-  cell_box (x, y, !H.focus_dock, r);
+  cell_box (focus_tile (), x, y, !H.focus_dock, r);
 }
 
 static Tile *
