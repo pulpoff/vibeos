@@ -37,20 +37,23 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
   * Podcasts: the list scrolls smoothly while episodes download, and
     downloads keep the phone awake and go on by themselves after a break.
   * Navi is an app from Software, as OBD2, Car, Podcasts, Getit and Racer
-    are. A phone that has it keeps it, and Vibe and Car offer it from
-    Software where it is missing.
+    are: new images leave it out, System update keeps it up to date where
+    it is installed, and Vibe and Car offer it from Software where it is
+    missing.
   * Brightness changes only by the user or by auto: a start of the shell
     or the screen coming on no longer jumps to an old level.
-  * The volume keys and the keyboard's click never wait for the shell, so
-    the volume no longer freezes. A charger plugged in or out with the
-    screen off leaves the screen dark, with only the plug sound.
+  * The keyboard's click and the volume sound are kept ready and never
+    wait on the shell, so the volume no longer freezes. A charger plugged
+    in or out with the screen off leaves the screen dark, with only the
+    plug sound.
   * The home screen's labels follow the system's Font size, on two lines
     rather than cut short, and an icon's Remove can be undone.
-  * GNOME's file previewer is no longer installed: since GNOME 51 it
-    brought LibreOffice's core (about 270 MB on a phone) and a LibreOffice
-    icon without a LibreOffice app. System update removes them once, and
-    the icon stays hidden until a LibreOffice app is installed. LibreOffice
-    apps get the keyboard for their text, not for their menus.
+  * GNOME's file previewer is no longer installed: its version 51 brought
+    LibreOffice's core with it (270 MB on the Galaxy S10e) and a
+    LibreOffice icon without a LibreOffice app. System update removes them
+    from phones once (a LibreOffice installed by hand stays), and the icon
+    stays hidden until a LibreOffice app is installed. LibreOffice's text
+    opens the keyboard, its menus and toolbars do not.
   * Speech: the models and voices are named by their language (English
     STT, English TTS), each with its own icon in Software.
   * Settings > Mobile network warns that calls may not get through with
