@@ -19,10 +19,13 @@ import {Canvas, paintIcon, VectorIcon} from './icons.js';
 import {_, pgettext} from './l10n.js';
 import {animate, animateSpring, bezier, clamp, EMPHASIZED_DECELERATE, lerp, Spring} from './motion.js';
 import {Color, rgba, setSource, themed} from './palette.js';
+import {prebake, skinOf} from './qsskin.js';
 import {openSettings} from './settings.js';
+import {shadeLook, watchShadeLook} from './shellthemes.js';
 import {sounds} from './sounds.js';
 import {HEIGHT, px, SCALE, screenPixels, TABLET} from './units.js';
 import {VolumeGrabs} from './volumegrabs.js';
+import {VolumeSkin} from './volumeskin.js';
 
 // --- geometry, screen px; the window runs from the status bar's bottom to the screen's
 // Vision help's least level, a fraction of 100 % (_floor ())
@@ -78,6 +81,13 @@ const UNSELECTED_RADIUS = 36;           // the others are rounded squares
 const RINGER_OPEN_MS = 400;
 const RINGER_CLOSE_DELAY_MS = 300;
 const RINGER_CLOSE = bezier(0.2, 0, 0, 1);
+
+// the dialog's geometry, for a sculpted look's pictures of it (volumeskin.js)
+const SKIN_GEOMETRY = {
+    pillX: PILL_X, pillW: PILL_W, pillRadius: PILL_RADIUS, pillBottom: PILL_BOTTOM, ringerClosed: RINGER_BG_CLOSED,
+    sliderX: SLIDER_X, sliderTop: S, sliderW: SLIDER_W, sliderH: SLIDER_H, button: BUTTON,
+    ringerSlot: RINGER_SLOT, ringerButton: RINGER_BUTTON,
+};
 
 // --- behaviour
 const LEVELS = 15;                      // media volume steps up to 100%
@@ -190,11 +200,24 @@ class VolumeSlider extends Canvas {
     // the fraction under the finger, unclamped; measured on the screen, not on the slider the overscroll moves
     _fractionAt(gesture) {
         const y = (gesture.get_centroid_abs().y - this._dialog.y) * SCALE - S;
-        return (TRACK_TOP + TRACK_LEN - y) / TRACK_LEN;
+        // a sculpted look's slab has its own slot
+        const skin = this._dialog.skin;
+        return skin ? skin.fractionAt(y) : (TRACK_TOP + TRACK_LEN - y) / TRACK_LEN;
+    }
+
+    setMuted(muted) {
+        this.muted = muted;
+        this._dialog.skin?.setStreamIcon(muted || clamp(this.value) === 0 ? 'ic_volume_media_mute' : 'ic_volume_media');
     }
 
     setValue(value) {
         this.value = value;
+        const skin = this._dialog.skin;
+        if (skin) {
+            skin.setValue(value);
+            skin.setStreamIcon(this.muted || clamp(value) === 0 ? 'ic_volume_media_mute' : 'ic_volume_media');
+            return;
+        }
         this.queue_repaint();
     }
 
@@ -222,6 +245,9 @@ class VolumeSlider extends Canvas {
     }
 
     draw(cr) {
+        // a sculpted look draws it (volumeskin.js)
+        if (this._dialog.skin)
+            return;
         screenPixels(cr);
         const v = clamp(this.value);
         const x = TRACK_INSET_X, bottom = TRACK_TOP + TRACK_LEN;
@@ -359,6 +385,36 @@ class VolumeDialog extends St.Widget {
         this.chord = null;                  // chord.js's, which the volume keys go through
         this._takeVolumeKeys();
         this.connect('destroy', () => this._onDestroy());
+
+        // the Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space), taken while the dialog is hidden
+        this.skin = null;
+        this._skinPending = false;
+        this._unbake = null;
+        this._unwatchSkin = watchShadeLook(() => this._syncSkin());
+        this._syncSkin();
+    }
+
+    // Its pictures baked as the look is chosen (or the shell starts), one at an idle moment each: a key's press that
+    // shows the dialog never waits for one. Chosen while the dialog shows, it is taken once it has gone.
+    _syncSkin() {
+        if (this._shown || this._f > 0) {
+            this._skinPending = true;
+            return;
+        }
+        this._skinPending = false;
+        const skin = skinOf(shadeLook());
+        if (skin === (this.skin?.skin ?? null))
+            return;
+        this._unbake?.();
+        this._unbake = null;
+        this.skin?.destroy();
+        this.skin = skin ? new VolumeSkin(this, skin, {...SKIN_GEOMETRY,
+            ringerIcons: RINGER_MODES.map(m => m.icon)}) : null;
+        this._restyle();
+        this._slider.setValue(this._slider.value);
+        this._slider.queue_repaint();
+        if (this.skin)
+            this._unbake = prebake([this]);
     }
 
     // --- the volume keys: taken from gnome-settings-daemon's accelerators in the shell's D-Bus service
@@ -491,7 +547,7 @@ class VolumeDialog extends St.Widget {
 
     _streamChanged() {
         const level = this._streamLevel();
-        this._slider.muted = !!this._stream?.is_muted;
+        this._slider.setMuted(!!this._stream?.is_muted);
         if (level === this._level)
             return;
         if (this._settling())
@@ -584,6 +640,7 @@ class VolumeDialog extends St.Widget {
     dragSlider(fraction) {
         if (!this._dragging) {
             this._dragging = true;
+            this.skin?.setDragging(true);
             this._overscrollAnim?.stop();
             this._overscrollAnim = null;
         }
@@ -604,6 +661,7 @@ class VolumeDialog extends St.Widget {
         if (!this._dragging)
             return;
         this._dragging = false;
+        this.skin?.setDragging(false);
         this._haptics.released();
         this._ignoreUntil = GLib.get_monotonic_time() / 1000 + 1000;
         this._restartTimeout();
@@ -723,7 +781,7 @@ class VolumeDialog extends St.Widget {
     }
 
     _restyle() {
-        this._body.style = `background-color: ${rgba(Color.surface)}; ` +
+        this._body.style = this.skin ? null : `background-color: ${rgba(Color.surface)}; ` +
             `border-radius: 0 0 ${px(PILL_RADIUS).toFixed(2)}px ${px(PILL_RADIUS).toFixed(2)}px;`;
         this._settingsRipple.style = shapeStyle(Color.onSurface, SETTINGS_RIPPLE / 2, 0.1);
         // the ringer's background and buttons
@@ -736,6 +794,7 @@ class VolumeDialog extends St.Widget {
         const fg = Color.onSurface.map((v, i) => lerp(v, Color.onPrimary[i], c));
         b.circle.style = shapeStyle(bg, Math.max(lerp(UNSELECTED_RADIUS, SELECTED_RADIUS, s), 0));
         b.icon.setColor(fg);
+        this.skin?.setRinger(b, c);
     }
 
     _animateDrawer(open) {
@@ -765,7 +824,8 @@ class VolumeDialog extends St.Widget {
         const top = lerp(RINGER_BG_CLOSED, RINGER_BG_OPEN, d);
         this._ringerBg.set_position(px(PILL_X), px(top));
         this._ringerBg.set_size(px(PILL_W), px(RINGER_BG_BOTTOM - top));
-        this._ringerBg.style = shapeStyle(Color.surface, lerp(PILL_RADIUS, RINGER_OPEN_RADIUS, d));
+        this._ringerBg.style = this.skin ? null : shapeStyle(Color.surface, lerp(PILL_RADIUS, RINGER_OPEN_RADIUS, d));
+        this.skin?.placePill(top);
         this._ringerButtons.forEach((b, i) => {
             const selected = i === this._ringer;
             const closed = RINGER_CENTER - RINGER_HIDDEN_STEP * (selected ? this._ringer : i);
@@ -813,7 +873,7 @@ class VolumeDialog extends St.Widget {
     _syncStreamValue() {
         if (!this._settling())
             this._level = this._streamLevel();
-        this._slider.muted = !!this._stream?.is_muted;
+        this._slider.setMuted(!!this._stream?.is_muted);
         if (this._f === 0)
             this._showValue(this._level / this._levels(), false);
     }
@@ -835,6 +895,9 @@ class VolumeDialog extends St.Widget {
         this._f = f;
         this.translation_x = px(lerp(-ROOT_W, 0, f));
         this.visible = f > 0 || this._shown;
+        // gone: a look chosen while it showed is taken now
+        if (f === 0 && !this._shown && this._skinPending)
+            this._syncSkin();
     }
 
     _restartTimeout() {
@@ -905,6 +968,10 @@ class VolumeDialog extends St.Widget {
     }
 
     _onDestroy() {
+        this._unwatchSkin?.();
+        this._unbake?.();
+        this.skin?.destroy();
+        this.skin = null;
         this._restoreKeys?.();
         this._clearTimeout();
         this._watchOutside(false);
