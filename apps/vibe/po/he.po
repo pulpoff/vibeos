@@ -2322,6 +2322,107 @@ msgstr "עוצמת קול של צלצול"
 msgid "Alarm volume"
 msgstr "עוצמת הקול של השעון המעורר"
 
+# android: Framework wfcSpnFormat_wifi (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+# android: Framework network_switch_type_name[2] (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/dictate-tools-device.c
+msgid "Wi-Fi hotspot"
+msgstr "נקודת Wi-Fi לשיתוף אינטרנט"
+
+#: src/dictate-tools-device.c
+msgid "Sound and vibration"
+msgstr "צליל ורטט"
+
+#: src/dictate-tools-device.c
+msgid "Notifications"
+msgstr "התראות"
+
+# android: Settings device_details_battery (short)
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Battery"
+msgstr "סוללה"
+
+#: src/dictate-tools-device.c
+msgid "Display"
+msgstr "תצוגה"
+
+#: src/dictate-tools-device.c
+msgid "Display size and text"
+msgstr "גודל התצוגה והטקסט"
+
+#: src/dictate-tools-device.c
+msgid "Night light"
+msgstr "תאורת לילה"
+
+#: src/dictate-tools-device.c
+msgid "Wallpaper and style"
+msgstr "טפט וסגנון"
+
+#: src/dictate-tools-device.c
+msgid "Home screen"
+msgstr "מסך הבית"
+
+#: src/dictate-tools-device.c
+msgid "Keyboard"
+msgstr "מקלדת"
+
+#: src/dictate-tools-device.c
+msgid "Language and region"
+msgstr "שפה ואזור"
+
+#: src/dictate-tools-device.c
+msgid "Date and time"
+msgstr "תאריך ושעה"
+
+#: src/dictate-tools-device.c
+msgid "Accessibility"
+msgstr "נגישות"
+
+#: src/dictate-tools-device.c
+msgid "Gestures"
+msgstr "תנועות לביצוע פעולות"
+
+#. TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings?"
+msgstr "לפתוח את %s בהגדרות?"
+
+#: src/dictate-tools-device.c
+msgid "Settings will cover Vibe. To come back to Vibe, hold the power key."
+msgstr ""
+"ההגדרות יכסו את Vibe. כדי לחזור ל-Vibe, לחצו לחיצה ארוכה על לחצן ההפעלה."
+
+#: src/dictate-tools-device.c
+msgctxt "card button"
+msgid "Open"
+msgstr "פתיחה"
+
+#: src/dictate-tools-device.c
+msgctxt "card done"
+msgid "Opened"
+msgstr "נפתח"
+
+#. TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings? It covers Vibe: to come back, hold the power key."
+msgstr ""
+"לפתוח את %s בהגדרות? זה יכסה את Vibe: כדי לחזור, לחצו לחיצה ארוכה על לחצן "
+"ההפעלה."
+
+#: src/dictate-tools-device.c
+msgid "Press volume up or say yes to open it. Press volume down to stay here."
+msgstr ""
+"לחצו על הגברת עוצמה או אמרו כן כדי לפתוח. לחצו על הנמכה כדי להישאר כאן."
+
 # android: Settings power_flashlight (short)
 #: src/dictate-tools-device.c
 msgid "Flashlight"
@@ -2342,6 +2443,10 @@ msgstr "%d%%"
 #: src/dictate-tools-device.c
 msgid "Brightness"
 msgstr "בהירות"
+
+#: src/dictate-tools-device.c
+msgid "Text size"
+msgstr "גודל הטקסט"
 
 #: src/dictate-tools-device.c
 msgid "Save a file"
@@ -2412,11 +2517,6 @@ msgstr "%d%%, בטעינה"
 #, c-format
 msgid "%d %%, about %s left"
 msgstr "%d%%, נותרו בערך %s"
-
-# android: Settings device_details_battery (short)
-#: src/dictate-tools-phone.c
-msgid "Battery"
-msgstr "סוללה"
 
 #: src/dictate-tools-phone.c
 #, c-format
@@ -2558,20 +2658,11 @@ msgstr "הודעה אל %s. כתוב בה: %s."
 msgid "Press volume up to send, or volume down to cancel."
 msgstr "לחצו על הגברת עוצמה כדי לשלוח, או על הנמכה כדי לבטל."
 
-# android: Framework wfcSpnFormat_wifi (short)
-#: src/dictate-tools-phone.c
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
 #: src/dictate-tools-phone.c
 msgid "On, not connected"
 msgstr "מופעל, לא מחובר"
 
 # android: Framework network_switch_type_name[2] (short)
-#: src/dictate-tools-phone.c
-msgid "Bluetooth"
-msgstr "Bluetooth"
-
 #. TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed
 #: src/dictate-tools-phone.c
 msgid ""
@@ -2895,6 +2986,24 @@ msgstr "שינוי הבהירות…"
 #: src/dictate-tools-phone.c
 msgid "changed the brightness"
 msgstr "שינוי הבהירות"
+
+#. E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+#. * permissions, the sandbox or the software sources (dev-r2)
+#: src/dictate-tools-phone.c
+msgid "Changing the text size…"
+msgstr "שינוי גודל הטקסט…"
+
+#: src/dictate-tools-phone.c
+msgid "changed the text size"
+msgstr "שינוי גודל הטקסט"
+
+#: src/dictate-tools-phone.c
+msgid "Opening Settings…"
+msgstr "פתיחת ההגדרות…"
+
+#: src/dictate-tools-phone.c
+msgid "opened a page of Settings"
+msgstr "פתיחת דף בהגדרות"
 
 #: src/dictate-tools-phone.c
 msgid "Controlling what plays…"

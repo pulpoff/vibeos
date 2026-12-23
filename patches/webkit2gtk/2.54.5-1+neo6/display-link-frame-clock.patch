@@ -1,0 +1,443 @@
+Description: GTK: the display link ticks on the window's frame clock
+ WebKit's display link ran on its own vblank thread, GTK painted the page on its frame
+ clock: the fling, requestAnimationFrame and new tiles moved on one clock and the frames
+ were shown on the other. The two drifted in phase, and about one shown frame in ten took
+ no step of the scroll or two (both 120 Hz). The display link now ticks on the GTK frame
+ clock of the window that shows the page, after GTK's tick callbacks (the touch scroll's
+ step) and before the paint that releases the compositor: every frame takes one step. When
+ the frame clock does not tick (window hidden, screen off) the vblank thread or timer runs
+ as before. WEBKIT_DISPLAY_LINK_FRAME_CLOCK=0 turns it off.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+diff --git a/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp b/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
+index 9ee1867..11b3288 100644
+--- a/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
++++ b/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
+@@ -32,6 +32,7 @@
+ #include "APIPageConfiguration.h"
+ #include "AcceleratedBackingStore.h"
+ #include "Display.h"
++#include "DisplayVBlankMonitorFrameClock.h"
+ #include "DragSource.h"
+ #include "DrawingAreaProxyCoordinatedGraphics.h"
+ #include "DropTarget.h"
+@@ -1118,10 +1119,16 @@ static void webkitWebViewBaseMap(GtkWidget* widget)
+     }
+ 
+     webkitWebViewBaseUpdateVisibility(webViewBase);
++
++    // the display link ticks on the frame clock GTK paints this view on (DisplayVBlankMonitorFrameClock.h)
++    if (auto* frameClock = gtk_widget_get_frame_clock(widget))
++        displayVBlankMonitorAddFrameClock(webViewBase, frameClock);
+ }
+ 
+ static void webkitWebViewBaseUnmap(GtkWidget* widget)
+ {
++    displayVBlankMonitorRemoveFrameClock(widget);
++
+ #if ENABLE(TOUCH_EVENTS)
+     // GTK doesn't deliver GDK_TOUCH_END for the sequences that are still active when the
+     // widget is unmapped, so cancel them here, while the widget is still mapped and rooted.
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorFrameClock.h b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorFrameClock.h
+new file mode 100644
+index 0000000..c9ed8ff
+--- /dev/null
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorFrameClock.h
+@@ -0,0 +1,43 @@
++/*
++ * Copyright (C) 2026 pulpoff
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY
++ * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
++ * PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR
++ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
++ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
++ * OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ */
++
++#pragma once
++
++#if PLATFORM(GTK)
++
++typedef struct _GdkFrameClock GdkFrameClock;
++
++namespace WebKit {
++
++// The display link ticks on the GTK frame clock of the window that shows the page, the clock GTK paints the page on.
++// With its own vblank thread, the page's state (the fling, requestAnimationFrame) moved on one clock and the frames
++// were shown on another: their phase drifted, and a shown frame took 0 or 2 steps of the scroll.
++// A mapped web view registers its frame clock (main thread); the most recent one drives the display link.
++void displayVBlankMonitorAddFrameClock(const void* owner, GdkFrameClock*);
++void displayVBlankMonitorRemoveFrameClock(const void* owner);
++
++} // namespace WebKit
++
++#endif // PLATFORM(GTK)
+diff --git a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorThreaded.cpp b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorThreaded.cpp
+index 3091cb2..2bcb04c 100644
+--- a/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorThreaded.cpp
++++ b/Source/WebKit/UIProcess/glib/DisplayVBlankMonitorThreaded.cpp
+@@ -31,8 +31,201 @@
+ #include <wtf/Vector.h>
+ #include <wtf/glib/RunLoopSourcePriority.h>
+ 
++#if PLATFORM(GTK)
++#include "DisplayVBlankMonitorFrameClock.h"
++#include <gtk/gtk.h>
++#include <wtf/NeverDestroyed.h>
++#include <wtf/glib/GRefPtr.h>
++#endif
++
+ namespace WebKit {
+ 
++#if PLATFORM(GTK)
++// The display link on GTK's frame clock (see DisplayVBlankMonitorFrameClock.h). The frame clock's "update" signal
++// (connected after GTK's tick callbacks, so after the touch scroll's step) wakes the monitor's thread, which sends the
++// display refresh as before: the step, the fling's tick and requestAnimationFrame then reach the web process before
++// the frame GTK paints next (which releases the compositor), every frame in that order. While the frame clock is
++// updating GTK ticks at the display's rate; when it does not tick (the window hidden, the screen off) the monitor
++// waits on its own vblank or timer as before. WEBKIT_DISPLAY_LINK_FRAME_CLOCK=0 turns it off.
++class FrameClockTicker {
++    WTF_MAKE_NONCOPYABLE(FrameClockTicker);
++public:
++    static FrameClockTicker& singleton()
++    {
++        static NeverDestroyed<FrameClockTicker> ticker;
++        return ticker;
++    }
++
++    static bool isEnabled()
++    {
++        static const bool enabled = [] {
++            const char* value = getenv("WEBKIT_DISPLAY_LINK_FRAME_CLOCK");
++            return !value || strcmp(value, "0");
++        }();
++        return enabled;
++    }
++
++    enum class Result { Ticked, NoClock, TimedOut, Interrupted };
++
++    // The monitor's thread: waits for a tick newer than lastTick.
++    Result waitForTick(uint64_t& lastTick, Seconds timeout)
++    {
++        Locker locker { m_lock };
++        if (!m_hasClock)
++            return Result::NoClock;
++        uint64_t interrupts = m_interrupts;
++        bool woken = m_condition.waitFor(m_lock, timeout, [&] {
++            return m_tickCount != lastTick || m_interrupts != interrupts || !m_hasClock;
++        });
++        if (!woken)
++            return Result::TimedOut;
++        if (m_interrupts != interrupts)
++            return Result::Interrupted;
++        if (!m_hasClock)
++            return Result::NoClock;
++        lastTick = m_tickCount;
++        return Result::Ticked;
++    }
++
++    uint64_t currentTick()
++    {
++        Locker locker { m_lock };
++        return m_tickCount;
++    }
++
++    // Any thread: wakes the waiting monitors so they look at their state again (stopped, invalidated).
++    void interrupt()
++    {
++        Locker locker { m_lock };
++        m_interrupts++;
++        m_condition.notifyAll();
++    }
++
++    // Any thread: the frame clock keeps updating (ticking every frame) while any monitor is active.
++    void setWanted(const void* monitor, bool wanted)
++    {
++        {
++            Locker locker { m_lock };
++            if (wanted)
++                m_wanted.appendIfNotContains(monitor);
++            else
++                m_wanted.removeFirst(monitor);
++        }
++        if (RunLoop::isMain())
++            updateUpdating();
++        else {
++            RunLoop::mainSingleton().dispatch([] {
++                FrameClockTicker::singleton().updateUpdating();
++            });
++        }
++    }
++
++    // Main thread.
++    void addFrameClock(const void* owner, GdkFrameClock* frameClock)
++    {
++        ASSERT(RunLoop::isMain());
++        m_clocks.removeFirstMatching([owner](const auto& entry) { return entry.owner == owner; });
++        m_clocks.append({ owner, frameClock });
++        updateClock();
++    }
++
++    void removeFrameClock(const void* owner)
++    {
++        ASSERT(RunLoop::isMain());
++        if (m_clocks.removeFirstMatching([owner](const auto& entry) { return entry.owner == owner; }))
++            updateClock();
++    }
++
++    FrameClockTicker() = default;
++
++private:
++    static void frameClockUpdate(GdkFrameClock*, FrameClockTicker* ticker)
++    {
++        Locker locker { ticker->m_lock };
++        ticker->m_tickCount++;
++        ticker->m_condition.notifyAll();
++    }
++
++    void updateClock()
++    {
++        GdkFrameClock* frameClock = m_clocks.isEmpty() ? nullptr : m_clocks.last().frameClock.get();
++        if (frameClock == m_frameClock.get())
++            return;
++
++        if (m_frameClock) {
++            if (std::exchange(m_isUpdating, false))
++                gdk_frame_clock_end_updating(m_frameClock.get());
++            g_signal_handler_disconnect(m_frameClock.get(), m_updateHandlerID);
++            m_updateHandlerID = 0;
++        }
++        m_frameClock = frameClock;
++        if (m_frameClock)
++            m_updateHandlerID = g_signal_connect_after(m_frameClock.get(), "update", G_CALLBACK(frameClockUpdate), this);
++        {
++            Locker locker { m_lock };
++            m_hasClock = !!m_frameClock;
++            m_condition.notifyAll();
++        }
++        updateUpdating();
++    }
++
++    void updateUpdating()
++    {
++        ASSERT(RunLoop::isMain());
++        bool wanted;
++        {
++            Locker locker { m_lock };
++            wanted = !m_wanted.isEmpty();
++        }
++        bool shouldUpdate = wanted && m_frameClock;
++        if (shouldUpdate == m_isUpdating)
++            return;
++        m_isUpdating = shouldUpdate;
++        if (shouldUpdate)
++            gdk_frame_clock_begin_updating(m_frameClock.get());
++        else
++            gdk_frame_clock_end_updating(m_frameClock.get());
++    }
++
++    struct Entry {
++        const void* owner;
++        GRefPtr<GdkFrameClock> frameClock;
++    };
++    Vector<Entry> m_clocks;
++    GRefPtr<GdkFrameClock> m_frameClock;
++    gulong m_updateHandlerID { 0 };
++    bool m_isUpdating { false };
++
++    Lock m_lock;
++    Condition m_condition;
++    uint64_t m_tickCount { 0 };
++    uint64_t m_interrupts { 0 };
++    bool m_hasClock { false };
++    Vector<const void*, 2> m_wanted;
++};
++
++void displayVBlankMonitorAddFrameClock(const void* owner, GdkFrameClock* frameClock)
++{
++    if (FrameClockTicker::isEnabled())
++        FrameClockTicker::singleton().addFrameClock(owner, frameClock);
++}
++
++void displayVBlankMonitorRemoveFrameClock(const void* owner)
++{
++    if (FrameClockTicker::isEnabled())
++        FrameClockTicker::singleton().removeFrameClock(owner);
++}
++
++static void setFrameClockWanted(const void* monitor, bool wanted)
++{
++    if (FrameClockTicker::isEnabled()) {
++        FrameClockTicker::singleton().setWanted(monitor, wanted);
++        if (!wanted)
++            FrameClockTicker::singleton().interrupt();
++    }
++}
++#endif // PLATFORM(GTK)
++
+ DisplayVBlankMonitorThreaded::DisplayVBlankMonitorThreaded(unsigned refreshRate)
+     : DisplayVBlankMonitor(refreshRate)
+     , m_destroyThreadTimer(RunLoop::mainSingleton(), "DisplayVBlankMonitorThreaded::DestroyThreadTimer"_s, this, &DisplayVBlankMonitorThreaded::destroyThreadTimerFired)
+@@ -43,6 +236,9 @@ DisplayVBlankMonitorThreaded::DisplayVBlankMonitorThreaded(unsigned refreshRate)
+ DisplayVBlankMonitorThreaded::~DisplayVBlankMonitorThreaded()
+ {
+     ASSERT(!m_thread);
++#if PLATFORM(GTK)
++    setFrameClockWanted(this, false);
++#endif
+ }
+ 
+ bool DisplayVBlankMonitorThreaded::startThreadIfNeeded()
+@@ -51,9 +247,16 @@ bool DisplayVBlankMonitorThreaded::startThreadIfNeeded()
+         return false;
+ 
+     m_thread = Thread::create("VBlankMonitor"_s, [this] {
++#if PLATFORM(GTK)
++        // a frame clock tick is waited for at most 3 frames, then the monitor's own vblank (or timer) is
++        Seconds frameClockTimeout = 3_s / std::max(m_refreshRate, 30u);
++        uint64_t lastTick = 0;
++#endif
+         while (true) {
++            bool wasStopped;
+             {
+                 Locker locker { m_lock };
++                wasStopped = m_state == State::Stop;
+                 m_condition.wait(m_lock, [this]() -> bool {
+                     assertIsHeld(m_lock);
+                     return m_state != State::Stop;
+@@ -61,12 +264,36 @@ bool DisplayVBlankMonitorThreaded::startThreadIfNeeded()
+                 if (m_state == State::Invalid || m_state == State::Failed)
+                     return;
+             }
++#if PLATFORM(GTK)
++            // ticks while stopped are not refreshes
++            if (wasStopped && FrameClockTicker::isEnabled())
++                lastTick = FrameClockTicker::singleton().currentTick();
+ 
+-            if (!waitForVBlank()) {
+-                RELEASE_LOG_FAULT(DisplayLink, "Failed to wait for vblank");
+-                Locker locker { m_lock };
+-                m_state = State::Failed;
+-                return;
++            auto result = FrameClockTicker::isEnabled() ? FrameClockTicker::singleton().waitForTick(lastTick, frameClockTimeout) : FrameClockTicker::Result::NoClock;
++            if (result == FrameClockTicker::Result::Interrupted)
++                continue;
++            if (result != FrameClockTicker::Result::Ticked) {
++                {
++                    // stopped or invalidated while waiting: not a refresh, and no vblank wait (the screen may be off)
++                    Locker locker { m_lock };
++                    if (m_state != State::Active)
++                        continue;
++                }
++#else
++            UNUSED_VARIABLE(wasStopped);
++            {
++#endif
++                if (!waitForVBlank()) {
++                    RELEASE_LOG_FAULT(DisplayLink, "Failed to wait for vblank");
++                    Locker locker { m_lock };
++                    m_state = State::Failed;
++                    return;
++                }
++#if PLATFORM(GTK)
++                // a tick during that wait belongs to this refresh
++                if (FrameClockTicker::isEnabled())
++                    lastTick = FrameClockTicker::singleton().currentTick();
++#endif
+             }
+ 
+             bool active;
+@@ -83,33 +310,54 @@ bool DisplayVBlankMonitorThreaded::startThreadIfNeeded()
+ 
+ void DisplayVBlankMonitorThreaded::start()
+ {
+-    Locker locker { m_lock };
+-    if (m_state == State::Active)
+-        return;
++    {
++        Locker locker { m_lock };
++        if (m_state == State::Active)
++            return;
+ 
+-    ASSERT(m_handler);
+-    m_state = State::Active;
+-    m_destroyThreadTimer.stop();
+-    if (!startThreadIfNeeded())
+-        m_condition.notifyAll();
++        ASSERT(m_handler);
++        m_state = State::Active;
++        m_destroyThreadTimer.stop();
++        if (!startThreadIfNeeded())
++            m_condition.notifyAll();
++    }
++#if PLATFORM(GTK)
++    setFrameClockWanted(this, true);
++#endif
+ }
+ 
+ void DisplayVBlankMonitorThreaded::stop()
+ {
+-    Locker locker { m_lock };
+-    if (m_state != State::Active)
+-        return;
++    {
++        Locker locker { m_lock };
++        if (m_state != State::Active)
++            return;
+ 
+-    m_state = State::Stop;
+-    if (m_thread)
+-        m_destroyThreadTimer.startOneShot(30_s);
++        m_state = State::Stop;
++        if (m_thread)
++            m_destroyThreadTimer.startOneShot(30_s);
++    }
++#if PLATFORM(GTK)
++    setFrameClockWanted(this, false);
++#endif
+ }
+ 
+ void DisplayVBlankMonitorThreaded::invalidate()
+ {
++#if PLATFORM(GTK)
++    // after the state, so that the interrupted wait finds it invalid
++    auto stopFrameClock = [this] {
++        setFrameClockWanted(this, false);
++    };
++#else
++    auto stopFrameClock = [] { };
++#endif
+     if (!m_thread) {
+-        Locker locker { m_lock };
+-        m_state = State::Invalid;
++        {
++            Locker locker { m_lock };
++            m_state = State::Invalid;
++        }
++        stopFrameClock();
+         return;
+     }
+ 
+@@ -118,6 +366,7 @@ void DisplayVBlankMonitorThreaded::invalidate()
+         m_state = State::Invalid;
+         m_condition.notifyAll();
+     }
++    stopFrameClock();
+     m_thread->waitForCompletion();
+     m_thread = nullptr;
+ }

@@ -1,7 +1,7 @@
 # U-Boot for the Galaxy S10e, S10 and S10+ (beyond0lte, beyond1lte, beyond2lte)
 
 The U-Boot the S10e starts Linux from (it sits in the recovery partition, and in the boot partition for a
-whole-phone install), and the Galaxy S10's and S10+'s in their test one-zip. Ten patches to
+whole-phone install), and the Galaxy S10's and S10+'s in their test one-zip. Eleven patches to
 [chiffathefox/u-boot](https://github.com/chiffathefox/u-boot), branch `exynos9820`, at commit `dec4927b4ad5`
 ("exynos9820: add a readme"), which is the Exynos 9820 / 7870 U-Boot port for Samsung phones. One U-Boot carries the
 three phones' devicetrees and picks one by the model S-Boot gives it; Linux runs that devicetree.
@@ -18,8 +18,17 @@ three phones' devicetrees and picks one by the model S-Boot gives it; Linux runs
 | `0008-dts-exynos9820-beyond1lte-beyond2lte-the-Galaxy-S10-.patch` | dts: `exynos9820-beyond1lte.dts` and `exynos9820-beyond2lte.dts`, the Galaxy S10 and S10+ devicetrees (the S10e's, with the 1440x3040 framebuffer, their batteries, the S6E3HA9 panel and the cameras off), in place of the two 39-line stubs the base has; S10 test build of 2026-12-11 booted on an S10 (SM-G973F) on 2026-12-19; S10+ not booted yet |
 | `0009-dts-exynos9820-the-microSD-slot-of-the-S10e-S10-and-.patch` | dts: the microSD slot (`mmc@13d00000`, stock's sd2 pins, card detect gpa1-5, LDO2M and LDO15M; 4-bit SD high speed), the same on the three phones; and `# CONFIG_MMC_DW_EXYNOS is not set`, so U-Boot itself never drives the slot (its boot menu's fastboot would flash the card) |
 | `0010-dts-exynos9820-tmu-throttling-starts-at-62-70-C-inst.patch` | dts: the TMU's passive trips 62-70 C instead of 80-85 C (the big cores' 520 MHz cap at 80 C, the GPU's at 65 C); suggested by catbomb (XDA forums) |
+| `0011-exynos-mobile-the-boot-menu-s-entries-say-VibeOS.patch` | the Volume Down menu's first two entries say "VibeOS" and "VibeOS, previous kernel" (they said "Mobian"); the labels only, the same length, what each entry runs unchanged |
 
 `series` lists them in order.
+
+The S10e's `uboot.img` of 0.1.9 to 0.2.4 (sha256 `6fc361a5...`) was built from the tree of 0001-0007, 0009 and 0010
+(the microSD and GPU thermal-trip changes of 2026-12-08 and 12-10; see "How this set was checked"). The image with the
+VibeOS labels is that same tree with 0011 applied, built as below with its own pins (`.scmversion`, the version's
+`Dec 10 2026 - 15:16:57 +0100` and the FIT time stamp `1796912242`): its `u-boot.bin` (sha256 `ec35754c5bbbf2a1...`)
+differs from the shipped one in ten bytes, all in the two labels ("Mobian" and "VibeOS" share their third letter),
+and packed over the shipped `uboot.img` it makes `uboot.img` sha256 `c3761acd80f97d9d...` (`S10E_UBOOT` for
+build-device.sh). It reaches a phone only with a new device zip (a whole-phone install); no package writes U-Boot.
 
 ## What ships
 

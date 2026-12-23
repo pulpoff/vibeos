@@ -1,20 +1,23 @@
 #!/bin/sh
 # test-builds-pin.sh: the WebKitGTK pin (vibeos-builds.pref) and vibeos-unhold-builds, against apt's own resolver
 # (apt-get -s in a made-up root: nothing installed) and dpkg-query over a made-up status. Two repositories: "Debian"
-# with WebKitGTK 2.54.2-2, NEOV's Debian version and a newer one, and the VibeOS archive with NEOV (default
-# 2.54.2-2+neo6; NEOV=2.54.3-1+neo6 for that build: Debian's newer is then 2.54.4-1). A phone of 0.1.6 holds +neo1,
-# a hand-installed one +neo3 or +neo4: held, the upgrade keeps them (the problem); with the hold lifted and the pin
-# the archive's +neo6 comes, without the pin Debian's newer version would; a newer Debian version installed goes back
-# to +neo6 (1001), and +neo6 installed stays (no loop). And the two updates of a 0.1.6 phone (G4's case): the first,
-# with no pin yet, keeps its held build; vibeos-archive-keyring 1:0.1.7 then brings the pin and its postinst lifts the
-# hold; the second brings +neo6. vibeos-unhold-builds lifts a hold only on a +neo version and only on the
-# packages the file names, waits for dpkg's lock, and does nothing without the file. apt-mark is a stand-in here (the
-# real one writes the machine's own dpkg selections); dpkg-query is the real one, on the made-up status. Then
-# ModemManager's pin, the same way: "Debian" with 1.24.2-2 and a newer 1.24.2-3, the archive with 1.24.2-2+surya11; the
-# S10e's three held at different builds (modemmanager's trial +surya11~t1, libmm-glib0 and the typelib at +surya3) and an
-# image's held at +surya3 move together once unheld; Debian's version, not held, and Debian's newer one move to the
-# archive's build (one ModemManager everywhere); a hold on Debian's own version stays. Needs apt-get, apt-ftparchive
-# and dpkg-query; no root, no network.
+# with WebKitGTK 2.54.2-2, 2.54.3-1 and NEOV's Debian version, and the VibeOS archive with 2.54.3-1+neo6 and NEOV
+# (default 2.54.5-1+neo6). The pin is at Debian's own priority (500), so the higher version wins, in three steps:
+# the archive on Debian's newest (1: ours is newer, so ours, from Debian's version or an older +neo); then Debian
+# uploads NEWER (2: Debian's newer, so Debian's, from NEOV or an older +neo; 3: never a downgrade, Debian's NEWER
+# installed stays); then the archive rebases on NEWER (ours again). The same step 2 with the pin at 1001 (up to
+# 0.2.4: held below Debian, and back down from Debian's) and at 990 (still held below) shows why 500. A phone of
+# 0.1.6 holds +neo1, a hand-installed one +neo3 or +neo4: held, the upgrade keeps them; with the hold lifted the
+# archive's build comes. And the two updates of a 0.1.6 phone (G4's case): the first, with no pin yet, keeps its held
+# build; vibeos-archive-keyring 1:0.1.7 then brings the pin and its postinst lifts the hold; the second brings NEOV.
+# vibeos-unhold-builds lifts a hold only on a +neo version and only on the packages the file names, waits for dpkg's
+# lock, and does nothing without the file. apt-mark is a stand-in here (the real one writes the machine's own dpkg
+# selections); dpkg-query is the real one, on the made-up status. Then ModemManager's pin (1001), the same way:
+# "Debian" with 1.24.2-2 and a newer 1.24.2-3, the archive with 1.24.2-2+surya11; the S10e's three held at different
+# builds (modemmanager's trial +surya11~t1, libmm-glib0 and the typelib at +surya3) and an image's held at +surya3
+# move together once unheld; Debian's version, not held, and Debian's newer one move to the archive's build (one
+# ModemManager everywhere); a hold on Debian's own version stays. Needs apt-get, apt-ftparchive and dpkg-query; no
+# root, no network.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 PREF=$here/vibeos-builds.pref
@@ -26,11 +29,15 @@ ok() { echo "ok: $*"; }
 bad() { echo "FAIL: $*"; fail=$((fail + 1)); }
 
 LIBS="libwebkitgtk-6.0-4 libjavascriptcoregtk-6.0-1"
-NEOV=${NEOV:-2.54.2-2+neo6}
+NEOV=${NEOV:-2.54.5-1+neo6}
 BASE=${NEOV%+neo*}
-case $BASE in 2.54.2-2) NEWER=2.54.3-1 ;; 2.54.3-1) NEWER=2.54.4-1 ;; *) echo "NEOV $NEOV: no Debian versions for it here" >&2; exit 1 ;; esac
-echo "archive: $NEOV; Debian: $(echo 2.54.2-2 $BASE $NEWER | tr ' ' '\n' | sort -u | tr '\n' ' ')"
-# repo NAME VERSION...: a flat repository with both libraries at each version (no files: apt-get -s needs none)
+# NEWER: Debian's next upload after BASE (2.54.5-1: 2.54.6-1)
+NEWER=$(echo "$BASE" | awk -F- '{ n = split($1, v, "."); v[n]++; s = v[1]; for (i = 2; i <= n; i++) s = s "." v[i]; print s "-1" }')
+OLDNEO=2.54.3-1+neo6
+dpkg --compare-versions "$OLDNEO" lt "$NEOV" || { echo "NEOV $NEOV: not newer than $OLDNEO" >&2; exit 1; }
+echo "archive: $OLDNEO $NEOV, then $NEWER+neo6; Debian: $(echo 2.54.2-2 2.54.3-1 $BASE | tr ' ' '\n' | sort -u | tr '\n' ' ')then $NEWER"
+# repo NAME VERSION...: a flat repository with both libraries at each version (no files: apt-get -s needs none);
+# called again, it adds the versions
 repo() {
 	r=$t/repo-$1; shift; mkdir -p "$r"
 	for v; do for p in $LIBS; do
@@ -39,12 +46,13 @@ repo() {
 	done; done
 	(cd "$r" && apt-ftparchive release . > Release)
 }
-repo debian $(echo 2.54.2-2 $BASE $NEWER | tr ' ' '\n' | sort -u)
-repo vibeos "$NEOV"
+repo debian $(echo 2.54.2-2 2.54.3-1 $BASE | tr ' ' '\n' | sort -u)
+repo vibeos "$OLDNEO" "$NEOV"
 mkdir -p "$t/lists/partial"
 printf 'deb [trusted=yes] file:%s ./\ndeb [trusted=yes] file:%s ./\n' "$t/repo-debian" "$t/repo-vibeos" > "$t/sources.list"
 
-# root NAME STATE VERSION [pin]: a made-up root whose status has both libraries at VERSION, STATE "hold" or "install"
+# root NAME STATE VERSION [pin|PREF]: a made-up root whose status has both libraries at VERSION, STATE "hold" or
+# "install"; "pin" puts vibeos-builds.pref in it, a path that file instead
 root() {
 	d=$t/root-$1; mkdir -p "$d/prefs" "$d/empty" "$d/cache/archives/partial" "$d/admin/updates" "$d/admin/info"
 	: > "$d/admin/status"
@@ -52,7 +60,7 @@ root() {
 		printf 'Package: %s\nStatus: %s ok installed\nPriority: optional\nSection: libs\nArchitecture: arm64\nMaintainer: t <t@example.org>\nVersion: %s\nDescription: t\n\n' \
 			"$p" "$2" "$3" >> "$d/admin/status"
 	done
-	[ "${4:-}" != pin ] || cp "$PREF" "$d/prefs/vibeos-builds.pref"
+	case ${4:-} in "") ;; pin) cp "$PREF" "$d/prefs/vibeos-builds.pref" ;; *) cp "$4" "$d/prefs/vibeos-builds.pref" ;; esac
 	cat > "$d/apt.conf" <<-A
 	Dir "$d/"; Dir::State "$d/"; Dir::State::lists "$t/lists/"; Dir::State::status "$d/admin/status";
 	Dir::State::extended_states "$d/extended_states"; Dir::Cache "$d/cache/"; Dir::Etc "$d/";
@@ -61,42 +69,88 @@ root() {
 	APT::Architecture "arm64"; APT::Architectures { "arm64"; }; Acquire::Languages "none"; Debug::NoLocking "true";
 	A
 }
+# lists NAME: apt-get update through root NAME (the lists are shared: every root sees the repositories as they are now)
+lists() { APT_CONFIG=$t/root-$1/apt.conf apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }; }
 # upgrade NAME: what apt-get -s full-upgrade installs, "PACKAGE VERSION" per line, sorted
 upgrade() {
 	APT_CONFIG=$t/root-$1/apt.conf apt-get -s -q full-upgrade 2> "$t/root-$1/err" > "$t/root-$1/out" || { bad "$1: apt-get exit $?"; cat "$t/root-$1/err"; }
 	sed -n 's/^Inst \([^ ]*\) \[[^]]*\] (\([^ ]*\) .*/\1 \2/p' "$t/root-$1/out" | sort | tr '\n' ';'
 }
 want() { [ "$2" = "$3" ] && ok "$1: $3" || bad "$1: got '$2', want '$3'"; }
-NEO6="libjavascriptcoregtk-6.0-1 $NEOV;libwebkitgtk-6.0-4 $NEOV;"
+# set VERSION: both libraries at VERSION, as upgrade () prints them
+set_() { echo "libjavascriptcoregtk-6.0-1 $1;libwebkitgtk-6.0-4 $1;"; }
+NEO6=$(set_ "$NEOV")
+# pinned PRIORITY: vibeos-builds.pref with the WebKitGTK stanza at PRIORITY (the counter-examples)
+pinned() {
+	awk -v p="$1" '/^Package: libwebkitgtk-6.0-4 / { w = 1 } w && /^Pin-Priority:/ { $0 = "Pin-Priority: " p; w = 0 } { print }' \
+		"$PREF" > "$t/pref-$1"; echo "$t/pref-$1"; }
 
 root lists install 2.54.2-2+neo4 pin
-APT_CONFIG=$t/root-lists/apt.conf apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }
+lists lists
 
-# the pin itself: apt reads the file without a complaint, and gives +neo6 1001, Debian's versions 500
+# the pin itself: apt reads the file without a complaint, and gives the archive's builds Debian's own 500
 APT_CONFIG=$t/root-lists/apt.conf apt-cache policy libwebkitgtk-6.0-4 > "$t/policy" 2> "$t/policy.err"
 [ ! -s "$t/policy.err" ] && ok "apt reads vibeos-builds.pref without a warning" || { bad "apt warns about the pin:"; cat "$t/policy.err"; }
-grep -A1 -F " $NEOV 1001" "$t/policy" > /dev/null && ok "$NEOV at 1001" || { bad "$NEOV is not at 1001:"; cat "$t/policy"; }
-grep -A1 -F " $NEWER 500" "$t/policy" > /dev/null && ok "Debian's $NEWER at 500" || { bad "Debian's $NEWER is not at 500"; cat "$t/policy"; }
+grep -A1 -F " $NEOV 500" "$t/policy" > /dev/null && ok "$NEOV at 500" || { bad "$NEOV is not at 500:"; cat "$t/policy"; }
+grep -A1 -F " $BASE 500" "$t/policy" > /dev/null && ok "Debian's $BASE at 500" || { bad "Debian's $BASE is not at 500"; cat "$t/policy"; }
 
+# 1. the archive on Debian's newest version: ours is newer, so ours
+root debian-same install "$BASE" pin
+want "1. Debian's $BASE installed: ours, the newer" "$(upgrade debian-same)" "$NEO6"
+root debian-old install 2.54.2-2 pin
+want "1. Debian's 2.54.2-2 installed: ours" "$(upgrade debian-old)" "$NEO6"
+root old-neo install "$OLDNEO" pin
+want "1. $OLDNEO installed: ours" "$(upgrade old-neo)" "$NEO6"
+root free-neo4 install 2.54.2-2+neo4 pin
+want "1. +neo4 not held: ours" "$(upgrade free-neo4)" "$NEO6"
+root neo6 install "$NEOV" pin
+want "1. $NEOV installed: nothing (no loop)" "$(upgrade neo6)" ""
 root held-neo1 hold 2.54.2-2+neo1 pin
 want "0.1.6 image, +neo1 held, with the pin" "$(upgrade held-neo1)" ""
 root held-neo3 hold 2.54.2-2+neo3 pin
 want "hand install, +neo3 held, with the pin" "$(upgrade held-neo3)" ""
 root held-neo4 hold 2.54.2-2+neo4 pin
 want "hand install, +neo4 held, with the pin" "$(upgrade held-neo4)" ""
-root free-neo4 install 2.54.2-2+neo4 pin
-want "+neo4 not held, with the pin" "$(upgrade free-neo4)" "$NEO6"
-root free-neo1-nopin install 2.54.2-2+neo1
-want "+neo1 not held, without the pin (why the pin)" "$(upgrade free-neo1-nopin)" \
-	"libjavascriptcoregtk-6.0-1 $NEWER;libwebkitgtk-6.0-4 $NEWER;"
-root debian-newer install $NEWER pin
-want "Debian's newer $NEWER installed, with the pin: back to the archive's" "$(upgrade debian-newer)" "$NEO6"
-root debian-same install $BASE pin
-want "Debian's $BASE installed, with the pin" "$(upgrade debian-same)" "$NEO6"
-root debian-old install 2.54.2-2 pin
-want "Debian's 2.54.2-2 installed, with the pin" "$(upgrade debian-old)" "$NEO6"
-root neo6 install "$NEOV" pin
-want "+neo6 installed, with the pin" "$(upgrade neo6)" ""
+
+# 2. and 3. Debian uploads NEWER, the archive has not rebased yet
+repo debian "$NEWER"
+root lists-newer install "$NEOV" pin
+lists lists-newer
+APT_CONFIG=$t/root-lists-newer/apt.conf apt-cache policy libwebkitgtk-6.0-4 > "$t/policy-newer"
+grep -q "^  Candidate: $NEWER\$" "$t/policy-newer" && ok "apt policy, $NEOV installed: Candidate $NEWER" ||
+	{ bad "apt policy, $NEOV installed: the candidate is not $NEWER:"; cat "$t/policy-newer"; }
+root b-neo6 install "$NEOV" pin
+want "2. $NEOV installed, Debian's $NEWER: Debian's" "$(upgrade b-neo6)" "$(set_ "$NEWER")"
+root b-old-neo install "$OLDNEO" pin
+want "2. $OLDNEO installed, Debian's $NEWER: Debian's" "$(upgrade b-old-neo)" "$(set_ "$NEWER")"
+root b-debian install "$BASE" pin
+want "2. Debian's $BASE installed: Debian's $NEWER" "$(upgrade b-debian)" "$(set_ "$NEWER")"
+root b-newer install "$NEWER" pin
+want "3. Debian's $NEWER installed: nothing (never down to $NEOV)" "$(upgrade b-newer)" ""
+# the same with the pin at 1001 (up to 0.2.4) and at 990: why 500
+root b1001-neo6 install "$NEOV" "$(pinned 1001)"
+want "at 1001, $NEOV installed: held below Debian's $NEWER (why not 1001)" "$(upgrade b1001-neo6)" ""
+root b1001-newer install "$NEWER" "$(pinned 1001)"
+want "at 1001, Debian's $NEWER installed: back down to $NEOV (why not 1001)" "$(upgrade b1001-newer)" "$NEO6"
+root b990-neo6 install "$NEOV" "$(pinned 990)"
+want "at 990, $NEOV installed: still held below Debian's $NEWER (why not 990)" "$(upgrade b990-neo6)" ""
+root b990-debian install "$BASE" "$(pinned 990)"
+want "at 990, Debian's $BASE installed: $NEOV, not Debian's $NEWER (why not 990)" "$(upgrade b990-debian)" "$NEO6"
+
+# then the archive rebases on NEWER: ours again, from Debian's NEWER too
+repo vibeos "$NEWER+neo6"
+root lists-rebased install "$NEWER" pin
+lists lists-rebased
+root c-newer install "$NEWER" pin
+want "1. after the rebase, Debian's $NEWER installed: $NEWER+neo6" "$(upgrade c-newer)" "$(set_ "$NEWER+neo6")"
+root c-neo6 install "$NEOV" pin
+want "1. after the rebase, $NEOV installed: $NEWER+neo6" "$(upgrade c-neo6)" "$(set_ "$NEWER+neo6")"
+
+# back to the archive on Debian's newest for the holds below
+printf '' > "$t/repo-vibeos/Packages"; printf '' > "$t/repo-debian/Packages"
+repo debian $(echo 2.54.2-2 2.54.3-1 $BASE | tr ' ' '\n' | sort -u)
+repo vibeos "$OLDNEO" "$NEOV"
+lists lists
 
 # vibeos-unhold-builds, with the real dpkg-query on a made-up status and an apt-mark that records what it is asked and
 # turns "hold" into "install" in that status (after LOCKED failures: dpkg's lock)

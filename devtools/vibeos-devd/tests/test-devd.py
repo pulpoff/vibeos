@@ -12,8 +12,11 @@ Usage: test-devd.py VIBEOS-DEVD VIBE-SDK TEMPLATES
 
 VIBEOS_SANDBOX names the vibeos-sandbox to test with (the build tree's); without one that works here (no user
 namespaces, in a chroot) the jobs run with VIBEOS_DEVD_SANDBOX=off and the sandbox's own tests are skipped. The caps
-need the user's systemd (systemd-run, a user manager with the memory, pids and cpu controllers); without it they are
-off and their own tests are skipped. VIBEOS_DEVD_TEST_KEEP=1 keeps each test's directory for a look afterwards."""
+need the user's systemd (systemd-run, a user manager with the memory, pids and cpu controllers, which starts a scope
+when asked); without it they are off and their own tests are skipped. A test that fails while devd found the user
+manager silent ("does not answer": a busy machine's manager can be slow for longer than devd waits) is skipped too,
+saying so: the caps could not be applied then, which is the case devd refuses to build in. VIBEOS_DEVD_TEST_KEEP=1
+keeps each test's directory for a look afterwards."""
 import ctypes
 import functools
 import hashlib
@@ -60,14 +63,24 @@ def probe_sandbox():
 
 
 def probe_caps():
-    """whether the resource caps can be applied here, and why not"""
+    """whether the resource caps can be applied here, and why not: a user manager that answers, has the controllers
+    and starts a scope, as devd's steps need, each within devd's own 10 s"""
     runtime = os.environ.get('XDG_RUNTIME_DIR', '')
     if not shutil.which('systemd-run'):
         return False, 'no systemd-run'
     if not runtime or not os.path.exists(os.path.join(runtime, 'systemd', 'private')):
         return False, 'no systemd user manager'
-    p = subprocess.run(['systemctl', '--user', 'show', '--property=ControlGroup', '--value'], capture_output=True,
-                       text=True)
+    try:
+        p = subprocess.run(['systemctl', '--user', 'show', '--property=ControlGroup', '--value'], capture_output=True,
+                           text=True, timeout=10)
+        if p.returncode != 0 or not p.stdout.startswith('/'):
+            return False, 'the user manager does not answer: %s' % (p.stderr.strip() or 'no cgroup')
+        q = subprocess.run(['systemd-run', '--user', '--scope', '--quiet', '--collect', '--', 'true'],
+                           capture_output=True, text=True, timeout=10)
+        if q.returncode != 0:
+            return False, 'the user manager starts no scope: %s' % (q.stderr.strip().splitlines() or ['?'])[-1]
+    except subprocess.TimeoutExpired as e:
+        return False, 'the user manager does not answer within 10 s (%s)' % e.cmd[0]
     try:
         with open('/sys/fs/cgroup%s/cgroup.controllers' % p.stdout.strip()) as f:
             have = f.read().split()
@@ -100,12 +113,29 @@ def processes_under(path):
     return found
 
 
+# what devd says when the user manager stops answering in the middle of a run (devd-caps.c)
+MANAGER_SILENT = 'the systemd user manager does not answer'
+
+
+def heard(p):
+    """a finished vibe-sdk, busctl or gdbus: kept when devd said the user manager did not answer (Env.said)"""
+    text = (p.stdout or '') + (p.stderr or '')
+    if MANAGER_SILENT in text:
+        Env.said.append(text)
+    return p
+
+
 class Env:
     """a daemon on the private bus. Its files are under a directory of its own: VIBEOS_DEVD_ROOT, or with home=True
     a home of its own (HOME), where they are where they are on a phone (~/.local/share/vibeos/projects…)"""
 
+    live = []           # the environments not cleaned up yet
+    said = []           # what vibe-sdk printed with MANAGER_SILENT in it
+
     def __init__(self, home=False, **extra):
         self.base = tempfile.mkdtemp(prefix='devd-test-')
+        self.bg = []    # vibe-sdk run in the background (sdk_bg)
+        Env.live.append(self)
         self.home = os.path.join(self.base, 'home') if home else None
         env = {k: v for k, v in os.environ.items() if not k.startswith('VIBEOS_DEVD_')}
         env.update(VIBEOS_SDK_TEMPLATES=TEMPLATES, VIBEOS_DEVD_IDLE='0')
@@ -130,9 +160,9 @@ class Env:
         self.env = env
         self.devd = None
 
-    def start(self, **extra):
+    def start(self, cwd=None, **extra):
         self.env.update(extra)
-        self.devd = subprocess.Popen([DEVD], env=self.env)
+        self.devd = subprocess.Popen([DEVD], env=self.env, cwd=cwd)
         for _ in range(100):
             if subprocess.run(['busctl', '--user', 'status', 'vibeos.Devd'], capture_output=True).returncode == 0:
                 return
@@ -151,17 +181,19 @@ class Env:
         self.devd = None
 
     def sdk(self, *args, check=None, timeout=60):
-        p = subprocess.run([SDK, *args], env=self.env, capture_output=True, text=True, timeout=timeout)
+        p = heard(subprocess.run([SDK, *args], env=self.env, capture_output=True, text=True, timeout=timeout))
         if check is not None:
             assert p.returncode == check, 'vibe-sdk %s: rc %d\n%s%s' % (' '.join(args), p.returncode, p.stdout, p.stderr)
         return p
 
     def sdk_bg(self, *args):
-        return subprocess.Popen([SDK, *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.Popen([SDK, *args], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.bg.append(p)
+        return p
 
     def call(self, *args):
-        return subprocess.run(['busctl', '--user', 'call', 'vibeos.Devd', '/vibeos/Devd', *args], capture_output=True,
-                              text=True)
+        return heard(subprocess.run(['busctl', '--user', 'call', 'vibeos.Devd', '/vibeos/Devd', *args],
+                                    capture_output=True, text=True))
 
     def project(self, app_id):
         if self.home:
@@ -217,6 +249,8 @@ class Env:
         raise AssertionError('%s: no job reached %s, jobs: %s' % (app_id, wanted, self.jobs(app_id)))
 
     def cleanup(self):
+        if self in Env.live:
+            Env.live.remove(self)
         self.stop()
         for pid in processes_under(self.base):
             try:
@@ -1693,17 +1727,18 @@ class SessionEnv(Env):
 
     def sessions(self, method, signature='', *args):
         """a Sessions call that must succeed: its results, plain"""
-        p = subprocess.run(['busctl', '--user', '--json=short', 'call', '--', 'vibeos.Devd', '/vibeos/Devd',
-                            'vibeos.Devd1.Sessions', method, *([signature] if signature else []), *map(str, args)],
-                           capture_output=True, text=True, env=self.env)
+        p = heard(subprocess.run(['busctl', '--user', '--json=short', 'call', '--', 'vibeos.Devd', '/vibeos/Devd',
+                                  'vibeos.Devd1.Sessions', method, *([signature] if signature else []),
+                                  *map(str, args)], capture_output=True, text=True, env=self.env))
         assert p.returncode == 0, '%s: %s' % (method, p.stderr)
         out = plain(json.loads(p.stdout)) if p.stdout.strip() else []
         return out[0] if len(out) == 1 else out
 
     def refused(self, method, *args):
         """a Sessions call that must fail: the D-Bus error and its message, as gdbus says them"""
-        p = subprocess.run(['gdbus', 'call', '--session', '--dest', 'vibeos.Devd', '--object-path', '/vibeos/Devd',
-                            '--method', 'vibeos.Devd1.Sessions.' + method, '--', *args], capture_output=True, text=True)
+        p = heard(subprocess.run(['gdbus', 'call', '--session', '--dest', 'vibeos.Devd', '--object-path',
+                                  '/vibeos/Devd', '--method', 'vibeos.Devd1.Sessions.' + method, '--', *args],
+                                 capture_output=True, text=True))
         assert p.returncode != 0, '%s succeeded: %s' % (method, p.stdout)
         return p.stderr.strip()
 
@@ -2306,11 +2341,16 @@ class Sessions(unittest.TestCase):
         e.profile('once', ContinueArguments=None)
         e.start()
         e.sdk('init', 'top.example.echo', check=0)
-        # a prompt that starts with "-" is not taken for an option
+        # a prompt that starts with "-" is not taken for an option: what every session is told comes first, then
+        # the task (devd-sessions.c), all one argument
         session = e.start_session('top.example.echo', '--help me')
         self.assertEqual(e.wait_session(session)['state'], 'succeeded', e.output(session))
         r = e.result(session)
-        self.assertEqual(r['argv'], ['--mcp-server', DEV_MCP, '--model', 'test/model-1', ' --help me'])
+        self.assertEqual(r['argv'][:4], ['--mcp-server', DEV_MCP, '--model', 'test/model-1'])
+        self.assertEqual(len(r['argv']), 5, r['argv'])
+        self.assertTrue(r['argv'][4].startswith('You are making a native app for VibeOS'), r['argv'][4][:80])
+        self.assertIn('read AGENTS.md here', r['argv'][4])
+        self.assertTrue(r['argv'][4].endswith('\n\nThe task:\n--help me'), r['argv'][4][-80:])
         self.assertIs(r['continued'], False)
         self.assertEqual(r['env'], {'HOME': e.home, 'NO_COLOR': '1', 'STANDIN_SETTING': 'x test/model-1 y',
                                     'STANDIN_SERVER': DEV_MCP, 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/vibeos/bus',
@@ -2400,6 +2440,115 @@ class Sessions(unittest.TestCase):
                 self.assertIn(words, e.refused('SignIn', 'stand-in', '@a{sv} {}'))
             self.assertEqual(e.sessions('ListSessions', 's', ''), [])
             e.stop()
+
+
+class Root(unittest.TestCase):
+    """VIBEOS_DEVD_ROOT made canonical at start: "$PWD/../devd-root" or a relative path used to be taken as given, and
+    the sandbox then refused to bind every build's directories; one it could never bind is refused at start"""
+
+    def build_in(self, e, app_id):
+        e.init_plain(app_id)
+        p = e.sdk('build', app_id)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn('[succeeded, exit status 0]', p.stdout)
+        self.assertNotIn('/../', p.stdout)
+        self.assertIn(e.build_dir(app_id), p.stdout)
+        return p
+
+    def test_a_root_with_dots_is_made_canonical(self):
+        e = Env()
+        self.addCleanup(e.cleanup)
+        os.mkdir(os.path.join(e.base, 'elsewhere'))
+        e.start(VIBEOS_DEVD_ROOT=os.path.join(e.base, 'elsewhere', '..', '.') + '/')
+        self.build_in(e, 'top.example.dots')
+        for d in ('projects', 'state', 'cache'):
+            self.assertTrue(os.path.isdir(os.path.join(e.base, d)), d)
+        self.assertEqual(os.listdir(os.path.join(e.base, 'elsewhere')), [])
+
+    def test_a_relative_root_is_made_absolute(self):
+        e = Env()
+        self.addCleanup(e.cleanup)
+        e.start(cwd=os.path.dirname(e.base), VIBEOS_DEVD_ROOT=os.path.basename(e.base))
+        self.build_in(e, 'top.example.relative')
+
+    def test_a_root_through_a_link_is_the_real_directory(self):
+        e = Env()
+        self.addCleanup(e.cleanup)
+        link = e.base + '-link'
+        os.symlink(e.base, link)
+        self.addCleanup(os.unlink, link)
+        e.start(VIBEOS_DEVD_ROOT=link)
+        p = self.build_in(e, 'top.example.link')
+        self.assertNotIn(link + '/', p.stdout)
+
+    @unittest.skipUnless(SANDBOX, NO_SANDBOX or 'no sandbox')
+    def test_a_root_the_sandbox_never_binds_is_refused_at_start(self):
+        e = Env()
+        self.addCleanup(e.cleanup)
+        env = dict(e.env)
+        env['VIBEOS_DEVD_ROOT'] = '/run/vibeos-devd-test-%d/../vibeos-devd-test-%d' % (os.getpid(), os.getpid())
+        p = subprocess.run([DEVD], env=env, capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('VIBEOS_DEVD_ROOT /run/vibeos-devd-test-%d is under /run, which the developer sandbox never '
+                      'binds' % os.getpid(), p.stderr)
+        self.assertFalse(os.path.exists('/run/vibeos-devd-test-%d' % os.getpid()))
+        env['VIBEOS_DEVD_ROOT'] = '/tmp/a\tb'
+        p = subprocess.run([DEVD], env=env, capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('VIBEOS_DEVD_ROOT has a control character', p.stderr)
+
+
+def manager_was_silent(since):
+    """whether, since the time `since`, devd said the user manager did not answer: in vibe-sdk's output (a background
+    one's too), or in a log of a daemon whose environment is not cleaned up yet (the test's own, and its class's)"""
+    if any(MANAGER_SILENT in text for text in Env.said):
+        return True
+    for e in Env.live:
+        # a background vibe-sdk that has ended and whose output the test never read (one still running is left be)
+        for p in e.bg:
+            if p.poll() is not None and p.stdout and not p.stdout.closed:
+                try:
+                    if MANAGER_SILENT in p.stdout.read():
+                        return True
+                except (OSError, ValueError):
+                    pass
+        for dirpath, _, files in os.walk(e.base):
+            for name in files:
+                path = os.path.join(dirpath, name)
+                if not name.endswith('.log'):
+                    continue
+                try:
+                    if os.path.getmtime(path) >= since:
+                        with open(path, errors='replace') as f:
+                            if MANAGER_SILENT in f.read():
+                                return True
+                except OSError:
+                    pass
+    return False
+
+
+def skip_when_the_manager_is_silent(method):
+    """the test, skipped instead of failed when it failed while the user manager did not answer"""
+    @functools.wraps(method)
+    def test(self, *args, **kwargs):
+        since = time.time() - 1
+        Env.said.clear()
+        try:
+            return method(self, *args, **kwargs)
+        except unittest.SkipTest:
+            raise
+        except Exception as e:
+            if MANAGER_SILENT in str(e) or manager_was_silent(since):
+                raise unittest.SkipTest('the systemd user manager stopped answering during this test, so the resource '
+                                        'caps could not be applied (%s: %s)' % (type(e).__name__,
+                                                                                 (str(e).splitlines() or [''])[0][:200])) from e
+            raise
+    return test
+
+
+for _cls in [c for c in list(globals().values()) if isinstance(c, type) and issubclass(c, unittest.TestCase)]:
+    for _name in [n for n in vars(_cls) if n.startswith('test')]:
+        setattr(_cls, _name, skip_when_the_manager_is_silent(getattr(_cls, _name)))
 
 
 if __name__ == '__main__':

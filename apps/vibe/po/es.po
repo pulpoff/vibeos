@@ -2332,6 +2332,106 @@ msgstr "Volumen del tono"
 msgid "Alarm volume"
 msgstr "Volumen de alarmas"
 
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/dictate-tools-device.c
+msgid "Wi-Fi hotspot"
+msgstr "Punto de acceso Wi-Fi"
+
+#: src/dictate-tools-device.c
+msgid "Sound and vibration"
+msgstr "Sonido y vibración"
+
+#: src/dictate-tools-device.c
+msgid "Notifications"
+msgstr "Notificaciones"
+
+#: src/dictate-tools-device.c src/dictate-tools-phone.c
+msgid "Battery"
+msgstr "Batería"
+
+#: src/dictate-tools-device.c
+msgid "Display"
+msgstr "Pantalla"
+
+#: src/dictate-tools-device.c
+msgid "Display size and text"
+msgstr "Tamaño de visualización y texto"
+
+#: src/dictate-tools-device.c
+msgid "Night light"
+msgstr "Luz nocturna"
+
+#: src/dictate-tools-device.c
+msgid "Wallpaper and style"
+msgstr "Fondo de pantalla y estilo"
+
+#: src/dictate-tools-device.c
+msgid "Home screen"
+msgstr "Pantalla de inicio"
+
+#: src/dictate-tools-device.c
+msgid "Keyboard"
+msgstr "Teclado"
+
+#: src/dictate-tools-device.c
+msgid "Language and region"
+msgstr "Idioma y región"
+
+#: src/dictate-tools-device.c
+msgid "Date and time"
+msgstr "Fecha y hora"
+
+#: src/dictate-tools-device.c
+msgid "Accessibility"
+msgstr "Accesibilidad"
+
+#: src/dictate-tools-device.c
+msgid "Gestures"
+msgstr "Gestos"
+
+#. TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings?"
+msgstr "¿Abrir %s en Ajustes?"
+
+#: src/dictate-tools-device.c
+msgid "Settings will cover Vibe. To come back to Vibe, hold the power key."
+msgstr ""
+"Ajustes tapará Vibe. Para volver a Vibe, mantén pulsado el botón de "
+"encendido."
+
+#: src/dictate-tools-device.c
+msgctxt "card button"
+msgid "Open"
+msgstr "Abrir"
+
+#: src/dictate-tools-device.c
+msgctxt "card done"
+msgid "Opened"
+msgstr "Abierto"
+
+#. TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi")
+#: src/dictate-tools-device.c
+#, c-format
+msgid "Open %s in Settings? It covers Vibe: to come back, hold the power key."
+msgstr ""
+"¿Abrir %s en Ajustes? Tapará Vibe: para volver, mantén pulsado el botón de "
+"encendido."
+
+#: src/dictate-tools-device.c
+msgid "Press volume up or say yes to open it. Press volume down to stay here."
+msgstr ""
+"Pulsa subir volumen o di sí para abrirlo. Pulsa bajar volumen para quedarte "
+"aquí."
+
 #: src/dictate-tools-device.c
 msgid "Flashlight"
 msgstr "Linterna"
@@ -2349,6 +2449,10 @@ msgstr "%d %%"
 #: src/dictate-tools-device.c
 msgid "Brightness"
 msgstr "Brillo"
+
+#: src/dictate-tools-device.c
+msgid "Text size"
+msgstr "Tamaño del texto"
 
 #: src/dictate-tools-device.c
 msgid "Save a file"
@@ -2419,10 +2523,6 @@ msgstr "%d %%, cargando"
 #, c-format
 msgid "%d %%, about %s left"
 msgstr "%d %%, quedan unos %s"
-
-#: src/dictate-tools-phone.c
-msgid "Battery"
-msgstr "Batería"
 
 #: src/dictate-tools-phone.c
 #, c-format
@@ -2562,16 +2662,8 @@ msgid "Press volume up to send, or volume down to cancel."
 msgstr "Pulsa subir volumen para enviar, o bajar volumen para cancelar."
 
 #: src/dictate-tools-phone.c
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
-#: src/dictate-tools-phone.c
 msgid "On, not connected"
 msgstr "Activado, sin conexión"
-
-#: src/dictate-tools-phone.c
-msgid "Bluetooth"
-msgstr "Bluetooth"
 
 #. TRANSLATORS: Vibe's card when the user asked for directions and Navi, the maps app, is not installed
 #: src/dictate-tools-phone.c
@@ -2885,6 +2977,24 @@ msgstr "Cambiando el brillo…"
 #: src/dictate-tools-phone.c
 msgid "changed the brightness"
 msgstr "cambió el brillo"
+
+#. E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+#. * permissions, the sandbox or the software sources (dev-r2)
+#: src/dictate-tools-phone.c
+msgid "Changing the text size…"
+msgstr "Cambiando el tamaño del texto…"
+
+#: src/dictate-tools-phone.c
+msgid "changed the text size"
+msgstr "cambió el tamaño del texto"
+
+#: src/dictate-tools-phone.c
+msgid "Opening Settings…"
+msgstr "Abriendo Ajustes…"
+
+#: src/dictate-tools-phone.c
+msgid "opened a page of Settings"
+msgstr "abrió una página de Ajustes"
 
 #: src/dictate-tools-phone.c
 msgid "Controlling what plays…"

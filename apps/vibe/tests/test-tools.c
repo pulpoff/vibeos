@@ -1159,6 +1159,137 @@ test_vision_help (void)
   g_ptr_array_unref (s.shown);
 }
 
+/* the page enum open_settings_page offers the model (its definition), as a NULL-terminated list */
+static GPtrArray *
+offered_pages (void)
+{
+  g_autofree char *json = dictate_tools_definitions (areas_without (NULL), FALSE);
+  g_autoptr (JsonNode) root = json_from_string (json, NULL);
+  JsonArray *tools = json_node_get_array (root);
+  GPtrArray *pages = g_ptr_array_new_with_free_func (g_free);
+
+  for (guint i = 0; i < json_array_get_length (tools); i++)
+    {
+      JsonObject *function = json_object_get_object_member (json_array_get_object_element (tools, i), "function");
+      JsonObject *page;
+      JsonArray *list;
+
+      if (g_strcmp0 (json_object_get_string_member (function, "name"), "open_settings_page"))
+        continue;
+      page = json_object_get_object_member (json_object_get_object_member (json_object_get_object_member (
+                                              function, "parameters"), "properties"), "page");
+      list = json_object_get_array_member (page, "enum");
+      for (guint k = 0; k < json_array_get_length (list); k++)
+        g_ptr_array_add (pages, g_strdup (json_array_get_string_element (list, k)));
+    }
+  g_ptr_array_add (pages, NULL);
+  return pages;
+}
+
+/* E P2-6, plan item 15: the text size, as Settings' Font size, read back and undone ("make the writing bigger"); a
+ * page of Settings only from the allow-list, never SSH's, a PIN's or permissions' ("turn on SSH" refused); neither on
+ * a locked phone nor with the phone's settings switched off; in Vision help the page asked first, on a card */
+static void
+test_settings_tools (void)
+{
+  static const char *const never[] = {
+    "network", "connections", "vpn", "ssh", "mobile", "wwan", "lock-screen", "lockscreen", "lock_screen", "pin",
+    "users", "password", "privacy", "permissions", "camera", "microphone", "location", "apps", "applications",
+    "app", "accounts", "online-accounts", "about", "developer", "developer_options", "software", "sources",
+    "sandbox", "security", "system",
+  };
+  Seen s = { NULL, g_ptr_array_new_with_free_func (g_free) };
+  DictateToolContext ctx = { .areas = areas_without (NULL), .language = "en", .propose = seen_propose, .data = &s };
+  g_autoptr (GSettings) iface = g_settings_new ("org.gnome.desktop.interface");
+  g_autoptr (GPtrArray) names = offered (areas_without (NULL));
+  g_autoptr (GPtrArray) locked = offered_as (areas_without (NULL), TRUE);
+  g_autoptr (GPtrArray) off = offered (areas_without ("access-settings"));
+  g_autoptr (GPtrArray) pages = offered_pages ();
+  const char *const *allowed = tool_settings_pages ();
+  g_autofree char *bigger = NULL, *undo = NULL, *exact = NULL, *top = NULL, *between = NULL, *down = NULL;
+  g_autofree char *usual = NULL, *nothing = NULL, *ssh = NULL, *network = NULL, *ssh_switch = NULL, *page = NULL;
+  g_autofree char *card = NULL;
+
+  /* offered with the phone's settings on an unlocked phone, and only then */
+  for (guint i = 0; i < 2; i++)
+    {
+      const char *name = i ? "open_settings_page" : "set_text_size";
+
+      g_assert_true (has (names, name));
+      g_assert_false (has (locked, name));
+      g_assert_false (has (off, name));
+      g_assert_true (dictate_tools_risk_known (name));
+      g_assert_cmpint (dictate_tools_risk (name), ==, DICTATE_RISK_EVERYDAY);
+    }
+  /* the model is offered exactly the allow-list, and none of the pages Vibe never opens is in it; no tool turns SSH
+   * on */
+  g_assert_cmpuint (pages->len - 1, ==, g_strv_length ((char **) allowed));
+  for (guint i = 0; allowed[i]; i++)
+    g_assert_cmpstr (pages->pdata[i], ==, allowed[i]);
+  for (guint i = 0; i < G_N_ELEMENTS (never); i++)
+    g_assert_false (g_strv_contains (allowed, never[i]));
+  for (guint i = 0; i < names->len; i++)
+    g_assert_null (strstr (names->pdata[i], "ssh"));
+
+  /* "turn on SSH": refused, before anything is opened */
+  ssh = dictate_tools_run ("open_settings_page", "{\"page\":\"ssh\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (ssh, "does not open that page"));
+  network = dictate_tools_run ("open_settings_page", "{\"page\":\"network\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (network, "does not open that page"));
+  ssh_switch = dictate_tools_run ("set_phone_switch", "{\"switch\":\"ssh\",\"on\":true}", &ctx, 5000);
+  g_assert_nonnull (strstr (ssh_switch, "\"error\""));
+
+  /* a page from the list opens at once; in Vision help it is a card first, read out, confirmed by volume up */
+  g_setenv ("DICTATE_TEST_DRY_RUN", "1", TRUE);
+  page = dictate_tools_run ("open_settings_page", "{\"page\":\"text_size\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (page, "\"opened\":\"Settings > Display size and text\""));
+  g_assert_null (s.action);
+  dictate_vision_set_help (TRUE);
+  card = dictate_tools_run ("open_settings_page", "{\"page\":\"wifi\"}", &ctx, 5000);
+  dictate_vision_set_help (FALSE);
+  g_assert_nonnull (strstr (card, "Not opened yet"));
+  g_assert_nonnull (s.action);
+  g_assert_cmpstr (dictate_action_get_title (s.action), ==, "Open Wi-Fi in Settings?");
+  g_assert_nonnull (strstr (dictate_action_get_spoken (s.action), "hold the power key"));
+  g_assert_nonnull (strstr (dictate_action_get_keys (s.action), "volume up"));
+  g_assert_false (dictate_action_get_outward (s.action));
+  g_assert_cmpuint (dictate_action_get_countdown (s.action), ==, 0);
+  g_unsetenv ("DICTATE_TEST_DRY_RUN");
+
+  /* "make the writing bigger": a step up, read back, and undone */
+  g_settings_set_double (iface, "text-scaling-factor", 1.0);
+  bigger = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (bigger, "\"text_size_percent\":115"));
+  g_assert_nonnull (strstr (bigger, "\"was_percent\":100"));
+  g_assert_nonnull (strstr (bigger, "\"can_undo\":true"));
+  g_assert_cmpfloat_with_epsilon (g_settings_get_double (iface, "text-scaling-factor"), 1.15, 0.001);
+  undo = dictate_tools_run ("undo_last_action", "{}", &ctx, 5000);
+  g_assert_null (strstr (undo, "\"error\""));
+  g_assert_nonnull (strstr (undo, "text size is at 100 %"));
+  g_assert_cmpfloat_with_epsilon (g_settings_get_double (iface, "text-scaling-factor"), 1.0, 0.001);
+
+  /* a size is one of Settings' steps, the nearest; the largest goes no further; between two steps, the next one */
+  exact = dictate_tools_run ("set_text_size", "{\"percent\":140}", &ctx, 5000);
+  g_assert_nonnull (strstr (exact, "\"text_size_percent\":130"));
+  g_settings_set_double (iface, "text-scaling-factor", 2.0);
+  top = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (top, "already the largest"));
+  g_assert_null (strstr (top, "can_undo"));
+  g_settings_set_double (iface, "text-scaling-factor", 1.25);
+  between = dictate_tools_run ("set_text_size", "{\"change\":\"bigger\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (between, "\"text_size_percent\":130"));
+  g_settings_set_double (iface, "text-scaling-factor", 1.25);
+  down = dictate_tools_run ("set_text_size", "{\"change\":\"smaller\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (down, "\"text_size_percent\":115"));
+  usual = dictate_tools_run ("set_text_size", "{\"change\":\"usual\"}", &ctx, 5000);
+  g_assert_nonnull (strstr (usual, "\"text_size_percent\":100"));
+  nothing = dictate_tools_run ("set_text_size", "{}", &ctx, 5000);
+  g_assert_nonnull (strstr (nothing, "Either percent"));
+
+  g_clear_pointer (&s.action, dictate_action_unref);
+  g_ptr_array_unref (s.shown);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -1183,5 +1314,6 @@ main (int argc, char **argv)
   g_test_add_func ("/tools/android-keypad", test_android_keypad);
   g_test_add_func ("/tools/vision-help", test_vision_help);
   g_test_add_func ("/tools/emergency", test_emergency);
+  g_test_add_func ("/tools/settings-tools", test_settings_tools);
   return g_test_run ();
 }

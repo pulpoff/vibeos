@@ -831,9 +831,12 @@ poco)
 	# root, so a long fsck in the initramfs would reset the phone mid-run, at every boot. The kernel still replays
 	# the journal at the ro mount; systemd-fsck-root then checks the root with fsck -y while PID 1 pets the watchdog
 	# (vibeos-fsck-in-root.conf, above) and systemd-remount-fs makes it read-write. The initrd itself stays the k22
-	# ROM's, byte for byte (rebuilt on the phone it loses the modem)
-	sed 's/root=UUID=[0-9a-f-]* rw /root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro /' "$ME/mobian.conf" > "$ME/new.conf"
+	# ROM's, byte for byte (rebuilt on the phone it loses the modem). The entry's title, what systemd-boot's menu
+	# shows, says VibeOS (the k22 ROM's said Mobian); its file name, sort key and loader.conf's default stay as they are
+	sed -e 's/root=UUID=[0-9a-f-]* rw /root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro /' -e 's/^title Mobian$/title VibeOS/' \
+		"$ME/mobian.conf" > "$ME/new.conf"
 	grep -q 'root=LABEL=vibeos fsck.repair=yes fsck.mode=skip ro ' "$ME/new.conf" || { echo "ESP: no root= to change" >&2; exit 1; }
+	grep -qx 'title VibeOS' "$ME/new.conf" || { echo "ESP: no title to change" >&2; exit 1; }
 	mcopy -o -i "$W/boot/esp.img" "$ME/new.conf" ::/loader/entries/mobian.conf
 	mcopy -i "$W/boot/esp.img" ::/loader/entries/mobian.conf - | diff "$ME/mobian.conf" - > "$L/esp-entry.diff" || true
 	rm -rf "${ME:?}"

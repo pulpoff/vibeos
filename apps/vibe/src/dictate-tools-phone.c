@@ -3039,7 +3039,8 @@ undo_last_action (JsonObject *args, ToolRun *run, GError **error)
       else
         tool_error (error, "The last thing done was this: %s. That cannot be undone from here%s.",
                     tool ? tool->did : "an action",
-                    tool && !strcmp (tool->name, "open_app") ? "; the app can be closed in the recent apps" : "");
+                    tool && (!strcmp (tool->name, "open_app") || !strcmp (tool->name, "open_settings_page"))
+                    ? "; the app can be closed in the recent apps" : "");
       return NULL;
     }
   about = json_object_get_string_member_with_default (undo, "about", "it");
@@ -4555,7 +4556,7 @@ static const DictateTool TOOLS[] = {
     DICTATE_TIER_UNDOABLE, N_("changed a setting"), FALSE },
   { "get_phone_switches", "access-settings", N_("Checking the phone's settings…"),
     "What the quick settings show: the flashlight, Do Not Disturb, airplane mode, mobile data and battery saver on "
-    "or off, the media, ring and alarm volumes and the screen's brightness, in %.",
+    "or off, the media, ring and alarm volumes and the screen's brightness, in %, and the text size, in %.",
     "{\"type\":\"object\",\"properties\":{}}", tool_get_phone_switches,
     DICTATE_TIER_READ, N_("read the phone's settings"), FALSE },
   { "set_volume", "access-settings", N_("Changing the volume…"),
@@ -4575,6 +4576,30 @@ static const DictateTool TOOLS[] = {
     "\"change\":{\"type\":\"string\",\"enum\":[\"up\",\"down\"]}"
     "}}", tool_set_brightness,
     DICTATE_TIER_UNDOABLE, N_("changed the brightness"), FALSE },
+  /* E P2-6: Vibe changes only what is on this allow-list; never SSH, the PIN or lock, Developer options,
+   * permissions, the sandbox or the software sources (dev-r2) */
+  { "set_text_size", "access-settings", N_("Changing the text size…"),
+    "Sets the size of the writing in the apps, as Settings' Font size (Display > Display size and text): one of its "
+    "sizes, 85, 100 (the usual), 115, 130, 150, 180 or 200 %, or a step bigger or smaller, or back to the usual "
+    "size. For \"make the writing bigger\", \"I can't read this\", \"smaller text\". It can be undone.",
+    "{\"type\":\"object\",\"properties\":{"
+    "\"percent\":{\"type\":\"integer\",\"minimum\":85,\"maximum\":200},"
+    "\"change\":{\"type\":\"string\",\"enum\":[\"bigger\",\"smaller\",\"usual\"]}"
+    "}}", tool_set_text_size,
+    DICTATE_TIER_UNDOABLE, N_("changed the text size"), FALSE },
+  { "open_settings_page", "access-settings", N_("Opening Settings…"),
+    "Opens a page of the phone's Settings app, for the user to change something there themselves: Wi-Fi, "
+    "Bluetooth, the Wi-Fi hotspot, sound, notifications, battery, display, text size, night light, wallpaper, the "
+    "home screen, the keyboard, language, date and time, accessibility or gestures. Only these: SSH, the PIN and "
+    "the lock screen, passwords, permissions, accounts, Developer options, the sandbox and the software sources are "
+    "never opened or changed by Vibe; asked for one of those, say that Vibe does not do that. In Vision help it "
+    "asks first, on a card.",
+    "{\"type\":\"object\",\"properties\":{"
+    "\"page\":{\"type\":\"string\",\"enum\":[\"wifi\",\"bluetooth\",\"hotspot\",\"sound\",\"notifications\","
+    "\"battery\",\"display\",\"text_size\",\"night_light\",\"wallpaper\",\"home_screen\",\"keyboard\","
+    "\"language\",\"date_time\",\"accessibility\",\"gestures\"]}"
+    "},\"required\":[\"page\"]}", tool_open_settings_page,
+    DICTATE_TIER_UNDOABLE, N_("opened a page of Settings"), FALSE },
   { "media_control", "access-apps", N_("Controlling what plays…"),
     "Music and videos in the app playing them: play, pause, the next or the previous track, or status (what is "
     "playing, in which app).",

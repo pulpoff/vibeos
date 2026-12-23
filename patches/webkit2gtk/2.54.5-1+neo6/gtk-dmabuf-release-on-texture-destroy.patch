@@ -1,0 +1,102 @@
+Description: GTK: give a DMA-BUF buffer back to the web process only when GTK is done with it
+ AcceleratedBackingStore released the previous buffer to the web process (ReleaseBuffer) as soon as
+ the next one was snapshotted, and built its GdkDmabufTexture without a destroy notify. GTK still holds
+ that texture: in the widget's render node until the next frame, and with GtkGraphicsOffload on the
+ Wayland subsurface until the compositor releases the wl_buffer. The web process swap chain starts with
+ two buffers, so the frame after next was drawn into the buffer the compositor was still showing; the
+ compositor then showed frame N+2 before N+1 (content stepping back a few pixels while scrolling) or,
+ when scanning the buffer out, tore.
+ .
+ The texture now gets a destroy notify, and ReleaseBuffer is sent once WebKit has released the buffer
+ and every texture built on it is disposed. The web process grows its swap chain to a third buffer by
+ itself (it allocates one when no buffer is free, up to four).
+Author: pulpoff
+Forwarded: no
+Last-Update: 2026-11-30
+---
+diff --git a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
+index 8afe47d..0f904c9 100644
+--- a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
++++ b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
+@@ -49,6 +49,7 @@
+ #include <epoxy/egl.h>
+ #include <fcntl.h>
+ #include <gtk/gtk.h>
++#include <wtf/MainThread.h>
+ #include <wtf/TZoneMallocInlines.h>
+ #include <wtf/glib/GUniquePtr.h>
+ #include <wtf/glib/WTFGType.h>
+@@ -424,10 +425,36 @@ void AcceleratedBackingStore::BufferDMABuf::didUpdateContents(Buffer* previousBu
+         gdk_dmabuf_texture_builder_set_update_region(m_builder.get(), nullptr);
+     }
+ 
++    // The texture holds a reference on this buffer, dropped in textureDestroyed().
++    ref();
++    m_liveTextures++;
+     GUniqueOutPtr<GError> error;
+-    m_texture = adoptGRef(gdk_dmabuf_texture_builder_build(m_builder.get(), nullptr, nullptr, &error.outPtr()));
+-    if (!m_texture)
++    m_texture = adoptGRef(gdk_dmabuf_texture_builder_build(m_builder.get(), textureDestroyed, this, &error.outPtr()));
++    if (!m_texture) {
++        // GTK does not call the destroy notify for a texture it failed to create.
++        m_liveTextures--;
++        deref();
+         WTFLogAlways("Failed to create DMA-BUF texture of size %dx%d: %s", m_size.width(), m_size.height(), error->message);
++    }
++}
++
++void AcceleratedBackingStore::BufferDMABuf::textureDestroyed(gpointer data)
++{
++    ensureOnMainRunLoop([buffer = static_cast<BufferDMABuf*>(data)] {
++        ASSERT(buffer->m_liveTextures);
++        buffer->m_liveTextures--;
++        buffer->releaseIfUnused();
++        buffer->deref();
++    });
++}
++
++void AcceleratedBackingStore::BufferDMABuf::releaseIfUnused()
++{
++    if (!m_releaseRequested || m_liveTextures)
++        return;
++
++    m_releaseRequested = false;
++    didRelease();
+ }
+ 
+ RendererBufferDescription AcceleratedBackingStore::BufferDMABuf::description() const
+@@ -442,8 +469,10 @@ RefPtr<NativeImage> AcceleratedBackingStore::BufferDMABuf::asNativeImageForTesti
+ 
+ void AcceleratedBackingStore::BufferDMABuf::release()
+ {
++    m_releaseRequested = true;
++    // Dropping the last reference runs textureDestroyed() right here; otherwise it runs when GTK lets go.
+     m_texture = nullptr;
+-    didRelease();
++    releaseIfUnused();
+ }
+ #endif
+ 
+diff --git a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
+index cacd47c..2e12847 100644
+--- a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
++++ b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
+@@ -165,9 +165,18 @@ private:
+         RefPtr<WebCore::NativeImage> asNativeImageForTesting() const override;
+         void release() override;
+ 
++        static void textureDestroyed(gpointer);
++        void releaseIfUnused();
++
+         Vector<WTF::UnixFileDescriptor> m_fds;
+         GRefPtr<GdkDmabufTextureBuilder> m_builder;
+         GRefPtr<GdkTexture> m_texture;
++        // GTK keeps a texture after we drop it: until the next frame replaces its render node, and with
++        // GtkGraphicsOffload until the compositor releases the wl_buffer it was attached as. The web process
++        // must not draw into the buffer before then, so the buffer goes back to it only once every texture
++        // built on it is gone.
++        unsigned m_liveTextures { 0 };
++        bool m_releaseRequested { false };
+     };
+ #endif
+ 
