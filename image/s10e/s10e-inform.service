@@ -1,0 +1,19 @@
+# S-Boot's normal boot in the PMU's INFORM3 as early as the root file system is there, so a panic or a watchdog bite
+# comes back to VibeOS with its ramoops record (s10e-inform). The kernel's reboot-mode notifier still names the mode of
+# an orderly restart, after this.
+[Unit]
+Description=S10e: a reset with no mode comes back to VibeOS (PMU INFORM3)
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=/dev/mem
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/s10e-inform normal boot
+SyslogIdentifier=s10e-inform
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,14 @@
+# Galaxy S10e, S10 and S10+ sensor hub (bcm4775-shub): the hub reports in Android's axis convention,
+# iio-sensor-proxy expects X and Y the other way round. That is the S10e's matrix, the first line.
+#
+# The S10 and S10+ have the accelerometer mounted another way: Samsung's devicetrees give the hub the chip's
+# position (ssp-acc-position) 7 on every S10e and 4 on the retail S10 and S10+ (revisions 18 and up), and this
+# driver sends the hub no position, so on them the S10e's matrix is a quarter turn off (an upright S10 shows
+# landscape). Their matrix is the last line here, the one place to change it (s10e-model: which phone this is).
+# UNCONFIRMED on a phone: "0, 1, 0; -1, 0, 0" is the S10e's matrix composed with the turn from position 7 to 4 in
+# Samsung's position table; the tester's description of the S10 points at the opposite turn, "0, -1, 0; 1, 0, 0".
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{ACCEL_MOUNT_MATRIX}="-1, 0, 0; 0, -1, 0; 0, 0, 1"
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", IMPORT{program}="/usr/local/sbin/s10e-model udev"
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{S10E_MODEL}=="s10|s10plus", ENV{ACCEL_MOUNT_MATRIX}="0, 1, 0; -1, 0, 0; 0, 0, 1"
+# in_proximity_raw is the hub's own near (1) / far (0) decision
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-prox", ENV{PROXIMITY_NEAR_LEVEL}="1"

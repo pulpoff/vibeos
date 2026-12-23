@@ -1,0 +1,11 @@
+# s10e-inform's look again (s10e-inform-check.timer): logs a CHANGED line, with the sleeps since, when anything has
+# rewritten the reset-reason registers, and puts S-Boot's normal boot back.
+[Unit]
+Description=S10e: the PMU's INFORM3 still says normal boot
+After=s10e-inform.service
+ConditionPathExists=/dev/mem
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/s10e-inform normal timer
+SyslogIdentifier=s10e-inform

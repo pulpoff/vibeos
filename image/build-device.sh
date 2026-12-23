@@ -50,25 +50,32 @@ mask() { for u; do mkdir -p "$P/etc/systemd/system"; ln -sfn /dev/null "$P/etc/s
 # sleepd/NAME.conf as /etc/NAME.conf (in place of the stage's: from 0.1.8 the AOD's clock alarm, every aod_interval
 # minutes, is in the source and on in both files). gnss below checks that file's hooks. The S10e's before_sleep and
 # after_sleep, s10e-minimal, comes from sleepd/ too, in place of the stage's (from 0.1.8 a second "off" with no "on"
-# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off)
+# between, as after a restart of s10e-sleepd with the screen off, keeps what the first turned off), and so does its
+# deep_hook, s10e-deep (deep sleep with state=deep, the hook deciding when it is safe; the stage's, of 2026-11-09,
+# reloaded Wi-Fi and bound the sensor hub after every deep sleep, also when s10e-minimal had them off), and
+# s10e-sensors, which after_sleep runs to log that the sensors are back at each screen-on (and repairs them once)
 sleepd() {
 	[ -s "$W/sleepd/sleepd.txt" ] || "$T/sleepd/build.sh" "$W/sleepd" > "$L/sleepd.txt" 2>&1 || { cat "$L/sleepd.txt" >&2; exit 1; }
 	# one copy of each, from sleepd/: what the stage has at the same paths is replaced (said in the log), and a copy
 	# anywhere else in the package fails the build
-	m=${1%-sleepd}-minimal
-	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m; do
+	m=${1%-sleepd}-minimal h=${1%-sleepd}-deep s=${1%-sleepd}-sensors
+	for f in usr/local/sbin/$1 etc/$1.conf usr/local/sbin/$m usr/local/sbin/$h usr/local/sbin/$s; do
 		[ "$f" != "usr/local/sbin/$m" ] || [ -f "$T/sleepd/$m" ] || continue
+		[ "$f" != "usr/local/sbin/$h" ] || [ -f "$T/sleepd/$h" ] || continue
+		[ "$f" != "usr/local/sbin/$s" ] || [ -f "$T/sleepd/$s" ] || continue
 		[ ! -f "$P/$f" ] || log "sleep: the stage's /$f ($(sha256sum < "$P/$f" | cut -c1-16)) replaced"
 	done
-	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" \) ! -path "./usr/local/sbin/$1" \
-		! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./etc/systemd/*")
+	o=$(cd "$P" && find . \( -name "$1" -o -name "$1.conf" -o -name "$m" -o -name "$h" -o -name "$s" \) \
+		! -path "./usr/local/sbin/$1" ! -path "./etc/$1.conf" ! -path "./usr/local/sbin/$m" ! -path "./usr/local/sbin/$h" \
+		! -path "./usr/local/sbin/$s" ! -path "./etc/systemd/*")
 	[ -z "$o" ] || { echo "sleepd: other copies in the package: $o" >&2; exit 1; }
 	install -D -m 755 "$W/sleepd/$1" "$P/usr/local/sbin/$1"
 	install -D -m 644 "$T/sleepd/$1.conf" "$P/etc/$1.conf"
-	if [ -f "$T/sleepd/$m" ]; then
-		install -D -m 755 "$T/sleepd/$m" "$P/usr/local/sbin/$m"
-		log "sleep: /usr/local/sbin/$m <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$m" | cut -c1-16))"
-	fi
+	for x in $m $h $s; do
+		[ -f "$T/sleepd/$x" ] || continue
+		install -D -m 755 "$T/sleepd/$x" "$P/usr/local/sbin/$x"
+		log "sleep: /usr/local/sbin/$x <- sleepd/ ($(sha256sum < "$P/usr/local/sbin/$x" | cut -c1-16))"
+	done
 	log "sleep: /usr/local/sbin/$1 ($(sha256sum < "$P/usr/local/sbin/$1" | cut -c1-16), sleepd/sleepd.c $(sha256sum < "$T/sleepd/sleepd.c" | cut -c1-16)) and /etc/$1.conf <- sleepd/ ($(sha256sum < "$P/etc/$1.conf" | cut -c1-16))"
 }
 # gnss BOX SLEEPCONF (the S10e and the S20, 0.1.6): GNSS_DEBS, the folder of the tested GNSS set (DEBS.SHA256SUMS,
@@ -354,8 +361,11 @@ s10e)
 		'# sysinit.target (nearly every service at boot) started it again, until "start-limit-hit" marked it failed and' \
 		"# the system degraded. Run once; a failed run is still retried that way." \
 		"[Service]" "RemainAfterExit=yes" > "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf"
-	install -d "$P/etc/systemd/system/s10e-arm-reset.service.d"	# the same trap: sysinit.target, oneshot, re-run
-	cp "$P/etc/systemd/system/s10e-touch-bind.service.d/run-once.conf" "$P/etc/systemd/system/s10e-arm-reset.service.d/"
+	# s10e-arm-reset (the kit's, from when U-Boot was in RECOVERY) wrote S-Boot's recovery (INFORM3 0x12345674, SYSIP_DAT0
+	# 0xff) at every boot, which now sends a crash to LineageOS recovery, whose kernel overwrites the ramoops record. It
+	# also raced s10e-inform below (3.72 s and 3.75 s, 2026-12-21), so INFORM3 at ABOX's probe was either. Left out from
+	# vibeos-device-s10e 0.1.8+6 on: s10e-inform alone writes the reset reason (U-Boot's normal boot)
+	rm -f "$P/usr/local/sbin/s10e-arm-reset" "$P/etc/systemd/system/s10e-arm-reset.service"
 	sed -i 's| dyndbg="[^"]*"||' "$P/boot/s10e/bootargs.env"
 	# softlockup_panic=1 on the command line (owner 11-23: nothing stops the boot): a soft lockup before
 	# 60-hang-panic.conf's sysctl sets it hung the phone for ever; with it, panic=10 restarts it
@@ -414,6 +424,49 @@ s10e)
 	# brcmfmac as s10e-minimal does, under its lock (s10e-minimal comes from sleepd/, see sleepd below)
 	install -D -m 755 "$T/s10e/s10e-wifi-revive" "$P/usr/local/sbin/s10e-wifi-revive"
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
+	# the big and middle cores' top speeds capped (2026-12-19, the owner: hot while scrolling): the numbers are in the unit
+	install -D -m 644 "$T/s10e/s10e-speed-caps.service" "$P/etc/systemd/system/s10e-speed-caps.service"
+	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
+	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
+	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name
+	# Settings shows (the postinst below), the model exynos-cpd gives ModemManager. s10e-firstboot mounts the vendor
+	# partition as EROFS where it is not ext4 (the S10's LineageOS 23), and no longer says "no audio, Wi-Fi, Bluetooth
+	# or video" when it cannot while the package's firmware is all there. The stage's copies are replaced: each must be
+	# the one these were made from
+	install -m 755 "$T/s10e/s10e-model" "$P/usr/local/sbin/s10e-model"
+	for e in usr/local/sbin/s10e-firstboot:0729f8f5b6a4aab0:s10e-firstboot etc/udev/rules.d/61-s10e-sensors.rules:9d1cc5e035efba61:61-s10e-sensors.rules; do
+		f=${e%%:*} h=${e#*:}; h=${h%%:*}
+		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "$h" ] || { echo "the stage's /$f is not $h: look at it before replacing it" >&2; exit 1; }
+		install -m "$(stat -c %a "$P/$f")" "$T/s10e/${e##*:}" "$P/$f"
+	done
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
+		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"
+	# Network mode (2026-12-21): Settings' Mobile network > Network mode on the S10 family. exynos-cpd answers +WS46
+	# (test, read, set) with the CP's own mode, Samsung IPC NET 08:0a as Samsung's RIL sends it, and the AT port is
+	# tagged ID_MM_WS46_MODES, so ModemManager (+surya14, 0012-generic-ws46-network-modes.patch) offers and switches
+	# Automatic, 2G only, 2G/3G and 4G only (not 3G only or 3G/4G: Germany has no 3G, and calls fall back from LTE to
+	# GSM; the owner, 2026-12-21). Either half alone switches nothing: an older ModemManager ignores the tag, and
+	# without the tag ModemManager never asks for +WS46? or sets it (it only adds LTE to the modem's capabilities, from
+	# +WS46=?, and so follows the EPS registration with +CEREG). The stage's rule must be the one this was made from
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-ws46.diff" ||
+		{ echo "s10e/exynos-cpd-ws46.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	f=etc/udev/rules.d/78-exynos-cp-net.rules
+	[ "$(sha256sum < "$P/$f" | cut -c1-16)" = 3bc17a28d9d2c208 ] || { echo "the stage's /$f is not 3bc17a28d9d2c208: look at it before replacing it" >&2; exit 1; }
+	install -m 644 "$T/s10e/78-exynos-cp-net.rules" "$P/$f"
+	log "network mode: exynos-cpd's +WS46 <- s10e/exynos-cpd-ws46.diff, /$f <- s10e/78-exynos-cp-net.rules ($(sha256sum < "$P/$f" | cut -c1-16))"
+	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
+	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
+	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
+	# logging any rewrite; an orderly restart still names its own mode. sysrq-c on the S10e, 12-19 23:53: back in
+	# VibeOS in 36 s with the panic's record in pstore. The S10 and S10+ too: the same SoC devicetree (the PMU at
+	# 0x15860000, INFORM2/3 at 0x808/0x80c), the same reset-reason code in Samsung's kernels for all three, and
+	# U-Boot's s10e_normal already writes these values at their every boot (a crash on them not tried yet). In
+	# /etc/systemd/system as the other units, the paths of the copies installed by hand on the S10e on 12-19
+	install -m 755 "$T/s10e/s10e-inform" "$P/usr/local/sbin/s10e-inform"
+	for u in s10e-inform.service s10e-inform-check.service s10e-inform-check.timer; do
+		install -m 644 "$T/s10e/$u" "$P/etc/systemd/system/$u"
+	done
 	# HDMI sound: the stage's s10e-dp-audio, plus PipeWire's probe of the TV's card again when a session was left with
 	# no sink on it (probed before the link's stream ran: 12-15)
 	[ "$(sha256sum < "$P/usr/local/sbin/s10e-dp-audio" | cut -c1-16)" = d1ce791d40427fa5 ] ||
@@ -445,14 +498,46 @@ s10e)
 	identity s10e "Galaxy S10e" Samsung "Galaxy S10e"
 	sleepd s10e-sleepd
 	gnss s10e "$P/etc/s10e-sleepd.conf"
+	# logind's suspend stays off (the masks below), and says so: "Sleep verb 'suspend' is disabled by config"
+	install -D -m 644 "$T/s10e/60-s10e-sleepd.conf" "$P/etc/systemd/sleep.conf.d/60-s10e-sleepd.conf"
+	# the new daemon and its settings at once, not at the next boot; never during a call
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ] &&
+		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
+		systemctl try-restart s10e-sleepd.service || true
+	fi'
+	# the speed caps at once (two sysfs writes: harmless during a call); s10e-inform and its timer at once too (three
+	# register writes, U-Boot's own values; a no-op where they run already, as on the S10e that had them by hand)
+	POSTINST_SH=$POSTINST_SH'
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		systemctl restart s10e-speed-caps.service || true
+		systemctl start s10e-inform.service s10e-inform-check.timer || true
+	fi'
+	# the S10's and S10+'s own names (s10, "Galaxy S10"; s10plus, "Galaxy S10+") in place of the S10e's, which the
+	# postinst's first lines set on a new install (and an S10 test zip's package set before this): only while the host
+	# name and machine-info are the S10e's as this package has them, never over a name the user gave
+	POSTINST_SH=$POSTINST_SH'
+	m=$(/usr/local/sbin/s10e-model 2>/dev/null || echo s10e)
+	if [ "$m" != s10e ] && [ "$(cat /etc/hostname 2>/dev/null)" = "$(cat /usr/share/vibeos-device/hostname)" ] &&
+		cmp -s /etc/machine-info /usr/share/vibeos-device/machine-info; then
+		n=$(/usr/local/sbin/s10e-model name)
+		echo "$m" > /etc/hostname
+		sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$m/" /etc/hosts
+		sed "s/\"Galaxy S10e\"/\"$n\"/" /usr/share/vibeos-device/machine-info > /etc/machine-info
+	fi'
 	video h264,hevc		# MFC; VP9 not tried yet
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
-		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
-		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service
+		s10e-bt-addr.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
+		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
+		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
-	# the Mali-G76 floored at 572 MHz while touched (156 MHz rest: the first frames of a gesture at a quarter of the
-	# clock they needed, 2026-11-04); panfrost is loaded by s10e-gpu-load
-	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=572000000"
+	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
+	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried
+	# on it, "feels fine"). input-boost.c's 5.7 ms of GPU per launcher frame at 572 MHz is about 8 ms at 433 on the same
+	# 156-572 MHz curve, inside the 16.7 ms of a 60 Hz frame (an estimate: the GPU's voltages are not exposed). The
+	# hold stays 1000 ms; panfrost is loaded by s10e-gpu-load
+	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=433000000"
 	# boot: U-Boot (recovery, and boot for a whole-phone install): the first 4 MiB of v51-pinsleep (the S10e
 	# kit's default since 11-1x, r7's zip); the kernel, initramfs and arguments are in /boot/s10e above
 	head -c 4194304 "${S10E_UBOOT:?set S10E_UBOOT}" > "$W/boot/uboot.img"
@@ -460,7 +545,7 @@ s10e)
 	# Plymouth's boot.png has it), the two unlocked-bootloader warnings are the kit's (black)
 	cp "$K/tools/s10e-logo" "$W/boot/s10e-logo"; mkdir -p "$W/boot/boot-logo"
 	cp "$T/splash/vibeos/s10e/logo.jpg" "$K/boot-logo/svb_orange.jpg" "$K/boot-logo/booting_warning.jpg" "$W/boot/boot-logo/"
-	DESC="Galaxy S10e (beyond0lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
+	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,
