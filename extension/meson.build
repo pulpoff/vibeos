@@ -229,6 +229,13 @@ if gjs.found()
   test('componentsync', find_program('tests/componentsync.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a sculpted look's app icons from the launcher's icon packs (packicon.js), found as the launcher finds them, against
+# packs of the test's own (tests/pack-icon.sh); needs gjs. The looks in a whole shell are tests/shade-skins-shell.sh,
+# not run here (it starts one, under emulation for the phones' GNOME Shell)
+if gjs.found()
+  test('pack-icon', find_program('tests/pack-icon.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the brightness kept through a monitor change (a scale, a turn), every level saved, never a backlight at 0, over GNOME
 # Shell's own BrightnessManager on a stand-in EDID-less panel (tests/brightness-keep.sh); needs gjs, gresource and
 # glib-compile-schemas, and an installed GNOME Shell of 49 or later to take its brightnessManager.js from, else skipped
