@@ -74,6 +74,8 @@ const BIG_TEXT_BASELINE = 245;
 const LINE = 60;                        // the body's line pitch
 const MAX_LINES = 8;
 const MAX_ACTIONS = 3;
+const CUT_FADE = 48;                    // a sculpted look's row cut short: each text line fades out over this above the
+const CUT_DESCENT = 14;                 // ... cut, gone before it reaches the line's glyphs (its baseline and this)
 const ACTIONS_TOP = 12;                 // the action band starts under the last text line
 const ACTIONS_H = 144;
 const ACTION_BASELINE = 90;
@@ -571,11 +573,13 @@ class Row extends St.Widget {
         this._bigText.set_markup(markup);
         this._bigText.set_size(px(this._expandedEnd - CONTENT_X), -1);
         this._bigText.remove_clip();
+        this._bigClip = 0;
         this._lines = this._hasText ? countLines(this._bigText, markup, this._expandedEnd - CONTENT_X) : 0;
         if (this._lines > MAX_LINES) {
             // a fixed height ends the wrapped text in an ellipsis at that line
             this._bigText.height = px(MAX_LINES * LINE);
-            this._bigText.set_clip(0, 0, px(this._expandedEnd - CONTENT_X), px(MAX_LINES * LINE));
+            this._bigClip = px(MAX_LINES * LINE);
+            this._bigText.set_clip(0, 0, px(this._expandedEnd - CONTENT_X), this._bigClip);
             this._lines = MAX_LINES;
         }
         // the collapsed line is cut short: the expanded text cross-fades in over it
@@ -726,7 +730,8 @@ class Row extends St.Widget {
         const titleW = lerp(Math.min(this._titleW, this._collapsedEnd - CONTENT_X - infoW),
             Math.min(this._titleW, this._expandedEnd - CONTENT_X), p);
         this._title.width = px(Math.max(titleW, 0));
-        placeBaseline(this._title, CONTENT_X, lerp(collapsedBaseline, BIG_TITLE_BASELINE, p));
+        const titleBaseline = lerp(collapsedBaseline, BIG_TITLE_BASELINE, p);
+        placeBaseline(this._title, CONTENT_X, titleBaseline);
 
         // "• time": behind the title collapsed, behind the app name expanded
         const appW = Math.min(this._appW, this._expandedEnd - CONTENT_X - infoW);
@@ -741,8 +746,8 @@ class Row extends St.Widget {
 
         this._text.visible = this._hasText;
         this._bigText.visible = this._hasText && this._crossFade && p > 0;
+        const baseline = lerp(TEXT_BASELINE, BIG_TEXT_BASELINE, p);
         if (this._hasText) {
-            const baseline = lerp(TEXT_BASELINE, BIG_TEXT_BASELINE, p);
             placeBaseline(this._text, CONTENT_X, baseline);
             this._text.opacity = this._crossFade ? Math.round(255 * (1 - p)) : 255;
             placeBaseline(this._bigText, CONTENT_X, baseline);
@@ -760,6 +765,44 @@ class Row extends St.Widget {
         // the pill: centred in a one-line row, at the top otherwise
         const pillY = this._hasText ? PILL_Y : lerp((MIN_H - PILL_H) / 2, PILL_Y, p);
         this._pill.set_position(px(this._w - (ROW_W - PILL_X) - PILL_TOUCH), px(pillY - PILL_TOUCH));
+
+        // each line's own alpha and baseline, for a cut (_applyCut)
+        this._cutLines = [[this._title, 255, titleBaseline], [this._app, this._app.opacity, HEADER_BASELINE],
+            [this._dot, 255, infoBaseline], [this._time, 255, infoBaseline],
+            [this._actions, this._actions.opacity, actionsY + ACTION_BASELINE]];
+        if (this._hasText)
+            this._cutLines.push([this._text, this._text.opacity, baseline]);
+        this._bodyBaseline = baseline;
+        this._bodyAlpha = this._bigText.opacity;
+        this._applyCut();
+    }
+
+    // A sculpted look's row the stack's end cuts short (setVisibleRange): no line is cut through its glyphs. Each line
+    // fades out over CUT_FADE above the cut, gone before the cut reaches it; the wrapped body shows whole lines only.
+    // Opacities and a clip, nothing drawn offscreen.
+    _applyCut() {
+        if (!this._cutLines)
+            return;
+        const cut = look.skin && this._visibleH < this.heightFor(this.expandP) - 0.5 ? this._visibleH : Infinity;
+        const fade = baseline => (cut === Infinity ? 1 : clamp((cut - baseline - CUT_DESCENT) / CUT_FADE));
+        for (const [actor, alpha, baseline] of this._cutLines)
+            actor.opacity = Math.round(alpha * fade(baseline));
+        if (!this._hasText)
+            return;
+        // the body's lines wholly above the fade
+        let shown = this._lines;
+        while (shown > 0 && fade(this._bodyBaseline + (shown - 1) * LINE) < 1)
+            shown--;
+        const w = px(this._expandedEnd - CONTENT_X);
+        this._bigText.opacity = shown > 0 ? this._bodyAlpha : 0;
+        if (shown < this._lines) {
+            const bottom = px(this._bodyBaseline + (shown - 1) * LINE + CUT_DESCENT) - this._bigText.y;
+            this._bigText.set_clip(0, 0, w, Math.max(bottom, 0));
+        } else if (this._bigClip) {
+            this._bigText.set_clip(0, 0, w, this._bigClip);
+        } else {
+            this._bigText.remove_clip();
+        }
     }
 
     // --- the card: its height (the stack's clip) and corners
@@ -779,6 +822,7 @@ class Row extends St.Widget {
         this._card.set_size(px(this._w), px(bottom - top));
         this._shape.set_size(px(this._w), px(bottom - top));
         this._content.set_clip(0, px(top), px(this._w), px(bottom - top));
+        this._applyCut();
     }
 
     // the content's alpha in a heads-up's appear animation
