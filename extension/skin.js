@@ -22,7 +22,7 @@ import {SCALE} from './units.js';
 export {PART};
 
 // the parts whose off and on are the same picture
-const STATELESS = new Set([PART.PANEL, PART.PILL, PART.DECO]);
+const STATELESS = new Set([PART.PANEL, PART.PILL, PART.DECO, PART.CARD]);
 
 // The looks, by their value of vibeos.Shell shade-notification-theme (each look's module: its materials, its labels'
 // colours, its sun)
@@ -110,6 +110,83 @@ c *= 1.0 - 0.6 * show.w * shade;
 cogl_color_out = c * show.z;
 `;
 
+// A surface shown shorter than it was baked (setSlices): its picture's top and bottom kept as they are, the rows
+// between taken from it three ways, cross-faded where each is still inside the picture: from the top down, its middle
+// at the middle, from the bottom up. A plate's grain does not stretch, and what is at its middle stays there. Shown
+// taller: the caps as they are, and between them the picture's band between its caps, mirrored again and again, its
+// last stretch cross-faded into the bottom cap's own rows (a plate's grain and nothing of its ends repeats).
+//   slice   the shown height, the baked one, the caps (each end, the margin with it) and the blends' height (px)
+//   slice2  the band at the middle that shows the picture's middle (px)
+const SLICED_DECLARATIONS = `${DISPLAY_DECLARATIONS}
+uniform vec4 slice;
+uniform vec4 slice2;
+vec4 shown(float v, float x) {
+    vec2 uv = vec2(x, v);
+    vec4 off = texture2D(cogl_sampler0, uv);
+    vec4 on = texture2D(cogl_sampler1, uv);
+    return mix(off, on, show.x * step(x, show.y));
+}
+`;
+const SLICED_CODE = `
+vec2 uv = cogl_tex_coord_in[0].xy;
+float hs = slice.x, hb = slice.y, cap = slice.z, blend = slice.w;
+float y = uv.y * hs, a = hb - hs;
+vec4 c;
+if (a < 0.0) {
+    float band = max(hb - 2.0 * cap, 1.0);
+    if (y <= cap) {
+        c = shown(y / hb, uv.x);
+    } else if (y >= hs - cap) {
+        c = shown((y + a) / hb, uv.x);
+    } else {
+        float k = mod(y - cap, 2.0 * band);
+        c = shown((cap + (k < band ? k : 2.0 * band - k)) / hb, uv.x);
+        float into = smoothstep(hs - cap - min(blend, band), hs - cap, y);
+        if (into > 0.0)
+            c = mix(c, shown((y + a) / hb, uv.x), into);
+    }
+} else {
+float half_ = 0.5 * (slice2.x + blend);
+float y1 = 0.5 * hs - half_;
+if (a < 0.0)
+    y1 = min(y1, 0.5 * hb - 0.25 * a);
+// never into the caps; shorter than its two caps, the top half from the top and the bottom half from the bottom
+y1 = min(max(y1, cap + 0.5 * blend), 0.5 * hs);
+float y2 = max(hs - y1, y1);
+float tc = smoothstep(y1 - 0.5 * blend, y1 + 0.5 * blend, y);
+float cb = smoothstep(y2 - 0.5 * blend, y2 + 0.5 * blend, y);
+if (tc <= 0.0)
+    c = shown(y / hb, uv.x);
+else if (cb >= 1.0)
+    c = shown((y + a) / hb, uv.x);
+else {
+    vec4 mid = shown((y + 0.5 * a) / hb, uv.x);
+    if (tc < 1.0)
+        mid = mix(shown(y / hb, uv.x), mid, tc);
+    if (cb > 0.0)
+        mid = mix(mid, shown((y + a) / hb, uv.x), cb);
+    c = mid;
+}
+}
+float shade = c.a > 0.0 ? 1.0 - clamp(max(c.r, max(c.g, c.b)) / c.a * 6.0, 0.0, 1.0) : 0.0;
+c.rgb *= 1.0 - 0.07 * show.w;
+c *= 1.0 - 0.6 * show.w * shade;
+cogl_color_out = c * show.z;
+`;
+let slicedTemplate = null;
+
+function slicedPipeline(ctx) {
+    if (!slicedTemplate) {
+        slicedTemplate = Cogl.Pipeline.new(ctx);
+        slicedTemplate.set_layer_texture(0, whiteTexture(ctx));
+        slicedTemplate.set_layer_texture(1, whiteTexture(ctx));
+        for (const layer of [0, 1])
+            slicedTemplate.set_layer_wrap_mode(layer, Cogl.PipelineWrapMode.CLAMP_TO_EDGE);
+        slicedTemplate.add_snippet(Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, SLICED_DECLARATIONS, SLICED_CODE));
+    }
+    return slicedTemplate.copy();
+}
+
 function displayPipeline(ctx) {
     if (!displayTemplate) {
         displayTemplate = Cogl.Pipeline.new(ctx);
@@ -123,14 +200,30 @@ function displayPipeline(ctx) {
 
 // Baked pictures by what they were baked from: an element made again as it was (the power menu's buttons, built at
 // each opening; a popup's, baked while it is hidden) takes them as they are. The last BAKED_KEPT are kept.
+// A key a pinned surface holds (pin: a stand-in kept so that every element of its kind finds its pictures, the
+// notification cards') is never let go while it holds it.
 const BAKED_KEPT = 48;
 const baked = new Map();
+const pinned = new Map();               // key -> how many pinned surfaces hold it
 
 function keepBaked(key, textures) {
     baked.delete(key);
     baked.set(key, textures);
-    while (baked.size > BAKED_KEPT)
-        baked.delete(baked.keys().next().value);
+    for (const k of baked.keys()) {
+        if (baked.size <= BAKED_KEPT)
+            break;
+        if (!pinned.has(k))
+            baked.delete(k);
+    }
+}
+
+function pin(key, by) {
+    if (by)
+        pinned.set(key, (pinned.get(key) ?? 0) + 1);
+    else if ((pinned.get(key) ?? 0) > 1)
+        pinned.set(key, pinned.get(key) - 1);
+    else
+        pinned.delete(key);
 }
 
 // the pipelines and textures kept, for the extension's disable() and the tests
@@ -138,7 +231,9 @@ export function dropSkinCaches() {
     bakePipelines.clear();
     atlases.clear();
     baked.clear();
+    pinned.clear();
     displayTemplate = null;
+    slicedTemplate = null;
     white = null;
 }
 
@@ -166,9 +261,16 @@ class SkinSurface extends Clutter.Actor {
         this._pipeline = null;
         this._pxPerDp = null;           // null: the shell's (3 reference px a dp, units.js SCALE)
         this._turn = 0;                 // quarter turns it is shown turned by (setTurn)
+        this._slices = null;            // {bakeH, cap}: shown at any height from one picture (setSlices)
+        this._shownH = 0;
+        this._pin = false;              // its pictures kept for others (setPinned)
+        this._pinnedKey = null;
         this.gone = false;
         this.connect('destroy', () => {
             this.gone = true;
+            if (this._pinnedKey)
+                pin(this._pinnedKey, false);
+            this._pinnedKey = null;
             this._textures = this._pipeline = null;
         });
     }
@@ -211,10 +313,14 @@ class SkinSurface extends Clutter.Actor {
     place(x, y, w, h) {
         this._x = x;
         this._y = y;
-        if (w !== this._w || h !== this._h) {
+        this._shownH = h;
+        const bakeH = this._slices ? this._slices.bakeH : h;
+        if (w !== this._w || bakeH !== this._h) {
             this._w = w;
-            this._h = h;
+            this._h = bakeH;
             this._dirty();
+        } else if (this._slices) {
+            this.queue_redraw();
         }
         this._place();
     }
@@ -222,7 +328,35 @@ class SkinSurface extends Clutter.Actor {
     _place() {
         const m = this.margin;
         this.set_position((this._x ?? 0) - m, (this._y ?? 0) - m);
-        this.set_size(this._w + 2 * m, this._h + 2 * m);
+        this.set_size(this._w + 2 * m, (this._slices ? this._shownH : this._h) + 2 * m);
+    }
+
+    // Shown at any height from one picture @bakeH logical px tall (SLICED_CODE): its top and bottom @cap px as they
+    // are; @centre px at its middle shown from the picture's middle; cross-fades @blend px tall. A card whose height
+    // changes as it opens and closes, or a panel that grows with what is in it, is never baked again for it.
+    setSlices(bakeH, cap, centre = 0, blend = 0) {
+        this._slices = {bakeH, cap, centre, blend};
+        this._pipeline = null;
+        if (this._shownH)
+            this.place(this._x ?? 0, this._y ?? 0, this._w, this._shownH);
+    }
+
+    // its pictures kept for every surface baked as it is, as long as it is there (the stand-in a kind of element
+    // is baked ahead on)
+    setPinned(pinIt) {
+        this._pin = pinIt;
+        this._syncPin();
+    }
+
+    _syncPin() {
+        const key = this._pin && this._textures ? this._key : null;
+        if (key === this._pinnedKey)
+            return;
+        if (this._pinnedKey)
+            pin(this._pinnedKey, false);
+        this._pinnedKey = key;
+        if (key)
+            pin(key, true);
     }
 
     setParams(params) {
@@ -330,6 +464,7 @@ class SkinSurface extends Clutter.Actor {
         if (kept) {
             this._textures = kept;
             this._pipeline = null;
+            this._syncPin();
             return;
         }
         const m = this.margin;
@@ -374,7 +509,7 @@ class SkinSurface extends Clutter.Actor {
         pipeline.set_uniform_float(loc('uShape'), 4, 1, this._params.slice(0, 4).map(v => v * k));
         pipeline.set_uniform_float(loc('uShape2'), 4, 1, this._params.slice(4, 8).map(v => v * k));
         pipeline.set_uniform_float(loc('uGlyph'), 4, 1, glyphBox);
-        pipeline.set_uniform_float(loc('uLight'), 4, 1, [lx, ly, lz, 0]);
+        pipeline.set_uniform_float(loc('uLight'), 4, 1, [lx, ly, lz, this._turn]);
         pipeline.set_uniform_float(loc('uAtlas'), 4, 1, [atlas.get_width(), 0, 0, 0]);
         const textures = [];
         // a part with no state (a panel, a pill, a decoration) is baked once, for both
@@ -400,6 +535,7 @@ class SkinSurface extends Clutter.Actor {
         this._textures = textures;
         keepBaked(key, textures);
         this._pipeline = null;
+        this._syncPin();
     }
 
     vfunc_paint_node(root, paintContext) {
@@ -410,14 +546,23 @@ class SkinSurface extends Clutter.Actor {
             return;
         const ctx = paintContext.get_framebuffer().get_context();
         this._bake(ctx);
+        const slices = this._slices;
         if (!this._pipeline) {
-            this._pipeline = displayPipeline(ctx);
+            this._pipeline = slices ? slicedPipeline(ctx) : displayPipeline(ctx);
             this._pipeline.set_layer_texture(0, this._textures[0]);
             this._pipeline.set_layer_texture(1, this._textures[1]);
             this._show = this._pipeline.get_uniform_location('show');
+            this._slice = slices ? this._pipeline.get_uniform_location('slice') : -1;
+            this._slice2 = slices ? this._pipeline.get_uniform_location('slice2') : -1;
         }
         this._pipeline.set_uniform_float(this._show, 4, 1, [this._mixOn, this._split, opacity, this._press]);
         const [w, h] = this.allocation.get_size();
+        if (slices) {
+            // in the actor's px: the margins with the caps
+            const m = this.margin;
+            this._pipeline.set_uniform_float(this._slice, 4, 1, [h, this._h + 2 * m, slices.cap + m, slices.blend]);
+            this._pipeline.set_uniform_float(this._slice2, 4, 1, [slices.centre, 0, 0, 0]);
+        }
         const node = Clutter.PipelineNode.new(this._pipeline);
         node.add_texture_rectangle(new Clutter.ActorBox({x1: 0, y1: 0, x2: w, y2: h}), 0, 0, 1, 1);
         root.add_child(node);

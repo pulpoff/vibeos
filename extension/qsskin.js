@@ -26,12 +26,12 @@ export {dropSkinCaches, SkinBackdrop, skinOf} from './skin.js';
 
 // the springs: a press (stiff, a little bounce as it comes up) and a state's change (as the tiles' colours spring)
 const PRESS_SPRING = {stiffness: 2200, dampingRatio: 0.8};
-const STATE_SPRING = {stiffness: 1500, dampingRatio: 1};
+export const STATE_SPRING = {stiffness: 1500, dampingRatio: 1};
 const SLIDE_SPRING = {stiffness: 700, dampingRatio: 0.8};    // a wide tile's coin across its track: ~220 ms, a little over
 const GLIDE_SPRING = {stiffness: 3000, dampingRatio: 1};    // a knob gliding to where the finger came down
 const PRESS_MIN_MS = 90;                // a tap shows its press this long at the least
-const SINK = 0.05;                      // pressed in, an element is this much smaller...
-const KNOB_SINK = 0.08;                 // ... a slider's knob more
+export const SINK = 0.05;                      // pressed in, an element is this much smaller...
+export const KNOB_SINK = 0.08;                 // ... a slider's knob more
 const RISE = 0.05;                      // a toggle grows by up to this as it turns on or off
 const GLIDE_FROM = 0.02;                // a knob glides to a finger at least this far (of the slot) from it
 
@@ -83,7 +83,7 @@ export function animationsOn() {
 
 // A value springing to its targets, @apply(value) at each frame; at once without animations or while @owner is not
 // shown. onDone: after it gets there.
-class Sprung {
+export class Sprung {
     constructor(owner, params, apply, value = 0) {
         this._owner = owner;
         this._params = params;
@@ -137,7 +137,7 @@ class Sprung {
 }
 
 // A press's spring: down at once, up no sooner than PRESS_MIN_MS after (a quick tap shows too)
-class Press extends Sprung {
+export class Press extends Sprung {
     constructor(owner, apply) {
         super(owner, PRESS_SPRING, apply);
         this._downAt = 0;
@@ -181,10 +181,15 @@ class Press extends Sprung {
 const PRESS_BEGIN = new Set([Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.BUTTON_PRESS]);
 const PRESS_END = new Set([Clutter.EventType.TOUCH_END, Clutter.EventType.TOUCH_CANCEL,
     Clutter.EventType.BUTTON_RELEASE]);
+const PRESS_MOVE = new Set([Clutter.EventType.TOUCH_UPDATE, Clutter.EventType.MOTION]);
+const PRESS_SLOP = 24;                  // a press moved this far is a drag (the shade's, a page's): it lets go
 
-function watchPress(actor, press) {
-    // the end of the touch, wherever it comes (a finger that slid off the tile ends elsewhere)
-    let stageId = 0;
+// An element's press from the touch (or the button) itself: down as it lands on @actor, up as it ends, wherever,
+// or once it has moved past the slop. Not from St.Button's pressed, which a button with a long-press gesture (a
+// tile that opens its settings) has only once the finger is lifted, nor from crossing events: a gesture taking
+// the touch over sends the button a leave while the finger is still on it.
+export function watchPress(actor, press) {
+    let stageId = 0, x0 = 0, y0 = 0;
     const release = () => {
         if (stageId)
             global.stage.disconnect(stageId);
@@ -194,24 +199,33 @@ function watchPress(actor, press) {
     };
     const ids = [
         actor.connect('captured-event', (_a, event) => {
-            if (PRESS_BEGIN.has(event.type())) {
-                press.set(true);
-                stageId ||= global.stage.connect('captured-event', (_s, e) => {
-                    if (PRESS_END.has(e.type()))
+            if (!PRESS_BEGIN.has(event.type()))
+                return Clutter.EVENT_PROPAGATE;
+            press.set(true);
+            [x0, y0] = event.get_coords();
+            stageId ||= global.stage.connect('captured-event', (_s, e) => {
+                const type = e.type();
+                if (PRESS_END.has(type)) {
+                    release();
+                } else if (PRESS_MOVE.has(type)) {
+                    const [x, y] = e.get_coords();
+                    if (Math.hypot(x - x0, y - y0) > px(PRESS_SLOP))
                         release();
-                    return Clutter.EVENT_PROPAGATE;
-                });
-            }
+                }
+                return Clutter.EVENT_PROPAGATE;
+            });
             return Clutter.EVENT_PROPAGATE;
         }),
-        actor.connect('leave-event', () => {
-            release();
+        // a mouse that leaves it lets go; a touch's crossings are the gestures'
+        actor.connect('leave-event', (_a, event) => {
+            if (!event.get_event_sequence())
+                release();
             return Clutter.EVENT_PROPAGATE;
         }),
         actor.connect('notify::pressed', () => {
             if (actor.pressed)
                 press.set(true);
-            else
+            else if (!stageId)
                 release();
         }),
     ];
@@ -223,7 +237,7 @@ function watchPress(actor, press) {
 }
 
 // pressed in by @v: @actor smaller about its centre by @sink (and @scale besides), @surface's shadow drawn in
-function showPress(actor, surface, v, sink = SINK, scale = 1) {
+export function showPress(actor, surface, v, sink = SINK, scale = 1) {
     surface.setPress(clamp(v));
     const k = scale * (1 - sink * v);
     actor.set_pivot_point(0.5, 0.5);
@@ -555,6 +569,8 @@ export class SliderSkin {
             slider.insert_child_below(s, parts.track);
         }
         this._track.setStyle(style);
+        // its fill (the on picture) up to the split at the knob, the slot's own (off) past it
+        this._track.setMix(1);
         // a look with a scale under the slot: its ends' figures
         this._figures = this._g.scale ? ['0', '100'].map(t => {
             const text = new Clutter.Text({text: t, font_name: fontName(font(8, 500)),
@@ -830,6 +846,46 @@ export class PanelSkin {
         if (this._settleId)
             GLib.source_remove(this._settleId);
         this._settleId = 0;
+        this._surface.destroy();
+    }
+}
+
+// --- a plate that grows and shrinks with what it is under (a notification's card, the notification panel): one
+// picture, cut to its height as it changes (skin.js setSlices), never baked again for a new height
+
+export class PlateSkin {
+    // in @actor (a child of it, under its other children), as large as it is. @part: PART.CARD or PART.PANEL;
+    // reference px: @bakeH the height its picture is baked at, @cap its ends kept whole, @centre its middle's band,
+    // @blend its cross-fades; @radius its corners; @style the part's variant (skin.js setStyle)
+    constructor(actor, skin, part, {bakeH, cap, centre = 0, blend = 0, radius, style = 0}) {
+        this._actor = actor;
+        this._skin = skin;
+        this._surface = new SkinSurface(part);
+        this._surface.setSkin(skin);
+        this._surface.setStyle(style);
+        this._surface.setSlices(px(bakeH), px(cap), px(centre), px(blend));
+        this._surface.setParams([px(radius)]);
+        actor.insert_child_at_index(this._surface, 0);
+        actor.connectObject('notify::width', () => this._fit(), 'notify::height', () => this._fit(), this);
+        this._fit();
+    }
+
+    get skin() {
+        return this._skin;
+    }
+
+    get surface() {
+        return this._surface;
+    }
+
+    _fit() {
+        const [w, h] = [this._actor.width, this._actor.height];
+        if (w > 0 && h > 0)
+            this._surface.place(0, 0, w, h);
+    }
+
+    destroy() {
+        this._actor.disconnectObject(this);
         this._surface.destroy();
     }
 }

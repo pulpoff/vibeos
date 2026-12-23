@@ -13,6 +13,9 @@
 //             its state changes and its look follows it on a spring, there and back, nothing baked; a wide tile's coin
 //             slides along its track, to its start on and its end off
 //   reduce    with Reduce animations a tap shows its state at once
+//   notifications  two notifications come: the panel and every card the look's (one picture for the cards, cut to each
+//             one's height), its texts in the look's colours, nothing baked as they come, show, expand and are cleared;
+//             "No notifications" in the look's colour after
 //   decor     Space's wide tiles know where their labels end (their decoration keeps clear of them)
 //   vibeos    back on the VibeOS look: the theme's colours again, nothing of the looks left
 //
@@ -33,6 +36,8 @@ const FAST = GLib.getenv('SKINS_FAST') === '1';
 // the tiles a tap changes with nothing but settings behind them (the rest need NetworkManager, BlueZ, a torch...)
 // how long a spring may take to show its end: under emulation each frame is a second or more
 const SPRING_WAIT = 120 * 1000;
+// a frame at most, emulated (seconds; on a phone it is the next)
+const FRAME_WAIT = 8 * 1000;
 const TOGGLED = new Set(['rotation', 'dark', 'nightlight', 'location', 'dnd']);
 let failures = 0;
 // (on stderr: unbuffered, so a run that hangs shows how far it got)
@@ -123,22 +128,33 @@ export async function run() {
 
     // every bake, counted and timed. SKINS_FAST=1: a stand-in pixel for each state instead of the bake, for a quick
     // run of the wiring under emulation (a real bake there takes a minute or more)
+    const fastBaked = new Map();
     const proto = S.SkinSurface.prototype, bake = FAST ? function (ctx) {
         const key = this._bakeKey(this._scale());
         if (key === this._key && this._textures)
             return;
         this._key = key;
-        this._textures = [60, 220].map(v => Cogl.Texture2D.new_from_data(ctx, 1, 1, Cogl.PixelFormat.RGBA_8888_PRE, 4,
-            new Uint8Array([v, v, v, 255])));
+        // kept by what they were made from, as skin.js keeps its pictures
+        if (!fastBaked.has(key)) {
+            fastBaked.set(key, [60, 220].map(v => Cogl.Texture2D.new_from_data(ctx, 1, 1,
+                Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([v, v, v, 255]))));
+        }
+        this._textures = fastBaked.get(key);
         this._pipeline = null;
+        this._syncPin?.();
     } : proto._bake;
+    // a picture taken as it was baked before (skin.js keeps them by what they were baked from) is not a bake
     let bakes = 0, bakeUs = 0;
+    let baked = [];                     // what each bake was for: part, style and size, to say what an opening baked
+    const seen = new WeakSet();
     proto._bake = function (ctx) {
         const before = this._textures, t0 = GLib.get_monotonic_time();
         bake.call(this, ctx);
-        if (this._textures !== before) {
+        if (this._textures !== before && !seen.has(this._textures)) {
+            seen.add(this._textures);
             bakes++;
             bakeUs += GLib.get_monotonic_time() - t0;
+            baked.push(`part ${this._part}/${this._style} ${Math.round(this._w)}x${Math.round(this._h)}`);
         }
     };
     const surfaces = () => {
@@ -189,6 +205,13 @@ export async function run() {
 
     for (const look of ['vibeos-business', 'vibeos-space']) {
         const skin = S.skinOf(look);
+        // the animations as each look starts (the one before may have left them held off)
+        say('INFO', `${look}: animations ${St.Settings.get().enable_animations ? 'on' : 'off'}, ` +
+            `enable-animations ${iface.get_boolean('enable-animations')}`);
+        if (!St.Settings.get().enable_animations && iface.get_boolean('enable-animations')) {
+            St.Settings.get().uninhibit_animations();
+            say('INFO', `${look}: animations held off again: let go`);
+        }
         // --- taken
         bakes = 0;
         bakeUs = 0;
@@ -214,11 +237,18 @@ export async function run() {
             `${Math.round(bakeUs / 1000)} ms in all, ${Math.round((GLib.get_monotonic_time() - t0) / 1000)} ms ` +
             'from the choice');
 
+        // the notification panel's and the cards' pictures too
+        const stack = shade._stack;
+        check(`${look} ahead: the notification panel and the cards baked while shut`, await until(() =>
+            shade._panelSkin?.surface.baked && stack._standIn?.baked, 5 * 60 * 1000),
+        `panel ${shade._panelSkin?.surface.baked}, card ${stack._standIn?.baked}`);
+
         // --- open
         let before = bakes;
+        baked = [];
         await at(1, 1);
         await sleep(1500);
-        check(`${look} open: nothing baked as it opens`, bakes === before, `${bakes - before} bakes`);
+        check(`${look} open: nothing baked as it opens`, bakes === before, `${bakes - before} bakes ${baked.join('; ')}`);
         await shot(`${look}-open`);
         if (!TABLET) {
             check(`${look} open: the panel round the small tiles shows`, qs._smallPanel._surface.visible &&
@@ -237,23 +267,40 @@ export async function run() {
         const dnd = tileOf('dnd');
         const wasOn = !!state.dnd;
         before = bakes;
+        say('INFO', `${look} press: modal ${Main.modalCount}, grab ${global.stage.get_grab_actor?.()?.toString() ?? 'none'}`);
         // on its coin, wherever it is along the track: the tile's toggle (the rest of it opens its settings)
         const [dx, dy] = centre(dnd._skinned._coin ?? dnd._skinned._surface);
-        // the springs run on the frame clock, at most 0.1 s a frame (motion.js): under emulation, at a frame or two a
-        // second, the waits are for what the frames show, not for times
+        // The springs run on the frame clock, at most 0.1 s a frame (motion.js), and events are taken at frames: under
+        // emulation, at a frame or two a second, a finger held until the sink shows would be a long press. So a tap,
+        // the press's targets recorded as they are set, and the tile's own events with them.
+        const press = dnd._skinned._press, targets = [], buttonPressed = [];
+        const set = press.set.bind(press);
+        press.set = down => {
+            targets.push(down ? 1 : 0);
+            set(down);
+        };
+        const seenTypes = [];
+        const seenIds = [dnd.connect('captured-event', (_a, e) => {
+            seenTypes.push(`${e.type()}${e.get_event_sequence() ? 't' : ''}`);
+            return Clutter.EVENT_PROPAGATE;
+        }), dnd.connect('leave-event', (_a, e) => {
+            seenTypes.push(`leave${e.get_event_sequence() ? 't' : ''}`);
+            return Clutter.EVENT_PROPAGATE;
+        }), dnd.connect('notify::pressed', () => buttonPressed.push(dnd.pressed))];
         touch.notify_touch_down(now(), 0, dx, dy);
-        const sank = await until(() => dnd._skinned._surface._press > 0.9, SPRING_WAIT);
-        const pressedScale = dnd._content.scale_x, pressed = dnd._skinned._surface._press;
-        say('INFO', `${look} press: held, St.Button's own pressed ${dnd.pressed}, the skin's press ` +
-            `${dnd._skinned._press.target}`);
+        await sleep(250);
         touch.notify_touch_up(now(), 0);
         const from = wasOn ? 1 : 0;
         await until(() => dnd._skinned._surface._mixOn !== from, SPRING_WAIT);
         const mid = dnd._skinned._surface._mixOn;
-        await until(() => !dnd._skinned._state.running && dnd._skinned._surface._press < 0.01, SPRING_WAIT);
-        check(`${look} press: the tile sinks under the finger`, sank && pressedScale < 0.99 && pressed > 0.9,
-            `scale ${pressedScale.toFixed(3)}, press ${pressed.toFixed(2)}`);
-        check(`${look} press: and comes up again`, Math.abs(dnd._content.scale_x - 1) < 0.002 &&
+        await until(() => !dnd._skinned._state.running && press.value < 0.01 && targets.at(-1) === 0, SPRING_WAIT);
+        delete press.set;
+        for (const id of seenIds)
+            dnd.disconnect(id);
+        say('INFO', `${look} press: the tile saw ${seenTypes.join(' ') || 'nothing'}; St.Button's pressed ` +
+            `${buttonPressed.join(' ') || 'never changed'}`);
+        check(`${look} press: the tile sinks under the finger`, targets[0] === 1, `press ${targets.join(' ')}`);
+        check(`${look} press: and comes up again`, targets.at(-1) === 0 && Math.abs(dnd._content.scale_x - 1) < 0.002 &&
             dnd._skinned._surface._press < 0.01, `${dnd._content.scale_x.toFixed(3)}`);
         check(`${look} press: the tap turns it on, on a spring`, !!state.dnd !== wasOn &&
             dnd._skinned._surface._mixOn === 1 - from && mid > 0 && mid < 1,
@@ -276,7 +323,8 @@ export async function run() {
         for (let i = 1; i <= 12; i++) {
             const x = a + (0.2 + 0.05 * i) * (b - a);
             touch.notify_touch_motion(now(), 0, x, ty + slider._track.height / 2);
-            await sleep(120);
+            // at the next frame (an emulated one takes seconds)
+            await until(() => Math.abs(knobAt() - x) < 3, FRAME_WAIT);
             follow.push(Math.abs(knobAt() - x));
         }
         const heldBakes = bakes - before;
@@ -286,7 +334,7 @@ export async function run() {
         check(`${look} slider: it sinks as it is taken`, knobPressed > 0.9, knobPressed.toFixed(2));
         check(`${look} slider: then follows it`, follow.every(d => d < 3), follow.map(d => d.toFixed(1)).join());
         check(`${look} slider: nothing baked while it is held`, heldBakes === 0, `${heldBakes} bakes`);
-        check(`${look} slider: the fill split at the knob`, Math.abs(sk._track._split * (sk._track._w +
+        check(`${look} slider: the fill split at the knob`, sk._track._mixOn === 1 && Math.abs(sk._track._split * (sk._track._w +
             2 * sk._track.margin) - sk._track.margin - (knobAt() - tx)) < 3, `${sk._track._split.toFixed(3)}`);
         check(`${look} slider: let go, it comes up`, sk._knob._press < 0.01, sk._knob._press.toFixed(2));
         await shot(`${look}-slider`);
@@ -310,7 +358,8 @@ export async function run() {
             const end = tile._skinned._surface._mixOn;
             check(`${look} toggles: ${id} turns ${was ? 'off' : 'on'}, its look on a spring`, changed &&
                 end === 1 - was && midway > 0 && midway < 1 && bakes === before,
-                `state ${tile.spec.state(state)}, mix midway ${midway.toFixed(2)}, then ${end}, ${bakes - before} bakes`);
+                `state ${tile.spec.state(state)}${changed ? '' : ' (late)'}, mix midway ${midway.toFixed(2)}, then ${end}, ` +
+                `${bakes - before} bakes`);
             if (coin) {
                 // a wide tile: its coin at the track's start on, at its end off, slid between
                 const offX = tile.width - 2 * 108 / SCALE, endX = coin.translation_x;
@@ -338,6 +387,66 @@ export async function run() {
         await sleep(300);
         state.dnd = wasOn;
         await shut();
+
+        // --- notifications
+        before = bakes;
+        Main.notify('Weekly report', 'The numbers for this week are in: sales up 4 %, returns down, two new stores ' +
+            'opening next month. Open the report for the full figures.');
+        Main.notify('Anna', 'See you at seven, the table is booked');
+        const came = await until(() => stack._rows.size >= 2, 20000);
+        await at(1, 0);
+        await sleep(1500);
+        const rows = [...stack._rows.values()];
+        const plates = rows.map(r => r._plate?.surface);
+        check(`${look} notifications: every card the look's plate`, came && rows.every(r => r._plate?.skin === skin),
+            `${rows.length} rows`);
+        // the look's panel part: Business's a card of its panel style (darker, a finer rim), Space's its PART.PANEL
+        const panelPart = skin.card.panelStyle ? S.PART.CARD : S.PART.PANEL;
+        check(`${look} notifications: the panel the look's`, shade._panelSkin?.skin === skin &&
+            shade._scrim.get_child_at_index(0) === shade._panelSkin.surface && shade._scrim.opacity > 0 &&
+            shade._panelSkin.surface._part === panelPart &&
+            shade._panelSkin.surface._style === (skin.card.panelStyle ?? 0),
+        `opacity ${shade._scrim.opacity}, part ${shade._panelSkin?.surface._part}/${shade._panelSkin?.surface._style}`);
+        // each app's icon on the look's coin (Main.notify's are the shell's own: no app, the symbolic icon on it)
+        const coinOf = r => r._iconBox.get_children()[0]?.get_children?.().find(c => c instanceof S.SkinSurface);
+        check(`${look} notifications: the icons on the look's coins`,
+            rows.every(r => coinOf(r)?._part === S.PART.COIN && coinOf(r).skin === skin),
+            rows.map(r => `${coinOf(r)?._part}`).join());
+        // every text inside its card, short of the rim by the card's own margin
+        const ends = rows.map(r => {
+            const [cx] = r._card.get_transformed_position(), [cw] = r._card.get_transformed_size();
+            return [r._title, r._text, r._bigText, r._time].filter(t => t.visible && t.opacity > 0).map(t => {
+                const [x] = t.get_transformed_position(), [w] = t.get_transformed_size();
+                return Math.round((cx + cw - x - w) * SCALE);
+            });
+        });
+        check(`${look} notifications: the texts inside their cards`, ends.flat().every(d => d >= 44),
+            ends.map(e => e.join('/')).join(' '));
+        const hs = plates.map(p => Math.round((p?.height ?? 0) * SCALE));
+        check(`${look} notifications: one picture for the cards, cut to each one's height`, plates.every(p =>
+            p?.baked && p._textures === plates[0]._textures) && new Set(hs).size > 1, hs.join());
+        const colour = (t, c) => t.color.red === c[0] && t.color.green === c[1] && t.color.blue === c[2];
+        check(`${look} notifications: the texts in the look's colours`, rows.every(r => colour(r._title, skin.text.label)
+            && colour(r._text, skin.text.secondary)));
+        check(`${look} notifications: the footer the look's`, !!stack._footer._clearSkin);
+        await shot(`${look}-notifications`);
+        stack.toggleExpanded(rows[rows.length - 1]);
+        await sleep(1500);
+        await until(() => !stack._transition, SPRING_WAIT);
+        stack.clearAll();
+        const cleared = await until(() => stack._rows.size === 0, SPRING_WAIT);
+        await sleep(1500);
+        check(`${look} notifications: cleared, "No notifications" in the look's colour`, cleared &&
+            colour(stack._empty, skin.text.label), `${stack._rows.size} rows`);
+        // round it the look's plate: a tablet's the panel itself, a phone's the stack's own
+        check(`${look} notifications: "No notifications" on the look's plate`, TABLET
+            ? shade._scrim.visible && shade._scrim.opacity > 0 && shade._panelSkin?.surface._part === panelPart
+            : stack._emptyPlate?.visible && stack._emptyPlate.opacity > 0,
+        TABLET ? `panel opacity ${shade._scrim.opacity}` : `plate ${stack._emptyPlate?.visible}`);
+        check(`${look} notifications: nothing baked as they came, showed, opened and went`, bakes === before,
+            `${bakes - before} bakes`);
+        await shot(`${look}-no-notifications`);
+        await shut();
         say('INFO', `${look}: ${bakes} bakes, ${Math.round(bakeUs / 1000)} ms baking in all`);
     }
 
@@ -347,6 +456,8 @@ export async function run() {
     check('vibeos: the tiles in the theme\'s colours', qs._tiles.every(t => !t._skinned && `${t.style}`.includes(
         'background-color')));
     check('vibeos: nothing of the looks left', surfaces().length === 0, `${surfaces().length} surfaces`);
+    check('vibeos: the notification panel the theme\'s', !shade._panelSkin && !shade._stack._standIn &&
+        `${shade._scrim.style}`.includes('background-color'));
     await at(1, 1);
     await shot('vibeos-open');
     await shut();

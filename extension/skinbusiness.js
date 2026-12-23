@@ -43,6 +43,9 @@ export const BUSINESS_MATERIALS = {
     // the sliders: the slab's rim and the slot (fractions of the slab's height), the handle (of the slab's height:
     // width and height) and its knurl's pitch (dp)
     slider: {rim: 0.068, slot: 0.12, handle: [0.34, 1.10], knurl: 2.3},
+    // a notification's card: leather in a thin rose-gold rim, its width, its crown's height and the leather's level
+    // inside it (dp), its corners' radius (dp)
+    card: {rim: 1.6, tall: 2.6, field: 1.5, radius: 18, panelRim: 0.9, panelTone: 0.62},
     // the labels: cream, embossed; a pill's, near white
     cream: [226, 199, 168],
     pillText: [232, 227, 216],
@@ -66,6 +69,16 @@ export const BUSINESS = {
     // and size. The footer's buttons: their box and their glyph's.
     slider: {height: 132, slot: [120, 44, 16], knob: [46, 146], icon: [78, 72]},
     footer: {box: 104, glyph: 78},
+    // the notifications: a card's corners, the height its picture is baked at (a collapsed row's) and how it is cut
+    // to others (skin.js setSlices: its ends, the cross-fades; an expanded row is most often shorter than it), the
+    // panel's picture's height; the app's circle's glyph
+    // and an action's words. panelStyle: the panel under the cards (and round "No notifications") a card of this style
+    // (PART.CARD's: darker, a finer rim) instead of the look's PART.PANEL. icon: the app's coin (PART.COIN), its
+    // radius and its face's diameter, of the icon's box; pack: the launcher's icon pack whose icons are this look's
+    // coins already (vibeos-launcher/iconpacks/<pack>)
+    card: {radius: 54, bake: 600, cap: 66, blend: 36, panelBake: 1800, glyphOn: [44, 30, 21], panelStyle: 1,
+        icon: {r: 0.445, face: 0.68}, pack: 'business'},
+    accent: [236, 178, 136],
 };
 
 const f = v => Number(v).toFixed(4);
@@ -124,6 +137,11 @@ const float KNURL = ${f(M.slider.knurl)};
 const float LACQUER = ${f(M.walnut.lacquer)};
 const vec3 RULER = ${srgb(M.ruler.color)};
 const vec3 CREAM = ${srgb(M.cream)};
+const float CARD_RIM = ${f(M.card.rim)};
+const float CARD_TALL = ${f(M.card.tall)};
+const float CARD_FIELD = ${f(M.card.field)};
+const float CARD_PANEL_RIM = ${f(M.card.panelRim)};
+const float CARD_PANEL_TONE = ${f(M.card.panelTone)};
 const float PILL_RIM = 0.065;            // a pill's rim, of its height (its crown about 6 px at 140)
 
 // a wide tile's surface (its style): 0 pebbled leather, stitched; 1 woven charcoal in a double rim; 2 saffiano
@@ -680,6 +698,42 @@ Mat pillM(vec2 p, vec3 n) {
     return m;
 }
 
+// --- a notification's card: pebbled leather in a thin rose-gold rim, no stitches (its rows are cut to any height:
+// skin.js setSlices), the leather puffed a little inside the rim. Style 1, the notification panel under the cards (and
+// round "No notifications"): a darker leather in a finer rim, lower, so the cards stand out on it
+float cardT(vec2 p) {
+    vec2 hb = BOX * 0.5;
+    return -sdBox(p - hb, hb, uShape.x);
+}
+
+float cardH(vec2 p) {
+    float t = cardT(p);
+    if (t < 0.0)
+        return 0.0;
+    float w = CARD_RIM * (STYLE > 0.5 ? CARD_PANEL_RIM : 1.0) * DP;
+    if (t < w)
+        return CARD_TALL * DP * rimProfile(t / w, CARD_FIELD / CARD_TALL);
+    float h = CARD_FIELD * DP + 0.5 * DP * rise(t - w, 3.0 * DP);
+    return h + LEATHER_RELIEF * DP * atlas(p).r;
+}
+
+Mat cardM(vec2 p) {
+    float t = cardT(p), w = CARD_RIM * (STYLE > 0.5 ? CARD_PANEL_RIM : 1.0) * DP;
+    if (t < w) {
+        Mat m = rose(p);
+        m.ao = 0.7 + 0.3 * smoothstep(0.0, 0.6 * DP, t);
+        return m;
+    }
+    vec4 a = atlas(p);
+    float mottle = atlas(p * 0.3).b;
+    Mat m = mat(mix(LEATHER_DARK, LEATHER_LIGHT, mottle) * mix(0.78, 1.04, a.r) * (STYLE > 0.5 ? CARD_PANEL_TONE : 1.0),
+        0.0, mix(0.68, 0.58, a.r));
+    m.coat = LEATHER_SHEEN;
+    // the seam at the rim's foot
+    m.ao *= 0.35 + 0.65 * smoothstep(0.0, 1.4 * DP, t - w);
+    return m;
+}
+
 float H(vec2 p) {
     if (PARTID < 0.5) return tileH(p);
     if (PARTID < 1.5) return coinPartH(p);
@@ -689,6 +743,7 @@ float H(vec2 p) {
     if (PARTID < 5.5) return glyphPartH(p);
     if (PARTID < 6.5) return 0.0;
     if (PARTID < 7.5) return pillH(p);
+    if (PARTID > 8.5) return cardH(p);
     return 0.0;
 }
 
@@ -699,6 +754,7 @@ Mat M(vec2 p, vec3 n) {
     if (PARTID < 3.5) return knobM(p, n);
     if (PARTID < 4.5) return buttonM(p, n);
     if (PARTID < 5.5) return glyphPartM(p, n);
+    if (PARTID > 8.5) return cardM(p);
     if (PARTID < 6.5 || PARTID > 7.5) {
         Mat m = mat(vec3(0.0), 0.0, 1.0);
         m.alpha = 0.0;
@@ -712,7 +768,7 @@ float outline(vec2 p) {
     if (PARTID > 3.5 && PARTID < 4.5) return length(p - uShape.xy) - uShape.z;
     if (PARTID > 2.5 && PARTID < 3.5) return sdBox(p - BOX * 0.5, BOX * 0.5, 0.35 * BOX.x);
     if (PARTID > 4.5 && PARTID < 5.5) return glyphD(p) - 1.4 * DP;
-    if (PARTID > 7.5) return 1e4;
+    if (PARTID > 7.5 && PARTID < 8.5) return 1e4;
     return sdBox(p - BOX * 0.5, BOX * 0.5, uShape.x);
 }
 
@@ -721,7 +777,8 @@ float lift() {
     if (PARTID > 2.5 && PARTID < 3.5) return 6.0 * DP;
     if (PARTID > 4.5 && PARTID < 5.5) return 2.6 * DP;
     if (PARTID > 5.5 && PARTID < 6.5) return 0.0;
-    if (PARTID > 7.5) return 0.0;
+    if (PARTID > 7.5 && PARTID < 8.5) return 0.0;
+    if (PARTID > 8.5) return (STYLE > 0.5 ? 1.2 : 2.6) * DP;
     if (PARTID > 0.5 && PARTID < 1.5) return (ON > 0.5 ? 6.4 : 3.6) * DP;
     if (PARTID > 3.5 && PARTID < 4.5) return (ON > 0.5 ? 6.4 : 3.6) * DP;
     return 4.6 * DP;

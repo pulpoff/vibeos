@@ -28,6 +28,9 @@ export const SPACE_MATERIALS = {
     // (ring), its glyph glowing pale (glyph); off, sunk by sink (dp), the glass darker (offGlass of it), the glyph dull
     // metal (offGlyph of it), nothing lit
     lensState: {rise: 1.0, sink: 0.8, ring: 1.15, glyph: 0.30, offGlass: 0.55, offGlyph: 0.45},
+    // a notification's card: a gunmetal plate, its corners cut (dp), its bevel's width and height (dp), a groove round
+    // it inset (dp), a cyan mark at its start
+    card: {cut: 9, bevel: 1.8, tall: 2.2, groove: 4.5},
 };
 
 const M = SPACE_MATERIALS;
@@ -49,6 +52,10 @@ export const SPACE = {
     slider: {height: 120, slot: [150, 30, 28], knob: [96, 96], icon: [78, 72], scale: true},
     footer: {box: 96, glyph: 58},
     labelsClear: true,
+    // as Business's (skinbusiness.js); a card's corners are cut, not round
+    card: {radius: 27, bake: 600, cap: 54, blend: 36, panelBake: 1800, glyphOn: [26, 32, 40], pill: 40,
+        icon: {r: 0.46, face: 0.64}},
+    accent: [120, 218, 255],
 };
 
 const f = v => Number(v).toFixed(4);
@@ -80,6 +87,9 @@ const float LENS_RING = ${f(M.lensState.ring)};
 const float LENS_GLYPH = ${f(M.lensState.glyph)};
 const float OFF_GLASS = ${f(M.lensState.offGlass)};
 const float OFF_GLYPH = ${f(M.lensState.offGlyph)};
+const float CARD_BEVEL = ${f(M.card.bevel)};
+const float CARD_TALL = ${f(M.card.tall)};
+const float CARD_GROOVE = ${f(M.card.groove)};
 
 float sdChamfer(vec2 q, vec2 b, float r, float c) {
     float d = sdBox(q, b, r);
@@ -812,6 +822,47 @@ Mat pillM(vec2 p, vec3 n) {
     return m;
 }
 
+// --- a notification's card: a gunmetal plate, its corners cut, a bevel round it and a fine groove inside that; screws
+// in the cut corners, a short cyan light at its start (its rows are cut to any height: skin.js setSlices)
+float cardSd(vec2 p) {
+    return sdChamfer(p - BOX * 0.5, BOX * 0.5, 0.8 * DP, uShape.x);
+}
+
+vec2 cardScrewQ(vec2 p) {
+    vec2 q = abs(p - BOX * 0.5);
+    return q - (BOX * 0.5 - vec2(0.55 * uShape.x + 1.6 * DP));
+}
+
+float cardH(vec2 p) {
+    float t = -cardSd(p);
+    if (t < 0.0)
+        return 0.0;
+    float h = CARD_TALL * DP * rise(t, CARD_BEVEL * DP);
+    h -= 0.35 * DP * exp(-pow((t - CARD_GROOVE * DP) / (0.35 * DP), 2.0));
+    float sr = length(cardScrewQ(p));
+    if (sr < 1.5 * DP)
+        h += 0.5 * DP * sqrt(max(1.0 - pow(sr / (1.5 * DP), 2.0), 0.0)) - 0.25 * DP *
+            step(min(abs(cardScrewQ(p).x), abs(cardScrewQ(p).y)), 0.2 * DP);
+    return h;
+}
+
+Mat cardM(vec2 p) {
+    float t = -cardSd(p);
+    Mat m = t < CARD_BEVEL * DP ? gun(p, GUN_ROUGH) : gun(p, INNER_ROUGH);
+    if (t > CARD_BEVEL * DP)
+        m.base = INNER * mix(0.94, 1.06, atlas(p * 0.35).b);
+    m.ao *= 1.0 - 0.5 * exp(-pow((t - CARD_GROOVE * DP) / (0.4 * DP), 2.0));
+    if (length(cardScrewQ(p)) < 1.5 * DP)
+        m = gun(p, 0.26);
+    // the lights at its start: a short bar in the groove's line under its top corner and one over its bottom corner
+    // (in the ends, which are never cut: skin.js setSlices)
+    float e = min(p.y, BOX.y - p.y);
+    float bar = step(abs(t - CARD_GROOVE * DP), 0.45 * DP) * step(p.x, BOX.x * 0.5) *
+        step(uShape.x + 1.0 * DP, e) * step(e, uShape.x + 6.0 * DP);
+    m.emit += CYAN * 0.55 * bar;
+    return m;
+}
+
 float H(vec2 p) {
     if (PARTID < 0.5) return tileH(p);
     if (PARTID < 1.5) return coinPartH(p);
@@ -821,6 +872,7 @@ float H(vec2 p) {
     if (PARTID < 5.5) return glyphPartH(p);
     if (PARTID < 6.5) return 0.0;
     if (PARTID < 7.5) return pillH(p);
+    if (PARTID > 8.5) return cardH(p);
     return 0.0;
 }
 
@@ -831,6 +883,7 @@ Mat M(vec2 p, vec3 n) {
     if (PARTID < 3.5) return knobM(p, n);
     if (PARTID < 4.5) return buttonM(p, n);
     if (PARTID < 5.5) return glyphPartM(p, n);
+    if (PARTID > 8.5) return cardM(p);
     if (PARTID < 6.5 || PARTID > 7.5) {
         Mat m = mat(vec3(0.0), 0.0, 1.0);
         m.alpha = 0.0;
@@ -851,6 +904,7 @@ float outline(vec2 p) {
     if (PARTID < 3.5) return length(p - BOX * 0.5) - min(BOX.x, BOX.y) * 0.5;
     if (PARTID < 4.5) return length(p - uShape.xy) - uShape.z;
     if (PARTID < 5.5) return STYLE > 0.5 ? footGlyphD(p) - 0.6 * DP : coinEdge(p - BOX * 0.5, min(BOX.x, BOX.y) * 0.5);
+    if (PARTID > 8.5) return cardSd(p);
     if (PARTID > 7.5) return 1e4;
     return sdBox(p - BOX * 0.5, BOX * 0.5, uShape.x);
 }
@@ -859,6 +913,7 @@ float lift() {
     if (PARTID > 1.5 && PARTID < 2.5) return 0.8 * DP;
     if (PARTID > 2.5 && PARTID < 3.5) return 6.0 * DP;
     if (PARTID > 5.5 && PARTID < 6.5) return 0.0;
+    if (PARTID > 8.5) return 2.2 * DP;
     if (PARTID > 7.5) return 0.0;
     if (PARTID > 4.5 && PARTID < 5.5 && STYLE > 0.5) return 2.0 * DP;
     // a lens on stands higher, its shadow longer
@@ -930,7 +985,7 @@ vec4 post(vec2 p, vec4 c) {
         col = glow(col, CYAN, side * 0.95);
         return col;
     }
-    if (PARTID > 7.5) {
+    if (PARTID > 7.5 && PARTID < 8.5) {
         // the decorations behind: 1 a radar (rings, a crosshair, a sweep fading behind its arm); 2 a corner's bracket
         // (an L of two lines and a few ticks along them)
         float k = 0.3 * DP;
@@ -963,7 +1018,7 @@ vec4 post(vec2 p, vec4 c) {
         }
         return vec4(vec3(0.55, 0.72, 0.85) * 0.5 * v, 0.5 * v);
     }
-    if (PARTID > 6.5) {
+    if (PARTID > 6.5 && PARTID < 7.5) {
         // the media pill's gauges: an arc at each end with ticks, a frame round the inner pill
         float k = 0.32 * DP;
         float v = 0.0;

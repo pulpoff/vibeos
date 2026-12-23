@@ -13,7 +13,8 @@
 //   uShape, uShape2  the part's own numbers (below, for each part)
 //   uGlyph  the icon: its centre x, y, its field's size (px, square) and range (px); a size of 0: none
 //   uState  on (0 or 1), available (0 or 1), the part's style (STYLE: its look says what it means), a seed
-//   uLight  the sun's direction, from the surface: x right, y down, z to the viewer
+//   uLight  the sun's direction, from the surface: x right, y down, z to the viewer, as baked; w the quarter turns it
+//           is shown turned by, clockwise (skin.js setTurn: the studio and the sky stay where they are on the screen)
 //   uAtlas  the atlas's size, px (its texture: layer 2)
 //
 // Parts and their numbers:
@@ -29,10 +30,11 @@
 //   PANEL   a card under a group of elements: its corners' radius
 //   PILL    a button with text on it: its corners' radius; uShape2: an inner pill's start and end x
 //   DECO    a look's decoration behind the elements (Space's radar, its brackets): its style says which
+//   CARD    a notification's card: its corners' radius (Space: its corners' cut)
 import {BUSINESS_GLSL} from './skinbusiness.js';
 import {SPACE_GLSL} from './skinspace.js';
 
-export const PART = {TILE: 0, COIN: 1, TRACK: 2, KNOB: 3, BUTTON: 4, GLYPH: 5, PANEL: 6, PILL: 7, DECO: 8};
+export const PART = {TILE: 0, COIN: 1, TRACK: 2, KNOB: 3, BUTTON: 4, GLYPH: 5, PANEL: 6, PILL: 7, DECO: 8, CARD: 9};
 
 const COMMON = `
 uniform vec4 uBox;
@@ -217,7 +219,17 @@ float softbox(vec3 r, vec3 dir, vec3 u, vec2 hs, float soft) {
 // viewer): a dark room, lighter overhead, its floor black; the key softbox where the sun is (a polished rim's
 // top-left bevels flash with it), a long strip light high across (a bright line along every top edge), a broad soft
 // fill above the viewer (a flat lacquer's sheen) and a narrow kicker on the right. rough blurs it.
+// a direction of the element as baked, on the screen: turned as it is shown (uLight.w quarter turns clockwise)
+vec3 onScreen(vec3 v) {
+    for (int i = 0; i < 3; i++) {
+        if (float(i) < uLight.w - 0.5)
+            v = vec3(-v.y, v.x, v.z);
+    }
+    return v;
+}
+
 vec3 studio(vec3 r, float rough) {
+    r = onScreen(r);
     float s = 0.02 + 0.55 * rough;
     float up = -r.y;
     // the room: a bright ceiling, a mid grey round the viewer, the floor near black
@@ -225,7 +237,7 @@ vec3 studio(vec3 r, float rough) {
     c *= 1.0 - 0.70 * smoothstep(-0.05, 0.5, r.y);
     // the desk's warm bounce from below
     c += vec3(0.16, 0.12, 0.09) * smoothstep(0.1, 0.8, r.y);
-    vec3 L = normalize(uLight.xyz);
+    vec3 L = onScreen(normalize(uLight.xyz));
     vec3 Lu = normalize(vec3(L.z, 0.0, -L.x));
     c += vec3(3.4) * softbox(r, L, Lu, vec2(0.42, 0.30), s) * mix(1.0, 0.30, rough);
     c += vec3(2.4) * softbox(r, vec3(0.0, -0.934, 0.358), vec3(1.0, 0.0, 0.0), vec2(1.4, 0.06), s) * (1.0 - 0.6 * rough);
@@ -270,7 +282,7 @@ vec3 lightSurf(Mat m, vec3 n) {
     vec3 r = reflect(-V, n);
     vec3 Fe = F0 + (max(vec3(1.0 - m.rough), F0) - F0) * pow(1.0 - ndv, 5.0);
     vec3 refl = studio(r, m.rough) * Fe;
-    vec3 amb = m.base * (1.0 - m.metal) * (0.20 + 0.10 * clamp(0.5 - 0.5 * n.y, 0.0, 1.0));
+    vec3 amb = m.base * (1.0 - m.metal) * (0.20 + 0.10 * clamp(0.5 - 0.5 * onScreen(n).y, 0.0, 1.0));
     // a crease darkens all of its light; a cast shadow only the sun's
     vec3 c = (diff + spec) * sun * m.ao * m.shadow + (refl + amb) * (0.3 + 0.7 * m.ao);
     if (m.coat > 0.0) {
