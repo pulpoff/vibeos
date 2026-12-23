@@ -196,9 +196,9 @@ _vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRounde
       { 0, { 1, 0.9f, 0.8f, 0.04f } },
       { 1, { 0, 0, 0, 0.14f } },
     };
-    gtk_snapshot_append_linear_gradient (snapshot, &seam.bounds, &GRAPHENE_POINT_INIT (inner.bounds.origin.x, oy),
-                                         &GRAPHENE_POINT_INIT (inner.bounds.origin.x + inner.bounds.size.width,
-                                                               oy + 600), sheen, 2);
+    _vibeos_snapshot_gradient (snapshot, &seam.bounds, &GRAPHENE_POINT_INIT (inner.bounds.origin.x, oy),
+                               &GRAPHENE_POINT_INIT (inner.bounds.origin.x + inner.bounds.size.width, oy + 600),
+                               sheen, 2);
   }
   gtk_snapshot_pop (snapshot);
   /* the rim over it, from its kept pieces */

@@ -3,8 +3,8 @@
  * with cairo, a blurred shadow (a text-shadow too) offscreen, a repeat node narrower than its tile from an offscreen
  * copy of the tile. Space's frames were some 1400 paths a screen (6 frames a second on the S10e), Business's rims two
  * blurred shadows and four gradients a row. Here a part that looks the same wherever it is drawn is drawn once and
- * kept as textures (a row's frame: two to four), a label's shade is drawn from copies of its glyphs, and a texture is
- * laid as tiles of its own. */
+ * kept as textures (a row's frame: two to four), a label's shade is drawn from copies of its glyphs, a texture is
+ * laid as tiles of its own, and a card's sheen (a gradient) is drawn from a texture of its values. */
 #pragma once
 
 #include <gtk/gtk.h>
@@ -31,5 +31,13 @@ void _vibeos_snapshot_shaded (GtkWidget *widget, GtkWidget *child, GtkSnapshot *
  * texture of its own, for a row of a card is lower than a tile (50 to 70 dp, under 96 dp tiles). */
 void _vibeos_snapshot_tiles (GtkSnapshot *snapshot, GdkTexture *texture, const graphene_rect_t *rect, double ox,
                              double oy, double tile);
+
+/* gtk_snapshot_append_linear_gradient's gradient over `rect`, drawn as a texture of its values stretched over it, kept
+ * for the rect's size and place in the gradient: GTK 4.24's GPU renderer works out a gradient four times a pixel,
+ * which across a page of cards and its window costs a phone's GPU more than a frame has (the S10e's Business Keyboard
+ * page: 43 frames a second), and a texture is read once. The same where the gradient runs straight, a hair off it
+ * at a stop inside the rect. */
+void _vibeos_snapshot_gradient (GtkSnapshot *snapshot, const graphene_rect_t *rect, const graphene_point_t *start,
+                                const graphene_point_t *end, const GskColorStop *stops, gsize n_stops);
 
 G_END_DECLS

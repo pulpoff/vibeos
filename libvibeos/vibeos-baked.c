@@ -263,3 +263,122 @@ _vibeos_snapshot_tiles (GtkSnapshot *snapshot, GdkTexture *texture, const graphe
       gtk_snapshot_append_texture (snapshot, texture, &GRAPHENE_RECT_INIT (x0 + i * tile, y0 + j * tile, tile, tile));
   gtk_snapshot_pop (snapshot);
 }
+
+/* ---- gradients ---- */
+
+/* where the gradient bends inside the rect (at a stop, or where it is padded), its values this far apart at most:
+ * there, between two values, it is drawn straight, a hair off the bend */
+#define GRADIENT_STEP 16.0
+/* the textures kept: one for each rect and place in its gradient (a row of a card, a window) */
+#define GRADIENT_KEPT 256
+
+/* the gradient's colour at `t`, premultiplied, as GSK draws a gradient of GskColorStops: interpolated in sRGB between
+ * premultiplied stops, padded past its ends */
+static void
+colour_at (double t, const GskColorStop *stops, gsize n, float out[4])
+{
+  gsize k = 0;
+  double f;
+  const GdkRGBA *a, *b;
+
+  while (k + 2 < n && t > stops[k + 1].offset)
+    k++;
+  a = &stops[k].color;
+  b = &stops[k + 1].color;
+  f = stops[k + 1].offset > stops[k].offset ? (t - stops[k].offset) / (stops[k + 1].offset - stops[k].offset)
+                                            : t > stops[k].offset;
+  f = CLAMP (f, 0, 1);
+  out[0] = (float) ((1 - f) * a->red * a->alpha + f * b->red * b->alpha);
+  out[1] = (float) ((1 - f) * a->green * a->alpha + f * b->green * b->alpha);
+  out[2] = (float) ((1 - f) * a->blue * a->alpha + f * b->blue * b->alpha);
+  out[3] = (float) ((1 - f) * a->alpha + f * b->alpha);
+}
+
+/* a half float of `f` (0 to 1): the values so fine that what the GPU blends of them is the gradient's own */
+static guint16
+half (float f)
+{
+  union { float f; guint32 u; } v = { .f = f };
+  guint32 u = v.u & 0x7fffffff;
+
+  /* under the half's smallest normal (2^-14), a 60th of a 255th: nothing */
+  if (u < 0x38800000)
+    return 0;
+  return (guint16) (((u - 0x38000000) + 0x1000) >> 13);
+}
+
+void
+_vibeos_snapshot_gradient (GtkSnapshot *snapshot, const graphene_rect_t *rect, const graphene_point_t *start,
+                           const graphene_point_t *end, const GskColorStop *stops, gsize n_stops)
+{
+  static GHashTable *kept;
+  double x = rect->origin.x, y = rect->origin.y, w = rect->size.width, h = rect->size.height;
+  double lx = end->x - start->x, ly = end->y - start->y, len2 = lx * lx + ly * ly;
+  double t[4], lo, hi, dx, dy;
+  gboolean bends = FALSE;
+  int nx = 2, ny = 2;
+  GString *name;
+  GdkTexture *texture;
+
+  if (w <= 0 || h <= 0 || n_stops < 2)
+    return;
+  if (len2 <= 0)
+    {
+      gtk_snapshot_append_linear_gradient (snapshot, rect, start, end, stops, n_stops);
+      return;
+    }
+  /* the gradient runs straight over the rect, from corner to corner, unless a stop's offset falls inside it: then
+   * its values every GRADIENT_STEP across the way it changes */
+  for (int i = 0; i < 4; i++)
+    t[i] = ((x + (i & 1) * w - start->x) * lx + (y + (i >> 1) * h - start->y) * ly) / len2;
+  lo = MIN (MIN (t[0], t[1]), MIN (t[2], t[3]));
+  hi = MAX (MAX (t[0], t[1]), MAX (t[2], t[3]));
+  for (gsize k = 0; k < n_stops; k++)
+    bends |= stops[k].offset > lo && stops[k].offset < hi;
+  if (bends)
+    {
+      if (lx != 0)
+        nx = MAX (2, (int) ceil (w / GRADIENT_STEP) + 1);
+      if (ly != 0)
+        ny = MAX (2, (int) ceil (h / GRADIENT_STEP) + 1);
+    }
+  /* kept for the rect's size and where in its gradient it lies */
+  name = g_string_new (NULL);
+  g_string_printf (name, "%.3fx%.3f %.3f,%.3f %.3f,%.3f", w, h, start->x - x, start->y - y, lx, ly);
+  for (gsize k = 0; k < n_stops; k++)
+    g_string_append_printf (name, " %.4f:%.4f,%.4f,%.4f,%.4f", stops[k].offset, stops[k].color.red,
+                            stops[k].color.green, stops[k].color.blue, stops[k].color.alpha);
+  if (!kept)
+    kept = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_object_unref);
+  if (!(texture = g_hash_table_lookup (kept, name->str)))
+    {
+      guint16 *texels = g_new (guint16, (gsize) nx * ny * 4);
+      g_autoptr(GBytes) bytes = NULL;
+
+      for (int j = 0; j < ny; j++)
+        for (int i = 0; i < nx; i++)
+          {
+            double px = x + i * w / (nx - 1), py = y + j * h / (ny - 1);
+            float c[4];
+
+            colour_at (((px - start->x) * lx + (py - start->y) * ly) / len2, stops, n_stops, c);
+            for (int k = 0; k < 4; k++)
+              texels[((gsize) j * nx + i) * 4 + k] = half (c[k]);
+          }
+      bytes = g_bytes_new_take (texels, (gsize) nx * ny * 4 * sizeof (guint16));
+      texture = gdk_memory_texture_new (nx, ny, GDK_MEMORY_R16G16B16A16_FLOAT_PREMULTIPLIED, bytes,
+                                        (gsize) nx * 4 * sizeof (guint16));
+      if (g_hash_table_size (kept) >= GRADIENT_KEPT)
+        g_hash_table_remove_all (kept);
+      g_hash_table_insert (kept, g_string_free (name, FALSE), texture);
+      name = NULL;
+    }
+  if (name)
+    g_string_free (name, TRUE);
+  /* stretched so the values' texels' middles fall on the points they were taken at, the rect's corners among them */
+  dx = w / (nx - 1);
+  dy = h / (ny - 1);
+  gtk_snapshot_push_clip (snapshot, rect);
+  gtk_snapshot_append_texture (snapshot, texture, &GRAPHENE_RECT_INIT (x - dx / 2, y - dy / 2, nx * dx, ny * dy));
+  gtk_snapshot_pop (snapshot);
+}

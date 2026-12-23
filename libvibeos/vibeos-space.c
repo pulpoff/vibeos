@@ -621,8 +621,8 @@ _vibeos_space_card (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rec
       { 1, { 0, 0, 0, 0.18f } },
     };
 
-    gtk_snapshot_append_linear_gradient (snapshot, &in, &GRAPHENE_POINT_INIT (in.origin.x, oy),
-                                         &GRAPHENE_POINT_INIT (in.origin.x, oy + 900), sheen, 2);
+    _vibeos_snapshot_gradient (snapshot, &in, &GRAPHENE_POINT_INIT (in.origin.x, oy),
+                               &GRAPHENE_POINT_INIT (in.origin.x, oy + 900), sheen, 2);
   }
   gtk_snapshot_pop (snapshot);
   g_snprintf (key, sizeof key, "space-frame %u", (guint) edges);
