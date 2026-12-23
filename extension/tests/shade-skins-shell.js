@@ -154,7 +154,12 @@ export async function run() {
             seen.add(this._textures);
             bakes++;
             bakeUs += GLib.get_monotonic_time() - t0;
-            baked.push(`part ${this._part}/${this._style} ${Math.round(this._w)}x${Math.round(this._h)}`);
+            // and whose: the nearest parent that is not a plain actor
+            let owner = this.get_parent();
+            while (owner && owner.constructor.name.match(/^(Actor|Widget|Bin)$/))
+                owner = owner.get_parent();
+            baked.push(`part ${this._part}/${this._style} ${Math.round(this._w)}x${Math.round(this._h)}` +
+                ` in ${owner?.constructor.name ?? 'nothing'}${owner?.name ? ` ${owner.name}` : ''}`);
         }
     };
     const surfaces = () => {
@@ -267,6 +272,7 @@ export async function run() {
         const dnd = tileOf('dnd');
         const wasOn = !!state.dnd;
         before = bakes;
+        baked = [];
         say('INFO', `${look} press: modal ${Main.modalCount}, grab ${global.stage.get_grab_actor?.()?.toString() ?? 'none'}`);
         // on its coin, wherever it is along the track: the tile's toggle (the rest of it opens its settings)
         const [dx, dy] = centre(dnd._skinned._coin ?? dnd._skinned._surface);
@@ -305,7 +311,7 @@ export async function run() {
         check(`${look} press: the tap turns it on, on a spring`, !!state.dnd !== wasOn &&
             dnd._skinned._surface._mixOn === 1 - from && mid > 0 && mid < 1,
             `dnd ${state.dnd}, mix midway ${mid.toFixed(2)}, now ${dnd._skinned._surface._mixOn}`);
-        check(`${look} press: nothing baked`, bakes === before, `${bakes - before} bakes`);
+        check(`${look} press: nothing baked`, bakes === before, `${bakes - before} bakes ${baked.join('; ')}`);
         await shot(`${look}-dnd-on`);
 
         // --- slider: the brightness knob taken from the slot's start, then dragged along it
@@ -314,6 +320,7 @@ export async function run() {
         const [tw] = slider._track.get_transformed_size();
         const [a, b] = sk.slot(tw * SCALE).map(v => tx + v / SCALE);
         before = bakes;
+        baked = [];
         touch.notify_touch_down(now(), 0, a + 0.2 * (b - a), ty + slider._track.height / 2);
         const knobAt = () => centre(sk._knob)[0];
         const glided = await until(() => Math.abs(knobAt() - (a + 0.2 * (b - a))) < 3, SPRING_WAIT);
@@ -333,7 +340,7 @@ export async function run() {
         check(`${look} slider: the knob glides to the finger`, glided, `${knobAt().toFixed(1)}`);
         check(`${look} slider: it sinks as it is taken`, knobPressed > 0.9, knobPressed.toFixed(2));
         check(`${look} slider: then follows it`, follow.every(d => d < 3), follow.map(d => d.toFixed(1)).join());
-        check(`${look} slider: nothing baked while it is held`, heldBakes === 0, `${heldBakes} bakes`);
+        check(`${look} slider: nothing baked while it is held`, heldBakes === 0, `${heldBakes} bakes ${baked.join('; ')}`);
         check(`${look} slider: the fill split at the knob`, sk._track._mixOn === 1 && Math.abs(sk._track._split * (sk._track._w +
             2 * sk._track.margin) - sk._track.margin - (knobAt() - tx)) < 3, `${sk._track._split.toFixed(3)}`);
         check(`${look} slider: let go, it comes up`, sk._knob._press < 0.01, sk._knob._press.toFixed(2));
@@ -347,10 +354,12 @@ export async function run() {
                 continue;
             const was = tile.spec.state(state) === 'active' ? 1 : 0;
             before = bakes;
+            baked = [];
             tile._onTarget = true;
             tile.emit('clicked', 1);
-            // the state's change comes to the tiles before the next frame (state.js: a later)
-            const changed = await until(() => tile._skinned._on === 1 - was, SPRING_WAIT);
+            // the state's change comes to the tiles before the next frame (state.js: a later); the dark theme's after the
+            // whole shell is styled again in it, which under emulation can take minutes
+            const changed = await until(() => tile._skinned._on === 1 - was, id === 'dark' ? 3 * SPRING_WAIT : SPRING_WAIT);
             await until(() => tile._skinned._surface._mixOn !== was, SPRING_WAIT);
             const midway = tile._skinned._surface._mixOn;
             const coin = tile._skinned._coin, slideMid = coin?.translation_x ?? 0;
@@ -359,7 +368,7 @@ export async function run() {
             check(`${look} toggles: ${id} turns ${was ? 'off' : 'on'}, its look on a spring`, changed &&
                 end === 1 - was && midway > 0 && midway < 1 && bakes === before,
                 `state ${tile.spec.state(state)}${changed ? '' : ' (late)'}, mix midway ${midway.toFixed(2)}, then ${end}, ` +
-                `${bakes - before} bakes`);
+                `${bakes - before} bakes ${baked.join('; ')}`);
             if (coin) {
                 // a wide tile: its coin at the track's start on, at its end off, slid between
                 const offX = tile.width - 2 * 108 / SCALE, endX = coin.translation_x;
@@ -390,6 +399,7 @@ export async function run() {
 
         // --- notifications
         before = bakes;
+        baked = [];
         Main.notify('Weekly report', 'The numbers for this week are in: sales up 4 %, returns down, two new stores ' +
             'opening next month. Open the report for the full figures.');
         Main.notify('Anna', 'See you at seven, the table is booked');
@@ -444,7 +454,7 @@ export async function run() {
             : stack._emptyPlate?.visible && stack._emptyPlate.opacity > 0,
         TABLET ? `panel opacity ${shade._scrim.opacity}` : `plate ${stack._emptyPlate?.visible}`);
         check(`${look} notifications: nothing baked as they came, showed, opened and went`, bakes === before,
-            `${bakes - before} bakes`);
+            `${bakes - before} bakes ${baked.join('; ')}`);
         await shot(`${look}-no-notifications`);
         await shut();
         say('INFO', `${look}: ${bakes} bakes, ${Math.round(bakeUs / 1000)} ms baking in all`);

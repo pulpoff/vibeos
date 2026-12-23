@@ -571,6 +571,11 @@ export class SliderSkin {
         this._track.setStyle(style);
         // its fill (the on picture) up to the split at the knob, the slot's own (off) past it
         this._track.setMix(1);
+        this._style = style;
+        // the slab with each icon it can take, never shown, its pictures kept (setPinned) and baked ahead with the
+        // rest: the icon changed as the knob is let go finds them (setTrackIcons)
+        this._iconStandIns = new Map();
+        this._trackAt = null;
         // a look with a scale under the slot: its ends' figures
         this._figures = this._g.scale ? ['0', '100'].map(t => {
             const text = new Clutter.Text({text: t, font_name: fontName(font(8, 500)),
@@ -615,11 +620,13 @@ export class SliderSkin {
     setSpan(x0, x1, end, autoSize) {
         this._span = {x0, x1, end, autoSize};
         const g = this._g, th = g.height, w = x1 - x0, cy = this._rowH / 2;
-        this._track.place(px(x0), px(cy - th / 2), px(w), px(th));
-        this._track.setParams([th / 2, ...this.slot(w), g.slot[2], g.icon[0]].map(px));
+        this._trackAt = [[px(x0), px(cy - th / 2), px(w), px(th)], [th / 2, ...this.slot(w), g.slot[2], g.icon[0]].map(px)];
+        this._track.place(...this._trackAt[0]);
+        this._track.setParams(this._trackAt[1]);
         this._iconAt = [px(g.icon[0]), px(th / 2), px(g.icon[1])];
         if (this._trackIcon)
             this._track.setGlyph(this._trackIcon, ...this._iconAt);
+        this._placeStandIns();
         const s = autoSize * BUTTON;
         this._button.visible = autoSize > 0;
         this._button.place(px(end - (autoSize + s) / 2), px(cy - s / 2), px(s), px(s));
@@ -632,6 +639,38 @@ export class SliderSkin {
             this._figures[1].set_position(px(x0 + b - 40), px(cy + 22));
         }
         this._showValue(this._shown);
+    }
+
+    // the icons the slab can take (@names), each baked ahead
+    setTrackIcons(names) {
+        for (const [name, s] of this._iconStandIns) {
+            if (!names.includes(name)) {
+                s.destroy();
+                this._iconStandIns.delete(name);
+            }
+        }
+        for (const name of names) {
+            if (this._iconStandIns.has(name))
+                continue;
+            const s = new SkinSurface(PART.TRACK);
+            s.setSkin(this._skin);
+            s.setStyle(this._style);
+            s.setPinned(true);
+            s.visible = false;
+            this._slider.insert_child_below(s, this._track);
+            this._iconStandIns.set(name, s);
+        }
+        this._placeStandIns();
+    }
+
+    _placeStandIns() {
+        if (!this._trackAt || !this._iconAt)
+            return;
+        for (const [name, s] of this._iconStandIns) {
+            s.place(...this._trackAt[0]);
+            s.setParams(this._trackAt[1]);
+            s.setGlyph(name, ...this._iconAt);
+        }
     }
 
     // the slab's icon: one for the slider, changed only while the knob is not held (a drag never bakes it again)
@@ -720,8 +759,9 @@ export class SliderSkin {
         this._autoPress.stop();
         this._knobPress.stop();
         this._unwatchAutoPress();
-        for (const a of [this._track, this._knob, this._button, ...this._figures])
+        for (const a of [this._track, this._knob, this._button, ...this._figures, ...this._iconStandIns.values()])
             a.destroy();
+        this._iconStandIns.clear();
         this._parts.autoIcon.show();
     }
 }
