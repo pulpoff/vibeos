@@ -13,8 +13,8 @@
 #     no AT output and +CFUN? is 4 after it, "radio on" the normal; a hex frame line still goes out as it did; with
 #     RADIO_OFF there, the boot's PWR_PHONE_STATE is the low power and nothing else in POWER_ON changes
 # EXYNOS-CPD: an exynos-cpd with or without the switch (without, the repository's diff is applied to a copy);
-# without it, S10E_STAGE's exynos-cpd with the earlier diffs applied, or a skip (exit 77). Prints one line per check
-# and "all passed" or the failures; exit 0 when all passed. Needs python3.
+# without it, S10E_STAGE's exynos-cpd with the earlier diffs (private, model, ws46, cusd) applied, or a skip
+# (exit 77). Prints one line per check and "all passed" or the failures; exit 0 when all passed. Needs python3.
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -25,7 +25,7 @@ case ${1:-} in
 	[ -n "${S10E_STAGE:-}" ] && [ -f "$S10E_STAGE/usr/local/sbin/exynos-cpd" ] ||
 		{ echo "skip: no exynos-cpd (give one, or set S10E_STAGE)"; exit 77; }
 	cp "$S10E_STAGE/usr/local/sbin/exynos-cpd" "$CPD"
-	for d in model ws46 cusd; do
+	for d in private model ws46 cusd; do
 		patch -R --dry-run -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-$d.diff" > /dev/null 2>&1 ||
 			patch --no-backup-if-mismatch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-$d.diff" || exit 2
 	done ;;

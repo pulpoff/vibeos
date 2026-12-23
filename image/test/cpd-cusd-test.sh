@@ -16,8 +16,8 @@
 #   - the codes, answers and texts never reach the log, with or without -v; a wake lock keeps the phone up for them
 # EXYNOS-CPD: an exynos-cpd with or without the USSD (without, the repository's diffs are applied to a copy); DEB: a
 # built vibeos-device-s10e, whose exynos-cpd must have the diff. Without either, S10E_STAGE's exynos-cpd with
-# s10e/exynos-cpd-model.diff, -ws46.diff and -cusd.diff applied, or a skip (exit 77). Prints one line per check and
-# "all passed" or the failures; exit 0 when all passed. Needs python3.
+# s10e/exynos-cpd-private.diff, -model.diff, -ws46.diff and -cusd.diff applied, or a skip (exit 77). Prints one
+# line per check and "all passed" or the failures; exit 0 when all passed. Needs python3.
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -32,12 +32,18 @@ case ${1:-} in
 *.deb)
 	dpkg-deb -R "$1" "$T/pkg" || exit 2
 	cp "$T/pkg/usr/local/sbin/exynos-cpd" "$CPD"
+	# the diffs build-device.sh applies after this one taken off first, where the package has them
+	for d in airplane cfun; do
+		patch -R --dry-run -s -p1 -d "$T/pkg" < "$H/s10e/exynos-cpd-$d.diff" > /dev/null 2>&1 &&
+			patch -R --no-backup-if-mismatch -s -p1 -d "$T/pkg" < "$H/s10e/exynos-cpd-$d.diff"
+	done
 	check "the package's exynos-cpd has s10e/exynos-cpd-cusd.diff" \
 		sh -c "patch -R --dry-run -s -p1 -d '$T/pkg' < '$H/s10e/exynos-cpd-cusd.diff' > /dev/null" ;;
 '')
 	[ -n "${S10E_STAGE:-}" ] && [ -f "$S10E_STAGE/usr/local/sbin/exynos-cpd" ] ||
 		{ echo "skip: no exynos-cpd (give one, a vibeos-device-s10e .deb, or set S10E_STAGE)"; exit 77; }
 	cp "$S10E_STAGE/usr/local/sbin/exynos-cpd" "$CPD"
+	grep -q '^def at_log' "$CPD" || patch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-private.diff" || exit 2
 	grep -q '^MODEL = phone_model()$' "$CPD" || patch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-model.diff" || exit 2
 	grep -q '^WS46_MODE = ' "$CPD" || patch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-ws46.diff" || exit 2 ;;
 *)

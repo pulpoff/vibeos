@@ -442,6 +442,13 @@ s10e)
 		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "$h" ] || { echo "the stage's /$f is not $h: look at it before replacing it" >&2; exit 1; }
 		install -m "$(stat -c %a "$P/$f")" "$T/s10e/${e##*:}" "$P/$f"
 	done
+	# exynos-cpd's log keeps the phone's identity and place out (in the packages since 0.1.7+1, in the repository from
+	# 2026-12-23): without -v no AT text and no IPC payload, only their names and lengths; with -v those, masked, and a
+	# PRIVATE frame's payload (the IMSI, the serving cell, its IP configuration) never. The first of exynos-cpd's
+	# diffs: the others were made on it (-cusd.diff does not apply without it)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-private.diff" ||
+		{ echo "s10e/exynos-cpd-private.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "exynos-cpd's log without the phone's numbers, cells and payloads <- s10e/exynos-cpd-private.diff"
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-model.diff" ||
 		{ echo "s10e/exynos-cpd-model.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
 	log "S10 and S10+: s10e-model, s10e-firstboot, 61-s10e-sensors.rules <- s10e/, exynos-cpd's model <- s10e/exynos-cpd-model.diff"

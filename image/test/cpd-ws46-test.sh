@@ -15,9 +15,9 @@
 #   - the rule: udevadm verify; the tag on the CP's wwan AT port only, rmnet0's +CGACT tag as it was
 # EXYNOS-CPD: an exynos-cpd with or without the network mode (without, the repository's diff is applied to a copy);
 # DEB: a built vibeos-device-s10e, whose rule must be the repository's and whose exynos-cpd must have the diff.
-# Without either, S10E_STAGE's exynos-cpd with s10e/exynos-cpd-model.diff and the network mode applied, or a skip
-# (exit 77). Prints one line per check and "all passed" or the failures; exit 0 when all passed. Needs python3 and
-# udevadm (systemd 254 or later).
+# Without either, S10E_STAGE's exynos-cpd with s10e/exynos-cpd-private.diff, -model.diff and the network mode
+# applied, or a skip (exit 77). Prints one line per check and "all passed" or the failures; exit 0 when all passed.
+# Needs python3 and udevadm (systemd 254 or later).
 set -u
 H=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -34,12 +34,18 @@ case ${1:-} in
 	dpkg-deb -R "$1" "$T/pkg" || exit 2
 	cp "$T/pkg/usr/local/sbin/exynos-cpd" "$CPD"
 	check "the package's 78-exynos-cp-net.rules is the repository's" cmp -s "$T/pkg/etc/udev/rules.d/78-exynos-cp-net.rules" "$RULE"
+	# the diffs build-device.sh applies after this one taken off first, where the package has them
+	for d in airplane cfun cusd; do
+		patch -R --dry-run -s -p1 -d "$T/pkg" < "$H/s10e/exynos-cpd-$d.diff" > /dev/null 2>&1 &&
+			patch -R --no-backup-if-mismatch -s -p1 -d "$T/pkg" < "$H/s10e/exynos-cpd-$d.diff"
+	done
 	check "the package's exynos-cpd has s10e/exynos-cpd-ws46.diff" \
 		sh -c "patch -R --dry-run -s -p1 -d '$T/pkg' < '$H/s10e/exynos-cpd-ws46.diff' > /dev/null" ;;
 '')
 	[ -n "${S10E_STAGE:-}" ] && [ -f "$S10E_STAGE/usr/local/sbin/exynos-cpd" ] ||
 		{ echo "skip: no exynos-cpd (give one, a vibeos-device-s10e .deb, or set S10E_STAGE)"; exit 77; }
 	cp "$S10E_STAGE/usr/local/sbin/exynos-cpd" "$CPD"
+	grep -q '^def at_log' "$CPD" || patch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-private.diff" || exit 2
 	grep -q '^MODEL = phone_model()$' "$CPD" || patch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-model.diff" || exit 2 ;;
 *)
 	cp "$1" "$CPD" || exit 2 ;;
