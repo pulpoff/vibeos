@@ -126,6 +126,10 @@ const IFACE = `<node>
     <!-- vibeos.Shell aod-interval: every how many minutes the sleep daemon wakes a sleeping phone to bring the AOD
          up to date (s10e-sleepd, r8s-sleepd read it before each sleep); 0 when the key is not there -->
     <property name="AodInterval" type="u" access="read"/>
+    <!-- the app whose window has the focus while the screen is on, its id (its desktop file's, without ".desktop");
+         "" with the screen off, or with no app's window in front. For the data usage daemon (vibeos-datausage),
+         which counts an app's traffic in front apart from its traffic behind. Changes are announced -->
+    <property name="FocusedApp" type="s" access="read"/>
     <!-- the apps open now, the ones recents shows a card for, the most recently used first: each app's id (its
          desktop file's, without ".desktop") and its name. For Agent, which answers "which apps are open?" -->
     <method name="RunningApps">
@@ -179,12 +183,17 @@ export class Service {
         this._power = null;
         this._powerId = 0;
         this._aodShowing = false;       // as last announced
+        this._focusedApp = '';          // as last announced
         const schema = Gio.SettingsSchemaSource.get_default()?.lookup('vibeos.Shell', true);
         this._vibeos = schema?.has_key('aod-interval') ? new Gio.Settings({settings_schema: schema}) : null;
         this._sizedKeyboard = null;     // the keyboard whose height is watched
         this._sizedWindow = null;       // and the window in front, whose size and place are
         Main.keyboard.connectObject('visibility-changed', () => this._updateOverlap(), this);
-        global.display.connectObject('notify::focus-window', () => this._updateOverlap(), this);
+        // (the window tracker's focus_app follows the same notify, connected to before this one)
+        global.display.connectObject('notify::focus-window', () => {
+            this._updateOverlap();
+            this._syncFocusedApp();
+        }, this);
         this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._impl.export(Gio.DBus.session, '/vibeos/Shell');
         this._keyboardClaims = new KeyboardClaims(appId => {
@@ -386,8 +395,12 @@ export class Service {
         if (this._powerId)
             this._power.disconnect(this._powerId);
         this._power = power;
-        this._powerId = power?.connect('state-changed', () => this._syncAod()) ?? 0;
+        this._powerId = power?.connect('state-changed', () => {
+            this._syncAod();
+            this._syncFocusedApp();
+        }) ?? 0;
         this._syncAod();
+        this._syncFocusedApp();
     }
 
     get AodShowing() {
@@ -404,6 +417,20 @@ export class Service {
             return;
         this._aodShowing = showing;
         this._impl.emit_property_changed('AodShowing', GLib.Variant.new_boolean(showing));
+    }
+
+    get FocusedApp() {
+        if (this._power && !this._power.interactive)
+            return '';
+        return Shell.WindowTracker.get_default().focus_app?.get_id()?.replace(/\.desktop$/, '') ?? '';
+    }
+
+    _syncFocusedApp() {
+        const app = this.FocusedApp;
+        if (app === this._focusedApp)
+            return;
+        this._focusedApp = app;
+        this._impl.emit_property_changed('FocusedApp', GLib.Variant.new_string(app));
     }
 
     get OrientationTags() {
