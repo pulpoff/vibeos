@@ -116,6 +116,7 @@ export const Shade = GObject.registerClass({
         this._skin = null;
         this._panelSkin = null;         // its notification panel (_skinPanel)
         this._panelUnbake = null;
+        this._backdropUnbake = null;    // ... and its backdrop's pictures (Space's radar and brackets), baked ahead
         this._skinPending = false;
         this._backdrop = new SkinBackdrop();
         this._backdrop.add_constraint(new Clutter.BindConstraint({source: this._tint,
@@ -269,6 +270,8 @@ export const Shade = GObject.registerClass({
             return;
         this._skin = skin;
         this._backdrop.setSkin(skin);
+        this._backdropUnbake?.();
+        this._backdropUnbake = skin ? prebake([this._backdrop]) : null;
         this._qs.setSkin(skin);
         this._stack.setSkin(skin);
         if (this._layout)
@@ -1156,6 +1159,7 @@ export const Shade = GObject.registerClass({
     _onDestroy() {
         this._unwatchSkin?.();
         this._panelUnbake?.();
+        this._backdropUnbake?.();
         geometry.disconnectObject(this);
         wholeFrames(this, false);
         this._look.destroy();
