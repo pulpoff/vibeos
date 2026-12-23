@@ -606,10 +606,18 @@ note_held (const char *why)
 
 /* ---- the clock alarm for the AOD ---- */
 
-/* the built-in panel is lit: with the screen saver active, that is the AOD */
+/* The AOD is up: the shell's vibeos.Shell AodShowing (power.js, service.js). A panel with a low power mode (the
+ * S10e's) stays lit for black too, the AOD off, so the panel alone cannot tell them apart, and the clock alarm woke
+ * the phone every AodInterval minutes for an AOD that was not there. With no shell answering (none, or one from
+ * before 11-30), the built-in panel lit, with the screen saver active, is taken for the AOD, as before. */
 static gboolean
 aod_showing (void)
 {
+	if (d.sess) {
+		g_autoptr (GVariant) v = get_prop (d.sess, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "AodShowing");
+		if (v && g_variant_is_of_type (v, G_VARIANT_TYPE_BOOLEAN))
+			return g_variant_get_boolean (v);
+	}
 	glob_t g;
 	gboolean on = FALSE;
 	if (glob (ROOT "/sys/class/drm/card*-DSI-*/dpms", 0, NULL, &g))

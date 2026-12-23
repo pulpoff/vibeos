@@ -5,8 +5,9 @@
 
 system:  org.freedesktop.login1 (seat0's active session c1 of this uid, no inhibitors, PrepareForShutdown) and
          org.freedesktop.systemd1 (SystemState "running").
-session: org.gnome.ScreenSaver (GetActive; SetActive b, which the test calls, says ActiveChanged) and
-         org.gnome.SessionManager (IsInhibited: false)."""
+session: org.gnome.ScreenSaver (GetActive; SetActive b, which the test calls, says ActiveChanged),
+         org.gnome.SessionManager (IsInhibited: false) and vibeos.Shell's AodShowing: "true" or "false" as the file
+         MOCK_AOD_SHOWING holds, and with no such file not a boolean, which sleepd takes as no answer."""
 import os
 import sys
 
@@ -27,6 +28,8 @@ SCREENSAVER = """<node><interface name='org.gnome.ScreenSaver'>
   <method name='GetActive'><arg type='b' direction='out'/></method>
   <method name='SetActive'><arg type='b' direction='in'/></method>
   <signal name='ActiveChanged'><arg type='b'/></signal></interface></node>"""
+SHELL = """<node><interface name='vibeos.Shell'>
+  <property name='AodShowing' type='b' access='read'/></interface></node>"""
 SM = """<node><interface name='org.gnome.SessionManager'>
   <method name='IsInhibited'><arg type='u' direction='in'/><arg type='b' direction='out'/></method>
   </interface></node>"""
@@ -72,9 +75,16 @@ def session(conn):
 
     def sm(c, name, params, inv):
         inv.return_value(GLib.Variant('(b)', (False,)))
+    def aod(name):
+        try:
+            with open(os.environ.get('MOCK_AOD_SHOWING', '')) as f:
+                return GLib.Variant('b', f.read().strip() == 'true')
+        except OSError:
+            return GLib.Variant('s', 'no answer')
     export(conn, '/org/gnome/ScreenSaver', SCREENSAVER, method=ss)
     export(conn, '/org/gnome/SessionManager', SM, method=sm)
-    return ['org.gnome.ScreenSaver', 'org.gnome.SessionManager']
+    export(conn, '/vibeos/Shell', SHELL, prop=aod)
+    return ['org.gnome.ScreenSaver', 'org.gnome.SessionManager', 'vibeos.Shell']
 
 
 def main():
