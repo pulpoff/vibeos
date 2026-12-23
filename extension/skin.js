@@ -217,6 +217,11 @@ function keepBaked(key, textures) {
     }
 }
 
+// the tests' stand-in bake (shade-skins-shell.js SKINS_FAST) keeps its pictures as a bake does
+export function keepPictures(key, textures) {
+    keepBaked(key, textures);
+}
+
 function pin(key, by) {
     if (by)
         pinned.set(key, (pinned.get(key) ?? 0) + 1);
@@ -265,12 +270,15 @@ class SkinSurface extends Clutter.Actor {
         this._shownH = 0;
         this._pin = false;              // its pictures kept for others (setPinned)
         this._pinnedKey = null;
+        this._bothAvailable = false;    // the other availability's pictures baked ahead too (setBakeBothAvailable)
+        this._aheadKey = null;          // ... their key, held while it is there
         this.gone = false;
         this.connect('destroy', () => {
             this.gone = true;
             if (this._pinnedKey)
                 pin(this._pinnedKey, false);
             this._pinnedKey = null;
+            this._holdAhead(null);
             this._textures = this._pipeline = null;
         });
     }
@@ -400,8 +408,56 @@ class SkinSurface extends Clutter.Actor {
     setAvailable(available) {
         if (available === this._available)
             return;
+        if (!this._bothAvailable) {
+            this._available = available;
+            this._dirty();
+            return;
+        }
+        // the ones baked ahead for this availability taken now (no bake at the shade's next opening), and the ones it
+        // leaves held as the other's
+        const [was, wasTextures] = [this._key, this._textures];
         this._available = available;
-        this._dirty();
+        this._key = '';
+        this.queue_redraw();
+        this._takeKept();
+        if (was && wasTextures) {
+            if (baked.get(was) !== wasTextures)
+                keepBaked(was, wasTextures);
+            this._holdAhead(was);
+        }
+    }
+
+    // A tile that can be unavailable (Wi-Fi's, Bluetooth's, ...): baked ahead available and unavailable, both kept
+    // while it is there, so that the change takes no bake (5.4 MiB for a phone's five such tiles; 8.1 MiB with
+    // VibeOS Business 2's shine pictures)
+    setBakeBothAvailable(both) {
+        this._bothAvailable = both;
+        if (!both)
+            this._holdAhead(null);
+    }
+
+    _holdAhead(key) {
+        if (key === this._aheadKey)
+            return;
+        if (this._aheadKey)
+            pin(this._aheadKey, false);
+        this._aheadKey = key;
+        if (key)
+            pin(key, true);
+    }
+
+    // its pictures for what it shows now taken from those kept, if they are there
+    _takeKept() {
+        if (!this._skin || this._w <= 0 || this._h <= 0 || !this.get_stage())
+            return;
+        const key = this._bakeKey(this._scale());
+        const kept = baked.get(key);
+        if (!kept)
+            return;
+        this._key = key;
+        this._textures = kept;
+        this._pipeline = null;
+        this._syncPin();
     }
 
     // how far on it shows, 0..1 (the state's spring)
@@ -432,6 +488,8 @@ class SkinSurface extends Clutter.Actor {
 
     _dirty() {
         this._key = '';
+        // what it was baked ahead for no longer is (its size, look or params changed): let go
+        this._holdAhead(null);
         this.queue_redraw();
     }
 
@@ -445,12 +503,31 @@ class SkinSurface extends Clutter.Actor {
     prebake() {
         if (!this._skin || this._w <= 0 || this._h <= 0 || !this.get_stage())
             return false;
-        this._bake(global.stage.context.get_backend().get_cogl_context());
+        const ctx = global.stage.context.get_backend().get_cogl_context();
+        this._bake(ctx);
+        if (this._bothAvailable) {
+            // the other availability's too, kept and held; then back to its own
+            const [key, textures] = [this._key, this._textures];
+            this._available = !this._available;
+            this._bake(ctx);
+            const other = this._key;
+            this._available = !this._available;
+            this._key = key;
+            this._textures = textures;
+            this._pipeline = null;
+            this._syncPin();
+            this._holdAhead(other);
+        }
         return true;
     }
 
     get baked() {
         return !!this._textures && this._key === this._bakeKey(this._scale());
+    }
+
+    // baked, and the other availability's pictures too if it keeps both (setBakeBothAvailable)
+    get bakedAhead() {
+        return this.baked && (!this._bothAvailable || !!this._aheadKey);
     }
 
     // both states baked, if anything they depend on changed

@@ -325,8 +325,9 @@ function setFont(text, description) {
 // --- a tile (qs.js Tile): a wide one a pill with its icon on a coin and its labels embossed, a small one a coin
 
 export class TileSkin {
-    // @parts: the tile's {content, icon, label, secondary, target, highlight}; @id: its spec's
-    constructor(tile, skin, parts, id) {
+    // @parts: the tile's {content, icon, label, secondary, target, highlight}; @id: its spec's; @bothAvailable: it can
+    // be unavailable (its spec's mayBeUnavailable): its pictures for that baked ahead too
+    constructor(tile, skin, parts, id, {bothAvailable = false} = {}) {
         this._tile = tile;
         this._skin = skin;
         this._parts = parts;
@@ -345,6 +346,8 @@ export class TileSkin {
             this._coin.setStyle(1);
             parts.content.add_child(this._coin);
         }
+        for (const s of [this._surface, this._coin])
+            s?.setBakeBothAvailable(bothAvailable);
         this._w = 0;
         this._rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
         this._embosses = this._wide ? [new Emboss(parts.label, skin), new Emboss(parts.secondary, skin)] : [];
@@ -1005,7 +1008,7 @@ export function prebake(actors) {
         while (surfaces.length > 0) {
             const s = surfaces.shift();
             const t0 = GLib.get_monotonic_time();
-            if (!s.gone && !s.baked && s.prebake()) {
+            if (!s.gone && !s.bakedAhead && s.prebake()) {
                 baked++;
                 work += GLib.get_monotonic_time() - t0;
                 return GLib.SOURCE_CONTINUE;

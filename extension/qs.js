@@ -198,13 +198,15 @@ const MOBILE_ICONS = ['ic_signal_cellular_0_4_bar', 'ic_signal_cellular_1_4_bar'
 // The tiles, in a tablet's order (a phone's is the edit mode's, tileorder.js; no power-profiles-daemon: battery saver
 // shows unavailable). state: 'active' | 'inactive' | 'unavailable'. A wide tile's second line is secondary; a phone's
 // large tile shows phoneLabel and phoneSecondary instead where a spec has them, and landLabel and landSecondary while
-// the phone is turned sideways. A spec with present() is shown only while it says so.
+// the phone is turned sideways. A spec with present() is shown only while it says so; one whose state can be
+// 'unavailable' says mayBeUnavailable (a sculpted look bakes its pictures for that ahead too, skin.js).
 const TILES = [
     {
         id: 'wifi', label: N_('Wi-Fi'), panel: 'wifi',
         icon: s => !s.wifi.enabled ? 'ic_signal_wifi_off'
             : s.wifi.connected ? `ic_wifi_${[0, 1, 2, 2, 3][s.wifi.level] ?? 0}` : 'ic_wifi_0',
         state: s => !s.wifi.available ? 'unavailable' : s.wifi.enabled ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => s.wifi.enabled && s.wifi.connected ? s.wifi.name : '',
         toggle: s => s.setWifiEnabled(!s.wifi.enabled),
     },
@@ -213,6 +215,7 @@ const TILES = [
         icon: s => !s.bluetooth.powered ? 'qs_bluetooth_icon_off'
             : s.bluetooth.connected ? 'qs_bluetooth_icon_on' : 'qs_bluetooth_icon_disconnected',
         state: s => !s.bluetooth.available ? 'unavailable' : s.bluetooth.powered ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => s.bluetooth.powered && s.bluetooth.connected ? s.bluetooth.name : '',
         toggle: s => s.setBluetooth(!s.bluetooth.powered),
     },
@@ -220,6 +223,7 @@ const TILES = [
         id: 'flashlight', label: N_('Flashlight'),
         icon: s => s.torch ? 'qs_flashlight_icon_on' : 'qs_flashlight_icon_off',
         state: s => s.torch === null ? 'unavailable' : s.torch ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         toggle: s => s.setTorch(!s.torch),
     },
     {
@@ -246,6 +250,7 @@ const TILES = [
         icon: s => !s.mobile.present ? 'ic_qs_no_sim'
             : s.mobile.dataEnabled ? MOBILE_ICONS[s.mobile.level] ?? MOBILE_ICONS[0] : 'ic_signal_mobile_data_off',
         state: s => !s.mobile.present || s.airplane ? 'unavailable' : s.mobile.dataEnabled ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         secondary: s => !s.mobile.present ? _('No SIM')
             : s.mobile.dataEnabled ? s.mobile.operator || pgettext('mobile data', 'On') : pgettext('mobile data', 'Off'),
         phoneSecondary: s => !s.mobile.present ? _('No SIM') : s.mobile.dataEnabled ? s.mobile.operator : '',
@@ -291,6 +296,7 @@ const TILES = [
         id: 'saver', label: N_('Battery Saver'), panel: 'power',
         icon: s => s.powerSave ? 'qs_battery_saver_icon_on' : 'qs_battery_saver_icon_off',
         state: s => s.powerSave === null ? 'unavailable' : s.powerSave ? 'active' : 'inactive',
+        mayBeUnavailable: true,
         toggle: s => s.setPowerSave(!s.powerSave),
     },
     {
@@ -468,7 +474,8 @@ class Tile extends St.Button {
         this._skinned = null;
         if (skin) {
             this._skinned = new TileSkin(this, skin, {content: this._content, icon: this._icon, label: this._label,
-                secondary: this._secondary, target: this._target, highlight: this._highlight}, this._spec.id);
+                secondary: this._secondary, target: this._target, highlight: this._highlight}, this._spec.id,
+            {bothAvailable: !!this._spec.mayBeUnavailable});
             this._skinned.sync(this._mode, this._icon.name);
         } else if (this.wide) {
             this._label.font_name = fontName(TILE_LABEL_FONT);
