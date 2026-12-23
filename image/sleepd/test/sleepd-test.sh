@@ -170,7 +170,7 @@ done
 sleep 0.5
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$T/system_bus" DBUS_SESSION_BUS_ADDRESS="unix:path=$R/run/user/$U/bus"
 python3 -I "$S/test/mock-bus.py" system > "$T/mock-system.log" 2>&1 & PIDS="$PIDS $!"
-python3 -I "$S/test/mock-bus.py" session > "$T/mock-session.log" 2>&1 & PIDS="$PIDS $!"
+MOCK_AOD_SHOWING="$R/fake/aod-showing" python3 -I "$S/test/mock-bus.py" session > "$T/mock-session.log" 2>&1 & PIDS="$PIDS $!"
 sleep 1.5
 screen() { # screen off|on
 	[ "$1" = off ] && a=true || a=false
@@ -349,6 +349,26 @@ screen off
 check "woken by the AOD's clock" wait_log "deep [0-9.]+ s, woken by IRQ 131 \(rtc-alarm0\): the AOD's clock" 30
 screen on; sleep 1.5
 echo Off > "$R/sys/class/drm/card0-DSI-1/dpms"
+echo '[s2idle] deep' > "$R/sys/power/mem_sleep"
+mark "9b: the AOD off, the panel lit for black (its low power mode): the shell's AodShowing false, no clock alarm"
+echo On > "$R/sys/class/drm/card0-DSI-1/dpms"
+echo false > "$R/fake/aod-showing"
+start --aod-every 10
+echo '0 12 131' > "$R/fake/queue"
+screen off
+check "the sleep has no clock alarm" wait_log "sleeping, deep \(wakeup_count [0-9]+\)$" 15
+check "woken, not by the AOD's clock" wait_log "deep [0-9.]+ s, woken by IRQ 131 \(rtc-alarm0\)$" 30
+screen on; sleep 1.5
+echo '[s2idle] deep' > "$R/sys/power/mem_sleep"
+mark "9c: the AOD up, the panel's DPMS read Off: the shell's AodShowing true wins"
+echo Off > "$R/sys/class/drm/card0-DSI-1/dpms"
+echo true > "$R/fake/aod-showing"
+start --aod-every 10
+echo '0 12 131' > "$R/fake/queue"
+screen off
+check "woken by the AOD's clock" wait_log "deep [0-9.]+ s, woken by IRQ 131 \(rtc-alarm0\): the AOD's clock" 30
+screen on; sleep 1.5
+rm -f "$R/fake/aod-showing"
 echo '[s2idle] deep' > "$R/sys/power/mem_sleep"
 
 # ---- 10: state=freeze, as the S20 FE and the S10e before ----
