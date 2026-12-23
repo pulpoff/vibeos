@@ -72,6 +72,18 @@ image.vibeos-coin-icon {
   -gtk-icon-shadow: 0 0.8dp alpha(#ffe2c8, 0.55);
 }
 
+/* a box an app draws a glyph's circle in (vibeos-coin: Settings' Data usage's system, hotspot and removed apps): the
+ * coin over the whole circle, as the rows' coins (its 40 of the picture's 48 the circle), the glyph pressed into it */
+.vibeos-coin {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/business/coin.png");
+  background-size: 120% 120%;
+  background-repeat: no-repeat;
+  background-position: center;
+  color: #3a2216;
+  -gtk-icon-shadow: 0 0.8dp alpha(#ffe2c8, 0.55);
+}
+
 .vibeos-card-list-header {
   color: @business_bronze;
   text-shadow: 0 1dp 1dp alpha(black, 0.6);
