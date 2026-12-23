@@ -64,7 +64,7 @@ What works on each, in detail: [Devices](#devices) below. Your phone isn't liste
 > **This erases Android and everything on the phone.** Copy off what you want to keep first. LineageOS's recovery
 > stays on the phone, and each `INSTALL` text says how to go back to Android.
 
-The zips install VibeOS 0.2.5, the current release; later ones come with Software's System update.
+The zips install VibeOS 0.2.5; Software's System update then brings 0.3.0, the current release, and later ones.
 The Xiaomi Pad 5 installs from TWRP instead of LineageOS's recovery: its `INSTALL` text has the steps. Already
 running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with apt](docs/building.md#install-with-apt).
 
@@ -97,7 +97,7 @@ running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with
 VibeOS has 27 apps of its own, written for touch in C and GTK 4. 22 come with it; the five marked *Software* are
 there to install when you want them. Navi came with VibeOS up to 0.2.5: a phone that has it keeps it, and System
 update keeps it up to date. A phone installed from a 0.2.4 zip gets the Gallery, Documents, Notes and Info with its
-first System update; the 0.2.5 zips have them already.
+first System update; the zips from 0.2.5 on have them already.
 
 **Calls and messages**
 - <img src="docs/icons/dialer.png" width="20" height="20" alt=""> **Phone**: favourites, recents, the dialpad, blocked numbers; calls ring with the app closed

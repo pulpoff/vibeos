@@ -1,4 +1,4 @@
-vibeos (1:0.3.0) UNRELEASED; urgency=medium
+vibeos (1:0.3.0) unstable; urgency=medium
 
   * Themes: VibeOS Business, in leather, walnut and rose gold, for the
     whole phone: its own icon for every app, Settings and every VibeOS
@@ -10,6 +10,11 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     menu and the charging animation follow the top shade's look. All of
     them come with VibeOS and are picked in Settings > Home screen >
     Themes; the wallpaper stays the user's own choice.
+  * The top shade's looks are drawn ahead: the shade opens without a pause
+    after Wi-Fi or another tile went unavailable and back while it was
+    shut, and VibeOS Space's Do Not Disturb tile is not drawn anew at a
+    tap. The notification panel and its cards take their size in the
+    shade's own frame, never a frame late.
   * Home screen widgets: a long press on the home screen has Widgets, after
     Wallpaper & style. The Clock's digital and analog clocks, the Weather
     (now, today and the forecast), the Calendar's month and the Browser's
@@ -66,7 +71,9 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     cannot count by app yet, Data usage lists all of it under System.
   * Settings > Mobile network warns that calls may not get through with
     4G only. The Galaxy S10 family gets Network mode (Automatic, 2G only,
-    2G/3G, 4G only) with its device package's update.
+    2G/3G, 4G only) with its device package's update and VibeOS's
+    ModemManager 1.24.2-2+surya14, which System update brings to every
+    phone; other modems work as before.
   * The Browser's engine, WebKitGTK, has Debian's latest security fix, and
     Debian's own newer builds are no longer held back.
   * Vibe can set the text size and open a page of Settings when asked.
@@ -86,7 +93,7 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     the libraries apps use are under the LGPL-2.1-or-later, so apps under
     any licence can use them.
 
- -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 06:00:00 +0100
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 13:24:09 +0100
 
 vibeos (1:0.2.5) unstable; urgency=medium
 

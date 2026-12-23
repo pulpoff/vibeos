@@ -378,7 +378,7 @@ A checklist for adding a device to `build-zips.sh full`; the Galaxy S10e and S20
    partitions, the one a dual-boot install made (`PNEW`), `PNAME`, the by-name list (`BYN`) and a `getprop` stub
    that answers the codename. Run the cases `fresh` (with `FAGAIN=1`), `existing`, `wholed` and `fresh` with
    `HELD=1`, then `test/setup-test.sh` on the device folder for the first boot's setup.
-8. **The hardware test**, on a phone with an unlocked bootloader and LineageOS recovery, battery at 50 % or more,
+8. **The hardware test**, on a phone with an unlocked bootloader and LineageOS recovery, battery at 20 % or more,
    everything on it copied off first (the install erases it) and, kept private, a copy of its per-unit partitions:
    sideload the zip; read `/tmp/recovery.log` and `/tmp/vibeos-mem.log` (the vm line, the write path line, each
    part read back right, MemAvailable steady, no error); first boot: the setup runs and restarts once, `dpkg --verify` is clean, `dpkg-divert --list` shows the
