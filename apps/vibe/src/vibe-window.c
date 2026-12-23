@@ -159,6 +159,7 @@ typedef struct {
   gboolean held;                /* the power key is held (vibe_window_hold): no pause ends the turn */
   gboolean calls_any;           /* a call of any state, announced by Vibe or not (vibe_window_calls_changed) */
   gboolean hold_turn;           /* the last turn was the power key's: no listening again after the reply */
+  guint listen_wait_id;         /* a power-key listen waiting for the audio to start (listen_when_audio): its limit */
   GCancellable *caller;         /* the caller being looked up */
   /* F3: the call going on (or on hold, or being placed), shown when nothing else is */
   guint call_on;                /* its id; 0 for none */
@@ -241,10 +242,64 @@ audio_blocked (Window *self)
   return TRUE;
 }
 
+static void talk_listen (Window *self);
+static void show_state (Window *self);
+static void maybe_close (Window *self);
+
+/* A listen the power key asks for while the audio has not started yet waits for it, up to LISTEN_WAIT_S, instead of
+ * failing at once. Agent started for the key (a double press or a hold on a locked phone, D-Bus activation) gets the
+ * key's "hold" a moment after it starts, before GStreamer is up (dictate-env.h: nothing is waited for at start), and
+ * the listen was given up with "Audio unavailable" and never tried again: the key did nothing (S10e, 12-23). The
+ * listen starts from on_env_changed once nothing is missing; a hold given up, or the limit reached, drops it (the
+ * limit says what is missing, as a listen that cannot start does). Only for the key: a tap on the microphone is
+ * answered at once, as before. */
+#define LISTEN_WAIT_S 15
+
+static gboolean
+on_listen_wait_over (gpointer data)
+{
+  Window *self = data;
+
+  self->listen_wait_id = 0;
+  g_message ("window: the audio has not started in %d s: the power key's listen is given up", LISTEN_WAIT_S);
+  /* what is missing, said as a listen that cannot start says it */
+  audio_blocked (self);
+  show_state (self);
+  maybe_close (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* the power key's listen: now, or once the audio has started */
+static void
+listen_when_audio (Window *self)
+{
+  if (!dictate_env_audio_ready (self->env))
+    {
+      if (!self->listen_wait_id)
+        {
+          g_message ("window: the power key's listen waits for the audio to start");
+          self->listen_wait_id = g_timeout_add_seconds (LISTEN_WAIT_S, on_listen_wait_over, self);
+        }
+      return;
+    }
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
+  talk_listen (self);
+}
+
 static void
 on_env_changed (DictateEnv *env, Window *self)
 {
   show_notices (self);
+  if (self->listen_wait_id && dictate_env_audio_ready (env))
+    {
+      g_message ("window: the audio has started: the power key's listen starts");
+      g_clear_handle_id (&self->listen_wait_id, g_source_remove);
+      if (dictate_engine_get_state (self->engine) == DICTATE_IDLE)
+        talk_listen (self);
+      /* still the key's turn, as vibe_window_hold marks it after a listen started at once */
+      self->hold_turn = TRUE;
+      show_state (self);
+    }
 }
 
 static void
@@ -4599,7 +4654,7 @@ vibe_window_hold (GtkWidget *window, gboolean held, gboolean locked)
       /* listening at once, as after a tap on the microphone (a turn already under way is held on) */
       dictate_engine_set_held (self->engine, TRUE);
       if (state == DICTATE_IDLE)
-        talk_listen (self);
+        listen_when_audio (self);
       self->hold_turn = TRUE;
     }
   else if (self->held)
@@ -4623,6 +4678,7 @@ vibe_window_hold_cancel (GtkWidget *window)
   if (!self || !self->talk || !self->held)
     return;
   g_message ("window: the power key's hold is given up: nothing is sent");
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
   self->held = FALSE;
   dictate_engine_set_held (self->engine, FALSE);
   state = dictate_engine_get_state (self->engine);
@@ -4647,7 +4703,7 @@ close_idle (gpointer data)
   Window *self = g_object_get_data (G_OBJECT (window), "dictate-window");
 
   if (self && !gtk_widget_get_visible (window) && !self->ringing && !self->announcing && !self->held
-      && !self->missed_id && !self->message_expire_id && !self->pending_id
+      && !self->listen_wait_id && !self->missed_id && !self->message_expire_id && !self->pending_id
       && dictate_engine_get_state (self->engine) == DICTATE_IDLE
       && dictate_talk_get_state (self->talk) == DICTATE_TALK_IDLE)
     gtk_window_destroy (GTK_WINDOW (window));
@@ -5602,6 +5658,7 @@ window_free (gpointer data)
   g_clear_handle_id (&self->countdown_id, g_source_remove);
   g_clear_handle_id (&self->call_tick_id, g_source_remove);
   g_clear_handle_id (&self->missed_id, g_source_remove);
+  g_clear_handle_id (&self->listen_wait_id, g_source_remove);
   g_clear_pointer (&self->ringing_found, g_free);
   g_clear_pointer (&self->read_action, dictate_action_unref);
   g_clear_handle_id (&self->read_back_id, g_source_remove);
