@@ -20,6 +20,13 @@
 #     sleep, so every deep sleep of 12-19..12-22 died at the wake (an SError at the CMU_DPU restore). Set by hand
 #     before each sleep, -3 slept 3 in 3; -4, which sets it itself, slept 3 in 3 (2026-12-22). 7.2.15-s10e-3, U-Boot's
 #     "previous kernel" from vibeos-device-s10e 0.1.8+6 on, sleeps s2idle.
+#   - The PMIC is not at its deep-sleep baseline, or an s10e_pmic_sleep* test module is loaded. The baseline is what
+#     S-Boot leaves and every deep sleep that came back ran with: the sleep mode (CTRL[7:6]) of the s2mps19's
+#     BUCK1M-BUCK8M and LDO3M-LDO9M all 3 (on whatever the SoC does), PWREN_SEL1/2 bf/ff; 70 deep sleeps in 70 on
+#     #final3 (2026-12-22/23, 19 of them woken by the modem). With BUCK3M and BUCK4M (CPUCL1, CPUCL0) at Samsung's
+#     mode 1, off while the SoC sleeps, the night of 2026-12-23 hung in its 11th deep sleep (03:18:57: no watchdog,
+#     no panic, pstore empty), and the other mode-1 sets of that night died at their first wake. The registers are
+#     read from the s2mps19's regmap in debugfs; when they cannot be read, not now either.
 #   - The charger or a USB cable is in. The max77705's interrupt (~3/s while charging) ends every deep sleep at once
 #     (errno 16, 2026-12-15), and on the cable there is no battery to save.
 #   - Wi-Fi came up (was loaded, reloaded or reset) less than WIFI_SETTLE s ago, or is being loaded or reloaded right
@@ -58,6 +65,11 @@
 #   - exynos9820-sleep pstore_console Y: the ramoops console keeps printing through the sleep, so a sleep that does
 #     not come back leaves its last lines in console-ramoops (systemd-pstore moves them to /var/lib/systemd/pstore at
 #     the next boot). All 13 deep sleeps of 12-15 ran with it.
+#   - The console loglevel 7 (the first number of /proc/sys/kernel/printk; S10E_DEEP_LOGLEVEL) and
+#     /sys/power/pm_print_times 1 (S10E_DEEP_PM_TIMES; skipped on a kernel without it): with the kernel's loglevel=3
+#     only errors reached the ramoops console, so it kept nothing of a sleep's way down or up. pm_print_times adds
+#     about 1000 lines to the journal per deep sleep (each device's suspend and resume call). Put back by resume like
+#     the rest, after a refused or undone sleep too, and by prepare itself when it fails half-way.
 #   - The mark /var/lib/s10e-sleepd/deep-asleep (this boot, the time, the battery), written and synced here, removed
 #     by resume: s10e-sleepd writes the same one around its own deep sleeps, and a boot that finds it from an earlier
 #     boot turns deep sleep off (deep-off). Here it covers a deep sleep made by hand, too.
@@ -68,8 +80,24 @@
 # cfg80211's cache), 5 s at most; if it does not, Wi-Fi is reloaded under s10e-minimal's lock (the RC and brcmfmac,
 # as s10e-minimal does) and NetworkManager connects again, 20 s at most. Either way the log says how long it took.
 #
+# What a deep sleep that does not come back leaves (the 12-23 hang left one journal line, "PM: suspend entry (deep)"):
+#   - Before each armed sleep, one line "deep #N going" (N counts this boot's armed sleeps) into /dev/pmsg0, which
+#     ramoops keeps through a warm reset (pmsg-ramoops-0 at the next boot), and into the journal, then journalctl
+#     --sync. It names the setup by a fingerprint, the first 8 hex digits of the sha256 of its description: the
+#     kernel (release and version), this hook's and s10e-sleepd's sha256, the PMIC's sleep modes and PWREN_SEL, the
+#     s10e_* modules loaded (name:size), eint_wake. And CPU0's clock and the battery (%, mV, mA, temperature).
+#   - /var/lib/s10e-sleepd/deep-pending: this boot, N, the fingerprint, the time and the battery, written and synced
+#     with the line, removed by resume. /var/lib/s10e-sleepd/deep-counts: per fingerprint (one line each) the sleeps
+#     armed (tries), slept (resume 0), refused (resume ERRNO: the kernel's), undone (resume -1), hung and flat, the
+#     first time it was seen and its description.
+#   - A hook run of a later boot that finds deep-pending from an earlier one (s10e-sleepd's "resume -1" at its start,
+#     or a prepare) says "the last boot ... ended in deep sleep #N ... setup X" with X's counts, and counts it hung,
+#     or flat when the battery was 15 % or less then or is 5 % or less now (s10e-sleepd's rule for its mark).
+# status shows the setup's fingerprint, its description and counts too.
+#
 # S10E_DEEP_ROOT (tests only): a directory standing in for / (a fake /sys and /run). S10E_DEEP_EINT_WAKE (the
 # supervised retest only): another eint_wake for a prepare by hand, to try the max77705's and Bluetooth's EINTs.
+# S10E_DEEP_JOURNAL (tests only): a file the journal lines go to, in place of logger and journalctl --sync.
 set -u
 R=${S10E_DEEP_ROOT:-}
 P=$R/sys/module/exynos9820_sleep/parameters
@@ -95,7 +123,162 @@ MARK=$R/var/lib/s10e-sleepd/deep-asleep
 CAP=$R/sys/class/power_supply/max170xx_battery/capacity
 WAKEUP_INT_EN=$((0x1500))
 EINT_WAKE=$((${S10E_DEEP_EINT_WAKE:-0x100002}))
+PRINTK=$R/proc/sys/kernel/printk
+PM_TIMES=$R/sys/power/pm_print_times
+LOGLEVEL=${S10E_DEEP_LOGLEVEL:-7}
+PMTIMES=${S10E_DEEP_PM_TIMES:-1}
+REGMAP=$R/sys/kernel/debug/regmap
+MODULES=$R/proc/modules
+KVER=$R/proc/sys/kernel/version
+BOOTID=$R/proc/sys/kernel/random/boot_id
+SLEEPD_BIN=$R/usr/local/sbin/s10e-sleepd
+PMSG=$R/dev/pmsg0
+VARDIR=${MARK%/*}
+PENDING=$VARDIR/deep-pending
+COUNTS=$VARDIR/deep-counts
+NRUN=$R/run/s10e-deep.n
+JOURNAL=${S10E_DEEP_JOURNAL:-}
+# the s2mps19's rails with a sleep mode, by register, and the baseline (pmic_state's words for it)
+PMIC_RAILS="1d 20 23 26 29 2c 2e 30 48 49 4a 4b 4c 4d 4e"
+PMIC_BASELINE="modes 333333333333333 sel bf/ff"
 log() { echo "s10e-deep: $*"; }
+# jlog TEXT: into the journal (S10E_DEEP_JOURNAL in the tests); jsync: the journal on the disk now
+jlog() {
+	if [ -n "$JOURNAL" ]; then
+		printf '%s\n' "$*" >> "$JOURNAL"
+	else
+		logger -t s10e-deep -- "$*" 2>/dev/null || :
+	fi
+}
+jsync() {
+	if [ -n "$JOURNAL" ]; then
+		echo "-- journal synced" >> "$JOURNAL"
+	else
+		timeout 5 journalctl --sync 2>/dev/null || :
+	fi
+}
+# say TEXT: on stdout (s10e-sleepd puts a hook's output in the journal), but in prepare, whose stdout s10e-sleepd
+# takes as its "not now", into the journal
+SAY=stdout
+say() { if [ "$SAY" = journal ]; then jlog "$*"; else log "$*"; fi; }
+
+boot_id() { cat "$BOOTID" 2>/dev/null || echo "?"; }
+
+# pmic_state: the s2mps19's sleep modes (CTRL[7:6] of PMIC_RAILS, in that order) and PWREN_SEL1/2, as
+# "modes 333333333333333 sel bf/ff"; exit 1 when its regmap cannot be read
+pmic_state() {
+	for f in "$REGMAP"/*pmic-1-pmic/registers; do
+		[ -r "$f" ] || continue
+		awk -v rails="$PMIC_RAILS" '
+			{ r = $1; sub(/:$/, "", r); v[r] = tolower($2) }
+			END {
+				n = split(rails, a, " ")
+				for (i = 1; i <= n; i++) {
+					if (!(a[i] in v)) exit 1
+					m = m int((index("0123456789abcdef", substr(v[a[i]], 1, 1)) - 1) / 4)
+				}
+				if (!("a4" in v) || !("a5" in v)) exit 1
+				printf "modes %s sel %s/%s\n", m, v["a4"], v["a5"]
+			}' "$f"
+		return
+	done
+	return 1
+}
+
+# test_modules: the s2mps19 test modules loaded (s10e_pmic_sleep, _sleep2, _sleep3 of 2026-12-22/23)
+test_modules() { awk '$1 ~ /^s10e_pmic_sleep/ { printf "%s%s", s, $1; s = " " }' "$MODULES" 2>/dev/null; }
+
+# setup_desc: what a deep sleep's setup is made of, on one line (its sha256's first 8 hex digits: the fingerprint)
+setup_desc() {
+	h= s=
+	[ ! -r "$0" ] || h=$(sha256sum < "$0" | cut -c1-8)
+	[ ! -r "$SLEEPD_BIN" ] || s=$(sha256sum < "$SLEEPD_BIN" | cut -c1-8)
+	m=$(awk '$1 ~ /^s10e_/ { printf "%s%s:%s", s, $1, $2; s = "," }' "$MODULES" 2>/dev/null)
+	printf 'kernel %s %s; hook %s; sleepd %s; pmic %s; modules %s; eint_wake 0x%x\n' "$(cat "$OSREL" 2>/dev/null)" \
+		"$(cat "$KVER" 2>/dev/null)" "${h:-?}" "${s:-?}" "$(pmic_state || echo '?')" "${m:-none}" "$EINT_WAKE" |
+		tr -s ' '
+}
+fingerprint() { printf '%s' "$1" | sha256sum | cut -c1-8; }
+
+# count_add FP COLUMN [DESC]: one more in FP's COLUMN of deep-counts (2 tries, 3 slept, 4 refused, 5 undone, 6 hung,
+# 7 flat); a new FP gets a line, with the time and DESC
+count_add() {
+	mkdir -p "$VARDIR" || return 1
+	{ cat "$COUNTS" 2>/dev/null; } | awk -v fp="$1" -v col="$2" -v desc="${3:-?}" -v now="$(date +%FT%T)" '
+		$1 == fp && !done { $col = $col + 1; done = 1 }
+		{ print }
+		END {
+			if (done) exit
+			n[2] = n[3] = n[4] = n[5] = n[6] = n[7] = 0
+			n[col] = 1
+			print fp, n[2], n[3], n[4], n[5], n[6], n[7], now, "|", desc
+		}' > "$COUNTS.new" && mv -f "$COUNTS.new" "$COUNTS"
+}
+# count_show FP: its counts, in words
+count_show() {
+	awk -v fp="$1" '$1 == fp {
+			printf "%d tries, %d slept, %d refused, %d undone, %d hung, %d flat since %s", $2, $3, $4, $5, $6, $7, $8
+			found = 1; exit
+		}
+		END { if (!found) printf "no counts yet" }' "$COUNTS" 2>/dev/null || printf 'no counts yet'
+}
+count_desc() { awk -v fp="$1" '$1 == fp { sub(/^[^|]*\| ?/, ""); print; exit }' "$COUNTS" 2>/dev/null; }
+num() { case ${1:-} in '' | *[!0-9-]* | ?*-*) echo -1 ;; *) echo "$1" ;; esac; }
+
+# pending_check: deep-pending from an earlier boot is a deep sleep that never came back: said, counted, removed
+pending_check() {
+	[ -s "$PENDING" ] || return 0
+	read -r pboot pn pfp pdate ptime pcap < "$PENDING" || return 0
+	[ "$pboot" != "$(boot_id)" ] || return 0
+	pcap=$(num "$pcap")
+	now=$(num "$(cat "$CAP" 2>/dev/null)")
+	if { [ "$pcap" -ge 0 ] && [ "$pcap" -le 15 ]; } || { [ "$now" -ge 0 ] && [ "$now" -le 5 ]; }; then
+		count_add "$pfp" 7
+		what="flat: the last boot (${pboot%%-*}) ended in deep #$pn, taken for an empty battery"
+	else
+		count_add "$pfp" 6
+		what="hung in deep #$pn of the last boot (${pboot%%-*})"
+	fi
+	rm -f "$PENDING"
+	sync "$COUNTS" "$VARDIR" 2>/dev/null
+	say "$what, setup $pfp: begun $pdate $ptime at a battery of $pcap % (now $now %); that setup: $(count_show "$pfp"); $(count_desc "$pfp")"
+}
+
+# going: the armed sleep's record (deep-pending, a try in deep-counts) and its line (pmsg0, the journal), all on the
+# disk before the sleep. Exit 1 when the record cannot be written
+going() {
+	n=$(($(num "$(cat "$NRUN" 2>/dev/null || echo 0)") + 1))
+	[ "$n" -ge 1 ] || n=1
+	echo "$n" > "$NRUN"
+	desc=$(setup_desc)
+	fp=$(fingerprint "$desc")
+	id=$(boot_id)
+	cap=$(num "$(cat "$CAP" 2>/dev/null)")
+	mkdir -p "$VARDIR" &&
+		printf '%s %s %s %s %s\n' "$id" "$n" "$fp" "$(date '+%F %T')" "$cap" > "$PENDING.new" &&
+		mv -f "$PENDING.new" "$PENDING" && count_add "$fp" 2 "$desc" || { log "cannot write ${PENDING#"$R"}"; return 1; }
+	b=$PSU/max170xx_battery
+	cpu=$(awk '{ printf "%d MHz", $1 / 1000; exit }' "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null)
+	bat=$(awk -v c="$cap" 'FNR == 1 { v[++i] = $1 } END {
+			printf "%s %%, %d mV, %d mA, %.1f C", c, v[1] / 1000, v[2] / 1000, v[3] / 10 }' \
+		"$b/voltage_now" "$b/current_now" "$b/temp" 2>/dev/null)
+	line="deep #$n going (boot ${id%%-*}): setup $fp; cpu0 ${cpu:-?}; battery ${bat:-$cap %}; $desc"
+	[ ! -w "$PMSG" ] || printf 's10e-deep: %s\n' "$line" >> "$PMSG" 2>/dev/null || :
+	jlog "$line"
+	sync "$PENDING" "$COUNTS" "$VARDIR" 2>/dev/null
+	jsync
+	return 0
+}
+
+# counted ERRNO: this boot's armed sleep into its setup's counts (resume's ERRNO: 0 slept, -1 undone, else refused)
+counted() {
+	[ -s "$PENDING" ] || return 0
+	read -r pboot pn pfp rest < "$PENDING" || return 0
+	[ "$pboot" = "$(boot_id)" ] || return 0
+	case $1 in 0) c=3 ;; -1) c=5 ;; *) c=4 ;; esac
+	count_add "$pfp" $c
+	rm -f "$PENDING"
+}
 
 # why_not: the reason a deep sleep is not safe now, on stdout (exit 1); nothing (exit 0) when it is
 why_not() {
@@ -106,6 +289,19 @@ why_not() {
 	rel=$(cat "$OSREL" 2>/dev/null)
 	if [ "$rel" != "$DEEP_KERNEL" ]; then
 		echo "this kernel (${rel:-?}) does not set EARLY_WAKEUP_DPU (deep sleep from $DEEP_KERNEL on)"
+		return 1
+	fi
+	tm=$(test_modules)
+	if [ -n "$tm" ]; then
+		echo "a PMIC test module is loaded ($tm)"
+		return 1
+	fi
+	if ! pm=$(pmic_state); then
+		echo "the PMIC's sleep modes cannot be read (no s2mps19 regmap in debugfs)"
+		return 1
+	fi
+	if [ "$pm" != "$PMIC_BASELINE" ]; then
+		echo "the PMIC is not at its deep-sleep baseline ($pm; deep sleep only with $PMIC_BASELINE)"
 		return 1
 	fi
 	for s in "$PSU"/*; do
@@ -172,23 +368,41 @@ keep() {
 	echo "$1 $v" >> "$STATE.new"
 }
 
+# keep_first KEY FILE: the first word of FILE (the console loglevel of /proc/sys/kernel/printk), under KEY
+keep_first() {
+	v=$(awk 'NR == 1 { print $1 }' "$2") && [ -n "$v" ] || return 1
+	echo "$1 $v" >> "$STATE.new"
+}
+
 # set FILE VALUE
 set_to() {
 	echo "$2" > "$1" || { log "cannot write $2 to ${1#"$R"}"; return 1; }
 }
 
+# failed: prepare gave up after changing things: all put back here (s10e-sleepd's "resume -1" then finds nothing)
+failed() {
+	(resume -1) > /dev/null 2>&1
+	exit 1
+}
+
 prepare() {
+	SAY=journal
+	pending_check
 	# a prepare with no resume after it (s10e-sleepd stopped between the two): put that back first
-	[ ! -s "$STATE" ] || resume -1
+	[ ! -s "$STATE" ] || (resume -1)
 	why=$(why_not) || { echo "$why"; exit 3; }
 	rm -f "$STATE.new"
-	keep mode "$P/mode" && keep wakeup_int_en "$P/wakeup_int_en" && keep eint_wake "$P/eint_wake" &&
+	{ [ ! -e "$PRINTK" ] || keep_first loglevel "$PRINTK"; } && { [ ! -e "$PM_TIMES" ] || keep pmtimes "$PM_TIMES"; } &&
+		keep mode "$P/mode" && keep wakeup_int_en "$P/wakeup_int_en" && keep eint_wake "$P/eint_wake" &&
 		keep pstore_console "$P/pstore_console" && keep wdt "$WDT" && keep ufs "$UFS" ||
 		{ log "cannot read the settings"; rm -f "$STATE.new"; exit 1; }
 	[ ! -e "$MIF" ] || keep mif "$MIF" || { log "cannot read the MIF step"; rm -f "$STATE.new"; exit 1; }
 	[ ! -e "$NET/ifindex" ] || echo "wifi $(cat "$NET/ifindex")" >> "$STATE.new"
 	mv -f "$STATE.new" "$STATE" || exit 1
 	ok=0
+	# the console's loglevel and pm_print_times first: a failure further on puts them back too
+	[ ! -e "$PRINTK" ] || set_to "$PRINTK" "$LOGLEVEL" || ok=1
+	[ ! -e "$PM_TIMES" ] || set_to "$PM_TIMES" "$PMTIMES" || ok=1
 	set_to "$P/wakeup_int_en" $WAKEUP_INT_EN || ok=1
 	set_to "$P/eint_wake" $EINT_WAKE || ok=1
 	set_to "$P/pstore_console" Y || ok=1
@@ -196,8 +410,11 @@ prepare() {
 	[ ! -e "$MIF" ] || set_to "$MIF" 0 || ok=1
 	set_to "$UFS" 5 || ok=1
 	mark || ok=1
+	[ $ok = 0 ] || failed
+	# the record and the line, on the disk before the sleep
+	going || failed
 	# last: from here the kernel takes a "mem"
-	[ $ok = 0 ] && set_to "$P/mode" 3 || exit 1
+	set_to "$P/mode" 3 || failed
 	exit 0
 }
 
@@ -260,10 +477,14 @@ wifi_back() {
 }
 
 resume() {
+	# a deep sleep of an earlier boot that never came back: said first (at s10e-sleepd's start this is its resume -1)
+	pending_check
 	[ -s "$STATE" ] || exit 0
 	wifi_idx=
 	while read -r k v; do
 		case $k in
+		loglevel) set_to "$PRINTK" "$v" ;;
+		pmtimes) set_to "$PM_TIMES" "$v" ;;
 		mode) set_to "$P/mode" "$v" ;;
 		pstore_console) set_to "$P/pstore_console" "$v" ;;
 		wakeup_int_en) set_to "$P/wakeup_int_en" "$v" ;;
@@ -276,6 +497,7 @@ resume() {
 		esac
 	done < "$STATE"
 	rm -f "$STATE" "$MARK"
+	counted "${1:--1}"
 	# the hub: unbound through every wake with the screen off (s10e-minimal); s10e-sensors checks it at the screen-on
 	[ -e "$SHUB/spi1.0" ] && hub="hub bound" || hub="hub unbound (screen off)"
 	case ${1:-} in
@@ -293,6 +515,12 @@ status() {
 	if [ -s "$STATE" ]; then echo "armed (prepare without resume): $(tr '\n' ' ' < "$STATE")"; fi
 	if why=$(why_not); then echo "deep sleep: possible now"; else echo "deep sleep: not now ($why)"; fi
 	[ ! -r "$LAST" ] || echo "last: $(last_sleep)"
+	echo "console loglevel $(awk 'NR == 1 { print $1 }' "$PRINTK" 2>/dev/null), pm_print_times $(cat "$PM_TIMES" 2>/dev/null); PMIC $(pmic_state || echo 'not readable')"
+	desc=$(setup_desc)
+	fp=$(fingerprint "$desc")
+	echo "setup $fp: $(count_show "$fp")"
+	echo "setup $fp is: $desc"
+	[ ! -s "$PENDING" ] || echo "a deep sleep's record (deep-pending): $(cat "$PENDING")"
 	exit 0
 }
 

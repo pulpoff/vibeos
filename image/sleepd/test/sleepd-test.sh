@@ -65,6 +65,44 @@ printf 'wakeup stat 00001000, wakeup2 stat 00000000\nAPSOC down 13 -> 14\nMIF do
 	> "$R/sys/kernel/debug/exynos9820-sleep/last"
 echo '1000.00 900.00' > "$R/proc/uptime"; : > "$R/proc/cmdline"; : > "$R/fake/log"; : > "$R/fake/queue"
 mkdir -p "$R/proc/sys/kernel"; echo 7.2.15-s10e-4 > "$R/proc/sys/kernel/osrelease"
+printf '3\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 0 > "$R/sys/power/pm_print_times"
+echo '#final3 SMP PREEMPT Tue Dec 22 04:59:32 CET 2026' > "$R/proc/sys/kernel/version"
+mkdir -p "$R/proc/sys/kernel/random"; echo 11111111-2222-3333-4444-555555555555 > "$R/proc/sys/kernel/random/boot_id"
+mkdir -p "$R/dev"; : > "$R/dev/pmsg0"
+echo 's10e_mif_sleep 12288 0 - Live 0xffff80007a630000 (O)' > "$R/proc/modules"
+RM=$R/sys/kernel/debug/regmap/firmware:power-management:pmic-1-pmic
+mkdir -p "$RM"
+pmic_regs() { # pmic_regs [ADDR=VALUE...]: the s2mps19's registers at the baseline, but for those given
+	awk -v set="$*" 'BEGIN { n = split(set, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); o[kv[1]] = kv[2] } }
+		{ r = $1; sub(/:$/, "", r); if (r in o) $2 = o[r]; print }' > "$RM/registers" << 'X'
+07: ff
+10: 08
+11: 00
+1d: d8
+20: f8
+23: f8
+26: d9
+29: f8
+2c: f8
+2e: d8
+30: d8
+48: cc
+49: ec
+4a: d2
+4b: d2
+4c: d2
+4d: da
+4e: e8
+a4: bf
+a5: ff
+X
+}
+pmic_regs
+B=$R/sys/class/power_supply/max170xx_battery
+echo 3850000 > "$B/voltage_now"; echo -312000 > "$B/current_now"; echo 238 > "$B/temp"
+mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo 1053000 > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
+: > "$R/fake/journal"
+export S10E_DEEP_JOURNAL="$R/fake/journal"
 cat > "$R/proc/interrupts" << 'EOF'
            CPU0       CPU1
 112:         10          0          gpa1   6 Level     max77705
@@ -82,7 +120,7 @@ cat > "$T/fake-suspend" << EOF
 line=\$(head -n 1 "$R/fake/queue")
 [ -z "\$line" ] || sed -i 1d "$R/fake/queue"
 set -- "\$1" \${line:-0 1 129}
-echo "\$1 errno=\$2 mode=\$(cat $R/$P/mode) pstore=\$(cat $R/$P/pstore_console) eint=\$(cat $R/$P/eint_wake) int_en=\$(cat $R/$P/wakeup_int_en) mif=\$(cat $R/sys/module/s10e_mif_sleep/parameters/sleep_mhz) ufs=\$(cat $R/sys/bus/platform/devices/13d60000.ufs/spm_lvl) mem_sleep=\$(cat $R/sys/power/mem_sleep) mark=\$([ -s $R/var/lib/s10e-sleepd/deep-asleep ] && echo yes || echo no)" >> "$R/fake/log"
+echo "\$1 errno=\$2 mode=\$(cat $R/$P/mode) pstore=\$(cat $R/$P/pstore_console) eint=\$(cat $R/$P/eint_wake) int_en=\$(cat $R/$P/wakeup_int_en) mif=\$(cat $R/sys/module/s10e_mif_sleep/parameters/sleep_mhz) ufs=\$(cat $R/sys/bus/platform/devices/13d60000.ufs/spm_lvl) mem_sleep=\$(cat $R/sys/power/mem_sleep) mark=\$([ -s $R/var/lib/s10e-sleepd/deep-asleep ] && echo yes || echo no) loglevel=\$(cut -f1 $R/proc/sys/kernel/printk) pmtimes=\$(cat $R/sys/power/pm_print_times) pending=\$([ -s $R/var/lib/s10e-sleepd/deep-pending ] && echo yes || echo no)" >> "$R/fake/log"
 echo "\$4" > "$R/sys/power/pm_wakeup_irq"
 sleep "\$3"
 exit "\$2"
@@ -189,7 +227,8 @@ stop() { [ -z "$SPID" ] || { kill "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null;
 : > "$T/sleepd.log"; MARK=1; FMARK=1
 armed_back() { [ "$(v $P/mode)" = 0 ] && [ "$(v $P/pstore_console)" = N ] && [ "$(v sys/module/s10e_mif_sleep/parameters/sleep_mhz)" = 421 ] &&
 	[ "$(v sys/bus/platform/devices/13d60000.ufs/spm_lvl)" = 3 ] && [ "$(v $P/eint_wake)" = 1048578 ] &&
-	[ "$(v $P/wakeup_int_en)" = 4096 ] && [ ! -e "$R/run/s10e-deep.state" ]; }
+	[ "$(v $P/wakeup_int_en)" = 4096 ] && [ ! -e "$R/run/s10e-deep.state" ] &&
+	[ "$(cut -f1 "$R/proc/sys/kernel/printk")" = 3 ] && [ "$(v sys/power/pm_print_times)" = 0 ]; }
 
 # ---- 1: deep on battery ----
 conf deep
@@ -201,6 +240,10 @@ check "a deep sleep, woken by the RTC" wait_log "deep 1\.[0-9] s, woken by IRQ 1
 screen on; sleep 1.5
 check "armed during it: mode 3, pstore console on, 0x100002, 0x1500, MIF step off, UFS 5, mem_sleep deep, the mark on disk" \
 	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 mode=3 pstore=Y eint=1048578 int_en=5376 mif=0 ufs=5 mem_sleep=deep mark=yes'"
+check "and the console loglevel 7, pm_print_times 1, the deep-pending record on the disk" \
+	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 .* loglevel=7 pmtimes=1 pending=yes'"
+check "its line in pmsg0 and the journal, then the journal synced" sh -c "grep -q '^s10e-deep: deep #1 going (boot 11111111): setup [0-9a-f]\{8\}; cpu0 1053 MHz; battery 80 %, 3850 mV, -312 mA, 23.8 C; kernel 7.2.15-s10e-4 #final3 SMP PREEMPT Tue Dec 22 04:59:32 CET 2026; hook [0-9a-f]\{8\}; sleepd ?; pmic modes 333333333333333 sel bf/ff; modules s10e_mif_sleep:12288; eint_wake 0x100002\$' $R/dev/pmsg0 && grep -A1 '^deep #1 going' $R/fake/journal | grep -q '^-- journal synced'"
+check "slept: counted for its setup (tries = slept + the rest), the record gone" sh -c "awk '\$2 >= 1 && \$3 >= 1 && \$2 == \$3 + \$4 + \$5 + \$6 + \$7 { ok = 1 } END { exit !ok }' $R/var/lib/s10e-sleepd/deep-counts && [ ! -e $R/var/lib/s10e-sleepd/deep-pending ]"
 check "all put back after it, mem_sleep s2idle, no mark" sh -c "[ \"\$(cat $R/sys/power/mem_sleep)\" = s2idle ] && [ ! -e $R/var/lib/s10e-sleepd/deep-asleep ]"
 check "settings back as they were" armed_back
 check "the hub left alone" sh -c "[ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/unbind ] && [ ! -s $R/sys/bus/spi/drivers/bcm4775-shub/bind ]"
@@ -474,6 +517,114 @@ check "no osrelease to read: not now" sh -c "[ $st = 3 ] && grep -q 'does not se
 echo 7.2.15-s10e-4 > "$R/proc/sys/kernel/osrelease"
 S10E_DEEP_ROOT=$R "$S/s10e-deep" status > "$T/status.txt"
 check "7.2.15-s10e-4: not refused for the kernel" sh -c "grep -q '^deep sleep: ' $T/status.txt && ! grep -q EARLY_WAKEUP_DPU $T/status.txt"
+
+# ---- 12: the PMIC guard, the loglevel and pm_print_times on every path, the record of a sleep that never came back ----
+mark "12: the PMIC guard"
+H() { S10E_DEEP_ROOT=$R "$S/s10e-deep" "$@"; }
+VL=$R/var/lib/s10e-sleepd
+# cnt COLUMN: of the baseline setup's line in deep-counts (its fingerprint from status)
+cnt() { f=$(H status | sed -n 's/^setup \([0-9a-f]\{8\}\): .*/\1/p'); awk -v f="$f" -v c="$1" '$1 == f { print $c }' "$VL/deep-counts"; }
+echo 's10e_pmic_sleep3 20480 0 - Live 0xffff80007a640000 (O)' >> "$R/proc/modules"
+H prepare > "$T/why.txt"; st=$?
+check "a PMIC test module loaded: not now, the reason, nothing changed" sh -c "[ $st = 3 ] && grep -qx 'a PMIC test module is loaded (s10e_pmic_sleep3)' $T/why.txt"
+check "  and the settings as they were" armed_back
+echo 's10e_mif_sleep 12288 0 - Live 0xffff80007a630000 (O)' > "$R/proc/modules"
+pmic_regs 23=79 26=59
+H prepare > "$T/why.txt"; st=$?
+check "BUCK3M/BUCK4M at mode 1 (the 12-23 night's group 3): not now, the reason" sh -c "[ $st = 3 ] && grep -qx 'the PMIC is not at its deep-sleep baseline (modes 331133333333333 sel bf/ff; deep sleep only with modes 333333333333333 sel bf/ff)' $T/why.txt"
+check "and nothing changed (loglevel, pm_print_times included)" armed_back
+pmic_regs 48=4c 4e=68
+H prepare > "$T/why.txt"; st=$?
+check "LDO3M and LDO9M at mode 1: not now" sh -c "[ $st = 3 ] && grep -q 'modes 333333331333331 sel bf/ff' $T/why.txt"
+pmic_regs a4=be a5=07
+H prepare > "$T/why.txt"; st=$?
+check "PWREN_SEL be/07 (Samsung's): not now" sh -c "[ $st = 3 ] && grep -q '(modes 333333333333333 sel be/07;' $T/why.txt"
+pmic_regs 1d=98
+H status > "$T/status.txt"
+check "status names the PMIC's state and the reason" sh -c "grep -q '^deep sleep: not now (the PMIC is not at its deep-sleep baseline (modes 233333333333333 sel bf/ff;' $T/status.txt && grep -q 'PMIC modes 233333333333333 sel bf/ff' $T/status.txt"
+mv "$RM/registers" "$RM/registers.away"
+H prepare > "$T/why.txt"; st=$?
+check "no PMIC regmap to read: not now" sh -c "[ $st = 3 ] && grep -qx \"the PMIC's sleep modes cannot be read (no s2mps19 regmap in debugfs)\" $T/why.txt"
+check "  and the settings as they were" armed_back
+mv "$RM/registers.away" "$RM/registers"
+pmic_regs
+H prepare > "$T/why.txt"; st=$?
+check "the baseline again: armed" sh -c "[ $st = 0 ] && [ \"\$(cat $R/$P/mode)\" = 3 ] && [ ! -s $T/why.txt ]"
+H resume 0 > /dev/null
+
+mark "12b: the console loglevel and pm_print_times, on every way out"
+H prepare > /dev/null
+check "armed: loglevel 7, pm_print_times 1" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 7 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 1 ]"
+t=$(cnt 2); r=$(cnt 4)
+H resume 16 > /dev/null
+check "the kernel refused (resume 16): put back, counted refused" sh -c "[ $(cnt 4) = $((r + 1)) ] && [ $(cnt 2) = $t ]"
+check "  and the settings as they were" armed_back
+u=$(cnt 5)
+H prepare > /dev/null; H resume -1 > /dev/null
+check "undone (resume -1): put back, counted undone" sh -c "[ $(cnt 5) = $((u + 1)) ]"
+check "  and the settings as they were" armed_back
+chmod 444 "$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl"
+H prepare > "$T/why.txt" 2>/dev/null; st=$?
+chmod 644 "$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl"
+check "a setting that cannot be written: a failure, its message first" sh -c "[ $st = 1 ] && head -n 1 $T/why.txt | grep -q 'cannot write 5 to /sys/bus/platform/devices/13d60000.ufs/spm_lvl'"
+check "and prepare put all back itself, loglevel and pm_print_times included, no record left" sh -c "[ ! -e $VL/deep-pending ] && [ ! -e $VL/deep-asleep ]"
+check "  and the settings as they were" armed_back
+printf '5\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 1 > "$R/sys/power/pm_print_times"
+H prepare > /dev/null; H resume 0 > /dev/null
+check "what was there before goes back (loglevel 5, pm_print_times 1)" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 5 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 1 ]"
+printf '3\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 0 > "$R/sys/power/pm_print_times"
+S10E_DEEP_PM_TIMES=0 S10E_DEEP_LOGLEVEL=8 H prepare > /dev/null
+check "S10E_DEEP_PM_TIMES=0, S10E_DEEP_LOGLEVEL=8" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 8 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 0 ]"
+H resume 0 > /dev/null
+check "put back" armed_back
+mv "$R/sys/power/pm_print_times" "$R/sys/power/pm_print_times.away"
+H prepare > /dev/null; st=$?
+check "a kernel without pm_print_times: armed all the same" sh -c "[ $st = 0 ] && [ \"\$(cat $R/$P/mode)\" = 3 ] && [ ! -e $R/sys/power/pm_print_times ]"
+H resume 0 > /dev/null
+mv "$R/sys/power/pm_print_times.away" "$R/sys/power/pm_print_times"
+check "put back" armed_back
+
+mark "12c: a deep sleep that never came back"
+H prepare > /dev/null
+read -r b0 n0 fp0 d0 t0 c0 < "$VL/deep-pending"
+check "the record: this boot, its number, the setup, the battery" sh -c "[ $b0 = 11111111-2222-3333-4444-555555555555 ] && [ $c0 = 80 ] && grep -q '^deep #$n0 going (boot 11111111): setup $fp0;' $R/fake/journal"
+h=$(cnt 6)
+# the reset: /run gone, a new boot id
+rm -f "$R/run/s10e-deep.state" "$R/run/s10e-deep.n"; echo 99999999-2222-3333-4444-555555555555 > "$R/proc/sys/kernel/random/boot_id"
+echo 0 > "$R/$P/mode"; echo 1048578 > "$R/$P/eint_wake"; echo 4096 > "$R/$P/wakeup_int_en"; echo N > "$R/$P/pstore_console"
+echo 421 > "$R/sys/module/s10e_mif_sleep/parameters/sleep_mhz"; echo 3 > "$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl"
+printf '3\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 0 > "$R/sys/power/pm_print_times"; rm -f "$VL/deep-asleep"
+H resume -1 > "$T/out.txt"
+check "the next boot's resume -1 says it: hung in deep #N, setup X, with X's counts" sh -c "grep -q '^s10e-deep: hung in deep #$n0 of the last boot (11111111), setup $fp0: begun $d0 $t0 at a battery of 80 % (now 80 %); that setup: [0-9]* tries, [0-9]* slept, [0-9]* refused, [0-9]* undone, $((h + 1)) hung, 0 flat since [0-9T:-]*; kernel 7.2.15-s10e-4' $T/out.txt"
+check "counted hung, the record gone" sh -c "[ $(cnt 6) = $((h + 1)) ] && [ ! -e $VL/deep-pending ]"
+H resume -1 > "$T/out.txt"
+check "said once" sh -c "[ ! -s $T/out.txt ]"
+echo 12 > "$R/sys/class/power_supply/max170xx_battery/capacity"
+H prepare > /dev/null; f=$(cnt 7)
+echo 55555555-2222-3333-4444-555555555555 > "$R/proc/sys/kernel/random/boot_id"; rm -f "$R/run/s10e-deep.state"
+echo 80 > "$R/sys/class/power_supply/max170xx_battery/capacity"
+H resume -1 > "$T/out.txt"
+check "begun at 12 %: flat, not hung" sh -c "grep -q '^s10e-deep: flat: the last boot (99999999) ended in deep #1, taken for an empty battery, setup' $T/out.txt && [ $(cnt 7) = $((f + 1)) ]"
+H resume 0 > /dev/null
+echo 0 > "$R/$P/mode"; echo 1048578 > "$R/$P/eint_wake"; echo 4096 > "$R/$P/wakeup_int_en"; echo N > "$R/$P/pstore_console"
+echo 421 > "$R/sys/module/s10e_mif_sleep/parameters/sleep_mhz"; echo 3 > "$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl"
+printf '3\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 0 > "$R/sys/power/pm_print_times"; rm -f "$VL/deep-asleep"
+printf '11111111-2222-3333-4444-555555555555 4 %s 2026-12-23 03:18:57 72\n' "$fp0" > "$VL/deep-pending"
+: > "$T/why.txt"; H prepare > "$T/why.txt"; st=$?
+check "a prepare finds it too: into the journal, not on prepare's stdout (s10e-sleepd's 'not now')" sh -c "[ $st = 0 ] && [ ! -s $T/why.txt ] && grep -q '^hung in deep #4 of the last boot (11111111), setup $fp0: begun 2026-12-23 03:18:57 at a battery of 72 %' $R/fake/journal"
+H resume 0 > /dev/null
+check "put back" armed_back
+H status > "$T/status.txt"
+check "status: the setup's fingerprint, counts and description" sh -c "grep -q '^setup [0-9a-f]\{8\}: [0-9]* tries, [0-9]* slept' $T/status.txt && grep -q '^setup [0-9a-f]\{8\} is: kernel 7.2.15-s10e-4 #final3' $T/status.txt && grep -q '^console loglevel 3, pm_print_times 0; PMIC modes 333333333333333 sel bf/ff' $T/status.txt"
+
+mark "12d: s10e-sleepd's start says it (its resume -1)"
+printf '11111111-2222-3333-4444-555555555555 9 %s 2026-12-23 03:18:57 72\n' "$fp0" > "$VL/deep-pending"
+conf deep
+start
+check "the daemon's log: hung in deep #9" wait_log "s10e-deep: hung in deep #9 of the last boot \(11111111\), setup $fp0" 5
+check "the record gone, settings as they were" sh -c "[ ! -e $VL/deep-pending ]"
+check "  and the settings as they were" armed_back
+stop
 
 echo
 if [ $FAILS = 0 ]; then echo "all passed ($T)"; else echo "$FAILS FAILED ($T: sleepd.log, root/fake/log)"; fi
