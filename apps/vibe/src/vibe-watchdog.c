@@ -11,6 +11,8 @@
 #define SCAN_HITS 40            /* the code addresses on it said, at most */
 
 static GMutex lock;
+static GCond held;              /* the first hold came */
+static guint holds;
 static guint period;            /* ms */
 static pid_t main_tid;
 static guint asked, answered;   /* the idles handed to the main loop, and the last one it ran */
@@ -220,6 +222,17 @@ watch (gpointer data)
       guint n = 0;
       gboolean waiting;
 
+      /* nothing to watch: no wakeups at all until a window comes; an idle handed before, not run yet (the main loop
+       * was idle too), counts from then */
+      g_mutex_lock (&lock);
+      if (!holds)
+        {
+          while (!holds)
+            g_cond_wait (&held, &lock);
+          asked_at = g_get_monotonic_time ();
+          late = FALSE;
+        }
+      g_mutex_unlock (&lock);
       g_usleep ((gulong) period * 1000);
       now = g_get_monotonic_time ();
       g_mutex_lock (&lock);
@@ -242,6 +255,25 @@ watch (gpointer data)
         }
     }
   return NULL;
+}
+
+void
+vibe_watchdog_hold (void)
+{
+  g_mutex_lock (&lock);
+  if (holds++ == 0)
+    g_cond_signal (&held);
+  g_mutex_unlock (&lock);
+}
+
+void
+vibe_watchdog_release (void)
+{
+  g_mutex_lock (&lock);
+  g_warn_if_fail (holds > 0);
+  if (holds)
+    holds--;
+  g_mutex_unlock (&lock);
 }
 
 void

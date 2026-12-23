@@ -1,6 +1,8 @@
-/* test-watchdog: the main loop watched (vibe-watchdog.c). Turning, it is never said to be late; blocked for longer than
- * the period, it is said once, with its thread's state and every thread's, and then how long it stood still once it
- * runs again. The messages are taken as they are logged, from the watchdog's own thread. */
+/* test-watchdog: the main loop watched (vibe-watchdog.c), only while held (a Vibe window there): not held, it is not
+ * watched at all. Held and turning, it is never said to be late; blocked for longer than the period, it is said once,
+ * with its thread's state and every thread's, and then how long it stood still once it runs again; released, it is
+ * not watched any more, and held again, it is. The messages are taken as they are logged, from the watchdog's own
+ * thread. */
 #include <string.h>
 
 #include "vibe-watchdog.h"
@@ -48,17 +50,31 @@ count (const char *what)
   return n;
 }
 
+/* blocked for six periods, the watchdog given time to say all it would (the threads, its last line) */
+static void
+stand_still (void)
+{
+  guint before = count ("watchdog: the threads: ");
+
+  g_usleep (6 * PERIOD_MS * 1000);
+  for (guint waited = 0; count ("watchdog: the threads: ") == before && waited < 3000; waited += 20)
+    g_usleep (20 * 1000);
+}
+
 static void
 test_stall (void)
 {
   vibe_watchdog_start (PERIOD_MS);
-  /* turning: nothing said */
+  /* not held (Vibe with no window): not watched, nothing said */
+  turn (2 * PERIOD_MS);
+  g_usleep (6 * PERIOD_MS * 1000);
+  g_assert_cmpuint (count ("watchdog:"), ==, 0);
+  /* held, turning: nothing said */
+  vibe_watchdog_hold ();
   turn (8 * PERIOD_MS);
   g_assert_cmpuint (count ("watchdog:"), ==, 0);
   /* standing still for six periods: said once, not each period (its last line, the threads, given its time) */
-  g_usleep (6 * PERIOD_MS * 1000);
-  for (guint waited = 0; !count ("watchdog: the threads: ") && waited < 3000; waited += 20)
-    g_usleep (20 * 1000);
+  stand_still ();
   g_assert_cmpuint (count ("the main loop has not run for"), ==, 1);
   g_assert_cmpuint (count ("watchdog: the threads: "), ==, 1);
   g_assert_cmpuint (count ("; "), >=, 1);
@@ -69,6 +85,20 @@ test_stall (void)
   turn (4 * PERIOD_MS);
   g_assert_cmpuint (count ("the main loop has not run for"), ==, 1);
   g_assert_cmpuint (count ("the main loop runs again"), ==, 1);
+  /* released (the window gone): not watched any more */
+  vibe_watchdog_release ();
+  turn (2 * PERIOD_MS);
+  g_usleep (6 * PERIOD_MS * 1000);
+  g_assert_cmpuint (count ("the main loop has not run for"), ==, 1);
+  /* held again (a new window): watched again, and a stall said again */
+  vibe_watchdog_hold ();
+  turn (4 * PERIOD_MS);
+  g_assert_cmpuint (count ("the main loop has not run for"), ==, 1);
+  stand_still ();
+  g_assert_cmpuint (count ("the main loop has not run for"), ==, 2);
+  turn (4 * PERIOD_MS);
+  g_assert_cmpuint (count ("the main loop runs again"), ==, 2);
+  vibe_watchdog_release ();
   g_test_message ("%s", said->str);
 }
 
