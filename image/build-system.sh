@@ -70,6 +70,10 @@ MUTTER=${MUTTER:?set MUTTER: the directory with mutter 51.0-3+gp1}
 SPEECH=${SPEECH:?set SPEECH: the directory with the vibeos-dictate-* .debs}
 ART=${ART:-}	# the third-party icon packs and parallax sets (not in this repository): left out when unset
 EXTRA_DEBS=${EXTRA_DEBS:-}	# Debian .debs Debian dropped (above): left out when unset
+# KEYRING (optional): the archive's vibeos-archive-keyring .deb at the version the archive serves, for a release whose
+# packages do not include it (0.2.4: the archive has 1:0.1.9 in main, and no 1:0.2.4 of it; the vibeos metapackage and
+# vibeos-software depend on it). Installed with VDEBS, and accepted below by that exact version only
+KEYRING=${KEYRING:-}
 SYSDIVERT=${SYSDIVERT:-}	# newer copies of packaged files, diverted as a one-zip's first boot does (above): none when unset
 [ -z "$SYSDIVERT" ] || [ -d "$SYSDIVERT" ] || { echo "SYSDIVERT=$SYSDIVERT: not a directory" >&2; exit 1; }
 case $SV in 0.1.[0-6]) WEBKIT=${WEBKIT:-} ;; *) WEBKIT=${WEBKIT:?set WEBKIT: the directory with WebKitGTK 6.0 +neoN} ;; esac
@@ -123,6 +127,14 @@ for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*
 done
 [ -z "$PU" ] || { log "point updates of $SV:$PU"; add "point updates of $SV, as the archive has them:$PU"; }
 [ -z "$LEFT" ] || log "left out, apps from Software:$LEFT"
+KRV=
+if [ -n "$KEYRING" ]; then
+	[ "$(dpkg-deb -f "$KEYRING" Package)" = vibeos-archive-keyring ] || { echo "KEYRING=$KEYRING: not vibeos-archive-keyring" >&2; exit 1; }
+	! ls "$P" | grep -q '^vibeos-archive-keyring_' || { echo "KEYRING: VDEBS has a vibeos-archive-keyring already" >&2; exit 1; }
+	KRV=$(dpkg-deb -f "$KEYRING" Version)
+	cp "$KEYRING" "$P/"
+	log "vibeos-archive-keyring: $KRV (KEYRING, the archive's)"; add "vibeos-archive-keyring $KRV, as the archive has it (KEYRING)"
+fi
 for p in gir1.2-mutter-51 libmutter-51-0 mutter-common mutter-common-bin; do
 	cp "$MUTTER"/${p}_51.0-3+gp1_*.deb "$P/"
 done
@@ -201,11 +213,16 @@ for f in "$P"/*.deb; do
 	modemmanager=$MMV|libmm-glib0=$MMV|gir1.2-modemmanager-1.0=$MMV) [ -n "$MMV" ] || { echo "refusing $f: no MM" >&2; exit 1; } ;;
 	vibeos-dictate-*=*|vibeos-iconpack-h2o=*|vibeos-iconpack-oneui=*|vibeos-parallax-sets=*) ;;
 	vibeos-mobile-shell=$MSV) [ -n "$MSV" ] || { echo "refusing $f: no MOBILE_DEB" >&2; exit 1; } ;;
+	vibeos-archive-keyring=$KRV) [ -n "$KRV" ] || { echo "refusing $f: no KEYRING" >&2; exit 1; } ;;
 	*) case " $EXTRA_OK " in *" $p=$v "*) ;; *) echo "refusing $f: $p $v is not one of the build's packages" >&2; exit 1 ;; esac ;;
 	esac
 	case $v in *~next*|*~dev*|*+test*) echo "refusing $f: development version $v" >&2; exit 1 ;; esac
 	if dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(vibeos|spongy|tonal)' | grep -q '>= '; then
-		dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(libvibeos|libspongy|libtonal)-[0-9a-z-]* \(>=' &&
+		# (0.2.4 images, 2026-12-17: the published vibeos-navi 1:0.2.4, as the archive serves it, depends on
+		# "libvibeos-speech-1-0 (>= 1:0.2.0)" beside its exact pins on libvibeos, libspongy and libtonal; that one line
+		# of that one package passes, every other relaxed pin is still refused)
+		dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(libvibeos|libspongy|libtonal)-[0-9a-z-]* \(>=' |
+			{ if [ "$p" = vibeos-navi ]; then grep -vx ' *libvibeos-speech-1-0 (>= 1:0\.2\.0)'; else cat; fi; } | grep . &&
 			{ echo "refusing $f: a relaxed pin on a VibeOS library" >&2; exit 1; } || true
 	fi
 done
