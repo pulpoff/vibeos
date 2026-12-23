@@ -15,9 +15,13 @@ typedef struct _DictateRemote DictateRemote;
 
 DictateRemote *dictate_remote_new         (const char *address);
 void           dictate_remote_free        (DictateRemote *self);
-/* the connection opened and the phone known to the gateway ahead of the first question, so that one is answered
- * as fast as the rest; a failure is only logged (the first question tries again) */
+/* the server's model asked for (and the phone made known to the gateway) ahead of the first question, so that one
+ * is answered as fast as the rest: on a thread of its own, never waited for, not while the network is down, with a
+ * short timeout and once more when the network comes back; a failure is only logged (the first question asks
+ * itself). It is stopped by the first question and by dictate_remote_free (), which return at once */
 void           dictate_remote_warm        (DictateRemote *self);
+/* the tests' stand-in for GLib's network monitor, which the warm-up asks; NULL: GLib's */
+void           dictate_remote_set_network_monitor (GNetworkMonitor *monitor);
 void           dictate_remote_reset       (DictateRemote *self, const char *system);
 void           dictate_remote_set_system  (DictateRemote *self, const char *system);
 /* a line after the newest question's words in every request from now on ("[Answer in Russian.]"), never kept in the

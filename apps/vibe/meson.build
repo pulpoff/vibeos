@@ -73,7 +73,8 @@ vibe_sources = ['src/dictate-stage.c', 'src/vibe-band.c', 'src/vibe-face.c', 'sr
                 'src/dictate-models-page.c',
                 'src/dictate-dev-page.c', 'src/dictate-agent-page.c', 'src/dictate-projects-page.c']
 
-vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', dictate / 'src/dictate-env.c',
+vibeos_vibe = executable('vibeos-vibe', 'src/vibe-main.c', 'src/vibe-window.c', 'src/vibe-watchdog.c',
+                         dictate / 'src/dictate-env.c',
                          'src/dictate-talk.c', 'src/dictate-voicematch.c', 'src/dictate-fbank.c',
                          brain_sources,
                          'src/dictate-access.c', 'src/dictate-cues.c', 'src/dictate-handsfree.c', vibe_sources,
@@ -218,6 +219,10 @@ test('remote', executable('test-remote', 'tests/test-remote.c', 'src/dictate-rem
                           'src/dictate-claude.c', 'src/dictate-provider.c', 'src/dictate-memory.c',
                           'src/dictate-debuglog.c', include_directories: inc, c_args: args,
                           dependencies: [dependency('glib-2.0'), dependency('gio-2.0')] + remote_deps))
+
+# the main loop watched: one that stands still is said once, with what its thread waits for, and again when it runs
+test('watchdog', executable('test-watchdog', 'tests/test-watchdog.c', 'src/vibe-watchdog.c', include_directories: inc,
+                            dependencies: dependency('glib-2.0')))
 
 # sign-in codes hidden from the model in messages and notifications (a11y-r3 item 9)
 test('codes', executable('test-codes', 'tests/test-codes.c', 'src/dictate-codes.c', include_directories: inc,

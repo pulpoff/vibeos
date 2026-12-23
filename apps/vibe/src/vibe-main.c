@@ -32,6 +32,7 @@
 #include "dictate-models.h"
 #include "dictate-talk.h"
 #include "dictate-tools.h"
+#include "vibe-watchdog.h"
 #include "vibe-window.h"
 
 #include <glib/gi18n.h>
@@ -377,6 +378,8 @@ on_startup (GApplication *app, gpointer data)
 {
   GtkCssProvider *css;
 
+  /* a main loop that stands still is said in the journal, with what the main thread waits for (vibe-watchdog.h) */
+  vibe_watchdog_start (0);
   /* the text follows Font size and Bold text; the stylesheet in sp and dp, over libvibeos's */
   vibeos_init_full (VIBEOS_INIT_SCALED_TEXT);
   /* told to the Agent's gateway when the phone enrolls */
