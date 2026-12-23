@@ -8,6 +8,7 @@
 #include "dialer-settings.h"
 #include "dialpad-sheet.h"
 #include "favorites-page.h"
+#include "mmi.h"
 #include "nav-bar.h"
 #include "popup-menu.h"
 #include "recents-page.h"
@@ -786,4 +787,15 @@ void
 dialer_window_show_message (GtkWidget *window, const char *message)
 {
   vibeos_snackbar_show (shell_of (window)->snackbar, message, NULL, NULL, NULL, VIBEOS_SNACKBAR_LONG);
+}
+
+gboolean
+dialer_window_open_code (GtkWidget *widget, const char *number)
+{
+  GtkWidget *window = GTK_WIDGET (gtk_widget_get_root (widget));
+
+  if (!number || mmi_classify (number, FALSE, NULL, NULL) == MMI_NUMBER || !window || !shell_of (window))
+    return FALSE;
+  dialer_window_show_dialpad (window, number);
+  return TRUE;
 }

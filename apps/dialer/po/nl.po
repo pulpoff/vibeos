@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dialer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 20:46+0100\n"
+"POT-Creation-Date: 2026-12-22 03:58+0100\n"
 "PO-Revision-Date: 2026-11-24 20:16+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -220,7 +220,7 @@ msgid "Missed call"
 msgstr "Gemiste oproep"
 
 # android: Dialer toast_text_copied
-#: src/call-details.c src/call-stats.c
+#: src/call-details.c src/call-stats.c src/ussd-dialog.c
 msgid "Text copied"
 msgstr "Tekst gekopieerd"
 
@@ -286,12 +286,12 @@ msgstr "Hiermee worden alle oproepen uit je geschiedenis verwijderd"
 
 # android: Dialer call_incoming_custom_message_cancel (several translations, short)
 #: src/call-history.c src/dialer-settings.c src/incall-view.c
-#: src/recents-page.c
+#: src/recents-page.c src/ussd-dialog.c
 msgid "Cancel"
 msgstr "Annuleren"
 
 # android: Framework httpErrorOk (short)
-#: src/call-history.c src/dialer-settings.c
+#: src/call-history.c src/dialer-settings.c src/ussd-dialog.c
 msgid "OK"
 msgstr "OK"
 
@@ -374,44 +374,6 @@ msgstr "Terugbellen"
 msgctxt "folder"
 msgid "Home"
 msgstr "Start"
-
-#: src/calls.c
-msgid "Failed to start call recording"
-msgstr "Het opnemen van het gesprek kon niet worden gestart"
-
-#: src/calls.c
-msgid "This phone can't send keypad tones"
-msgstr "Deze telefoon kan geen toetstonen verzenden"
-
-#: src/calls.c
-#, c-format
-msgid "The phone is in gateway mode: calls go over SIP"
-msgstr "De telefoon staat in gatewaymodus: gesprekken lopen via SIP"
-
-#: src/calls.c
-#, c-format
-msgid "Mobile network not available"
-msgstr "Mobiel netwerk niet beschikbaar"
-
-#: src/calls.c
-#, c-format
-msgid "No number to call"
-msgstr "Geen nummer om te bellen"
-
-# android: Framework emergency_calls_only
-#: src/calls.c
-#, c-format
-msgid "Emergency calls only"
-msgstr "Alleen noodoproepen"
-
-#: src/calls.c
-#, c-format
-msgid "This phone cannot hold calls"
-msgstr "Deze telefoon kan gesprekken niet in de wacht zetten"
-
-#: src/calls-client.c
-msgid "No call service"
-msgstr "Geen belservice"
 
 #: src/call-stats.c
 #, c-format
@@ -506,10 +468,69 @@ msgstr "Totaal: %1$s, %2$s"
 msgid "Your call history is empty"
 msgstr "Je oproepgeschiedenis is leeg"
 
+#: src/calls-client.c
+msgid "No call service"
+msgstr "Geen belservice"
+
+#: src/calls-service.c
+#, c-format
+msgid "This code cannot be sent to the network"
+msgstr "Deze code kan niet naar het netwerk worden verstuurd"
+
+#: src/calls.c
+msgid "Failed to start call recording"
+msgstr "Het opnemen van het gesprek kon niet worden gestart"
+
+#: src/calls.c
+msgid "This phone can't send keypad tones"
+msgstr "Deze telefoon kan geen toetstonen verzenden"
+
+#: src/calls.c
+#, c-format
+msgid "The phone is in gateway mode: calls go over SIP"
+msgstr "De telefoon staat in gatewaymodus: gesprekken lopen via SIP"
+
+#: src/calls.c src/modem.c src/ussd.c
+#, c-format
+msgid "Mobile network not available"
+msgstr "Mobiel netwerk niet beschikbaar"
+
+#: src/calls.c
+#, c-format
+msgid "No number to call"
+msgstr "Geen nummer om te bellen"
+
+#: src/calls.c
+#, c-format
+msgid "This is a code, not a number to call"
+msgstr "Dit is een code, geen nummer om te bellen"
+
+# android: Framework emergency_calls_only
+#: src/calls.c
+#, c-format
+msgid "Emergency calls only"
+msgstr "Alleen noodoproepen"
+
+#: src/calls.c
+#, c-format
+msgid "This phone cannot hold calls"
+msgstr "Deze telefoon kan gesprekken niet in de wacht zetten"
+
 # android: Dialer add_contact_not_available
 #: src/contacts-app.c
 msgid "No contacts app available"
 msgstr "Geen app voor contacten beschikbaar"
+
+# android: Dialer all_contacts_empty
+#. the empty view: the contacts picture, the line, "Create new contact"
+#: src/contacts-page.c
+msgid "You don't have any contacts yet"
+msgstr "Je hebt nog geen contacten"
+
+# android: Dialer all_contacts_empty_add_contact_action
+#: src/contacts-page.c src/recents-page.c src/search-page.c
+msgid "Create new contact"
+msgstr "Nieuw contact maken"
 
 # android: Framework phoneTypeCar (short)
 #: src/contacts.c
@@ -600,17 +621,6 @@ msgstr "Thuis"
 #: src/contacts.c
 msgid "Other"
 msgstr "Overig"
-
-# android: Dialer all_contacts_empty
-#. the empty view: the contacts picture, the line, "Create new contact"
-#: src/contacts-page.c
-msgid "You don't have any contacts yet"
-msgstr "Je hebt nog geen contacten"
-
-# android: Dialer all_contacts_empty_add_contact_action
-#: src/contacts-page.c src/recents-page.c src/search-page.c
-msgid "Create new contact"
-msgstr "Nieuw contact maken"
 
 # android: Contacts name_family (short)
 #: src/dialer-settings.c
@@ -852,15 +862,6 @@ msgctxt "tab_all_contacts"
 msgid "Contacts"
 msgstr "Contacten"
 
-#: src/dialpad.c
-msgid "Close keypad"
-msgstr "Toetsenblok sluiten"
-
-# android: Dialer description_delete_button
-#: src/dialpad.c
-msgid "backspace"
-msgstr "backspace"
-
 # android: Dialer add_2sec_pause
 #: src/dialpad-sheet.c
 msgid "Add 2-sec pause"
@@ -875,6 +876,15 @@ msgstr "Wachten toevoegen"
 #: src/dialpad-sheet.c
 msgid "dial"
 msgstr "bellen"
+
+#: src/dialpad.c
+msgid "Close keypad"
+msgstr "Toetsenblok sluiten"
+
+# android: Dialer description_delete_button
+#: src/dialpad.c
+msgid "backspace"
+msgstr "backspace"
 
 # android: Dialer call
 #: src/favorites-page.c
@@ -1202,3 +1212,120 @@ msgstr "Alle contacten"
 #: src/search-page.c
 msgid "Send SMS"
 msgstr "Sms verzenden"
+
+#: src/ussd-dialog.c
+msgid "Running USSD code…"
+msgstr "USSD-code wordt uitgevoerd…"
+
+#: src/ussd-dialog.c
+msgid "Copy"
+msgstr "Kopiëren"
+
+#: src/ussd-dialog.c
+msgid "Reply"
+msgstr "Antwoord"
+
+#: src/ussd-dialog.c
+msgid "Send"
+msgstr "Verzenden"
+
+#: src/ussd-dialog.c
+msgid "The IMEI cannot be read now. Try again once the mobile network is on."
+msgstr ""
+"Het IMEI-nummer kan nu niet worden gelezen. Probeer het opnieuw zodra het "
+"mobiele netwerk aan staat."
+
+#: src/ussd-dialog.c
+msgid "IMEI"
+msgstr "IMEI"
+
+#: src/ussd-dialog.c
+msgid "Nothing was sent to the network."
+msgstr "Er is niets naar het netwerk verstuurd."
+
+#: src/ussd-dialog.c
+msgid "Call forwarding codes are not supported yet."
+msgstr "Codes voor doorschakelen worden nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "Call barring codes are not supported yet."
+msgstr "Codes voor oproepblokkering worden nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "Call waiting codes are not supported yet."
+msgstr "Codes voor wisselgesprek worden nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "Caller ID codes are not supported yet."
+msgstr "Codes voor nummerweergave worden nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "Changing the SIM PIN with a code is not supported yet."
+msgstr ""
+"De pincode van de simkaart wijzigen met een code wordt nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "Hiding or showing your number for one call is not supported yet."
+msgstr ""
+"Je nummer verbergen of tonen voor één gesprek wordt nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "No call was made."
+msgstr "Er is niet gebeld."
+
+#: src/ussd-dialog.c
+msgid "Call control codes are not supported yet."
+msgstr "Codes voor gespreksbeheer worden nog niet ondersteund."
+
+#: src/ussd-dialog.c
+msgid "This code is not valid."
+msgstr "Deze code is ongeldig."
+
+#: src/ussd-dialog.c
+msgid "This code does nothing on this phone."
+msgstr "Deze code doet niets op deze telefoon."
+
+#: src/ussd.c
+msgid "No answer from the network. Try again later."
+msgstr "Geen antwoord van het netwerk. Probeer het later opnieuw."
+
+#: src/ussd.c
+msgid "Connection problem or invalid code."
+msgstr "Verbindingsprobleem of ongeldige code."
+
+#: src/ussd.c
+msgid "The network ended the session."
+msgstr "Het netwerk heeft de sessie beëindigd."
+
+#: src/ussd.c
+#, c-format
+msgid "Another code is still running. Try again in a moment."
+msgstr "Er loopt nog een andere code. Probeer het zo opnieuw."
+
+#: src/ussd.c
+msgid "No mobile network. Try again later."
+msgstr "Geen mobiel netwerk. Probeer het later opnieuw."
+
+#: src/ussd.c
+msgid "The session timed out."
+msgstr "De sessie is verlopen."
+
+#: src/ussd.c
+#, c-format
+msgid "This phone's modem cannot send codes."
+msgstr "De modem van deze telefoon kan geen codes versturen."
+
+#: src/ussd.c
+#, c-format
+msgid "No mobile service. Codes need a SIM card and a network."
+msgstr "Geen mobiele dienst. Codes hebben een simkaart en een netwerk nodig."
+
+#: src/ussd.c
+#, c-format
+msgid "The network is not waiting for an answer."
+msgstr "Het netwerk wacht niet op een antwoord."
+
+#: src/ussd.c
+#, c-format
+msgid "No answer to send"
+msgstr "Geen antwoord om te versturen"

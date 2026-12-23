@@ -17,6 +17,14 @@ typedef struct {
   void (*call_deleted) (const char *path, gpointer data);
 } ModemCallbacks;
 
+/* the USSD side (ussd.h), told apart from the calls' */
+typedef struct {
+  /* the modem's Modem3gppUssd came or went (it comes with Voice once the modem is enabled) */
+  void (*available_changed) (gboolean available, gpointer data);
+  /* its properties changed: @changed, a{sv} of State (u), NetworkNotification (s), NetworkRequest (s) */
+  void (*properties_changed) (GVariant *changed, gpointer data);
+} ModemUssdCallbacks;
+
 Modem      *modem_new (GDBusConnection *system, const ModemCallbacks *callbacks, gpointer data);
 void        modem_free (Modem *self);
 
@@ -35,6 +43,23 @@ void        modem_voice_method (Modem *self, const char *method, GAsyncReadyCall
 gboolean    modem_voice_method_finish (Modem *self, GAsyncResult *result, GError **error);
 /* Voice.DeleteCall: ModemManager keeps a call that ended until someone deletes it */
 void        modem_delete_call (Modem *self, const char *path);
+
+/* USSD (org.freedesktop.ModemManager1.Modem.Modem3gppUssd) on the modem that makes calls */
+void        modem_set_ussd_callbacks (Modem *self, const ModemUssdCallbacks *callbacks, gpointer data);
+gboolean    modem_has_ussd (Modem *self);
+/* Initiate (s), Respond (s) or Cancel (): the answer is the method's reply, "(s)" or "()" */
+void        modem_ussd_call (Modem *self, const char *method, GVariant *parameters, GCancellable *cancellable,
+                             GAsyncReadyCallback callback, gpointer data);
+GVariant   *modem_ussd_call_finish (Modem *self, GAsyncResult *result, GError **error);
+/* its State read from ModemManager now (MMModem3gppUssdSessionState), not from the cache, which a method's reply may
+ * overtake */
+void        modem_ussd_get_state (Modem *self, GCancellable *cancellable, GAsyncReadyCallback callback,
+                                  gpointer data);
+guint       modem_ussd_get_state_finish (Modem *self, GAsyncResult *result, GError **error);
+
+/* the equipment identifiers (the IMEI, for a GSM modem) of every modem ModemManager has, voice or not; empty when
+ * there is none or ModemManager has not read one */
+GStrv       modem_get_equipment_ids (Modem *self);
 
 /* @error said the modem does not do it at all (+CME ERROR: 4), not that it failed this time */
 gboolean    modem_error_is_unsupported (const GError *error);

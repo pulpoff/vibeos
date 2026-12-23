@@ -16,6 +16,7 @@
 
 #include "call-log.h"
 #include "call-types.h"
+#include "modem.h"
 
 typedef struct _Calls Calls;
 
@@ -53,10 +54,16 @@ const char *calls_get_country (Calls *self);
  * on, the announcement can be played into the call (it has the PCM for it, and the announcement's sound) */
 gboolean    calls_get_can_record (Calls *self);
 
+/* a call is up, ringing or held: where 0-5 are GSM's call control (mmi.h) */
+gboolean    calls_in_call (Calls *self);
+/* the modem the calls go through, for USSD (ussd.h) */
+Modem      *calls_get_modem (Calls *self);
+
 /* a SIP gateway took the modem (gateway mode) or gave it back: the service stands aside meanwhile */
 void        calls_set_gateway (Calls *self, gboolean gateway);
 
-/* the user's asks. Each answers with an error when it cannot be done; the call's state says when it is done */
+/* the user's asks. Each answers with an error when it cannot be done; the call's state says when it is done.
+ * calls_dial refuses a code (mmi.h): only a number is called */
 guint       calls_dial (Calls *self, const char *number, GError **error);
 gboolean    calls_answer (Calls *self, guint id, GError **error);
 /* answer a waiting call and end the one that is up (GSM's CHLD=1) */

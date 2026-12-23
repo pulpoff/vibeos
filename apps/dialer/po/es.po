@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dialer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 20:46+0100\n"
+"POT-Creation-Date: 2026-12-22 03:58+0100\n"
 "PO-Revision-Date: 2026-11-24 20:16+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -226,7 +226,7 @@ msgid "Missed call"
 msgstr "Llamada perdida"
 
 # android: Contacts toast_text_copied (several translations, short)
-#: src/call-details.c src/call-stats.c
+#: src/call-details.c src/call-stats.c src/ussd-dialog.c
 msgid "Text copied"
 msgstr "Texto copiado"
 
@@ -292,12 +292,12 @@ msgstr "Se eliminarán todas las llamadas del historial."
 
 # android: Dialer call_incoming_custom_message_cancel
 #: src/call-history.c src/dialer-settings.c src/incall-view.c
-#: src/recents-page.c
+#: src/recents-page.c src/ussd-dialog.c
 msgid "Cancel"
 msgstr "Cancelar"
 
 # android: Framework httpErrorOk (several translations, short)
-#: src/call-history.c src/dialer-settings.c
+#: src/call-history.c src/dialer-settings.c src/ussd-dialog.c
 msgid "OK"
 msgstr "Aceptar"
 
@@ -380,44 +380,6 @@ msgstr "Llamar"
 msgctxt "folder"
 msgid "Home"
 msgstr "Inicio"
-
-#: src/calls.c
-msgid "Failed to start call recording"
-msgstr "No se ha podido iniciar la grabación de la llamada"
-
-#: src/calls.c
-msgid "This phone can't send keypad tones"
-msgstr "Este teléfono no puede enviar tonos del teclado"
-
-#: src/calls.c
-#, c-format
-msgid "The phone is in gateway mode: calls go over SIP"
-msgstr "El teléfono está en modo pasarela: las llamadas se hacen por SIP"
-
-#: src/calls.c
-#, c-format
-msgid "Mobile network not available"
-msgstr "Red móvil no disponible"
-
-#: src/calls.c
-#, c-format
-msgid "No number to call"
-msgstr "No hay ningún número al que llamar"
-
-# android: Framework emergency_calls_only
-#: src/calls.c
-#, c-format
-msgid "Emergency calls only"
-msgstr "Solo llamadas de emergencia"
-
-#: src/calls.c
-#, c-format
-msgid "This phone cannot hold calls"
-msgstr "Este teléfono no puede poner llamadas en espera"
-
-#: src/calls-client.c
-msgid "No call service"
-msgstr "Servicio de llamadas no disponible"
 
 #: src/call-stats.c
 #, c-format
@@ -512,10 +474,69 @@ msgstr "Total: %1$s, %2$s"
 msgid "Your call history is empty"
 msgstr "Tu historial de llamadas está vacío"
 
+#: src/calls-client.c
+msgid "No call service"
+msgstr "Servicio de llamadas no disponible"
+
+#: src/calls-service.c
+#, c-format
+msgid "This code cannot be sent to the network"
+msgstr "Este código no se puede enviar a la red"
+
+#: src/calls.c
+msgid "Failed to start call recording"
+msgstr "No se ha podido iniciar la grabación de la llamada"
+
+#: src/calls.c
+msgid "This phone can't send keypad tones"
+msgstr "Este teléfono no puede enviar tonos del teclado"
+
+#: src/calls.c
+#, c-format
+msgid "The phone is in gateway mode: calls go over SIP"
+msgstr "El teléfono está en modo pasarela: las llamadas se hacen por SIP"
+
+#: src/calls.c src/modem.c src/ussd.c
+#, c-format
+msgid "Mobile network not available"
+msgstr "Red móvil no disponible"
+
+#: src/calls.c
+#, c-format
+msgid "No number to call"
+msgstr "No hay ningún número al que llamar"
+
+#: src/calls.c
+#, c-format
+msgid "This is a code, not a number to call"
+msgstr "Esto es un código, no un número al que llamar"
+
+# android: Framework emergency_calls_only
+#: src/calls.c
+#, c-format
+msgid "Emergency calls only"
+msgstr "Solo llamadas de emergencia"
+
+#: src/calls.c
+#, c-format
+msgid "This phone cannot hold calls"
+msgstr "Este teléfono no puede poner llamadas en espera"
+
 # android: Dialer add_contact_not_available
 #: src/contacts-app.c
 msgid "No contacts app available"
 msgstr "No hay aplicaciones de contactos disponibles"
+
+# android: Dialer all_contacts_empty
+#. the empty view: the contacts picture, the line, "Create new contact"
+#: src/contacts-page.c
+msgid "You don't have any contacts yet"
+msgstr "Aún no tienes contactos"
+
+# android: Contacts header_entry_contact_list_adapter_header_title (several translations)
+#: src/contacts-page.c src/recents-page.c src/search-page.c
+msgid "Create new contact"
+msgstr "Crear contacto"
 
 # android: Framework phoneTypeCar (short)
 #: src/contacts.c
@@ -605,17 +626,6 @@ msgstr "Casa"
 #: src/contacts.c
 msgid "Other"
 msgstr "Otro"
-
-# android: Dialer all_contacts_empty
-#. the empty view: the contacts picture, the line, "Create new contact"
-#: src/contacts-page.c
-msgid "You don't have any contacts yet"
-msgstr "Aún no tienes contactos"
-
-# android: Contacts header_entry_contact_list_adapter_header_title (several translations)
-#: src/contacts-page.c src/recents-page.c src/search-page.c
-msgid "Create new contact"
-msgstr "Crear contacto"
 
 # android: Contacts name_family (short)
 #: src/dialer-settings.c
@@ -857,15 +867,6 @@ msgctxt "tab_all_contacts"
 msgid "Contacts"
 msgstr "Contactos"
 
-#: src/dialpad.c
-msgid "Close keypad"
-msgstr "Cerrar teclado"
-
-# android: Dialer description_delete_button
-#: src/dialpad.c
-msgid "backspace"
-msgstr "retroceso"
-
 # android: Dialer add_2sec_pause
 #: src/dialpad-sheet.c
 msgid "Add 2-sec pause"
@@ -880,6 +881,15 @@ msgstr "Añadir espera"
 #: src/dialpad-sheet.c
 msgid "dial"
 msgstr "marcar"
+
+#: src/dialpad.c
+msgid "Close keypad"
+msgstr "Cerrar teclado"
+
+# android: Dialer description_delete_button
+#: src/dialpad.c
+msgid "backspace"
+msgstr "retroceso"
 
 # android: Dialer call (several translations, short)
 #: src/favorites-page.c
@@ -1206,3 +1216,119 @@ msgstr "Todos los contactos"
 #: src/search-page.c
 msgid "Send SMS"
 msgstr "Enviar SMS"
+
+#: src/ussd-dialog.c
+msgid "Running USSD code…"
+msgstr "Ejecutando código USSD…"
+
+#: src/ussd-dialog.c
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/ussd-dialog.c
+msgid "Reply"
+msgstr "Respuesta"
+
+#: src/ussd-dialog.c
+msgid "Send"
+msgstr "Enviar"
+
+#: src/ussd-dialog.c
+msgid "The IMEI cannot be read now. Try again once the mobile network is on."
+msgstr ""
+"Ahora no se puede leer el IMEI. Inténtalo de nuevo cuando la red móvil esté "
+"activada."
+
+#: src/ussd-dialog.c
+msgid "IMEI"
+msgstr "IMEI"
+
+#: src/ussd-dialog.c
+msgid "Nothing was sent to the network."
+msgstr "No se ha enviado nada a la red."
+
+#: src/ussd-dialog.c
+msgid "Call forwarding codes are not supported yet."
+msgstr "Los códigos de desvío de llamadas aún no son compatibles."
+
+#: src/ussd-dialog.c
+msgid "Call barring codes are not supported yet."
+msgstr "Los códigos de restricción de llamadas aún no son compatibles."
+
+#: src/ussd-dialog.c
+msgid "Call waiting codes are not supported yet."
+msgstr "Los códigos de llamada en espera aún no son compatibles."
+
+#: src/ussd-dialog.c
+msgid "Caller ID codes are not supported yet."
+msgstr "Los códigos de identificación de llamada aún no son compatibles."
+
+#: src/ussd-dialog.c
+msgid "Changing the SIM PIN with a code is not supported yet."
+msgstr "Aún no se puede cambiar el PIN de la SIM con un código."
+
+#: src/ussd-dialog.c
+msgid "Hiding or showing your number for one call is not supported yet."
+msgstr "Aún no se puede ocultar ni mostrar tu número para una sola llamada."
+
+#: src/ussd-dialog.c
+msgid "No call was made."
+msgstr "No se ha realizado ninguna llamada."
+
+#: src/ussd-dialog.c
+msgid "Call control codes are not supported yet."
+msgstr "Los códigos de control de llamadas aún no son compatibles."
+
+#: src/ussd-dialog.c
+msgid "This code is not valid."
+msgstr "Este código no es válido."
+
+#: src/ussd-dialog.c
+msgid "This code does nothing on this phone."
+msgstr "Este código no hace nada en este teléfono."
+
+#: src/ussd.c
+msgid "No answer from the network. Try again later."
+msgstr "La red no responde. Inténtalo de nuevo más tarde."
+
+#: src/ussd.c
+msgid "Connection problem or invalid code."
+msgstr "Problema de conexión o código no válido."
+
+#: src/ussd.c
+msgid "The network ended the session."
+msgstr "La red ha finalizado la sesión."
+
+#: src/ussd.c
+#, c-format
+msgid "Another code is still running. Try again in a moment."
+msgstr ""
+"Todavía se está ejecutando otro código. Inténtalo de nuevo en un momento."
+
+#: src/ussd.c
+msgid "No mobile network. Try again later."
+msgstr "No hay red móvil. Inténtalo de nuevo más tarde."
+
+#: src/ussd.c
+msgid "The session timed out."
+msgstr "La sesión ha caducado."
+
+#: src/ussd.c
+#, c-format
+msgid "This phone's modem cannot send codes."
+msgstr "El módem de este teléfono no puede enviar códigos."
+
+#: src/ussd.c
+#, c-format
+msgid "No mobile service. Codes need a SIM card and a network."
+msgstr "Sin servicio móvil. Los códigos necesitan una tarjeta SIM y una red."
+
+#: src/ussd.c
+#, c-format
+msgid "The network is not waiting for an answer."
+msgstr "La red no está esperando una respuesta."
+
+#: src/ussd.c
+#, c-format
+msgid "No answer to send"
+msgstr "No hay respuesta que enviar"

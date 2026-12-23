@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-dialer\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-16 20:46+0100\n"
+"POT-Creation-Date: 2026-12-22 03:36+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -218,7 +218,7 @@ msgid "Missed call"
 msgstr "שיחה שלא נענתה"
 
 # android: Dialer toast_text_copied (several translations, short)
-#: src/call-details.c src/call-stats.c
+#: src/call-details.c src/call-stats.c src/ussd-dialog.c
 msgid "Text copied"
 msgstr "הטקסט הועתק"
 
@@ -283,12 +283,12 @@ msgstr "פעולה זו תמחק את כל השיחות מההיסטוריה ש�
 
 # android: Dialer call_incoming_custom_message_cancel (several translations, short)
 #: src/call-history.c src/dialer-settings.c src/incall-view.c
-#: src/recents-page.c
+#: src/recents-page.c src/ussd-dialog.c
 msgid "Cancel"
 msgstr "ביטול"
 
 # android: Framework httpErrorOk (short)
-#: src/call-history.c src/dialer-settings.c
+#: src/call-history.c src/dialer-settings.c src/ussd-dialog.c
 msgid "OK"
 msgstr "אישור"
 
@@ -367,44 +367,6 @@ msgstr "התקשרות חזרה"
 msgctxt "folder"
 msgid "Home"
 msgstr "בית"
-
-#: src/calls.c
-msgid "Failed to start call recording"
-msgstr "לא ניתן היה להתחיל את הקלטת השיחה"
-
-#: src/calls.c
-msgid "This phone can't send keypad tones"
-msgstr "הטלפון הזה לא יכול לשלוח צלילי מקשים"
-
-#: src/calls.c
-#, c-format
-msgid "The phone is in gateway mode: calls go over SIP"
-msgstr "הטלפון במצב שער (gateway): השיחות עוברות דרך SIP"
-
-#: src/calls.c
-#, c-format
-msgid "Mobile network not available"
-msgstr "הרשת הסלולרית לא זמינה"
-
-#: src/calls.c
-#, c-format
-msgid "No number to call"
-msgstr "אין מספר לחיוג"
-
-# android: Framework emergency_calls_only
-#: src/calls.c
-#, c-format
-msgid "Emergency calls only"
-msgstr "שיחות חירום בלבד"
-
-#: src/calls.c
-#, c-format
-msgid "This phone cannot hold calls"
-msgstr "הטלפון הזה לא יכול להעביר שיחות להמתנה"
-
-#: src/calls-client.c
-msgid "No call service"
-msgstr "אין שירות שיחות"
 
 #: src/call-stats.c
 #, c-format
@@ -502,10 +464,69 @@ msgstr "סה\"כ: %1$s, %2$s"
 msgid "Your call history is empty"
 msgstr "היסטוריית השיחות שלך ריקה"
 
+#: src/calls-client.c
+msgid "No call service"
+msgstr "אין שירות שיחות"
+
+#: src/calls-service.c
+#, c-format
+msgid "This code cannot be sent to the network"
+msgstr "אי אפשר לשלוח את הקוד הזה לרשת"
+
+#: src/calls.c
+msgid "Failed to start call recording"
+msgstr "לא ניתן היה להתחיל את הקלטת השיחה"
+
+#: src/calls.c
+msgid "This phone can't send keypad tones"
+msgstr "הטלפון הזה לא יכול לשלוח צלילי מקשים"
+
+#: src/calls.c
+#, c-format
+msgid "The phone is in gateway mode: calls go over SIP"
+msgstr "הטלפון במצב שער (gateway): השיחות עוברות דרך SIP"
+
+#: src/calls.c src/modem.c src/ussd.c
+#, c-format
+msgid "Mobile network not available"
+msgstr "הרשת הסלולרית לא זמינה"
+
+#: src/calls.c
+#, c-format
+msgid "No number to call"
+msgstr "אין מספר לחיוג"
+
+#: src/calls.c
+#, c-format
+msgid "This is a code, not a number to call"
+msgstr "זה קוד, לא מספר לחיוג"
+
+# android: Framework emergency_calls_only
+#: src/calls.c
+#, c-format
+msgid "Emergency calls only"
+msgstr "שיחות חירום בלבד"
+
+#: src/calls.c
+#, c-format
+msgid "This phone cannot hold calls"
+msgstr "הטלפון הזה לא יכול להעביר שיחות להמתנה"
+
 # android: Dialer add_contact_not_available
 #: src/contacts-app.c
 msgid "No contacts app available"
 msgstr "אין אף אפליקציה לניהול אנשי קשר"
+
+# android: Dialer all_contacts_empty
+#. the empty view: the contacts picture, the line, "Create new contact"
+#: src/contacts-page.c
+msgid "You don't have any contacts yet"
+msgstr "עדיין אין לך אנשי קשר"
+
+# android: Dialer all_contacts_empty_add_contact_action
+#: src/contacts-page.c src/recents-page.c src/search-page.c
+msgid "Create new contact"
+msgstr "איש קשר חדש"
 
 # android: Framework phoneTypeCar (several translations, short)
 #: src/contacts.c
@@ -596,17 +617,6 @@ msgstr "בית"
 #: src/contacts.c
 msgid "Other"
 msgstr "אחר"
-
-# android: Dialer all_contacts_empty
-#. the empty view: the contacts picture, the line, "Create new contact"
-#: src/contacts-page.c
-msgid "You don't have any contacts yet"
-msgstr "עדיין אין לך אנשי קשר"
-
-# android: Dialer all_contacts_empty_add_contact_action
-#: src/contacts-page.c src/recents-page.c src/search-page.c
-msgid "Create new contact"
-msgstr "איש קשר חדש"
 
 # android: Contacts name_family (short)
 #: src/dialer-settings.c
@@ -843,15 +853,6 @@ msgctxt "tab_all_contacts"
 msgid "Contacts"
 msgstr "אנשי קשר"
 
-#: src/dialpad.c
-msgid "Close keypad"
-msgstr "סגירת לוח המקשים"
-
-# android: Dialer description_delete_button
-#: src/dialpad.c
-msgid "backspace"
-msgstr "Backspace"
-
 # android: Dialer add_2sec_pause
 #: src/dialpad-sheet.c
 msgid "Add 2-sec pause"
@@ -865,6 +866,15 @@ msgstr "הוספת המתנה"
 #: src/dialpad-sheet.c
 msgid "dial"
 msgstr "חיוג"
+
+#: src/dialpad.c
+msgid "Close keypad"
+msgstr "סגירת לוח המקשים"
+
+# android: Dialer description_delete_button
+#: src/dialpad.c
+msgid "backspace"
+msgstr "Backspace"
 
 #: src/favorites-page.c
 msgctxt "disambig_option_voice_call"
@@ -1173,3 +1183,116 @@ msgstr "כל אנשי הקשר"
 #: src/search-page.c
 msgid "Send SMS"
 msgstr "שליחת SMS"
+
+#: src/ussd-dialog.c
+msgid "Running USSD code…"
+msgstr "קוד USSD פועל…"
+
+#: src/ussd-dialog.c
+msgid "Copy"
+msgstr "העתקה"
+
+#: src/ussd-dialog.c
+msgid "Reply"
+msgstr "תשובה"
+
+#: src/ussd-dialog.c
+msgid "Send"
+msgstr "שליחה"
+
+#: src/ussd-dialog.c
+msgid "The IMEI cannot be read now. Try again once the mobile network is on."
+msgstr "אי אפשר לקרוא את ה-IMEI כרגע. נסו שוב כשהרשת הסלולרית פועלת."
+
+#: src/ussd-dialog.c
+msgid "IMEI"
+msgstr "IMEI"
+
+#: src/ussd-dialog.c
+msgid "Nothing was sent to the network."
+msgstr "שום דבר לא נשלח לרשת."
+
+#: src/ussd-dialog.c
+msgid "Call forwarding codes are not supported yet."
+msgstr "קודים להעברת שיחות עדיין לא נתמכים."
+
+#: src/ussd-dialog.c
+msgid "Call barring codes are not supported yet."
+msgstr "קודים לחסימת שיחות עדיין לא נתמכים."
+
+#: src/ussd-dialog.c
+msgid "Call waiting codes are not supported yet."
+msgstr "קודים לשיחה ממתינה עדיין לא נתמכים."
+
+#: src/ussd-dialog.c
+msgid "Caller ID codes are not supported yet."
+msgstr "קודים לזיהוי מתקשר עדיין לא נתמכים."
+
+#: src/ussd-dialog.c
+msgid "Changing the SIM PIN with a code is not supported yet."
+msgstr "שינוי קוד ה-PIN של ה-SIM באמצעות קוד עדיין לא נתמך."
+
+#: src/ussd-dialog.c
+msgid "Hiding or showing your number for one call is not supported yet."
+msgstr "הסתרה או הצגה של המספר שלך לשיחה אחת עדיין לא נתמכות."
+
+#: src/ussd-dialog.c
+msgid "No call was made."
+msgstr "לא בוצעה שיחה."
+
+#: src/ussd-dialog.c
+msgid "Call control codes are not supported yet."
+msgstr "קודים לשליטה בשיחה עדיין לא נתמכים."
+
+#: src/ussd-dialog.c
+msgid "This code is not valid."
+msgstr "הקוד הזה לא תקין."
+
+#: src/ussd-dialog.c
+msgid "This code does nothing on this phone."
+msgstr "לקוד הזה אין השפעה בטלפון הזה."
+
+#: src/ussd.c
+msgid "No answer from the network. Try again later."
+msgstr "אין תשובה מהרשת. נסו שוב מאוחר יותר."
+
+#: src/ussd.c
+msgid "Connection problem or invalid code."
+msgstr "בעיה בחיבור או קוד לא תקין."
+
+#: src/ussd.c
+msgid "The network ended the session."
+msgstr "הרשת סיימה את ההפעלה."
+
+#: src/ussd.c
+#, c-format
+msgid "Another code is still running. Try again in a moment."
+msgstr "קוד אחר עדיין פועל. נסו שוב בעוד רגע."
+
+#: src/ussd.c
+msgid "No mobile network. Try again later."
+msgstr "אין רשת סלולרית. נסו שוב מאוחר יותר."
+
+#: src/ussd.c
+msgid "The session timed out."
+msgstr "תם הזמן של ההפעלה."
+
+#: src/ussd.c
+#, c-format
+msgid "This phone's modem cannot send codes."
+msgstr "המודם של הטלפון הזה לא יכול לשלוח קודים."
+
+#: src/ussd.c
+#, c-format
+msgid "No mobile service. Codes need a SIM card and a network."
+msgstr "אין שירות סלולרי. קודים דורשים כרטיס SIM ורשת."
+
+#: src/ussd.c
+#, c-format
+msgid "The network is not waiting for an answer."
+msgstr "הרשת לא ממתינה לתשובה."
+
+#: src/ussd.c
+#, c-format
+msgid "No answer to send"
+msgstr "אין תשובה לשליחה"

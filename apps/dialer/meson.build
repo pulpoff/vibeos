@@ -14,7 +14,7 @@ datadir = get_option('prefix') / get_option('datadir')
 
 # numbers, the call log and the contacts: shared by the service, the app and the tests
 common = static_library('common', 'src/phone-number.c', 'src/call-log.c', 'src/contacts.c', 'src/blocked-numbers.c',
-                        'src/call-recording.c', dependencies: [gio, ebook, dependency('sqlite3')])
+                        'src/call-recording.c', 'src/mmi.c', dependencies: [gio, ebook, dependency('sqlite3')])
 
 # what the sound card's UCM says about recording a call: the app's Settings and the service
 alsa = dependency('alsa')
@@ -31,7 +31,7 @@ sounds = static_library('sounds', '../../sounds/lib/vibeos-sounds.c', include_di
 # the service: the calls with the app closed, ringing, the call log, the notifications
 executable('vibeos-dialer-calls', 'src/calls-service.c', 'src/calls.c', 'src/modem.c', 'src/ringer.c',
            'src/call-notifications.c', 'src/notifier.c', 'src/phone.c', 'src/call-recorder.c', 'src/gst-start.c',
-           'src/call-tones.c', link_with: [common, call_audio_ucm, call_speaker, sounds],
+           'src/call-tones.c', 'src/ussd.c', link_with: [common, call_audio_ucm, call_speaker, sounds],
            include_directories: sounds_inc, install: true,
            dependencies: [gio, ebook, m, dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'), pulse])
 
@@ -45,7 +45,7 @@ executable('vibeos-dialer', 'src/dialer-main.c', 'src/dialer-window.c', 'src/dia
            'src/call-dates.c', 'src/text.c', 'src/incall-window.c', 'src/incall-view.c', 'src/incall-button.c',
            'src/incall-buttons.c',
            'src/answer-view.c', 'src/avatar.c', 'src/caller.c', 'src/calls-client.c', 'src/phone.c',
-           'src/recording-player.c', resources,
+           'src/recording-player.c', 'src/ussd-dialog.c', resources,
            link_with: [common, call_audio_ucm, sounds], include_directories: sounds_inc, install: true,
            dependencies: [gio, ebook, m, gtk, dependency('vibeos-1'), dependency('spongy-gtk-1'),
                           dependency('gstreamer-1.0'),
@@ -79,7 +79,7 @@ subdir('po')
 # in English: the tests compare the English texts
 test_env = ['LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=', 'LC_TIME=', 'LC_MESSAGES=']
 
-foreach name : ['call-log', 'phone-number', 'blocked-numbers']
+foreach name : ['call-log', 'phone-number', 'blocked-numbers', 'mmi']
   test(name, executable('test-' + name, 'tests/test-' + name + '.c', link_with: common,
                         dependencies: [gio, ebook, dependency('sqlite3')]),
        env: test_env)
@@ -129,6 +129,9 @@ test('call-tones', executable('test-call-tones', 'tests/test-call-tones.c', 'src
 # registry made first takes up to a minute under arm64 emulation
 test('calls-flow', find_program('python3'), timeout: 180, env: test_env,
      args: [files('tests/test-calls.py'), meson.current_build_dir(), meson.current_source_dir()])
+# USSD codes and the network's texts, against the mock's ModemManager as an AT modem and a QMI one
+test('ussd-flow', find_program('python3'), timeout: 120, env: test_env,
+     args: [files('tests/test-ussd.py'), meson.current_build_dir(), meson.current_source_dir()])
 # the ringtone: the key read at each call, and each fallback when the sound chosen cannot ring (a file not there, a file
 # that does not play, nothing installed), down to the ringer's own tone; None rings without a sound
 test('ringtone', find_program('python3'), timeout: 240, env: test_env,
