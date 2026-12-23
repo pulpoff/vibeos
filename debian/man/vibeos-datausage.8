@@ -1,0 +1,31 @@
+.TH VIBEOS-DATAUSAGE 8 "2026-12-23" "vibeos 0.1.0" "VibeOS"
+.SH NAME
+vibeos-datausage \- count each app's mobile data and Wi-Fi
+.SH SYNOPSIS
+.B vibeos-datausage
+.RB [ \-\-interval
+.IR seconds ]
+.br
+.B vibeos-datausage \-\-print
+.RB [ \-\-state\-dir
+.IR dir ]
+.br
+.B vibeos-datausage \-\-unpin
+.SH DESCRIPTION
+Counts how much each app sent and received on mobile data, Wi-Fi and wired networks, as Android's Settings shows it under Data usage. Small BPF programs attached to the root control group count every socket's bytes by the process that opened it and the interface; the daemon reads them, tells the app from the process's control group or its command line (the app's desktop file or D-Bus service file), and keeps the bytes per day, network and app in /var/lib/vibeos-datausage, one file per month, for 14 months. What the interfaces counted themselves (/sys/class/net) is the total; the traffic of no app is the system's, the hotspot's is Tethering's and the Android container's is Android apps'.
+.PP
+It never wakes the phone: it reads the counters when the screen goes off or comes on, before a suspend or a shutdown, when a network or the app in front changes, and every few minutes while the screen is on. It owns vibeos.DataUsage on the system bus, at /vibeos/DataUsage (GetPolicy, SetPolicy, GetCycles, GetUsage, GetAppUsage, Refresh; see the source), and answers root and the user of the active session only. When a data warning set in Settings is reached, Settings says so. Nothing is sent anywhere.
+.SH OPTIONS
+.TP
+.BI \-\-interval " seconds"
+Seconds between two readings while the screen is on (300).
+.TP
+.B \-\-print
+Print the current cycles' usage per app from the store, and exit.
+.TP
+.B \-\-unpin
+Take away the counters' maps pinned in /sys/fs/bpf/vibeos-datausage-1.
+.SH FILES
+/var/lib/vibeos-datausage/YYYY-MM.tsv, /var/lib/vibeos-datausage/policy.ini, /run/vibeos-datausage/interfaces
+.SH SEE ALSO
+busctl(1), bpf(2)

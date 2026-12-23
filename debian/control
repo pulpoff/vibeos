@@ -225,6 +225,10 @@ Description: VibeOS system helpers
   * vibeos-wakeup wakes the phone from suspend at the times apps ask for (alarm
     clocks, calendar reminders), over D-Bus (vibeos.Wakeup), and publishes
     the next alarm clock;
+  * vibeos-datausage counts each app's mobile data and Wi-Fi with the
+    kernel's cgroup BPF counters, per day, for Settings' Data usage (over
+    D-Bus, vibeos.DataUsage), and says when a data warning is reached. The
+    figures stay on the device, in /var/lib/vibeos-datausage;
   * input-boost raises the GPU's and the CPUs' clock floors while the screen
     is touched (with a finger or a pen) and while a camera or a recording
     runs. It is not enabled by default: the device's package enables it, with
