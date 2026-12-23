@@ -660,6 +660,8 @@ class LevelSlider extends St.Widget {
         this._skinned = skin ? new SliderSkin(this, skin, {track: this._track, auto: this._auto,
             autoIcon: this._autoIcon}, this.skinStyle, THUMB_H) : null;
         if (this._skinned) {
+            // every icon its level can show (the spec's at a twentieth's steps), baked ahead
+            this._skinned.setTrackIcons([...new Set(Array.from({length: 21}, (_, i) => this._spec.icon(i / 20)))]);
             this._skinned.setTrackIcon(this._spec.icon(this._value));
             this._skinned.setSpan(this._x0, this._x1, this._end, this._autoSize);
             this._skinned.setValue(this._value);
