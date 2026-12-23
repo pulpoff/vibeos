@@ -46,7 +46,9 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
   * The keyboard's click and the volume sound are kept ready and never
     wait on the shell, so the volume no longer freezes. A charger plugged
     in or out with the screen off leaves the screen dark, with only the
-    plug sound.
+    plug sound. A volume key held down while a theme or font is applied
+    moves the volume at once, and the app in front no longer gets its
+    release.
   * The home screen's labels follow the system's Font size, on two lines
     rather than cut short, and an icon's Remove can be undone.
   * GNOME's file previewer is no longer installed: its version 51 brought
