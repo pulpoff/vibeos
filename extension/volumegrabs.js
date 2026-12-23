@@ -16,6 +16,15 @@
 // gnome-settings-daemon to grab, and a disable and enable (a theme or font chosen in Settings) left volume up with no
 // grab at all: the up key did nothing (S10e, 12-17 23:30 to 12-18 16:35).
 //
+// A key that is down when its client's grab comes is not let go and grabbed again: mutter reports a release only to
+// the grab that took the press (keybindings.c process_event, release_pending), so a grab made then would never hear
+// it. The release went on to the app in front, and the press's step waited out the chord's 150 ms, the key held for
+// the chord until its repeats were overdue. That was a press in the moment between the extension's enable and
+// gnome-settings-daemon's grabbing the keys again, after a theme or font chosen in Settings (12-23: the tests' check
+// of a press "at once" failed now and then on the desk, and every time under qemu, where the test waits four times
+// longer and gnome-settings-daemon does not). The grab held here becomes the client's instead, entered in the shell's
+// books as its own grab of a client is (shellDBus.js _grabAcceleratorForSender); volume.js tells which keys are down.
+//
 // Given up (the extension disabled), the keys are gnome-settings-daemon's again, grabbed as it grabs them. Only it can
 // make those grabs: it acts on the actions its own GrabAccelerators call was answered with, and a grab made here for it
 // would be one more action it does not know, whose presses it ignores ("Could not find accelerator for accel id"). It
@@ -65,13 +74,17 @@ export class VolumeGrabs {
         this.directions = new Map();    // every volume key's grab whose presses come here: action -> +1 / -1
         this._held = new Map();         // the plain keys' grabs made here: action -> {accelerator, client}, client
                                         // {sender, modes} when it was a client's grab made again here
+        this._down = new Set();         // the actions whose key is down: pressed, its release not yet come
         this._own = dbus._grabAcceleratorForSender;
         this._wrapped = (accelerator, modeFlags, grabFlags, sender) => {
             const direction = volumeDirection(accelerator);
             if (!direction)
                 return this._own.call(dbus, accelerator, modeFlags, grabFlags, sender);
-            // held here: handed over to the client's grab
+            // held here: handed over to the client's grab; the key down, the grab itself
             const held = [...this._held].find(([, h]) => h.accelerator === accelerator);
+            if (held && this._down.has(held[0]) && !(grabFlags & ~Meta.KeyBindingFlags.TRIGGER_RELEASE) &&
+                this._giveTo(held[0], modeFlags, sender))
+                return held[0];
             if (held)
                 this._letGo(held[0]);
             const action = this._own.call(dbus, accelerator, modeFlags,
@@ -117,11 +130,38 @@ export class VolumeGrabs {
         this.directions.set(action, volumeDirection(accelerator));
     }
 
+    // a plain key's grab held here, its key down, made @sender's for @modeFlags as the shell makes a client's grab its
+    // own (shellDBus.js _grabAcceleratorForSender, after mutter's grab): false where the shell's books are not those
+    _giveTo(action, modeFlags, sender) {
+        const dbus = this._dbus;
+        if (!(dbus._grabbedAccelerators instanceof Map) || !(dbus._grabbers instanceof Map) ||
+            typeof dbus._onGrabberBusNameVanished !== 'function')
+            return false;
+        Main.wm.allowKeybinding(Meta.external_binding_name_for_action(action), modeFlags);
+        dbus._grabbedAccelerators.set(action, sender);
+        if (!dbus._grabbers.has(sender)) {
+            dbus._grabbers.set(sender, Gio.bus_watch_name(Gio.BusType.SESSION, sender, 0, null,
+                dbus._onGrabberBusNameVanished.bind(dbus)));
+        }
+        this._held.delete(action);
+        return true;
+    }
+
     _letGo(action) {
         Main.wm.allowKeybinding(Meta.external_binding_name_for_action(action), Shell.ActionMode.NONE);
         global.display.ungrab_accelerator(action);
         this._held.delete(action);
         this.directions.delete(action);
+        this._down.delete(action);
+    }
+
+    // volume.js: a press of @action's key, whose presses come here, and its release
+    keyDown(action) {
+        this._down.add(action);
+    }
+
+    keyUp(action) {
+        this._down.delete(action);
     }
 
     // a volume key's direction (+1 up, -1 down) if @action is the grab of one whose presses come here, else 0

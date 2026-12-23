@@ -440,6 +440,10 @@ class VolumeDialog extends St.Widget {
             // came (with a modifier: gnome-settings-daemon's <Ctrl>XF86AudioRaiseVolume) by the key's own symbol.
             // Never a direction learnt from an earlier press and kept: one key's action taken for the other's
             const reported = grabs.direction(action);
+            // down until its release: a client's grab of it then takes over this grab instead of a new one, which
+            // would never hear of the release (volumegrabs.js)
+            if (reported)
+                grabs.keyDown(action);
             const direction = reported || keyDirection(event);
             if (!direction) {
                 activated.call(dbus, action, device, timestamp);
@@ -475,6 +479,7 @@ class VolumeDialog extends St.Widget {
                 this.volumeKey(direction, repeat);
         };
         dbus._emitAcceleratorDeactivated = (action, device, timestamp) => {
+            grabs.keyUp(action);
             if (this._takenKeys.delete(action))
                 return;
             if (!grabs.direction(action))
