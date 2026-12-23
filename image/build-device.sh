@@ -455,6 +455,15 @@ s10e)
 	[ "$(sha256sum < "$P/$f" | cut -c1-16)" = 3bc17a28d9d2c208 ] || { echo "the stage's /$f is not 3bc17a28d9d2c208: look at it before replacing it" >&2; exit 1; }
 	install -m 644 "$T/s10e/78-exynos-cp-net.rules" "$P/$f"
 	log "network mode: exynos-cpd's +WS46 <- s10e/exynos-cpd-ws46.diff, /$f <- s10e/78-exynos-cp-net.rules ($(sha256sum < "$P/$f" | cut -c1-16))"
+	# USSD (2026-12-22): the Phone's codes (*100#, *131#) and the network's menus. exynos-cpd answers +CUSD (test,
+	# read, set) with SS 0c:08 as Samsung's RIL sends and reads it (IpcProtocol41Ss: a code as state 1, the answer
+	# to a menu as state 2, the end as state 3, the text in packed GSM 7-bit with DCS 0f; the network's text back as
+	# +CUSD: <m>,"<hex>",<dcs> by its DCS), and offers UTF-8 as well as IRA in +CSCS so that ModemManager takes the
+	# texts' accents and euro signs whole. ModemManager's generic plugin finds it by AT+CUSD=? (it had Ussd before
+	# from cpd's bare "+CUSD: 0", but a code then never got an answer); no tag and no patch of ModemManager's
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cusd.diff" ||
+		{ echo "s10e/exynos-cpd-cusd.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	log "USSD: exynos-cpd's +CUSD and +CSCS UTF-8 <- s10e/exynos-cpd-cusd.diff"
 	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
 	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
 	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
