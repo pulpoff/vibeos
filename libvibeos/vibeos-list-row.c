@@ -453,6 +453,15 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
         gtk_widget_snapshot_child (widget, holder, snapshot);
       gtk_snapshot_pop (snapshot);
     }
+  else if (business && self->start_kind == START_ICON && self->glyph_name)
+    {
+      /* a plain glyph is a coin too while Business is the UI, where the menu's circles are, its glyph pressed in */
+      graphene_rect_t circle = GRAPHENE_RECT_INIT (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL
+                                                    ? w - CIRCLE_X - CIRCLE : CIRCLE_X, (h - CIRCLE) / 2, CIRCLE,
+                                                   CIRCLE);
+
+      _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
+    }
   else if (self->start)
     gtk_widget_snapshot_child (widget, self->start, snapshot);
 
@@ -618,6 +627,9 @@ vibeos_list_row_set_icon (VibeosListRow *self, const char *icon_name)
   gtk_widget_add_css_class (image, "vibeos-list-row-icon");
   self->start = part (self, image);
   self->start_kind = START_ICON;
+  /* a symbolic glyph, which Business presses into a coin; an icon in colours of its own stays as it is */
+  g_free (self->glyph_name);
+  self->glyph_name = icon_name && g_str_has_suffix (icon_name, "-symbolic") ? g_strdup (icon_name) : NULL;
 }
 
 void

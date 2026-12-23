@@ -56,6 +56,22 @@ window.vibeos {
   color: @business_bronze;
 }
 
+/* an icon an app put before a row of its own (vibeos-coin-icon: a slider's), a list row's 24 dp glyph: a coin as the
+ * list rows draw theirs (vibeos-business.c), 40 dp where theirs are, the glyph pressed into it. The margins give the
+ * room back, so the row keeps its layout: the glyph's box is 4 dp in front of a list row's coin and 12 dp after it. */
+image.vibeos-coin-icon {
+  min-width: 24dp;
+  min-height: 24dp;
+  padding: 12dp;
+  margin: -12dp -16dp -12dp -8dp;
+  background-image: url("resource:///vibeos/libvibeos/business/coin.png");
+  background-size: 48dp 48dp;
+  background-repeat: no-repeat;
+  background-position: center;
+  color: #3a2216;
+  -gtk-icon-shadow: 0 0.8dp alpha(#ffe2c8, 0.55);
+}
+
 .vibeos-card-list-header {
   color: @business_bronze;
   text-shadow: 0 1dp 1dp alpha(black, 0.6);

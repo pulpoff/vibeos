@@ -1144,8 +1144,9 @@ app_page (GAppInfo *app)
 
   GtkWidget *head = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
   gtk_widget_add_css_class (head, "ns-page-head");
-  GIcon *gi = g_app_info_get_icon (app);
-  GtkWidget *img = gi ? gtk_image_new_from_gicon (gi) : gtk_image_new_from_icon_name ("application-x-executable");
+  /* the icon the home screen shows (its icon pack's) */
+  g_autoptr (GIcon) gi = vibeos_app_icon (app);
+  GtkWidget *img = gtk_image_new_from_gicon (gi);
   gtk_image_set_pixel_size (GTK_IMAGE (img), 72);
   GtkWidget *name = gtk_label_new (g_app_info_get_display_name (app));
   gtk_widget_add_css_class (name, "ns-big");

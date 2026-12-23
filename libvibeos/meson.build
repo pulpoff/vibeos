@@ -61,6 +61,7 @@ vibeos_headers = files(
   'vibeos-fit-label.h',
   'vibeos-settings-page.h',
   'vibeos-window-mode.h',
+  'vibeos-app-icon.h',
 )
 # VibeosUnifiedPush, push messages (vibeos-unified-push.h)
 subdir('unifiedpush')
@@ -100,6 +101,7 @@ vibeos_lib = shared_library('vibeos-1',
   'vibeos-text-handles.c',
   'vibeos-original-colors.c',
   'vibeos-extended-fab.c',
+  'vibeos-app-icon.c',
   vibeos_resources,
   c_args: ['-DVIBEOS_RELEASE="@0@"'.format(vibeos_release)],
   link_whole: vibeos_unified_push_lib,
