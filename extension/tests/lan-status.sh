@@ -45,6 +45,8 @@ grep -q "'./gi-St.js'" "$t/m/statusbar.js" && grep -q "'./gi-NM.js'" "$t/m/state
 printf "\nexport {TILES as _TILES};\n" >> "$t/m/qs.js"
 # the tiles' order as it is (its default and sizes), the edit mode a stand-in
 cp "$src/tileorder.js" "$t/m/"
+# Material's geometry (shadematerial.js: plain arithmetic), as it is
+cp "$src/shadematerial.js" "$t/m/"
 printf "export class TileEditPage {}\n" > "$t/m/tileedit.js"
 # icons.js: its painters as they are, its actor classes (St.DrawingArea's virtual functions) stand-ins
 sed -E -e "s#'gi://St'#'./gi-St.js'#" -e '/^\/\/ St.DrawingArea draws its picture again/,$d' "$src/icons.js" \
