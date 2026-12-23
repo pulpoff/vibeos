@@ -18,6 +18,7 @@
 #include <math.h>
 
 #include "vibeos.h"
+#include "business.h"
 #include "popup_icons.h"
 
 #define POP_W_DP          216
@@ -433,7 +434,10 @@ popup_draw (void)
   anim (&s, &a);
   if (a <= 0)
     return;
-  GfxColor card = GFX_RGBA (CARD_RGB, 1), text = GFX_RGBA (TEXT_RGB, 1);
+  /* Business: the widgets' leather brown, cream text, rose-gold glyphs */
+  bool biz = wdraw_business ();
+  GfxColor card = GFX_RGBA (biz ? BIZ_CARD_RGB : CARD_RGB, 1), text = GFX_RGBA (biz ? BIZ_TEXT_RGB : TEXT_RGB, 1);
+  GfxColor glyph = biz ? GFX_RGBA (BIZ_ACCENT_RGB, 1) : text;
   gfx_save ();
   gfx_opacity (a);
   gfx_scale (s, s, P.px, P.py);
@@ -456,7 +460,7 @@ popup_draw (void)
     float mid = r->y + dp (ROW_DP) / 2;
     if (r->icon >= 0) {
       float sz = dp (SYS_ICON_DP);
-      tinted (P.icons[r->icon], P.x + dp (SYS_ICON_X_DP), roundf (mid - sz / 2), sz, text);
+      tinted (P.icons[r->icon], P.x + dp (SYS_ICON_X_DP), roundf (mid - sz / 2), sz, glyph);
     } else if (P.tile) {
       float sz = roundf (dp (APP_ICON_DP));
       if (P.tile->icon)

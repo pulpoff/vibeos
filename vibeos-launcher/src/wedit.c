@@ -39,6 +39,7 @@
 
 #include "apps.h"
 #include "vibeos.h"
+#include "business.h"
 #include "widgets.h"
 
 #define START_DP          16
@@ -57,9 +58,13 @@
 #define REMOVE_SCALE      0.1f
 #define REMOVE_ALPHA      0.3f
 #define OUTLINE_FADE_MS   150.0
-#define ACCENT_RGB        0xB8EBF3      /* drag.c's: the bar's ink, the drop preview */
-#define ON_ACCENT_RGB     0x001F23
-#define HANDLE_RGB        0xE3F8FB
+/* each colour VibeOS's (_VIBEOS), or the Business look's (vibeos.h) while that is the UI */
+#define ACCENT_RGB_VIBEOS  0xB8EBF3      /* drag.c's: the bar's ink, the drop preview */
+#define ACCENT_RGB         (wdraw_business () ? BIZ_ACCENT_RGB : ACCENT_RGB_VIBEOS)
+#define ON_ACCENT_RGB_VIBEOS 0x001F23
+#define ON_ACCENT_RGB      (wdraw_business () ? BIZ_ON_ACCENT_RGB : ON_ACCENT_RGB_VIBEOS)
+#define HANDLE_RGB_VIBEOS  0xE3F8FB
+#define HANDLE_RGB         (wdraw_business () ? BIZ_CREST_RGB : HANDLE_RGB_VIBEOS)
 
 #define FRAME_OUTSET_DP   15            /* from the cells: 23 dp from a widget inside its 8 dp padding */
 #define FRAME_STROKE_DP   2
@@ -69,7 +74,8 @@
 #define HANDLE_TOUCH_DP   48
 #define SNAP_MS           150.0
 
-#define SHEET_RGB         0x131B1C
+#define SHEET_RGB_VIBEOS   0x131B1C
+#define SHEET_RGB          (wdraw_business () ? BIZ_SHEET_RGB : SHEET_RGB_VIBEOS)
 #define SHEET_RADIUS_DP   28
 #define SHEET_MS          500.0
 #define SHEET_CLOSE_MS    267.0
@@ -85,12 +91,16 @@
 #define ROW_H_DP          72
 #define TAB_ROW_H_DP      64
 #define APP_ICON_DP       40
-#define BOX_RGB           0x1B2526
+#define BOX_RGB_VIBEOS     0x1B2526
+#define BOX_RGB            (wdraw_business () ? BIZ_CARD_RGB : BOX_RGB_VIBEOS)
 #define BOX_RADIUS_DP     16
 #define PREVIEW_MAX_DP    170
-#define TEXT_RGB          0xDDE7E9
-#define DIM_RGB           0xA2ADAF
-#define PICKED_RGB        0x24393C      /* a tablet's app picked */
+#define TEXT_RGB_VIBEOS    0xDDE7E9
+#define TEXT_RGB           (wdraw_business () ? BIZ_TEXT_RGB : TEXT_RGB_VIBEOS)
+#define DIM_RGB_VIBEOS     0xA2ADAF
+#define DIM_RGB            (wdraw_business () ? BIZ_DIM_RGB : DIM_RGB_VIBEOS)
+#define PICKED_RGB_VIBEOS  0x24393C      /* a tablet's app picked */
+#define PICKED_RGB         (wdraw_business () ? BIZ_PICKED_RGB : PICKED_RGB_VIBEOS)
 #define ADD_H_DP          40
 
 #define CHOOSER_MS        200.0
@@ -101,7 +111,8 @@
 #define SNACK_SHOW_MS     180.0
 #define SNACK_TIMEOUT_MS  4000.0
 #define SNACK_H_DP        48
-#define SNACK_RGB         0x2B3A3C
+#define SNACK_RGB_VIBEOS   0x2B3A3C
+#define SNACK_RGB          (wdraw_business () ? BIZ_PICKED_RGB : SNACK_RGB_VIBEOS)
 #define SNACK_ABOVE_DP    16
 #define SNACK_LINES       4
 #define SNACK_BUTTON_DP   36
@@ -1093,7 +1104,7 @@ app_cmp (gconstpointer a, gconstpointer b)
   return g_utf8_collate (g_app_info_get_display_name (x->tile->info), g_app_info_get_display_name (y->tile->info));
 }
 
-/* the apps that have widgets, installed, A→Z */
+/* the apps that have widgets, installed, A→Z (a Business widget only while the UI is Business) */
 static void
 pick_apps (void)
 {
@@ -1101,7 +1112,7 @@ pick_apps (void)
   for (guint i = 0; i < widget_n_infos (); i++) {
     const WidgetInfo *info = widget_info_nth (i);
     Tile *t = tiles_get (info->app);
-    if (!t)
+    if (!t || (info->business && !wdraw_business ()))
       continue;
     int a = 0;
     while (a < E.n_apps && E.apps[a].tile != t)

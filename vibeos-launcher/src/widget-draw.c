@@ -11,14 +11,21 @@
  *
  * The digital clock's VibeOS style is the clock row from before widgets, unchanged. The others are DeskClock's (its
  * Unbacked and Backed styles, its analog dial from the Clock app's own geometry) and, for the kinds stock Android
- * has none of, the same dark cards as Etar's: the 24 dp corners, the 16 dp inner ones. */
+ * has none of, the same dark cards as Etar's: the 24 dp corners, the 16 dp inner ones.
+ *
+ * The Business look, while the UI is Business (vibeos.Theme ui-theme, Settings > Home screen > Themes > UI) or the
+ * icon pack is: the cards warm and dark in a rose-gold rim, the texts near-white and bronze, the glyphs rose gold, as
+ * the apps' Business parts (libvibeos/business.css); and the Business clock, the Business clock icon's dial without
+ * its second hand, from its pictures (widgets/business/, tools/iconpack-business/make-business-pack.py --widgets). */
 #include <json-glib/json-glib.h>
 #include <langinfo.h>
 #include <librsvg/rsvg.h>
 #include <math.h>
 #include <string.h>
 
+#include "image.h"
 #include "vibeos.h"
+#include "business.h"
 #include "vibeos-locale.h"
 #include "widgets.h"
 
@@ -48,10 +55,21 @@
 #define DIAL_CENTRE         588.0f
 #define DIAL_OUTER          509.1f
 #define DIAL_WIDTH          26.0f
+#define BIZ_SIZES           3             /* the Business clock's pictures kept, at so many sizes */
 #define WEATHER_STALE_S     (30 * 60)
 #define WEATHER_UA          "vibeos-weather/1.0 (VibeOS)"
 #define MAX_HOURS           8
 #define MAX_DAYS            5
+
+/* the Business clock's pictures, in the order drawn (clock-NAME.png; clock.json their boxes) */
+enum { BIZ_DIAL, BIZ_HOUR_SHADOW, BIZ_HOUR, BIZ_MINUTE_SHADOW, BIZ_MINUTE, BIZ_CAP, BIZ_PARTS };
+static const char *const BIZ_NAMES[BIZ_PARTS] = { "dial", "hour-shadow", "hour", "minute-shadow", "minute", "cap" };
+
+typedef struct {
+  int     side;                      /* px, 0: none */
+  gint64  used;
+  GfxTex *tex[BIZ_PARTS];
+} BizClock;
 
 typedef struct {
   char  *label;                      /* "14:00", "Fri" */
@@ -89,6 +107,14 @@ static struct {
   GHashTable *months;
   /* the texts laid out, by font, room and text; and the symbolic icons drawn, by name and size */
   GHashTable *layouts, *icons;
+  /* the Business look: vibeos.Theme (NULL without its ui-theme), vibeos.Shell (the icon pack) */
+  GSettings  *theme, *shell;
+  bool        business;
+  bool        biz_looked, biz_found;    /* widgets/business looked for, found whole */
+  char       *biz_dir;
+  float       biz_box[BIZ_PARTS][4];    /* each picture's box, of the side */
+  float       biz_off[2][2];            /* the hands' shadows' offsets, of the side */
+  BizClock    biz[BIZ_SIZES];
 } D;
 
 /* ---- text ---------------------------------------------------------------------------------------------------- */
@@ -184,13 +210,37 @@ symbolic_file (const char *name)
   return NULL;
 }
 
+/* the white mask in rose gold: lighter at its top, darker at its bottom, as lit from above */
+static void
+gild (guint8 *p, int stride, int px)
+{
+  int y0 = px, y1 = -1;
+  for (int y = 0; y < px; y++)
+    for (int x = 0; x < px; x++)
+      if (p[y * stride + x * 4 + 3]) {
+        y0 = MIN (y0, y);
+        y1 = MAX (y1, y);
+      }
+  GfxColor top = GFX_RGBA (BIZ_GLYPH_TOP_RGB, 1), bottom = GFX_RGBA (BIZ_GLYPH_BOTTOM_RGB, 1);
+  for (int y = MAX (y0, 0); y <= y1; y++) {
+    float t = y1 > y0 ? (float) (y - y0) / (y1 - y0) : 0.5f;
+    float c[3] = { bottom.b + (top.b - bottom.b) * (1 - t), bottom.g + (top.g - bottom.g) * (1 - t),
+                   bottom.r + (top.r - bottom.r) * (1 - t) };
+    for (int x = 0; x < px; x++) {
+      guint8 *q = p + y * stride + x * 4;
+      for (int i = 0; i < 3; i++)
+        q[i] = (guint8) lroundf (c[i] * q[3]);
+    }
+  }
+}
+
 static GfxTex *
-symbolic (const char *name, float size)
+symbolic (const char *name, float size, bool gold)
 {
   int px = MAX (4, (int) (ceilf (size / 4) * 4));
   if (!D.icons)
     D.icons = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
-  g_autofree char *key = g_strdup_printf ("%s@%d", name, px);
+  g_autofree char *key = g_strdup_printf ("%s@%d%s", name, px, gold ? "-gold" : "");
   if (g_hash_table_contains (D.icons, key))
     return g_hash_table_lookup (D.icons, key);
   GfxTex *t = NULL;
@@ -211,6 +261,8 @@ symbolic (const char *name, float size)
         guint8 *q = p + y * stride + x * 4;
         q[0] = q[1] = q[2] = q[3];
       }
+    if (gold)
+      gild (p, stride, px);
     t = gfx_tex_from_bgra (px, px, p, stride);
     cairo_surface_destroy (s);
     g_object_unref (h);
@@ -230,6 +282,16 @@ tint (GfxTex *tex, float x, float y, float s, GfxColor c)
   q->u1 = q->v1 = 1;
   q->r = c.r * a; q->g = c.g * a; q->b = c.b * a; q->a = a;
   q->mode = GFX_MODE_TEX;
+}
+
+/* a symbolic icon s px across at x, y in c; in the Business look in rose gold, at c's opacity */
+static void
+glyph (const char *name, float s, float x, float y, GfxColor c)
+{
+  if (D.business)
+    tint (symbolic (name, s, true), x, y, s, (GfxColor) { 1, 1, 1, c.a });
+  else
+    tint (symbolic (name, s, false), x, y, s, c);
 }
 
 /* ---- the clocks' data ---------------------------------------------------------------------------------------- */
@@ -603,23 +665,51 @@ high_low (double hi, double lo)
 
 /* ---- drawing -------------------------------------------------------------------------------------------------- */
 
+/* a colour of the look shown: VibeOS's or Business's */
+static guint32
+look (guint32 vibeos, guint32 business)
+{
+  return D.business ? business : vibeos;
+}
+
+/* the Business look's rim round a rounded rect: rose gold, a lighter crest along it, a dark seam inside it */
+static void
+biz_rim (float x, float y, float w, float h, float r, float alpha)
+{
+  float rw = MIN (dp (BIZ_RIM_DP), MIN (w, h) / 4), o = rw / 4;
+  gfx_ring (x, y, w, h, r, rw, rgba (BIZ_RIM_RGB, alpha));
+  gfx_ring (x + o, y + o, w - 2 * o, h - 2 * o, MAX (0, r - o), rw * 0.38f, rgba (BIZ_CREST_RGB, 0.55f * alpha));
+  gfx_ring (x + rw, y + rw, w - 2 * rw, h - 2 * rw, MAX (0, r - rw), rw / 2, rgba (BIZ_SEAM_RGB, 0.8f * alpha));
+}
+
+/* a widget's surface, rgb at a of alpha; in the Business look the cards' leather in its rim */
+static void
+plate (float x, float y, float w, float h, float r, guint32 rgb, float a, float alpha)
+{
+  if (!D.business) {
+    gfx_rect (x, y, w, h, r, rgba (rgb, a * alpha));
+    return;
+  }
+  gfx_rect (x, y, w, h, r, rgba (BIZ_CARD_RGB, a * alpha));
+  biz_rim (x, y, w, h, r, alpha);
+}
+
 static void
 card (float x, float y, float w, float h, float alpha)
 {
-  float r = MIN (dp (CARD_RADIUS_DP), MIN (w, h) / 2);
-  gfx_rect (x, y, w, h, r, rgba (CARD_RGB, CARD_ALPHA * alpha));
+  plate (x, y, w, h, MIN (dp (CARD_RADIUS_DP), MIN (w, h) / 2), CARD_RGB, CARD_ALPHA, alpha);
 }
 
 static GfxColor
 text_c (float alpha)
 {
-  return rgba (TEXT_RGB, alpha);
+  return rgba (look (TEXT_RGB, BIZ_TEXT_RGB), alpha);
 }
 
 static GfxColor
 dim_c (float alpha)
 {
-  return rgba (DIM_RGB, alpha);
+  return rgba (look (DIM_RGB, BIZ_DIM_RGB), alpha);
 }
 
 /* the clock row as it was: the time and the date centred across the rect, at the baselines the row had (a taller
@@ -657,7 +747,7 @@ draw_clock_digital (const char *style, float x, float y, float w, float h, float
   bool pill = !g_strcmp0 (style, WIDGET_STYLE_PILL);
   if (pill) {
     float ph = MIN (h, MAX (dp (64), h * 0.9f));
-    gfx_rect (x, y + (h - ph) / 2, w, ph, MIN (dp (80), ph / 2), rgba (PILL_RGB, 0.96f * alpha));
+    plate (x, y + (h - ph) / 2, w, ph, MIN (dp (80), ph / 2), PILL_RGB, 0.96f, alpha);
     x += dp (12);
     w -= dp (24);
   }
@@ -667,7 +757,7 @@ draw_clock_digital (const char *style, float x, float y, float w, float h, float
   TextFont *tf = fit (D.time, 300, "opsz=144", dp (DIGITAL_MAX_DP), w, (h - date_h) * 0.95f);
   float cap = text_ascent (tf) * 0.73f;                /* the digits' height, about */
   float top = y + (h - (cap + dp (6) + date_h)) / 2;
-  GfxColor accent = rgba (pill ? TEXT_RGB : ACCENT_RGB, alpha);
+  GfxColor accent = pill ? text_c (alpha) : rgba (look (ACCENT_RGB, BIZ_ACCENT_RGB), alpha);
   TextLayout *tl = lay (tf, D.time, 0, 1, TEXT_CENTER);
   if (tl)
     label_draw (tl, x + w / 2, top + cap - text_ascent (tf), accent, !pill);
@@ -686,8 +776,8 @@ draw_clock_digital (const char *style, float x, float y, float w, float h, float
     label_draw (dl, lx, baseline - text_ascent (df), text_c (alpha), !pill);
   if (al && dw + aw <= w) {
     float ax = lx + dw + dp (12);
-    tint (symbolic ("alarm-symbolic", iw), ax, baseline - text_ascent (df) + (text_ascent (df) - iw) / 2 + dp (1), iw,
-          text_c (alpha));
+    glyph ("alarm-symbolic", iw, ax, baseline - text_ascent (df) + (text_ascent (df) - iw) / 2 + dp (1),
+           text_c (alpha));
     label_draw (al, ax + iw + dp (4), baseline - text_ascent (df), text_c (alpha), !pill);
   }
 }
@@ -718,6 +808,132 @@ draw_clock_analog (float x, float y, float w, float h, float alpha)
   hand (cx, cy, s, 183.9f, 647.9f, 16, minute, shadow, dy);
   hand (cx, cy, s, 376.2f, 648.2f, 16, hour, white, 0);
   hand (cx, cy, s, 183.9f, 647.9f, 16, minute, white, 0);
+}
+
+/* ---- the Business clock ------------------------------------------------------------------------------------- */
+
+/* clock.json's NAME: n numbers, each within the canvas (or about it) */
+static bool
+biz_numbers (JsonObject *o, const char *name, float *v, guint n)
+{
+  JsonArray *a = arr (o, name);
+  if (!a || json_array_get_length (a) != n)
+    return false;
+  for (guint i = 0; i < n; i++) {
+    double x = num (a, i);
+    if (isnan (x) || x < -1 || x > 2)
+      return false;
+    v[i] = (float) x;
+  }
+  return n != 4 || (v[2] > v[0] && v[3] > v[1]);
+}
+
+/* widgets/business in the user's data dir, then each system one: the first with a clock.json that is whole */
+static bool
+biz_find (void)
+{
+  if (D.biz_looked)
+    return D.biz_found;
+  D.biz_looked = true;
+  g_autoptr (GPtrArray) dirs = g_ptr_array_new_with_free_func (g_free);
+  g_ptr_array_add (dirs, g_build_filename (g_get_user_data_dir (), "vibeos-launcher", "widgets", "business", NULL));
+  for (const char *const *d = g_get_system_data_dirs (); d && *d; d++)
+    g_ptr_array_add (dirs, g_build_filename (*d, "vibeos-launcher", "widgets", "business", NULL));
+  for (guint i = 0; i < dirs->len && !D.biz_found; i++) {
+    g_autofree char *file = g_build_filename (dirs->pdata[i], "clock.json", NULL);
+    g_autoptr (JsonParser) jp = json_parser_new ();
+    if (!json_parser_load_from_file (jp, file, NULL) || !JSON_NODE_HOLDS_OBJECT (json_parser_get_root (jp)))
+      continue;
+    JsonObject *o = json_node_get_object (json_parser_get_root (jp));
+    bool whole = biz_numbers (o, "hour-shadow-offset", D.biz_off[0], 2) &&
+                 biz_numbers (o, "minute-shadow-offset", D.biz_off[1], 2);
+    for (int p = 0; p < BIZ_PARTS && whole; p++)
+      whole = biz_numbers (o, BIZ_NAMES[p], D.biz_box[p], 4);
+    if (whole) {
+      D.biz_dir = g_strdup (dirs->pdata[i]);
+      D.biz_found = true;
+    }
+  }
+  if (!D.biz_found)
+    g_message ("widgets: no Business clock pictures (vibeos-launcher/widgets/business/clock.json)");
+  return D.biz_found;
+}
+
+static void
+biz_clear (BizClock *c)
+{
+  for (int p = 0; p < BIZ_PARTS; p++)
+    g_clear_pointer (&c->tex[p], gfx_tex_free);
+  c->side = 0;
+}
+
+/* the pictures for a clock side px across (in 8 px steps: a clock being resized asks for a few), scaled down from
+ * the canvas on the CPU (the renderer samples without mipmaps), at most BIZ_SIZES sizes kept; NULL without them */
+static BizClock *
+biz_clock (float side)
+{
+  if (!biz_find ())
+    return NULL;
+  int px = MAX (8, ((int) roundf (side) + 4) / 8 * 8);
+  BizClock *c = NULL;
+  for (int i = 0; i < BIZ_SIZES && !c; i++)
+    if (D.biz[i].side == px)
+      c = &D.biz[i];
+  if (!c) {
+    c = &D.biz[0];
+    for (int i = 1; i < BIZ_SIZES; i++)
+      if (D.biz[i].used < c->used)
+        c = &D.biz[i];
+    biz_clear (c);
+    c->side = px;
+    for (int p = 0; p < BIZ_PARTS; p++) {
+      const float *b = D.biz_box[p];
+      int w = MAX (1, (int) roundf ((b[2] - b[0]) * px)), h = MAX (1, (int) roundf ((b[3] - b[1]) * px));
+      g_autofree char *name = g_strdup_printf ("clock-%s.png", BIZ_NAMES[p]);
+      g_autofree char *file = g_build_filename (D.biz_dir, name, NULL);
+      g_autoptr (GdkPixbuf) pb = gdk_pixbuf_new_from_file_at_scale (file, w, h, FALSE, NULL);
+      c->tex[p] = pb ? image_texture (pb) : NULL;
+    }
+    if (!c->tex[BIZ_DIAL]) {
+      g_message ("widgets: the Business clock's dial in %s cannot be read", D.biz_dir);
+      biz_clear (c);
+      D.biz_found = false;
+      return NULL;
+    }
+  }
+  c->used = g_get_monotonic_time ();
+  return c;
+}
+
+/* the Business clock: the dial, the hour and minute hands over their shadows, the cap; no seconds. false: no
+ * pictures (DeskClock's dial is drawn instead) */
+static bool
+draw_clock_business (float x, float y, float w, float h, float alpha)
+{
+  float side = MIN (w, h);
+  BizClock *c = side >= 8 ? biz_clock (side) : NULL;
+  if (!c)
+    return false;
+  float ox = x + (w - side) / 2, oy = y + (h - side) / 2, cx = ox + side / 2, cy = oy + side / 2;
+  float hour = (float) ((D.hour % 12) + D.minute / 60.0) * (float) G_PI / 6;
+  float minute = D.minute * (float) G_PI / 30;
+  const float turn[BIZ_PARTS] = { 0, hour, hour, minute, minute, 0 };
+  for (int p = 0; p < BIZ_PARTS; p++) {
+    const float *b = D.biz_box[p];
+    if (!c->tex[p])
+      continue;
+    gfx_save ();
+    /* a hand's shadow: away from the sun whichever way the hand points */
+    if (p == BIZ_HOUR_SHADOW || p == BIZ_MINUTE_SHADOW) {
+      const float *o = D.biz_off[p == BIZ_HOUR_SHADOW ? 0 : 1];
+      gfx_translate (o[0] * side, o[1] * side);
+    }
+    if (turn[p] != 0)
+      gfx_rotate (turn[p], cx, cy);
+    gfx_image (c->tex[p], ox + b[0] * side, oy + b[1] * side, (b[2] - b[0]) * side, (b[3] - b[1]) * side, 0, alpha);
+    gfx_restore ();
+  }
+  return true;
 }
 
 /* no forecast on file: the sky unknown, and what to do */
@@ -756,7 +972,7 @@ draw_weather (float x, float y, float w, float h, float alpha)
   float tw = tl ? text_layout_width (tl) : 0;
   bool wide = w >= isz + dp (8) + tw + dp (72);
   float left = wide ? x : x + (w - (isz + dp (6) + tw)) / 2, mid = y + h / 2;
-  tint (symbolic (wx_icon (D.wx_code, D.wx_day), isz), left, mid - isz / 2, isz, text_c (alpha));
+  glyph (wx_icon (D.wx_code, D.wx_day), isz, left, mid - isz / 2, text_c (alpha));
   float cap = text_ascent (tf) * 0.73f;
   if (tl)
     text_draw (tl, left + isz + dp (6), mid + cap / 2 - text_ascent (tf), text_c (alpha));
@@ -780,7 +996,7 @@ draw_header (float x, float y, float w, float h, float alpha, bool compact)
   TextFont *tf = font (400, big, "opsz=48");
   TextFont *f = font (500, CLAMP (h * (compact ? 0.2f : 0.11f), dp (11), dp (14)), "opsz=14");
   float isz = compact ? MIN (h * 0.5f, dp (36)) : MIN (MIN (h, w) * 0.3f, dp (44));
-  tint (symbolic (wx_icon (D.wx_code, D.wx_day), isz), x + w - isz, y, isz, text_c (alpha));
+  glyph (wx_icon (D.wx_code, D.wx_day), isz, x + w - isz, y, text_c (alpha));
   float lh = text_line_height (f), cap = text_ascent (tf) * 0.73f;
   if (compact) {
     /* in a row: the temperature, then the sky and the place over the highest and lowest */
@@ -836,7 +1052,7 @@ slots (const WxSlot *s, int n, float x, float y, float w, float h, float alpha)
     float cx = x + cw * i + cw / 2;
     line (f, s[i].label, cx - cw / 2, top + text_ascent (f), cw, TEXT_CENTER, dim_c (alpha), false);
     if (isz > 0)
-      tint (symbolic (wx_icon (s[i].code, s[i].day), isz), cx - isz / 2, top + lh + dp (4), isz, text_c (alpha));
+      glyph (wx_icon (s[i].code, s[i].day), isz, cx - isz / 2, top + lh + dp (4), text_c (alpha));
     g_autofree char *t = isnan (s[i].t) ? temp (s[i].hi) : temp (s[i].t);
     line (f, t, cx - cw / 2, top + lh + dp (4) + isz + dp (4) + text_ascent (f), cw, TEXT_CENTER, text_c (alpha),
           false);
@@ -862,7 +1078,8 @@ draw_weather_forecast (float x, float y, float w, float h, float alpha)
   float hours_h = days ? rest / 2 : rest;
   slots (D.hours, D.n_hours, x, y + head + dp (8), w, hours_h, alpha);
   if (days) {
-    gfx_rect (x, y + head + dp (8) + hours_h, w, MAX (1, dp (0.5f)), 0, rgba (DIM_RGB, 0.25f * alpha));
+    gfx_rect (x, y + head + dp (8) + hours_h, w, MAX (1, dp (0.5f)), 0,
+              D.business ? rgba (BIZ_RIM_RGB, 0.5f * alpha) : rgba (DIM_RGB, 0.25f * alpha));
     slots (D.days, D.n_days, x, y + head + dp (8) + hours_h, w, rest - hours_h, alpha);
   }
 }
@@ -908,10 +1125,10 @@ draw_month (const char *id, float x, float y, float w, float h, float alpha)
   /* ‹ and ›, at the right */
   float as = MIN (dp (20), head * 0.6f);
   bool rtl = rtl_ui ();
-  tint (symbolic (rtl ? "go-next-symbolic" : "go-previous-symbolic", as), x + w - 2 * arrow + (arrow - as) / 2,
-        y + (head - as) / 2, as, text_c (alpha));
-  tint (symbolic (rtl ? "go-previous-symbolic" : "go-next-symbolic", as), x + w - arrow + (arrow - as) / 2,
-        y + (head - as) / 2, as, text_c (alpha));
+  glyph (rtl ? "go-next-symbolic" : "go-previous-symbolic", as, x + w - 2 * arrow + (arrow - as) / 2,
+         y + (head - as) / 2, text_c (alpha));
+  glyph (rtl ? "go-previous-symbolic" : "go-next-symbolic", as, x + w - arrow + (arrow - as) / 2,
+         y + (head - as) / 2, text_c (alpha));
 
   int fw = first_weekday ();
   int dow = g_date_time_get_day_of_week (first) % 7;                    /* 0 Sunday */
@@ -940,8 +1157,8 @@ draw_month (const char *id, float x, float y, float w, float h, float alpha)
     GfxColor c = text_c (alpha);
     if (this_month && d == today) {
       float r = MIN (MIN (cw, rh) / 2 - dp (1), dp (16));
-      gfx_rect (cx - r, cy - r, 2 * r, 2 * r, r, rgba (ACCENT_RGB, alpha));
-      c = rgba (ON_ACCENT_RGB, alpha);
+      gfx_rect (cx - r, cy - r, 2 * r, 2 * r, r, rgba (look (ACCENT_RGB, BIZ_ACCENT_RGB), alpha));
+      c = rgba (look (ON_ACCENT_RGB, BIZ_ON_ACCENT_RGB), alpha);
     }
     line (f, num, cx - cw / 2, cy + text_ascent (f) * 0.36f, cw, TEXT_CENTER, c, false);
   }
@@ -954,7 +1171,7 @@ draw_search (float x, float y, float w, float h, float alpha)
 {
   float ph = MIN (h, dp (SEARCH_H_DP));
   y += (h - ph) / 2;
-  gfx_rect (x, y, w, ph, ph / 2, rgba (SEARCH_RGB, 0.96f * alpha));
+  plate (x, y, w, ph, ph / 2, SEARCH_RGB, 0.96f, alpha);
   Tile *t = tiles_get ("vibeos.Browser.desktop");
   float isz = roundf (ph * 0.5f);
   if (t && t->icon)
@@ -963,8 +1180,7 @@ draw_search (float x, float y, float w, float h, float alpha)
   line (f, _("Search"), x + ph + dp (4), y + ph / 2 + text_ascent (f) * 0.36f, w - ph - dp (8), TEXT_LEFT,
         dim_c (alpha), false);
   float ss = roundf (ph * 0.46f);
-  tint (symbolic ("system-search-symbolic", ss), x + w - ph / 2 - ss / 2 - dp (4), y + (ph - ss) / 2, ss,
-        dim_c (alpha));
+  glyph ("system-search-symbolic", ss, x + w - ph / 2 - ss / 2 - dp (4), y + (ph - ss) / 2, dim_c (alpha));
 }
 
 void
@@ -989,6 +1205,10 @@ wdraw (const char *id, const char *kind, const char *style, float x, float y, fl
     draw_clock_digital (style, x, y, w, h, alpha);
   else if (!strcmp (kind, WIDGET_CLOCK_ANALOG))
     draw_clock_analog (x, y, w, h, alpha);
+  else if (!strcmp (kind, WIDGET_CLOCK_BUSINESS)) {
+    if (!draw_clock_business (x, y, w, h, alpha))
+      draw_clock_analog (x, y, w, h, alpha);
+  }
   else if (!strcmp (kind, WIDGET_WEATHER))
     draw_weather (x, y, w, h, alpha);
   else if (!strcmp (kind, WIDGET_WEATHER_TODAY))
@@ -1072,6 +1292,31 @@ wdraw_texts_changed (void)
   wdraw_tick ();
 }
 
+/* the look: Business while the UI is (vibeos.Theme ui-theme) or the icon pack is */
+static void
+look_read (void)
+{
+  g_autofree char *ui = D.theme ? g_settings_get_string (D.theme, "ui-theme") : NULL;
+  g_autofree char *pack = D.shell ? g_settings_get_string (D.shell, "icon-pack") : NULL;
+  bool business = !g_strcmp0 (ui, "business") || !g_strcmp0 (pack, "business");
+  if (business == D.business)
+    return;
+  D.business = business;
+  wl_schedule (N.wl);
+}
+
+static void
+look_changed (GSettings *s, const char *key, gpointer data)
+{
+  look_read ();
+}
+
+bool
+wdraw_business (void)
+{
+  return D.business;
+}
+
 void
 wdraw_init (void)
 {
@@ -1091,4 +1336,12 @@ wdraw_init (void)
     D.wx_settings = g_settings_new_full (schema, NULL, NULL);
     g_signal_connect (D.wx_settings, "changed::temperature-unit", G_CALLBACK (unit_changed), NULL);
   }
+  g_autoptr (GSettingsSchema) theme = source ? g_settings_schema_source_lookup (source, "vibeos.Theme", TRUE) : NULL;
+  if (theme && g_settings_schema_has_key (theme, "ui-theme")) {
+    D.theme = g_settings_new_full (theme, NULL, NULL);
+    g_signal_connect (D.theme, "changed::ui-theme", G_CALLBACK (look_changed), NULL);
+  }
+  D.shell = g_settings_new ("vibeos.Shell");
+  g_signal_connect (D.shell, "changed::icon-pack", G_CALLBACK (look_changed), NULL);
+  look_read ();
 }
