@@ -5,10 +5,11 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     app's switches, cards and charts, the top shade, and a home screen
     clock with Business's dial. VibeOS Space is a top shade of gunmetal
     panels with cyan lights, and Material is Android's own top shade. The
-    volume popup, the power button's menu and the charging animation
-    follow the top shade's look. All of them come with VibeOS and are
-    picked in Settings > Home screen > Themes; the wallpaper stays the
-    user's own choice.
+    notifications (their cards, the apps' icons on the look's coins, the
+    panel and "No notifications"), the volume popup, the power button's
+    menu and the charging animation follow the top shade's look. All of
+    them come with VibeOS and are picked in Settings > Home screen >
+    Themes; the wallpaper stays the user's own choice.
   * Home screen widgets: a long press on the home screen has Widgets, after
     Wallpaper & style. The Clock's digital and analog clocks, the Weather
     (now, today and the forecast), the Calendar's month and the Browser's
