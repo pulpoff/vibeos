@@ -25,6 +25,7 @@
 
 #include "image.h"
 #include "vibeos.h"
+#include "business.h"
 #include "vibeos-locale.h"
 #include "widgets.h"
 
@@ -54,18 +55,6 @@
 #define DIAL_CENTRE         588.0f
 #define DIAL_OUTER          509.1f
 #define DIAL_WIDTH          26.0f
-/* the Business look (libvibeos/business.css's colours) */
-#define BIZ_CARD_RGB        0x2A221E      /* the cards' leather, as seen */
-#define BIZ_RIM_RGB         0xC99A74      /* a card's rim, its crest, the seam inside it */
-#define BIZ_CREST_RGB       0xF2D2B2
-#define BIZ_SEAM_RGB        0x141110
-#define BIZ_RIM_DP          2.0f
-#define BIZ_TEXT_RGB        0xF6EFE6
-#define BIZ_DIM_RGB         0xBDA794
-#define BIZ_ACCENT_RGB      0xD6A878
-#define BIZ_ON_ACCENT_RGB   0x2A1A10
-#define BIZ_GLYPH_TOP_RGB   0xF3D3B4      /* a glyph's rose gold, lit from above */
-#define BIZ_GLYPH_BOTTOM_RGB 0xB9825E
 #define BIZ_SIZES           3             /* the Business clock's pictures kept, at so many sizes */
 #define WEATHER_STALE_S     (30 * 60)
 #define WEATHER_UA          "vibeos-weather/1.0 (VibeOS)"
