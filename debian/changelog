@@ -56,6 +56,11 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     opens the keyboard, its menus and toolbars do not.
   * Speech: the models and voices are named by their language (English
     STT, English TTS), each with its own icon in Software.
+  * Settings > Network and Internet > Data usage, as on Android: this
+    cycle's mobile data and Wi-Fi, each app's share with its own page of
+    days, and a data warning that notifies once it is reached. The figures
+    are counted on the phone and never leave it. Where the phone's kernel
+    cannot count by app yet, only the totals are kept.
   * Settings > Mobile network warns that calls may not get through with
     4G only. The Galaxy S10 family gets Network mode (Automatic, 2G only,
     2G/3G, 4G only) with its device package's update.
