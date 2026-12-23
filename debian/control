@@ -53,6 +53,7 @@ Build-Depends: debhelper-compat (= 13),
                libgcr-4-dev,
                libpulse-dev,
                libpipewire-0.3-dev (>= 0.3.40),
+               libmanette-0.2-dev,
                libssl-dev (>= 3.0),
                libasound2-dev,
                libwebkitgtk-6.0-dev (>= 2.46),
@@ -625,6 +626,23 @@ Description: car diagnostics through an ELM327 adapter for VibeOS
  It reads the standard OBD-II services (SAE J1979); a maker's own sensors
  are not read. It is installed from Software: the vibeos metapackage does not
  bring it.
+
+Package: vibeos-racer
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+Description: arcade rally across a paper map for VibeOS
+ In Racer, six little kit cars race from pin to pin across a relief map
+ drawn like paper: terraces with inked edges, roads, woods, villages and the
+ sea. Any way to the next pin counts: the road, across a meadow, or off a
+ terrace's edge in a jump. Every car leaves an ink line behind it; driving in
+ a rival's fresh line fills the boost. Quick race draws a new map each time;
+ Map of the day is the same map for everyone on a date.
+ .
+ It is played with the touchscreen, a keyboard or a game pad (through
+ libmanette), and draws with OpenGL ES 3.0. The maps and the sounds are made
+ by the game itself. It is installed from Software: the vibeos metapackage
+ does not bring it.
 
 Package: vibeos-camera
 Architecture: any

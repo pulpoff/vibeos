@@ -303,7 +303,7 @@ sp=$(sh "$HELPER" selfplan 2>&1)
 [ -z "$sp" ] && ok "App Installer first: at main's newest, nothing" || no "selfplan at 1:0.1.6+4: '$sp'"
 sed -i '/^Package: vibeos-installer$/,/^$/ s/^Version: .*/Version: 1:0.1.6+3/' "$t/dpkg/status"
 
-# 6c. an app from Software (Navi from 0.2.6, as OBD2, Car, Podcasts and Getit): in the system component with the rest
+# 6c. an app from Software (Navi from 0.2.6, as OBD2, Car, Podcasts, Getit and Racer): in the system component with the rest
 #     of the release (its VibeOS libraries pinned exactly, as the apps'), never in the metapackage or an image. On a
 #     phone that has it, it moves with the release (6 above); on one without it, the update never installs it, and
 #     the rest of the plan is the same

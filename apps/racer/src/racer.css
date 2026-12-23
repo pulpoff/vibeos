@@ -1,0 +1,373 @@
+/* Racer's cards: paper with an inked edge over the map, Roboto, the pin's red for what starts a race */
+.vr-card {
+  background: #fbf6ea;
+  color: #26324d;
+  border: 2px solid #26324d;
+  border-radius: 20px;
+  padding: 14px 16px 16px 16px;
+  box-shadow: 0 4px 0 rgba(38, 50, 77, 0.18);
+}
+
+.vr-card label {
+  color: #26324d;
+}
+
+.vr-logo {
+  font-family: "Roboto";
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.vr-title {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.vr-dim {
+  font-size: 13px;
+  opacity: 0.78;
+}
+
+.vr-hint {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.vr-section {
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.vr-card button.vr-primary,
+.vr-card button.vr-secondary {
+  border: 2px solid #26324d;
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 4px 18px;
+  box-shadow: 0 3px 0 rgba(38, 50, 77, 0.25);
+}
+
+.vr-card button.vr-primary {
+  background: #e4413a;
+}
+
+.vr-card button.vr-primary label {
+  color: #fbf6ea;
+}
+
+.vr-card button.vr-secondary {
+  background: #fbf6ea;
+}
+
+.vr-card button.vr-primary:hover {
+  background: #ea5a52;
+}
+
+.vr-card button.vr-secondary:hover {
+  background: #f3ead6;
+}
+
+.vr-card button:focus-visible {
+  outline: 3px solid #2a7fc1;
+  outline-offset: 2px;
+}
+
+.vr-button-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.vr-button-sub {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.vr-segmented {
+  border: 2px solid #26324d;
+  border-radius: 999px;
+  background: #fbf6ea;
+}
+
+.vr-segmented button {
+  border-radius: 999px;
+  min-height: 36px;
+  background: transparent;
+  color: #26324d;
+  font-weight: 600;
+  box-shadow: none;
+  border: none;
+}
+
+.vr-segmented button:checked {
+  background: #26324d;
+  color: #fbf6ea;
+}
+
+.vr-segmented button:checked label {
+  color: #fbf6ea;
+}
+
+button.vr-round {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: #fbf6ea;
+  color: #26324d;
+  border: 2px solid #26324d;
+  box-shadow: 0 3px 0 rgba(38, 50, 77, 0.22);
+}
+
+button.vr-pause {
+  min-width: 52px;
+  min-height: 52px;
+}
+
+.vr-results label {
+  font-size: 16px;
+}
+
+.vr-place {
+  font-weight: 800;
+  min-width: 18px;
+}
+
+.vr-you {
+  font-weight: 800;
+}
+
+.vr-time {
+  font-feature-settings: "tnum";
+}
+
+/* a pad's buttons, with a word each */
+.vr-glyph-word {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vr-prompts {
+  margin-top: 4px;
+}
+
+/* the television's menu: a row of big cards, each a button */
+button.vr-big {
+  border: 3px solid #26324d;
+  border-radius: 28px;
+  min-height: 120px;
+  padding: 18px 22px;
+  box-shadow: 0 5px 0 rgba(38, 50, 77, 0.22);
+}
+
+button.vr-big.vr-primary {
+  background: #e4413a;
+}
+
+button.vr-big.vr-primary label {
+  color: #fbf6ea;
+}
+
+button.vr-big.vr-secondary {
+  background: #fbf6ea;
+}
+
+button.vr-big label {
+  color: #26324d;
+}
+
+button.vr-big:focus-visible,
+.vr-segmented button:focus-visible {
+  outline: 5px solid #2a7fc1;
+  outline-offset: 4px;
+}
+
+button.vr-big:focus-visible {
+  box-shadow: 0 5px 0 rgba(38, 50, 77, 0.22), 0 0 0 9px rgba(42, 127, 193, 0.25);
+}
+
+.vr-big-title {
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.vr-big-sub {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+/* on a television, seen from a sofa: everything about 2.4 times as large */
+.vr-tv .vr-glyph-word {
+  font-size: 28px;
+}
+
+.vr-tv button.vr-big {
+  border-width: 5px;
+  border-radius: 48px;
+  min-height: 240px;
+  padding: 32px 40px;
+}
+
+.vr-tv .vr-big-title {
+  font-size: 56px;
+}
+
+.vr-tv .vr-big-sub {
+  font-size: 32px;
+}
+
+.vr-tv .vr-card button:focus-visible,
+.vr-tv button.vr-big:focus-visible {
+  outline-width: 8px;
+  outline-offset: 6px;
+}
+
+.vr-tv .vr-card {
+  border-width: 4px;
+  border-radius: 44px;
+  padding: 32px 40px 40px 40px;
+}
+
+.vr-tv .vr-logo {
+  font-size: 64px;
+}
+
+.vr-tv .vr-title {
+  font-size: 52px;
+}
+
+.vr-tv .vr-dim,
+.vr-tv .vr-section {
+  font-size: 30px;
+}
+
+.vr-tv .vr-hint {
+  font-size: 26px;
+}
+
+.vr-tv .vr-card button.vr-primary,
+.vr-tv .vr-card button.vr-secondary {
+  min-height: 100px;
+  border-width: 4px;
+}
+
+.vr-tv .vr-button-title {
+  font-size: 38px;
+}
+
+.vr-tv .vr-button-sub {
+  font-size: 26px;
+}
+
+.vr-tv .vr-segmented {
+  border-width: 4px;
+}
+
+.vr-tv .vr-segmented button {
+  min-height: 84px;
+  font-size: 30px;
+}
+
+.vr-tv .vr-results label {
+  font-size: 36px;
+}
+
+.vr-tv button.vr-round {
+  min-width: 96px;
+  min-height: 96px;
+  border-width: 4px;
+}
+
+.vr-tv button.vr-round image {
+  -gtk-icon-size: 40px;
+}
+
+.vr-tv button.vr-pause {
+  margin: 50px 90px 0 0;
+}
+
+.vr-tv .vr-swatch {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* the menu's row of three smaller buttons, the region's map tiles */
+.vr-small-row button.vr-secondary {
+  padding: 4px 6px;
+}
+
+.vr-card button.vr-tile {
+  border-radius: 22px;
+  padding: 6px 6px;
+}
+
+.vr-segmented button {
+  padding: 2px 6px;
+}
+
+/* what the stamps have not opened yet */
+.vr-card button.vr-locked,
+.vr-segmented button.vr-locked {
+  opacity: 0.5;
+}
+
+.vr-code-line {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.vr-card button.vr-small {
+  min-height: 32px;
+  padding: 2px 14px;
+}
+
+entry.vr-code-entry {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  min-height: 52px;
+  border: 2px solid #26324d;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #26324d;
+}
+
+.vr-error {
+  color: #c0322b;
+  font-weight: 700;
+}
+
+.vr-card label.vr-error {
+  color: #c0322b;
+}
+
+.vr-card label.vr-opened {
+  color: #c0322b;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.vr-tv .vr-code-line {
+  font-size: 30px;
+}
+
+.vr-tv entry.vr-code-entry {
+  font-size: 60px;
+  min-height: 110px;
+  border-width: 4px;
+}
+
+.vr-tv .vr-card label.vr-opened {
+  font-size: 32px;
+}
+
+.vr-tv button.vr-big.vr-small-card {
+  min-height: 0;
+  padding: 16px 24px;
+}
+
+.vr-tv .vr-small-card .vr-button-title {
+  font-size: 34px;
+}

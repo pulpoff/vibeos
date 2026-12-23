@@ -118,6 +118,7 @@ first System update; the 0.2.5 zips have them already.
 - <img src="docs/icons/video.png" width="20" height="20" alt=""> **Video Player**: Android-style controls, hardware decoding where the phone has it
 - <img src="docs/icons/documents.png" width="20" height="20" alt=""> **Documents**: PDFs, comic books and TIFF scans, with search and bookmarks
 - <img src="docs/icons/podcasts.png" width="20" height="20" alt=""> **Podcasts** (*Software*): find, subscribe, download and play, with a sleep timer
+- <img src="docs/icons/racer.png" width="20" height="20" alt=""> **Racer** (*Software*): an arcade rally across a paper map, by touch, keyboard or game pad
 
 **On the road**
 - <img src="docs/icons/navi.png" width="20" height="20" alt=""> **Navi** (*Software*): turn-by-turn directions with lanes, speed limits and spoken prompts

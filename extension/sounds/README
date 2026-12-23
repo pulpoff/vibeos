@@ -15,13 +15,20 @@ The shell logs each key tap and volume sound with CLOCK_MONOTONIC microseconds, 
 
 (or VIBEOS_SOUND_LOG=1 in the shell's environment). A tap logs
 
-  vibeos-sound: tap t=T play sent t=T2 (N us)
-  vibeos-sound: tap t=T done t=T3 (M us)
+  vibeos-sound: tap playing (ready) t=T1
+  vibeos-sound: tap t=T started t=T2 (N us)
+  vibeos-sound: tap played 19 ms after its play t=T3, let go in L us
+  vibeos-sound: tap t=T done t=T4 (M us)
+  vibeos-sound: tap ready in R ms
 
 T is the key going down (the entry of sounds.js keyTap(), called from the keyboard's press handler before the haptic
-tick), T2 is the play having been handed to libcanberra (N is what it cost the shell's main loop), T3 is the click
-having finished (about 18 ms of sound, so T3 - 18 ms is when its stream was done starting, or later). "silent (...)"
-says why a tap or step was not played, "throttled" a volume step inside the 100 ms.
+tick), T1 a click held ready being started, T2 keyTap() returning (N is all it cost the shell's main loop), T3 the
+click having played to its end and L what letting it go cost the main loop (pulsesink's cork and flush, which the pulse
+server answers at once), T4 the same, as keyTap() is told; R is how long the next click, made then, took to be ready.
+"left out (none ready yet)" or "(none held)" says a tap or step found no sound ready (it is not played late),
+"silent (...)" says why one was not played, "throttled" a volume step inside the 100 ms. The volume sound logs the same
+with "volume" and its sink. Until 2026-12-22 the sounds were libcanberra's, and "play sent ... (N us)" was the main loop
+waiting for the server to make and link the sound's stream: 257 ms a volume step on the Mi Pad 5 with a game running.
 
 To see when the server starts the stream, run on the device at the same time, in a second shell (the python reads the
 same clock as the log's t=):
@@ -39,25 +46,24 @@ down) with the speaker's click in the same clip, at 240 fps, and count the frame
 What the click waits for, and the keyboard's stream
 ---------------------------------------------------
 
-Each click is a stream of its own, which pipewire-pulse starts from the cached sample and WirePlumber links to the
-default output; it asks for no latency, so the graph runs at PipeWire's default quantum, 1024 frames (21 ms), while it
-plays. And 5 s after the last sound WirePlumber suspends the output (its suspend-timeout), so the first key after any
-pause in typing waited for the sound card to start again, which on a phone or tablet can be the longest wait of all.
-The sample itself starts at once (no silence before it: above 1 % of full scale from its first sample, its peak at
-1.3 ms), and the shell hands the play to libcanberra in 1.5 to 5 ms.
+Each click is a stream of its own, made ahead of the tap (sounds.js: three held ready while the keyboard is up, each
+made, linked to the default output and paused on its first sample by GStreamer, readysound.js), so a tap only uncorks
+one, and the next is made from an idle. And 5 s after the last sound WirePlumber suspends the output (its
+suspend-timeout), so the first key after any pause in typing waited for the sound card to start again, which on a
+phone or tablet can be the longest wait of all (a corked stream does not keep it running). The sample itself starts at
+once (no silence before it: above 1 % of full scale from its first sample, its peak at 1.3 ms).
 
 So while the keyboard is up, with its clicks on and the screen on, the shell holds a stream of silence open to the
 default output (sounds.js ClickStream: pw-cat reading /dev/zero, as an event stream, at 256 frames), as the Phone's
 keypad holds its tone stream while it is open: the output never suspends between keys, and the graph runs in 5.3 ms
 cycles, in one of which a click's own stream starts. The stream goes at once (SIGTERM) when the keyboard hides or the
 screen goes off, so nothing is held then and the device can sleep; setpriv ends it with the shell if the shell dies.
-A click still starts a stream of its own: playing it inside the held stream (as the Phone plays its tones) would need
-a sound written from a thread of the shell, which GJS cannot run.
+A click still has a stream of its own: playing it inside the held stream (as the Phone plays its tones) would need a
+sound written from a thread of the shell, which GJS cannot run.
 
 tests/key-click-latency.js (meson test --benchmark key-click-latency) measures it on a private PipeWire with a null
 sink: in the middle of typing (a tap every 400 ms), from the tap to the click's first sample at the sink, a median of
-22 to 30 ms (14 to 38) before, at quantum 1024, and of 19 ms (11 to 25) with the stream held, at quantum 256, on an
-x86 desk. A null sink starts again in no time, so the desk shows the suspend between pauses as the output's state
-(suspended before, running after) and not as a sound card's start; on a device that start is the part the stream
-saves most, and the log above (with pw-mon) shows it there.
-
+7.6 ms (3.8 to 11.3) held ready, against 35.9 ms (30.3 to 40.8) for libcanberra's play of the cached sample, both with
+the stream held at quantum 256, on an x86 desk (2026-12-22); keyTap() itself costs the main loop 0.5 ms. A null sink
+starts again in no time, so the desk shows the suspend between pauses as the output's state and not as a sound card's
+start; on a device that start is the part the stream saves most, and the log above (with pw-mon) shows it there.

@@ -8,7 +8,7 @@ src=$1
 here=$(cd "$(dirname "$0")" && pwd)
 t=$(mktemp -d)
 trap 'rm -rf "${t:?}"' EXIT
-cp "$src/sounds.js" "$src/flagfile.js" "$t/"
+cp "$src/sounds.js" "$src/flagfile.js" "$src/readysound.js" "$t/"
 cp "$here/sounds-check.js" "$t/"
 mkdir -p "$t/schemas" "$t/sounds" "$t/run"
 cp "$src/../vibeos-launcher/data/vibeos.Shell.gschema.xml" "$t/schemas/"
