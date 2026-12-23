@@ -157,3 +157,10 @@ test('icon-cache', executable('test-icon-cache', 'tests/test-icon-cache.c', 'src
 test('shade-look', executable('test-look', 'tests/test-look.c', 'src/look.c',
                               include_directories: include_directories('src'),
                               dependencies: [dependency('glib-2.0'), dependency('json-glib-1.0')]))
+
+# the apps the launcher shows: LibreOffice's Start Center, which libreoffice-common brings without any LibreOffice app,
+# only once one of them is installed (also from Software, sandboxed), and then as soon as the app monitor says so
+test('apps', executable('test-apps', 'tests/test-apps.c', 'src/apps.c',
+                        include_directories: include_directories('src'),
+                        c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"'],
+                        dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0')]))
