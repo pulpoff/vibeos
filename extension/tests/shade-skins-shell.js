@@ -140,6 +140,7 @@ export async function run() {
                 Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([v, v, v, 255]))));
         }
         this._textures = fastBaked.get(key);
+        S.keepPictures?.(key, this._textures);
         this._pipeline = null;
         this._syncPin?.();
     } : proto._bake;
@@ -247,6 +248,27 @@ export async function run() {
         check(`${look} ahead: the notification panel and the cards baked while shut`, await until(() =>
             shade._panelSkin?.surface.baked && stack._standIn?.baked, 5 * 60 * 1000),
         `panel ${shade._panelSkin?.surface.baked}, card ${stack._standIn?.baked}`);
+
+        // a tile that can be unavailable baked ahead both ways (Wi-Fi's, its radio gone as the phone sleeps): shut, it
+        // goes unavailable and back with no bake, its pictures for each taken at once
+        const wifi = tileOf('wifi');
+        if (wifi?._skinned) {
+            const track = wifi._skinned._surface;
+            const ahead = await until(() => track.bakedAhead, 5 * 60 * 1000);
+            const from = bakes;
+            state.wifi = {...state.wifi, available: false};
+            state.emit('changed');
+            const gone = await until(() => wifi._skinned._mode === 'unavailable', 30000);
+            const there = track.baked;
+            state.wifi = {...state.wifi, available: true};
+            state.emit('changed');
+            const back = await until(() => wifi._skinned._mode !== 'unavailable', 30000);
+            const again = track.baked;
+            await sleep(1000);
+            check(`${look} ahead: Wi-Fi unavailable and back while shut, no bake`, ahead && gone && there && back &&
+                again && bakes === from, `ahead ${ahead}, unavailable ${gone} (its pictures ${there ? '' : 'not '}` +
+                `there), back ${back} (${again ? '' : 'not '}there), ${bakes - from} bakes`);
+        }
 
         // --- open
         let before = bakes;

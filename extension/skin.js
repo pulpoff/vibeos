@@ -217,6 +217,20 @@ function keepBaked(key, textures) {
     }
 }
 
+// the tests' stand-in bake (shade-skins-shell.js SKINS_FAST) keeps its pictures as a bake does
+export function keepPictures(key, textures) {
+    keepBaked(key, textures);
+}
+
+// eight params, as a surface keeps them
+function fullParams(params) {
+    return [...params, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8);
+}
+
+function sameParams(a, b) {
+    return a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
+}
+
 function pin(key, by) {
     if (by)
         pinned.set(key, (pinned.get(key) ?? 0) + 1);
@@ -265,12 +279,17 @@ class SkinSurface extends Clutter.Actor {
         this._shownH = 0;
         this._pin = false;              // its pictures kept for others (setPinned)
         this._pinnedKey = null;
+        this._fill = null;              // as large as its parent, by this constraint (fill)
+        this._bothAvailable = false;    // the other availability's pictures baked ahead too (setBakeBothAvailable)
+        this._paramsAhead = [];         // ... and those with these params (setParamsAhead)
+        this._aheadKeys = new Set();    // the keys of those baked, held while it is there
         this.gone = false;
         this.connect('destroy', () => {
             this.gone = true;
             if (this._pinnedKey)
                 pin(this._pinnedKey, false);
             this._pinnedKey = null;
+            this._hold([]);
             this._textures = this._pipeline = null;
         });
     }
@@ -327,8 +346,30 @@ class SkinSurface extends Clutter.Actor {
 
     _place() {
         const m = this.margin;
+        if (this._fill) {
+            // sized by its constraint as it is allocated; its place and the constraint's offset set only as the margin
+            // changes (a new scale)
+            if (m !== this._fillMargin) {
+                this._fillMargin = m;
+                this.set_position(-m, -m);
+                this._fill.offset = 2 * m;
+            }
+            return;
+        }
         this.set_position((this._x ?? 0) - m, (this._y ?? 0) - m);
         this.set_size(this._w + 2 * m, (this._slices ? this._shownH : this._h) + 2 * m);
+    }
+
+    // As large as @actor, its parent, from now on (a plate under what is in it: qsskin.js PlateSkin), its shadow's
+    // margin round it: sized by a constraint in its own allocation, and place(0, 0, w, h) told @actor's size, from
+    // its notify::width and ::height. A size set then instead comes in the frame's layout after its own allocation:
+    // its relayout, and its holders', left for the next frame (one frame late; Clutter's "Can't update stage views
+    // actor ... needs an allocation" in the journal)
+    fill(actor) {
+        this._fill = new Clutter.BindConstraint({source: actor, coordinate: Clutter.BindCoordinate.SIZE});
+        this._fillMargin = null;
+        this.add_constraint(this._fill);
+        this._place();
     }
 
     // Shown at any height from one picture @bakeH logical px tall (SLICED_CODE): its top and bottom @cap px as they
@@ -360,11 +401,12 @@ class SkinSurface extends Clutter.Actor {
     }
 
     setParams(params) {
-        const p = [...params, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8);
-        if (p.every((v, i) => Math.abs(v - this._params[i]) < 1e-3))
+        const p = fullParams(params);
+        if (sameParams(p, this._params))
             return;
-        this._params = p;
-        this._dirty();
+        this._change(() => {
+            this._params = p;
+        });
     }
 
     // @name: an icon's (icons.js), or null; @x, @y its centre and @size its box, logical px of the element's box;
@@ -400,8 +442,100 @@ class SkinSurface extends Clutter.Actor {
     setAvailable(available) {
         if (available === this._available)
             return;
-        this._available = available;
+        this._change(() => {
+            this._available = available;
+        });
+    }
+
+    // A tile that can be unavailable (Wi-Fi's, Bluetooth's, ...): baked ahead available and unavailable, both kept
+    // while it is there, so that the change takes no bake (5.4 MiB for a phone's five such tiles; 8.1 MiB with
+    // VibeOS Business 2's shine pictures)
+    setBakeBothAvailable(both) {
+        this._bothAvailable = both;
+        this._holdVariants();
+    }
+
+    // @list: the params it may be given next (a wide tile's where its labels end, in a look whose decoration keeps
+    // clear of them: qsskin.js TileSkin), their pictures baked ahead with its own and held while it is there
+    setParamsAhead(list) {
+        this._paramsAhead = list.map(fullParams);
+        this._holdVariants();
+    }
+
+    // its variants baked ahead (prebake): a few of its fields as they would be after a change
+    _variants() {
+        const v = this._paramsAhead.filter(p => !sameParams(p, this._params)).map(p => ({_params: p}));
+        if (this._bothAvailable)
+            v.push({_available: !this._available});
+        return v;
+    }
+
+    // @fn run with @fields set as they are in a variant, then put back
+    _as(fields, fn) {
+        const was = {};
+        for (const k of Object.keys(fields)) {
+            was[k] = this[k];
+            this[k] = fields[k];
+        }
+        try {
+            return fn();
+        } finally {
+            Object.assign(this, was);
+        }
+    }
+
+    _variantKeys() {
+        const scale = this._scale();
+        return this._variants().map(fields => this._as(fields, () => this._bakeKey(scale)));
+    }
+
+    // A change @fn makes to what it shows: with variants baked ahead, their pictures taken at once if this is one
+    // (no bake at the shade's next opening), the ones it leaves kept, held as a variant if they are one
+    _change(fn) {
+        if (!this._bothAvailable && !this._paramsAhead.length) {
+            fn();
+            this._dirty();
+            return;
+        }
+        const [was, wasTextures] = [this._key, this._textures];
+        if (was && wasTextures && baked.get(was) !== wasTextures)
+            keepBaked(was, wasTextures);
+        fn();
         this._dirty();
+        this._takeKept();
+    }
+
+    // its variants' pictures held, those of them that are baked; the rest let go
+    _holdVariants() {
+        const ready = this._skin && this._w > 0 && this._h > 0;
+        this._hold(ready ? this._variantKeys().filter(k => baked.has(k)) : []);
+    }
+
+    _hold(keys) {
+        const now = new Set(keys);
+        for (const k of this._aheadKeys) {
+            if (!now.has(k))
+                pin(k, false);
+        }
+        for (const k of now) {
+            if (!this._aheadKeys.has(k))
+                pin(k, true);
+        }
+        this._aheadKeys = now;
+    }
+
+    // its pictures for what it shows now taken from those kept, if they are there
+    _takeKept() {
+        if (!this._skin || this._w <= 0 || this._h <= 0 || !this.get_stage())
+            return;
+        const key = this._bakeKey(this._scale());
+        const kept = baked.get(key);
+        if (!kept)
+            return;
+        this._key = key;
+        this._textures = kept;
+        this._pipeline = null;
+        this._syncPin();
     }
 
     // how far on it shows, 0..1 (the state's spring)
@@ -432,6 +566,8 @@ class SkinSurface extends Clutter.Actor {
 
     _dirty() {
         this._key = '';
+        // its variants as they are now held, if they are baked (after its size or look changed, they are not)
+        this._holdVariants();
         this.queue_redraw();
     }
 
@@ -445,12 +581,30 @@ class SkinSurface extends Clutter.Actor {
     prebake() {
         if (!this._skin || this._w <= 0 || this._h <= 0 || !this.get_stage())
             return false;
-        this._bake(global.stage.context.get_backend().get_cogl_context());
+        const ctx = global.stage.context.get_backend().get_cogl_context();
+        this._bake(ctx);
+        const variants = this._variants();
+        if (variants.length) {
+            // its variants' too, kept and held; then back to its own
+            const [key, textures] = [this._key, this._textures];
+            for (const fields of variants)
+                this._as(fields, () => this._bake(ctx));
+            this._key = key;
+            this._textures = textures;
+            this._pipeline = null;
+            this._syncPin();
+            this._holdVariants();
+        }
         return true;
     }
 
     get baked() {
         return !!this._textures && this._key === this._bakeKey(this._scale());
+    }
+
+    // baked, and its variants too (setBakeBothAvailable, setParamsAhead)
+    get bakedAhead() {
+        return this.baked && this._variantKeys().every(k => baked.has(k));
     }
 
     // both states baked, if anything they depend on changed
