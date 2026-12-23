@@ -1,5 +1,6 @@
 /* VibeosSearchBar and VibeosSearchView: see vibeos-search.h. */
 #include "vibeos-search.h"
+#include "vibeos-business-private.h"
 #include "vibeos-window-mode-private.h"
 
 #include <glib/gi18n-lib.h>
@@ -233,13 +234,21 @@ vibeos_search_bar_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
     pill.origin.x = gtk_widget_get_width (widget) - pill.origin.x - pill.size.width;
   gsk_rounded_rect_init_from_rect (&round, &pill, pill.size.height / 2.0);
+  /* Business: a pill of leather in a rose-gold rim (collapsed, an icon button's: none), its glass bronze */
+  if (_vibeos_business ())
+    {
+      if (!collapsed)
+        _vibeos_business_card (snapshot, widget, &round, VIBEOS_BUSINESS_TOP | VIBEOS_BUSINESS_BOTTOM,
+                               pill.origin.x, pill.origin.y);
+      icon = _vibeos_business_rgba (VIBEOS_BUSINESS_BRONZE, 1);
+    }
   gtk_snapshot_push_rounded_clip (snapshot, &round);
   /* collapsed, an icon button's: no fill, no outline */
-  if (!collapsed && (self->has_fill || !self->outlined))
+  if (!collapsed && !_vibeos_business () && (self->has_fill || !self->outlined))
     gtk_snapshot_append_color (snapshot, &fill, &pill);
   gtk_widget_snapshot_child (widget, self->target, snapshot);
   gtk_snapshot_pop (snapshot);
-  if (self->outlined && !collapsed)
+  if (self->outlined && !collapsed && !_vibeos_business ())
     {
       GdkRGBA line = vibeos_color (VIBEOS_OUTLINE_VARIANT);
 

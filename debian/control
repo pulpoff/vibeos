@@ -119,6 +119,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-terminal (>= ${source:Version}),
             vibeos-iconpack-vibeos (>= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
+            vibeos-iconpack-business (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
             fonts-vibeos-sansflex (>= ${source:Version}),
             fonts-adwaita-sans,
@@ -907,6 +908,17 @@ Description: gnome-free icon pack for the VibeOS launcher
  gnome-free (called Round before VibeOS): colourful icons for VibeOS's apps
  and the GNOME apps it keeps, a white Material Symbols glyph on a gradient
  disc in each app's colour. VibeOS Settings' Home screen switches packs.
+
+Package: vibeos-iconpack-business
+Architecture: all
+Depends: ${misc:Depends},
+Recommends: vibeos-launcher,
+Description: VibeOS Business icon pack for the VibeOS launcher
+ The VibeOS Business icons: rose-gold glyphs raised out of stitched dark
+ leather in polished rose-gold rims, for VibeOS's apps and the GNOME apps it
+ keeps; any other app's own icon sits on the same leather in the same rim.
+ It goes with the Business UI and top shade. VibeOS Settings' Home screen
+ switches packs.
 
 Package: vibeos-iconpack-vibeos
 Architecture: all

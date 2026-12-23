@@ -46,6 +46,7 @@
 #include "vibeos-search.h"
 #include "vibeos-settings-page.h"
 #include "vibeos-window-mode.h"
+#include "vibeos-app-icon.h"
 
 /* The layouts, for phones and tablets:
  *

@@ -1,0 +1,15 @@
+{
+ "id": "business",
+ "title": "VibeOS Business",
+ "scale": 0.6,
+ "shape": "circle",
+ "iconback": [
+  "iconback"
+ ],
+ "iconmask": [
+  "iconmask"
+ ],
+ "iconupon": [
+  "iconupon"
+ ]
+}

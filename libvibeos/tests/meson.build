@@ -81,3 +81,8 @@ test_fit = executable('test-fit', 'test-fit.c',
   dependencies: [vibeos_dep, dependency('fontconfig'), dependency('pangocairo'), libm],
   c_args: ['-DFONT="@0@"'.format(meson.current_source_dir() / '..' / 'fonts' / 'VibeosRoboto.ttf')])
 test('fit', test_fit, env: test_env)
+
+# an app's icon from the launcher's icon pack (vibeos-app-icon.h), in a data dir and a schema dir of the test's own
+test_app_icon = executable('test-app-icon', 'test-app-icon.c', dependencies: [vibeos_dep, dependency('gio-unix-2.0')])
+test('app-icon', test_app_icon,
+  args: [meson.project_source_root() / '..' / 'vibeos-launcher' / 'data' / 'vibeos.Shell.gschema.xml'])
