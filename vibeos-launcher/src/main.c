@@ -11,7 +11,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include <xkbcommon/xkbcommon-keysyms.h>
+#include <xkbcommon/xkbcommon.h>
 
 #include "image.h"
 #include "vibeos.h"
@@ -34,8 +34,9 @@ void drawer_set_backdrop (GfxTex *blurred, bool changed);
 Vibeos N;
 
 /* OWNER_POPUP: a touch on an open menu; OWNER_HELD: the finger whose long press opened it, still down;
- * OWNER_BAR: a swipe up from the bar while the drawer is open (home) */
-typedef enum { OWNER_NONE, OWNER_HOME, OWNER_DRAWER, OWNER_POPUP, OWNER_HELD, OWNER_BAR } Owner;
+ * OWNER_BAR: a swipe up from the bar while the drawer is open (home); OWNER_WEDIT: the widgets' picker, chooser,
+ * snackbar or a resize frame's handle (wedit.c) */
+typedef enum { OWNER_NONE, OWNER_HOME, OWNER_DRAWER, OWNER_POPUP, OWNER_HELD, OWNER_BAR, OWNER_WEDIT } Owner;
 
 static struct {
   bool        ready;
@@ -67,10 +68,16 @@ static struct {
   bool        moved;
   bool        debug_touch;        /* VIBEOS_DEBUG_TOUCH or ~/.config/vibeos-launcher/debug-touch */
   Tile       *down_tile;
-  bool        down_clock;         /* the touch began on the clock widget */
+  ModelWidget *down_widget;       /* the touch began on a widget */
+  char       *down_widget_id;
+  float       down_wr[4];         /* … whose box on the screen this is */
   float       down_ix, down_iy;
   ModelPos    down_pos;
   guint       hold_id;            /* the long press's timeout */
+  /* the minute's timer, which runs only while the home can be seen: not while an app covers it, nor with the screen
+   * off or locked (org.gnome.ScreenSaver), so the widgets wake nothing then */
+  guint       minute_id;
+  bool        screen_off;
 
   /* a TV's (--external): the phone's layout file watched, read again once its writes settle */
   GFileMonitor *layout_monitor;
@@ -109,22 +116,86 @@ wake (void *data)
   wl_schedule (N.wl);
 }
 
-/* the home clock in 12 or 24 hours */
+/* the clocks in 12 or 24 hours */
 static void
 clock_format_changed (GSettings *settings, const char *key, gpointer data)
 {
-  home_clock_tick ();
+  wdraw_tick ();
 }
 
+static void minute_arm (void);
+static void script_start (void);
+
 static gboolean
-clock_tick (gpointer data)
+minute_tick (gpointer data)
 {
-  home_clock_tick ();
-  /* on the next minute's boundary */
-  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-  int ms = (60 - g_date_time_get_second (now)) * 1000 + 20;
-  g_timeout_add (MAX (ms, 1000), clock_tick, NULL);
+  A.minute_id = 0;
+  wdraw_tick ();
+  minute_arm ();
   return G_SOURCE_REMOVE;
+}
+
+/* the next minute's boundary, while the home can be seen */
+static void
+minute_arm (void)
+{
+  g_clear_handle_id (&A.minute_id, g_source_remove);
+  if (A.suspended || A.screen_off)
+    return;
+  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+  int ms = (60 - g_date_time_get_second (now)) * 1000 - g_date_time_get_microsecond (now) / 1000 + 20;
+  A.minute_id = g_timeout_add (MAX (ms, 20), minute_tick, NULL);
+}
+
+/* the home seen again (or not): the widgets up to date at once, and the minute's timer on (or off) */
+static void
+home_seen (bool seen)
+{
+  wdraw_shown (seen);
+  minute_arm ();
+  if (seen)
+    wl_schedule (N.wl);           /* (no frame for a screen going off) */
+}
+
+static void
+screensaver_changed (GDBusConnection *bus, const char *sender, const char *path, const char *iface,
+                     const char *signal, GVariant *params, gpointer data)
+{
+  gboolean active = FALSE;
+  if (g_variant_is_of_type (params, G_VARIANT_TYPE ("(b)")))
+    g_variant_get (params, "(b)", &active);
+  if (A.screen_off == (bool) active)
+    return;
+  A.screen_off = active;
+  home_seen (!A.screen_off && !A.suspended);
+}
+
+static void
+screensaver_active (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GVariant) v = g_dbus_connection_call_finish (G_DBUS_CONNECTION (src), res, NULL);
+  if (v)
+    screensaver_changed (NULL, NULL, NULL, NULL, NULL, v, NULL);
+}
+
+static void
+screensaver_watch (void)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  if (!bus)
+    return;
+  g_dbus_connection_signal_subscribe (bus, NULL, "org.gnome.ScreenSaver", "ActiveChanged", "/org/gnome/ScreenSaver",
+                                      NULL, G_DBUS_SIGNAL_FLAGS_NONE, screensaver_changed, NULL, NULL);
+  g_dbus_connection_call (bus, "org.gnome.ScreenSaver", "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver",
+                          "GetActive", NULL, G_VARIANT_TYPE ("(b)"), G_DBUS_CALL_FLAGS_NO_AUTO_START, -1, NULL,
+                          screensaver_active, NULL);
+}
+
+/* the editing at rest: nothing of a widget being moved or put on the home */
+static bool
+widgets_still (void)
+{
+  return !wedit_holding () && !wedit_busy () && !wedit_showing ();
 }
 
 /* ---- the blur ------------------------------------------------------------------------------------------------- */
@@ -313,7 +384,8 @@ wallpaper_changed (GSettings *settings, const char *key, gpointer data)
 static gboolean
 apps_sync (gpointer data)
 {
-  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy ())
+  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy () ||
+      !widgets_still ())
     return G_SOURCE_CONTINUE;
   A.apps_id = 0;
   A.down_tile = NULL;
@@ -339,7 +411,8 @@ apps_changed (GAppInfoMonitor *monitor, gpointer data)
 static gboolean
 locale_apply (gpointer data)
 {
-  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy ())
+  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy () ||
+      !widgets_still ())
     return G_SOURCE_CONTINUE;
   A.locale_id = 0;
   A.down_tile = NULL;
@@ -347,6 +420,8 @@ locale_apply (gpointer data)
   tiles_language_changed ();
   drawer_language_changed ();
   drag_language_changed ();
+  wdraw_texts_changed ();
+  wedit_texts_changed ();
   home_layout ();
   drawer_layout ();
   wl_schedule (N.wl);
@@ -444,15 +519,15 @@ layout_forget_old (void)
 static gboolean
 layout_apply (gpointer data)
 {
-  if (A.touch >= 0 || N.launch_t0 || popup_showing () || drag_holding () || drag_busy ())
+  if (A.touch >= 0 || N.launch_t0 || popup_showing () || drag_holding () || drag_busy () || !widgets_still ())
     return G_SOURCE_CONTINUE;
   layout_id = 0;
+  wedit_close_all ();
   int px = tiles_icon_px (), cols, rows;
   layout_read (&cols, &rows);
   /* (a TV's keeps the phone's grid: the phone lays its icons out on a new one, and the file brings them here) */
   if (!N.external)
     model_set_grid (N.model, cols, rows);
-  model_set_reserved (N.model, N.model->cols);
   tiles_relabel ();
   home_layout ();
   drawer_layout ();
@@ -493,14 +568,16 @@ font_picked (void)
 static gboolean
 font_apply (gpointer data)
 {
-  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy ())
+  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy () ||
+      !widgets_still ())
     return G_SOURCE_CONTINUE;
   A.font_id = 0;
   g_autofree char *picked = font_picked ();
   text_set_picked (picked);
   /* every layout is made again below (the menu's when it next opens, the stats' each second) */
   text_clear_glyphs ();
-  home_font_changed ();
+  wdraw_texts_changed ();
+  wedit_texts_changed ();
   tiles_font_changed ();
   drawer_font_changed ();
   popup_font_changed ();
@@ -523,7 +600,8 @@ font_changed (GSettings *s, const char *key, gpointer data)
 static gboolean
 layout_reload (gpointer data)
 {
-  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy ())
+  if (A.touch >= 0 || N.press.tile || N.launch_t0 || popup_showing () || drag_holding () || drag_busy () ||
+      !widgets_still ())
     return G_SOURCE_CONTINUE;
   A.layout_reload_id = 0;
   g_message ("the phone's home changed: read again");
@@ -610,7 +688,10 @@ init_gpu (void)
   home_layout ();
   drawer_layout ();
   nav_init ();
-  clock_tick (NULL);
+  wdraw_init ();
+  screensaver_watch ();
+  minute_arm ();
+  script_start ();
   if (g_getenv ("VIBEOS_STATS")) {
     A.stats_font = text_font ("Roboto Mono", 400, dp (12));
     gfx_count_fill (true);
@@ -715,6 +796,7 @@ on_frame (gpointer data, gint64 time)
   more |= drawer_frame ();
   more |= popup_frame ();
   more |= drag_frame ();
+  more |= wedit_frame ();
   nav_drawer (drawer_progress () > 0 || drawer_dragging ());
   more |= nav_frame ();
   more |= N.launch_t0 != 0;
@@ -810,13 +892,14 @@ on_frame (gpointer data, gint64 time)
   gfx_occlude (0, 0, 0, 0);
   popup_draw ();
   drag_draw ();
+  wedit_draw ();
   if (scrim > 0)
     gfx_rect (0, 0, N.W, N.H, 0, (GfxColor) { 0, 0, 0, scrim });
   if (A.stats)
     text_draw (A.stats, dp (16), dp (48), (GfxColor) { 1, 1, 1, 0.9f });
   gfx_pass_end ();
   wl_frame_requested (N.wl);       /* before the present, which commits it */
-  gfx_frame_end ();
+  more |= gfx_frame_end ();        /* (textures it wrote that wait for the next frame: one is drawn for them) */
   stats_frame (time, cpu_start);
   if (more || g_getenv ("VIBEOS_SPIN"))
     wl_schedule (N.wl);
@@ -841,14 +924,21 @@ on_hold (gpointer data)
     return G_SOURCE_REMOVE;
   N.now = MAX (N.now, mono_ns () / 1e6);
   float isz = A.owner == OWNER_DRAWER ? drawer_icon_size () : home_icon_size ();
+  if (A.owner == OWNER_WEDIT) {
+    wedit_hold_timeout (A.down_x, A.down_y);
+    return G_SOURCE_REMOVE;
+  }
   if (A.owner == OWNER_HOME) {
     if (nav_home_alpha () < 1 || launch_content_scale () != 1)
       return G_SOURCE_REMOVE;
     home_touch_cancel (N.now);
     haptic (HAPTIC_LONG_PRESS);
+    ModelWidget *w = A.down_widget_id ? model_widget_find (N.model, A.down_widget_id) : NULL;
     if (A.down_tile) {
       popup_open_icon (A.down_tile, A.down_pos, false, A.down_ix, A.down_iy, isz);
       drag_hold (A.down_tile, A.down_pos, false, A.down_ix, A.down_iy, A.down_x, A.down_y);
+    } else if (w) {
+      wedit_hold (w, A.down_wr, A.down_x, A.down_y);
     } else {
       popup_open_options (A.down_x, A.down_y);
     }
@@ -898,15 +988,25 @@ on_touch (gpointer data, WlTouchType type, int id, double x, double y, guint32 t
       drag_hurry ();
       return;
     }
+    if (wedit_busy ())
+      return;
     A.touch = id;
     A.down_x = A.last_x = x;
     A.down_y = A.last_y = y;
     A.moved = false;
     A.down_tile = NULL;
-    A.down_clock = false;
+    A.down_widget = NULL;
+    g_clear_pointer (&A.down_widget_id, g_free);
     hold_cancel ();
     if (bar && drawer_home_down (x, y, t)) {
       A.owner = OWNER_BAR;
+      break;
+    }
+    /* the widgets' picker, chooser, snackbar, a frame's handle; anything else of theirs showing goes */
+    if (drawer_progress () == 0 && wedit_touch_down (x, y, t)) {
+      A.owner = OWNER_WEDIT;
+      if (!N.external)
+        A.hold_id = g_timeout_add (HOLD_MS, on_hold, NULL);
       break;
     }
     if (popup_is_open ()) {
@@ -924,10 +1024,12 @@ on_touch (gpointer data, WlTouchType type, int id, double x, double y, guint32 t
     A.owner = OWNER_HOME;
     home_touch_down (x, y, t);
     A.down_tile = home_tile_at (x, y, &A.down_ix, &A.down_iy, &A.down_pos);
-    if (A.down_tile)
+    if (A.down_tile) {
       press_down (A.down_tile);
-    else
-      A.down_clock = home_clock_at (x, y);
+    } else {
+      A.down_widget = home_widget_at (x, y, A.down_wr);
+      A.down_widget_id = A.down_widget ? g_strdup (A.down_widget->id) : NULL;
+    }
     break;
   }
   case WL_TOUCH_MOTION:
@@ -939,12 +1041,16 @@ on_touch (gpointer data, WlTouchType type, int id, double x, double y, guint32 t
     }
     if (A.owner == OWNER_BAR) {
       drawer_home_move (x, y, t);
+    } else if (A.owner == OWNER_WEDIT) {
+      wedit_touch_move (x, y, t);
     } else if (A.owner == OWNER_POPUP) {
       popup_touch_move (x, y);
     } else if (A.owner == OWNER_HELD) {
-      /* an icon's: the drag; the wallpaper's options just go */
+      /* an icon's or a widget's: the drag; the wallpaper's options just go */
       if (drag_holding ()) {
         drag_move (x, y);
+      } else if (wedit_holding ()) {
+        wedit_move (x, y);
       } else if (hypot (x - A.down_x, y - A.down_y) > dp (DRAG_SLOP_DP)) {
         popup_close ();
         press_up ();
@@ -974,19 +1080,25 @@ on_touch (gpointer data, WlTouchType type, int id, double x, double y, guint32 t
     if (A.owner == OWNER_BAR) {
       if (drawer_home_up (x, y, t))
         popup_close ();               /* home closes every open view */
+    } else if (A.owner == OWNER_WEDIT) {
+      wedit_touch_up (x, y, t);
     } else if (A.owner == OWNER_POPUP) {
       popup_touch_up (x, y);
     } else if (A.owner == OWNER_HELD) {
       if (drag_holding ())
         drag_up (x, y);
+      else if (wedit_holding ())
+        wedit_up (x, y);
       N.press.tile = NULL;          /* the held icon snaps back to 1 as the finger lifts */
     } else if (A.owner == OWNER_HOME) {
       home_touch_up (x, y, t);
       press_up ();
+      ModelWidget *w = A.down_widget_id ? model_widget_find (N.model, A.down_widget_id) : NULL;
       if (!A.moved && A.down_tile)
         tile_launch (A.down_tile, A.down_ix, A.down_iy, home_icon_size (), false);
-      else if (!A.moved && A.down_clock)
-        home_open_clock ();
+      else if (!A.moved && w && !wdraw_tap (w->id, w->kind, x, y, A.down_wr[0], A.down_wr[1], A.down_wr[2],
+                                            A.down_wr[3]))
+        home_open_widget (w, A.down_wr);
     } else if (A.owner == OWNER_DRAWER) {
       drawer_touch_up (x, y, t);
     }
@@ -997,10 +1109,13 @@ on_touch (gpointer data, WlTouchType type, int id, double x, double y, guint32 t
     hold_cancel ();
     if (A.owner == OWNER_BAR)
       drawer_home_cancel (t);
+    else if (A.owner == OWNER_WEDIT)
+      wedit_touch_cancel (t);
     else if (A.owner == OWNER_POPUP)
       popup_touch_cancel ();
     else if (A.owner == OWNER_HELD) {
       drag_cancel (true);
+      wedit_cancel (true);
       N.press.tile = NULL;
     } else if (A.owner == OWNER_HOME)
       home_touch_cancel (t);
@@ -1029,7 +1144,7 @@ on_key (gpointer data, guint32 key, guint32 keysym, const char *utf8, bool press
     wl_schedule (N.wl);
     return;
   }
-  if (!pressed || !N.external || !A.ready || A.touch >= 0 || drag_holding () || drag_busy ())
+  if (!pressed || !N.external || !A.ready || A.touch >= 0 || drag_holding () || drag_busy () || !widgets_still ())
     return;
   /* a TV's keyboard: Esc closes what is open, the arrows and Enter go over the home screen, and a character typed
    * opens the drawer's search with it */
@@ -1081,7 +1196,7 @@ on_hover (gpointer data, double x, double y, bool inside)
 static void
 on_secondary (gpointer data, double x, double y, guint32 time)
 {
-  if (!A.ready || A.touch >= 0 || drag_holding () || drag_busy () || N.launch_t0)
+  if (!A.ready || A.touch >= 0 || drag_holding () || drag_busy () || !widgets_still () || N.launch_t0)
     return;
   N.now = MAX (N.now, event_ms (time));
   N.hover = NULL;
@@ -1100,8 +1215,11 @@ on_secondary (gpointer data, double x, double y, guint32 time)
     Tile *t = home_tile_at (x, y, &ix, &iy, &pos);
     if (t)
       popup_open_icon (t, pos, false, ix, iy, home_icon_size ());
-    else if (!home_clock_at (x, y))
-      popup_open_options (x, y);
+    else {
+      float r[4];
+      if (!home_widget_at (x, y, r))
+        popup_open_options (x, y);
+    }
   }
   wl_schedule (N.wl);
 }
@@ -1111,7 +1229,7 @@ static void
 on_scroll (gpointer data, double dy, int steps)
 {
   static double pending;
-  if (!A.ready || A.touch >= 0 || popup_showing () || drag_holding () || drag_busy ())
+  if (!A.ready || A.touch >= 0 || popup_showing () || drag_holding () || drag_busy () || !widgets_still ())
     return;
   if (drawer_progress () >= 1) {
     drawer_scroll ((float) (steps ? steps * dp (LIST_ROW_DP) / 2 : dy));
@@ -1196,12 +1314,138 @@ on_suspended (gpointer data, bool suspended)
   g_message ("%s", suspended ? "suspended: the parallax stops" : "shown again: the parallax follows the phone");
   A.suspended = suspended;
   parallax_run (A.par, !suspended && !N.external);
-  if (!suspended) {
-    /* the minute's timer does not run while the phone sleeps: the clock would show the time it went to sleep at
-     * until the timer's rest has passed */
-    home_clock_tick ();
-    wl_schedule (N.wl);
+  /* an app over the home: whatever of the widgets' editing showed goes; the minute's timer stops until the home shows
+   * again, which brings the widgets up to date at once */
+  if (suspended)
+    wedit_close_all ();
+  home_seen (!suspended && !A.screen_off);
+}
+
+/* ---- a script (VIBEOS_LAUNCHER_SCRIPT) ------------------------------------------------------------------------- */
+
+/* A file of steps that drives the launcher without a finger, for its tests and screenshots on a headless compositor:
+ *   wait MS         nothing for MS
+ *   down X Y        a finger down at X, Y (px)
+ *   move X Y MS N   the finger to X, Y in N steps over MS
+ *   up              the finger lifted
+ *   back            the shell's Back
+ *   key NAME        a key pressed and let go (an xkb keysym's name: Right, Return)
+ *   shot NAME       logs "script: shot NAME" and waits for $XDG_RUNTIME_DIR/shot-done-K (the K-th shot taken); it
+ *                   draws no frame of its own: the screen is taken as the last frame left it
+ *   clock TIME      the clocks at TIME (ISO 8601, local: 2026-12-22T03:50) from now on, as at the minute's turn: the
+ *                   frame it draws is the only one, as on a home at rest
+ *   redraw          a frame drawn again, nothing changed
+ *   end             logs "script: end"
+ * Every other step draws a frame. */
+static struct {
+  char  **lines;
+  int     at, shots;
+  float   x, y, tx, ty;
+  int     steps;
+  double  step_ms;
+} S;
+
+static gboolean script_step (gpointer data);
+
+static guint32
+now_ms32 (void)
+{
+  return (guint32) (mono_ns () / 1000000);
+}
+
+static gboolean
+script_move (gpointer data)
+{
+  S.x += (S.tx - S.x) / S.steps;
+  S.y += (S.ty - S.y) / S.steps;
+  on_touch (NULL, WL_TOUCH_MOTION, 99, S.x, S.y, now_ms32 ());
+  if (--S.steps > 0) {
+    g_timeout_add ((guint) S.step_ms, script_move, NULL);
+    return G_SOURCE_REMOVE;
   }
+  g_idle_add (script_step, NULL);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+script_shot_done (gpointer data)
+{
+  g_autofree char *name = g_strdup_printf ("shot-done-%d", S.shots);
+  g_autofree char *flag = g_build_filename (g_get_user_runtime_dir (), name, NULL);
+  if (!g_file_test (flag, G_FILE_TEST_EXISTS))
+    return G_SOURCE_CONTINUE;
+  g_idle_add (script_step, NULL);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+script_step (gpointer data)
+{
+  while (S.lines && S.lines[S.at]) {
+    g_auto (GStrv) w = g_strsplit_set (g_strstrip (S.lines[S.at++]), " \t", -1);
+    int n = g_strv_length (w);
+    if (n == 0 || !*w[0] || w[0][0] == '#')
+      continue;
+    if (strcmp (w[0], "shot") && strcmp (w[0], "clock"))
+      wl_schedule (N.wl);
+    if (!strcmp (w[0], "wait") && n > 1) {
+      g_timeout_add (atoi (w[1]), script_step, NULL);
+      return G_SOURCE_REMOVE;
+    } else if (!strcmp (w[0], "down") && n > 2) {
+      S.x = atof (w[1]);
+      S.y = atof (w[2]);
+      on_touch (NULL, WL_TOUCH_DOWN, 99, S.x, S.y, now_ms32 ());
+    } else if (!strcmp (w[0], "move") && n > 2) {
+      S.tx = atof (w[1]);
+      S.ty = atof (w[2]);
+      double ms = n > 3 ? atof (w[3]) : 100;
+      S.steps = MAX (1, n > 4 ? atoi (w[4]) : 10);
+      S.step_ms = ms / S.steps;
+      g_timeout_add ((guint) S.step_ms, script_move, NULL);
+      return G_SOURCE_REMOVE;
+    } else if (!strcmp (w[0], "up")) {
+      on_touch (NULL, WL_TOUCH_UP, 99, S.x, S.y, now_ms32 ());
+    } else if (!strcmp (w[0], "back")) {
+      nav_back ();
+    } else if (!strcmp (w[0], "key") && n > 1) {
+      xkb_keysym_t sym = xkb_keysym_from_name (w[1], XKB_KEYSYM_NO_FLAGS);
+      on_key (NULL, 0, sym, "", true);
+      on_key (NULL, 0, sym, "", false);
+    } else if (!strcmp (w[0], "shot") && n > 1) {
+      S.shots++;
+      g_message ("script: shot %s", w[1]);
+      g_timeout_add (100, script_shot_done, NULL);
+      return G_SOURCE_REMOVE;
+    } else if (!strcmp (w[0], "clock") && n > 1) {
+      g_autoptr (GTimeZone) tz = g_time_zone_new_local ();
+      /* (GLib's ISO 8601 has the seconds) */
+      g_autofree char *iso = strlen (w[1]) == 16 ? g_strconcat (w[1], ":00", NULL) : g_strdup (w[1]);
+      g_autoptr (GDateTime) t = g_date_time_new_from_iso8601 (iso, tz);
+      if (t)
+        wdraw_clock_set (t);
+      else
+        g_warning ("script: what time is \"%s\"?", w[1]);
+    } else if (!strcmp (w[0], "redraw")) {
+      /* (drawn) */
+    } else if (!strcmp (w[0], "end")) {
+      g_message ("script: end");
+      return G_SOURCE_REMOVE;
+    } else {
+      g_warning ("script: what is \"%s\"?", w[0]);
+    }
+  }
+  return G_SOURCE_REMOVE;
+}
+
+static void
+script_start (void)
+{
+  const char *file = g_getenv ("VIBEOS_LAUNCHER_SCRIPT");
+  g_autofree char *text = NULL;
+  if (!file || !*file || !g_file_get_contents (file, &text, NULL, NULL))
+    return;
+  S.lines = g_strsplit (text, "\n", -1);
+  g_timeout_add (1500, script_step, NULL);       /* (the first frames, the icons drawn) */
 }
 
 static gboolean

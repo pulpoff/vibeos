@@ -275,6 +275,7 @@ vk_init (Vk *vk, struct wl_display *display, struct wl_surface *surface, uint32_
       .commandPool = vk->cmd_pool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1,
     };
     VK_CHECK (vkAllocateCommandBuffers (vk->dev, &ai, &vk->frame[i].cmd));
+    VK_CHECK (vkAllocateCommandBuffers (vk->dev, &ai, &vk->frame[i].upload));
     VkSemaphoreCreateInfo s = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
     VK_CHECK (vkCreateSemaphore (vk->dev, &s, NULL, &vk->frame[i].acquired));
     VkFenceCreateInfo f = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT };
@@ -352,7 +353,25 @@ vk_frame_begin (Vk *vk)
     .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
   };
   vkBeginCommandBuffer (f->cmd, &bi);
+  f->upload_begun = false;
   return f->cmd;
+}
+
+VkCommandBuffer
+vk_frame_upload (Vk *vk)
+{
+  VkFrame *f = vk_frame (vk);
+  if (!f->upload_begun) {
+    /* (the fence vk_frame_begin waited for: the GPU is done with this slot's last one) */
+    vkResetCommandBuffer (f->upload, 0);
+    VkCommandBufferBeginInfo bi = {
+      .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+      .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
+    };
+    vkBeginCommandBuffer (f->upload, &bi);
+    f->upload_begun = true;
+  }
+  return f->upload;
 }
 
 bool
@@ -360,11 +379,22 @@ vk_frame_end (Vk *vk)
 {
   VkFrame *f = vk_frame (vk);
   vkEndCommandBuffer (f->cmd);
+  /* the copies first: in one batch, command buffers run in their order, and the copies' barriers order them before
+   * every pass after them, this frame's (and after the passes before them, the frames before) */
+  VkCommandBuffer cmds[2] = { f->upload, f->cmd };
+  uint32_t ncmds = 2;
+  if (f->upload_begun) {
+    vkEndCommandBuffer (f->upload);
+    f->upload_begun = false;
+  } else {
+    cmds[0] = f->cmd;
+    ncmds = 1;
+  }
   VkPipelineStageFlags wait = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
   VkSubmitInfo si = {
     .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
     .waitSemaphoreCount = 1, .pWaitSemaphores = &f->acquired, .pWaitDstStageMask = &wait,
-    .commandBufferCount = 1, .pCommandBuffers = &f->cmd,
+    .commandBufferCount = ncmds, .pCommandBuffers = cmds,
     .signalSemaphoreCount = 1, .pSignalSemaphores = &vk->rendered[vk->image_index],
   };
   VK_CHECK (vkQueueSubmit (vk->queue, 1, &si, f->fence));

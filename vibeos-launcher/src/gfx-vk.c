@@ -1,6 +1,6 @@
 /* The Vulkan backend (see gfx-backend.h): one pipeline per GfxPipe with the instances as a per-instance vertex
- * buffer, a combined image sampler per texture, uploads through a per-frame staging buffer, on vk.c's device and
- * swapchain. */
+ * buffer, a combined image sampler per texture, uploads through a per-frame staging buffer in a command buffer that
+ * runs ahead of the frame's, on vk.c's device and swapchain. */
 #include "gfx-backend.h"
 #include "vk.h"
 
@@ -381,7 +381,10 @@ vkb_upload (GfxTex *gt, int x, int y, int w, int h, const void *pixels)
   if (off + size > STAGING_BYTES)
     return false;
   stage_rows (t, V.stage_map[slot] + off, pixels, w, h, w * bpp);
-  record_copy (V.cmd, t, V.stage_buf[slot], off, x, y, w, h);
+  /* not into the frame's own command buffer, where a copy can only go between passes: into the one that runs ahead
+   * of it (vk_frame_upload), so a texture written while a pass is recorded (a glyph new to the atlas, laid out as it
+   * is drawn) is there for that pass */
+  record_copy (vk_frame_upload (&V.vk), t, V.stage_buf[slot], off, x, y, w, h);
   V.stage_used = off + size;
   return true;
 }

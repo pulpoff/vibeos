@@ -1,6 +1,7 @@
 /* The apps a launcher shows: visible .desktop entries, by id, without the Android apps that come with Waydroid's
  * image (GNOME has its own phone, contacts, messages, clock, files: these expect Android's telephony and home).
- * Play stays, and what it installs, and Android's settings under a name that tells it from GNOME's. */
+ * Play stays, and what it installs, and Android's settings under a name that tells it from GNOME's. Some entries show
+ * only beside the apps they lead to (apps_gated: LibreOffice's Start Center beside Writer, Calc...). */
 #include "apps.h"
 
 #include <glib/gi18n.h>
@@ -34,6 +35,48 @@ const char *const apps_replaced[][2] = {
 };
 const guint apps_n_replaced = G_N_ELEMENTS (apps_replaced);
 
+/* entries shown only while one of the apps they lead to is installed. LibreOffice's Start Center comes with
+ * libreoffice-common, which GNOME's file previewer (gnome-sushi, through LibreOfficeKit) pulls in with no LibreOffice
+ * app at all; it shows once Writer, Calc or another of them is there (2026-12-23) */
+static const char *const libreoffice_apps[] = {
+  "libreoffice-writer.desktop", "libreoffice-calc.desktop", "libreoffice-impress.desktop",
+  "libreoffice-draw.desktop", "libreoffice-math.desktop", "libreoffice-base.desktop", NULL,
+};
+
+static const struct {
+  const char        *id;
+  const char *const *needs;   /* any one of these */
+} apps_gated[] = {
+  { "libreoffice-startcenter.desktop", libreoffice_apps },
+};
+
+/* an entry's own id, and the one vibeos-sandbox shows it under when its own is no app id (vibeos.app.<id>) */
+#define SANDBOX_ID(id) g_strconcat ("vibeos.app.", id, NULL)
+
+static gboolean
+has_app (GHashTable *ids, const char *id)
+{
+  g_autofree char *sandboxed = SANDBOX_ID (id);
+  return g_hash_table_contains (ids, id) || g_hash_table_contains (ids, sandboxed);
+}
+
+/* the gated entries out of APPS while none of the apps they lead to is among ALL (every entry, shown or not: a
+ * sandboxed app's entry under its own id is NoDisplay, the one shown is vibeos.app.<id>) */
+static void
+remove_gated (GHashTable *apps, GHashTable *all)
+{
+  for (guint g = 0; g < G_N_ELEMENTS (apps_gated); g++) {
+    gboolean needed = FALSE;
+    for (const char *const *n = apps_gated[g].needs; *n && !needed; n++)
+      needed = has_app (all, *n);
+    if (needed)
+      continue;
+    g_autofree char *sandboxed = SANDBOX_ID (apps_gated[g].id);
+    g_hash_table_remove (apps, apps_gated[g].id);
+    g_hash_table_remove (apps, sandboxed);
+  }
+}
+
 static gboolean
 is_android_builtin (const char *id)
 {
@@ -47,6 +90,7 @@ GHashTable *
 apps_installed (void)
 {
   GHashTable *apps = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_object_unref);
+  g_autoptr (GHashTable) ids = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);   /* every entry */
   GList *all = g_app_info_get_all ();
 
   for (GList *l = all; l; l = l->next) {
@@ -54,6 +98,7 @@ apps_installed (void)
     const char *id = g_app_info_get_id (info);
     if (!id)
       continue;
+    g_hash_table_add (ids, g_strdup (id));
     /* Waydroid writes its Settings entry NoDisplay; VibeOS shows it as Android Settings */
     if (!g_app_info_should_show (info) && g_strcmp0 (id, ANDROID_SETTINGS))
       continue;
@@ -67,6 +112,7 @@ apps_installed (void)
     g_hash_table_replace (apps, g_strdup (id), g_object_ref (info));
   }
   g_list_free_full (all, g_object_unref);
+  remove_gated (apps, ids);
   /* one app per job: GNOME's Settings, Calculator, Calendar... give way to the phone's own once it is installed
    * (they stay installed, and other apps can still open them) */
   for (guint r = 0; r < apps_n_replaced; r++)

@@ -49,7 +49,8 @@ endforeach
 executable('vibeos-launcher',
   'src/main.c', 'src/vk.c', 'src/gfx.c', 'src/gfx-vk.c', 'src/gfx-gl.c', 'src/wl.c', 'src/text.c', 'src/image.c',
   'src/parallax.c', 'src/apps.c', 'src/icons.c', 'src/model.c', 'src/tiles.c', 'src/home.c', 'src/drawer.c',
-  'src/nav.c', 'src/popup.c', 'src/drag.c', 'src/pieces.c', 'src/look.c', 'src/accel-iio.c', '../libvibeos/vibeos-locale.c',
+  'src/nav.c', 'src/popup.c', 'src/drag.c', 'src/pieces.c', 'src/look.c', 'src/accel-iio.c', 'src/widgets.c',
+  'src/widget-draw.c', 'src/wedit.c', '../libvibeos/vibeos-locale.c',
   proto_src,
   include_directories: include_directories('src', 'shaders', '../libvibeos'),
   c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
@@ -73,6 +74,20 @@ install_data('parallax/95_vibeos-parallax-solar-system.gschema.override',
              install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 install_data('parallax/vibeos-parallax-solar-system.xml', install_dir: get_option('datadir') / 'gnome-background-properties')
 
+# the widgets: the kinds there are, the cells each takes and may be resized to
+test('widgets', executable('test-widgets', 'tests/test-widgets.c', 'src/widgets.c',
+                           include_directories: include_directories('src'),
+                           c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"'],
+                           dependencies: [dependency('glib-2.0'), libm]))
+
+# the home layout: its file read and written (the widgets, a file from before them), another grid, the icons and the
+# widgets never over each other; in a home directory of the test's own
+test('model', executable('test-model', 'tests/test-model.c', 'src/model.c', 'src/apps.c', 'src/widgets.c',
+                         include_directories: include_directories('src'),
+                         c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"'],
+                         dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'), dependency('json-glib-1.0'),
+                                        libm]))
+
 # the parts of a parallax layer it draws: all it shows, nothing twice
 test('pieces', executable('test-pieces', 'tests/test-pieces.c', 'src/pieces.c',
                           include_directories: include_directories('src'),
@@ -91,14 +106,24 @@ test('text', executable('test-text', 'tests/test-text.c', 'src/text.c',
      env: ['FONTCONFIG_FILE=' + configure_file(input: 'tests/fonts.conf.in', output: 'test-text-fonts.conf',
                                                configuration: text_fonts).full_path()])
 
+# a frame's textures on the GPU when its draws run, those written while it is drawn too: the widgets' clocks laid out
+# as they are drawn, every minute of a day and every date of a year in the first frame that draws them; gfx.c and
+# text.c over a backend of the test's, on the text test's fonts
+test('frame', executable('test-frame', 'tests/test-frame.c', 'src/gfx.c', 'src/text.c',
+                         include_directories: include_directories('src'),
+                         dependencies: [dependency('glib-2.0'), dependency('freetype2'), dependency('harfbuzz'),
+                                        dependency('fontconfig'), dependency('icu-uc'), libm]),
+     env: ['FONTCONFIG_FILE=' + meson.current_build_dir() / 'test-text-fonts.conf', 'TZ=UTC'],
+     timeout: 300)
+
 # a saved home screen when VibeOS's own app comes for GNOME's (the Gallery for the Image Viewer, Documents for Papers),
-# and the shipped home screens naming ours
-test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model.c', 'src/apps.c',
+# and the shipped home screens naming ours; on a file from before widgets and on one with them
+test('replaced', executable('test-replaced', 'tests/test-replaced.c', 'src/model.c', 'src/apps.c', 'src/widgets.c',
                             include_directories: include_directories('src'),
                             c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
                                      '-DSRCDIR="@0@"'.format(meson.project_source_root())],
                             dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0'),
-                                           dependency('json-glib-1.0')]))
+                                           dependency('json-glib-1.0'), libm]))
 
 gnome = import('gnome')
 gnome.post_install(glib_compile_schemas: true)
@@ -132,3 +157,10 @@ test('icon-cache', executable('test-icon-cache', 'tests/test-icon-cache.c', 'src
 test('shade-look', executable('test-look', 'tests/test-look.c', 'src/look.c',
                               include_directories: include_directories('src'),
                               dependencies: [dependency('glib-2.0'), dependency('json-glib-1.0')]))
+
+# the apps the launcher shows: LibreOffice's Start Center, which libreoffice-common brings without any LibreOffice app,
+# only once one of them is installed (also from Software, sandboxed), and then as soon as the app monitor says so
+test('apps', executable('test-apps', 'tests/test-apps.c', 'src/apps.c',
+                        include_directories: include_directories('src'),
+                        c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"'],
+                        dependencies: [dependency('glib-2.0'), dependency('gio-unix-2.0')]))
