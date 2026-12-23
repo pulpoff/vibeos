@@ -184,6 +184,15 @@ if gjs.found() and dbus_run_session.found()
   test('aod-showing', find_program('tests/aod-showing.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a charger plugged in or out with the screen off, on a tablet and on the phones: the panel stays dark whatever
+# gnome-settings-daemon asks of the outputs (its "temporary unidle", an input, a resume) and whichever charging
+# animation was picked (it plays only over the lit lock screen), against stand-ins for mutter's power save mode and
+# frames and gnome-settings-daemon's power plugin on a bus of the test's own (tests/plug-asleep.sh); needs gjs and a
+# D-Bus daemon. About 50 s of waits, four times that under emulation (VIBEOS_TEST_EMULATED)
+if gjs.found() and dbus_run_session.found()
+  test('plug-asleep', find_program('tests/plug-asleep.sh'), args: [meson.current_source_dir()], timeout: 300)
+endif
+
 # the LAN and the VPN: state.js's ethernet and vpn on a stand-in NetworkManager client; the status bar's icons drawn
 # on the S10e's, the S20 FE's and a tablet's bars, nothing past the punch hole or into the notification icons, the rest
 # a dot; the Ethernet tile only with an adapter, after Mobile data (tests/lan-status.sh); needs gjs with PangoCairo,

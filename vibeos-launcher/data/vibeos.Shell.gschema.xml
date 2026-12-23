@@ -106,7 +106,7 @@
       </choices>
       <default>'vibeos'</default>
       <summary>Charging animation theme</summary>
-      <description>What the screen shows when a charger is plugged in while the phone is locked (Settings > Home screen). vibeos (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it. oneui: a green bar along the bottom that fills to the battery's level, with the percent in it. none: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
+      <description>What the lock screen shows when a charger is plugged in while it is lit (Settings > Home screen). With the screen off it stays dark whichever is picked, and only the plug sound plays. vibeos (the default): a ring of blue light with the battery's percent in it and a beam of light running up to it. oneui: a green bar along the bottom that fills to the battery's level, with the percent in it. none: nothing but the charging line on the lock screen. A change shows the next time a charger goes in.</description>
     </key>
     <key name="search-drawer-enabled" type="b">
       <!-- off by default: Settings > Home screen > Layout turns it on -->
