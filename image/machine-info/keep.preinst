@@ -1,0 +1,14 @@
+# /etc/machine-info over an upgrade (build-device.sh puts this in each device package's preinst, the package's name in
+# place of the placeholder). The Galaxy Tab S5e's packages up to 0.1.8 shipped /etc/machine-info as a package file
+# (not a conffile), so dpkg removes it when it upgrades them to one without it (0.1.8+1 on), and with it the device
+# name the user gave (Settings: PRETTY_HOSTNAME): kept here while an earlier version of this package owns the file,
+# and put back by the postinst (keep.postinst). dpkg gives the scripts DPKG_ROOT and DPKG_ADMINDIR
+# (test/machine-info-upgrade-test.sh: a made-up root).
+if [ "$1" = upgrade ]; then
+	m=$DPKG_ROOT/etc/machine-info
+	rm -f "$m.vibeos-kept"
+	l=${DPKG_ADMINDIR:-$DPKG_ROOT/var/lib/dpkg}/info/@PACKAGE@.list
+	if [ -f "$m" ] && grep -qxF /etc/machine-info "$l" 2>/dev/null; then
+		cp -p "$m" "$m.vibeos-kept"
+	fi
+fi

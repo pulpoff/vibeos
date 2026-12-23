@@ -1,0 +1,16 @@
+	# /etc/machine-info: the one keep.preinst kept, back if the upgrade removed it; the package's when there is none;
+	# its CHASSIS always the package's (from 0.3.0 the tablets say tablet; a device set up before kept handset, as
+	# the first boot's copy above is the only other one written)
+	m=$DPKG_ROOT/etc/machine-info
+	if [ -f "$m.vibeos-kept" ]; then
+		[ -e "$m" ] || mv -f "$m.vibeos-kept" "$m"
+		rm -f "$m.vibeos-kept"
+	fi
+	if [ ! -e "$m" ]; then
+		cp "$DPKG_ROOT/usr/share/vibeos-device/machine-info" "$m"
+	else
+		c=$(sed -n 's/^CHASSIS=//p' "$DPKG_ROOT/usr/share/vibeos-device/machine-info")
+		if [ -n "$c" ] && ! grep -qx "CHASSIS=$c" "$m"; then
+			if grep -q '^CHASSIS=' "$m"; then sed -i "s/^CHASSIS=.*/CHASSIS=$c/" "$m"; else echo "CHASSIS=$c" >> "$m"; fi
+		fi
+	fi

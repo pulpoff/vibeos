@@ -1456,6 +1456,9 @@ install -D -m 644 "$SPL/plymouthd.conf" "$P/etc/plymouth/plymouthd.conf"
 # (splash/vibeos/keep-theme.*, test/splash-upgrade-test.sh); one choosing an earlier release's name of this theme
 # takes this one
 SPLASH_POSTINST=$(cat "$SPL/keep-theme.postinst")
+# /etc/machine-info over an upgrade: kept where an earlier package shipped it (the Tab S5e's, up to 0.1.8), its CHASSIS
+# the package's (machine-info/keep.*, test/machine-info-upgrade-test.sh)
+MI_POSTINST=$(cat "$T/machine-info/keep.postinst")
 log "splash: vibeos, boot.png $PANEL ($(sha256sum < "$SPL/$DEV/boot.png" | cut -c1-16))"
 # the POCO's ESP initrd (the k22 ROM's) with this package's theme and plymouthd.conf: vibeos-initrd-theme changes
 # only those, every other entry stays byte for byte, and checks the result before writing it; read back from the ESP
@@ -1536,6 +1539,7 @@ if [ "\$1" = configure ]; then
 		sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t\$(cat /etc/hostname)/" /etc/hosts
 		cp /usr/share/vibeos-device/machine-info /etc/machine-info
 	fi
+$MI_POSTINST
 	for u in $POSTINST_EXTRA; do
 		case \$u in --global:*) systemctl --global enable "\${u#--global:}" || true ;; *) systemctl enable "\$u" 2>/dev/null || true ;; esac
 	done
@@ -1596,6 +1600,8 @@ dv() { while IFS= read -r f; do printf "\tdpkg-divert --package vibeos-device-$D
 	printf '\t:\nfi\n'
 	# the boot splash's theme the user chose, kept over an upgrade (see SPLASH_POSTINST)
 	sed "s/@PACKAGE@/vibeos-device-$DEV/g" "$SPL/keep-theme.preinst"
+	# /etc/machine-info, where an earlier version of the package shipped it (see MI_POSTINST)
+	sed "s/@PACKAGE@/vibeos-device-$DEV/g" "$T/machine-info/keep.preinst"
 	printf 'exit 0\n'
 } > "$P/DEBIAN/preinst"
 chmod 755 "$P/DEBIAN/preinst"
