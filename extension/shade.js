@@ -26,12 +26,14 @@ import {NotificationStack} from './notifications.js';
 import {NotificationsPage} from './notifpage.js';
 import {Color, rgba, SHADE_PANEL, TabletShade, themed} from './palette.js';
 import {clipAbove, QSPanel} from './qs.js';
+import {PlateSkin, prebake, SkinBackdrop, skinOf} from './qsskin.js';
 import {wholeFrames} from './redraws.js';
 import {shadeLayout} from './shadelayout.js';
 import {stackEndHeight, stackFraction, stackTop, tileSquish, travel} from './shadematerial.js';
 import {NOTIFICATIONS_PAGE, pageAfter, pageOffsets, pageTarget, QS_PAGE, turnedState} from './shadepages.js';
 import {ShadeLook} from './shadelook.js';
-import {shadeLook} from './shellthemes.js';
+import {shadeLook, watchShadeLook} from './shellthemes.js';
+import {PART} from './skin.js';
 import {BAR_HEIGHT} from './statusbar.js';
 import {geometry, HEIGHT, px, SCALE, SCREEN_H} from './units.js';
 
@@ -58,6 +60,11 @@ const MIRROR_MS = 150;                  // the shade fading away around the brig
 const TABLET_FADE_FROM = 0.15;          // a tablet's quick settings and panel fade in over this part of the pull...
 const TABLET_FADE_TO = 0.7;             // ... as they come down
 const LAND_SLIDE = 288;                 // a phone's sideways pages come down this far with the pull
+// a sculpted look's notification panel (qsskin.js PlateSkin): kept whole past its corners at each end, its picture's
+// middle shown at its middle (Space's marks at its sides), the cross-fades between
+const PANEL_CAP = 12;
+const PANEL_CENTRE = 48;
+const PANEL_BLEND = 60;
 const MATERIAL_EMPTY_ROWS = 132 * 3;    // Material: "No notifications" takes Android's empty shade view's room
 
 // the content's alpha over the expansion f: 0 below f 0.417, 0.164 at 0.5, 0.837 at 0.7
@@ -107,6 +114,16 @@ export const Shade = GObject.registerClass({
         // the tint and the notification panel's scrim in the theme's colours as it changes (_fitLayout sets them first)
         themed(this._tint, () => this._layout && this._styleScrims(), false);
         this.add_child(this._tint);
+        // a sculpted look's (qsskin.js): its tint, and Space's grid over it, fading in with it
+        this._skin = null;
+        this._panelSkin = null;         // its notification panel (_skinPanel)
+        this._panelUnbake = null;
+        this._backdropUnbake = null;    // ... and its backdrop's pictures (Space's radar and brackets), baked ahead
+        this._skinPending = false;
+        this._backdrop = new SkinBackdrop();
+        this._backdrop.add_constraint(new Clutter.BindConstraint({source: this._tint,
+            coordinate: Clutter.BindCoordinate.SIZE}));
+        this._tint.add_child(this._backdrop);
 
         this._qs = new QSPanel(state, this);
         this.add_child(this._qs);
@@ -239,6 +256,29 @@ export const Shade = GObject.registerClass({
 
         this.connect('destroy', () => this._onDestroy());
         this._fitLayout();
+        this._unwatchSkin = watchShadeLook(() => this._syncSkin());
+        this._syncSkin();
+    }
+
+    // The Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space), or none: taken up while the shade is
+    // shut (else once it has closed), its pictures baked then
+    _syncSkin() {
+        if (this._f > 0 || this._tracking || this._anim) {
+            this._skinPending = true;
+            return;
+        }
+        this._skinPending = false;
+        const skin = skinOf(shadeLook());
+        if (skin === this._skin)
+            return;
+        this._skin = skin;
+        this._backdrop.setSkin(skin);
+        this._backdropUnbake?.();
+        this._backdropUnbake = skin ? prebake([this._backdrop]) : null;
+        this._qs.setSkin(skin);
+        this._stack.setSkin(skin);
+        if (this._layout)
+            this._styleScrims();
     }
 
     get expansion() {
@@ -713,6 +753,9 @@ export const Shade = GObject.registerClass({
             this._tv = null;
             this._fit();
         }
+        // and in the look chosen while it was open
+        if (this._skinPending)
+            this._syncSkin();
         this._queueApply();
     }
 
@@ -1050,11 +1093,38 @@ export const Shade = GObject.registerClass({
     // at every corner
     _styleScrims() {
         const r = px(this._layout.panel.radius).toFixed(2);
-        this._tint.style = this._blurLook && this._tv === null
-            ? `background-color: ${rgba(SHADE_PANEL[0].map(Math.round), SHADE_PANEL[1])};`
-            : `background-color: ${rgba(TabletShade.scrim)};`;
+        const tint = this._skin?.tint;
+        if (tint) {
+            // a sculpted look's own, opaque without the blur
+            this._tint.style = `background-color: ${rgba(tint.slice(0, 3), this._blurLook && this._tv === null
+                ? tint[3] : 1)};`;
+        } else {
+            this._tint.style = this._blurLook && this._tv === null
+                ? `background-color: ${rgba(SHADE_PANEL[0].map(Math.round), SHADE_PANEL[1])};`
+                : `background-color: ${rgba(TabletShade.scrim)};`;
+        }
         this._scrim.style = `background-color: ${rgba(Color.notificationScrim, 0.5)}; ` +
             `border-radius: ${this._layout.phone ? `${r}px ${r}px 0 0` : `${r}px`};`;
+        this._skinPanel();
+    }
+
+    // A sculpted look's notification panel: its panel (PART.PANEL, or a card of the look's panelStyle) in the scrim, as
+    // large as it is (one picture as tall as the screen, cut to the panel's height as it grows and shrinks: qsskin.js
+    // PlateSkin), baked ahead
+    _skinPanel() {
+        this._panelUnbake?.();
+        this._panelUnbake = null;
+        this._panelSkin?.destroy();
+        this._panelSkin = null;
+        const skin = this._skin;
+        if (!skin)
+            return;
+        this._scrim.style = null;
+        const radius = this._layout.panel.radius;
+        const style = skin.card.panelStyle;
+        this._panelSkin = new PlateSkin(this._scrim, skin, style ? PART.CARD : PART.PANEL, {bakeH: SCREEN_H,
+            cap: radius + PANEL_CAP, centre: PANEL_CENTRE, blend: PANEL_BLEND, radius, style: style ?? 0});
+        this._panelUnbake = prebake([this._scrim]);
     }
 
     // the layout for the screen as it is turned now: a turn to landscape leaves no second pull to be in
@@ -1125,6 +1195,9 @@ export const Shade = GObject.registerClass({
             this._qs.setBarLine(this._statusBar.contentLine);
     }
     _onDestroy() {
+        this._unwatchSkin?.();
+        this._panelUnbake?.();
+        this._backdropUnbake?.();
         geometry.disconnectObject(this);
         wholeFrames(this, false);
         this._look.destroy();

@@ -3976,6 +3976,14 @@ msgid "VibeOS split"
 msgstr "VibeOS gesplitst"
 
 #: src/ns-pages.c
+msgid "VibeOS Business"
+msgstr "VibeOS Zakelijk"
+
+#: src/ns-pages.c
+msgid "VibeOS Space"
+msgstr "VibeOS Ruimte"
+
+#: src/ns-pages.c
 msgid "GNOME"
 msgstr "GNOME"
 

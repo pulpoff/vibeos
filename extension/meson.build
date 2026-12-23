@@ -346,6 +346,13 @@ if tsc.found()
        timeout: 900)
 endif
 
+# a sculpted look's app icons from the launcher's icon packs (packicon.js), found as the launcher finds them, against
+# packs of the test's own (tests/pack-icon.sh); needs gjs. The looks in a whole shell are tests/shade-skins-shell.sh,
+# not run here (it starts one, under emulation for the phones' GNOME Shell)
+if gjs.found()
+  test('pack-icon', find_program('tests/pack-icon.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # the extension's words in the session's language: the vibeos-shell domain (metadata.json's gettext-domain, l10n.js)
 i18n = import('i18n')
 subdir('po')
