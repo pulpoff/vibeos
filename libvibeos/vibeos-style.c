@@ -112,6 +112,39 @@ static const struct {
 /* the theme without settings: the colours the apps had before they had a theme */
 #define DEFAULT_SEED 0x007c88
 
+/* Business's colours (VIBEOS_UI_BUSINESS): its palettes are its rose gold's, and these roles are its own, measured
+ * on the mock-ups it was drawn from and matched to the Business top shade (extension/skin.js: its labels' cream
+ * 236,214,184 and their bronze 196,172,146): a near-black warm grey behind cards of dark leather (the card's own
+ * texture draws over SURFACE_BRIGHT), cream text and bronze secondary text, rose gold for what is picked */
+#define BUSINESS_SEED 0xb4785a
+
+static const struct {
+  VibeosColor color;
+  guint32     rgb;
+} business_roles[] = {
+  { VIBEOS_PRIMARY, 0xd6a878 },                 { VIBEOS_ON_PRIMARY, 0x3b2215 },
+  { VIBEOS_PRIMARY_CONTAINER, 0x6e4a36 },       { VIBEOS_ON_PRIMARY_CONTAINER, 0xffdcc6 },
+  { VIBEOS_INVERSE_PRIMARY, 0x8a5a40 },
+  { VIBEOS_SECONDARY, 0xd4b8a2 },               { VIBEOS_ON_SECONDARY, 0x3b2c21 },
+  { VIBEOS_SECONDARY_CONTAINER, 0x4e3a2e },     { VIBEOS_ON_SECONDARY_CONTAINER, 0xf2decd },
+  { VIBEOS_TERTIARY, 0xe8a090 },                { VIBEOS_ON_TERTIARY, 0x4a1a12 },
+  { VIBEOS_TERTIARY_CONTAINER, 0x6a2a20 },      { VIBEOS_ON_TERTIARY_CONTAINER, 0xffdad2 },
+  { VIBEOS_SURFACE, 0x222120 },                 { VIBEOS_BACKGROUND, 0x222120 },
+  { VIBEOS_SURFACE_DIM, 0x1a1918 },             { VIBEOS_SURFACE_BRIGHT, 0x3a2c25 },
+  { VIBEOS_SURFACE_CONTAINER_LOWEST, 0x161514 }, { VIBEOS_SURFACE_CONTAINER_LOW, 0x26201c },
+  { VIBEOS_SURFACE_CONTAINER, 0x2a2522 },       { VIBEOS_SURFACE_CONTAINER_HIGH, 0x33291f },
+  { VIBEOS_SURFACE_CONTAINER_HIGHEST, 0x3a2d26 },
+  { VIBEOS_ON_SURFACE, 0xe2c7a8 },              { VIBEOS_ON_BACKGROUND, 0xe2c7a8 },
+  { VIBEOS_ON_SURFACE_VARIANT, 0xbda794 },      { VIBEOS_SURFACE_VARIANT, 0x4a3c33 },
+  { VIBEOS_OUTLINE, 0x9c7c66 },                 { VIBEOS_OUTLINE_VARIANT, 0x6a4e3e },
+  { VIBEOS_INVERSE_SURFACE, 0xe2c7a8 },         { VIBEOS_INVERSE_ON_SURFACE, 0x2c241f },
+  { VIBEOS_SURFACE_TINT, 0xd6a878 },
+  { VIBEOS_PRIMARY_FIXED, 0xffdcc6 },           { VIBEOS_PRIMARY_FIXED_DIM, 0xd6a878 },
+  { VIBEOS_ON_PRIMARY_FIXED, 0x2e150a },        { VIBEOS_ON_PRIMARY_FIXED_VARIANT, 0x6e4a36 },
+  { VIBEOS_SECONDARY_FIXED, 0xf2decd },         { VIBEOS_SECONDARY_FIXED_DIM, 0xd4b8a2 },
+  { VIBEOS_ON_SECONDARY_FIXED, 0x2a1e15 },      { VIBEOS_ON_SECONDARY_FIXED_VARIANT, 0x4e3a2e },
+};
+
 /* ---- the theme ------------------------------------------------------------------------------------------------- */
 
 /* what a theme is computed from */
@@ -121,6 +154,7 @@ typedef struct {
   double       contrast;
   gboolean     pure_black;
   gboolean     high_contrast;   /* Accessibility's High contrast: the contrast at its top, outlines (vibeos.css) */
+  VibeosUi     ui;              /* the UI theme: vibeos.Theme ui-theme */
 } Source;
 
 struct _VibeosTheme {
@@ -128,9 +162,11 @@ struct _VibeosTheme {
   VibeosInitFlags  flags;
   gboolean         initialized;         /* vibeos_init_full has run: there is a display to style */
   GSettings       *settings;            /* vibeos.Theme, NULL without its schema */
+  gboolean         has_ui;              /* and it has ui-theme (a schema from before UI themes has not) */
   GSettings       *interface;           /* org.gnome.desktop.interface, NULL without its schema */
   GSettings       *a11y;                /* org.gnome.desktop.a11y.interface, NULL without its high-contrast key */
   GtkCssProvider  *provider;
+  GtkCssProvider  *business;            /* business.css while Business is picked, else empty: above the apps' own */
 
   VibeosScheme     scheme;              /* the app's own choice of light or dark (vibeos_theme_set_scheme) */
   gboolean         computed;
@@ -193,7 +229,7 @@ read_source (VibeosTheme *self, Source *source)
 {
   const char *env;
 
-  *source = (Source) { DEFAULT_SEED, TONAL_VARIANT_TONAL_SPOT, 0, FALSE, FALSE };
+  *source = (Source) { DEFAULT_SEED, TONAL_VARIANT_TONAL_SPOT, 0, FALSE, FALSE, VIBEOS_UI_VIBEOS };
   if (self->settings)
     {
       g_autofree char *style = g_settings_get_string (self->settings, "style");
@@ -202,6 +238,22 @@ read_source (VibeosTheme *self, Source *source)
       tonal_variant_from_name (style, &source->variant);
       source->contrast = g_settings_get_double (self->settings, "contrast");
       source->pure_black = g_settings_get_boolean (self->settings, "pure-black");
+      if (self->has_ui)
+        {
+          g_autofree char *ui = g_settings_get_string (self->settings, "ui-theme");
+
+          source->ui = g_strcmp0 (ui, "business") ? VIBEOS_UI_VIBEOS : VIBEOS_UI_BUSINESS;
+        }
+    }
+  env = g_getenv ("VIBEOS_UI_THEME");
+  if (env && *env)
+    {
+      if (g_str_equal (env, "business"))
+        source->ui = VIBEOS_UI_BUSINESS;
+      else if (g_str_equal (env, "vibeos"))
+        source->ui = VIBEOS_UI_VIBEOS;
+      else
+        g_warning ("VIBEOS_UI_THEME=%s: not vibeos or business", env);
     }
   env = g_getenv ("VIBEOS_SEED");
   if (env && *env && !parse_rgb (env, &source->seed))
@@ -222,7 +274,7 @@ static gboolean
 source_equal (const Source *a, const Source *b)
 {
   return a->seed == b->seed && a->variant == b->variant && a->contrast == b->contrast
-         && !a->pure_black == !b->pure_black && !a->high_contrast == !b->high_contrast;
+         && !a->pure_black == !b->pure_black && !a->high_contrast == !b->high_contrast && a->ui == b->ui;
 }
 
 /* every widget of every window redrawn: the ones that draw themselves read their colours as they draw */
@@ -253,6 +305,25 @@ load_stylesheet (VibeosTheme *self)
                             self->dark ? css_colors[i].dark : css_colors[i].light);
   g_string_append (css, converted);
   gtk_css_provider_load_from_string (self->provider, css->str);
+  /* Business's look over it, and over the apps' own stylesheets (vibeos_css_load_resource at APPLICATION + 1): what
+   * CSS draws (the window, the bars, buttons, fields, sliders and bars of progress) */
+  if (self->source.ui == VIBEOS_UI_BUSINESS)
+    {
+      g_autoptr (GBytes) business = g_resources_lookup_data ("/vibeos/libvibeos/business.css", 0, NULL);
+      g_autofree char *text = g_strndup (g_bytes_get_data (business, NULL), g_bytes_get_size (business));
+      g_autofree char *done = vibeos_css_convert_full (text, vibeos_font_scale (), vibeos_bold_text (),
+                                                       vibeos_font_family ());
+
+      /* with the colours' names of its own: a provider's @define-color is its own */
+      g_autoptr (GString) sheet = g_string_new (NULL);
+
+      for (int i = 0; i < VIBEOS_N_COLORS; i++)
+        g_string_append_printf (sheet, "@define-color %s #%06x;\n", colors[i].css, self->rgb[i]);
+      g_string_append (sheet, done);
+      gtk_css_provider_load_from_string (self->business, sheet->str);
+    }
+  else
+    gtk_css_provider_load_from_string (self->business, "");
 
   /* GTK's own widgets in the same mode */
 #if GTK_CHECK_VERSION (4, 20, 0)
@@ -272,21 +343,32 @@ load_stylesheet (VibeosTheme *self)
 static void
 update (VibeosTheme *self)
 {
-  gboolean dark = want_dark (self);
+  gboolean dark;
   Source source;
   const guint32 *roles;
 
   read_source (self, &source);
+  /* Business is dark, whatever color-scheme or the app asks */
+  dark = source.ui == VIBEOS_UI_BUSINESS || want_dark (self);
   if (self->computed && dark == self->dark && source_equal (&source, &self->source))
     return;
   if (!self->computed || !source_equal (&source, &self->source))
-    tonal_theme_compute (&self->theme, source.seed, source.variant, source.contrast, source.pure_black);
+    {
+      if (source.ui == VIBEOS_UI_BUSINESS)
+        tonal_theme_compute (&self->theme, BUSINESS_SEED, TONAL_VARIANT_TONAL_SPOT, source.contrast, FALSE);
+      else
+        tonal_theme_compute (&self->theme, source.seed, source.variant, source.contrast, source.pure_black);
+    }
   self->source = source;
   self->dark = dark;
   roles = dark ? self->theme.dark : self->theme.light;
   for (int i = 0; i < VIBEOS_N_COLORS; i++)
     self->rgb[i] = (colors[i].role == FIXED ? (dark ? colors[i].dark : colors[i].light) : roles[colors[i].role])
                    & 0xffffff;
+  /* Business's own roles over its palettes', except at High contrast, where the computed ones keep their contrast */
+  if (source.ui == VIBEOS_UI_BUSINESS && !source.high_contrast)
+    for (gsize i = 0; i < G_N_ELEMENTS (business_roles); i++)
+      self->rgb[business_roles[i].color] = business_roles[i].rgb;
   if (!self->computed)
     {
       self->computed = TRUE;
@@ -337,6 +419,7 @@ vibeos_theme_dispose (GObject *object)
   g_clear_object (&self->interface);
   g_clear_object (&self->a11y);
   g_clear_object (&self->provider);
+  g_clear_object (&self->business);
   G_OBJECT_CLASS (vibeos_theme_parent_class)->dispose (object);
 }
 
@@ -355,6 +438,10 @@ vibeos_theme_init (VibeosTheme *self)
   /* without vibeos.Theme, nothing to follow: dark, as the apps always were */
   if (self->settings)
     {
+      g_autoptr (GSettingsSchema) schema = NULL;
+
+      g_object_get (self->settings, "settings-schema", &schema, NULL);
+      self->has_ui = g_settings_schema_has_key (schema, "ui-theme");
       self->interface = settings_if_installed ("org.gnome.desktop.interface");
       g_signal_connect (self->settings, "changed", G_CALLBACK (on_settings_changed), self);
       if (self->interface)
@@ -414,6 +501,13 @@ vibeos_theme_get_seed (VibeosTheme *theme)
 {
   g_return_val_if_fail (VIBEOS_IS_THEME (theme), DEFAULT_SEED);
   return theme->source.seed;
+}
+
+VibeosUi
+vibeos_theme_get_ui (VibeosTheme *theme)
+{
+  g_return_val_if_fail (VIBEOS_IS_THEME (theme), VIBEOS_UI_VIBEOS);
+  return theme->source.ui;
 }
 
 static GdkRGBA
@@ -494,6 +588,13 @@ vibeos_init_full (VibeosInitFlags flags)
   /* above the theme (APPLICATION), so GTK's own look never shows through a libvibeos widget */
   gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (self->provider),
                                               GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  self->business = gtk_css_provider_new ();
+  {
+    extern void _vibeos_css_follow_contrast (GtkCssProvider *provider);
+    _vibeos_css_follow_contrast (self->business);
+  }
+  gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (self->business),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
   /* libvibeos's own icons (vibeos-external-link-symbolic), found by name like the icon theme's */
   gtk_icon_theme_add_resource_path (gtk_icon_theme_get_for_display (gdk_display_get_default ()),
                                     "/vibeos/libvibeos/icons");

@@ -4,7 +4,9 @@
  * a VibeosListRow is as tall as its lines of text, which are not whole px, and the gaps between rows stay even all
  * the way down only if nothing is rounded on the way. */
 #include "vibeos-card-list.h"
+#include "vibeos-business-private.h"
 #include "vibeos-list-row.h"
+#include "vibeos-style.h"
 #include "vibeos-text.h"
 
 #include <math.h>
@@ -19,6 +21,12 @@
 #define HEADER_X      24
 #define OUTER_RADIUS  20
 #define INNER_RADIUS  4
+/* Business's: a group's rows one card, edge to edge, its hairlines between them (vibeos-list-row.c), its corners
+ * smaller, as on the mock-ups Business was drawn from */
+#define BUSINESS_ROW_GAP       0
+#define BUSINESS_OUTER_RADIUS  12
+#define BUSINESS_INNER_RADIUS  0
+#define row_gap()     (_vibeos_business () ? BUSINESS_ROW_GAP : ROW_GAP)
 
 typedef struct {
   GtkWidget *widget;
@@ -48,8 +56,13 @@ static void
 set_place (GtkWidget *row, gboolean first, gboolean last)
 {
   if (VIBEOS_IS_LIST_ROW (row))
-    vibeos_list_row_set_corners (VIBEOS_LIST_ROW (row), first ? OUTER_RADIUS : INNER_RADIUS,
-                                 last ? OUTER_RADIUS : INNER_RADIUS);
+    {
+      gboolean business = _vibeos_business ();
+      double outer = business ? BUSINESS_OUTER_RADIUS : OUTER_RADIUS, inner = business ? BUSINESS_INNER_RADIUS
+                                                                                       : INNER_RADIUS;
+
+      vibeos_list_row_set_corners (VIBEOS_LIST_ROW (row), first ? outer : inner, last ? outer : inner);
+    }
   if (first)
     gtk_widget_add_css_class (row, "vibeos-card-first");
   else
@@ -129,7 +142,7 @@ layout (VibeosCardList *self, int width, gboolean allocate)
           int label_w = MAX (width - 2 * HEADER_X, 0), min, nat;
           double line = HEADER_LINE * (vibeos_sp (HEADER_SIZE) / HEADER_SIZE);
 
-          y += before == ROW ? ROW_GAP : 0;
+          y += before == ROW ? row_gap () : 0;
           gtk_widget_measure (e->widget, GTK_ORIENTATION_VERTICAL, label_w, &min, &nat, NULL, NULL);
           if (allocate)
             gtk_widget_allocate (e->widget, label_w, MAX (nat, (int) ceil (line)), -1,
@@ -140,9 +153,9 @@ layout (VibeosCardList *self, int width, gboolean allocate)
           continue;
         }
       if (before == ROW)
-        y += e->starts_group || new_group ? GROUP_GAP : ROW_GAP;
+        y += e->starts_group || new_group ? GROUP_GAP : row_gap ();
       else if (before == HEADER)
-        y += ROW_GAP;
+        y += row_gap ();
       new_group = FALSE;
       {
         double h = row_height (e->widget, card_w);
@@ -307,10 +320,19 @@ vibeos_card_list_class_init (VibeosCardListClass *klass)
   gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_LIST);
 }
 
+/* the UI theme changed (or the colours): the corners and the gaps are the look's */
+static void
+on_theme_changed (VibeosTheme *theme, VibeosCardList *self)
+{
+  update_corners (self);
+  gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
 static void
 vibeos_card_list_init (VibeosCardList *self)
 {
   self->entries = g_array_new (FALSE, FALSE, sizeof (Entry));
+  g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (on_theme_changed), self, 0);
 }
 
 GtkWidget *

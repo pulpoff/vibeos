@@ -5,6 +5,7 @@
  * tap target with the ripple (a VibeosPressable with nothing in it), then the parts. Only the switch takes taps of
  * its own; a tap anywhere else falls through to the target. */
 #include "vibeos-list-row.h"
+#include "vibeos-business-private.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
 #include "vibeos-switch.h"
@@ -384,6 +385,7 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   graphene_rect_t box = GRAPHENE_RECT_INIT (0, 0, w, h);
   GskRoundedRect card = card_shape (self, w, h);
   GdkRGBA fill = vibeos_color (VIBEOS_SURFACE_BRIGHT);
+  gboolean business = _vibeos_business ();
 
   /* selected, the row is a pill in the colour of the pane beside it instead of its card */
   if (self->selected)
@@ -391,8 +393,32 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
       gsk_rounded_rect_init_from_rect (&card, &box, MIN (SELECTED_RADIUS, h / 2));
       fill = vibeos_color (VIBEOS_SURFACE_CONTAINER);
     }
+  /* Business: its part of the card's leather and rim, the grain laid from the list's corner so the rows of a card
+   * show one hide, and the hairline over it from the row above (vibeos-business.c); the card list puts the rows of a
+   * card edge to edge (vibeos-card-list.c) */
+  if (business && !self->selected)
+    {
+      GtkWidget *parent = gtk_widget_get_parent (widget);
+      graphene_point_t at = GRAPHENE_POINT_INIT (0, 0);
+      VibeosBusinessEdges edges = (self->top_radius >= 8 ? VIBEOS_BUSINESS_TOP : 0) |
+                                  (self->bottom_radius >= 8 ? VIBEOS_BUSINESS_BOTTOM : 0);
+
+      if (parent && !gtk_widget_compute_point (widget, parent, &GRAPHENE_POINT_INIT (0, 0), &at))
+        at = GRAPHENE_POINT_INIT (0, 0);
+      _vibeos_business_card (snapshot, widget, &card, edges, -at.x, -at.y);
+      if (!(edges & VIBEOS_BUSINESS_TOP))
+        {
+          double x0 = text_x (self), x1 = w - END_PAD;
+
+          if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+            x0 = END_PAD, x1 = w - text_x (self);
+          _vibeos_business_separator (snapshot, widget, x0, x1, 0);
+        }
+      fill.alpha = 0;
+    }
   gtk_snapshot_push_rounded_clip (snapshot, &card);
-  gtk_snapshot_append_color (snapshot, &fill, &box);
+  if (fill.alpha > 0)
+    gtk_snapshot_append_color (snapshot, &fill, &box);
   /* the press highlight, kept on while the page it opens comes */
   if (gtk_widget_has_css_class (widget, "vibeos-highlighted"))
     {
@@ -410,6 +436,12 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 
       if (!holder || !gtk_widget_compute_bounds (holder, widget, &circle))
         circle = GRAPHENE_RECT_INIT (CIRCLE_X, (h - CIRCLE) / 2, CIRCLE, CIRCLE);
+      if (business && self->start_kind == START_CIRCLE)
+        {
+          /* a rose-gold coin, the icon pressed into it, whatever colours the app gave the circle */
+          _vibeos_business_coin (snapshot, widget, &circle, self->glyph_name, ICON);
+          goto text;
+        }
       gsk_rounded_rect_init_from_rect (&round, &circle, CIRCLE / 2.0);
       gtk_snapshot_push_rounded_clip (snapshot, &round);
       gtk_snapshot_append_color (snapshot, &self->start_fill, &circle);
@@ -424,6 +456,7 @@ vibeos_list_row_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   else if (self->start)
     gtk_widget_snapshot_child (widget, self->start, snapshot);
 
+text:
   gtk_widget_snapshot_child (widget, self->title, snapshot);
   gtk_widget_snapshot_child (widget, self->summary, snapshot);
   if (self->end_kind == END_SPLIT)

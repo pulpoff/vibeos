@@ -1822,6 +1822,11 @@ static const char *const shape_labels[] = { N_("Pack / system"), N_("Circle"), N
                                             N_("Square"), N_("Teardrop"), N_("Cupertino"), N_("Cylinder"), N_("Egg"),
                                             N_("Octagon"), N_("Hexagon"), N_("Diamond"), NULL };
 
+/* the UI's: the look of every VibeOS app's parts (libvibeos, vibeos.Theme ui-theme): VibeOS's own, or Business's
+ * (leather in rose-gold rims, as the VibeOS Business top shade) */
+static const char *const ui_look_values[] = { "vibeos", "business", NULL };
+static const char *const ui_look_labels[] = { N_("VibeOS"), N_("Business"), NULL };
+
 /* the shell's looks (extension/shellthemes.js). The back gesture: VibeOS's (the edge bulging under the finger) or
  * Material's (the pill with its arrow) */
 static const char *const back_look_values[] = { "vibeos", "material", NULL };
@@ -2094,9 +2099,11 @@ ns_page_home (GtkWidget *row, gpointer data)
                    "icon-shape-legacy");
 
   /* the looks the shell offers: how the back swipe and the notification shade are drawn (the shell reads them when
-   * they are used, so a change shows at the next swipe, the next time the shade opens) */
+   * they are used, so a change shows at the next swipe, the next time the shade opens); and the apps' (each app
+   * follows vibeos.Theme's ui-theme at once, this one too) */
+  GSettings *ui = ns_page_settings (page, "vibeos.Theme");
   if (ns_has_key (vibeos, "back-gesture-theme") || ns_has_key (vibeos, "shade-notification-theme") ||
-      ns_has_key (vibeos, "charging-theme")) {
+      ns_has_key (vibeos, "charging-theme") || ns_has_key (ui, "ui-theme")) {
     g = ns_group (c, _("Themes"));
     if (ns_has_key (vibeos, "shade-notification-theme")) {
       GtkWidget *shade_row = ns_row_choice (g, _("Top shade"), vibeos, "shade-notification-theme",
@@ -2110,6 +2117,8 @@ ns_page_home (GtkWidget *row, gpointer data)
       ns_row_choice (g, _("Back gesture"), vibeos, "back-gesture-theme", back_look_values, back_look_labels);
     if (ns_has_key (vibeos, "charging-theme"))
       ns_row_choice (g, _("Charging"), vibeos, "charging-theme", charge_look_values, charge_look_labels);
+    if (ns_has_key (ui, "ui-theme"))
+      ns_row_choice (g, _("UI"), ui, "ui-theme", ui_look_values, ui_look_labels);
   }
 
   ns_push (page);

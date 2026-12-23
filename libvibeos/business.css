@@ -1,0 +1,365 @@
+/* VibeOS Business (vibeos.Theme ui-theme "business"): dark leather in polished rose-gold rims, near-white titles and
+ * bronze secondary text, rose-gold switches, sliders and bars. Laid over vibeos.css, and over the apps' own
+ * stylesheets (vibeos-style.c loads it above them), only while Business is picked; its colours are Business's roles
+ * (vibeos-style.c business_roles), matched to the Business top shade's (extension/skinbusiness.js) and to the
+ * mock-ups' measures (theme-critic review 1). The widgets that draw themselves (list rows, cards of rows, the switch,
+ * the search pill) draw their Business parts in vibeos-business.c, from the same textures: business/*.png, made by
+ * tools/iconpack-business/make-business-pack.py --ui.
+ *
+ * Text keeps its contrast: the titles (#e2c7a8, the shade's cream) on the leather (about #3a312b) are above 8:1, the
+ * secondary text (#bda794) above 5.5:1; the keyboard's focus ring stays vibeos.css's, in the primary rose gold. */
+
+@define-color business_rim_hi #f0cba9;
+@define-color business_rim #c08a68;
+@define-color business_rim_lo #6b4230;
+@define-color business_bronze #d6a878;
+@define-color business_groove #141110;
+
+/* --- the window: a warm near black, lighter towards the top left, as under a lamp */
+
+window.vibeos {
+  background-color: #222120;
+  background-image: linear-gradient(160deg, #2e2b27 0%, #232120 45%, #1c1b1a 100%);
+}
+
+/* the titles and the rows' text, as the Business shade's labels (BUSINESS.text: cream at 700, the secondary at 600),
+ * pressed into the page: a shade under each letter */
+.vibeos-app-bar-title,
+.vibeos-top-bar-title,
+.vibeos-top-bar-large-title,
+.vibeos-list-row-title,
+.vibeos-dialog-title {
+  text-shadow: 0 1dp 1dp alpha(black, 0.65);
+}
+
+.vibeos-list-row-title {
+  font-weight: 700;
+}
+
+.vibeos-list-row-summary {
+  font-weight: 600;
+}
+
+.vibeos-list-row-summary,
+.vibeos-list-row-value,
+.vibeos-settings-note,
+.vibeos-settings-footnote {
+  text-shadow: 0 1dp 1dp alpha(black, 0.5);
+}
+
+/* the bare glyphs of the bars: bronze */
+.vibeos-top-bar-back,
+.vibeos-icon-button,
+.vibeos-list-row-icon,
+.vibeos-search-hint {
+  color: @business_bronze;
+}
+
+.vibeos-card-list-header {
+  color: @business_bronze;
+  text-shadow: 0 1dp 1dp alpha(black, 0.6);
+}
+
+/* --- leather in a rim: the cards CSS draws, dialogs, menus, snackbars, a bottom sheet's text */
+
+.vibeos-card,
+.vibeos-dialog,
+.vibeos-menu,
+.vibeos-snackbar,
+.vibeos-sheet-text {
+  background-color: #3a2c25;
+  background-image: linear-gradient(170deg, alpha(#ffe6c8, 0.05), alpha(black, 0.12)),
+                    url("resource:///vibeos/libvibeos/business/leather.png");
+  background-size: auto, 96dp 96dp;
+  border: 2dp solid;
+  border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
+  box-shadow: inset 0 0 0 1dp alpha(black, 0.45), inset 0 2dp 6dp alpha(black, 0.35), 0 0 0 1dp #2a1810,
+              0 4dp 12dp alpha(black, 0.55);
+}
+
+/* a card of an app's own in a list of cards (a slider's, a preview's): the same leather in the same rim, along the
+ * card's own edges only (the list's vibeos-card-first and -last), as the rows draw theirs (vibeos-business.c) */
+vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header) {
+  background-color: #3a312b;
+  background-image: linear-gradient(170deg, alpha(#ffe6c8, 0.04), alpha(black, 0.12)),
+                    url("resource:///vibeos/libvibeos/business/leather.png");
+  background-size: auto, 96dp 96dp;
+  border-style: solid;
+  border-width: 0 2.4dp;
+  border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
+  border-radius: 0;
+  box-shadow: inset 0 1dp alpha(#f6ddc4, 0.85), inset 0 2dp alpha(#2a1b0e, 0.8);
+}
+
+vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header).vibeos-card-first {
+  border-top-width: 2.4dp;
+  border-top-left-radius: 12dp;
+  border-top-right-radius: 12dp;
+  box-shadow: inset 0 2dp 4dp alpha(black, 0.45);
+}
+
+vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header).vibeos-card-last {
+  border-bottom-width: 2.4dp;
+  border-bottom-left-radius: 12dp;
+  border-bottom-right-radius: 12dp;
+}
+
+.vibeos-dialog.flush {
+  background-color: #2a2522;
+  padding: 0;
+}
+
+.vibeos-settings-page,
+.vibeos-detail-pane {
+  background-color: transparent;
+}
+
+/* --- the bars across a window: leather, a rim along the edge that faces the page */
+
+.vibeos-nav-bar {
+  background-color: #2c2420;
+  background-image: linear-gradient(alpha(#ffe6c8, 0.04), alpha(black, 0.15)),
+                    url("resource:///vibeos/libvibeos/business/leather.png");
+  background-size: auto, 96dp 96dp;
+  box-shadow: inset 0 1dp @business_rim, inset 0 2dp alpha(black, 0.5);
+}
+
+.vibeos-nav-item.selected {
+  color: @business_rim_hi;
+}
+
+.vibeos-nav-indicator {
+  background-color: #5a3c2c;
+  background-image: linear-gradient(alpha(#ffd8b8, 0.18), alpha(black, 0.1));
+  box-shadow: inset 0 0 0 1dp alpha(@business_rim, 0.7);
+}
+
+/* --- buttons: pills of leather in a rim; a filled one of polished rose gold, its text dark */
+
+window.vibeos button.text-button:not(.vibeos-text-button):not(.flat),
+window.vibeos dropdown > button,
+window.vibeos .ns-tonal {
+  background-color: #33291f;
+  background-image: linear-gradient(alpha(#ffe6c8, 0.06), alpha(black, 0.18)),
+                    url("resource:///vibeos/libvibeos/business/leather.png");
+  background-size: auto, 96dp 96dp;
+  border: 1.5dp solid;
+  border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1dp alpha(black, 0.4), 0 0 0 1dp #2a1810, 0 2dp 6dp alpha(black, 0.5);
+  color: #e2c7a8;
+  text-shadow: 0 1dp 1dp alpha(black, 0.6);
+}
+
+window.vibeos button.text-button:not(.vibeos-text-button):not(.flat):active,
+window.vibeos dropdown > button:active,
+window.vibeos .ns-tonal:active {
+  background-image: linear-gradient(alpha(black, 0.12), alpha(black, 0.12)),
+                    url("resource:///vibeos/libvibeos/business/leather.png");
+}
+
+window.vibeos button.suggested-action,
+window.vibeos .ns-filled {
+  background-color: #c99272;
+  background-image: linear-gradient(170deg, #f4d2b4 0%, #d4a07e 38%, #b07656 72%, #d2a080 100%);
+  border: 1dp solid #6b4230;
+  border-radius: 999px;
+  box-shadow: inset 0 1dp alpha(white, 0.5), inset 0 -1dp alpha(black, 0.25), 0 2dp 6dp alpha(black, 0.5);
+  color: #2e180c;
+  text-shadow: 0 1dp alpha(#ffe2c8, 0.5);
+}
+
+window.vibeos dropdown > button arrow,
+window.vibeos dropdown arrow {
+  color: @business_bronze;
+}
+
+.vibeos-text-button {
+  color: @business_bronze;
+}
+
+window.vibeos button:disabled,
+window.vibeos .ns-filled:disabled,
+window.vibeos .ns-tonal:disabled {
+  background-image: none;
+  background-color: alpha(#e2c7a8, 0.08);
+  border-color: alpha(@business_rim, 0.35);
+  color: alpha(#e2c7a8, 0.38);
+  box-shadow: none;
+}
+
+/* --- fields: a groove pressed into the page, a rose-gold line under it, brighter while typed in */
+
+.vibeos-entry,
+window.vibeos entry {
+  background-color: alpha(@business_groove, 0.55);
+  background-image: none;
+  border: none;
+  border-bottom: 1.5dp solid @business_rim;
+  border-radius: 8dp 8dp 0 0;
+  box-shadow: inset 0 2dp 4dp alpha(black, 0.55);
+  color: #e2c7a8;
+  caret-color: @business_rim_hi;
+}
+
+.vibeos-entry:focus-within,
+window.vibeos entry:focus-within {
+  border-bottom-color: @business_rim_hi;
+  box-shadow: inset 0 2dp 4dp alpha(black, 0.55);
+}
+
+/* --- sliders, as the Business shade's (skinbusiness.js slider): one slab of dark satin in a polished rose-gold rim,
+ * walnut under lacquer left of the handle; a dark slot along it with a fine rose-gold lip, ruled with ticks above and
+ * below it; the handle a tall knurled cylinder of rose gold */
+
+window.vibeos scale {
+  padding: 14dp 8dp;
+}
+
+window.vibeos scale trough {
+  min-height: 24dp;
+  border: 2dp solid;
+  border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
+  border-radius: 999px;
+  background-color: #2e2d28;
+  /* from the top: the slot (its lip, the dark groove), the satin over the ticks except round the slot, the ticks */
+  background-image: linear-gradient(to bottom, transparent 37%, #e6c4a4 37%, #c89a78 42%, #0e0c0b 42%,
+                                    #1c1815 58%, #a07a5e 58%, #7a5a44 63%, transparent 63%),
+                    linear-gradient(to bottom, #2e2d28 20%, transparent 20%, transparent 80%, #2e2d28 80%),
+                    repeating-linear-gradient(to right, transparent 0, transparent 7dp, alpha(#c8a080, 0.8) 7dp,
+                                              alpha(#c8a080, 0.8) 8dp);
+  box-shadow: inset 0 2dp 3dp alpha(black, 0.6), 0 0 0 1dp #2a1810, 0 2dp 5dp alpha(black, 0.5);
+}
+
+window.vibeos scale highlight {
+  min-height: 24dp;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background-color: #3a2416;
+  background-image: linear-gradient(to bottom, transparent 37%, #e6c4a4 37%, #c89a78 42%, #0e0c0b 42%,
+                                    #1c1815 58%, #a07a5e 58%, #7a5a44 63%, transparent 63%),
+                    url("resource:///vibeos/libvibeos/business/walnut.png");
+  background-size: auto, 96dp 96dp;
+  background-position: center, left center;
+  box-shadow: inset 0 2dp 3dp alpha(black, 0.5);
+}
+
+window.vibeos scale slider {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/business/slider-handle.png");
+  background-size: 16dp 36dp;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  min-width: 16dp;
+  min-height: 36dp;
+  margin: -8dp -8dp;
+}
+
+window.vibeos scale:disabled trough,
+window.vibeos scale:disabled highlight,
+window.vibeos scale:disabled slider {
+  filter: grayscale(0.8) brightness(0.6);
+}
+
+/* level bars and progress: rose gold in a dark groove */
+
+window.vibeos levelbar trough,
+window.vibeos progressbar trough {
+  background-color: #2d2621;
+  background-image: linear-gradient(#1c1714, #2d2621 40%);
+  border: 1dp solid;
+  border-color: #0a0807 #4a3428 #7a5440 #4a3428;
+  border-radius: 999px;
+  box-shadow: inset 0 2dp 3dp alpha(black, 0.8);
+}
+
+window.vibeos progressbar progress,
+window.vibeos levelbar block.filled {
+  background-color: #c99272;
+  background-image: linear-gradient(#fad6b3 0%, #d2a27d 50%, #ba8666 100%);
+  border: none;
+  border-radius: 999px;
+  box-shadow: inset 0 1dp alpha(white, 0.35), inset 0 -1dp alpha(black, 0.25);
+}
+
+window.vibeos levelbar block.empty {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* GTK's own switch, where an app has one: the same parts as libvibeos's (vibeos-business.c) */
+window.vibeos switch {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/business/switch-track-off.png");
+  background-size: 64dp 64dp;
+  background-position: center;
+  border: none;
+  box-shadow: none;
+  min-width: 52dp;
+  min-height: 30dp;
+}
+
+window.vibeos switch:checked {
+  background-image: url("resource:///vibeos/libvibeos/business/switch-track-on.png");
+}
+
+window.vibeos switch slider {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/business/switch-knob-off.png");
+  background-size: cover;
+  border: none;
+  box-shadow: none;
+  min-width: 26dp;
+  min-height: 26dp;
+  margin: 2dp;
+}
+
+window.vibeos switch:checked slider {
+  background-image: url("resource:///vibeos/libvibeos/business/switch-knob-on.png");
+}
+
+/* check boxes and radios: rose gold */
+window.vibeos check,
+window.vibeos radio {
+  background-color: @business_groove;
+  background-image: none;
+  border: 1.5dp solid @business_rim;
+  box-shadow: inset 0 1dp 2dp alpha(black, 0.7);
+  color: #2e180c;
+}
+
+window.vibeos check:checked,
+window.vibeos radio:checked {
+  background-image: linear-gradient(#f4d2b4, #b07656);
+  border-color: #6b4230;
+}
+
+/* the touch handles, the selection */
+cursor-handle {
+  color: @business_rim_hi;
+}
+
+.vibeos-entry selection,
+window.vibeos selection {
+  background-color: alpha(@business_rim, 0.45);
+}
+
+/* --- High contrast: the cards outlined in cream, the secondary text full strength */
+@media (prefers-contrast: more) {
+  .vibeos-card,
+  .vibeos-dialog,
+  .vibeos-menu,
+  .vibeos-snackbar {
+    border-color: #e2c7a8;
+  }
+  .vibeos-list-row-summary,
+  .vibeos-list-row-value,
+  .vibeos-search-hint {
+    color: #e2c7a8;
+  }
+}

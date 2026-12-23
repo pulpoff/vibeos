@@ -66,6 +66,7 @@ vibeos_headers = files(
 subdir('unifiedpush')
 vibeos_lib = shared_library('vibeos-1',
   'vibeos-style.c',
+  'vibeos-business.c',
   'vibeos-anim.c',
   'vibeos-ripple.c',
   'vibeos-pressable.c',

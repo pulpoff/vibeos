@@ -1,0 +1,233 @@
+/* vibeos-business: see vibeos-business-private.h. */
+#include "vibeos-business-private.h"
+#include "vibeos-style.h"
+
+#include <math.h>
+
+/* the textures' density: tools/iconpack-business/make-business-pack.py UI_DP */
+#define TEX_DP          4.0
+/* each texture's canvas round what it shows (make-business-pack.py: row_coin, switch_track, switch_knob margins) */
+#define COIN_DP         40.0
+#define COIN_MARGIN     4.0
+#define TRACK_W_DP      52.0
+#define TRACK_MARGIN    6.0
+#define KNOB_DP         26.0
+#define KNOB_MARGIN     6.0
+
+gboolean
+_vibeos_business (void)
+{
+  return vibeos_theme_get_ui (vibeos_theme_get_default ()) == VIBEOS_UI_BUSINESS;
+}
+
+GdkRGBA
+_vibeos_business_rgba (guint32 rgb, float alpha)
+{
+  return (GdkRGBA) { ((rgb >> 16) & 0xff) / 255.f, ((rgb >> 8) & 0xff) / 255.f, (rgb & 0xff) / 255.f, alpha };
+}
+
+/* a texture of business/, loaded once */
+static GdkTexture *
+texture (const char *name)
+{
+  static GHashTable *textures;
+  GdkTexture *t;
+
+  if (!textures)
+    textures = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_object_unref);
+  t = g_hash_table_lookup (textures, name);
+  if (!t)
+    {
+      g_autofree char *path = g_strconcat ("/vibeos/libvibeos/business/", name, NULL);
+
+      t = gdk_texture_new_from_resource (path);
+      g_hash_table_insert (textures, g_strdup (name), t);
+    }
+  return t;
+}
+
+static void
+fill_rounded (GtkSnapshot *snapshot, const GskRoundedRect *shape, guint32 rgb, float alpha)
+{
+  GdkRGBA c = _vibeos_business_rgba (rgb, alpha);
+
+  gtk_snapshot_push_rounded_clip (snapshot, shape);
+  gtk_snapshot_append_color (snapshot, &c, &shape->bounds);
+  gtk_snapshot_pop (snapshot);
+}
+
+void
+_vibeos_business_leather (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rect_t *rect, double ox,
+                          double oy)
+{
+  GdkTexture *t = texture ("leather.png");
+  double tile = gdk_texture_get_width (t) / TEX_DP;
+  /* the tile that holds the rect's corner, on the grid laid from (ox, oy) */
+  double x0 = ox + floor ((rect->origin.x - ox) / tile) * tile, y0 = oy + floor ((rect->origin.y - oy) / tile) * tile;
+  graphene_rect_t child = GRAPHENE_RECT_INIT (x0, y0, tile, tile);
+
+  gtk_snapshot_push_repeat (snapshot, rect, &child);
+  gtk_snapshot_append_texture (snapshot, t, &child);
+  gtk_snapshot_pop (snapshot);
+}
+
+void
+_vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRoundedRect *shape,
+                       VibeosBusinessEdges edges, double ox, double oy)
+{
+  const graphene_rect_t *b = &shape->bounds;
+  gboolean top = edges & VIBEOS_BUSINESS_TOP, bottom = edges & VIBEOS_BUSINESS_BOTTOM;
+  GskRoundedRect band = *shape, crest = *shape, foot = *shape, inner = *shape;
+  double r = MAX (shape->corner[GSK_CORNER_TOP_LEFT].width, shape->corner[GSK_CORNER_BOTTOM_LEFT].width);
+  double span = MAX (r, 12), hgt = b->size.height;
+  const double W = VIBEOS_BUSINESS_RIM_W;
+
+  /* The rim, a polished round band in four layers from the outside in: its dark edge, the band, its bright crest,
+   * its foot; lit from above, so brightest along the top and darkest along the bottom (the gradients run over the
+   * corners, where a group's first and last rows turn) */
+  fill_rounded (snapshot, shape, VIBEOS_BUSINESS_RIM_LO, 1);
+  gsk_rounded_rect_shrink (&band, top ? 0.45 : 0, 0.45, bottom ? 0.45 : 0, 0.45);
+  gtk_snapshot_push_rounded_clip (snapshot, &band);
+  {
+    GskColorStop stops[4] = {
+      { 0, _vibeos_business_rgba (top ? VIBEOS_BUSINESS_RIM_HI : VIBEOS_BUSINESS_RIM, 1) },
+      { top ? MIN (span / hgt, 0.5) : 0.0, _vibeos_business_rgba (VIBEOS_BUSINESS_RIM, 1) },
+      { bottom ? MAX (1 - span / hgt, 0.5) : 1.0, _vibeos_business_rgba (VIBEOS_BUSINESS_RIM, 1) },
+      { 1, _vibeos_business_rgba (bottom ? 0xc4a284 : VIBEOS_BUSINESS_RIM, 1) },
+    };
+    gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
+                                         &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 4);
+  }
+  gtk_snapshot_pop (snapshot);
+  /* the crest: a light line along the band's middle, the polish's highlight */
+  gsk_rounded_rect_shrink (&crest, top ? 0.95 : 0, 0.95, bottom ? 0.95 : 0, 0.95);
+  gtk_snapshot_push_rounded_clip (snapshot, &crest);
+  {
+    GskColorStop stops[3] = {
+      { 0, _vibeos_business_rgba (top ? 0xfff0d8 : 0xfeead0, 1) },
+      { top ? MIN (span / hgt, 0.5) : 0.0, _vibeos_business_rgba (0xfeead0, 1) },
+      { 1, _vibeos_business_rgba (bottom ? 0xdcc0a2 : 0xfeead0, 1) },
+    };
+    gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
+                                         &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 3);
+  }
+  gtk_snapshot_pop (snapshot);
+  gsk_rounded_rect_shrink (&foot, top ? 1.45 : 0, 1.45, bottom ? 1.45 : 0, 1.45);
+  gtk_snapshot_push_rounded_clip (snapshot, &foot);
+  {
+    GskColorStop stops[2] = {
+      { 0, _vibeos_business_rgba (0xe2c4a6, 1) },
+      { 1, _vibeos_business_rgba (0xbc9a7c, 1) },
+    };
+    gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
+                                         &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 2);
+  }
+  gtk_snapshot_pop (snapshot);
+  /* the leather inside, sunk a little under the rim: its shade on it, and the seam's dark line */
+  gsk_rounded_rect_shrink (&inner, top ? W : 0, W, bottom ? W : 0, W);
+  fill_rounded (snapshot, &inner, 0x4b2e1b, 1);
+  gsk_rounded_rect_shrink (&inner, top ? 0.4 : 0, 0.4, bottom ? 0.4 : 0, 0.4);
+  gtk_snapshot_push_rounded_clip (snapshot, &inner);
+  _vibeos_business_leather (snapshot, widget, &inner.bounds, ox, oy);
+  {
+    /* a soft sheen from the top left, as a lamp above the card gives */
+    GskColorStop sheen[2] = {
+      { 0, { 1, 0.9f, 0.8f, 0.04f } },
+      { 1, { 0, 0, 0, 0.14f } },
+    };
+    gtk_snapshot_append_linear_gradient (snapshot, &inner.bounds, &GRAPHENE_POINT_INIT (inner.bounds.origin.x, oy),
+                                         &GRAPHENE_POINT_INIT (inner.bounds.origin.x + inner.bounds.size.width,
+                                                               oy + 600), sheen, 2);
+  }
+  {
+    /* the rim's shade on the leather: along the card's own edges only, so a row in the middle of a card shows none
+     * where it meets the next (the shadow's outline runs on past those, clipped) */
+    GdkRGBA shade = { 0, 0, 0, 0.45f }, bevel = _vibeos_business_rgba (0x5f5148, 0.9f);
+    GskRoundedRect outline = inner;
+
+    if (!top)
+      {
+        outline.bounds.origin.y -= 24;
+        outline.bounds.size.height += 24;
+      }
+    if (!bottom)
+      outline.bounds.size.height += 24;
+    /* the leather's own bevel at the seam, catching the light, then the rim's shade beyond it */
+    gtk_snapshot_append_inset_shadow (snapshot, &outline, &shade, 0, 1.2, 0, 3.0);
+    gtk_snapshot_append_inset_shadow (snapshot, &outline, &bevel, 0, 0, 0.7, 0.6);
+  }
+  gtk_snapshot_pop (snapshot);
+}
+
+void
+_vibeos_business_separator (GtkSnapshot *snapshot, GtkWidget *widget, double x0, double x1, double y)
+{
+  /* a fine bead of rose gold (lit along its top) over a dark line, as the mock-ups' (review 1: 2 px #F6DDC4 / #DAC0A5
+   * over 1 px #2A1B0E at 1080 px across) */
+  GskColorStop bead[2] = {
+    { 0, _vibeos_business_rgba (0xf6ddc4, 1) },
+    { 1, _vibeos_business_rgba (0xdac0a5, 1) },
+  };
+  GdkRGBA shade = _vibeos_business_rgba (0x2a1b0e, 0.9f);
+
+  if (x1 <= x0)
+    return;
+  gtk_snapshot_append_color (snapshot, &shade, &GRAPHENE_RECT_INIT (x0, y + 0.67, x1 - x0, 0.4));
+  gtk_snapshot_append_linear_gradient (snapshot, &GRAPHENE_RECT_INIT (x0, y, x1 - x0, 0.67),
+                                       &GRAPHENE_POINT_INIT (x0, y), &GRAPHENE_POINT_INIT (x0, y + 0.67), bead, 2);
+}
+
+void
+_vibeos_business_coin (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rect_t *circle,
+                       const char *icon_name, double icon_size)
+{
+  double k = circle->size.width / COIN_DP, m = COIN_MARGIN * k;
+  graphene_rect_t canvas = GRAPHENE_RECT_INIT (circle->origin.x - m, circle->origin.y - m, circle->size.width + 2 * m,
+                                               circle->size.height + 2 * m);
+
+  gtk_snapshot_append_texture (snapshot, texture ("coin.png"), &canvas);
+  if (icon_name)
+    {
+      /* pressed into the metal: its lit lower edge, then the glyph, dark */
+      double x = circle->origin.x + (circle->size.width - icon_size) / 2;
+      double y = circle->origin.y + (circle->size.height - icon_size) / 2;
+      GdkRGBA lit = _vibeos_business_rgba (0xffe2c8, 0.55f);
+      GdkRGBA dark = _vibeos_business_rgba (VIBEOS_BUSINESS_GLYPH_DARK, 1);
+
+      vibeos_snapshot_icon (snapshot, widget, icon_name, x, y + 0.8, icon_size, &lit);
+      vibeos_snapshot_icon (snapshot, widget, icon_name, x, y, icon_size, &dark);
+    }
+}
+
+void
+_vibeos_business_switch (GtkSnapshot *snapshot, GtkWidget *widget, double x, double y, double w, double h,
+                         double knob, double inset, double position)
+{
+  double k = w / TRACK_W_DP, side = (TRACK_W_DP + 2 * TRACK_MARGIN) * k;
+  double cx = x + w / 2, cy = y + h / 2;
+  graphene_rect_t track = GRAPHENE_RECT_INIT (cx - side / 2, cy - side / 2, side, side);
+  double kside = knob * (KNOB_DP + 2 * KNOB_MARGIN) / KNOB_DP;
+  double kx = x + inset + knob / 2 + (w - 2 * inset - knob) * position;
+  graphene_rect_t kr = GRAPHENE_RECT_INIT (kx - kside / 2, cy - kside / 2, kside, kside);
+
+  /* the tracks crossfade and the knob turns from dark metal to bronze as it slides */
+  gtk_snapshot_append_texture (snapshot, texture ("switch-track-off.png"), &track);
+  if (position > 0)
+    {
+      gtk_snapshot_push_opacity (snapshot, position);
+      gtk_snapshot_append_texture (snapshot, texture ("switch-track-on.png"), &track);
+      gtk_snapshot_pop (snapshot);
+    }
+  if (position < 1)
+    {
+      gtk_snapshot_push_opacity (snapshot, 1 - position);
+      gtk_snapshot_append_texture (snapshot, texture ("switch-knob-off.png"), &kr);
+      gtk_snapshot_pop (snapshot);
+    }
+  if (position > 0)
+    {
+      gtk_snapshot_push_opacity (snapshot, position);
+      gtk_snapshot_append_texture (snapshot, texture ("switch-knob-on.png"), &kr);
+      gtk_snapshot_pop (snapshot);
+    }
+}
