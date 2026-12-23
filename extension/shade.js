@@ -26,11 +26,12 @@ import {NotificationStack} from './notifications.js';
 import {NotificationsPage} from './notifpage.js';
 import {Color, rgba, SHADE_PANEL, TabletShade, themed} from './palette.js';
 import {clipAbove, QSPanel} from './qs.js';
+import {SkinBackdrop, skinOf} from './qsskin.js';
 import {wholeFrames} from './redraws.js';
 import {shadeLayout} from './shadelayout.js';
 import {NOTIFICATIONS_PAGE, pageAfter, pageOffsets, pageTarget, QS_PAGE, turnedState} from './shadepages.js';
 import {ShadeLook} from './shadelook.js';
-import {shadeLook} from './shellthemes.js';
+import {shadeLook, watchShadeLook} from './shellthemes.js';
 import {BAR_HEIGHT} from './statusbar.js';
 import {geometry, HEIGHT, px, SCALE, SCREEN_H} from './units.js';
 
@@ -105,6 +106,13 @@ export const Shade = GObject.registerClass({
         // the tint and the notification panel's scrim in the theme's colours as it changes (_fitLayout sets them first)
         themed(this._tint, () => this._layout && this._styleScrims(), false);
         this.add_child(this._tint);
+        // a sculpted look's (qsskin.js): its tint, and Space's grid over it, fading in with it
+        this._skin = null;
+        this._skinPending = false;
+        this._backdrop = new SkinBackdrop();
+        this._backdrop.add_constraint(new Clutter.BindConstraint({source: this._tint,
+            coordinate: Clutter.BindCoordinate.SIZE}));
+        this._tint.add_child(this._backdrop);
 
         this._qs = new QSPanel(state, this);
         this.add_child(this._qs);
@@ -236,6 +244,26 @@ export const Shade = GObject.registerClass({
 
         this.connect('destroy', () => this._onDestroy());
         this._fitLayout();
+        this._unwatchSkin = watchShadeLook(() => this._syncSkin());
+        this._syncSkin();
+    }
+
+    // The Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space), or none: taken up while the shade is
+    // shut (else once it has closed), its pictures baked then
+    _syncSkin() {
+        if (this._f > 0 || this._tracking || this._anim) {
+            this._skinPending = true;
+            return;
+        }
+        this._skinPending = false;
+        const skin = skinOf(shadeLook());
+        if (skin === this._skin)
+            return;
+        this._skin = skin;
+        this._backdrop.setSkin(skin);
+        this._qs.setSkin(skin);
+        if (this._layout)
+            this._styleScrims();
     }
 
     get expansion() {
@@ -688,6 +716,9 @@ export const Shade = GObject.registerClass({
             this._tv = null;
             this._fit();
         }
+        // and in the look chosen while it was open
+        if (this._skinPending)
+            this._syncSkin();
         this._queueApply();
     }
 
@@ -1013,9 +1044,16 @@ export const Shade = GObject.registerClass({
     // at every corner
     _styleScrims() {
         const r = px(this._layout.panel.radius).toFixed(2);
-        this._tint.style = this._blurLook && this._tv === null
-            ? `background-color: ${rgba(SHADE_PANEL[0].map(Math.round), SHADE_PANEL[1])};`
-            : `background-color: ${rgba(TabletShade.scrim)};`;
+        const tint = this._skin?.tint;
+        if (tint) {
+            // a sculpted look's own, opaque without the blur
+            this._tint.style = `background-color: ${rgba(tint.slice(0, 3), this._blurLook && this._tv === null
+                ? tint[3] : 1)};`;
+        } else {
+            this._tint.style = this._blurLook && this._tv === null
+                ? `background-color: ${rgba(SHADE_PANEL[0].map(Math.round), SHADE_PANEL[1])};`
+                : `background-color: ${rgba(TabletShade.scrim)};`;
+        }
         this._scrim.style = `background-color: ${rgba(Color.notificationScrim, 0.5)}; ` +
             `border-radius: ${this._layout.phone ? `${r}px ${r}px 0 0` : `${r}px`};`;
     }
@@ -1087,6 +1125,7 @@ export const Shade = GObject.registerClass({
             this._qs.setBarLine(this._statusBar.contentLine);
     }
     _onDestroy() {
+        this._unwatchSkin?.();
         geometry.disconnectObject(this);
         wholeFrames(this, false);
         this._look.destroy();

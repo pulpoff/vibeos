@@ -12,6 +12,7 @@ import {MprisSource} from 'resource:///org/gnome/shell/ui/mpris.js';
 import {Canvas} from './icons.js';
 import {_, pgettext} from './l10n.js';
 import {Color, cogl, font, fontName, rgba, setSource, SurfaceEffect, themed} from './palette.js';
+import {ButtonSkin, PillSkin} from './qsskin.js';
 import {openSettings} from './settings.js';
 import {px, SCALE, screenPixels} from './units.js';
 
@@ -25,6 +26,9 @@ const MIN_GAP = 24;                     // the least between them, on a narrow c
 const GLYPH = 72;
 const TITLE_GAP = 12;                   // between the title and the artist under it
 const DIM = 0.38;                       // a button that cannot act
+// a sculpted look's glyphs for the controls (Font Awesome Free's: faicondata.js), off and on
+const SKIN_GLYPHS = {previous: ['fa_backward_step'], play: ['fa_play', 'fa_pause'], pause: ['fa_play', 'fa_pause'],
+    next: ['fa_forward_step']};
 
 const TITLE_FONT = font(16, 650);
 const ARTIST_FONT = font(14, 500);
@@ -76,10 +80,20 @@ class ControlButton extends St.Button {
         };
         this.set_child(this._canvas);
         themed(this, () => this._canvas.queue_repaint(), false);
+        this._skinned = null;
         this.connect('notify::pressed', () => {
-            this.style = this.pressed
+            this.style = this.pressed && !this._skinned
                 ? `background-color: ${rgba(Color.onSurface, 0.15)}; border-radius: ${px(CONTROL / 2)}px;` : '';
         });
+    }
+
+    // a sculpted look of the Top shade (qsskin.js): its glyph raised, play and pause cross-fading; null: its own
+    setSkin(skin) {
+        if (skin === (this._skinned?.skin ?? null))
+            return;
+        this._skinned?.destroy();
+        this._skinned = skin ? new ButtonSkin(this, skin, CONTROL, SKIN_GLYPHS[this.glyph]) : null;
+        this._skinned?.set(this.glyph === 'pause', this.reactive);
     }
 
     set(glyph, name, enabled) {
@@ -88,7 +102,14 @@ class ControlButton extends St.Button {
             this.reactive = enabled;
             this._canvas.queue_repaint();
         }
+        this._skinned?.set(glyph === 'pause', enabled);
         this.accessible_name = name;
+    }
+
+    destroy() {
+        this._skinned?.destroy();
+        this._skinned = null;
+        super.destroy();
     }
 });
 
@@ -140,6 +161,8 @@ class MediaCard extends St.Widget {
 
         themed(this, () => this._style());
 
+        this._skin = null;              // a sculpted look's (setSkin)
+        this._outputSkin = null;
         this._player = null;
         this._players = new Set();
         this._source = new MprisSource();
@@ -154,8 +177,24 @@ class MediaCard extends St.Widget {
                 player.disconnectObject(this);
             this._players.clear();
             this._source.disconnectObject(this);
+            this._outputSkin?.destroy();
         });
         this._sync();
+    }
+
+    // a sculpted look of the Top shade (qsskin.js): Media output a pill sunk into its middle, the controls' glyphs
+    // raised; the card's panel is the quick settings' (qs.js). null: the theme's colours.
+    setSkin(skin) {
+        if (skin === this._skin)
+            return;
+        this._skin = skin;
+        this._outputSkin?.destroy();
+        this._outputSkin = skin ? new PillSkin(this, skin, {texts: [this._outputText], inset: true,
+            button: this._output, below: this._output}) : null;
+        for (const button of [this._previous, this._play, this._next])
+            button.setSkin(skin);
+        this._style();
+        this._layout();
     }
 
     get player() {
@@ -163,6 +202,13 @@ class MediaCard extends St.Widget {
     }
 
     _style() {
+        if (this._skin) {
+            this._title.color = cogl(this._skin.text.label);
+            this._artist.color = cogl(this._skin.text.secondary);
+            this._outputSkin.style();
+            this._output.style = null;
+            return;
+        }
         this._title.color = cogl(Color.onSurface);
         this._artist.color = cogl(Color.onSurfaceVariant);
         this._outputText.color = cogl(Color.onSurface);
@@ -219,6 +265,7 @@ class MediaCard extends St.Widget {
         const outputW = Math.min(textW * SCALE + 2 * OUTPUT_PAD, w / 2);
         this._output.set_position(px(w - PAD - outputW), px(PAD));
         this._output.width = px(outputW);
+        this._outputSkin?.place(w - PAD - outputW, PAD, outputW, OUTPUT_H);
         const titleW = Math.max(w - 3 * PAD - outputW, 0);
         this._title.width = px(titleW);
         this._artist.width = px(titleW);

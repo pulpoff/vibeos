@@ -491,9 +491,11 @@ License: CC-BY-4.0
 Comment:
  Font Awesome Free by Fonticons, Inc., CC BY 4.0. The status bar's LAN and
  VPN icons and the quick settings' Ethernet tile are Font Awesome Free's solid
- network-wired and shield (svgs/solid of the npm package
- @fortawesome/fontawesome-free 6.7.2), their paths unchanged in shape, made
- absolute by extension/tools/fa2js.py (https://fontawesome.com/license/free).
+ network-wired and shield, and the sculpted shade looks' edit button and media
+ controls its solid pencil, play, pause, forward-step and backward-step (svgs/solid
+ of the npm package @fortawesome/fontawesome-free 6.7.2), their paths unchanged
+ in shape, made absolute by extension/tools/fa2js.py
+ (https://fontawesome.com/license/free).
 
 Files: apps/messaging/data/icons/msg-*
 Copyright: Google LLC (Material Symbols)

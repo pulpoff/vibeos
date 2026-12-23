@@ -93,10 +93,12 @@
         <choice value="vibeos"/>
         <choice value="vibeos2"/>
         <choice value="gnome"/>
+        <choice value="vibeos-business"/>
+        <choice value="vibeos-space"/>
       </choices>
       <default>'vibeos'</default>
       <summary>Notification shade theme</summary>
-      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2 (VibeOS split in Settings): two pages in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). gnome: the mobile shell's own panel and shade left up instead of VibeOS's, its own icons and widgets. A change shows the next pull, except gnome, which only takes effect at the next restart of the shell.</description>
+      <description>How the shade draws its notifications (Settings > Home screen). vibeos: the cards of the shade, in the theme's colours. vibeos2 (VibeOS split in Settings): two pages in VibeOS's colours: a pull from the status bar's left half opens the notifications (a big clock, round cards, a round clear button), from its right half the quick settings (wide tiles, round toggles, the brightness and volume sliders across). gnome: the mobile shell's own panel and shade left up instead of VibeOS's, its own icons and widgets. A change shows the next pull, except gnome, which only takes effect at the next restart of the shell. vibeos-business and vibeos-space (VibeOS Business, VibeOS Space): the vibeos shade with its quick settings drawn as objects lit by a sun, of leather, walnut and rose gold, or of gunmetal and lit glass over a blueprint grid; their pictures are made once, while the shade is shut.</description>
     </key>
     <key name="charging-theme" type="s">
       <choices>
