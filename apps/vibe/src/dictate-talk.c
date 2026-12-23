@@ -1069,13 +1069,26 @@ post_tool (DictateTalk *self, guint turn, const char *name, const char *argument
 static gboolean voice_allows (Job *job, const char *name);
 static void post_acted (DictateTalk *self, guint turn, const char *name, const char *result);
 
+/* the turn's cancellable (dictate_talk_stop () cancels it), for a tool's run to stop with it: NULL between turns */
+static GCancellable *
+turn_cancellable (DictateTalk *self)
+{
+  GCancellable *cancellable;
+
+  g_mutex_lock (&self->lock);
+  cancellable = self->cancellable ? g_object_ref (self->cancellable) : NULL;
+  g_mutex_unlock (&self->lock);
+  return cancellable;
+}
+
 /* a tool the offline commands run (dictate-offline.h): as the model's are, with their line while it runs */
 static char *
 offline_run (const char *name, const char *arguments, gpointer data)
 {
   Writing *w = data;
+  g_autoptr (GCancellable) stop = turn_cancellable (w->self);
   DictateToolContext ctx = { w->job->areas, w->job->language, talk_propose, w, w->job->private_speaker,
-                             w->job->locked, w->job->countdown, talk_show };
+                             w->job->locked, w->job->countdown, talk_show, NULL, stop };
   const char *status = dictate_tools_status (name);
   gint64 t0 = g_get_monotonic_time ();
   char *result;
@@ -1622,8 +1635,9 @@ post_acted (DictateTalk *self, guint turn, const char *name, const char *result)
 static gboolean
 run_calls (DictateTalk *self, Job *job, Writing *w, GPtrArray *calls, guint *used)
 {
+  g_autoptr (GCancellable) stop = turn_cancellable (self);
   DictateToolContext ctx = { job->areas, job->language, talk_propose, w, job->private_speaker, job->locked,
-                             job->countdown, talk_show };
+                             job->countdown, talk_show, NULL, stop };
   gboolean going = TRUE;
 
   for (guint i = 0; i < calls->len; i++)
@@ -1902,9 +1916,6 @@ answer (DictateTalk *self, Job *job)
           break;
         post_status (self, job->turn, NULL);
       }
-  g_mutex_lock (&self->lock);
-  g_clear_object (&self->cancellable);
-  g_mutex_unlock (&self->lock);
   if (!reply && g_error_matches (error, DICTATE_BRAIN_ERROR, DICTATE_BRAIN_ERROR_OFFLINE) && job->said
       && current (self, job->turn))
     {
@@ -1917,6 +1928,10 @@ answer (DictateTalk *self, Job *job)
     }
   else if (reply)
     self->offline_told = FALSE;
+  /* after the offline answer as well: the tools it runs stop with the turn */
+  g_mutex_lock (&self->lock);
+  g_clear_object (&self->cancellable);
+  g_mutex_unlock (&self->lock);
   if (job->refused && current (self, job->turn))
     {
       /* another voice: the line instead of an answer, and the turn gone from the conversation, as if never asked */
