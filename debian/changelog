@@ -23,7 +23,8 @@ vibeos (1:0.3.0) unstable; urgency=medium
   * Tablets: an app can be a window of its own, made by a double tap or a
     drag down on its header, moved, resized from its corners and bottom,
     and put to one half of the screen. Every app keeps room on its header
-    to take hold of, and its search field is a phone's width.
+    to take hold of, and its search field is a phone's width. Recents
+    shows the memory map under the apps, above the taskbar, as phones do.
   * Every app has one title style, one search bar height and one back
     arrow.
   * Documents reads e-books (EPUB, MOBI, AZW3, FB2), Office files (DOCX,
@@ -93,7 +94,7 @@ vibeos (1:0.3.0) unstable; urgency=medium
     the libraries apps use are under the LGPL-2.1-or-later, so apps under
     any licence can use them.
 
- -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 13:24:09 +0100
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 13:28:59 +0100
 
 vibeos (1:0.2.5) unstable; urgency=medium
 
