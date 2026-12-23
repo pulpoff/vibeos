@@ -143,7 +143,7 @@ entry_look (View *v, const char *id, GIcon **icon, gboolean *special)
       /* Android's apps: Waydroid's own icon, where it is installed */
       GDesktopAppInfo *waydroid = !strcmp (id, NS_DU_ANDROID) ? app_info (v, "Waydroid") : NULL;
       if (waydroid && g_app_info_get_icon (G_APP_INFO (waydroid))) {
-        *icon = g_object_ref (g_app_info_get_icon (G_APP_INFO (waydroid)));
+        *icon = vibeos_app_icon (G_APP_INFO (waydroid));
         *special = FALSE;
       } else {
         *icon = g_themed_icon_new (SPECIAL[i].icon);
@@ -152,8 +152,8 @@ entry_look (View *v, const char *id, GIcon **icon, gboolean *special)
     }
   *special = FALSE;
   GDesktopAppInfo *info = app_info (v, id);
-  GIcon *gi = info ? g_app_info_get_icon (G_APP_INFO (info)) : NULL;
-  *icon = gi ? g_object_ref (gi) : g_themed_icon_new ("application-x-executable");
+  /* the app's icon as the home screen's icon pack draws it, as the other app lists here have it */
+  *icon = info ? vibeos_app_icon (G_APP_INFO (info)) : g_themed_icon_new ("application-x-executable");
   return g_strdup (info ? g_app_info_get_display_name (G_APP_INFO (info)) : id);
 }
 
@@ -227,6 +227,7 @@ fill_list (View *v, NsDuUsage *u)
       /* a symbolic icon in a circle, as a list row's coloured ones */
       icon = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
       gtk_widget_add_css_class (icon, "ns-data-special");
+      gtk_widget_add_css_class (icon, "vibeos-coin");   /* a coin while Business is the UI */
       gtk_widget_set_halign (img, GTK_ALIGN_CENTER);
       gtk_widget_set_hexpand (img, TRUE);
       gtk_widget_set_hexpand (icon, FALSE);   /* the circle stays a circle: the icon's expand stays in it */
@@ -680,6 +681,7 @@ open_app (View *list, const char *id)
     GtkWidget *circle = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class (circle, "ns-data-special");
     gtk_widget_add_css_class (circle, "ns-data-special-big");
+    gtk_widget_add_css_class (circle, "vibeos-coin");
     gtk_widget_set_hexpand (img, TRUE);
     gtk_widget_set_hexpand (circle, FALSE);
     gtk_box_append (GTK_BOX (circle), img);
