@@ -1,9 +1,10 @@
 // The looks Settings > Home screen lets a person choose (vibeos.Shell): the back gesture's "vibeos" (the edge bulging
 // under the finger) or "material" (the pill with its arrow), the charging animation's "vibeos" (the ring and the beam),
 // "oneui" (the bar along the bottom) or "none", and the top shade's "vibeos" (the cards), "vibeos2", VibeOS split (two
-// pages, the notifications and the quick settings), or "gnome", the mobile shell's own panel and shade left up instead
-// of VibeOS's (extension.js), its own icons and widgets, padded clear of the camera hole (statusbar.js's
-// padShellPanelForCutout).
+// pages, the notifications and the quick settings), "material", the cards in Android's own motion (shadematerial.js:
+// the tiles squeezed and the notifications spreading out under them on the first pull, the header turning into the big
+// clock's on the second), or "gnome", the mobile shell's own panel and shade left up instead of VibeOS's
+// (extension.js), its own icons and widgets, padded clear of the camera hole (statusbar.js's padShellPanelForCutout).
 // Read when they are used, never kept, so a change shows at the next gesture or the next time the shade opens - except
 // "gnome", which only takes effect at the next restart of the shell (extension.js builds the panel or VibeOS's own
 // once, at enable()); Settings asks to restart it the moment that one is picked (ns-pages.c).
@@ -13,7 +14,7 @@ import Gio from 'gi://Gio';
 const LOOKS = {
     'back-gesture-theme': ['vibeos', 'material'],
     'charging-theme': ['vibeos', 'oneui', 'none'],
-    'shade-notification-theme': ['vibeos', 'vibeos2', 'gnome'],
+    'shade-notification-theme': ['vibeos', 'vibeos2', 'material', 'gnome'],
 };
 
 let settings;
@@ -36,7 +37,7 @@ function look(key) {
 // the back gesture's: the edge's bulge (backmiui.js), or the pill with its arrow (backpanel.js)
 export const backGestureLook = () => look('back-gesture-theme');
 
-// the notification shade's: the cards the shade has (notifications.js), or HyperOS's
+// the notification shade's: the cards the shade has (notifications.js), HyperOS's, Android's motion, or GNOME's
 export const shadeLook = () => look('shade-notification-theme');
 
 // the charging animation's: the ring and beam (chargemiui.js), the bar (chargeoneui.js), or nothing (the lock screen's line)

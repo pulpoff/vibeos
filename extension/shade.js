@@ -28,6 +28,7 @@ import {Color, rgba, SHADE_PANEL, TabletShade, themed} from './palette.js';
 import {clipAbove, QSPanel} from './qs.js';
 import {wholeFrames} from './redraws.js';
 import {shadeLayout} from './shadelayout.js';
+import {stackEndHeight, stackFraction, stackTop, tileSquish, travel} from './shadematerial.js';
 import {NOTIFICATIONS_PAGE, pageAfter, pageOffsets, pageTarget, QS_PAGE, turnedState} from './shadepages.js';
 import {ShadeLook} from './shadelook.js';
 import {shadeLook} from './shellthemes.js';
@@ -57,6 +58,7 @@ const MIRROR_MS = 150;                  // the shade fading away around the brig
 const TABLET_FADE_FROM = 0.15;          // a tablet's quick settings and panel fade in over this part of the pull...
 const TABLET_FADE_TO = 0.7;             // ... as they come down
 const LAND_SLIDE = 288;                 // a phone's sideways pages come down this far with the pull
+const MATERIAL_EMPTY_ROWS = 132 * 3;    // Material: "No notifications" takes Android's empty shade view's room
 
 // the content's alpha over the expansion f: 0 below f 0.417, 0.164 at 0.5, 0.837 at 0.7
 export function contentAlpha(f) {
@@ -123,6 +125,7 @@ export const Shade = GObject.registerClass({
         geometry.connectObject('changed', () => this._fit(), this);
         this._layout = null;            // shadelayout.js's
         this._miuiLook = false;         // the Top shade theme the layout was made for
+        this._materialLook = false;
 
         // expansion: f (0..1), the overshoot in px, the QS expansion q (0..1)
         this._f = 0;
@@ -285,9 +288,24 @@ export const Shade = GObject.registerClass({
 
     // The theme read while the shade is shut, as it is about to be pulled: a change in Settings shows at the next pull
     _syncLook() {
-        if (this._f > 0 || this._tracking || this._anim || (shadeLook() === 'vibeos2') === this._miuiLook)
+        const look = shadeLook();
+        if (this._f > 0 || this._tracking || this._anim ||
+            ((look === 'vibeos2') === this._miuiLook && (look === 'material') === this._materialLook))
             return;
         this._fitLayout();
+    }
+
+    // Material's pull is as long as the QQS and the stack under it, within the layout's (shadematerial.js: travel); it
+    // is taken again as each drag, fling or close starts, so it follows the stack as it changes
+    _syncTravel() {
+        const layout = this._layout;
+        if (!layout?.material)
+            return;
+        H = travel(layout.panel.top, layout.rows.top, this._materialRows(), layout.travel);
+    }
+
+    _materialRows() {
+        return this._stack.isEmpty ? MATERIAL_EMPTY_ROWS : this._stack.rowsHeight;
     }
 
     endPull(cancelled) {
@@ -335,11 +353,15 @@ export const Shade = GObject.registerClass({
         this._qs.stopScroll();
         this._finishPage();
         this._stopAnimation();
+        this._syncTravel();
         this._tracking = true;
         this._dragOpen = open;
         this._dragToQs = toQs;
         this._dragStartP = startP ?? this._position;
-        this._dragStartY = gesture.get_centroid_abs().y;
+        // Material's pull from the status bar is where the finger is from where it went down, the touch slop too
+        // (NPVC: the expand motion starts at the touch, so the panel takes the slop at once)
+        const fromTouch = this._layout?.material && !open && !toQs && startP === null;
+        this._dragStartY = (fromTouch ? gesture.get_begin_centroid_abs() : gesture.get_centroid_abs()).y;
         this._velocity.clear();
         this._trackVelocity(gesture);
         if (!open) {
@@ -363,6 +385,7 @@ export const Shade = GObject.registerClass({
         if (!this._tracking)
             return;
         this._trackVelocity(gesture);
+        this._syncTravel();
         const dy = (gesture.get_centroid_abs().y - this._dragStartY) * SCALE;
         // a pull from the status bar stops at the QQS; on the open shade the drag reaches the full QS, as does a
         // two-finger pull over the same way as a one-finger one
@@ -503,6 +526,7 @@ export const Shade = GObject.registerClass({
     // NPVC.flingToHeight: open to H with an overshoot that depends on the velocity, or close
     _flingPanel(expand, v) {
         this._stopAnimation();
+        this._syncTravel();
         const cur = this._f * H;
         const over0 = this._over;
         if (expand) {
@@ -607,6 +631,7 @@ export const Shade = GObject.registerClass({
         if (this._tracking || this._f === 0)
             return;
         this._stopAnimation();
+        this._syncTravel();
         const p0 = this._position, over0 = this._over;
         const {duration, interpolator} = fling(p0, 0, 0, {maxLength: 0.6, speedUpFactor: 0.6, maxDistance: SCREEN_H});
         this._anim = animate(this, {
@@ -787,18 +812,31 @@ export const Shade = GObject.registerClass({
     // A phone's: the panel's top comes down from the status bar's bottom to the layout's, then the second pull takes it
     // down off the screen. The quick settings are cut at it, its cards fade in with the header at the end of the pull
     // (contentAlpha), and the panel itself shows from the start, with the blur and the dim behind.
+    // Material's (shadematerial.js): the panel comes down from the screen's top, the stack's rows squeezed as Android's
+    // are, the QQS tiles squished with them; on the second pull the panel and the notifications slide down off the
+    // screen as they are, unfaded.
     _applyPhone() {
         const f = this._f, q = this._q, over = this._over, m = this._mirror, layout = this._layout;
         this.visible = f > 0 || this._tracking;
         this._updateDepth(f);
 
         const {panel, header} = layout;
-        const top = lerp(header.height, panel.top + over, f) + q * (HEIGHT - panel.top);
+        const material = !!layout.material;
+        let top, ratio, squish = 1;
+        if (material) {
+            const E = stackEndHeight(panel.top, layout.rows.top, this._materialRows(), layout.travel);
+            top = stackTop(f, panel.top, over) + q * (HEIGHT - panel.top);
+            ratio = stackFraction(f, E, layout.rows.top);
+            squish = tileSquish(ratio);
+        } else {
+            top = lerp(header.height, panel.top + over, f) + q * (HEIGHT - panel.top);
+            ratio = lerp(STACK_START_FRACTION, 1, f);
+        }
         this._stackY = top;
         const content = contentAlpha(f);
 
         this._tint.opacity = Math.round(255 * f * (1 - m));
-        this._qs.layoutFor({q, contentAlpha: content, mirror: m});
+        this._qs.layoutFor({q, contentAlpha: content, mirror: m, squish});
         this._qs.set_clip(0, 0, this.width, Math.max(px(top), 0));
         // the status bar fades as the screen behind blurs; the header takes its line
         if (this._statusBar && this._tv === null) {
@@ -806,12 +844,11 @@ export const Shade = GObject.registerClass({
             this._statusBar.setLineHidden(content > 0);
         }
 
-        const away = 1 - clamp(q);
+        const away = material ? 1 : 1 - clamp(q);
         this._scrim.set_position(px(panel.x), px(top));
         this._scrim.opacity = Math.round(255 * f * (1 - m) * away * (1 - this._stack.emptyAlpha));
         this._scrim.visible = this._scrim.opacity > 0;
-        this._stack.layoutFor({stackY: top, ratio: lerp(STACK_START_FRACTION, 1, f), alpha: content * (1 - m) * away,
-            clipTop: header.height});
+        this._stack.layoutFor({stackY: top, ratio, alpha: content * (1 - m) * away, clipTop: header.height});
 
         this._applyBlur();
         this.emit('expansion-changed');
@@ -1024,8 +1061,9 @@ export const Shade = GObject.registerClass({
     _fitLayout() {
         const before = this._layout;
         this._miuiLook = shadeLook() === 'vibeos2';
+        this._materialLook = shadeLook() === 'material';
         const layout = this._layout = shadeLayout(this._statusBar?.barHeight ?? BAR_HEIGHT,
-            this._statusBar?.cutout?.insets, this._miuiLook);
+            this._statusBar?.cutout?.insets, this._miuiLook, this._materialLook);
         H = layout.travel;
         QS_TRAVEL = layout.qsTravel;
         // A phone turned with the shade open: it stays open, showing what it showed (shadepages.js turnedState);
