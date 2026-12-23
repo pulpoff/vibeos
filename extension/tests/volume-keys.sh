@@ -226,6 +226,10 @@ export function vibrate() {
 }
 EOF2
 printf "export function raiseToTop() {}\n" > "$t/endmark.js"
+# the Top shade's sculpted looks (qsskin.js, shellthemes.js, volumeskin.js): none chosen here, as the theme's dialog
+printf "export const prebake = () => () => {};\nexport const skinOf = () => null;\n" > "$t/qsskin.js"
+printf "export const shadeLook = () => 'vibeos';\nexport const watchShadeLook = () => () => {};\n" > "$t/shellthemes.js"
+printf "export class VolumeSkin {}\n" > "$t/volumeskin.js"
 printf "export const _ = s => s;\nexport const pgettext = (c, s) => s;\n" > "$t/l10n.js"
 printf "export function openSettings() {}\n" > "$t/settings.js"
 printf "export function sounds() {\n    return {setMixer() {}, volumeChanged() {}};\n}\n" > "$t/sounds.js"
