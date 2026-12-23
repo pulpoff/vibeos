@@ -200,8 +200,9 @@ prog_load (guint32 type, guint32 attach, const struct bpf_insn *source, guint n,
     attr.expected_attach_type = attach;
     attr.insns = (guint64) (uintptr_t) insns;
     attr.insn_cnt = n;
-    /* no helper the programs call is GPL-only: the licence is the project's */
-    attr.license = (guint64) (uintptr_t) "PolyForm-Noncommercial-1.0.0";
+    /* the licence is the project's, GPL-3.0-or-later, which the kernel takes as "GPL" (the programs call no
+     * GPL-only helper either way) */
+    attr.license = (guint64) (uintptr_t) "GPL";
     g_strlcpy (attr.prog_name, name, sizeof (attr.prog_name));
     if (log) {
       attr.log_level = 1;
