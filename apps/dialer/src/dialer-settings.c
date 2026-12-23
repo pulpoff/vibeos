@@ -247,7 +247,7 @@ struct _DialerSettings
   GSettings *settings;
   GtkWidget *box, *title, *stack;
   GPtrArray *levels;            /* Level: the top list, then the pages opened from it */
-  GtkWidget *sort_summary, *format_summary, *ringtone_summary;
+  GtkWidget *sort_summary, *format_summary, *ringtone_summary, *answer_summary;
 };
 
 G_DEFINE_FINAL_TYPE (DialerSettings, dialer_settings, GTK_TYPE_WIDGET)
@@ -468,7 +468,9 @@ show_choice (DialerSettings *self, const char *title, const char * const *entrie
       gtk_widget_set_margin_start (radio, CHOICE_RADIO);
       gtk_box_append (GTK_BOX (row), radio);
       gtk_label_set_xalign (GTK_LABEL (label), 0);
-      gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+      /* at a large font size an entry takes two lines rather than end in "…" (the row grows from CHOICE_HEIGHT) */
+      gtk_label_set_wrap (GTK_LABEL (label), TRUE);
+      gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
       gtk_widget_set_hexpand (label, TRUE);
       gtk_widget_set_margin_start (label, CHOICE_TEXT - 1 - RADIO);
       gtk_widget_set_margin_end (label, CHOICE_RADIO);
@@ -855,6 +857,53 @@ add_voice_masking_row (DialerSettings *self, GtkWidget *page)
     }
 }
 
+/* ---- Answer calls with ----------------------------------------------------------------------------------------
+ *
+ * A choice on the first page (answer-with): the swipe, or two big buttons that fill the lower part of the answer
+ * screen, each taken by two taps or by a volume key (answer-view.c, answer-taps.c). Vision help shows the buttons
+ * whatever is chosen here. */
+
+static const char *
+answer_with_label (int index)
+{
+  if (index)
+    /* TRANSLATORS: "Answer calls with": two big buttons filling the answer screen, answer above decline */
+    return _("Two big buttons");
+  /* TRANSLATORS: "Answer calls with": the circle swiped up to answer, down to decline */
+  return C_("answer calls with", "Swipe");
+}
+
+static void
+sync_answer_summary (DialerSettings *self)
+{
+  gtk_label_set_label (GTK_LABEL (self->answer_summary),
+                       answer_with_label (g_settings_get_enum (self->settings, "answer-with")));
+}
+
+static void
+on_answer_with_chosen (DialerSettings *self, int index)
+{
+  g_settings_set_enum (self->settings, "answer-with", index);
+  sync_answer_summary (self);
+}
+
+static void
+on_answer_with_clicked (DialerSettings *self)
+{
+  const char *entries[] = { answer_with_label (0), answer_with_label (1), NULL };
+
+  show_choice (self, _("Answer calls with"), entries, g_settings_get_enum (self->settings, "answer-with"),
+               on_answer_with_chosen);
+}
+
+static void
+add_answer_with_row (DialerSettings *self, GtkWidget *page)
+{
+  g_signal_connect_swapped (add_row (page, _("Answer calls with"), NULL, NULL, &self->answer_summary), "clicked",
+                            G_CALLBACK (on_answer_with_clicked), self);
+  sync_answer_summary (self);
+}
+
 /* ---- Blocked numbers: a page with a theme of its own ----------------------------------------------------------
  *
  * The explanation, then "Add a number"; each blocked number is a row with an X that unblocks it. Left out: the
@@ -1095,7 +1144,8 @@ dialer_settings_new (GSettings *settings)
   gtk_widget_set_vexpand (self->stack, TRUE);
   gtk_box_append (GTK_BOX (self->box), self->stack);
 
-  /* the top list: title-only rows (Voice masking's switch with its summary), no icons, no dividers */
+  /* the top list: title-only rows (Answer calls with's choice and Voice masking's switch with their summaries), no
+   * icons, no dividers */
   top = page_new ();
   g_signal_connect_swapped (add_row (top, _("Display options"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_display_options), self);
@@ -1103,6 +1153,7 @@ dialer_settings_new (GSettings *settings)
                             G_CALLBACK (on_sounds), self);
   g_signal_connect_swapped (add_row (top, _("Call recording"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_call_recording), self);
+  add_answer_with_row (self, top);
   add_voice_masking_row (self, top);
   g_signal_connect_swapped (add_row (top, _("Blocked numbers"), NULL, NULL, NULL), "clicked",
                             G_CALLBACK (on_blocked), self);

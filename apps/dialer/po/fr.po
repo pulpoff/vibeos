@@ -62,17 +62,6 @@ msgstr "Touchez encore pour répondre"
 msgid "Tap again to decline"
 msgstr "Touchez encore pour refuser"
 
-# android: Dialer contact_grid_incoming_voice_call
-#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
-#: src/answer-view.c src/incall-view.c
-msgid "Call from"
-msgstr "Appel de"
-
-# android: Dialer call_incoming_swipe_to_reject
-#: src/answer-view.c
-msgid "Swipe down to reject"
-msgstr "Balayer l'écran vers le bas pour refuser l'appel"
-
 #. TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +")
 #: src/answer-view.c
 msgid "Answer · Vol +"
@@ -91,6 +80,38 @@ msgstr "Refuser · Vol −"
 #: src/answer-view.c
 msgid "Volume down, or say decline, or double tap"
 msgstr "Volume moins, dites refuser ou touchez deux fois"
+
+#. TRANSLATORS: the answer screen with "Answer calls with: Two big buttons": the upper button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Answer"
+msgstr "Répondre"
+
+#. TRANSLATORS: the answer screen with Two big buttons, under "Answer": two taps on the button, or the volume key
+#: src/answer-view.c
+msgid "Tap twice, or press volume up"
+msgstr "Touchez deux fois ou appuyez sur Volume plus"
+
+#. TRANSLATORS: the answer screen with Two big buttons: the lower button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Decline"
+msgstr "Refuser"
+
+#: src/answer-view.c
+msgid "Tap twice, or press volume down"
+msgstr "Touchez deux fois ou appuyez sur Volume moins"
+
+# android: Dialer contact_grid_incoming_voice_call
+#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
+#: src/answer-view.c src/incall-view.c
+msgid "Call from"
+msgstr "Appel de"
+
+# android: Dialer call_incoming_swipe_to_reject
+#: src/answer-view.c
+msgid "Swipe down to reject"
+msgstr "Balayer l'écran vers le bas pour refuser l'appel"
 
 # android: Etar today (other app, several translations, short)
 #: src/call-dates.c
@@ -761,6 +782,21 @@ msgstr "Votre correspondant entend votre voix plus grave"
 #: src/dialer-settings.c
 msgid "This phone can't change your voice in calls"
 msgstr "Ce téléphone ne peut pas modifier votre voix pendant les appels"
+
+#. TRANSLATORS: "Answer calls with": two big buttons filling the answer screen, answer above decline
+#: src/dialer-settings.c
+msgid "Two big buttons"
+msgstr "Deux grands boutons"
+
+#. TRANSLATORS: "Answer calls with": the circle swiped up to answer, down to decline
+#: src/dialer-settings.c
+msgctxt "answer calls with"
+msgid "Swipe"
+msgstr "Balayer"
+
+#: src/dialer-settings.c
+msgid "Answer calls with"
+msgstr "Répondre aux appels avec"
 
 # android: Dialer unblock_report_number_alert_title
 #: src/dialer-settings.c src/recents-page.c

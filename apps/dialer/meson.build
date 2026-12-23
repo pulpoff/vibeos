@@ -44,7 +44,7 @@ executable('vibeos-dialer', 'src/dialer-main.c', 'src/dialer-window.c', 'src/dia
            'src/call-details.c', 'src/call-stats.c', 'src/dialer-settings.c', 'src/popup-menu.c', 'src/empty-view.c',
            'src/call-dates.c', 'src/text.c', 'src/incall-window.c', 'src/incall-view.c', 'src/incall-button.c',
            'src/incall-buttons.c',
-           'src/answer-view.c', 'src/avatar.c', 'src/caller.c', 'src/calls-client.c', 'src/phone.c',
+           'src/answer-view.c', 'src/answer-taps.c', 'src/avatar.c', 'src/caller.c', 'src/calls-client.c', 'src/phone.c',
            'src/recording-player.c', 'src/ussd-dialog.c', resources,
            link_with: [common, call_audio_ucm, sounds], include_directories: sounds_inc, install: true,
            dependencies: [gio, ebook, m, gtk, dependency('vibeos-1'), dependency('spongy-gtk-1'),
@@ -117,6 +117,10 @@ test('call-recorder', executable('test-call-recorder', 'tests/test-call-recorder
      timeout: 240, env: test_env + ['G_TEST_SRCDIR=' + meson.current_source_dir(),
                                    'GST_REGISTRY_1_0=' + meson.current_build_dir() / 'test-call-recorder-registry.bin'])
 
+# the answer screen's two halves: which touches answer or decline, with Vision help's timing and Two big buttons'
+test('answer-taps', executable('test-answer-taps', 'tests/test-answer-taps.c', 'src/answer-taps.c',
+                               dependencies: gio),
+     env: test_env)
 test('incall-buttons', executable('test-incall-buttons', 'tests/test-incall-buttons.c', 'src/incall-buttons.c',
                                    dependencies: gio),
      env: test_env)

@@ -53,16 +53,6 @@ msgstr "הקישו שוב כדי לענות"
 msgid "Tap again to decline"
 msgstr "הקישו שוב כדי לדחות"
 
-# android: Dialer contact_grid_incoming_voice_call
-#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
-#: src/answer-view.c src/incall-view.c
-msgid "Call from"
-msgstr "שיחה מאת"
-
-#: src/answer-view.c
-msgid "Swipe down to reject"
-msgstr "יש להחליק למטה כדי לדחות"
-
 #. TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +")
 #: src/answer-view.c
 msgid "Answer · Vol +"
@@ -81,6 +71,37 @@ msgstr "דחייה · עוצמה −"
 #: src/answer-view.c
 msgid "Volume down, or say decline, or double tap"
 msgstr "הנמכת עוצמה, אמרו דחה או הקישו פעמיים"
+
+#. TRANSLATORS: the answer screen with "Answer calls with: Two big buttons": the upper button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Answer"
+msgstr "מענה"
+
+#. TRANSLATORS: the answer screen with Two big buttons, under "Answer": two taps on the button, or the volume key
+#: src/answer-view.c
+msgid "Tap twice, or press volume up"
+msgstr "הקישו פעמיים או לחצו על הגברת עוצמה"
+
+#. TRANSLATORS: the answer screen with Two big buttons: the lower button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Decline"
+msgstr "דחייה"
+
+#: src/answer-view.c
+msgid "Tap twice, or press volume down"
+msgstr "הקישו פעמיים או לחצו על הנמכת עוצמה"
+
+# android: Dialer contact_grid_incoming_voice_call
+#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
+#: src/answer-view.c src/incall-view.c
+msgid "Call from"
+msgstr "שיחה מאת"
+
+#: src/answer-view.c
+msgid "Swipe down to reject"
+msgstr "יש להחליק למטה כדי לדחות"
 
 # android: Dialer call_log_header_today
 #: src/call-dates.c
@@ -749,6 +770,21 @@ msgstr "הצד השני שומע את הקול שלך עמוק יותר"
 #: src/dialer-settings.c
 msgid "This phone can't change your voice in calls"
 msgstr "הטלפון הזה לא יכול לשנות את הקול שלך בשיחות"
+
+#. TRANSLATORS: "Answer calls with": two big buttons filling the answer screen, answer above decline
+#: src/dialer-settings.c
+msgid "Two big buttons"
+msgstr "שני לחצנים גדולים"
+
+#. TRANSLATORS: "Answer calls with": the circle swiped up to answer, down to decline
+#: src/dialer-settings.c
+msgctxt "answer calls with"
+msgid "Swipe"
+msgstr "החלקה"
+
+#: src/dialer-settings.c
+msgid "Answer calls with"
+msgstr "מענה לשיחות באמצעות"
 
 # android: Dialer unblock_report_number_alert_title
 #: src/dialer-settings.c src/recents-page.c

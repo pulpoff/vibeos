@@ -61,17 +61,6 @@ msgstr "Коснитесь ещё раз, чтобы ответить"
 msgid "Tap again to decline"
 msgstr "Коснитесь ещё раз, чтобы отклонить"
 
-# android: Dialer contact_grid_incoming_voice_call
-#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
-#: src/answer-view.c src/incall-view.c
-msgid "Call from"
-msgstr "Вызов от"
-
-# android: Dialer call_incoming_swipe_to_reject
-#: src/answer-view.c
-msgid "Swipe down to reject"
-msgstr "Чтобы отклонить вызов, проведите по экрану вниз"
-
 #. TRANSLATORS: the answer screen in Vision help: the word, and the volume key that does it ("Vol +")
 #: src/answer-view.c
 msgid "Answer · Vol +"
@@ -90,6 +79,38 @@ msgstr "Отклонить · Громк. −"
 #: src/answer-view.c
 msgid "Volume down, or say decline, or double tap"
 msgstr "Громкость вниз, скажите «отклонить» или коснитесь дважды"
+
+#. TRANSLATORS: the answer screen with "Answer calls with: Two big buttons": the upper button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Answer"
+msgstr "Ответить"
+
+#. TRANSLATORS: the answer screen with Two big buttons, under "Answer": two taps on the button, or the volume key
+#: src/answer-view.c
+msgid "Tap twice, or press volume up"
+msgstr "Коснитесь дважды или нажмите кнопку громкости вверх"
+
+#. TRANSLATORS: the answer screen with Two big buttons: the lower button's word
+#: src/answer-view.c
+msgctxt "answer button"
+msgid "Decline"
+msgstr "Отклонить"
+
+#: src/answer-view.c
+msgid "Tap twice, or press volume down"
+msgstr "Коснитесь дважды или нажмите кнопку громкости вниз"
+
+# android: Dialer contact_grid_incoming_voice_call
+#. the top row: "Call from"; the bottom row: the number's kind and the number, for a contact
+#: src/answer-view.c src/incall-view.c
+msgid "Call from"
+msgstr "Вызов от"
+
+# android: Dialer call_incoming_swipe_to_reject
+#: src/answer-view.c
+msgid "Swipe down to reject"
+msgstr "Чтобы отклонить вызов, проведите по экрану вниз"
 
 # android: Dialer call_log_header_today
 #: src/call-dates.c
@@ -769,6 +790,21 @@ msgstr "Собеседник слышит ваш голос ниже"
 #: src/dialer-settings.c
 msgid "This phone can't change your voice in calls"
 msgstr "Этот телефон не может изменять ваш голос во время звонков"
+
+#. TRANSLATORS: "Answer calls with": two big buttons filling the answer screen, answer above decline
+#: src/dialer-settings.c
+msgid "Two big buttons"
+msgstr "Две большие кнопки"
+
+#. TRANSLATORS: "Answer calls with": the circle swiped up to answer, down to decline
+#: src/dialer-settings.c
+msgctxt "answer calls with"
+msgid "Swipe"
+msgstr "Смахивание"
+
+#: src/dialer-settings.c
+msgid "Answer calls with"
+msgstr "Способ ответа на вызовы"
 
 # android: Dialer unblock_report_number_alert_title
 #: src/dialer-settings.c src/recents-page.c
