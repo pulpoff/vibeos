@@ -33,6 +33,10 @@
 //   I  taken out of full screen again with the keys down and put at its place, then the keys up: fitted above them
 //      from that place (from mutter's place for the unmaximize, which the client's late ack of it had the window's
 //      constraint take for the last asked: Dictate at 0,28, one-style's keys run on next-026, 12-19).
+//   J  the keys up, a move by the header that ends while the app is busy (its field's focus, which the move took, back
+//      1.5 s after the finger lifted, as a busy device has it): the keys stay up, the window fitted above them again
+//      from where it was let go (they went 60 ms after the lift, or FOCUS_WAIT_MS after the move ended, unless the
+//      focus was back by then: E failed so on the rig with six shells at once).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -134,6 +138,11 @@ export async function run() {
     touch = global.stage.context.get_backend().get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
     await setScale();
+    // the shell's notice that there is no display manager here ("Screen Lock disabled") stays as a banner over the
+    // window's top until the user is active: put away, so that a tap there is the window's (a header tap of G's took
+    // the banner, which took the key focus and closed the keys)
+    for (const source of Main.messageTray.getSources())
+        source.destroy();
     await sleep(800);
     const kb = await import(`file://${DIR}/ext/keyboard/keyboard.js`);
     const G = await import(`file://${DIR}/ext/freegeometry.js`);
@@ -422,6 +431,31 @@ export async function run() {
     await closeKeys();
     await sleep(800);
     check('I: as the keys go, back at that place', fmt(frame()) === fmt(putI), `${fmt(putI)} -> ${fmt(frame())}`);
+
+    // J
+    await put(160, 92, 960, 600);
+    await openKeys();
+    await until(() => !win.__vibeosSettleId, 5000);
+    const ownJ = own();
+    [x, y] = header();
+    down(x, y);
+    for (let i = 1; i <= 30; i++) {
+        touch.notify_touch_motion(now(), 0, x + 2 * i, y + 1.5 * i);
+        await sleep(16);
+    }
+    // (the move under way, its taking of the field's focus handled by the app: then the app busy, the finger lifted)
+    await sleep(300);
+    const heldJ = !!keyboard().__vibeosCloseHeld;
+    client.send('stall 1500');
+    await sleep(100);
+    up();
+    await sleep(3000);
+    const oJ = own();
+    f = frame();
+    check('J: a move with the keys up that ends while the app is busy: the keys still up, fitted again where it went',
+        keysUp() && !!win.__vibeosKeys && near(oJ.x, ownJ.x + 60, 6) && near(oJ.y, ownJ.y + 45, 6) &&
+        oJ.width === ownJ.width && oJ.height === ownJ.height && near(f.y + f.height, keysTop() - room, 2),
+        `the close held as the move went ${heldJ}; own ${fmt(ownJ)} -> ${fmt(oJ)}, frame ${fmt(f)}, keys ${keysUp()}`);
 
     await closeKeys();
     client.send('quit');
