@@ -255,6 +255,8 @@ static const struct {
   { "get_phone_switches", DICTATE_RISK_EVERYDAY },
   { "set_volume", DICTATE_RISK_EVERYDAY },
   { "set_brightness", DICTATE_RISK_EVERYDAY },
+  { "set_text_size", DICTATE_RISK_EVERYDAY },
+  { "open_settings_page", DICTATE_RISK_EVERYDAY },
   { "media_control", DICTATE_RISK_EVERYDAY },
 
   { "get_recent_calls", DICTATE_RISK_PERSONAL },

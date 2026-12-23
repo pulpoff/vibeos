@@ -3,7 +3,7 @@
  * the key it lands on and enters it as it lifts there, whatever the others do, as on the lock screen's pad
  * (extension/bouncer.js, pressable) (owner, 2026-12-05: a fast second finger is never lost on any PIN pad).
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #pragma once
 

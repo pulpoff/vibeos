@@ -12,12 +12,6 @@ fm_rgba (VibeosColor color)
   return vibeos_color (color);
 }
 
-char *
-fm_caps (const char *label)
-{
-  return g_utf8_strup (label, -1);
-}
-
 GtkWidget *
 fm_label (const char *text, const char *css_class, double size, gboolean wrap)
 {
@@ -66,18 +60,8 @@ fm_icon_button (const char *icon_name, const char *name, int width, int height)
 GtkWidget *
 fm_text_button (const char *label)
 {
-  g_autofree char *caps = fm_caps (label);
-  GtkWidget *text = gtk_label_new (caps);
-  GtkWidget *button;
-
-  vibeos_label_set_font_padding_sp (text, 14);
-  gtk_widget_set_valign (text, GTK_ALIGN_CENTER);
-  gtk_widget_set_halign (text, GTK_ALIGN_CENTER);
-  button = vibeos_pressable_new (text);
-  gtk_widget_add_css_class (button, "fm-text-button");
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 2);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
-  return button;
+  /* every app's text button (48 dp, 14 sp medium), its label as written */
+  return vibeos_text_button_new (label);
 }
 
 /* ---- the check box and the radio button ------------------------------------------------------------------------ */

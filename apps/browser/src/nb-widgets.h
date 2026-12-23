@@ -77,10 +77,9 @@ GtkWidget *nb_mark_new            (NbMarkKind kind);
 gboolean   nb_mark_get_active     (NbMark *self);
 void       nb_mark_set_active     (NbMark *self, gboolean active);
 
-/* A toolbar: the up arrow (accessible name "Back") calling `up`, the title (at `title_size`, or the default size),
- * and `actions` (or NULL) at the end. */
-GtkWidget *nb_toolbar_new         (const char *title, double title_size, GCallback up, gpointer data,
-                                   GtkWidget *actions);
+/* A toolbar: the up arrow (accessible name "Back") calling `up`, the title (every top bar's), and `actions` (or
+ * NULL) at the end. */
+GtkWidget *nb_toolbar_new         (const char *title, GCallback up, gpointer data, GtkWidget *actions);
 GtkWidget *nb_toolbar_get_title   (GtkWidget *toolbar);
 /* an icon button for a toolbar's actions, `color` a CSS class for its tint */
 GtkWidget *nb_action_button       (const char *icon_name, const char *tooltip);

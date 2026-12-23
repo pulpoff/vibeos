@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the tests' stand-in for gsettings-desktop-schemas' org.gnome.desktop.interface (the tests' own directories hide
+     the system's): only the key Vibe's set_text_size changes, with its range and default -->
+<schemalist>
+  <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
+    <key name="text-scaling-factor" type="d">
+      <range min="0.5" max="3.0"/>
+      <default>1.0</default>
+      <summary>Text scaling factor</summary>
+    </key>
+  </schema>
+</schemalist>

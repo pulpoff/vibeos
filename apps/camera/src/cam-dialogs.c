@@ -144,8 +144,6 @@ cam_location_dialog (GtkWidget *parent, CamLocationDone done, gpointer data)
   gtk_widget_set_margin_top (body, gtk_widget_get_margin_top (body) + 16);
   gtk_box_append (GTK_BOX (texts), body);
   gtk_widget_set_margin_top (buttons, 24);
-  gtk_widget_add_css_class (later, "cam-location-button");
-  gtk_widget_add_css_class (turn_on, "cam-location-button");
   gtk_center_box_set_start_widget (GTK_CENTER_BOX (buttons), later);
   gtk_center_box_set_end_widget (GTK_CENTER_BOX (buttons), turn_on);
   gtk_box_append (GTK_BOX (texts), buttons);

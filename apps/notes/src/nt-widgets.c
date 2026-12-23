@@ -179,13 +179,13 @@ nt_label_new (const char *text, const char *css, gboolean wrap)
   return label;
 }
 
-GtkWidget *
-nt_chip_new (const char *icon_name, const char *text, gboolean struck)
+/* a chip's or a tag's content: an icon (or none) and a text */
+static GtkWidget *
+chip_box_new (const char *icon_name, const char *text, gboolean struck)
 {
   GtkWidget *chip = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   GtkWidget *label = gtk_label_new (NULL);
 
-  gtk_widget_add_css_class (chip, "nt-chip");
   if (icon_name)
     {
       GtkWidget *icon = gtk_image_new_from_icon_name (icon_name);
@@ -207,6 +207,25 @@ nt_chip_new (const char *icon_name, const char *text, gboolean struck)
   gtk_box_append (GTK_BOX (chip), label);
   gtk_widget_set_valign (chip, GTK_ALIGN_CENTER);
   return chip;
+}
+
+GtkWidget *
+nt_chip_new (const char *icon_name, const char *text, gboolean struck)
+{
+  GtkWidget *chip = chip_box_new (icon_name, text, struck);
+
+  gtk_widget_add_css_class (chip, "vibeos-chip");
+  gtk_widget_add_css_class (chip, "nt-chip");
+  return chip;
+}
+
+GtkWidget *
+nt_tag_new (const char *icon_name, const char *text, gboolean struck)
+{
+  GtkWidget *tag = chip_box_new (icon_name, text, struck);
+
+  gtk_widget_add_css_class (tag, "nt-tag");
+  return tag;
 }
 
 void

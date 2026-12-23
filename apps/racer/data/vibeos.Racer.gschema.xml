@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="vibeos-racer">
+  <schema id="vibeos.Racer" path="/vibeos/Racer/">
+    <key name="skill" type="s">
+      <choices>
+        <choice value="relaxed"/>
+        <choice value="steady"/>
+        <choice value="sharp"/>
+      </choices>
+      <default>"steady"</default>
+      <summary>The rivals</summary>
+      <description>How the five rival cars drive: relaxed ones keep to the roads, sharp ones cut across and drift.</description>
+    </key>
+    <key name="controls-opacity" type="s">
+      <choices>
+        <choice value="low"/>
+        <choice value="medium"/>
+        <choice value="high"/>
+      </choices>
+      <default>"medium"</default>
+      <summary>How clearly the touch controls show</summary>
+      <description>The steering slider and the right thumb's pad, drawn over the race while it is played by touch: fainter or clearer. A thumb on one shows it clearer still.</description>
+    </key>
+    <key name="races" type="i">
+      <default>0</default>
+      <summary>Races started</summary>
+      <description>How many races have been started, so that the controls are explained in words in the first two only.</description>
+    </key>
+    <key name="map-style" type="s">
+      <choices>
+        <choice value="day"/>
+        <choice value="sepia"/>
+        <choice value="winter"/>
+        <choice value="blueprint"/>
+      </choices>
+      <default>"day"</default>
+      <summary>The map's look</summary>
+      <description>How the paper map is printed: day, sepia, winter or blueprint. All but day open with the Atlas's stamps.</description>
+    </key>
+    <key name="music" type="b">
+      <default>true</default>
+      <summary>Music</summary>
+      <description>Whether the races have their music; the cars and the bumps are heard either way.</description>
+    </key>
+    <key name="car-body" type="i">
+      <range min="0" max="3"/>
+      <default>0</default>
+      <summary>The player's car</summary>
+      <description>Its body: 0 the buggy, 1 the van, 2 the roadster, 3 the bubble car.</description>
+    </key>
+    <key name="car-colour" type="i">
+      <range min="0" max="5"/>
+      <default>0</default>
+      <summary>The player's car's colour</summary>
+      <description>0 orange, 1 blue, 2 amber, 3 green, 4 violet, 5 pink. The rivals take the other colours.</description>
+    </key>
+    <key name="car-pattern" type="i">
+      <range min="0" max="3"/>
+      <default>1</default>
+      <summary>The player's car's pattern</summary>
+      <description>0 plain, 1 a stripe, 2 dots, 3 a zigzag.</description>
+    </key>
+    <key name="records" type="a{s(du)}">
+      <default>{}</default>
+      <summary>The maps raced</summary>
+      <description>By each map's six-letter code: the best time on it, in seconds, and the stamps earned there (0 to 3).</description>
+    </key>
+  </schema>
+</schemalist>

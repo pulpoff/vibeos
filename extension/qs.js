@@ -23,6 +23,7 @@ import {MediaCard} from './media.js';
 import {Color, cogl, font, fontName, mix, rgba, setSource, SurfaceEffect, TabletShade, themed} from './palette.js';
 import {ButtonSkin, dropSkinCaches, PanelSkin, PillSkin, prebake, SliderSkin, TileSkin} from './qsskin.js';
 import {openSettings} from './settings.js';
+import {qqsRowY, squished} from './shadematerial.js';
 import {SpongyList} from './spongy.js';
 import {BAR_HEIGHT, inkBox, SYSTEM_SPAN, SystemIcons} from './statusbar.js';
 import {TileEditPage} from './tileedit.js';
@@ -412,6 +413,7 @@ class Tile extends St.Button {
         this._colorT = 1;
         state.connectObject('changed', () => this._sync(), this);
         this._heightPx = TILE_H;
+        this._squish = 1;               // Material's first pull: the share of its height it has (setSquish)
         this._applyStyle();
         this._sync();
         // its colours are the palette's arrays: drawn again in the theme's as it changes
@@ -501,6 +503,7 @@ class Tile extends St.Button {
     // is a toggle in the toggles card, @size square (screen px), its corners a third of that as a tile's are, in the
     // toggles' colours.
     setLand(land, size = TILE_H) {
+        this.setSquish(1);
         if (land === this._land && (this.wide || !land || size === this._heightPx))
             return;
         this._land = land;
@@ -525,6 +528,37 @@ class Tile extends St.Button {
         this._layoutContent();
     }
 
+    // Material's first pull (shadematerial.js, SquishTile): the tile @k of its height, and its icon's target too, the
+    // icon and the labels their size, centred and cut to it
+    setSquish(k) {
+        if (Math.abs(k - this._squish) < 0.0005)
+            return;
+        this._squish = k;
+        this._applySquish();
+    }
+
+    _applySquish() {
+        const k = this._squish;
+        const {height, offset} = squished(this._heightPx, k);
+        this.height = px(height);
+        if (k < 1) {
+            this._content.translation_y = px(offset);
+            this._content.set_clip(0, px(-offset), px(this._w), px(height));
+        } else {
+            this._content.translation_y = 0;
+            this._content.remove_clip();
+        }
+        this._placeTarget();
+    }
+
+    _placeTarget() {
+        if (!this._target)
+            return;
+        const h = TABLET_TARGET * this._squish;
+        this._target.set_size(px(TABLET_TARGET), px(h));
+        this._target.set_position(px(TABLET_TARGET_INSET), px(this._heightPx / 2 - h / 2));
+    }
+
     // the tile's width (screen px), from the layout
     setWidthPx(w) {
         if (Math.abs(w - this._w) < 0.01)
@@ -532,6 +566,8 @@ class Tile extends St.Button {
         this._w = w;
         this.width = px(w);
         this._layoutContent();
+        if (this._squish < 1)
+            this._applySquish();
     }
 
     _layoutContent() {
@@ -545,7 +581,7 @@ class Tile extends St.Button {
             return;
         }
         this._icon.set_position(px(LARGE_ICON_CX - LARGE_ICON / 2), px(cy - LARGE_ICON / 2));
-        this._target?.set_position(px(TABLET_TARGET_INSET), px(cy - TABLET_TARGET / 2));
+        this._placeTarget();
         const textW = px(Math.max(w - LARGE_TEXT_X - TABLET_TEXT_END, 0));
         this._label.width = textW;
         this._secondary.width = textW;
@@ -1802,15 +1838,16 @@ class QSPanel extends St.Widget {
     }
 
     // @contentAlpha: the header's; @mirror: all but the brightness slider fade while it is dragged; @slide: a tablet's
-    // quick settings on their way down, how far above their places they are (screen px, 0 or less)
-    layoutFor({q, contentAlpha, mirror = 0, slide = 0}) {
-        this._lastFor = {q, contentAlpha, mirror, slide};
+    // quick settings on their way down, how far above their places they are (screen px, 0 or less); @squish: the
+    // Material look's QQS tiles on the first pull, the share of their height they have (1: whole)
+    layoutFor({q, contentAlpha, mirror = 0, slide = 0, squish = 1}) {
+        this._lastFor = {q, contentAlpha, mirror, slide, squish};
         if (!this._layout)
             return;
         if (this._layout.pages)
             this._layoutLand(contentAlpha, 1 - mirror, slide);
         else if (this._layout.phone)
-            this._layoutPhone(q, contentAlpha, 1 - mirror);
+            this._layoutPhone(q, contentAlpha, 1 - mirror, squish);
         else
             this._layoutTablet(q, contentAlpha, 1 - mirror, slide);
         // in the edit mode only its page shows
@@ -1826,8 +1863,9 @@ class QSPanel extends St.Widget {
     // A phone's quick settings on the first pull are the first two rows of tiles, where they stay as the notification
     // panel comes down and uncovers them (the shade cuts them at its top), and the header, fading in with the shade's
     // content. The second pull moves those rows down to make room for the brightness row while the header turns into
-    // the big clock's, and the other rows, the brightness row and the footer fade in.
-    _layoutPhone(q, contentAlpha, keep) {
+    // the big clock's, and the other rows, the brightness row and the footer fade in. The Material look squishes the
+    // QQS tiles on the first pull (@squish), and their rows close up with them.
+    _layoutPhone(q, contentAlpha, keep, squish = 1) {
         const {qs} = this._layout;
         if (q !== this._q)
             this._header.setProgress(q);
@@ -1841,7 +1879,10 @@ class QSPanel extends St.Widget {
                 continue;
             const qqs = tile._row < qs.qqsRows;
             const qsY = qs.gridTop + tile._row * qs.pitch;
-            const y = qqs ? lerp(qs.qqsTop + tile._row * qs.pitch, qsY, q) : qsY + shift;
+            const qqsY = squish < 1 ? qqsRowY(qs.qqsTop, tile._row, TILE_H, qs.gap, squish)
+                : qs.qqsTop + tile._row * qs.pitch;
+            const y = qqs ? lerp(qqsY, qsY, q) : qsY + shift;
+            tile.setSquish(qqs ? squish : 1);
             tile.set_position(px(tile._x), px(y));
             const alpha = (qqs ? 1 : content) * keep;
             tile.opacity = Math.round(255 * alpha);

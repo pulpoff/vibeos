@@ -8,12 +8,10 @@ vibeos-dialog-scrim.cal-alerts > .vibeos-dialog.flush {
   border-radius: 2dp;
 }
 
-/* the title, one line, in blue, a line in the same blue under it */
+/* the title, one line, every top bar's (.vibeos-top-bar-title, 24 dp in), a blue line under it */
 .cal-alerts-title {
-  font-size: 22sp;
-  color: @vibeos_primary;
   min-height: 64dp;
-  padding: 0 16dp;
+  padding: 0 24dp;
 }
 
 .cal-alerts-title-divider {
@@ -63,13 +61,6 @@ vibeos-dialog-scrim.cal-alerts > .vibeos-dialog.flush {
 .cal-alert-row.past .cal-alert-where,
 .cal-alert-row.past .cal-alert-repeat {
   color: alpha(@vibeos_on_surface_variant, 0.56);
-}
-
-/* --- the button bar */
-.cal-alerts-button {
-  min-height: 48dp;
-  font-size: 14sp;
-  color: @vibeos_on_surface;
 }
 
 /* --- the Snooze delay dialog: a time picker with a title. The picker dialog is flush (no card padding), so the

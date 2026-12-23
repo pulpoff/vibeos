@@ -42,7 +42,8 @@
 #      exim4's settings); the first-boot units every device shares (grow the root; install the device package);
 #      a developer image only (VIBEOS_DEV=1): the USB network on the gadget port, which a release image never has
 #   4. VibeOS SYSTEM_VERSION (apt in an arm64 chroot, local .debs + Debian for new dependencies: libmpv2; never mpv): every
-#      package of the build except -dev and -dbgsym; mutter gp1 held; GNOME's own
+#      package of the build except -dev and -dbgsym and the apps from Software (FROM_SOFTWARE below: Navi, OBD2, Car,
+#      Podcasts, Getit, Racer); mutter gp1 held; GNOME's own
 #      apps out (the ROM list), Showtime out, GNOME Settings out (vibeos-settings replaces it), Files and Vim
 #      hidden; the home screen and the drawer list of the POCO ROM (Showtime's place: Video Player); user's
 #      session vibeos
@@ -69,6 +70,10 @@ MUTTER=${MUTTER:?set MUTTER: the directory with mutter 51.0-3+gp1}
 SPEECH=${SPEECH:?set SPEECH: the directory with the vibeos-dictate-* .debs}
 ART=${ART:-}	# the third-party icon packs and parallax sets (not in this repository): left out when unset
 EXTRA_DEBS=${EXTRA_DEBS:-}	# Debian .debs Debian dropped (above): left out when unset
+# KEYRING (optional): the archive's vibeos-archive-keyring .deb at the version the archive serves, for a release whose
+# packages do not include it (0.2.4: the archive has 1:0.1.9 in main, and no 1:0.2.4 of it; the vibeos metapackage and
+# vibeos-software depend on it). Installed with VDEBS, and accepted below by that exact version only
+KEYRING=${KEYRING:-}
 SYSDIVERT=${SYSDIVERT:-}	# newer copies of packaged files, diverted as a one-zip's first boot does (above): none when unset
 [ -z "$SYSDIVERT" ] || [ -d "$SYSDIVERT" ] || { echo "SYSDIVERT=$SYSDIVERT: not a directory" >&2; exit 1; }
 case $SV in 0.1.[0-6]) WEBKIT=${WEBKIT:-} ;; *) WEBKIT=${WEBKIT:?set WEBKIT: the directory with WebKitGTK 6.0 +neoN} ;; esac
@@ -101,9 +106,15 @@ mountpoint -q "$M" 2>/dev/null && { echo "$M is mounted already" >&2; exit 1; }
 # the package set, before anything changes
 P=$L/debs; mkdir -p "$P"
 PU=	# the point updates (1:SV+N) among them
+# the apps from Software (owner, 2026-12-18: OBD2, Car, Podcasts, Getit; 2026-12-21: Navi, from 0.3.0): never on an
+# image, even when VDEBS has them (a dpkg-buildpackage of this tree builds the first four, Navi's own build the
+# fifth). A phone installs them from Software; once installed, its System update moves them with the release
+FROM_SOFTWARE="vibeos-navi vibeos-obd2 vibeos-car vibeos-podcasts vibeos-getit vibeos-racer"
+LEFT=
 for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*_*.deb; do
 	[ -f "$f" ] || continue
 	p=$(dpkg-deb -f "$f" Package); v=$(dpkg-deb -f "$f" Version)
+	case " $FROM_SOFTWARE " in *" $p "*) case " $LEFT " in *" $p "*) ;; *) LEFT="$LEFT $p" ;; esac; continue ;; esac
 	case $v in
 	1:$SV) ;;
 	1:$SV+[1-9]|1:$SV+[1-9][0-9]) PU="$PU $p=$v" ;;
@@ -115,6 +126,15 @@ for f in "$VDEBS"/*_1:${SV}_*.deb "$VDEBS"/*_${SV}_*.deb "$VDEBS"/*_${SV}+[0-9]*
 	cp "$f" "$P/"
 done
 [ -z "$PU" ] || { log "point updates of $SV:$PU"; add "point updates of $SV, as the archive has them:$PU"; }
+[ -z "$LEFT" ] || log "left out, apps from Software:$LEFT"
+KRV=
+if [ -n "$KEYRING" ]; then
+	[ "$(dpkg-deb -f "$KEYRING" Package)" = vibeos-archive-keyring ] || { echo "KEYRING=$KEYRING: not vibeos-archive-keyring" >&2; exit 1; }
+	! ls "$P" | grep -q '^vibeos-archive-keyring_' || { echo "KEYRING: VDEBS has a vibeos-archive-keyring already" >&2; exit 1; }
+	KRV=$(dpkg-deb -f "$KEYRING" Version)
+	cp "$KEYRING" "$P/"
+	log "vibeos-archive-keyring: $KRV (KEYRING, the archive's)"; add "vibeos-archive-keyring $KRV, as the archive has it (KEYRING)"
+fi
 for p in gir1.2-mutter-51 libmutter-51-0 mutter-common mutter-common-bin; do
 	cp "$MUTTER"/${p}_51.0-3+gp1_*.deb "$P/"
 done
@@ -193,11 +213,16 @@ for f in "$P"/*.deb; do
 	modemmanager=$MMV|libmm-glib0=$MMV|gir1.2-modemmanager-1.0=$MMV) [ -n "$MMV" ] || { echo "refusing $f: no MM" >&2; exit 1; } ;;
 	vibeos-dictate-*=*|vibeos-iconpack-h2o=*|vibeos-iconpack-oneui=*|vibeos-parallax-sets=*) ;;
 	vibeos-mobile-shell=$MSV) [ -n "$MSV" ] || { echo "refusing $f: no MOBILE_DEB" >&2; exit 1; } ;;
+	vibeos-archive-keyring=$KRV) [ -n "$KRV" ] || { echo "refusing $f: no KEYRING" >&2; exit 1; } ;;
 	*) case " $EXTRA_OK " in *" $p=$v "*) ;; *) echo "refusing $f: $p $v is not one of the build's packages" >&2; exit 1 ;; esac ;;
 	esac
 	case $v in *~next*|*~dev*|*+test*) echo "refusing $f: development version $v" >&2; exit 1 ;; esac
 	if dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(vibeos|spongy|tonal)' | grep -q '>= '; then
-		dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(libvibeos|libspongy|libtonal)-[0-9a-z-]* \(>=' &&
+		# (0.2.4 images, 2026-12-17: the published vibeos-navi 1:0.2.4, as the archive serves it, depends on
+		# "libvibeos-speech-1-0 (>= 1:0.2.0)" beside its exact pins on libvibeos, libspongy and libtonal; that one line
+		# of that one package passes, every other relaxed pin is still refused)
+		dpkg-deb -f "$f" Depends | tr ',' '\n' | grep -E '(libvibeos|libspongy|libtonal)-[0-9a-z-]* \(>=' |
+			{ if [ "$p" = vibeos-navi ]; then grep -vx ' *libvibeos-speech-1-0 (>= 1:0\.2\.0)'; else cat; fi; } | grep . &&
 			{ echo "refusing $f: a relaxed pin on a VibeOS library" >&2; exit 1; } || true
 	fi
 done
@@ -445,6 +470,22 @@ if [ -n "$RL" ]; then
 		echo "GNOME's apps: apt would remove more:" $(echo "$RP" | grep -vxF "$RL") >&2; exit 1
 	fi
 fi
+# GNOME's file previewer (gnome-sushi) out, with what it alone kept: nothing of VibeOS opens it (Files has previews of
+# its own; nautilus, hidden, only recommends it), and since 51 it depends on LibreOfficeKit's introspection
+# (gir1.2-lokdocview-0.1), which brings LibreOffice's core and its libraries (some 250 MB) and its Start Center, a
+# "LibreOffice" icon with no LibreOffice app (2026-12-23). What it alone kept: what autoremove would take with it and
+# does not take now; apt's removal of exactly these must remove nothing else
+if [ "$($CH dpkg-query -W -f '${db:Status-Abbrev}' gnome-sushi 2>/dev/null)" = "ii " ]; then
+	$CH apt-get -s -q autoremove 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u > "$L/sushi-before.txt"
+	$CH apt-get -s -q --autoremove remove gnome-sushi 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u > "$L/sushi-with.txt"
+	SR=$(LC_ALL=C comm -23 "$L/sushi-with.txt" "$L/sushi-before.txt")
+	SP=$($CH apt-get -s -q remove $SR 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u)
+	case " $(echo $SR) " in *" gnome-sushi "*) ;; *) echo "gnome-sushi: apt would not remove it" >&2; exit 1 ;; esac
+	[ "$SP" = "$SR" ] || { echo "gnome-sushi: apt would remove more:" $(echo "$SP" | grep -vxF "$SR") >&2; exit 1; }
+	$CH apt-get -y -q remove $SR > "$L/apt-remove-sushi.txt" 2>&1 || { tail -20 "$L/apt-remove-sushi.txt" >&2; exit 1; }
+	echo "GNOME's file previewer and what it alone kept:" $SR >> "$L/removed.txt"
+	add "gnome-sushi removed, with the $(($(echo $SR | wc -w) - 1)) packages only it kept (removed.txt)"
+fi
 mkdir -p "$M/usr/local/share/applications"
 for a in org.gnome.Nautilus vim; do
 	[ -f "$M/usr/share/applications/$a.desktop" ] || continue
@@ -528,8 +569,9 @@ $CH dpkg-query -W -f '${Package} ${Version} ${db:Status-Abbrev}\n' > "$L/install
 cat "$M"/var/lib/dpkg/info/*.list | LC_ALL=C sort -u > "$L/packaged-final.txt"
 $CH apt-get -q check > "$L/apt-check.txt" 2>&1 || { cat "$L/apt-check.txt" >&2; exit 1; }
 $CH dpkg --audit > "$L/dpkg-audit.txt" 2>&1; [ ! -s "$L/dpkg-audit.txt" ] || { cat "$L/dpkg-audit.txt" >&2; exit 1; }
-# never in an image (GNOME's Image Viewer and Papers: the Gallery and Documents replace them, kit/ourapps-remove)
-for p in showtime gnome-control-center loupe papers $FORBID; do
+# never in an image (GNOME's Image Viewer and Papers: the Gallery and Documents replace them, kit/ourapps-remove; GNOME's
+# file previewer and the LibreOffice core it brings: above)
+for p in showtime gnome-control-center loupe papers gnome-sushi libreoffice-core $FORBID; do
 	! grep -q "^$p " "$L/installed.txt" || { grep "^$p " "$L/installed.txt" | grep -q -E ' (un|rc|pn) *$' || { echo "$p is in the image" >&2; exit 1; }; }
 done
 # AppStream's catalog cache, from this build's apt update: links into the apt lists (removed below) and the icons

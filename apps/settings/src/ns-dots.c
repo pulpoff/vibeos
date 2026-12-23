@@ -1,6 +1,6 @@
 /* The unlock pattern's dots as the lock screen joins them, and its tick for each (see ns-dots.h).
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ns-dots.h"
 

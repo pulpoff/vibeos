@@ -1,0 +1,40 @@
+#!/bin/sh
+# nabu-sleep-audio: the sound card closed before a suspend (Xiaomi Pad 5). nabu-sleep-audio.service runs it ahead of
+# each suspend, after nabu-sleep-screen (whose screen saver may play a sound).
+#
+# The speaker's PCM stays open and running once anything has played: WirePlumber never suspends that node
+# (session.suspend-timeout-seconds = 0, 50-nabu-alsa.conf, kept against the pops of an ALSA close), and PipeWire
+# frozen in a suspend cannot close it either. A running PCM keeps the ADSP streaming to the four amps all through
+# the sleep: about 200 interrupts a second, the CPUs awake 5.5-6 % of the "sleep", false hard-LOCKUP reports and the
+# amps on; with the PCM closed the CPUs are awake 0.16-0.17 % of it (2026-12-21, 600 s each).
+# So each PipeWire that has a node on the card (the session's, and the greeter's at the login screen) suspends its
+# ALSA nodes here, as WirePlumber does at its idle timeout: the PCMs close, and the suspend waits until they have
+# (at most 3 s). A node opens again by itself at the next sound. Volume, routes and streams stay as they are.
+set -u
+open() {	# the card's PCMs that are open
+	for s in /proc/asound/card*/pcm*/sub*/status; do
+		[ -r "$s" ] && [ "$(head -n 1 "$s" 2> /dev/null)" != closed ] && echo "${s#/proc/asound/}"
+	done
+}
+[ -n "$(open)" ] || exit 0
+n=0
+for sock in /run/user/*/pipewire-0; do
+	[ -S "$sock" ] || continue
+	dir=${sock%/pipewire-0}
+	uid=${dir#/run/user/}
+	user=$(getent passwd "$uid" | cut -d: -f1)
+	[ -n "$user" ] || continue
+	pw() { timeout 3 runuser -u "$user" -- env XDG_RUNTIME_DIR="$dir" "$@" 2> /dev/null; }
+	for id in $(pw pw-cli ls Node | awk '/^\tid [0-9]+,/ { id = $2; sub(/,/, "", id) } /node\.name = "alsa_/ { print id }'); do
+		pw pw-cli send-command "$id" Suspend '{}' > /dev/null && n=$((n + 1))
+	done
+done
+i=0
+while [ -n "$(open)" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
+left=$(open | tr '\n' ' ')
+if [ -n "$left" ]; then
+	echo "$n ALSA nodes suspended, but still open after 3 s: $left(the suspend goes on)"
+else
+	echo "$n ALSA nodes suspended, the card closed ($((i * 100)) ms)"
+fi
+exit 0

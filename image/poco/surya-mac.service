@@ -1,0 +1,11 @@
+[Unit]
+Description=POCO X3 NFC: the modem's Wi-Fi and Bluetooth addresses, kept for the next boots
+After=qrtr-ns.service rmtfs.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/vibeos-device/surya-mac cache
+TimeoutSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -1,11 +1,13 @@
 /* dictate-tools-device: the tools for the phone itself (dictate-tools-private.h): the flashlight, Do Not Disturb,
- * airplane mode, mobile data and battery saver, the volumes, the screen's brightness, what plays, where the phone
- * is, and the user's files by name. Like the other tools, each runs on a thread of its own, synchronously.
+ * airplane mode, mobile data and battery saver, the volumes, the screen's brightness, the text size, a page of
+ * Settings from an allow-list, what plays, where the phone is, and the user's files by name. Like the other tools,
+ * each runs on a thread of its own, synchronously.
  *
  * They change what the shell's quick settings change, the same way: the torch LED through logind, Do Not Disturb
  * as GNOME's notification banners, airplane mode through gnome-settings-daemon's rfkill, mobile data through
  * NetworkManager, battery saver through power-profiles-daemon, the media volume on the sound server, the ring and
- * alarm volumes in the Phone's and the Clock's settings, the brightness through the shell (vibeos.Shell). Where the
+ * alarm volumes in the Phone's and the Clock's settings, the brightness through the shell (vibeos.Shell), the text
+ * size as Settings' Font size (GNOME's text-scaling-factor), a page through Settings' launch-panel action. Where the
  * phone is comes from GeoClue and is named by Navi's place search on VibeOS's server: the model is given the street
  * and the town, never the position. Of the files, only names, folders, sizes and dates; never what is in them. */
 #include "dictate-tools-private.h"
@@ -900,6 +902,289 @@ tool_set_brightness (JsonObject *args, ToolRun *run, GError **error)
   return finish (b);
 }
 
+/* ---------------- the text size: GNOME's text-scaling-factor, as Settings' Font size ---------------- */
+
+#define INTERFACE "org.gnome.desktop.interface"
+#define TEXT_KEY  "text-scaling-factor"
+#define TEXT_MIN  0.5           /* the key's own range (an undo puts back whatever was there) */
+#define TEXT_MAX  3.0
+
+/* Settings' Font size steps (apps/settings/src/ns-pages.c, text_scales): Vibe sets only these */
+static const double TEXT_STEPS[] = { 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.0 };
+#define N_TEXT_STEPS G_N_ELEMENTS (TEXT_STEPS)
+
+static int
+text_percent (double factor)
+{
+  return (int) lround (factor * 100);
+}
+
+/* the step nearest to `factor` */
+static double
+text_nearest (double factor)
+{
+  guint best = 1;
+
+  for (guint i = 0; i < N_TEXT_STEPS; i++)
+    if (fabs (TEXT_STEPS[i] - factor) < fabs (TEXT_STEPS[best] - factor))
+      best = i;
+  return TEXT_STEPS[best];
+}
+
+/* the factor, or -1 with `error` where GNOME's interface settings are not installed */
+static double
+text_get (GError **error)
+{
+  g_autoptr (GSettings) settings = settings_of (INTERFACE);
+
+  if (!settings)
+    {
+      tool_error (error, "The text size cannot be changed from here on this phone.");
+      return -1;
+    }
+  return g_settings_get_double (settings, TEXT_KEY);
+}
+
+/* sets it and reads it back: *now is what the settings hold afterwards, not what was asked */
+static gboolean
+text_set (double factor, ToolRun *run, double *now, GError **error)
+{
+  g_autoptr (GSettings) settings = settings_of (INTERFACE);
+
+  factor = CLAMP (factor, TEXT_MIN, TEXT_MAX);
+  if (!settings)
+    {
+      tool_error (error, "The text size cannot be changed from here on this phone.");
+      return FALSE;
+    }
+  if (tool_run_dry (run))
+    {
+      g_message ("tools: would set the text size to %d %% (dry run)", text_percent (factor));
+      *now = factor;
+      return TRUE;
+    }
+  if (!g_settings_set_double (settings, TEXT_KEY, factor))
+    {
+      tool_error (error, "The text size could not be changed.");
+      return FALSE;
+    }
+  g_settings_sync ();
+  *now = g_settings_get_double (settings, TEXT_KEY);
+  if (fabs (*now - factor) > 0.005)
+    {
+      tool_error (error, "The text size did not change: it is still %d %%.", text_percent (*now));
+      return FALSE;
+    }
+  return TRUE;
+}
+
+JsonNode *
+tool_set_text_size (JsonObject *args, ToolRun *run, GError **error)
+{
+  const char *change = tool_arg_string (args, "change");
+  g_autoptr (JsonBuilder) b = json_builder_new ();
+  g_autoptr (JsonBuilder) u = json_builder_new ();
+  g_autofree char *about = NULL;
+  double was, want, now;
+
+  if ((was = text_get (error)) < 0)
+    return NULL;
+  want = was;
+  if (json_object_has_member (args, "percent"))
+    want = text_nearest (tool_arg_int (args, "percent", 100) / 100.0);
+  else if (change && !strcmp (change, "bigger"))
+    {
+      /* the next step up from where it is (which may be between two steps, set elsewhere); none above: as it is */
+      for (guint i = 0; i < N_TEXT_STEPS; i++)
+        if (TEXT_STEPS[i] > was + 0.005)
+          {
+            want = TEXT_STEPS[i];
+            break;
+          }
+    }
+  else if (change && !strcmp (change, "smaller"))
+    {
+      for (guint i = N_TEXT_STEPS; i-- > 0;)
+        if (TEXT_STEPS[i] < was - 0.005)
+          {
+            want = TEXT_STEPS[i];
+            break;
+          }
+    }
+  else if (change && !strcmp (change, "usual"))
+    want = 1.0;
+  else
+    {
+      tool_error (error, "Either percent (85 to 200) or change (bigger, smaller or usual) is needed.");
+      return NULL;
+    }
+  json_builder_begin_object (b);
+  if (fabs (want - was) <= 0.005)
+    {
+      tool_run_set_unchanged (run);
+      add_int (b, "text_size_percent", text_percent (was));
+      if (change && !strcmp (change, "bigger") && was >= TEXT_STEPS[N_TEXT_STEPS - 1] - 0.005)
+        add_string (b, "note", "It is already the largest text size Settings has.");
+      else if (change && !strcmp (change, "smaller") && was <= TEXT_STEPS[0] + 0.005)
+        add_string (b, "note", "It is already the smallest text size Settings has.");
+      else
+        add_string (b, "note", "The text is already that size.");
+      return finish (b);
+    }
+  if (!text_set (want, run, &now, error))
+    return NULL;
+  add_int (b, "text_size_percent", text_percent (now));
+  add_int (b, "was_percent", text_percent (was));
+  if (now >= TEXT_STEPS[N_TEXT_STEPS - 1] - 0.005)
+    add_string (b, "note", "This is the largest text size Settings has.");
+  about = g_strdup_printf ("the text size set to %d %%", text_percent (now));
+  json_builder_begin_object (u);
+  add_string (u, "device", "text_size");
+  json_builder_set_member_name (u, "factor");
+  json_builder_add_double_value (u, was);
+  add_string (u, "about", about);
+  tool_run_set_undo (run, finish (u));
+  add_bool (b, "can_undo", TRUE);
+  return finish (b);
+}
+
+/* ---------------- a page of Settings, from an allow-list ---------------- */
+
+#define SETTINGS_APP  "vibeos.Settings"
+#define SETTINGS_PATH "/vibeos/Settings"
+#define SETTINGS_WAIT_MS 15000  /* Settings may have to start first */
+
+/* the pages Vibe opens: the name the model gives, the name Settings' launch-panel action and --page take
+ * (apps/settings/src/main.c, direct[]), and the page's title as Settings shows it. A page with one of these on it is
+ * left out: SSH (Network and internet's page), a PIN (the lock screen's, the SIM's on the SIMs page), the users'
+ * passwords, permissions (Privacy, Location, an app's page), online accounts, and About, under which Developer
+ * options go. Vibe opens none of them, and nothing else: the model's name is looked up here, never handed on */
+static const struct {
+  const char *key;
+  const char *panel;
+  const char *title;
+} PAGES[] = {
+  { "wifi", "wifi", N_("Wi-Fi") },
+  { "bluetooth", "bluetooth", N_("Bluetooth") },
+  { "hotspot", "hotspot", N_("Wi-Fi hotspot") },
+  { "sound", "sound", N_("Sound and vibration") },
+  { "notifications", "notifications", N_("Notifications") },
+  { "battery", "battery", N_("Battery") },
+  { "display", "display", N_("Display") },
+  { "text_size", "font-size", N_("Display size and text") },
+  { "night_light", "night-light", N_("Night light") },
+  { "wallpaper", "wallpaper", N_("Wallpaper and style") },
+  { "home_screen", "home", N_("Home screen") },
+  { "keyboard", "keyboard", N_("Keyboard") },
+  { "language", "language", N_("Language and region") },
+  { "date_time", "datetime", N_("Date and time") },
+  { "accessibility", "accessibility", N_("Accessibility") },
+  { "gestures", "gestures", N_("Gestures") },
+};
+
+/* the definition's enum of pages (dictate-tools-phone.c's table holds it as text: the test checks they agree) */
+const char *const *
+tool_settings_pages (void)
+{
+  static const char *keys[G_N_ELEMENTS (PAGES) + 1];
+
+  for (guint i = 0; i < G_N_ELEMENTS (PAGES); i++)
+    keys[i] = PAGES[i].key;
+  return keys;
+}
+
+/* Settings at `panel`: the page through its launch-panel action (which starts it when it is not running), then the
+ * window to the front through the shell, as the launcher does */
+static gboolean
+settings_open (const char *panel, GError **error)
+{
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, error);
+  g_autoptr (GVariant) reply = NULL;
+  g_autoptr (GError) failed = NULL;
+  GVariantBuilder args;
+
+  if (!bus)
+    return FALSE;
+  g_variant_builder_init (&args, G_VARIANT_TYPE ("av"));
+  g_variant_builder_add (&args, "v", g_variant_new ("(s@av)", panel, g_variant_new_array (G_VARIANT_TYPE_VARIANT,
+                                                                                          NULL, 0)));
+  reply = g_dbus_connection_call_sync (bus, SETTINGS_APP, SETTINGS_PATH, "org.freedesktop.Application",
+                                       "ActivateAction",
+                                       g_variant_new ("(sav@a{sv})", "launch-panel", &args,
+                                                      g_variant_new_array (G_VARIANT_TYPE ("{sv}"), NULL, 0)),
+                                       NULL, G_DBUS_CALL_FLAGS_NONE, SETTINGS_WAIT_MS, NULL, &failed);
+  if (!reply)
+    {
+      g_message ("tools: Settings' launch-panel %s: %s", panel, failed->message);
+      g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED, "Settings could not be opened.");
+      return FALSE;
+    }
+  tool_launch_app (SETTINGS_APP ".desktop", NULL, NULL);
+  return TRUE;
+}
+
+/* the card's button in Vision help (on a thread of its own): `destination` is the page's panel */
+static gboolean
+do_open_page (const char *destination, const char *text, GError **error)
+{
+  return settings_open (destination, error);
+}
+
+JsonNode *
+tool_open_settings_page (JsonObject *args, ToolRun *run, GError **error)
+{
+  const char *key = tool_arg_string (args, "page");
+  g_autoptr (JsonBuilder) b = json_builder_new ();
+  g_autofree char *about = NULL, *title = NULL, *spoken = NULL, *shown = NULL;
+  const char *lines[] = { NULL, NULL };
+  DictateAction *action;
+  int which = -1;
+
+  for (guint i = 0; key && i < G_N_ELEMENTS (PAGES); i++)
+    if (!strcmp (PAGES[i].key, key))
+      which = (int) i;
+  if (which < 0)
+    {
+      tool_refuse (run, "a page Vibe does not open", error,
+                   "Vibe does not open that page: only the pages this tool names. SSH, the PIN and the lock screen, "
+                   "passwords, permissions, accounts, Developer options, the sandbox and the software sources are "
+                   "never opened or changed by Vibe. Say that Vibe does not do that.");
+      return NULL;
+    }
+  about = g_strdup_printf ("Settings > %s", PAGES[which].title);
+  /* outside Vision help, at once. In Vision help Settings would cover Vibe's face, so it is asked first, on a card
+   * read out and confirmed by volume up or "yes" as every card is there, with the way back (in Vision help the power
+   * key held talks to Vibe) */
+  if (!dictate_vision_help ())
+    {
+      if (tool_run_dry (run))
+        g_message ("tools: would open Settings at %s (dry run)", PAGES[which].panel);
+      else if (!settings_open (PAGES[which].panel, error))
+        return NULL;
+      json_builder_begin_object (b);
+      add_string (b, "opened", about);
+      add_string (b, "note", "The user changes it there themselves; Vibe has changed nothing.");
+      return finish (b);
+    }
+  /* TRANSLATORS: Vision help's card before Settings opens over Vibe; %s is a page of Settings ("Wi-Fi") */
+  title = g_strdup_printf (_("Open %s in Settings?"), _(PAGES[which].title));
+  lines[0] = _("Settings will cover Vibe. To come back to Vibe, hold the power key.");
+  action = dictate_action_new ("open a Settings page", title, lines, C_("card button", "Open"),
+                               C_("card done", "Opened"), about, do_open_page, PAGES[which].panel, NULL);
+  dictate_action_set_log (action, "open_settings_page", NULL);
+  /* TRANSLATORS: Vision help reads this card out; %s is a page of Settings ("Wi-Fi") */
+  spoken = g_strdup_printf (_("Open %s in Settings? It covers Vibe: to come back, hold the power key."),
+                            _(PAGES[which].title));
+  dictate_action_set_spoken (action, spoken,
+                             _("Press volume up or say yes to open it. Press volume down to stay here."));
+  tool_run_propose (run, action);
+  shown = g_strdup_printf ("A card: Open %s in Settings?, with an Open button.", PAGES[which].title);
+  json_builder_begin_object (b);
+  add_string (b, "shown", shown);
+  add_string (b, "status", "Not opened yet: it opens when the user says yes or presses volume up.");
+  return finish (b);
+}
+
 /* ---------------- all of them at once ---------------- */
 
 JsonNode *
@@ -909,6 +1194,7 @@ tool_get_phone_switches (JsonObject *args, ToolRun *run, GError **error)
   g_autofree char *torch = NULL;
   guint level;
   gboolean on;
+  double text;
   int value;
 
   json_builder_begin_object (b);
@@ -945,6 +1231,13 @@ tool_get_phone_switches (JsonObject *args, ToolRun *run, GError **error)
 
       add_int (b, "brightness", value);
       tool_run_fact (run, _("Brightness"), shown);
+    }
+  if ((text = text_get (NULL)) >= 0)
+    {
+      g_autofree char *shown = g_strdup_printf (_("%d %%"), text_percent (text));
+
+      add_int (b, "text_size_percent", text_percent (text));
+      tool_run_fact (run, _("Text size"), shown);
     }
   return finish (b);
 }
@@ -1934,6 +2227,13 @@ tool_device_undo (JsonObject *undo, ToolRun *run, char **done, GError **error)
 
       if (brightness_set (level, run, error))
         *done = g_strdup_printf ("the brightness is at %d %% again", level);
+    }
+  else if (!strcmp (device, "text_size"))
+    {
+      double now;
+
+      if (text_set (json_object_get_double_member_with_default (undo, "factor", 1.0), run, &now, error))
+        *done = g_strdup_printf ("the text size is at %d %% again", text_percent (now));
     }
   else
     return FALSE;

@@ -11,7 +11,7 @@
  * owner knows: the current PIN or pattern, just entered, or none after Swipe. The change made in step 1 stands, and
  * done() says what happened to the keyring.
  *
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ns-lockstep.h"
 

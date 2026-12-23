@@ -524,6 +524,13 @@ on_stopped (GtkGesture *gesture, StopwatchPage *self)
   unpress (self);
 }
 
+/* GtkGesture::cancel has the sequence before the data */
+static void
+on_cancel (GtkGesture *gesture, GdkEventSequence *sequence, StopwatchPage *self)
+{
+  unpress (self);
+}
+
 /* --- sharing */
 
 /* the times as text, on the clipboard: there is no share sheet */
@@ -879,7 +886,7 @@ stopwatch_page_init (StopwatchPage *self)
   g_signal_connect (click, "pressed", G_CALLBACK (on_pressed), self);
   g_signal_connect (click, "released", G_CALLBACK (on_released), self);
   g_signal_connect (click, "stopped", G_CALLBACK (on_stopped), self);
-  g_signal_connect (click, "cancel", G_CALLBACK (on_stopped), self);
+  g_signal_connect (click, "cancel", G_CALLBACK (on_cancel), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (click));
 }
 

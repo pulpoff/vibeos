@@ -2,9 +2,12 @@ etc/pam.d/vibeos
 usr/libexec/vibeos-auth
 usr/sbin/input-boost
 usr/sbin/vibeos-wakeup
+usr/sbin/vibeos-datausage
 usr/lib/systemd/system/input-boost.service
 usr/lib/systemd/system/vibeos-wakeup.service
+usr/lib/systemd/system/vibeos-datausage.service
 usr/share/dbus-1/system.d/vibeos.Wakeup.conf
+usr/share/dbus-1/system.d/vibeos.DataUsage.conf
 usr/bin/vibeos-theme
 usr/share/glib-2.0/schemas/vibeos.Theme.gschema.xml
 usr/libexec/vibeos-set-screen-lock

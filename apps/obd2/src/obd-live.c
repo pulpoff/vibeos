@@ -100,12 +100,15 @@ on_search (GtkSearchEntry *entry, Rows *r)
   rows_refresh (r, TRUE);
 }
 
+/* the field with the room at its sides, as a phone's: put in a vibeos_search_clamp_new, which on a wide window keeps
+ * it to 360 dp in the middle (vibeos-search.h) */
 static GtkWidget *
 search_new (Rows *r)
 {
   GtkWidget *entry = gtk_search_entry_new ();
 
   gtk_search_entry_set_placeholder_text (GTK_SEARCH_ENTRY (entry), _("Search sensors"));
+  gtk_widget_add_css_class (entry, "vibeos-search-field");
   gtk_widget_add_css_class (entry, "obd-search");
   g_signal_connect (entry, "search-changed", G_CALLBACK (on_search), r);
   return entry;
@@ -449,7 +452,7 @@ obd_live_new (gboolean all)
   l->page = obd_page_new (all ? _("All sensors") : _("Live data"), box, FALSE, &bar);
   l->rows = rows_new (l->page);
   if (all)
-    gtk_box_append (GTK_BOX (box), vibeos_clamp_new (search_new (l->rows), 900));
+    gtk_box_append (GTK_BOX (box), vibeos_search_clamp_new (search_new (l->rows)));
   gtk_box_append (GTK_BOX (box), l->stack);
   if (!all) {
     obd_add_action (bar, "obd-fa-pen-symbolic", _("Choose sensors"), G_CALLBACK (on_choose), l);
@@ -491,7 +494,7 @@ obd_sensor_picker_new (const char *title, ObdSensorPicked picked, gpointer data)
   page = obd_page_new (title, box, FALSE, NULL);
   r = rows_new (page);
   g_object_set_data_full (G_OBJECT (page), "obd-pick", p, g_free);
-  gtk_box_append (GTK_BOX (box), vibeos_clamp_new (search_new (r), 900));
+  gtk_box_append (GTK_BOX (box), vibeos_search_clamp_new (search_new (r)));
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), vibeos_clamp_new (list, 900));
   gtk_widget_set_vexpand (scroller, TRUE);
   gtk_box_append (GTK_BOX (box), scroller);

@@ -1,0 +1,48 @@
+Description: qmi: wait at most 3 s for the location indications read during modem init
+ ModemManager reads the SUPL server (LOC Get Server) and the supported assistance
+ data (LOC Get Predicted Orbits Data Source) once, while the modem is being
+ initialized, and the rest of the initialization (enable, registration, data)
+ waits for both. Each answer comes as an indication, waited for 10 s. On the
+ POCO X3 NFC (SM7150) the GNSS engine is locked or still starting right after a
+ boot or a SIM swap and never sends it, so data came up 10-15 s late. Wait 1 s
+ for these two (a modem that answers does so within 70 ms; 3 s still cost 6 s at
+ 3 of 4 starts); every other location indication keeps its 10 s.
+Author: VibeOS
+Forwarded: no
+Last-Update: 2026-11-25
+---
+diff --git a/src/mm-shared-qmi.c b/src/mm-shared-qmi.c
+index 4fd92cb..783412e 100644
+--- a/src/mm-shared-qmi.c
++++ b/src/mm-shared-qmi.c
+@@ -4840,6 +4840,12 @@ pds_load_supl_server (GTask *task)
+     qmi_message_pds_get_agps_config_input_unref (input);
+ }
+ 
++/* The SUPL server and the supported assistance data are only read once, while the modem
++ * is being initialized, and that initialization (registration, data) waits for them. A
++ * modem whose GNSS engine is still locked or starting (the POCO X3 NFC after a boot or a
++ * SIM swap) never sends the indication: don't wait the generic 10 s for it. */
++#define LOC_INIT_INDICATION_TIMEOUT_SECS 1
++
+ static gboolean
+ loc_location_get_server_indication_timed_out (GTask *task)
+ {
+@@ -4953,7 +4959,7 @@ loc_get_server_ready (QmiClientLoc *client,
+                                            "get-server",
+                                            G_CALLBACK (loc_location_get_server_indication_cb),
+                                            task);
+-    ctx->timeout_id = g_timeout_add_seconds (10,
++    ctx->timeout_id = g_timeout_add_seconds (LOC_INIT_INDICATION_TIMEOUT_SECS,
+                                              (GSourceFunc)loc_location_get_server_indication_timed_out,
+                                              task);
+ 
+@@ -6711,7 +6717,7 @@ loc_location_get_predicted_orbits_data_source_ready (QmiClientLoc *client,
+                                            "get-predicted-orbits-data-source",
+                                            G_CALLBACK (loc_location_get_predicted_orbits_data_source_indication_cb),
+                                            task);
+-    ctx->timeout_id = g_timeout_add_seconds (10,
++    ctx->timeout_id = g_timeout_add_seconds (LOC_INIT_INDICATION_TIMEOUT_SECS,
+                                              (GSourceFunc)loc_location_get_predicted_orbits_data_source_indication_timed_out,
+                                              task);
+ 

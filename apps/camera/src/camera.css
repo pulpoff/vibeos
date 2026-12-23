@@ -152,10 +152,6 @@ vibeos-dialog-scrim.cam-location > .vibeos-dialog {
   font-weight: 400;
 }
 
-.cam-location-button {
-  color: @vibeos_secondary;
-}
-
 /* --- Settings (libvibeos's settings pages, cam-settings.c): under their pages while one fades out and the next in,
  * their own colour (the page stack's backdrop) */
 .cam-settings {

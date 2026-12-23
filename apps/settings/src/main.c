@@ -4,6 +4,7 @@
  * BlueZ, the sound server) are connected at start, in the background. */
 #include "ns-bt.h"
 #include "ns-caps.h"
+#include "ns-datausage.h"
 #include "ns-net.h"
 #include "ns-pages.h"
 #include "ns-sound.h"
@@ -120,11 +121,15 @@ row_for_page (NsActivate page)
   return NULL;
 }
 
+/* the page beside the menu is the first entry's that show_first opened, the user having opened none since */
+static gboolean first_shown;
+
 static void
 open_entry (const Entry *e, GtkWidget *row)
 {
   if (ns_busy ())
     return;
+  first_shown = FALSE;
   select_row (row);
   ns_open_entry (e->page, row, NULL);
 }
@@ -143,6 +148,7 @@ show_first (gpointer data)
     const Entry *e = g_object_get_data (menu_rows->pdata[0], "ns-entry");
     select_row (menu_rows->pdata[0]);
     ns_open_entry (e->page, NULL, NULL);
+    first_shown = TRUE;
   }
   return G_SOURCE_REMOVE;
 }
@@ -155,6 +161,12 @@ split_changed (GObject *o, GParamSpec *ps, gpointer data)
     gtk_widget_add_css_class (window, "ns-split");
   else
     gtk_widget_remove_css_class (window, "ns-split");
+  /* one pane again (a tablet's window made narrower: vibeos-list-detail.h): the menu, not the first entry's page that
+   * was beside it only so that the pane was not empty, unless the user went on into it */
+  if (!split && first_shown &&
+      vibeos_page_stack_get_depth (vibeos_list_detail_get_list_stack (list_detail)) == 2)
+    vibeos_list_detail_close_detail (list_detail);
+  first_shown = FALSE;
   select_row (vibeos_list_detail_has_detail (list_detail) ? selected : NULL);
   if (split)
     g_idle_add (show_first, NULL);
@@ -189,6 +201,10 @@ static const Inner inner[] = {
   { N_("Wi-Fi hotspot"), N_("access point tethering share mobile data"), "hotspot", ns_page_connections, NS_CAP_MODEM },
   { N_("SIMs"), N_("sim mobile data roaming apn carrier operator pin"), "mobile", ns_page_connections, NS_CAP_MODEM },
   { N_("Airplane mode"), N_("flight mode offline radios"), "network", ns_page_connections },
+  { N_("Data usage"), N_("mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"), "data-usage",
+    ns_page_connections },
+  { N_("Data warning"), N_("data limit cycle billing reset date notification"), "data-warning", ns_page_connections,
+    NS_CAP_MODEM },
   { N_("Network and VPN"), N_("vpn wired ethernet proxy"), "vpn", ns_page_connections },
   { N_("Bluetooth"), N_("pair pairing headphones headset speaker watch earbuds"), "bluetooth",
     ns_page_connected_devices },
@@ -405,10 +421,9 @@ main_page (void)
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (page, "ns-main");
 
+  /* every app's search bar, as libvibeos makes it: 52 dp, filled, the hint 72 dp in (it was Android 17's outlined
+   * pill, its magnifier and hint further in; one search bar, the owner's rule of 2026-12-19) */
   search_bar = vibeos_search_bar_new (_("Search settings"));
-  vibeos_search_bar_set_geometry (VIBEOS_SEARCH_BAR (search_bar), 52, 16, 24, 56);
-  /* Android 17's: a line round the page's own colour, not a filled pill */
-  vibeos_search_bar_set_outlined (VIBEOS_SEARCH_BAR (search_bar), TRUE);
   gtk_widget_add_css_class (search_bar, "ns-search-pill");
   g_signal_connect (search_bar, "activated", G_CALLBACK (search_open), NULL);
   gtk_box_append (GTK_BOX (page), search_bar);
@@ -493,6 +508,9 @@ activate (GtkApplication *app, gpointer data)
   g_signal_connect (ld, "notify::split", G_CALLBACK (split_changed), NULL);
   g_signal_connect (ld, "detail-closed", G_CALLBACK (detail_closed), NULL);
   vibeos_window_set_content (GTK_WINDOW (window), ld);
+  /* a search bar runs across the top: as a window of its own on a tablet, a grip at the top's middle is its handle
+   * (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
   g_signal_connect_object (vibeos_theme_get_default (), "changed", G_CALLBACK (theme_changed), window, 0);
   /* About phone or About tablet: a display-size change can make one the other */
   g_signal_connect_swapped (vibeos_layout_get_for_window (GTK_WINDOW (window)), "changed", G_CALLBACK (entry_texts),
@@ -546,6 +564,11 @@ static const struct {
   { "wallpaper", ns_page_wallpaper }, { "background", ns_page_wallpaper }, { "appearance", ns_page_wallpaper },
   { "wifi", ns_page_wifi, ns_page_connections }, { "wlan", ns_page_wifi, ns_page_connections },
   { "hotspot", ns_page_hotspot, ns_page_connections }, { "wifi-hotspot", ns_page_hotspot, ns_page_connections },
+  /* each app's data (vibeos-datausage); "data-usage-mobile" and "-wifi" are its notification's */
+  { "data-usage", ns_page_data_usage, ns_page_connections, TRUE },
+  { "data-usage-mobile", ns_page_data_usage_mobile, ns_page_connections, TRUE },
+  { "data-usage-wifi", ns_page_data_usage_wifi, ns_page_connections, TRUE },
+  { "data-warning", ns_page_data_warning, ns_page_connections, TRUE },
   { "wwan", ns_page_mobile, ns_page_connections }, { "mobile-broadband", ns_page_mobile, ns_page_connections },
   { "mobile", ns_page_mobile, ns_page_connections },
   { "network", ns_page_connections }, { "connections", ns_page_connections },
@@ -607,6 +630,7 @@ static gboolean
 show_panel (const char *name)
 {
   ns_pop_all ();
+  first_shown = FALSE;
   for (guint i = 0; name && *name && i < G_N_ELEMENTS (direct); i++)
     if (g_str_equal (name, direct[i].name)) {
       NsActivate entry = direct[i].entry ? direct[i].entry : direct[i].page;
@@ -641,6 +665,7 @@ open_page (GApplication *app, const char *name, const char *arg)
 {
   show (app);
   ns_pop_all ();
+  first_shown = FALSE;
   if (arg && *arg && (!g_strcmp0 (name, "applications") || !g_strcmp0 (name, "apps"))) {
     select_row (row_for_page (ns_page_apps));
     ns_open_entry (ns_page_app_row, NULL, (gpointer) arg);
@@ -655,6 +680,13 @@ open_page (GApplication *app, const char *name, const char *arg)
   }
   if (!show_panel (name) && name && *name)
     g_message ("no page for the panel '%s': the main menu", name);
+}
+
+/* the data warning reached (vibeos-datausage asks over the session bus): the notification, in the user's language */
+static void
+data_usage_alert (GSimpleAction *action, GVariant *param, gpointer app)
+{
+  ns_data_usage_alert (G_APPLICATION (app), param);
 }
 
 /* org.gnome.Settings' "launch-panel" (and Mobile Settings' "set-panel"): (panel, [parameters]) */
@@ -773,6 +805,8 @@ main (int argc, char **argv)
   static const GActionEntry actions[] = {
     { .name = "launch-panel", .activate = launch_panel, .parameter_type = "(sav)" },
     { .name = "set-panel", .activate = launch_panel, .parameter_type = "(sav)" },
+    /* vibeos-datausage's, when the data reaches the warning */
+    { .name = "data-usage-alert", .activate = data_usage_alert, .parameter_type = "(sstt)" },
   };
   g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);
   g_signal_connect (app, "startup", G_CALLBACK (startup), NULL);

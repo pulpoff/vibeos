@@ -70,13 +70,12 @@ label_set (GtkWidget *label, const char *text)
     gtk_label_set_text (GTK_LABEL (label), text);
 }
 
-/* a button of text in a filled or tonal pill (the sheets' main actions) */
+/* a filled or tonal button (the sheets' main actions): libvibeos's, vibeos-filled-button or vibeos-tonal-button */
 static GtkWidget *
 pill_button (const char *label, const char *css_class)
 {
-  GtkWidget *button = vibeos_text_button_new (label);
+  GtkWidget *button = gtk_button_new_with_label (label);
 
-  gtk_widget_add_css_class (button, "pod-player-pill");
   gtk_widget_add_css_class (button, css_class);
   return button;
 }
@@ -1849,8 +1848,7 @@ speed_chip (const char *text, const char *icon_name)
   gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
   chip = vibeos_pressable_new (box);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 8);
-  gtk_widget_add_css_class (chip, "pod-chip");
-  gtk_widget_add_css_class (chip, "pod-speed-chip");
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   return chip;
 }
 
@@ -1877,7 +1875,7 @@ speed_fill_chips (SpeedUi *ui)
       if (same_speed (speed, now))
         {
           known = TRUE;
-          gtk_widget_add_css_class (chip, "pod-selected");
+          gtk_widget_add_css_class (chip, "selected");
         }
       {
         /* TRANSLATORS: a speed chip to a screen reader; touching and holding it takes it out of the list */
@@ -1898,7 +1896,6 @@ speed_fill_chips (SpeedUi *ui)
       g_autofree char *add = g_strdup_printf (_("Add %s"), text);
       GtkWidget *chip = speed_chip (add, "pod-add-symbolic");
 
-      gtk_widget_add_css_class (chip, "pod-chip-add");
       g_signal_connect (chip, "clicked", G_CALLBACK (on_chip_add), ui);
       gtk_flow_box_append (GTK_FLOW_BOX (ui->chips), chip);
     }
@@ -2031,7 +2028,7 @@ sleep_show_minutes (SleepUi *ui)
     {
       GtkWidget *chip = gtk_flow_box_child_get_child (GTK_FLOW_BOX_CHILD (c));
 
-      set_class (chip, "pod-selected",
+      set_class (chip, "selected",
                  GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (chip), "pod-minutes")) == ui->minutes_set);
     }
 }
@@ -2192,10 +2189,10 @@ sleep_off_page (SleepUi *ui)
     gtk_widget_set_focusable (c, FALSE);
   gtk_box_append (GTK_BOX (box), chips);
 
-  set = pill_button (_("Set timer"), "pod-filled");
+  set = pill_button (_("Set timer"), "vibeos-filled-button");
   g_signal_connect (set, "clicked", G_CALLBACK (on_sleep_set), ui);
   gtk_box_append (GTK_BOX (box), set);
-  end = pill_button (_("At the end of this episode"), "pod-tonal");
+  end = pill_button (_("At the end of this episode"), "vibeos-tonal-button");
   g_signal_connect (end, "clicked", G_CALLBACK (on_sleep_episode_end), ui);
   gtk_box_append (GTK_BOX (box), end);
   sleep_show_minutes (ui);
@@ -2218,10 +2215,10 @@ sleep_on_page (SleepUi *ui)
   gtk_label_set_justify (GTK_LABEL (ui->left_caption), GTK_JUSTIFY_CENTER);
   gtk_box_append (GTK_BOX (box), ui->left_caption);
   /* TRANSLATORS: adds ten minutes to the sleep timer */
-  ui->extend = pill_button (_("+10 min"), "pod-tonal");
+  ui->extend = pill_button (_("+10 min"), "vibeos-tonal-button");
   set_label (ui->extend, _("Ten minutes more"));
   g_signal_connect (ui->extend, "clicked", G_CALLBACK (on_sleep_extend), ui);
-  off = pill_button (_("Turn off"), "pod-filled");
+  off = pill_button (_("Turn off"), "vibeos-filled-button");
   g_signal_connect (off, "clicked", G_CALLBACK (on_sleep_off), ui);
   gtk_widget_set_hexpand (ui->extend, TRUE);
   gtk_widget_set_hexpand (off, TRUE);

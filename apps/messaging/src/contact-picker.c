@@ -10,7 +10,7 @@
 #include <spongy-gtk.h>
 
 #define PILL_SIDE 12            /* the To pill's and the cards' margin from the sides */
-#define PILL_H 48
+#define PILL_H VIBEOS_SEARCH_BAR_HEIGHT /* every search field's (vibeos-search.h) */
 #define TO_X 20                 /* "To:" in the pill */
 #define FIELD_GAP 18            /* from "To:" to the field */
 #define FIELD_END 16
@@ -369,6 +369,10 @@ make_to (ContactPicker *self)
 
   gtk_widget_add_css_class (to, "msg-picker-to");
   gtk_widget_set_margin_start (to, TO_X);
+  /* at least as wide as the English "To:", so that the field starts where every open search's query does, a title's
+   * start after a back arrow (vibeos-top-bar.h), whatever the word's width; a wider one pushes it on */
+  gtk_widget_set_size_request (to, VIBEOS_TOP_BAR_TITLE_BACK_X - PILL_SIDE - TO_X - FIELD_GAP, -1);
+  gtk_label_set_xalign (GTK_LABEL (to), 0);
   gtk_box_append (GTK_BOX (pill), to);
   self->field = gtk_text_new ();
   gtk_text_set_placeholder_text (GTK_TEXT (self->field), _("Type name, phone number, or email"));
@@ -383,6 +387,8 @@ make_to (ContactPicker *self)
   g_signal_connect (self->field, "changed", G_CALLBACK (on_field_changed), self);
   g_signal_connect (self->field, "activate", G_CALLBACK (on_field_activate), self);
   gtk_box_append (GTK_BOX (pill), self->field);
+  /* every search field's pill, in the page's colours (messaging.css) */
+  gtk_widget_add_css_class (pill, "vibeos-search-field");
   gtk_widget_add_css_class (pill, "msg-picker-pill");
   gtk_widget_set_size_request (pill, -1, PILL_H);
   gtk_widget_set_margin_start (pill, PILL_SIDE);

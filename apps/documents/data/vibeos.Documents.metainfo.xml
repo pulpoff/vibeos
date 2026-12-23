@@ -3,12 +3,13 @@
 <component type="desktop-application">
   <id>vibeos.Documents</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>Documents</name>
-  <summary>Read PDFs, comic books and scanned documents</summary>
+  <summary>Read PDFs, e-books, office documents, comic books and text</summary>
   <description>
-    <p>VibeOS Documents reads PDF documents, comic books (CBZ, CBR, CB7, CBT) and TIFF scans on a phone or a tablet: pages that follow your fingers, a pinch to zoom and a double tap, continuous scrolling or a page at a time, and two pages side by side on a wide screen.</p>
-    <p>It opens password-protected files, finds words in the whole document, shows its contents and links, keeps bookmarks and remembers where you left each file. Dark pages and sepia make reading at night easier, and Text view shows a page's text alone, in your font size, for reading or copying.</p>
+    <p>VibeOS Documents reads PDF and XPS documents, e-books (EPUB, Kindle's MOBI, AZW and AZW3 without DRM, FictionBook FB2 and FBZ), Word, Excel and PowerPoint files (DOCX, XLSX, PPTX), plain text in any common encoding, comic books (CBZ, CBR, CB7, CBT) and TIFF scans on a phone or a tablet: pages that follow your fingers, a pinch to zoom and a double tap, continuous scrolling or a page at a time, and two pages side by side on a wide screen.</p>
+    <p>Books are laid out to your screen, in the text size, font, margins and line spacing you choose, justified or not, with hyphenation; your place stays where it was when you change them or turn the phone. Right-to-left and Cyrillic books read as they should.</p>
+    <p>It opens password-protected files, finds words in the whole document, shows its contents and links, keeps bookmarks and remembers where you left each file, with a book's own cover in the library. Dark pages and sepia make reading at night easier, and Text view shows a page's text alone, in your font size, for reading or copying.</p>
   </description>
   <developer id="top.vibeos">
     <name>VibeOS Project</name>
@@ -16,6 +17,31 @@
   <launchable type="desktop-id">vibeos.Documents.desktop</launchable>
   <provides>
     <mediatype>application/pdf</mediatype>
+    <mediatype>application/oxps</mediatype>
+    <mediatype>application/vnd.ms-xpsdocument</mediatype>
+    <mediatype>application/epub+zip</mediatype>
+    <mediatype>application/x-mobipocket-ebook</mediatype>
+    <mediatype>application/x-mobi8-ebook</mediatype>
+    <mediatype>application/x-fictionbook+xml</mediatype>
+    <mediatype>application/x-zip-compressed-fb2</mediatype>
+    <mediatype>application/vnd.openxmlformats-officedocument.wordprocessingml.document</mediatype>
+    <mediatype>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</mediatype>
+    <mediatype>application/vnd.openxmlformats-officedocument.presentationml.presentation</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-flat-xml</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.text-master</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.spreadsheet-flat-xml</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation-template</mediatype>
+    <mediatype>application/vnd.oasis.opendocument.presentation-flat-xml</mediatype>
+    <mediatype>application/msword</mediatype>
+    <mediatype>application/vnd.ms-word</mediatype>
+    <mediatype>application/vnd.ms-excel</mediatype>
+    <mediatype>text/plain</mediatype>
+    <mediatype>text/markdown</mediatype>
     <mediatype>application/vnd.comicbook+zip</mediatype>
     <mediatype>application/vnd.comicbook-rar</mediatype>
     <mediatype>application/x-cb7</mediatype>

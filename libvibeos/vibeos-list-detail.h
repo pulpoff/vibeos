@@ -6,7 +6,8 @@
  * detail pane shows the placeholder. Pages opened from the detail push inside the detail pane, and the list stays.
  *
  * On a phone it is one pane: the detail pages open over the list, which comes back when they are closed. By default
- * it is two panes on any tablet, upright too (VibeosLayout's device class); with a minimum split width it is two
+ * it is two panes on any tablet, upright too (VibeosLayout's device class), but for a window of its own
+ * (vibeos-window-mode.h) narrower than VIBEOS_EXPANDED_MIN_WIDTH, which is one; with a minimum split width it is two
  * panes on any window at least that wide instead. Turning a phone into a tablet (a display-size change) and back
  * moves the open pages to where they belong, and keeps them open.
  *

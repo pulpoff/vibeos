@@ -343,6 +343,11 @@ msgstr "Je conduis, je rappelle plus tard"
 msgid "OK"
 msgstr "OK"
 
+#. TRANSLATORS: the car screen's "Where to?" card when Navi, the maps app, is not installed
+#: src/home/home-pages.c
+msgid "Get Navi from Software on the phone"
+msgstr "Obtenez Navi dans Logiciels sur le téléphone"
+
 #: src/home/home-pages.c
 msgid "Where to?"
 msgstr "Où allez-vous ?"

@@ -283,7 +283,7 @@ nt_drawer_refresh (NtDrawer *drawer)
   GtkWidget *head, *edit;
 
   clear_box (drawer->list);
-  gtk_box_append (GTK_BOX (drawer->list), nt_label_new (_ ("Notes"), "nt-drawer-title", FALSE));
+  gtk_box_append (GTK_BOX (drawer->list), nt_label_new (_ ("Notes"), "nt-drawer-title vibeos-top-bar-title", FALSE));
   gtk_box_append (GTK_BOX (drawer->list),
                   row_new (drawer, "nt-fa-lightbulb-symbolic", _ ("Notes"), NT_DRAWER_VIEW, NT_VIEW_NOTES, NULL));
   gtk_box_append (GTK_BOX (drawer->list),
@@ -378,7 +378,7 @@ nt_drawer_new (NtApp *app, NtDrawerPicked picked, gpointer data)
   GtkGesture *press = gtk_gesture_click_new ();
   GtkGesture *drag = gtk_gesture_drag_new ();
   GtkEventController *keys = gtk_event_controller_key_new ();
-  GtkWidget *scroll, *rail_scroll, *menu;
+  GtkWidget *scroll, *rail_scroll, *menu, *head;
 
   drawer->app = app;
   drawer->picked = picked;
@@ -421,7 +421,16 @@ nt_drawer_new (NtApp *app, NtDrawerPicked picked, gpointer data)
   menu = nt_icon_button ("vibeos-menu-symbolic", _ ("Open the drawer"));
   gtk_widget_set_halign (menu, GTK_ALIGN_CENTER);
   g_signal_connect (menu, "clicked", G_CALLBACK (on_rail_menu), drawer);
-  gtk_box_append (GTK_BOX (drawer->rail), menu);
+  /* the ☰ in a head of its own: at the top of a tablet's window of its own the header band's height, the ☰ centred in
+   * it and the places below the band (vibeos-window-mode.h; the rail's padding none there, notes.css) */
+  head = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class (head, "nt-rail-head");
+  gtk_widget_set_valign (menu, GTK_ALIGN_CENTER);
+  gtk_widget_set_vexpand (menu, TRUE);
+  gtk_widget_set_vexpand (head, FALSE);   /* (the ☰'s room in the head, not the head's in the rail) */
+  gtk_box_append (GTK_BOX (head), menu);
+  vibeos_window_mode_set_header (head);
+  gtk_box_append (GTK_BOX (drawer->rail), head);
   drawer->rail_list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
   rail_scroll = spongy_scroll_view_new ();
   spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (rail_scroll), drawer->rail_list);

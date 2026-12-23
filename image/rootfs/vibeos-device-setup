@@ -70,6 +70,10 @@ run() {
 		case "$(dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" in "ii "|"hi ") ;; *) bad="$bad $p" ;; esac
 	done
 	[ -z "$bad" ] || fail "not installed:$bad (dpkg -i exit $rc)"
+	# the packages' system users (sysusers.d): no postinst of theirs makes them (vibeos-gnss's gnss-host and
+	# gnss-vendor, until 0.2.4: its socket failed on every boot, no GPS), and at the restart below
+	# systemd-sysusers.service runs only when /usr changed (ConditionNeedsUpdate); tmpfiles follow at that boot
+	systemd-sysusers || log "systemd-sysusers failed"
 	[ -z "$HOLD" ] || apt-mark hold $HOLD > /dev/null || log "could not hold:$HOLD"
 	[ -z "$FREE" ] || apt-mark unhold $FREE > /dev/null || log "could not unhold:$FREE"
 	mkdir -p $D/installed && mv ./*.deb $D/installed/

@@ -1,23 +1,28 @@
 /* VibeosSearchBar and VibeosSearchView: see vibeos-search.h. */
 #include "vibeos-search.h"
+#include "vibeos-business-private.h"
+#include "vibeos-window-mode-private.h"
 
 #include <glib/gi18n-lib.h>
 #include "vibeos-anim.h"
 #include "vibeos-pressable.h"
 #include "vibeos-style.h"
+#include "vibeos-top-bar.h"
 
 #include <math.h>
 
-#define BAR_H        56
+#define BAR_H        VIBEOS_SEARCH_BAR_HEIGHT
 #define BAR_SIDE     16
 #define BAR_ICON_X   16
-#define BAR_TEXT_X   52
+#define BAR_TEXT_X   56      /* the hint 16 dp after the magnifier: with the side's 16, 72 dp in, as a title after ← */
 #define ICON         24
-#define END_PAD      8       /* the end widget's inset */
-#define VIEW_BAR_H   72      /* the view's row with the back button and the entry */
+#define END_PAD      4       /* the end widget's inset: a 48 dp button's glyph 28 dp from the pill's end, as the
+                                * magnifier's centre from its start */
+#define VIEW_BAR_H   VIBEOS_SEARCH_BAR_HEIGHT   /* the view's row with the back button and the entry: the bar's height */
 #define VIEW_BACK_X  4
+#define VIEW_END_X   (VIBEOS_TOP_BAR_END_CENTRE - BUTTON / 2)   /* the last button's glyph 22 dp from the end, as a bar's */
 #define BUTTON       48
-#define VIEW_TEXT_X  68
+#define VIEW_TEXT_X  VIBEOS_TOP_BAR_TITLE_BACK_X   /* the query where a title starts after the back arrow */
 #define FADE_IN_MS   250
 #define FADE_OUT_MS  150
 
@@ -30,6 +35,8 @@ struct _VibeosSearchBar {
   GdkRGBA    fill;
   gboolean   has_fill, outlined;
   int        height, side, icon_x, text_x;
+  int        end_inset;        /* room left at the end for the window's × (vibeos-window-mode.c) */
+  gboolean   collapsed;        /* its magnifier only, as allocated last (vibeos_search_field_collapsed) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosSearchBar, vibeos_search_bar, GTK_TYPE_WIDGET)
@@ -56,11 +63,119 @@ natural (GtkWidget *widget, int for_width, int *width, int *height)
                       NULL, NULL);
 }
 
-static graphene_rect_t
-pill_rect (VibeosSearchBar *self)
+/* ---- the width ------------------------------------------------------------------------------------------------- */
+
+static gboolean
+floating (GtkWidget *widget)
 {
-  return GRAPHENE_RECT_INIT (self->side, 0, MAX (gtk_widget_get_width (GTK_WIDGET (self)) - 2 * self->side, 0),
-                             self->height);
+  GtkRoot *root = gtk_widget_get_root (widget);
+
+  return GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+}
+
+double
+vibeos_search_field_width (GtkWidget *widget, double available)
+{
+  GtkRoot *root = gtk_widget_get_root (widget);
+  double row = available;
+
+  if (floating (widget))
+    {
+      /* a window of its own: a phone's field at most, and in the header what the window's handle leaves it */
+      int room = vibeos_window_mode_field_room (widget);
+
+      row = MIN (available, VIBEOS_SEARCH_FIELD_MAX);
+      if (vibeos_search_field_collapsed (widget))
+        row = MIN (available, BUTTON);
+      else if (room > 0)
+        row = MIN (row, MAX (room, MIN (available, VIBEOS_SEARCH_FIELD_LEAST)));
+    }
+  else if (root && gtk_widget_get_width (GTK_WIDGET (root)) > VIBEOS_SEARCH_WIDE_WINDOW)
+    row = MIN (available, VIBEOS_SEARCH_FIELD_MAX);
+  vibeos_window_mode_field_seen (widget, row);
+  return row;
+}
+
+double
+vibeos_search_field_fit (GtkWidget *widget, double wanted)
+{
+  int room = floating (widget) ? vibeos_window_mode_field_room (widget) : 0;
+
+  if (room > 0)
+    wanted = MIN (wanted, MAX (room, VIBEOS_SEARCH_FIELD_LEAST));
+  vibeos_window_mode_field_seen (widget, wanted);
+  return wanted;
+}
+
+gboolean
+vibeos_search_field_collapsed (GtkWidget *widget)
+{
+  int room = vibeos_window_mode_field_room (widget);
+
+  return room > 0 && room < VIBEOS_SEARCH_FIELD_LEAST && gtk_widget_has_css_class (widget, "vibeos-search-collapsible") &&
+         floating (widget);
+}
+
+double
+vibeos_search_field_x (GtkWidget *widget, double width, double field)
+{
+  GtkWidget *overlay;
+  graphene_point_t at;
+  double x = (width - field) / 2;
+
+  if (floating (widget) && (overlay = GTK_WIDGET (vibeos_window_get_overlay (widget))) &&
+      gtk_widget_compute_point (widget, overlay, &GRAPHENE_POINT_INIT (0, 0), &at))
+    {
+      /* the window's middle, in `widget`'s own coordinates (from its start: its right in a right-to-left language) */
+      double middle = gtk_widget_get_width (overlay) / 2.0 - at.x;
+
+      if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+        middle = width - middle;
+      x = CLAMP (middle - field / 2, 0, MAX (width - field, 0));
+    }
+  return x;
+}
+
+/* the pill: `side` in from both ends of the field's row (the bar's width, or on a wide window a phone's in the middle
+ * of it), and at the end clear of the window's × (8 dp from it) when it has one there. In a window of its own with the
+ * bar at its end and the pill narrower than the bar, the pill's end widget (its ⋮) is at the bar's end instead, one
+ * target from the window's × as every header's ⋮ (vibeos-window-mode.c), and the pill short of it; collapsed, the pill
+ * is a 48 dp circle round its magnifier, before the end widget or at the end. From the start (put mirrors it). */
+static graphene_rect_t
+pill_rect (VibeosSearchBar *self, double *end_x)
+{
+  double width = gtk_widget_get_width (GTK_WIDGET (self));
+  double row = vibeos_search_field_width (GTK_WIDGET (self), width);
+  int end = self->end_inset && row >= width ? MAX (self->side, self->end_inset + 8) : self->side;
+  gboolean out = self->end_inset && row < width;
+  double x, limit = width - self->end_inset - VIBEOS_TOP_BAR_END_CENTRE + BUTTON / 2.0;
+  int w = 0, h;
+
+  gboolean collapsed = vibeos_search_field_collapsed (GTK_WIDGET (self));
+
+  if (self->end && out)
+    {
+      natural (self->end, -1, &w, &h);
+      /* its glyph a bar's last one's from the end: 22 dp, before the ×'s room */
+      limit = width - self->end_inset - VIBEOS_TOP_BAR_END_CENTRE - w / 2.0;
+    }
+  else if (collapsed)
+    {
+      /* (a bar not at the window's end: the circle and its end widget at the bar's end) */
+      if (self->end)
+        natural (self->end, -1, &w, &h);
+      limit = width - self->side - w;
+      out = self->end != NULL;
+    }
+  if (end_x)
+    *end_x = out ? limit : -1;
+  if (collapsed)
+    return GRAPHENE_RECT_INIT (MAX (limit - BUTTON, 0), MAX ((self->height - BUTTON) / 2.0, 0), BUTTON,
+                               MIN (BUTTON, self->height));
+  if (!out)
+    return GRAPHENE_RECT_INIT ((width - row) / 2 + self->side, 0, MAX (row - self->side - end, 0), self->height);
+  x = vibeos_search_field_x (GTK_WIDGET (self), width, row) + self->side;
+  return GRAPHENE_RECT_INIT (x, 0, CLAMP (row - 2 * self->side, 0, MAX (limit - END_PAD - x, 0)), self->height);
 }
 
 static void
@@ -79,17 +194,27 @@ static void
 vibeos_search_bar_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosSearchBar *self = VIBEOS_SEARCH_BAR (widget);
-  graphene_rect_t pill = pill_rect (self);
+  double out;
+  graphene_rect_t pill = pill_rect (self, &out);
   double end = pill.origin.x + pill.size.width;
+  gboolean collapsed = vibeos_search_field_collapsed (widget);
   int w, h;
 
-  put (self->target, width, pill.origin.x, 0, (int) pill.size.width, self->height);
+  put (self->target, width, pill.origin.x, pill.origin.y, (int) pill.size.width, (int) pill.size.height);
+  if (collapsed != self->collapsed)
+    {
+      self->collapsed = collapsed;
+      vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->target),
+                                   collapsed ? VIBEOS_RIPPLE_CIRCLE : VIBEOS_RIPPLE_BOUNDED,
+                                   collapsed ? BUTTON / 2.0 : self->height / 2.0);
+    }
   if (self->end)
     {
       natural (self->end, -1, &w, &h);
-      end -= END_PAD + w;
+      end = out >= 0 ? out : end - END_PAD - w;
       put (self->end, width, end, (self->height - h) / 2.0, w, h);
     }
+  gtk_widget_set_child_visible (self->hint, !collapsed);
   w = MAX ((int) (end - pill.origin.x - self->text_x - 8), 0);
   gtk_widget_measure (self->hint, GTK_ORIENTATION_VERTICAL, w, &h, &h, NULL, NULL);
   put (self->hint, width, pill.origin.x + self->text_x, (self->height - h) / 2.0, w, h);
@@ -99,28 +224,40 @@ static void
 vibeos_search_bar_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 {
   VibeosSearchBar *self = VIBEOS_SEARCH_BAR (widget);
-  graphene_rect_t pill = pill_rect (self);
+  graphene_rect_t pill = pill_rect (self, NULL);
+  gboolean collapsed = vibeos_search_field_collapsed (widget);
   GskRoundedRect round;
   GdkRGBA fill = self->has_fill ? self->fill : vibeos_color (VIBEOS_SURFACE_CONTAINER_HIGH);
-  GdkRGBA icon = vibeos_color (VIBEOS_ON_SURFACE_VARIANT);
+  GdkRGBA icon = vibeos_color (collapsed ? VIBEOS_ON_SURFACE : VIBEOS_ON_SURFACE_VARIANT);
   double icon_x;
 
-  gsk_rounded_rect_init_from_rect (&round, &pill, self->height / 2.0);
+  if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+    pill.origin.x = gtk_widget_get_width (widget) - pill.origin.x - pill.size.width;
+  gsk_rounded_rect_init_from_rect (&round, &pill, pill.size.height / 2.0);
+  /* Business: a pill of leather in a rose-gold rim (collapsed, an icon button's: none), its glass bronze */
+  if (_vibeos_business ())
+    {
+      if (!collapsed)
+        _vibeos_business_card (snapshot, widget, &round, VIBEOS_BUSINESS_TOP | VIBEOS_BUSINESS_BOTTOM,
+                               pill.origin.x, pill.origin.y);
+      icon = _vibeos_business_rgba (VIBEOS_BUSINESS_BRONZE, 1);
+    }
   gtk_snapshot_push_rounded_clip (snapshot, &round);
-  if (self->has_fill || !self->outlined)
+  /* collapsed, an icon button's: no fill, no outline */
+  if (!collapsed && !_vibeos_business () && (self->has_fill || !self->outlined))
     gtk_snapshot_append_color (snapshot, &fill, &pill);
   gtk_widget_snapshot_child (widget, self->target, snapshot);
   gtk_snapshot_pop (snapshot);
-  if (self->outlined)
+  if (self->outlined && !collapsed && !_vibeos_business ())
     {
       GdkRGBA line = vibeos_color (VIBEOS_OUTLINE_VARIANT);
 
       gtk_snapshot_append_border (snapshot, &round, (float[4]) { 1, 1, 1, 1 },
                                   (GdkRGBA[4]) { line, line, line, line });
     }
-  icon_x = pill.origin.x + self->icon_x;
-  if (gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
-    icon_x = gtk_widget_get_width (widget) - icon_x - ICON;
+  icon_x = collapsed ? pill.origin.x + (BUTTON - ICON) / 2.0 : pill.origin.x + self->icon_x;
+  if (!collapsed && gtk_widget_get_direction (widget) == GTK_TEXT_DIR_RTL)
+    icon_x = pill.origin.x + pill.size.width - self->icon_x - ICON;
   vibeos_snapshot_icon (snapshot, widget, "system-search-symbolic", icon_x, (self->height - ICON) / 2.0, ICON, &icon);
   gtk_widget_snapshot_child (widget, self->hint, snapshot);
   if (self->end)
@@ -147,6 +284,7 @@ vibeos_search_bar_set_geometry (VibeosSearchBar *self, int height, int side, int
   self->side = side;
   self->icon_x = icon_x;
   self->text_x = text_x;
+  self->collapsed = FALSE;
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (self->target), VIBEOS_RIPPLE_BOUNDED, height / 2.0);
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
@@ -207,6 +345,7 @@ static void
 vibeos_search_bar_init (VibeosSearchBar *self)
 {
   self->target = vibeos_pressable_new (NULL);
+  gtk_widget_add_css_class (GTK_WIDGET (self), "vibeos-search-collapsible");
   gtk_widget_add_css_class (self->target, "vibeos-search-pill");
   gtk_widget_set_parent (self->target, GTK_WIDGET (self));
   g_signal_connect (self->target, "clicked", G_CALLBACK (on_bar_clicked), self);
@@ -238,6 +377,8 @@ struct _VibeosSearchView {
   VibeosAnim *fade;
   double      opacity;
   gboolean    closing;
+  int         end_inset;       /* room left at the end for the window's × (vibeos-window-mode.c) */
+  gboolean    in_band;         /* at the top of a window of its own: its row the band's (vibeos-window-mode.c) */
 };
 
 G_DEFINE_FINAL_TYPE (VibeosSearchView, vibeos_search_view, GTK_TYPE_WIDGET)
@@ -245,28 +386,46 @@ G_DEFINE_FINAL_TYPE (VibeosSearchView, vibeos_search_view, GTK_TYPE_WIDGET)
 enum { VIEW_CHANGED, VIEW_CLOSED, VIEW_ACTIVATED, N_VIEW_SIGNALS };
 static guint view_signals[N_VIEW_SIGNALS];
 
+/* the view's row: the bar's height; at the top of a window of its own, the window's header band's, its back arrow, its
+ * query and its buttons in the band's middle with the window's other header parts, the band's tone and line its own
+ * (no bar of its own colour, no line of its own) */
+static int
+view_bar_h (VibeosSearchView *self)
+{
+  return self->in_band ? VIBEOS_TOP_BAR_HEIGHT : VIEW_BAR_H;
+}
+
 static void
 vibeos_search_view_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *min, int *nat,
                             int *min_baseline, int *nat_baseline)
 {
-  *min = *nat = orientation == GTK_ORIENTATION_VERTICAL ? VIEW_BAR_H : VIEW_TEXT_X + 2 * BUTTON;
+  VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
+
+  *min = *nat = orientation == GTK_ORIENTATION_VERTICAL ? view_bar_h (self) : VIEW_TEXT_X + 2 * BUTTON;
 }
 
 static void
 vibeos_search_view_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   VibeosSearchView *self = VIBEOS_SEARCH_VIEW (widget);
-  int w, h, entry_w;
+  /* the row as a phone's: the whole width, or on a wide window a phone's in the middle (vibeos-search.h) */
+  double row = vibeos_search_field_width (widget, width), start = vibeos_search_field_x (widget, width, row);
+  int w, h, entry_w, last, end = width - self->end_inset, bar = view_bar_h (self);
 
-  put (self->back, width, VIEW_BACK_X, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  put (self->clear, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
+  put (self->back, width, start + VIEW_BACK_X, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
+  /* the last button's glyph 22 dp from the row's end, as a bar's; as a window, clear of its × (vibeos-window-mode.c) */
+  last = self->end_inset && row >= width ? end - VIEW_BACK_X - BUTTON : start + row - VIEW_END_X - BUTTON;
+  put (self->clear, width, last, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
   if (self->end)
-    put (self->end, width, width - VIEW_BACK_X - BUTTON, (VIEW_BAR_H - BUTTON) / 2.0, BUTTON, BUTTON);
-  entry_w = MAX (width - VIEW_TEXT_X - VIEW_BACK_X - BUTTON, 1);
+    put (self->end, width, last, (bar - BUTTON) / 2.0, BUTTON, BUTTON);
+  entry_w = MAX (last - start - VIEW_TEXT_X, 1);
   natural (self->entry, entry_w, &w, &h);
-  put (self->entry, width, VIEW_TEXT_X, (VIEW_BAR_H - h) / 2.0, entry_w, h);
+  put (self->entry, width, start + VIEW_TEXT_X, (bar - h) / 2.0, entry_w, h);
   if (self->content)
-    put (self->content, width, 0, VIEW_BAR_H + 1, width, MAX (height - VIEW_BAR_H - 1, 0));
+    {
+      int top = self->in_band ? bar : bar + 1;
+      put (self->content, width, 0, top, width, MAX (height - top, 0));
+    }
 }
 
 static void
@@ -279,8 +438,11 @@ vibeos_search_view_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
 
   gtk_snapshot_push_opacity (snapshot, self->opacity);
   gtk_snapshot_append_color (snapshot, &page, &GRAPHENE_RECT_INIT (0, 0, width, height));
-  gtk_snapshot_append_color (snapshot, &bar, &GRAPHENE_RECT_INIT (0, 0, width, VIEW_BAR_H));
-  gtk_snapshot_append_color (snapshot, &line, &GRAPHENE_RECT_INIT (0, VIEW_BAR_H, width, 1));
+  if (!self->in_band)
+    {
+      gtk_snapshot_append_color (snapshot, &bar, &GRAPHENE_RECT_INIT (0, 0, width, VIEW_BAR_H));
+      gtk_snapshot_append_color (snapshot, &line, &GRAPHENE_RECT_INIT (0, VIEW_BAR_H, width, 1));
+    }
   GTK_WIDGET_CLASS (vibeos_search_view_parent_class)->snapshot (widget, snapshot);
   gtk_snapshot_pop (snapshot);
 }
@@ -412,6 +574,8 @@ vibeos_search_view_open_in (VibeosSearchView *self, GtkOverlay *overlay)
       gtk_widget_set_halign (GTK_WIDGET (self), GTK_ALIGN_FILL);
       gtk_widget_set_valign (GTK_WIDGET (self), GTK_ALIGN_FILL);
       gtk_overlay_add_overlay (overlay, GTK_WIDGET (self));
+      /* in the window's root overlay, under a window's header band and its × (vibeos-window-mode.c) */
+      vibeos_window_mode_put_under_band (GTK_WIDGET (self));
     }
   vibeos_anim_start (self->fade, self->opacity, 1, FADE_IN_MS, 0, SPONGY_LINEAR_OUT_SLOW_IN);
   gtk_widget_grab_focus (self->entry);
@@ -467,7 +631,7 @@ vibeos_search_view_init (VibeosSearchView *self)
   GtkWidget *widget = GTK_WIDGET (self);
   GtkEventController *keys = gtk_event_controller_key_new ();
 
-  self->back = vibeos_icon_button_new ("go-previous-symbolic");
+  self->back = vibeos_icon_button_new ("vibeos-back-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->back), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect (self->back, "clicked", G_CALLBACK (on_back), self);
   gtk_widget_set_parent (self->back, widget);
@@ -496,4 +660,32 @@ vibeos_search_view_new (const char *hint)
 
   gtk_text_set_placeholder_text (GTK_TEXT (self->entry), hint);
   return GTK_WIDGET (self);
+}
+
+void
+vibeos_search_bar_set_end_inset (VibeosSearchBar *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+  gtk_widget_queue_draw (GTK_WIDGET (self));
+}
+
+void
+vibeos_search_view_set_in_band (VibeosSearchView *self, gboolean in_band)
+{
+  if (self->in_band == !!in_band)
+    return;
+  self->in_band = !!in_band;
+  gtk_widget_queue_resize (GTK_WIDGET (self));
+}
+
+void
+vibeos_search_view_set_end_inset (VibeosSearchView *self, int inset)
+{
+  if (self->end_inset == inset)
+    return;
+  self->end_inset = inset;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
 }

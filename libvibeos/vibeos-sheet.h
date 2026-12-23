@@ -12,7 +12,7 @@
  * (vibeos_sheet_set_content_width), as tall as its first page needs, growing from 80 % of its size as it fades in.
  *
  * Each page has a bar on top (a compact VibeosTopBar): the first page a title or none, a page pushed over it a back
- * arrow and its title. A close button, an X in a tonal circle, ends every bar. A pushed page slides in from the right
+ * arrow and its title. A close button, an X, ends every bar. A pushed page slides in from the right
  * over the page under it, which dims as it is covered, and slides back out on back: libadwaita's navigation spring,
  * critically damped with stiffness 1000.
  *

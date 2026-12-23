@@ -9,7 +9,11 @@
  *   vibeos-sandbox add [--origin=store|file] PACKAGE…           sandbox the apps of installed packages
  *   vibeos-sandbox remove PACKAGE…                              stop sandboxing them (their files stay)
  *   vibeos-sandbox sync [--wait] [--history-client=TEXT]         follow what was installed, updated, uninstalled
- *                                                               (an uninstalled app's data goes with it)
+ *                                                               (an uninstalled app's data goes with it); with
+ *                                                               --wait (after dpkg) App Installer is asked for what
+ *                                                               a sandboxed app's toolkit is missing here
+ *   vibeos-sandbox companions PACKAGE [DEPENDENCY…]              what an app of PACKAGE needs to run here
+ *                                                               (vs-companions.h), for App Installer
  *   vibeos-sandbox list                                         the sandboxed packages and their apps
  *   vibeos-sandbox permissions APP-ID                           what the app may do, and asks for
  *   vibeos-sandbox set APP-ID PERMISSION allow|ask|deny         change it (taking one away stops the app)
@@ -17,6 +21,7 @@
  *   vibeos-sandbox ps                                           the sandboxes running
  *   vibeos-sandbox kill APP-ID                                  stop them */
 #include "vs-bwrap.h"
+#include "vs-companions.h"
 #include "vs-dev.h"
 #include "vs-perms.h"
 #include "vs-registry.h"
@@ -46,6 +51,7 @@ usage (void)
               "  vibeos-sandbox add [--origin=store|file] PACKAGE…\n"
               "  vibeos-sandbox remove PACKAGE…\n"
               "  vibeos-sandbox sync [--wait] [--history-client=TEXT]\n"
+              "  vibeos-sandbox companions PACKAGE [DEPENDENCY…]\n"
               "  vibeos-sandbox list\n"
               "  vibeos-sandbox permissions APP-ID\n"
               "  vibeos-sandbox set APP-ID PERMISSION allow|ask|deny\n"
@@ -503,6 +509,32 @@ sync_once (const VsDirs *dirs, const char *client, gboolean import, GPtrArray *b
 }
 
 static int
+cmd_companions (int argc, char **argv)
+{
+  if (argc < 1)
+    return usage ();
+  g_autoptr (VsDirs) dirs = vs_dirs_new_default ();
+  g_autoptr (GKeyFile) rules = vs_companions_load (dirs);
+  g_autoptr (GHashTable) installed = NULL;
+  const char *const *depends = (const char *const *) argv + 1;
+  /* no dependencies given: the installed package's */
+  if (argc == 1) {
+    const VsDpkgPackage *d = NULL;
+    installed = vs_dpkg_installed (dirs, NULL);
+    if (installed && (d = g_hash_table_lookup (installed, argv[0])))
+      depends = (const char *const *) d->depends;
+  }
+  g_autoptr (VsNeeds) needs = vs_needs_for (rules, argv[0], depends);
+  for (guint i = 0; i < needs->install->len; i++)
+    g_print ("install %s\n", (const char *) needs->install->pdata[i]);
+  for (guint i = 0; i < needs->env->len; i++)
+    g_print ("env %s\n", (const char *) needs->env->pdata[i]);
+  if (needs->x11_only)
+    g_print ("x11-only %s\n", needs->x11_only);
+  return 0;
+}
+
+static int
 cmd_sync (int argc, char **argv)
 {
   const char *client = NULL;
@@ -547,6 +579,9 @@ cmd_sync (int argc, char **argv)
   }
   for (guint i = 0; i < busy->len; i++)
     g_print ("%s: dpkg is not done with it\n", (const char *) busy->pdata[i]);
+  /* after dpkg only (as the session starts, App Installer's window would come up before the shell) */
+  if (wait)
+    vs_companions_ask (dirs, NULL);
   return status;
 }
 
@@ -769,6 +804,8 @@ main (int argc, char **argv)
     return cmd_remove (argc, argv);
   if (!strcmp (cmd, "sync"))
     return cmd_sync (argc, argv);
+  if (!strcmp (cmd, "companions"))
+    return cmd_companions (argc, argv);
   if (!strcmp (cmd, "list"))
     return cmd_list ();
   if (!strcmp (cmd, "permissions") || !strcmp (cmd, "info"))

@@ -6,29 +6,11 @@ window.gt-window,
   background-color: @vibeos_surface;
 }
 
-/* ---- tabs: the list's All, Queued, Finished and a torrent's six, the selected one underlined ---- */
+/* ---- tabs: the list's All, Queued, Finished and a torrent's six, the selected one underlined: libvibeos's
+ * (.vibeos-tab, .vibeos-tab-indicator; gt-tabs.c) ---- */
 
 .gt-tabs {
   border-bottom: 1dp solid @vibeos_outline_variant;
-}
-
-.gt-tab {
-  min-height: 48dp;
-  padding: 0 16dp;
-  color: @vibeos_on_surface_variant;
-  font-size: 14sp;
-  font-weight: 500;
-  box-shadow: inset 0 -3dp transparent;
-}
-
-/* tabs that share the width: room for "Queued" and "Finished" in a narrow list pane too */
-.gt-tabs-fixed .gt-tab {
-  padding: 0 4dp;
-}
-
-.gt-tab.gt-tab-selected {
-  color: @vibeos_primary;
-  box-shadow: inset 0 -3dp @vibeos_primary;
 }
 
 .gt-tabs-scroll scrollbar {
@@ -168,13 +150,14 @@ window.gt-window,
 
 /* ---- dialogs (their text is libvibeos's dialog message; a one-line field libvibeos's, gt-ui.c) ---- */
 
-/* the field of many lines (magnet links, web addresses, trackers): libvibeos's field's 18 sp */
+/* the field of many lines (magnet links, web addresses, trackers): libvibeos's field's 16 sp, every text field's */
 .gt-text-area {
   padding: 8dp;
   border-radius: 4dp;
   background-color: @vibeos_surface_container_highest;
   color: @vibeos_on_surface;
-  font-size: 18sp;
+  font-size: 16sp;
+  font-weight: 400;
 }
 
 /* ---- check boxes: Material's, square with a tick; a label beside one in a dialog in the dialog's 14 sp ---- */

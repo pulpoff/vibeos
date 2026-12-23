@@ -1415,15 +1415,20 @@ class NotificationStack extends St.Widget {
 
     // --- scrolling, when the stack is longer than the screen under the QQS; the shade hands its drags over
 
-    // from the heights as shown, so a row leaving a scrolled stack does not jump it
-    get _maxScroll() {
+    // The rows' height as they are laid out, unsqueezed: from the first row's top to the footer's end, screen px; 0
+    // with none. From the heights as shown, so a row leaving a scrolled stack does not jump it.
+    get rowsHeight() {
         let height = 0;
         for (const state of this._layout.values()) {
             if (!state.leaving)
                 height = Math.max(height, state.offset + state.h);
         }
+        return height;
+    }
+
+    get _maxScroll() {
         const bounds = this._bounds;
-        const bottom = this._stackY + bounds.top + height;
+        const bottom = this._stackY + bounds.top + this.rowsHeight;
         return Math.max(0, bottom - bounds.scrollEnd);
     }
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
  *
  * sleepd: when a phone sleeps.  Built as s10e-sleepd for the Galaxy S10e and
@@ -15,13 +15,37 @@
  * on a screen that only the call turns on.
  *
  * Asleep is s2idle ("freeze"), or with state=deep the SoC's own sleep ("mem"
- * with mem_sleep "deep"), around which deep_hook runs: "deep_hook prepare"
- * before each one, "deep_hook resume ERRNO" after it (0: the SoC slept;
- * EOPNOTSUPP: the firmware refused it, an interrupt was pending, so it tries
- * again a moment later).  On the S10e the hook takes down and brings back
- * what the drivers cannot carry through a SoC sleep (s10e-deep).  A deep
- * sleep that the kernel refuses (mode 0, no such state) falls back to s2idle
- * until the daemon restarts.  It stays awake while
+ * with mem_sleep "deep") whenever deep_hook says it is safe, s2idle when not.
+ * "deep_hook prepare" runs before each one, ahead of the wakeup_count read (so
+ * that what it does cannot cancel the sleep): exit 0, armed for a deep sleep;
+ * exit 3 and a reason on its stdout, not now (the S10e: the charger in, Wi-Fi
+ * just loaded, a Bluetooth device connected), s2idle this time; anything else
+ * a failure.  "deep_hook resume ERRNO" runs after it (0: the SoC slept; an
+ * errno: the state write failed; -1: no sleep was tried after all), and once at
+ * the start, for a daemon stopped between the two.  On the S10e the hook arms
+ * the SoC sleep and takes down and brings back what the drivers cannot carry
+ * through it (s10e-deep).  deep_tries deep sleeps in a row that did not happen
+ * (a refusal, an early wake-up, the hook failing) mean s2idle for deep_backoff
+ * seconds, twice that after the next such run, up to an hour; a deep sleep that
+ * works resets it.  A sleep cancelled by a wakeup event (one came between the
+ * wakeup_count read and the state write, or during the way down) is tried
+ * again a second later; but with a charger in, cancel_tries of them in a row
+ * mean a wait of cancel_backoff seconds, twice that after the next such run
+ * and no more: a full battery on a charger raises the charger's and the fuel
+ * gauge's interrupts every second or two, and a sleep tried each second was
+ * cancelled each time (246 times in 30 min at 96-99 %, the S10e, 2026-12-21),
+ * each try freezing and thawing every task for nothing.  A sleep that happens,
+ * the screen coming on or the charger going out ends the wait.  A kernel with
+ * no "mem" state (ENODEV, EACCES) means s2idle until the daemon restarts.
+ * Before each deep sleep it leaves a mark on disk
+ * (/var/lib/NAME/deep-asleep, NAME the daemon's) and removes it at the wake: a
+ * boot that finds the mark of an earlier boot ended in a deep sleep that never
+ * came back (a hang, or the user's forced restart of a phone that would not
+ * wake), and deep sleep is then off for good (deep-off says when and why;
+ * removing it turns deep sleep on again at the daemon's next start), unless the
+ * battery was nearly empty (15 % or less then, 5 % or less now): that was the
+ * battery running out.  Each sleep is one line in the log: how it slept, how
+ * long, what woke it.  It stays awake while
  *  - the screen is on: org.gnome.ScreenSaver of the active session (with
  *    the AOD the panel stays lit, but the screen saver is active);
  *  - a logind block inhibitor covers sleep (an install, a test, a service
@@ -94,6 +118,7 @@
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/timerfd.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -110,6 +135,26 @@
 #define GSM_INHIBITOR_FLAG_SUSPEND 4
 /* the longest it waits for before_sleep */
 #define BEFORE_MAX_S 20
+/* deep_hook's exit status for "not now": s2idle this time */
+#define HOOK_NOT_NOW 3
+/* the longest a backoff from deep sleep lasts, in seconds */
+#define DEEP_BACKOFF_MAX 3600
+/* the longest first wait after sleeps cancelled in a row on a charger (cancel_backoff), in seconds */
+#define CANCEL_BACKOFF_MAX 600
+
+/* Desk tests only (sleepd-test.sh): ROOT stands in for / for the files it reads and writes, the session bus is
+ * ROOT's, the AOD's alarm a plain CLOCK_REALTIME timer (CLOCK_REALTIME_ALARM needs CAP_WAKE_ALARM), files are
+ * truncated as they are written (a regular file is no sysfs attribute), and FAKE_SUSPEND STATE stands in for the
+ * write of STATE to /sys/power/state: it takes as long as the sleep, and its exit status is the write's errno. */
+#ifndef ROOT
+#define ROOT ""
+#endif
+#ifndef AOD_CLOCK
+#define AOD_CLOCK CLOCK_REALTIME_ALARM
+#endif
+#ifndef WRITE_FLAGS
+#define WRITE_FLAGS (O_WRONLY | O_CLOEXEC)
+#endif
 
 static struct {
 	/* settings, in seconds */
@@ -120,8 +165,20 @@ static struct {
 	guint aod_said;		/* the step the log last named */
 	char *before_sleep;	/* a command line, or NULL */
 	char *after_sleep;	/* run when the screen comes on after before_sleep ran, or NULL */
-	gboolean deep;		/* state=deep: the SoC's sleep, not s2idle */
+	gboolean deep;		/* state=deep: the SoC's sleep when deep_hook says it is safe, not s2idle */
 	char **deep_hook;	/* argv, or NULL */
+	guint deep_tries;	/* this many deep sleeps in a row that did not happen: a backoff */
+	guint deep_backoff;	/* its first length, in seconds */
+	guint deep_fails;	/* deep sleeps in a row that did not happen */
+	guint backoff_now;	/* the last backoff's length (0: none since the last deep sleep that worked) */
+	gint64 deep_retry_at;	/* monotonic µs: no deep sleep before this */
+	char *not_now;		/* deep_hook's last "not now", logged when it changes */
+	guint cancel_tries;	/* this many sleeps in a row cancelled by wakeup events, on a charger: a wait */
+	guint cancel_backoff;	/* its first length, in seconds; the next one is twice that, and no more */
+	guint cancels;		/* sleeps cancelled in a row since the last sleep or wait */
+	guint cancel_wait;	/* the last wait's length (0: none since a sleep, the screen on or no charger) */
+	gint64 cancel_until;	/* monotonic µs: no try before this while the charger is in */
+	char *mark;		/* the deep-asleep mark's path */
 
 	GMainLoop *loop;
 	GDBusConnection *sys;
@@ -144,12 +201,10 @@ static struct {
 	gint64 before_until;	/* monotonic µs: sleep anyway after this */
 	time_t until;		/* a test run's end (realtime), or 0 */
 	char *held;		/* what kept it awake last, logged when it changes */
-	/* since the last wake that was not the clock alarm */
-	guint ticks;
-	double slept;
 } d = { .aod_fd = -1 };
 
 static void try_sleep (void);
+static void hold (guint seconds);
 
 static void
 schedule (guint ms)
@@ -201,6 +256,9 @@ set_screen_off (gboolean off)
 	} else {
 		d.gen++;
 		unschedule ();
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		d.cancel_until = 0;
 		if (d.before_ran) {
 			d.before_ran = FALSE;
 			after_start ();
@@ -304,7 +362,8 @@ active_uid (void)
 static GDBusConnection *
 connect_as (uid_t uid, GError **err)
 {
-	g_autofree char *addr = g_strdup_printf ("unix:path=/run/user/%u/bus", uid);
+	g_autofree char *addr = g_strdup_printf ("unix:path=" ROOT "/run/user/%u/bus", uid);
+	uid_t was = geteuid ();
 	if (setresuid ((uid_t)-1, uid, (uid_t)-1) < 0) {
 		g_set_error (err, G_IO_ERROR, g_io_error_from_errno (errno), "seteuid %u: %s", uid, g_strerror (errno));
 		return NULL;
@@ -312,8 +371,8 @@ connect_as (uid_t uid, GError **err)
 	GDBusConnection *c = g_dbus_connection_new_for_address_sync (
 		addr, G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION, NULL,
 		NULL, err);
-	if (setresuid ((uid_t)-1, 0, (uid_t)-1) < 0)
-		g_error ("cannot become root again: %s", g_strerror (errno));
+	if (setresuid ((uid_t)-1, was, (uid_t)-1) < 0)
+		g_error ("cannot become uid %u again: %s", was, g_strerror (errno));
 	return c;
 }
 
@@ -432,7 +491,7 @@ pcm_blocker (void)
 {
 	glob_t g;
 	char *found = NULL;
-	if (glob ("/proc/asound/card*/pcm*/sub*/status", 0, NULL, &g))
+	if (glob (ROOT "/proc/asound/card*/pcm*/sub*/status", 0, NULL, &g))
 		return NULL;
 	for (size_t i = 0; i < g.gl_pathc && !found; i++) {
 		g_autofree char *s = NULL;
@@ -440,7 +499,7 @@ pcm_blocker (void)
 			continue;
 		if (strstr (s, "state: RUNNING") || strstr (s, "state: DRAINING")) {
 			/* /proc/asound/card0/pcm1p/sub0/status */
-			g_auto (GStrv) p = g_strsplit (g.gl_pathv[i], "/", -1);
+			g_auto (GStrv) p = g_strsplit (g.gl_pathv[i] + strlen (ROOT), "/", -1);
 			found = g_strdup_printf ("audio (%s %s)", p[3], p[4]);
 		}
 	}
@@ -553,7 +612,7 @@ aod_showing (void)
 {
 	glob_t g;
 	gboolean on = FALSE;
-	if (glob ("/sys/class/drm/card*-DSI-*/dpms", 0, NULL, &g))
+	if (glob (ROOT "/sys/class/drm/card*-DSI-*/dpms", 0, NULL, &g))
 		return FALSE;
 	for (size_t i = 0; i < g.gl_pathc && !on; i++) {
 		g_autofree char *s = NULL;
@@ -569,7 +628,7 @@ panel_clock (void)
 {
 	glob_t g;
 	gboolean on = FALSE;
-	if (glob ("/sys/bus/mipi-dsi/devices/*/self_clock", 0, NULL, &g))
+	if (glob (ROOT "/sys/bus/mipi-dsi/devices/*/self_clock", 0, NULL, &g))
 		return FALSE;
 	for (size_t i = 0; i < g.gl_pathc && !on; i++) {
 		g_autofree char *s = NULL;
@@ -633,7 +692,7 @@ aod_fired (void)
 static gboolean
 write_file (const char *path, const char *s)
 {
-	int fd = open (path, O_WRONLY | O_CLOEXEC);
+	int fd = open (path, WRITE_FLAGS);
 	if (fd < 0)
 		return FALSE;
 	ssize_t n = write (fd, s, strlen (s));
@@ -654,17 +713,21 @@ boottime (void)
 typedef struct {
 	guint gen;
 	char count[32];
-	int err;	/* of the suspend: 0 = slept */
+	int err;		/* of the suspend: 0 = slept */
+	gboolean count_err;	/* err is the wakeup_count write's: a wakeup event, no sleep was tried */
 	double slept;
-	gboolean deep;	/* this one: the SoC's sleep */
+	gboolean deep;		/* this one: the SoC's sleep (deep_hook prepared it) */
+	gboolean hook_failed;	/* deep_hook prepare failed: s2idle this time, and a deep sleep that did not happen */
+	char not_now[160];	/* deep_hook's "not now": s2idle this time */
 } Step;
 
-/* deep_hook ARG...: its output goes to the journal; it is waited for */
-static void
-run_hook (const char *arg, const char *arg2)
+/* deep_hook ARG...: waited for; its output goes to the journal, or with *out (when not NULL) its first line there.
+ * Its exit status, or -1 when it could not be run or did not exit */
+static int
+run_hook (const char *arg, const char *arg2, char **out)
 {
 	if (!d.deep_hook)
-		return;
+		return -1;
 	guint n = g_strv_length (d.deep_hook);
 	g_autofree const char **argv = g_new0 (const char *, n + 3);
 	for (guint i = 0; i < n; i++)
@@ -672,12 +735,23 @@ run_hook (const char *arg, const char *arg2)
 	argv[n] = arg;
 	argv[n + 1] = arg2;
 	g_autoptr (GError) err = NULL;
+	g_autofree char *o = NULL;
 	int status = 0;
 	if (!g_spawn_sync (NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_CHILD_INHERITS_STDIN, NULL, NULL,
-			   NULL, NULL, &status, &err))
+			   out ? &o : NULL, NULL, &status, &err)) {
 		g_warning ("deep_hook %s: %s", arg, err->message);
-	else if (!g_spawn_check_wait_status (status, &err))
-		g_warning ("deep_hook %s: %s", arg, err->message);
+		return -1;
+	}
+	if (out) {
+		char *nl = o ? strchr (o, '\n') : NULL;
+		if (nl)
+			*nl = 0;
+		*out = g_strdup (o && *o ? g_strstrip (o) : "");
+	}
+	if (WIFEXITED (status))
+		return WEXITSTATUS (status);
+	g_warning ("deep_hook %s: did not exit (status %d)", arg, status);
+	return -1;
 }
 
 /* ---- shutdown ---- */
@@ -725,13 +799,121 @@ on_prepare_for_shutdown (GDBusConnection *c, const char *sender, const char *pat
 	}
 }
 
+/* ---- the mark of a deep sleep on disk ---- */
+
+/* the battery's charge in %, or -1 */
+static int
+battery_capacity (void)
+{
+	glob_t g;
+	int cap = -1;
+	if (glob (ROOT "/sys/class/power_supply/*/type", 0, NULL, &g))
+		return -1;
+	for (size_t i = 0; i < g.gl_pathc && cap < 0; i++) {
+		g_autofree char *type = NULL, *dir = g_path_get_dirname (g.gl_pathv[i]), *c = NULL;
+		g_autofree char *cpath = g_build_filename (dir, "capacity", NULL);
+		if (g_file_get_contents (g.gl_pathv[i], &type, NULL, NULL) && !strcmp (g_strstrip (type), "Battery") &&
+		    g_file_get_contents (cpath, &c, NULL, NULL))
+			cap = atoi (c);
+	}
+	globfree (&g);
+	return cap;
+}
+
+/* TRUE if a charger or a USB cable is in: any power supply but a battery that says online */
+static gboolean
+charger_online (void)
+{
+	glob_t g;
+	gboolean on = FALSE;
+	if (glob (ROOT "/sys/class/power_supply/*/type", 0, NULL, &g))
+		return FALSE;
+	for (size_t i = 0; i < g.gl_pathc && !on; i++) {
+		g_autofree char *type = NULL, *dir = g_path_get_dirname (g.gl_pathv[i]), *o = NULL;
+		g_autofree char *opath = g_build_filename (dir, "online", NULL);
+		if (g_file_get_contents (g.gl_pathv[i], &type, NULL, NULL) && strcmp (g_strstrip (type), "Battery") &&
+		    g_file_get_contents (opath, &o, NULL, NULL))
+			on = atoi (o) == 1;
+	}
+	globfree (&g);
+	return on;
+}
+
+/* a sleep cancelled by a wakeup event: the next try in a second, or after a wait (try_sleep) */
+static void
+cancelled (const char *why)
+{
+	g_debug ("sleep cancelled by a wakeup event (%s)", why);
+	hold (1);
+	if (!charger_online ()) {
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		return;
+	}
+	if (++d.cancels < d.cancel_tries)
+		return;
+	d.cancel_wait = d.cancel_wait ? MIN (d.cancel_wait * 2, d.cancel_backoff * 2) : d.cancel_backoff;
+	d.cancel_until = g_get_monotonic_time () + (gint64)d.cancel_wait * G_USEC_PER_SEC;
+	g_message ("%u sleeps in a row cancelled by wakeup events with the charger in: the next try in %u s",
+		   d.cancels, d.cancel_wait);
+	d.cancels = 0;
+}
+
+static char *
+boot_id (void)
+{
+	char *id = NULL;
+	if (!g_file_get_contents ("/proc/sys/kernel/random/boot_id", &id, NULL, NULL))
+		return g_strdup ("?");
+	return g_strstrip (id);
+}
+
+/* the mark, written and synced before a deep sleep: this boot, when, the battery */
+static void
+mark_write (void)
+{
+	g_autofree char *id = boot_id ();
+	g_autoptr (GDateTime) now = g_date_time_new_now_local ();
+	g_autofree char *when = g_date_time_format (now, "%F %T");
+	g_autofree char *text = g_strdup_printf ("%s\n%s\n%d\n", id, when, battery_capacity ());
+	int fd = open (d.mark, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	if (fd < 0 || write (fd, text, strlen (text)) != (ssize_t)strlen (text) || fsync (fd) < 0)
+		g_warning ("%s: %s", d.mark, g_strerror (errno));
+	if (fd >= 0)
+		close (fd);
+	g_autofree char *dir = g_path_get_dirname (d.mark);
+	int dfd = open (dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	if (dfd >= 0) {
+		fsync (dfd);
+		close (dfd);
+	}
+}
+
+/* ---- sleeping: deep_hook prepare, wakeup_count, then the state ---- */
+
 /* Reading wakeup_count waits while any wakeup source is active (a CP
- * message, cpd's SMS and call locks, a key). */
+ * message, cpd's SMS and call locks, a key).  For a deep sleep, deep_hook
+ * prepares it first: what it does (a driver unbound) may itself be a wakeup
+ * event, which the count read after it takes in. */
 static void
 count_thread (GTask *task, gpointer src, gpointer data, GCancellable *c)
 {
 	Step *s = data;
-	int fd = open ("/sys/power/wakeup_count", O_RDONLY | O_CLOEXEC);
+	if (s->deep && d.deep_hook) {
+		g_autofree char *why = NULL;
+		int st = run_hook ("prepare", NULL, &why);
+		if (st == HOOK_NOT_NOW) {
+			s->deep = FALSE;
+			g_strlcpy (s->not_now, why && *why ? why : "deep_hook says not now", sizeof s->not_now);
+		} else if (st != 0) {
+			s->deep = FALSE;
+			s->hook_failed = TRUE;
+			g_warning ("deep_hook prepare failed (%d%s%s): s2idle this time", st, why && *why ? ": " : "",
+				   why ? why : "");
+			run_hook ("resume", "-1", NULL);
+		}
+	}
+	int fd = open (ROOT "/sys/power/wakeup_count", O_RDONLY | O_CLOEXEC);
 	ssize_t n = fd < 0 ? -1 : read (fd, s->count, sizeof s->count - 1);
 	int e = errno;
 	if (fd >= 0)
@@ -745,39 +927,97 @@ count_thread (GTask *task, gpointer src, gpointer data, GCancellable *c)
 	g_task_return_boolean (task, TRUE);
 }
 
+#ifdef FAKE_SUSPEND
+static int
+fake_suspend (const char *state)
+{
+	const char *argv[] = { FAKE_SUSPEND, state, NULL };
+	int status = 0;
+	if (!g_spawn_sync (NULL, (char **)argv, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, NULL, &status, NULL) ||
+	    !WIFEXITED (status))
+		return EIO;
+	return WEXITSTATUS (status);
+}
+#endif
+
 /* Writing the count back fails if a wakeup event came after it was read;
  * a write to the state then fails with EBUSY for one that comes later. */
 static void
 sleep_thread (GTask *task, gpointer src, gpointer data, GCancellable *c)
 {
 	Step *s = data;
-	if (s->deep) {
-		run_hook ("prepare", NULL);
-		/* "mem" is the SoC's sleep only with mem_sleep "deep"; the hook may set it, this makes sure */
-		if (!write_file ("/sys/power/mem_sleep", "deep")) {
-			s->err = errno;
-			run_hook ("resume", "-1");
-			g_task_return_boolean (task, TRUE);
-			return;
-		}
-	}
-	if (system_stopping ()) {
+	gboolean marked = FALSE;
+	if (s->deep && !write_file (ROOT "/sys/power/mem_sleep", "deep")) {
+		/* "mem" is the SoC's sleep only with mem_sleep "deep" */
+		s->err = errno;
+	} else if (system_stopping ()) {
 		/* begun while this step was on its way */
 		s->err = ESHUTDOWN;
-	} else if (!write_file ("/sys/power/wakeup_count", s->count)) {
-		s->err = errno;
 	} else {
-		double t0 = boottime ();
-		s->err = write_file ("/sys/power/state", s->deep ? "mem" : "freeze") ? 0 : errno;
-		s->slept = boottime () - t0;
+		if (s->deep && d.mark) {
+			mark_write ();
+			marked = TRUE;
+		}
+		if (!write_file (ROOT "/sys/power/wakeup_count", s->count)) {
+			s->err = errno;
+			s->count_err = TRUE;
+		} else {
+			double t0 = boottime ();
+#ifdef FAKE_SUSPEND
+			s->err = fake_suspend (s->deep ? "mem" : "freeze");
+#else
+			s->err = write_file (ROOT "/sys/power/state", s->deep ? "mem" : "freeze") ? 0 : errno;
+#endif
+			s->slept = boottime () - t0;
+		}
 	}
+	if (marked)
+		unlink (d.mark);
 	if (s->deep) {
 		char e[16];
-		g_snprintf (e, sizeof e, "%d", s->err);
-		write_file ("/sys/power/mem_sleep", "s2idle");
-		run_hook ("resume", e);
+		g_snprintf (e, sizeof e, "%d", s->count_err ? -1 : s->err);
+		write_file (ROOT "/sys/power/mem_sleep", "s2idle");
+		run_hook ("resume", e, NULL);
 	}
 	g_task_return_boolean (task, TRUE);
+}
+
+/* a step that does not go on to a sleep after all, after deep_hook prepared one: "resume -1" (in a thread), then a
+ * look again in ms (G_MAXUINT: no look) */
+typedef struct {
+	guint ms;
+} Undo;
+
+static void
+undo_thread (GTask *task, gpointer src, gpointer data, GCancellable *c)
+{
+	run_hook ("resume", "-1", NULL);
+	g_task_return_boolean (task, TRUE);
+}
+
+static void
+on_undone (GObject *src, GAsyncResult *res, gpointer data)
+{
+	Undo *u = g_task_get_task_data (G_TASK (res));
+	d.busy = FALSE;
+	if (u->ms != G_MAXUINT && d.screen_off && !d.shutdown)
+		schedule (u->ms);
+}
+
+static void
+step_drop (Step *s, guint ms)
+{
+	if (s->deep) {
+		Undo *u = g_new0 (Undo, 1);
+		u->ms = ms;
+		d.busy = TRUE;
+		g_autoptr (GTask) t = g_task_new (NULL, NULL, on_undone, NULL);
+		g_task_set_task_data (t, u, g_free);
+		g_task_run_in_thread (t, undo_thread);
+		return;
+	}
+	if (ms != G_MAXUINT && d.screen_off && !d.shutdown)
+		schedule (ms);
 }
 
 static void
@@ -791,33 +1031,50 @@ hold (guint seconds)
 #define WIFI_WAKE_IRQ "brcmf_host_wake"
 #endif
 
-/* the wake interrupt, as /proc/interrupts names it; *wifi when it was the Wi-Fi */
+/* the wake interrupt, as /proc/interrupts names it (what comes after its trigger type: "Edge", "Level"); *wifi when it
+ * was the Wi-Fi */
 static char *
 wake_irq (gboolean *wifi)
 {
 	g_autofree char *irq = NULL, *all = NULL;
 	*wifi = FALSE;
-	if (!g_file_get_contents ("/sys/power/pm_wakeup_irq", &irq, NULL, NULL))
+	if (!g_file_get_contents (ROOT "/sys/power/pm_wakeup_irq", &irq, NULL, NULL))
 		return g_strdup ("no interrupt");
 	g_strstrip (irq);
-	if (g_file_get_contents ("/proc/interrupts", &all, NULL, NULL)) {
+	if (g_file_get_contents (ROOT "/proc/interrupts", &all, NULL, NULL)) {
 		g_auto (GStrv) lines = g_strsplit (all, "\n", -1);
 		for (char **l = lines; *l; l++) {
 			const char *p = *l;
 			while (*p == ' ')
 				p++;
 			if (g_str_has_prefix (p, irq) && p[strlen (irq)] == ':') {
-				g_auto (GStrv) f = g_strsplit_set (p, " \t", -1);
-				const char *name = NULL;
-				for (char **x = f; *x; x++)
-					if (**x)
-						name = *x;
-				*wifi = !g_strcmp0 (name, WIFI_WAKE_IRQ);
-				return g_strdup_printf ("IRQ %s (%s)", irq, name ? name : "?");
+				const char *name = NULL, *t;
+				if ((t = strstr (p, " Edge ")) || (t = strstr (p, " Level ")))
+					name = strchr (t + 1, ' ');
+				else if ((t = strrchr (p, ' ')))
+					name = t;	/* no trigger type: its last word */
+				g_autofree char *n = g_strstrip (g_strdup (name ? name : ""));
+				*wifi = !g_strcmp0 (n, WIFI_WAKE_IRQ);
+				return g_strdup_printf ("IRQ %s (%s)", irq, *n ? n : "?");
 			}
 		}
 	}
 	return g_strdup_printf ("IRQ %s", irq);
+}
+
+/* a deep sleep that did not happen (why): after deep_tries in a row, a backoff */
+static void
+deep_failed (const char *why)
+{
+	d.deep_fails++;
+	if (d.deep_fails < d.deep_tries) {
+		g_message ("deep: no sleep, %s (%u of %u in a row)", why, d.deep_fails, d.deep_tries);
+		return;
+	}
+	d.backoff_now = d.backoff_now ? MIN (d.backoff_now * 2, DEEP_BACKOFF_MAX) : d.deep_backoff;
+	d.deep_retry_at = g_get_monotonic_time () + (gint64)d.backoff_now * G_USEC_PER_SEC;
+	d.deep_fails = 0;
+	g_warning ("deep: no sleep, %s: %u in a row, s2idle for %u min", why, d.deep_tries, (d.backoff_now + 59) / 60);
 }
 
 static void
@@ -830,38 +1087,46 @@ on_slept (GObject *src, GAsyncResult *res, gpointer data)
 		return;
 	}
 	gboolean tick = aod_fired ();
-	if (s->err == EINVAL || s->err == EBUSY) {
-		/* a wakeup event in between: whatever it was gets its time */
-		g_debug ("sleep cancelled by a wakeup event (%s)", g_strerror (s->err));
-		hold (1);
-	} else if (s->deep && s->err == EOPNOTSUPP) {
-		/* the firmware did not take the SoC down: an interrupt was pending at the last moment */
-		g_debug ("deep sleep refused by the firmware (an interrupt was pending)");
-		hold (1);
-	} else if (s->deep && (s->err == EPERM || s->err == ENODEV || s->err == EACCES)) {
-		g_warning ("deep sleep refused (%s): s2idle from now on", g_strerror (s->err));
+	if (s->hook_failed)
+		deep_failed ("deep_hook prepare failed");
+	if (s->err && s->count_err) {
+		/* a wakeup event in between: whatever it was gets its time; no sleep was tried */
+		cancelled (g_strerror (s->err));
+	} else if (s->deep && (s->err == ENODEV || s->err == EACCES)) {
+		g_warning ("deep: refused by the kernel (%s): s2idle from now on", g_strerror (s->err));
 		d.deep = FALSE;
 		hold (1);
+	} else if (s->deep && s->err) {
+		/* EBUSY: a wakeup event during the way down (the charger's interrupts); EOPNOTSUPP: the firmware did not
+		 * take the SoC down (an interrupt was pending at the last moment) */
+		g_autofree char *why = g_strdup_printf ("errno %d (%s)%s", s->err, g_strerror (s->err),
+							 s->err == EBUSY ? ", a wakeup event came first"
+							 : s->err == EOPNOTSUPP ? ", the firmware did not take the SoC down" : "");
+		deep_failed (why);
+		cancelled (why);
+	} else if (s->err == EINVAL || s->err == EBUSY) {
+		cancelled (g_strerror (s->err));
 	} else if (s->err) {
 		g_warning ("suspend: %s", g_strerror (s->err));
 		hold (d.poll);
 	} else {
-		d.slept += s->slept;
-		if (tick && d.screen_off && s->gen == d.gen && (!d.until || time (NULL) < d.until)) {
-			/* its own alarm: draw the new minute and sleep on */
-			d.ticks++;
-			hold (d.aod_hold);
-		} else {
-			gboolean wifi;
-			g_autofree char *why = wake_irq (&wifi);
-			if (d.ticks)
-				g_message ("slept %.1f s in %u parts (AOD alarm), woken by %s", d.slept, d.ticks + 1, why);
-			else
-				g_message ("slept %.1f s, woken by %s", d.slept, why);
-			d.ticks = 0;
-			d.slept = 0;
-			hold (wifi ? d.wifi_hold : d.wake_hold);
+		gboolean wifi;
+		g_autofree char *why = wake_irq (&wifi);
+		gboolean own = tick && d.screen_off && s->gen == d.gen && (!d.until || time (NULL) < d.until);
+		g_autofree char *how = s->deep ? g_strdup ("deep")
+			: s->not_now[0] ? g_strdup_printf ("s2idle (deep not now: %s)", s->not_now)
+			: s->hook_failed ? g_strdup ("s2idle (deep_hook failed)")
+			: g_strdup ("s2idle");
+		g_message ("%s %.1f s, woken by %s%s", how, s->slept, why, own ? ": the AOD's clock" : "");
+		if (s->deep) {
+			d.deep_fails = 0;
+			d.backoff_now = 0;
 		}
+		d.cancels = 0;
+		d.cancel_wait = 0;
+		d.cancel_until = 0;
+		/* its own alarm: draw the new minute and sleep on */
+		hold (own ? d.aod_hold : wifi ? d.wifi_hold : d.wake_hold);
 	}
 	if (d.screen_off)
 		schedule (0);
@@ -875,28 +1140,32 @@ on_count (GObject *src, GAsyncResult *res, gpointer data)
 	d.busy = FALSE;
 	if (!g_task_propagate_boolean (G_TASK (res), &err)) {
 		g_warning ("%s", err->message);
-		schedule (d.poll * 1000);
+		step_drop (s, d.poll * 1000);
 		return;
 	}
 	/* the screen came on while a wakeup source held it (and maybe went
 	 * off again, whose try found this step busy) */
 	if (s->gen != d.gen || !d.screen_off) {
-		if (d.screen_off)
-			schedule (d.delay * 1000);
+		step_drop (s, d.delay * 1000);
 		return;
 	}
-	if (d.shutdown)
+	if (d.shutdown) {
+		step_drop (s, G_MAXUINT);
 		return;
+	}
 	/* or something else started */
 	g_autofree char *why = blocker ();
 	note_held (why);
 	if (why) {
-		schedule (d.poll * 1000);
+		step_drop (s, d.poll * 1000);
 		return;
+	}
+	if (g_strcmp0 (s->not_now[0] ? s->not_now : NULL, d.not_now)) {
+		g_free (d.not_now);
+		d.not_now = s->not_now[0] ? g_strdup (s->not_now) : NULL;
 	}
 	Step *n = g_new0 (Step, 1);
 	*n = *s;
-	n->deep = d.deep;
 	gboolean aod = d.aod && aod_showing ();
 	gboolean hourly = aod && panel_clock ();
 	aod_arm (aod, hourly);
@@ -959,6 +1228,15 @@ try_sleep (void)
 		schedule ((guint)((d.hold_until - now) / 1000) + 1);
 		return;
 	}
+	/* sleeps cancelled in a row on the charger: wait, looking every poll seconds whether it is still in */
+	if (now < d.cancel_until) {
+		if (charger_online ()) {
+			schedule ((guint)MIN ((d.cancel_until - now) / 1000 + 1, (gint64)d.poll * 1000));
+			return;
+		}
+		d.cancel_until = 0;
+		d.cancel_wait = 0;
+	}
 	g_autofree char *why = blocker ();
 	note_held (why);
 	if (why) {
@@ -978,6 +1256,8 @@ try_sleep (void)
 	}
 	Step *s = g_new0 (Step, 1);
 	s->gen = d.gen;
+	/* deep, unless a backoff runs: deep_hook prepare has the last word (count_thread) */
+	s->deep = d.deep && now >= d.deep_retry_at;
 	d.busy = TRUE;
 	g_autoptr (GTask) t = g_task_new (NULL, NULL, on_count, NULL);
 	g_task_set_task_data (t, s, g_free);
@@ -1020,6 +1300,10 @@ load_conf (void)
 	d.aod_step = CLAMP (conf_uint (kf, "aod_interval", 15), 1, 60) * 60;
 	d.boot_grace = conf_uint (kf, "boot_grace", 120);
 	d.poll = MAX (conf_uint (kf, "poll", 10), 1);
+	d.deep_tries = MAX (conf_uint (kf, "deep_tries", 3), 1);
+	d.deep_backoff = CLAMP (conf_uint (kf, "deep_backoff", 600), 10, DEEP_BACKOFF_MAX);
+	d.cancel_tries = MAX (conf_uint (kf, "cancel_tries", 3), 1);
+	d.cancel_backoff = CLAMP (conf_uint (kf, "cancel_backoff", 30), 1, CANCEL_BACKOFF_MAX);
 	g_free (d.before_sleep);
 	d.before_sleep = g_key_file_get_string (kf, "sleep", "before_sleep", NULL);
 	if (d.before_sleep && !*g_strstrip (d.before_sleep))
@@ -1038,11 +1322,54 @@ load_conf (void)
 	if (hook && *g_strstrip (hook) && !g_shell_parse_argv (hook, NULL, &d.deep_hook, &herr))
 		g_warning ("%s: deep_hook: %s", CONF, herr->message);
 	g_autofree char *cmdline = NULL;
-	if (g_file_get_contents ("/proc/cmdline", &cmdline, NULL, NULL)) {
+	if (g_file_get_contents (ROOT "/proc/cmdline", &cmdline, NULL, NULL)) {
 		g_auto (GStrv) args = g_strsplit_set (g_strstrip (cmdline), " ", -1);
 		if (g_strv_contains ((const char *const *)args, NOSLEEP_ARG))
 			d.enabled = FALSE;
 	}
+}
+
+/* At the start, with deep sleep on: is it off for good (deep-off)? Did the last boot end in a deep sleep (its mark)?
+ * And deep_hook resume -1, for what a daemon stopped between a prepare and its resume left armed. */
+static void
+deep_start (void)
+{
+	g_autofree char *name = g_path_get_basename (CONF);
+	char *dot = strrchr (name, '.');
+	if (dot)
+		*dot = 0;
+	g_autofree char *dir = g_build_filename (ROOT "/var/lib", name, NULL);
+	g_autofree char *off = g_build_filename (dir, "deep-off", NULL);
+	g_free (d.mark);
+	d.mark = g_build_filename (dir, "deep-asleep", NULL);
+	if (g_mkdir_with_parents (dir, 0755) < 0)
+		g_warning ("%s: %s", dir, g_strerror (errno));
+	g_autofree char *m = NULL;
+	if (g_file_get_contents (d.mark, &m, NULL, NULL)) {
+		g_auto (GStrv) f = g_strsplit (m, "\n", -1);
+		g_autofree char *id = boot_id ();
+		int then = f[0] && f[1] && f[2] ? atoi (f[2]) : -1, now = battery_capacity ();
+		if (g_strcmp0 (f[0], id)) {
+			if ((then >= 0 && then <= 15) || (now >= 0 && now <= 5)) {
+				g_message ("the last boot ended in a deep sleep (begun %s, battery %d %%, now %d %%): "
+					   "taken for an empty battery", f[1] ? f[1] : "?", then, now);
+			} else {
+				g_autofree char *text = g_strdup_printf (
+					"the deep sleep begun %s (battery %d %%) never came back: the phone was restarted "
+					"out of it, at a battery of %d %% after\n", f[1] ? f[1] : "?", then, now);
+				if (!g_file_set_contents (off, text, -1, NULL))
+					g_warning ("%s: cannot write", off);
+			}
+		}
+		unlink (d.mark);
+	}
+	g_autofree char *why = NULL;
+	if (g_file_get_contents (off, &why, NULL, NULL)) {
+		g_warning ("deep sleep OFF: %s (remove %s to try it again)", g_strstrip (why), off);
+		d.deep = FALSE;
+	}
+	if (d.deep_hook)
+		run_hook ("resume", "-1", NULL);
 }
 
 static gboolean
@@ -1058,8 +1385,16 @@ on_usr1 (gpointer data)
 	g_autofree char *why = blocker ();
 	gint64 left = d.hold_until - g_get_monotonic_time ();
 	g_autofree char *hold = left > 0 ? g_strdup_printf (", held after a wake for %.1f s more", left / 1e6) : NULL;
-	g_message ("screen %s, %s%s%s", d.screen_off ? "off" : d.sess ? "on" : "unknown (no session)",
-		   why ? "held by " : "nothing holds it", why ? why : "", hold ? hold : "");
+	gint64 cwait = d.cancel_until - g_get_monotonic_time ();
+	g_autofree char *cancel = cwait > 0 ? g_strdup_printf (", waiting %.0f s more after cancelled sleeps", cwait / 1e6)
+				   : NULL;
+	gint64 back = d.deep_retry_at - g_get_monotonic_time ();
+	g_autofree char *deep = !d.deep ? g_strdup ("")
+		: back > 0 ? g_strdup_printf ("; deep: s2idle for %.0f s more (backoff)", back / 1e6)
+		: d.not_now ? g_strdup_printf ("; deep: last not now: %s", d.not_now)
+		: g_strdup_printf ("; deep: on, %u failed in a row", d.deep_fails);
+	g_message ("screen %s, %s%s%s%s%s", d.screen_off ? "off" : d.sess ? "on" : "unknown (no session)",
+		   why ? "held by " : "nothing holds it", why ? why : "", hold ? hold : "", cancel ? cancel : "", deep);
 	return G_SOURCE_CONTINUE;
 }
 
@@ -1104,7 +1439,7 @@ main (int argc, char **argv)
 		g_printerr ("system bus: %s\n", err->message);
 		return 1;
 	}
-	d.aod_fd = timerfd_create (CLOCK_REALTIME_ALARM, TFD_NONBLOCK | TFD_CLOEXEC);
+	d.aod_fd = timerfd_create (AOD_CLOCK, TFD_NONBLOCK | TFD_CLOEXEC);
 	if (d.aod_fd < 0) {
 		g_printerr ("CLOCK_REALTIME_ALARM: %s\n", g_strerror (errno));
 		return 1;
@@ -1120,12 +1455,17 @@ main (int argc, char **argv)
 	if (system_stopping ())
 		shutdown_begun ();
 	d.aod_said = d.aod_step;
+	if (d.deep || d.deep_hook)
+		deep_start ();
 	g_autofree char *aod = !d.aod ? g_strdup ("")
 		: d.aod_test ? g_strdup_printf (", AOD clock alarm every %u s, a test's (hour with the panel's clock)", d.aod_step)
 		: g_strdup_printf (", AOD clock alarm every %u min, or as Settings has it (hour with the panel's clock)",
 				   d.aod_step / 60);
+	g_autofree char *deep = d.deep ? g_strdup_printf ("deep sleep when deep_hook says so, s2idle when not (%u failed in a "
+							  "row: s2idle for %u min)", d.deep_tries, d.deep_backoff / 60)
+				       : g_strdup ("s2idle");
 	g_message ("%s: %s %u s after the screen goes off, %u s awake after a wake (%u s after Wi-Fi)%s%s%s%s",
-		   d.enabled ? "on" : "OFF", d.deep ? "deep sleep" : "sleep", d.delay, d.wake_hold, d.wifi_hold, aod,
+		   d.enabled ? "on" : "OFF", deep, d.delay, d.wake_hold, d.wifi_hold, aod,
 		   d.before_sleep ? ", first running " : "", d.before_sleep ? d.before_sleep : "",
 		   d.until ? ", test run" : "");
 	session_check (NULL);

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libvibeos-1\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 19:25+0100\n"
+"POT-Creation-Date: 2026-12-20 01:05+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -40,22 +40,21 @@ msgstr "Debian, GNOME і GTK."
 #. TRANSLATORS: keep the markup (the link and the line breaks) as it is
 #: vibeos-about.c
 msgid ""
-"© 2026 pulpoff\n"
+"© 2026 pulpoff and the VibeOS contributors\n"
 "\n"
-"Source-available, <a href=\"https://github.com/pulpoff/vibeos/blob/main/"
-"LICENSE\">PolyForm Noncommercial 1.0.0</a> (MIT before 2026-12-10): free for "
-"private and other noncommercial use. VibeOS comes with absolutely no "
-"warranty.\n"
+"Free and open source software: <a href=\"https://github.com/pulpoff/vibeos/"
+"blob/main/LICENSING.md\">GNU GPL 3.0 or later</a>, and the GNU LGPL 2.1 or "
+"later for the libraries apps use. VibeOS comes with absolutely no warranty.\n"
 "\n"
 "Some of its icons and images come from the Android Open Source Project and "
 "LineageOS, under the Apache License 2.0, and so do many of its translations."
 msgstr ""
-"© 2026 pulpoff\n"
+"© 2026 pulpoff і учасники VibeOS\n"
 "\n"
-"Вихідний код доступний, <a href=\"https://github.com/pulpoff/vibeos/blob/"
-"main/LICENSE\">PolyForm Noncommercial 1.0.0</a> (до 2026-12-10 — MIT): "
-"безкоштовно для особистого та будь-якого іншого некомерційного використання. "
-"VibeOS постачається без жодних гарантій.\n"
+"Вільне програмне забезпечення з відкритим кодом: <a href=\"https://"
+"github.com/pulpoff/vibeos/blob/main/LICENSING.md\">GNU GPL 3.0 або новіша "
+"версія</a>, а для бібліотек, якими користуються застосунки, — GNU LGPL 2.1 "
+"або новіша версія. VibeOS постачається без жодних гарантій.\n"
 "\n"
 "Деякі його значки й зображення, а також багато перекладів узято з Android "
 "Open Source Project і LineageOS за ліцензією Apache License 2.0."
@@ -86,6 +85,19 @@ msgstr "Про додаток «%s»"
 msgid "About"
 msgstr "Про додаток"
 
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Закрити"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "На весь екран"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Відкрити у вікні"
+
 # android: Framework input_method_nav_back_button_desc
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -95,11 +107,6 @@ msgstr "Назад"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Очистити"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Закрити"
 
 # android: Framework cancel
 #: vibeos-time-picker.c

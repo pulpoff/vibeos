@@ -1,6 +1,7 @@
 # the files with translatable strings
 vibeos-about.c
 vibeos-menu.c
+vibeos-window-mode.c
 vibeos-search.c
 vibeos-sheet.c
 vibeos-time-picker.c

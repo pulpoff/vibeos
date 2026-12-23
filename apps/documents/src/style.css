@@ -6,19 +6,10 @@
 
 window.pdf-window { background-color: @vibeos_surface; color: @vibeos_on_surface; }
 
-/* the reader's bar over the pages, and the search in its place */
+/* the reader's bar over the pages, and the search in its place: its field libvibeos's (vibeos-search-field, 52 dp) */
 .pdf-bar { background-color: @vibeos_surface_container; }
 .pdf-search-bar { min-height: 64dp; padding: 0 0 0 4dp; }
-.pdf-search-entry {
-  background-color: @vibeos_surface_container_highest;
-  border-radius: 28dp;
-  min-height: 44dp;
-  padding: 0 16dp;
-  margin: 0 4dp;
-  border: none;
-  box-shadow: none;
-  font-size: 16sp;
-}
+.pdf-search-entry { padding: 0 16dp; margin: 0 4dp; }
 .pdf-search-count { font-size: 14sp; color: @vibeos_on_surface_variant; margin: 0 4dp; }
 .pdf-search-spinner { color: @vibeos_primary; margin: 0 4dp; }
 
@@ -33,15 +24,12 @@ window.pdf-window { background-color: @vibeos_surface; color: @vibeos_on_surface
   transition: opacity 250ms ease-out;
 }
 
-/* after a link: back to where it was */
+/* after a link: back to where it was. libvibeos's chip (vibeos-chip); over the pages it is filled, as a chip that is
+ * picked, and raised */
 .pdf-chip {
   background-color: @vibeos_secondary_container;
   color: @vibeos_on_secondary_container;
-  border-radius: 20dp;
-  padding: 10dp 18dp;
   margin: 0 0 64dp 16dp;
-  font-size: 14sp;
-  font-weight: 500;
   box-shadow: 0 2dp 6dp alpha(black, 0.25);
 }
 
@@ -54,7 +42,8 @@ window.pdf-window { background-color: @vibeos_surface; color: @vibeos_on_surface
   border-right: 1dp solid @vibeos_outline_variant;
   padding-top: 64dp;
 }
-.pdf-filter { margin: 8dp 16dp 0 16dp; min-height: 44dp; border-radius: 22dp; font-size: 16sp; }
+/* its filter: libvibeos's search field (vibeos-search-field, 52 dp), its glyph 16 dp in */
+.pdf-filter { margin: 8dp 16dp 0 16dp; padding: 0 16dp; }
 
 /* full screen's "Back" (pdf-reader.c): there for the shell's back gesture to click, never seen or touched */
 .pdf-back-probe {

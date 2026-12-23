@@ -29,6 +29,7 @@ struct _CamViewfinder {
   /* touch */
   double        drag_dx, drag_dy;
   gboolean      dragged, pinching;
+  gboolean      owned;           /* the touch began on the window's handle (a tablet's header: vibeos-window-mode.h) */
 };
 
 G_DEFINE_FINAL_TYPE (CamViewfinder, cam_viewfinder, GTK_TYPE_WIDGET)
@@ -210,6 +211,7 @@ on_drag_begin (GtkGestureDrag *drag, double x, double y, CamViewfinder *self)
 {
   self->drag_dx = self->drag_dy = 0;
   self->dragged = FALSE;
+  self->owned = vibeos_window_mode_owns_point (GTK_WIDGET (self), x, y);
 }
 
 static void
@@ -226,7 +228,7 @@ on_swipe (GtkGestureSwipe *swipe, double vx, double vy, CamViewfinder *self)
 {
   /* a fast enough fling, more than 75 px and more sideways than up or down; never during a pinch (the window
    * also ignores one just after a pinch) */
-  if (self->pinching || fabs (vx) < CAM_FLING_MIN_VELOCITY || fabs (self->drag_dx) <= CAM_FLING_MIN
+  if (self->owned || self->pinching || fabs (vx) < CAM_FLING_MIN_VELOCITY || fabs (self->drag_dx) <= CAM_FLING_MIN
       || fabs (self->drag_dx) < fabs (self->drag_dy))
     return;
   /* a fling to the left is the next mode */
@@ -236,7 +238,7 @@ on_swipe (GtkGestureSwipe *swipe, double vx, double vy, CamViewfinder *self)
 static void
 on_click_released (GtkGestureClick *click, int n, double x, double y, CamViewfinder *self)
 {
-  if (!self->dragged && !self->pinching)
+  if (!self->dragged && !self->pinching && !self->owned && !vibeos_window_mode_owns_point (GTK_WIDGET (self), x, y))
     g_signal_emit (self, signals[SIG_TAPPED], 0, x, y);
 }
 
@@ -341,6 +343,8 @@ cam_viewfinder_init (CamViewfinder *self)
   g_signal_connect (zoom, "end", G_CALLBACK (on_zoom_end), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (zoom));
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
+  /* on a tablet its top, between the buttons, is the window's header (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_let_through (GTK_WIDGET (self), TRUE);
 }
 
 void

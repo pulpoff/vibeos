@@ -38,12 +38,14 @@
 #define COMPOSE_MARGIN_V 12     /* and above and under it, which makes the line a touch target tall enough */
 #define COMPOSE_MAX_HEIGHT 132  /* the compose line grows to this, then scrolls */
 #define COLUMN_MAX      640     /* on a wider window the text keeps to a column this wide, in the middle */
+#define FULL_NOTICE_MS  6000    /* the full screen notice, as long as Vibe's */
+#define FULLSCREEN_MS   250     /* the bar sliding away into full screen and back, as the Terminal's */
 
 typedef struct {
   GtkWidget *window;
   GtkWidget *pages, *marker;    /* the document and any page over it; Back's marker */
   GtkWidget *page, *scroller, *view, *hint, *mic, *language, *copy;
-  GtkWidget *bar, *leave;       /* the app bar, and the button out of full screen that takes its place there */
+  GtkWidget *bar, *back_probe;  /* the app bar (in its revealer), and full screen's unseen Back for the gesture */
   GPtrArray *previous;          /* the ⋮ menu's rows for the earlier documents (Previous): which one each opens */
   GtkWidget *selection_bar, *select_all;
   DictateEnv *env;              /* what is there to use: audio, microphone, network */
@@ -54,6 +56,7 @@ typedef struct {
   GtkTextMark *anchor_start, *anchor_end;     /* the word a finger's selection began on */
   gboolean selecting;           /* a finger is selecting: the bar waits until it lifts */
   VibeosSnackbar *snackbar;
+  guint full_notice_id;         /* while the full screen notice shows (on_fullscreen_button) */
   GSettings *settings;
   /* a new language from Settings while the window is open (vibeos.Locale.Changed): the session's languages as it set
    * them, which this process's environment keeps the old ones of until it starts again; NULL until then */
@@ -723,14 +726,14 @@ on_window_map (GtkWidget *window, Window *self)
   g_message ("window: shown");
 }
 
-/* the shell's back gesture asks the accessibility tree: a dialog showing means "send Escape", nothing means "leave
- * the app". So the marker shows while a page is over the document, and Escape takes that page off. */
-/* Back's marker shows while there is something for Back to leave: a page over the document, or full screen */
+/* the shell's back gesture asks the accessibility tree: a dialog showing means "send Escape", a showing button named
+ * "Back" in the window's top band means "click it", nothing means "leave the app". So the marker shows while a page is
+ * over the document, and Escape takes that page off; in full screen, with no page over it, the unseen Back is there,
+ * and leaves full screen (as the Terminal's) */
 static void
 update_marker (Window *self)
 {
-  gtk_widget_set_visible (self->marker, vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1
-                                        || gtk_window_is_fullscreen (GTK_WINDOW (self->window)));
+  gtk_widget_set_visible (self->marker, vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (self->pages)) > 1);
 }
 
 static void
@@ -753,16 +756,42 @@ on_back_key (GtkWidget *widget, GVariant *args, gpointer data)
   return TRUE;
 }
 
-/* --- full screen: no app bar, the document and the line under the microphone over the whole screen */
+/* --- full screen, as the Terminal's: no app bar (it slides up out of the way), nothing on top, the document and the
+ * line under the microphone over the whole screen; back leaves it, and only that */
+
+static gboolean
+on_full_notice_done (gpointer data)
+{
+  Window *self = data;
+
+  self->full_notice_id = 0;
+  return G_SOURCE_REMOVE;
+}
+
+static void
+on_full_notice_leave (gpointer data)
+{
+  Window *self = data;
+
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
+  gtk_window_unfullscreen (GTK_WINDOW (self->window));
+}
 
 static void
 on_fullscreen_button (VibeosPressable *button, Window *self)
 {
   gtk_window_fullscreen (GTK_WINDOW (self->window));
+  /* the button that brought it is gone with the bar: the way out, said and at hand, as Vibe has it */
+  /* TRANSLATORS: a notice when Dictate goes full screen */
+  vibeos_snackbar_show (self->snackbar, _("Full screen. Swipe in from the side to leave."),
+                        /* TRANSLATORS: that notice's button: out of full screen */
+                        C_("full screen", "Leave"), on_full_notice_leave, self, FULL_NOTICE_MS);
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
+  self->full_notice_id = g_timeout_add (FULL_NOTICE_MS, on_full_notice_done, self);
 }
 
 static void
-on_leave_fullscreen (VibeosPressable *button, Window *self)
+on_back_probe (GtkButton *button, Window *self)
 {
   gtk_window_unfullscreen (GTK_WINDOW (self->window));
 }
@@ -772,9 +801,15 @@ on_fullscreened (GtkWindow *window, GParamSpec *pspec, Window *self)
 {
   gboolean full = gtk_window_is_fullscreen (window);
 
-  gtk_widget_set_visible (self->bar, !full);
-  gtk_widget_set_visible (self->leave, full);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (self->bar), !full);
+  gtk_widget_set_visible (self->back_probe, full);
   update_marker (self);
+  /* out by back or the shell: the full screen notice goes with it (not another message showing since) */
+  if (!full && self->full_notice_id)
+    {
+      g_clear_handle_id (&self->full_notice_id, g_source_remove);
+      vibeos_snackbar_dismiss (self->snackbar);
+    }
 }
 
 /* --- documents: the one being written, and the earlier ones (New puts it by) */
@@ -1244,6 +1279,9 @@ update_margins (Window *self)
 
   gtk_text_view_set_left_margin (GTK_TEXT_VIEW (self->view), margin);
   gtk_text_view_set_right_margin (GTK_TEXT_VIEW (self->view), margin);
+  /* the margins are the view's least width, which GTK keeps until asked again: unasked, a window of its own on a
+   * tablet (vibeos-window-mode.h) made narrower stayed as wide as the margins it had when wide */
+  gtk_widget_queue_resize (self->view);
 
   self->fab_row = vibeos_layout_is_tablet (layout) ? FAB_ROW_TABLET : FAB_ROW;
   gtk_text_view_set_bottom_margin (GTK_TEXT_VIEW (self->view), self->fab_row + 16);
@@ -1272,6 +1310,7 @@ window_free (gpointer data)
   g_signal_handlers_disconnect_by_data (self->env, self);
   g_clear_handle_id (&self->save_id, g_source_remove);
   g_clear_handle_id (&self->place_id, g_source_remove);
+  g_clear_handle_id (&self->full_notice_id, g_source_remove);
   g_signal_handlers_disconnect_by_data (self->engine, self);
   dictate_engine_stop (self->engine);
   g_clear_object (&self->engine);
@@ -1333,8 +1372,13 @@ dictate_content (Window *self)
     gtk_widget_add_css_class (more, "vibeos-top-bar-end");
     gtk_box_append (GTK_BOX (bar), more);
   }
-  self->bar = bar;
-  gtk_box_append (GTK_BOX (content), bar);
+  /* gone in full screen, sliding up out of the way as the Terminal's bar */
+  self->bar = gtk_revealer_new ();
+  gtk_revealer_set_transition_type (GTK_REVEALER (self->bar), GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP);
+  gtk_revealer_set_transition_duration (GTK_REVEALER (self->bar), FULLSCREEN_MS);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (self->bar), TRUE);
+  gtk_revealer_set_child (GTK_REVEALER (self->bar), bar);
+  gtk_box_append (GTK_BOX (content), self->bar);
 
   /* the document */
   self->view = gtk_text_view_new ();
@@ -1418,15 +1462,20 @@ dictate_content (Window *self)
   g_signal_connect (self->snackbar, "notify::lift", G_CALLBACK (on_lift), self);
   gtk_overlay_add_overlay (GTK_OVERLAY (page), GTK_WIDGET (self->snackbar));
 
-  /* the way out of full screen, where the bar was: Back does it too */
-  self->leave = vibeos_icon_button_new ("go-previous-symbolic");
-  gtk_accessible_update_property (GTK_ACCESSIBLE (self->leave), GTK_ACCESSIBLE_PROPERTY_LABEL,
+  /* full screen's Back: there for the shell's back gesture to click, never seen or touched (update_marker) */
+  self->back_probe = gtk_button_new ();
+  gtk_widget_add_css_class (self->back_probe, "dictate-back-probe");
+  gtk_widget_set_focusable (self->back_probe, FALSE);
+  gtk_widget_set_can_target (self->back_probe, FALSE);
+  gtk_widget_set_halign (self->back_probe, GTK_ALIGN_START);
+  gtk_widget_set_valign (self->back_probe, GTK_ALIGN_START);
+  /* TRANSLATORS: the shell's back gesture clicks the showing button named "Back" */
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->back_probe), GTK_ACCESSIBLE_PROPERTY_DESCRIPTION,
                                   _("Exit full screen"), -1);
-  gtk_widget_set_halign (self->leave, GTK_ALIGN_START);
-  gtk_widget_set_valign (self->leave, GTK_ALIGN_START);
-  gtk_widget_set_visible (self->leave, FALSE);
-  g_signal_connect (self->leave, "clicked", G_CALLBACK (on_leave_fullscreen), self);
-  gtk_overlay_add_overlay (GTK_OVERLAY (page), self->leave);
+  gtk_widget_set_visible (self->back_probe, FALSE);
+  g_signal_connect (self->back_probe, "clicked", G_CALLBACK (on_back_probe), self);
+  gtk_overlay_add_overlay (GTK_OVERLAY (page), self->back_probe);
 
   gtk_box_append (GTK_BOX (content), page);
   gtk_box_append (GTK_BOX (content), compose_new (self));

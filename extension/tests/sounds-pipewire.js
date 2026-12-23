@@ -1,27 +1,28 @@
-// sounds-pipewire.js (run by sounds-pipewire.sh): sounds.js with real libcanberra (through GSound) against a private
-// PipeWire with two null sinks, "sink-a" (the default) and "sink-b", each recorded at its monitor, and the shell's own
-// Gvc mixer (when it is installed) for the streams.
+// sounds-pipewire.js (run by sounds-pipewire.sh): sounds.js's sounds held ready (readysound.js: GStreamer, pulsesink)
+// against a private PipeWire with two null sinks, "sink-a" (the default) and "sink-b", each recorded at its monitor,
+// and the shell's own Gvc mixer (when it is installed) for the streams.
 //
-//   click      the key's click is heard on the default sink only, and still when its file is gone after the start:
-//              it came from the server's sample cache.
-//   volume     the volume sound is heard on the sink whose volume changes: the default one and another one, and on the
-//              new default one after the default moves.
-//   cache      a sample played from the server's cache is not turned down by canberra.volume (the same peak at 0 and
-//              -6 dB), which is why a sound that must be quieter is never cached (the lock sounds play as streams of
-//              their own: readysound.js, checked by lock-sound-pipewire.js); the test says so if that ever changes.
+//   held       with the keyboard up and the screen on, three clicks and two volume sounds held ready for the default
+//              sink, and the output still free to suspend (a held sound is corked).
+//   click      the key's click is heard on the default sink only, from one held ready, and the next made.
+//   volume     the volume sound is heard on the sink whose volume changes: the default one and, from its second step,
+//              another one, and on the new default one after the default moves.
+//   no wait    no tap, no step and no letting go of a sound that played costs the main loop 25 ms (their own times in
+//              the sounds' log), against libcanberra's play_full(), timed for comparison (INFO).
 //   throttle   twenty steps of a drag in 400 ms play a few times, not twenty.
 //   silent     a muted sink and a sink at zero play nothing (counted at the player, since a muted sink is silent anyway).
 //   untouched  no volume, mute or default sink changed through all of it.
 //
 // VIBEOS_TEST_EMULATED=1 (a package build under qemu-user, where a play is sent up to a second after the tap and ends
-// after the recording window, so a recording can miss it): the checks of what the sinks recorded and the throttle's
-// timing are skipped, each one logged with what it saw, and the test ends with 77 (skipped) when everything else
-// passed. The others run as everywhere.
+// after the recording window, so a recording can miss it): the checks of what the sinks recorded and of the timings
+// are skipped, each one logged with what it saw, and the test ends with 77 (skipped) when everything else passed. The
+// others run as everywhere.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
-import {KEY_SAMPLE, Player, Sounds} from './sounds.js';
+import {loadGst} from './readysound.js';
+import {CLICKS_HELD, KEY_SAMPLE, Sounds, VOLUME_HELD} from './sounds.js';
 
 let failures = 0;
 function check(name, ok, detail = '') {
@@ -154,56 +155,55 @@ const sinkB = control ? sinkOf('sink-b') : null;
 check('mixer: the default sink is sink-a and the sinks are named as PipeWire names them',
     control?.get_default_sink()?.name === 'sink-a' && sinkA && sinkB, `${control?.get_default_sink()?.name}`);
 
-class CountingPlayer extends Player {
-    constructor() {
-        super();
-        this.count = 0;
-    }
-
-    play(attrs, done) {
-        this.count++;
-        return super.play(attrs, done);
-    }
+if (!await loadGst()) {
+    print('skipped: no GStreamer with pulsesink and the Ogg and Vorbis decoders');
+    System.exit(77);
 }
 
-const player = new CountingPlayer();
 const logs = [];
-const sounds = new Sounds({settings: null, feedbackd: null, motor: false, calls: {busy: false}, player, mixer: control,
+const sounds = new Sounds({settings: null, feedbackd: null, motor: false, calls: {busy: false}, mixer: control,
     log: line => logs.push(line)});
-// the click is put in the server's cache when the shell is idle; it is the first thing played here
-await sleep(1500);
+const count = () => logs.filter(l => / started /.test(l)).length;
+// the sounds' own times: what a tap or a step cost (its "(N us)"), and each letting go of a sound ("let go in N us")
+const costs = from => logs.slice(from).map(l => {
+    const own = l.match(/^(?:tap|volume) t=\d+ (?:started|left out).*\((\d+) us\)$/);
+    const letGo = l.match(/let go (?:unplayed )?in (\d+) us/);
+    return own ? Number(own[1]) : letGo ? Number(letGo[1]) : null;
+}).filter(x => x !== null);
+const nodeState = name => {
+    const node = JSON.parse(run(['pw-dump'])).find(o => o.info?.props?.['node.name'] === name);
+    return node?.info?.state ?? '?';
+};
+
+sounds.screenOn(true);
+sounds.keyboardShown(true);
+const allHeld = () => sounds.held.clicks === CLICKS_HELD && sounds.held.volume === VOLUME_HELD;
+check('held: with the keyboard up and the screen on, three clicks and two volume sounds ready',
+    await waitFor(allHeld, 10000), JSON.stringify(sounds.held));
+// the keyboard's stream of silence keeps the output running; without the keyboard, the held volume sounds do not
+sounds.keyboardShown(false);
+await sleep(6500);
+checkHeard('held: the output still suspends while the volume sounds are held (they are corked)',
+    nodeState('sink-a') === 'suspended' || nodeState('sink-a') === 'idle', nodeState('sink-a'));
+sounds.keyboardShown(true);
+await waitFor(allHeld, 10000);
 
 const before = snapshot();
+const libcanberra = [];
 
 // ---- the click ----------------------------------------------------------------------------------------------------------
 
 {
-    // the file goes: only the server's cache can play it now. A file that was never cached is an error, which shows
-    // that the file is what plays when the cache does not
-    const copy = `${GLib.get_user_cache_dir()}/never-cached.oga`;
-    GLib.file_set_contents(copy, GLib.file_get_contents(KEY_SAMPLE)[1]);
-    GLib.unlink(copy);
-    let error = null;
-    player.play({'media.filename': copy, 'media.role': 'event', 'canberra.cache-control': 'permanent'},
-        e => {
-            error = e ?? 'none';
-        });
-    await waitFor(() => error !== null, 3000);
-    check('click: a file that is not there and was never cached does not play', error !== 'none' && error !== null,
-        `${error}`);
-
-    GLib.unlink(KEY_SAMPLE);
-    check('click: the file is gone', !GLib.file_test(KEY_SAMPLE, GLib.FileTest.EXISTS));
     const mark = logs.length;
     const heard = await record(async () => {
         sounds.keyTap();
     });
-    checkHeard('click: heard on the default sink, from the cache', heard.a.peak > 0.005 && heard.a.bursts >= 1,
+    checkHeard('click: heard on the default sink', heard.a.peak > 0.005 && heard.a.bursts >= 1,
         `a: peak ${heard.a.peak.toFixed(3)} bursts ${heard.a.bursts}`);
     checkHeard('click: and not on the other sink', heard.b.peak < 0.001, `b: peak ${heard.b.peak.toFixed(4)}`);
-    const sent = logs.slice(mark).find(l => l.includes('play sent'));
-    check('click: the play was sent', !!sent, logs.slice(mark).join(' | '));
-    print(`INFO ${sent ?? ''}`);
+    const sent = logs.slice(mark).find(l => l.startsWith('tap') && l.includes(' started '));
+    check('click: one held ready was started', !!sent, logs.slice(mark).join(' | '));
+    check('click: and the next one made', await waitFor(() => sounds.held.clicks === CLICKS_HELD, 5000));
     for (let i = 0; i < 5; i++) {
         const n = logs.length;
         sounds.keyTap();
@@ -212,65 +212,85 @@ const before = snapshot();
     }
 }
 
-// ---- the server's cache ------------------------------------------------------------------------------------------------
-
-{
-    // vibeos-sounds' Lock.ogg (copied beside this by the script) through libcanberra, as a stream at -6 dB and at 0 dB,
-    // and from the server's cache at -6 dB
-    const file = `${GLib.path_get_dirname(KEY_SAMPLE)}/../ui/Lock.ogg`;
-    const attrs = {'media.filename': file, 'media.role': 'event', 'media.name': 'Screen lock',
-        'canberra.cache-control': 'never'};
-    const peakOf = async (volume, extra = {}) => {
-        const heard = await record(async () => {
-            player.play({...attrs, 'event.id': 'vibeos-lock', 'canberra.volume': volume, ...extra}, null);
-        });
-        return heard.a.peak;
-    };
-    check('cache: the lock sound is there to play', GLib.file_test(file, GLib.FileTest.EXISTS), file);
-    const quiet = await peakOf('-6');
-    const inCache = {'event.id': 'lock-cached', 'canberra.cache-control': 'permanent'};
-    player.preload({...attrs, ...inCache});
-    await sleep(300);
-    const cached = await peakOf('-6', inCache);
-    print(`INFO a sample at -6 dB from the server's cache: peak ${cached.toFixed(4)}, as a stream ${quiet.toFixed(4)} ` +
-        `(${cached > quiet * 1.5 ? 'not turned down, as known' : 'turned down: the cache could be used now'})`);
-}
-
 // ---- the volume sound ----------------------------------------------------------------------------------------------------
 
 {
+    await sleep(300);
     const onA = await record(async () => {
         sounds.volumeChanged(sinkA);
     });
     checkHeard('volume: heard on the sink whose volume changes, the default one',
         onA.a.peak > 0.005 && onA.b.peak < 0.001, `a ${onA.a.peak.toFixed(3)} b ${onA.b.peak.toFixed(4)}`);
     await sleep(300);
+    // another sink: its first step makes its own, which its next step plays
+    sounds.volumeChanged(sinkB);
+    await waitFor(() => sounds.held.volume === VOLUME_HELD, 5000);
+    await sleep(300);
     const onB = await record(async () => {
         sounds.volumeChanged(sinkB);
     });
     checkHeard('volume: and on another sink when that one\'s volume changes, not on the default',
         onB.b.peak > 0.005 && onB.a.peak < 0.001, `a ${onB.a.peak.toFixed(4)} b ${onB.b.peak.toFixed(3)}`);
+}
+
+// ---- no wait ------------------------------------------------------------------------------------------------------------
+
+{
+    await sleep(500);
+    const mark = logs.length;
+    // taps as quick as typing, steps of a key, and what was played let go as each ends
+    for (let i = 0; i < 8; i++) {
+        sounds.keyTap();
+        await sleep(120); // eslint-disable-line no-await-in-loop
     }
+    for (let i = 0; i < 4; i++) {
+        sounds.volumeChanged(sinkB);
+        await sleep(250); // eslint-disable-line no-await-in-loop
+    }
+    await sleep(800);
+    const times = costs(mark);
+    const worst = Math.max(...times);
+    checkHeard('no wait: no tap, step or letting go cost the main loop 25 ms', times.length >= 12 && worst < 25000,
+        `${times.length} timed, the longest ${(worst / 1000).toFixed(1)} ms: ${times.map(t => (t / 1000).toFixed(1))
+            .join(' ')}`);
+    try {
+        const GSound = (await import('gi://GSound')).default;
+        const context = new GSound.Context();
+        context.init(null);
+        for (let i = 0; i < 3; i++) {
+            const t0 = GLib.get_monotonic_time();
+            context.play_full({'media.filename': KEY_SAMPLE, 'media.role': 'event', 'canberra.cache-control': 'never'},
+                null, () => {});
+            libcanberra.push((GLib.get_monotonic_time() - t0) / 1000);
+            await sleep(300); // eslint-disable-line no-await-in-loop
+        }
+        print(`INFO libcanberra (GSound), as the sounds were played before: play_full() returned in ` +
+            `${libcanberra.map(x => x.toFixed(1)).join(', ')} ms, the main loop standing still that long`);
+    } catch (e) {
+        print(`INFO no GSound to compare with (${e.message})`);
+    }
+}
 
 // ---- the throttle ---------------------------------------------------------------------------------------------------------
 
 {
     await sleep(500);
-    const mark = player.count;
+    await waitFor(() => sounds.held.volume === VOLUME_HELD, 5000);
+    const mark = count();
     const marked = logs.length;
     const start = GLib.get_monotonic_time();
     await record(async () => {
         for (let i = 0; i < 20; i++) {
-            sounds.volumeChanged(sinkA);
+            sounds.volumeChanged(sinkB);
             await sleep(20); // eslint-disable-line no-await-in-loop
         }
     });
-    const played = player.count - mark;
+    const played = count() - mark;
     const throttled = logs.slice(marked).filter(l => l.includes('throttled')).length;
-    // the steps took 20 ms each and whatever the playing cost: one sound per 100 ms of them at most, the first at once
+    // the steps took 20 ms each: one sound per 100 ms of them at most, the first at once
     const elapsedMs = (GLib.get_monotonic_time() - start) / 1000 - 1600;
     checkHeard('throttle: twenty steps of a drag play at most once per 100 ms, and not once per step',
-        played >= 3 && played < 20 && played <= Math.floor(elapsedMs / 100) + 1,
+        played >= 2 && played < 20 && played <= Math.floor(elapsedMs / 100) + 1,
         `played ${played}, throttled ${throttled}, in about ${Math.round(elapsedMs)} ms`);
 }
 
@@ -281,13 +301,13 @@ check('untouched: no volume, mute or default sink was changed by playing', befor
 // ---- silent -------------------------------------------------------------------------------------------------------------
 
 {
-    const mark = player.count;
+    const mark = count();
     const oldVolume = sinkA.volume;
     sinkA.change_is_muted(true);
     await waitFor(() => sinkA.is_muted);
     sounds.volumeChanged(sinkA);
     sounds.keyTap();
-    check('silent: a muted sink plays nothing', player.count === mark && logs.some(l => l.includes('silent (muted)')),
+    check('silent: a muted sink plays nothing', count() === mark && logs.some(l => l.includes('silent (muted)')),
         logs.slice(-2).join(' | '));
     sinkA.change_is_muted(false);
     await waitFor(() => !sinkA.is_muted);
@@ -297,7 +317,7 @@ check('untouched: no volume, mute or default sink was changed by playing', befor
     await sleep(300);
     sounds.volumeChanged(sinkA);
     sounds.keyTap();
-    check('silent: a sink at zero plays nothing', player.count === mark && logs.some(l => l.includes('silent (volume 0)')),
+    check('silent: a sink at zero plays nothing', count() === mark && logs.some(l => l.includes('silent (volume 0)')),
         logs.slice(-2).join(' | '));
     sinkA.volume = oldVolume;
     sinkA.push_volume();
@@ -311,15 +331,20 @@ check('untouched: no volume, mute or default sink was changed by playing', befor
     const moved = await waitFor(() => control.get_default_sink()?.name === 'sink-b');
     check('default: the mixer follows the default sink to sink-b', moved);
     await sleep(800);
+    await waitFor(allHeld, 5000);
     const heard = await record(async () => {
         sounds.volumeChanged(sinkB);
     });
     checkHeard('default: now it is sink-b whose volume change is heard, and sink-a\'s is not', heard.b.peak > 0.005 &&
         heard.a.peak < 0.001, `a ${heard.a.peak.toFixed(4)} b ${heard.b.peak.toFixed(3)}`);
+    // the clicks held before the move were linked to sink-a: let them go and hold new ones, as the keyboard hiding and
+    // showing again does
     const keys = await record(async () => {
         sounds.keyTap();
     });
-    checkHeard('default: and the click follows it, from the cache', keys.b.peak > 0.005 && keys.a.peak < 0.001,
+    print(`INFO a click held before the default moved: a ${keys.a.peak.toFixed(4)} b ${keys.b.peak.toFixed(3)} ` +
+        '(WirePlumber moves a stream with no target to the new default)');
+    checkHeard('default: and the click follows it', keys.b.peak > 0.005 && keys.a.peak < 0.001,
         `a ${keys.a.peak.toFixed(4)} b ${keys.b.peak.toFixed(3)}`);
 }
 

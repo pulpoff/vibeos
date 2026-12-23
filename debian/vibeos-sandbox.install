@@ -6,7 +6,9 @@ usr/share/wireplumber/scripts/vibeos/sandbox-access.lua
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-sandbox.conf
 usr/share/pipewire/pipewire-pulse.conf.d/60-vibeos-sandbox.conf
 usr/libexec/vibeos-sandbox-status
+usr/libexec/vibeos-sandbox/bin/flatpak-spawn
 usr/share/dbus-1/services/vibeos.Device.Wifi.service
 usr/share/dbus-1/services/vibeos.Device.WifiScan.service
 usr/share/dbus-1/services/vibeos.Device.Bluetooth.service
 usr/share/dbus-1/services/vibeos.Device.Modem.service
+usr/share/vibeos-sandbox/companions.conf

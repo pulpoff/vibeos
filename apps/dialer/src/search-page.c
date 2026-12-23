@@ -4,6 +4,7 @@
 #include "calls-client.h"
 #include "call-types.h"
 #include "contacts-app.h"
+#include "dialer-window.h"
 #include "phone.h"
 #include "phone-number.h"
 
@@ -24,7 +25,7 @@
 #define ACTION_ICON_BOX 48
 #define ACTION_START    8
 #define ACTION_TEXT     72
-#define BOLD            1000    /* what matched: bold on top of Bold text, as heavy as the font goes */
+#define MATCH_WEIGHT    500     /* what matched: medium, as every emphasis (Bold text adds its 300) */
 
 /* ---- text: folding, and the keypad's letters ---------------------------------------------------------------- */
 
@@ -475,7 +476,7 @@ bold_attributes (const Span *spans, guint n)
 
   for (guint i = 0; i < n; i++)
     {
-      PangoAttribute *weight = pango_attr_weight_new (BOLD);
+      PangoAttribute *weight = pango_attr_weight_new (vibeos_font_weight (MATCH_WEIGHT));
 
       weight->start_index = spans[i].start;
       weight->end_index = spans[i].end;
@@ -504,8 +505,11 @@ on_dialed (guint id, const GError *error, gpointer data)
 static void
 on_row_clicked (GtkWidget *row, SearchPage *self)
 {
-  calls_client_dial (calls_client_get (), g_object_get_data (G_OBJECT (row), "search-number"), on_dialed,
-                     g_object_ref (self));
+  const char *number = g_object_get_data (G_OBJECT (row), "search-number");
+
+  if (dialer_window_open_code (GTK_WIDGET (self), number))
+    return;
+  calls_client_dial (calls_client_get (), number, on_dialed, g_object_ref (self));
 }
 
 static GtkWidget *
@@ -595,6 +599,8 @@ on_call_action (GtkWidget *row, SearchPage *self)
 {
   g_autofree char *number = phone_number_normalize (self->query);
 
+  if (dialer_window_open_code (GTK_WIDGET (self), number))
+    return;
   calls_client_dial (calls_client_get (), number, on_dialed, g_object_ref (self));
 }
 

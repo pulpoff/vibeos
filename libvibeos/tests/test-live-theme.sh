@@ -5,7 +5,7 @@
 # ("Unable to acquire session bus") and, with the desktop's, on its accessibility bus. Nothing of the machine's own
 # session is used, and GIO stays local (GIO_USE_VFS): on that bus it started gvfs, whose FUSE mount in the temporary
 # folder outlived the run and was still there when the folder was removed. Skipped (77) without weston or
-# dbus-run-session.
+# dbus-run-session. The display is 360 x 761, or VIBEOS_TEST_WIDTH x VIBEOS_TEST_HEIGHT (a tablet's).
 set -u
 TEST=$1
 command -v weston > /dev/null || { echo "test-live-theme: skipped: no weston"; exit 77; }
@@ -16,7 +16,8 @@ chmod 700 "$T/run"
 WESTON=
 trap '[ -n "$WESTON" ] && kill "$WESTON" 2> /dev/null; rm -rf "${T:?}"' EXIT
 env XDG_RUNTIME_DIR="$T/run" HOME="$T/home" weston --no-config --backend=headless --renderer=pixman --shell=kiosk \
-	--width=360 --height=761 --scale=1 --socket=live-theme --idle-time=0 > "$T/weston.log" 2>&1 &
+	--width="${VIBEOS_TEST_WIDTH:-360}" --height="${VIBEOS_TEST_HEIGHT:-761}" --scale=1 --socket=live-theme --idle-time=0 \
+	> "$T/weston.log" 2>&1 &
 WESTON=$!
 i=0
 while [ ! -S "$T/run/live-theme" ] && [ $i -lt 100 ]; do

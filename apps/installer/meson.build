@@ -64,6 +64,11 @@ test('inst', executable('test-inst', 'tests/test-inst.c', include_directories: s
 # lists behind the store: an update to the version Software offers refreshes them, or says it is not there yet
 test('catch-up', executable('test-catch-up', 'tests/test-catch-up.c', include_directories: src, link_with: core,
                             dependencies: [gio, appstream]), timeout: 120)
+# what an app needs on VibeOS, as Software installs it: LibreOffice's and Qt's Wayland parts in the same transaction, a
+# GTK 2 app refused (with VIBEOS_SANDBOX, the vibeos-sandbox being built, and the rules from the source tree)
+test('companions', executable('test-companions', 'tests/test-companions.c', include_directories: src, link_with: core,
+                              dependencies: [gio, appstream]), timeout: 120,
+     env: {'VIBEOS_SANDBOX_COMPANIONS': meson.project_source_root() / '../../sandbox/data/companions.conf'})
 # the System update's job against a stand-in helper, its words, and the guard's match
 test('system', executable('test-system', 'tests/test-system.c', include_directories: src, link_with: core,
                           dependencies: [gio, appstream]), timeout: 120)

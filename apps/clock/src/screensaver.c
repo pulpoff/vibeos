@@ -445,6 +445,8 @@ screensaver_present (GtkApplication *app, GSettings *settings)
   gtk_window_set_title (GTK_WINDOW (window), _("Screen saver"));
   gtk_widget_add_css_class (window, "clock-screensaver");
   vibeos_window_set_content (GTK_WINDOW (window), GTK_WIDGET (view));
+  /* the night clock covers the screen, never a window of its own on a tablet (vibeos-window-mode.h) */
+  vibeos_window_set_floatable (GTK_WINDOW (window), FALSE);
 
   gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), 0);
   g_signal_connect (click, "pressed", G_CALLBACK (on_pressed), window);

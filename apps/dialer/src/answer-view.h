@@ -5,6 +5,9 @@
  * another call is up, a second way in sits in the bottom-right corner: swiping from that icon answers and ends the
  * other call.
  *
+ * With "Answer calls with: Two big buttons" (vibeos.Dialer answer-with) or Vision help, the screen is yellow instead,
+ * its lower two thirds two halves, answer above decline, each taken by a deliberate double tap (answer-taps.h).
+ *
  * The view asks the call service itself; whether the call was answered shows when the service says so (the window
  * then shows the in-call screen, or closes). */
 #pragma once
@@ -24,10 +27,18 @@ GtkWidget *answer_view_new (void);
  * only updates what it says */
 void       answer_view_set_call (AnswerView *self, const CallInfo *call, const Caller *caller);
 guint      answer_view_get_call (AnswerView *self);
-/* answer (`accept`) or decline the call, as the swipe does; once, as the swipe (a volume key in Vision help) */
+/* answer (`accept`) or decline the call, as the swipe does; once, as the swipe (a volume key with the two halves) */
 void       answer_view_perform (AnswerView *self, gboolean accept);
-/* Vision help: the yellow screen, its two halves answering and declining on a tap */
-void       answer_view_set_vision (AnswerView *self, gboolean vision);
+/* how the call is answered on the screen: the swipe, or the two halves (Two big buttons; Vision help, whose lines
+ * name its speech and whose timing is quicker) */
+typedef enum
+{
+  ANSWER_MODE_SWIPE,
+  ANSWER_MODE_BUTTONS,
+  ANSWER_MODE_VISION,
+} AnswerMode;
+void       answer_view_set_mode (AnswerView *self, AnswerMode mode);
+AnswerMode answer_view_get_mode (AnswerView *self);
 /* whether another call is up (answering can end it) and what the hint then says: whether the modem
  * can hold, and whether a call is on hold already */
 void       answer_view_set_other_call (AnswerView *self, gboolean other_call, gboolean can_hold, gboolean held_call);

@@ -671,7 +671,7 @@ switcher_new (void)
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class (page, "nb-page");
   gtk_widget_add_css_class (page, "nb-switcher");
-  GtkWidget *toolbar = nb_toolbar_new (_("Tabs"), 0, G_CALLBACK (on_up), NULL, actions);
+  GtkWidget *toolbar = nb_toolbar_new (_("Tabs"), G_CALLBACK (on_up), NULL, actions);
   nb->switcher_title = nb_toolbar_get_title (toolbar);
   gtk_box_append (GTK_BOX (page), toolbar);
 
@@ -782,6 +782,7 @@ on_window_destroy (GtkWidget *win, gpointer data)
   nb->switcher = nb->switcher_grid = nb->switcher_title = nb->switcher_empty = NULL;
   switcher_scroll = NULL;
   nb->switcher_open = FALSE;
+  nb->fullscreen_mode = FALSE;
 }
 
 gboolean
@@ -820,9 +821,13 @@ nb_window_get (void)
   gtk_stack_add_named (GTK_STACK (nb->root), nb->switcher, "switcher");
   gtk_stack_set_visible_child_name (GTK_STACK (nb->root), "tabs");
   vibeos_window_set_content (GTK_WINDOW (nb->win), nb->root);
+  /* the header is all address bar, but for 32 dp at its start and a 16 dp band above it: a grip at the top's middle is
+   * the window's handle there too (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (nb->win));
   g_signal_connect (nb->win, "notify::is-active", G_CALLBACK (on_active), NULL);
   g_signal_connect (nb->win, "close-request", G_CALLBACK (on_close_request), NULL);
   g_signal_connect (nb->win, "destroy", G_CALLBACK (on_window_destroy), NULL);
+  g_signal_connect (nb->win, "notify::fullscreened", G_CALLBACK (nb_window_fullscreened), NULL);
   g_signal_connect_object (vibeos_layout_get_for_window (GTK_WINDOW (nb->win)), "changed",
                            G_CALLBACK (on_layout_changed), nb->win, 0);
   return nb->win;

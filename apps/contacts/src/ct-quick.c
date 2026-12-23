@@ -242,8 +242,8 @@ pane_header_snapshot (GtkWidget *widget, GtkSnapshot *snapshot, Quick *quick, do
   b = spongy_interp_get (&quick->title_curve, (float) CLAMP (ratio, 0, 1));
   scale = (CT_QC_TITLE_PLACEHOLDER_DP + (CT_QC_TITLE_MAX_DP - CT_QC_TITLE_PLACEHOLDER_DP) * b) / CT_QC_TITLE_MAX_DP;
   /* centred under the photo at full size; in the bar, at its start, at the least */
-  x = CT_QC_TITLE_MARGIN_H_DP + (MAX ((width - text_width (title)) / 2, CT_QC_TITLE_MARGIN_H_DP)
-                                 - CT_QC_TITLE_MARGIN_H_DP) * b;
+  x = VIBEOS_TOP_BAR_TITLE_X + (MAX ((width - text_width (title)) / 2, CT_QC_TITLE_MARGIN_H_DP)
+                                - VIBEOS_TOP_BAR_TITLE_X) * b;
   top_full = quick->min_h + PANE_PHOTO_DP + PANE_GAP_DP - up;
   top_bar = (quick->min_h - block) / 2;
   top = top_bar + (MAX (top_full, top_bar) - top_bar) * b;
@@ -276,7 +276,7 @@ qc_header_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
   g_autoptr(PangoLayout) title = NULL;
   g_autoptr(PangoLayout) phonetic = NULL;
   GdkRGBA white = vibeos_color (VIBEOS_WHITE), tint = ct_avatar_header_color (quick->tint_uid);
-  double box, block, b, scale, bottom, top, alpha;
+  double box, block, b, scale, bottom, top, alpha, x;
 
   /* the toolbar's shadow once the header is down to its least (drawn under it, over the cards) */
   if (height <= quick->min_h + 0.5)
@@ -342,8 +342,10 @@ qc_header_snapshot (GtkWidget *widget, GtkSnapshot *snapshot)
       append_gradient (snapshot, 0, width, quick->min_h, alpha, FALSE);
     }
 
+  /* at the bar title's start in the bar, the header's margin at full size */
+  x = VIBEOS_TOP_BAR_TITLE_X + (CT_QC_TITLE_MARGIN_H_DP - VIBEOS_TOP_BAR_TITLE_X) * b;
   gtk_snapshot_save (snapshot);
-  gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (CT_QC_TITLE_MARGIN_H_DP, (float) (top + block / 2)));
+  gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT ((float) x, (float) (top + block / 2)));
   gtk_snapshot_scale (snapshot, (float) scale, (float) scale);
   gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (0, (float) (-block / 2)));
   text_draw (snapshot, title, title_style, 0, 0, &white);

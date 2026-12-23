@@ -5,6 +5,7 @@
  * Row heights are worked out in whole device pixels. The toolbar: the back arrow, then the title with its box
  * centred in the bar. */
 #include "calc-history.h"
+#include "calc-display.h"
 #include "calc-formula.h"
 #include "calc-text.h"
 
@@ -19,10 +20,10 @@
 #define TEXT_SIZE      32     /* the expression and the result */
 #define DATE_SIZE      14
 #define TITLE_SIZE     22     /* the toolbar's title */
-#define TITLE_X        60
-#define ARROW_X        83.5   /* device px: the arrow's centre from the start */
-#define ICON_Y         95.5   /* device px: the icons' centres from the top */
-#define OVERFLOW_X     66.5   /* px from the end */
+#define TITLE_X        VIBEOS_TOP_BAR_TITLE_BACK_X  /* every bar's, after its back arrow (vibeos-top-bar.h) */
+#define ARROW_X        VIBEOS_TOP_BAR_BACK_CENTRE   /* the arrow's centre from the start */
+#define ICON_Y         (TOOLBAR / 2.0)  /* the icons' centres from the top: the bar's middle */
+#define OVERFLOW_X     VIBEOS_TOP_BAR_END_CENTRE    /* the ⋮'s centre from the end */
 #define BUTTON         48
 #define EMPTY_SIZE     20     /* the empty history's text */
 #define EMPTY_ICON     24
@@ -564,16 +565,15 @@ static void
 calc_history_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   CalcHistory *self = CALC_HISTORY (widget);
-  int scale = vibeos_device_scale (widget);
   double w = history_width (self), h = history_height (self);
 
   gtk_widget_allocate (self->back, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (ARROW_X / scale - BUTTON / 2.0,
-                                                                            ICON_Y / scale - BUTTON / 2.0)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (ARROW_X - BUTTON / 2.0,
+                                                                            ICON_Y - BUTTON / 2.0)));
   gtk_widget_allocate (self->overflow, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((w * scale - OVERFLOW_X) / scale
-                                                                            - BUTTON / 2.0,
-                                                                            ICON_Y / scale - BUTTON / 2.0)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (w - OVERFLOW_X - BUTTON / 2.0
+                                                                            - calc_window_close_room (widget),
+                                                                            ICON_Y - BUTTON / 2.0)));
   if (self->scroll) {
     /* the list: under the toolbar, as tall as the frame leaves it (the frame grows as the history
      * comes down; the list keeps its end at the bottom) */

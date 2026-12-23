@@ -21,7 +21,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
-import {KEY_SAMPLE, Player} from './sounds.js';
+import {KEY_SAMPLE} from './sounds.js';
 import {LOCK, LOCK_SOUND_VOLUME, lockSoundProps} from './locksound.js';
 import {PulseConnection, ReadySound, loadGst} from './readysound.js';
 
@@ -253,8 +253,28 @@ await sleep(800);
     const nowHeard = recorder.heardAfter(tn * 1000).first;
     print(`INFO made at the moment of its play: made and play() in ${ms(nowUs)} ms, heard ` +
         `${nowHeard === null ? '-' : ((nowHeard - tn * 1000) / 1e6).toFixed(1)} ms after, ${nowDone}`);
-    const player = new Player();
-    if (await player.load()) {
+    // libcanberra (GSound), which the shell's sounds played through before 2026-12-22, for comparison
+    let context = null;
+    try {
+        const GSound = (await import('gi://GSound')).default;
+        context = new GSound.Context();
+        context.init(null);
+    } catch (e) {
+        print(`INFO no GSound to compare with (${e.message})`);
+        context = null;
+    }
+    const player = {
+        play: (attrs, done) => context.play_full(attrs, null, (c, res) => {
+            try {
+                c.play_full_finish(res);
+                done?.(null);
+            } catch (e) {
+                done?.(e);
+            }
+        }),
+        destroy: () => {},
+    };
+    if (context) {
         player.play({'event.id': 'vibeos-test', 'media.role': 'event', 'media.name': 'canberra',
             'canberra.cache-control': 'never'}, null);
         await sleep(200);

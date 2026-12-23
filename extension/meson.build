@@ -1,6 +1,7 @@
 # The vibeos GNOME Shell extension, installed system-wide (debian/: gnome-shell-extension-vibeos).
 # Its own project, like libvibeos and the apps. Everything in this directory is the extension except the generators in
-# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs) and Python's caches.
+# tools/ (vd2js.py, l3icons.py: they read an Android source tree; fa2js.py, Font Awesome's SVGs), Python's caches and
+# COPYING (the GPL-2.0's text; the package's copyright file carries the licence).
 project('gnome-shell-extension-vibeos', version: '0.1.0', meson_version: '>= 1.0')
 
 uuid = 'shell@vibeos'
@@ -9,7 +10,7 @@ bindir = get_option('prefix') / get_option('bindir')
 
 install_subdir('.', install_dir: extdir, strip_directory: true,
   exclude_directories: ['tools', 'tests', 'po', '__pycache__'],
-  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README'])
+  exclude_files: ['meson.build', 'home.js', 'appmem.py', 'sounds/README', 'COPYING'])
 
 # appmem.py runs as a program of its own (recents.js)
 install_data('appmem.py', install_dir: extdir, install_mode: 'rwxr-xr-x')
@@ -42,9 +43,10 @@ if gjs.found() and dbus_run_session.found()
   test('bt-agent', find_program('tests/bt-agent.sh'), args: [meson.current_source_dir()], timeout: 120)
 endif
 
-# the keyboard's click and the volume sound (sounds.js): the motor, the defaults, when they are silent, the throttle,
-# the calls, a Backspace with nothing to delete and the keyboard's stream, against stand-ins on a bus of the test's
-# own (tests/sounds.sh); needs gjs and a D-Bus daemon
+# the keyboard's click and the volume sound (sounds.js): the motor, the defaults, what is held ready and when, what is
+# left out, the connection, the compositor's player without GStreamer, when they are silent, the throttle, the calls,
+# a Backspace with nothing to delete and the keyboard's stream, against stand-ins on a bus of the test's own
+# (tests/sounds.sh); needs gjs and a D-Bus daemon
 glib_compile_schemas = find_program('glib-compile-schemas', required: false)
 if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
   test('sounds', find_program('tests/sounds.sh'), args: [meson.current_source_dir()], timeout: 120)
@@ -96,9 +98,17 @@ if gjs.found()
   test('scale-class', find_program('tests/scale-class.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
-# the click and the volume sound really played, through a PipeWire of the test's own with two null sinks, each
-# recorded (tests/sounds-pipewire.sh); needs PipeWire, WirePlumber, pipewire-pulse, libcanberra-pulse and GSound, and
-# is skipped without them. Alone: what it records and how long a play takes are what it checks
+# the Material top shade's maths and its layout (shadematerial.js, shadelayout.js) against what a POCO X3 NFC showed
+# frame by frame (tests/shade-material.sh); needs gjs. Its run in a whole shell is tests/shade-material-shell.sh, not
+# run here (it starts one)
+if gjs.found()
+  test('shade-material', find_program('tests/shade-material.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
+# the click and the volume sound held ready and really played, through a PipeWire of the test's own with two null
+# sinks, each recorded (tests/sounds-pipewire.sh): what is heard where, and that no tap, step or letting go costs the
+# main loop 25 ms; needs PipeWire, WirePlumber, pipewire-pulse and GStreamer (pulsesink, the Ogg and Vorbis decoders),
+# and is skipped without them. Alone: what it records and how long a play takes are what it checks
 if gjs.found() and dbus_run_session.found()
   test('sounds-pipewire', find_program('tests/sounds-pipewire.sh'), args: [meson.current_source_dir()], timeout: 180,
     is_parallel: false)
@@ -113,9 +123,10 @@ if gjs.found() and dbus_run_session.found()
     args: [meson.current_source_dir(), 'lock-sound-pipewire.js'], timeout: 180, is_parallel: false)
 endif
 
-# how long the keyboard's click takes to be heard, before and after the keyboard's stream of silence (sounds.js
-# ClickStream), through the same private PipeWire (tests/key-click-latency.js): a measurement, printed, not a check
-# (meson test --benchmark); needs GStreamer's pulsesrc too, and is skipped without it
+# how long the keyboard's click takes to be heard held ready, and libcanberra's as it was played before, with the
+# keyboard's stream of silence (sounds.js ClickStream), through the same private PipeWire (tests/key-click-latency.js):
+# a measurement, printed, not a check (meson test --benchmark); needs GStreamer's pulsesrc too, and is skipped without
+# it
 if gjs.found() and dbus_run_session.found()
   benchmark('key-click-latency', find_program('tests/sounds-pipewire.sh'),
     args: [meson.current_source_dir(), 'key-click-latency.js'], timeout: 300)
@@ -155,6 +166,15 @@ if gjs.found() and dbus_run_session.found()
     timeout: 180)
 endif
 
+# iio-sensor-proxy gone and started again (it crashed on the Xiaomi Pad 5, 12-19): the panel kept as it is (mutter
+# turned a tablet lying in landscape back to portrait), the first readings after it is back turning nothing until one
+# has held, the rule's own claims made again (tests/rotation-restart.sh); needs gjs, a D-Bus daemon and
+# glib-compile-schemas
+if gjs.found() and dbus_run_session.found() and glib_compile_schemas.found()
+  test('rotation-restart', find_program('tests/rotation-restart.sh'), args: [meson.current_source_dir()],
+    timeout: 120)
+endif
+
 # the apps' idle inhibitors as the screen's timeout counts them (an app's only while it is in front; a film playing,
 # the Phone, Navi, the shell's own always) and the shell's org.freedesktop.ScreenSaver (forwarded in the caller's
 # app's name), against a stand-in gnome-session and MPRIS player on a bus of the test's own (tests/idle-inhibit.sh);
@@ -174,12 +194,27 @@ if gjs.found() and dbus_run_session.found()
   test('aod-showing', find_program('tests/aod-showing.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a charger plugged in or out with the screen off, on a tablet and on the phones: the panel stays dark whatever
+# gnome-settings-daemon asks of the outputs (its "temporary unidle", an input, a resume) and whichever charging
+# animation was picked (it plays only over the lit lock screen), against stand-ins for mutter's power save mode and
+# frames and gnome-settings-daemon's power plugin on a bus of the test's own (tests/plug-asleep.sh); needs gjs and a
+# D-Bus daemon. About 50 s of waits, four times that under emulation (VIBEOS_TEST_EMULATED)
+if gjs.found() and dbus_run_session.found()
+  test('plug-asleep', find_program('tests/plug-asleep.sh'), args: [meson.current_source_dir()], timeout: 300)
+endif
+
 # the LAN and the VPN: state.js's ethernet and vpn on a stand-in NetworkManager client; the status bar's icons drawn
 # on the S10e's, the S20 FE's and a tablet's bars, nothing past the punch hole or into the notification icons, the rest
 # a dot; the Ethernet tile only with an adapter, after Mobile data (tests/lan-status.sh); needs gjs with PangoCairo,
 # GdkPixbuf and cairo, else skipped
 if gjs.found()
   test('lan-status', find_program('tests/lan-status.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
+# a tablet's app window of its own: its first size and place, its limits, its resize handles and where it goes when
+# the screen turns (tests/free-geometry.sh); needs gjs
+if gjs.found()
+  test('free-geometry', find_program('tests/free-geometry.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
 # the × in the title bars: the layout for each setting, docked and pointer, and the user's own put back
@@ -207,6 +242,13 @@ if gjs.found()
   test('plate-colour', find_program('tests/plate-colour.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
+# a media player gone from the bus before the shell's two proxies for it are ready: the second's callback does nothing
+# instead of throwing in a promise (an "Unhandled promise rejection" at each of Podcasts' background refreshes), and the
+# shell's own callbacks come back on a disable (tests/mpris-guard.sh); needs gjs
+if gjs.found()
+  test('mpris-guard', find_program('tests/mpris-guard.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+
 # a phone's turns as the panel's transforms, on a panel portrait or landscape in its natural orientation
 # (tests/rotation-turns.sh); needs gjs
 if gjs.found()
@@ -229,12 +271,29 @@ if gjs.found()
   test('componentsync', find_program('tests/componentsync.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
 
-# the brightness kept through a monitor change (a scale, a turn), every level saved, never a backlight at 0, over GNOME
-# Shell's own BrightnessManager on a stand-in EDID-less panel (tests/brightness-keep.sh); needs gjs, gresource and
-# glib-compile-schemas, and an installed GNOME Shell of 49 or later to take its brightnessManager.js from, else skipped
+# the brightness kept through a start, a monitor change (a scale, a turn) and an idle dim, no level saved, never a
+# backlight at 0, over GNOME Shell's own BrightnessManager on a stand-in EDID-less panel (tests/brightness-keep.sh);
+# needs gjs, gresource and glib-compile-schemas, and an installed GNOME Shell of 49 or later to take its
+# brightnessManager.js from, else skipped
 gresource = find_program('gresource', required: false)
 if gjs.found() and gresource.found() and glib_compile_schemas.found()
   test('brightness-keep', find_program('tests/brightness-keep.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
+# only the user and auto brightness change the brightness, through iio-sensor-proxy going and coming back: the shell's
+# own claim of the light, readings that have held, nothing written with auto off (tests/brightness-auto.sh); the same
+# needs and a D-Bus daemon
+if gjs.found() and gresource.found() and glib_compile_schemas.found() and dbus_run_session.found()
+  test('brightness-auto', find_program('tests/brightness-auto.sh'), args: [meson.current_source_dir()],
+    timeout: 180)
+  # a shell start keeps the backlight as it is (a saved level put back at one: the S10e's 18 to 102 of 255, the Xiaomi
+  # Pad 5 left at 826 of 2047, 12-19), and the shell's own auto brightness on a target of gsd-power's from before the
+  # extension is turned off, the backlight back where the shell started; a level of an older VibeOS's that the shell
+  # put back on its straight line goes back on the curve (87 of 2047 put back as 357); the first reading that has held
+  # as the screen comes on keeps the level, and auto eases from there as the light changes (owner, 11-20); after a
+  # start it eases to the user's distance kept from before, as the level found is no one's; auto off moves nothing
+  # (tests/brightness-start.js). About 100 s of real eases and waits, 280 s under emulation
+  test('brightness-start', find_program('tests/brightness-auto.sh'),
+    args: [meson.current_source_dir(), 'brightness-start.js'], timeout: 420)
 endif
 
 # the owner's secret (Swipe as root has it in /etc/group, how it is asked for, the count of wrong attempts kept), and the

@@ -98,7 +98,7 @@ on_tested (gboolean saved, gpointer data)
 }
 
 static void
-on_test (VibeosPressable *button, Page *p)
+on_test (GtkButton *button, Page *p)
 {
   GtkWidget *test = dictate_enroll_test_new (p->settings, p->language, on_tested, p);
 
@@ -153,7 +153,7 @@ as_owner (Page *p, OwnerDone then)
 }
 
 static void
-on_record (VibeosPressable *button, Page *p)
+on_record (GtkButton *button, Page *p)
 {
   /* no sample yet: nobody's voice is replaced, so no PIN */
   record (p);
@@ -166,7 +166,7 @@ on_rerecord (VibeosListRow *row, Page *p)
 }
 
 static void
-on_record_again (VibeosPressable *button, Page *p)
+on_record_again (GtkButton *button, Page *p)
 {
   as_owner (p, record);
 }
@@ -272,17 +272,14 @@ label_new (const char *css, const char *text)
   return label;
 }
 
+/* a labelled button: libvibeos's filled one, or its tonal one */
 static GtkWidget *
 pill_new (const char *label, gboolean primary)
 {
-  GtkWidget *text = gtk_label_new (label);
-  GtkWidget *button = vibeos_pressable_new (text);
+  GtkWidget *button = gtk_button_new_with_label (label);
 
-  gtk_widget_add_css_class (button, "dictate-pill");
-  gtk_widget_add_css_class (button, primary ? "dictate-pill-primary" : "dictate-pill-tonal");
-  vibeos_pressable_set_fill_role (VIBEOS_PRESSABLE (button),
-                                  primary ? VIBEOS_PRIMARY : VIBEOS_SECONDARY_CONTAINER, FALSE);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 24);
+  gtk_widget_add_css_class (button, primary ? "vibeos-filled-button" : "vibeos-tonal-button");
+  gtk_widget_set_focus_on_click (button, FALSE);
   return button;
 }
 

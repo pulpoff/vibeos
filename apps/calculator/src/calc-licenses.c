@@ -10,9 +10,9 @@
 
 #define TOOLBAR        64
 #define TITLE_SIZE     22
-#define TITLE_X        60
-#define ARROW_X        83.5   /* device px: the arrow's centre from the start */
-#define ICON_Y         95.5   /* device px: the arrow's centre from the top */
+#define TITLE_X        VIBEOS_TOP_BAR_TITLE_BACK_X  /* every bar's, after its back arrow (vibeos-top-bar.h) */
+#define ARROW_X        VIBEOS_TOP_BAR_BACK_CENTRE   /* the arrow's centre from the start */
+#define ICON_Y         (TOOLBAR / 2.0)  /* the icons' centres from the top: the bar's middle */
 #define BUTTON         48
 #define PAGE           "/vibeos/Calculator/licenses.html"
 
@@ -39,11 +39,10 @@ static void
 calc_licenses_size_allocate (GtkWidget *widget, int width, int height, int baseline)
 {
   CalcLicenses *self = CALC_LICENSES (widget);
-  int scale = vibeos_device_scale (widget);
 
   gtk_widget_allocate (self->back, BUTTON, BUTTON, -1,
-                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (ARROW_X / scale - BUTTON / 2.0,
-                                                                            ICON_Y / scale - BUTTON / 2.0)));
+                       gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (ARROW_X - BUTTON / 2.0,
+                                                                            ICON_Y - BUTTON / 2.0)));
   gtk_widget_allocate (self->scroll, width, MAX (0, height - TOOLBAR), -1,
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (0, TOOLBAR)));
 }

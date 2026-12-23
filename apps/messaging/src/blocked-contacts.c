@@ -49,11 +49,10 @@ static GtkWidget *
 make_row (BlockedContacts *self, const char *number)
 {
   g_autoptr(MsgPerson) person = msg_person_new (self->contacts, number, country (self));
-  g_autofree char *caps = g_utf8_strup (_("Unblock"), -1);
   GtkWidget *content = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *avatar = msg_avatar_new (AVATAR);
   GtkWidget *name = gtk_label_new (person->name);
-  GtkWidget *unblock = gtk_label_new (caps);
+  GtkWidget *unblock = vibeos_text_button_new (_("Unblock"));
   GtkWidget *row;
 
   msg_avatar_set_person (MSG_AVATAR (avatar), person->name, person->identifier, person->photo);
@@ -69,9 +68,11 @@ make_row (BlockedContacts *self, const char *number)
   gtk_widget_set_margin_bottom (name, TEXT_PADDING);
   gtk_widget_add_css_class (name, "msg-blocked-name");
   gtk_box_append (GTK_BOX (content), name);
-  gtk_widget_add_css_class (unblock, "msg-blocked-unblock");
-  gtk_widget_set_margin_start (unblock, TEXT_PADDING);
-  gtk_widget_set_margin_end (unblock, TEXT_PADDING);
+  /* every app's text button; a tap on it is the row's, which unblocks. Its text ends where the label's did, the
+   * button's own padding (12 dp) inside the row's */
+  gtk_widget_set_can_target (unblock, FALSE);
+  gtk_widget_set_margin_start (unblock, TEXT_PADDING - 12);
+  gtk_widget_set_margin_end (unblock, TEXT_PADDING - 12);
   gtk_widget_set_valign (unblock, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (content), unblock);
   gtk_widget_set_margin_start (content, ROW_PADDING);

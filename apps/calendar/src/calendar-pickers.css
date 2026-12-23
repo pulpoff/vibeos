@@ -20,7 +20,7 @@
 .cal-tz-field text {
   padding: 0;
   background: none;
-  font-size: 18sp;
+  font-size: 16sp;                        /* every text input's */
   font-weight: 400;
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;

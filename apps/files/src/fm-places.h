@@ -44,6 +44,7 @@ typedef enum {
   FM_GLYPH_CODE,
   FM_GLYPH_WEB,
   FM_GLYPH_PACKAGE,
+  FM_GLYPH_BOOK,                /* an e-book (EPUB, Kindle's, FictionBook): Documents reads it */
   FM_N_GLYPHS
 } FmGlyph;
 

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and help
+    url: https://github.com/pulpoff/vibeos/discussions
+    about: Ask how to do something, share what works on your phone, or talk about ideas.
+  - name: Install guide
+    url: https://vibeos.top/releases#install
+    about: How to put VibeOS on each phone, and how to go back to Android.
+  - name: What works on each device
+    url: https://vibeos.top/#devices
+    about: Calls, texts, camera, sleep and the rest, device by device.

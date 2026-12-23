@@ -79,7 +79,7 @@ S20_VENDOR_IMG=				# the stock vendor image (the vendor partition of the S20's s
 GNSS_DEBS=				# the S10e's and the S20's GNSS (0.1.6): DEBS.SHA256SUMS, vibeos-gnss and vibeos-gnss-box-s10e/-s20 at a
 					# release version, into the device zip's debs/; the stage's sleep file then runs gnss-sleep (its GNSS
 					# copy; S20_SLEEP for the S20). Unset: no GNSS
-SSC_IIO=				# iio-sensor-proxy_3.9-1+vibeos1_arm64.deb, the VibeOS archive's (S5e, POCO, Mi Pad; build-device.sh
+SSC_IIO=				# iio-sensor-proxy_3.9-1+vibeos2_arm64.deb, the VibeOS archive's (S5e, POCO, Mi Pad; build-device.sh
 					# ssc_iio checks its sha256)
 # DEVICE_VERSION=			# a device package's version instead of the system image's (SYSIMG)
 VIBEOS_DAEMONS_MIN=			# the S10e's, POCO's and S5e's packages depend on vibeos-daemons (>= this): the first one whose

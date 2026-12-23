@@ -1,0 +1,635 @@
+Description: generic plugin: network modes with AT+WS46 for a modem whose AT port is tagged ID_MM_WS46_MODES
+ The generic broadband modem loads one mode combination (every mode it finds
+ with +WS46=?, *CNTI, +CEREG=? and +C5GREG=?) and has no way to read or change
+ the current one, so a client such as a phone's settings offers no network
+ mode. A modem whose AT port the system tags ID_MM_WS46_MODES=1 (a udev
+ property, as ID_MM_NET_CGACT) is now made a MMBroadbandModemWs46: its
+ supported combinations are the values AT+WS46=? lists (3GPP TS 27.007 5.9:
+ 12 2G, 22 3G, 28 4G, 29 2G+3G, 30 2G+4G, 31 3G+4G, 25 all of them; 5G ones as
+ mm_3gpp_parse_ws46_test_response reads them), each with no preferred mode,
+ filtered by the modes the modem has; AT+WS46? is its current combination and
+ AT+WS46=<n> selects one (ANY: the union of the combinations offered). 25
+ means 2G+3G on a modem without 4G, as the Telit code reads it. Any other
+ generic modem is created as before. The Galaxy S10 family's AT port (Exynos
+ 9820 CP, a userspace AT to Samsung IPC daemon behind it) is the one tagged.
+ New helpers mm_3gpp_parse_ws46_read_response and mm_3gpp_ws46_from_modes,
+ with tests.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+Last-Update: 2026-12-21
+---
+--- a/src/mm-modem-helpers.h
++++ b/src/mm-modem-helpers.h
+@@ -149,6 +149,18 @@
+                                           gpointer      log_object,
+                                           GError      **error);
+ 
++/* AT+WS46? response parser: the modes of the one value reported. 25 is
++ * GERAN and UTRAN, and E-UTRAN too when the modem has it (has_4g), as the
++ * test response parser takes it */
++gboolean mm_3gpp_parse_ws46_read_response (const gchar  *response,
++                                           gboolean      has_4g,
++                                           MMModemMode  *modes,
++                                           GError      **error);
++
++/* The AT+WS46=<n> value that selects exactly these modes, -1 if none does */
++gint mm_3gpp_ws46_from_modes (MMModemMode modes,
++                              gboolean    has_4g);
++
+ /* AT+COPS=? (network scan) response parser */
+ typedef struct {
+     MMModem3gppNetworkAvailability status;
+--- a/src/mm-modem-helpers.c
++++ b/src/mm-modem-helpers.c
+@@ -1159,6 +1159,66 @@
+ }
+ 
+ /*************************************************************************/
++/* AT+WS46? response parser and the AT+WS46=<n> value of a set of modes
++ *
++ * 25 means all 3GPP systems: GERAN and UTRAN, and E-UTRAN too in a modem
++ * that has it, as mm_3gpp_parse_ws46_test_response() takes it. A modem with
++ * E-UTRAN selects GERAN and UTRAN with 29, an older one only knows 25.
++ */
++
++gboolean
++mm_3gpp_parse_ws46_read_response (const gchar  *response,
++                                  gboolean      has_4g,
++                                  MMModemMode  *modes,
++                                  GError      **error)
++{
++    g_autofree gchar *str = NULL;
++    guint             val;
++    guint             i;
++
++    str = g_strstrip (g_strdup (mm_strip_tag (response, "+WS46:")));
++    if (!mm_get_uint_from_str (str, &val)) {
++        g_set_error (error, MM_CORE_ERROR, MM_CORE_ERROR_FAILED,
++                     "Couldn't parse +WS46 response: '%s'", response);
++        return FALSE;
++    }
++
++    if (val == 25) {
++        *modes = MM_MODEM_MODE_2G | MM_MODEM_MODE_3G | (has_4g ? MM_MODEM_MODE_4G : MM_MODEM_MODE_NONE);
++        return TRUE;
++    }
++
++    for (i = 0; i < G_N_ELEMENTS (ws46_modes); i++) {
++        if (ws46_modes[i].ws46 == val) {
++            *modes = ws46_modes[i].mode;
++            return TRUE;
++        }
++    }
++
++    g_set_error (error, MM_CORE_ERROR, MM_CORE_ERROR_FAILED,
++                 "Unknown +WS46 mode reported: %u", val);
++    return FALSE;
++}
++
++gint
++mm_3gpp_ws46_from_modes (MMModemMode modes,
++                         gboolean    has_4g)
++{
++    guint i;
++
++    if (modes == (MM_MODEM_MODE_2G | MM_MODEM_MODE_3G | MM_MODEM_MODE_4G))
++        return 25;
++    if (modes == (MM_MODEM_MODE_2G | MM_MODEM_MODE_3G))
++        return has_4g ? 29 : 25;
++
++    for (i = 0; i < G_N_ELEMENTS (ws46_modes); i++) {
++        if (ws46_modes[i].ws46 != 25 && ws46_modes[i].mode == modes)
++            return (gint) ws46_modes[i].ws46;
++    }
++    return -1;
++}
++
++/*************************************************************************/
+ 
+ static void
+ mm_3gpp_network_info_free (MM3gppNetworkInfo *info)
+--- a/src/tests/test-modem-helpers.c
++++ b/src/tests/test-modem-helpers.c
+@@ -240,6 +240,74 @@
+     test_ws46_response (str, expected, G_N_ELEMENTS (expected));
+ }
+ 
++static void
++test_ws46_read_response (void)
++{
++    static const struct {
++        const gchar *str;
++        gboolean     has_4g;
++        MMModemMode  modes;
++    } tests[] = {
++        { "+WS46: 12",   TRUE,  MM_MODEM_MODE_2G },
++        { "+WS46: 22",   TRUE,  MM_MODEM_MODE_3G },
++        { "+WS46: 28",   TRUE,  MM_MODEM_MODE_4G },
++        { "+WS46: 29",   TRUE,  MM_MODEM_MODE_2G | MM_MODEM_MODE_3G },
++        { "+WS46: 30",   TRUE,  MM_MODEM_MODE_2G | MM_MODEM_MODE_4G },
++        { "+WS46: 31",   TRUE,  MM_MODEM_MODE_3G | MM_MODEM_MODE_4G },
++        { "+WS46: 25",   TRUE,  MM_MODEM_MODE_2G | MM_MODEM_MODE_3G | MM_MODEM_MODE_4G },
++        { "+WS46: 25",   FALSE, MM_MODEM_MODE_2G | MM_MODEM_MODE_3G },
++        { "+WS46:25\r\n", TRUE, MM_MODEM_MODE_2G | MM_MODEM_MODE_3G | MM_MODEM_MODE_4G },
++        { "31",          TRUE,  MM_MODEM_MODE_3G | MM_MODEM_MODE_4G },
++    };
++    static const gchar *bad[] = { "+WS46: ", "+WS46: x", "+WS46: 13", "+WS46: (12,22)", "" };
++    guint i;
++
++    for (i = 0; i < G_N_ELEMENTS (tests); i++) {
++        GError      *error = NULL;
++        MMModemMode  modes = MM_MODEM_MODE_NONE;
++
++        g_assert_true (mm_3gpp_parse_ws46_read_response (tests[i].str, tests[i].has_4g, &modes, &error));
++        g_assert_no_error (error);
++        g_assert_cmpuint (modes, ==, tests[i].modes);
++    }
++    for (i = 0; i < G_N_ELEMENTS (bad); i++) {
++        GError      *error = NULL;
++        MMModemMode  modes = MM_MODEM_MODE_NONE;
++
++        g_assert_false (mm_3gpp_parse_ws46_read_response (bad[i], TRUE, &modes, &error));
++        g_assert_error (error, MM_CORE_ERROR, MM_CORE_ERROR_FAILED);
++        g_clear_error (&error);
++    }
++}
++
++static void
++test_ws46_from_modes (void)
++{
++    /* the modes each offered value stands for, as the test response parser
++     * gives them, select that value again */
++    static const guint values[] = { 12, 22, 25, 28, 29, 30, 31 };
++    guint i;
++
++    for (i = 0; i < G_N_ELEMENTS (values); i++) {
++        GError      *error = NULL;
++        MMModemMode  modes = MM_MODEM_MODE_NONE;
++        gchar       *str;
++
++        str = g_strdup_printf ("+WS46: %u", values[i]);
++        g_assert_true (mm_3gpp_parse_ws46_read_response (str, TRUE, &modes, &error));
++        g_assert_no_error (error);
++        g_assert_cmpint (mm_3gpp_ws46_from_modes (modes, TRUE), ==, (gint) values[i]);
++        g_free (str);
++    }
++
++    /* a modem without E-UTRAN selects GERAN and UTRAN with 25 */
++    g_assert_cmpint (mm_3gpp_ws46_from_modes (MM_MODEM_MODE_2G | MM_MODEM_MODE_3G, FALSE), ==, 25);
++    g_assert_cmpint (mm_3gpp_ws46_from_modes (MM_MODEM_MODE_5G, TRUE), ==, 36);
++    g_assert_cmpint (mm_3gpp_ws46_from_modes (MM_MODEM_MODE_CS, TRUE), ==, -1);
++    g_assert_cmpint (mm_3gpp_ws46_from_modes (MM_MODEM_MODE_NONE, TRUE), ==, -1);
++    g_assert_cmpint (mm_3gpp_ws46_from_modes (MM_MODEM_MODE_ANY, TRUE), ==, -1);
++}
++
+ /*****************************************************************************/
+ /* Test CMGL responses */
+ 
+@@ -4923,6 +4991,8 @@
+     g_test_suite_add (suite, TESTCASE (test_ws46_response_telit_le866, NULL));
+     g_test_suite_add (suite, TESTCASE (test_ws46_response_range_1, NULL));
+     g_test_suite_add (suite, TESTCASE (test_ws46_response_range_2, NULL));
++    g_test_suite_add (suite, TESTCASE (test_ws46_read_response, NULL));
++    g_test_suite_add (suite, TESTCASE (test_ws46_from_modes, NULL));
+ 
+     g_test_suite_add (suite, TESTCASE (test_cops_response_tm506, NULL));
+     g_test_suite_add (suite, TESTCASE (test_cops_response_gt3gplus, NULL));
+--- a/src/plugins/meson.build
++++ b/src/plugins/meson.build
+@@ -491,7 +491,7 @@
+ if plugins_options['generic']
+   plugins += {'plugin-generic': {
+     'plugin': true,
+-    'module': {'sources': files('generic/mm-plugin-generic.c'), 'include_directories': plugins_incs, 'c_args': '-DMM_MODULE_NAME="generic"'},
++    'module': {'sources': files('generic/mm-plugin-generic.c', 'generic/mm-broadband-modem-ws46.c'), 'include_directories': plugins_incs, 'c_args': '-DMM_MODULE_NAME="generic"'},
+     'test': {'sources': files('generic/tests/test-service-generic.c'), 'include_directories': include_directories('generic'), 'dependencies': plugins_common_test_dep, 'c_args': '-DCOMMON_GSM_PORT_CONF="@0@"'.format(plugins_dir / 'tests/gsm-port.conf')},
+   }}
+ endif
+--- a/src/plugins/generic/mm-plugin-generic.c
++++ b/src/plugins/generic/mm-plugin-generic.c
+@@ -30,6 +30,7 @@
+ 
+ #include "mm-plugin-common.h"
+ #include "mm-broadband-modem.h"
++#include "mm-broadband-modem-ws46.h"
+ #include "mm-serial-parsers.h"
+ #include "mm-log-object.h"
+ 
+@@ -58,7 +59,7 @@
+               GList *probes,
+               GError **error)
+ {
+-    MMBroadbandModem *modem;
++    MMBroadbandModem *modem = NULL;
+     GList            *l;
+ 
+ #if defined WITH_QMI
+@@ -85,12 +86,32 @@
+     }
+ #endif
+ 
+-    modem = mm_broadband_modem_new (uid,
+-                                    physdev,
+-                                    drivers,
+-                                    mm_plugin_get_name (self),
+-                                    vendor,
+-                                    product);
++    /* A modem whose AT port is tagged ID_MM_WS46_MODES selects its network
++     * modes with +WS46 */
++    for (l = probes; l; l = g_list_next (l)) {
++        MMPortProbe    *probe = MM_PORT_PROBE (l->data);
++        MMKernelDevice *port = mm_port_probe_peek_port (probe);
++
++        if (port && mm_port_probe_is_at (probe) &&
++            mm_kernel_device_get_global_property_as_boolean (port, "ID_MM_WS46_MODES")) {
++            mm_obj_dbg (self, "generic modem with +WS46 network modes found...");
++            modem = MM_BROADBAND_MODEM (mm_broadband_modem_ws46_new (uid,
++                                                                     physdev,
++                                                                     drivers,
++                                                                     mm_plugin_get_name (self),
++                                                                     vendor,
++                                                                     product));
++            break;
++        }
++    }
++
++    if (!modem)
++        modem = mm_broadband_modem_new (uid,
++                                        physdev,
++                                        drivers,
++                                        mm_plugin_get_name (self),
++                                        vendor,
++                                        product);
+ 
+     /* A net port tagged ID_MM_NET_CGACT is connected by the generic bearer with
+      * +CGACT/+CGCONTRDP: let it be a data port */
+--- /dev/null
++++ b/src/plugins/generic/mm-broadband-modem-ws46.h
+@@ -0,0 +1,50 @@
++/* -*- Mode: C; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- */
++/*
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details:
++ *
++ * Copyright (C) 2026 pulpoff <pashkovsky@gmail.com>
++ */
++
++#ifndef MM_BROADBAND_MODEM_WS46_H
++#define MM_BROADBAND_MODEM_WS46_H
++
++#include "mm-broadband-modem.h"
++
++#define MM_TYPE_BROADBAND_MODEM_WS46            (mm_broadband_modem_ws46_get_type ())
++#define MM_BROADBAND_MODEM_WS46(obj)            (G_TYPE_CHECK_INSTANCE_CAST ((obj), MM_TYPE_BROADBAND_MODEM_WS46, MMBroadbandModemWs46))
++#define MM_BROADBAND_MODEM_WS46_CLASS(klass)    (G_TYPE_CHECK_CLASS_CAST ((klass),  MM_TYPE_BROADBAND_MODEM_WS46, MMBroadbandModemWs46Class))
++#define MM_IS_BROADBAND_MODEM_WS46(obj)         (G_TYPE_CHECK_INSTANCE_TYPE ((obj), MM_TYPE_BROADBAND_MODEM_WS46))
++#define MM_IS_BROADBAND_MODEM_WS46_CLASS(klass) (G_TYPE_CHECK_CLASS_TYPE ((klass),  MM_TYPE_BROADBAND_MODEM_WS46))
++#define MM_BROADBAND_MODEM_WS46_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj),  MM_TYPE_BROADBAND_MODEM_WS46, MMBroadbandModemWs46Class))
++
++typedef struct _MMBroadbandModemWs46 MMBroadbandModemWs46;
++typedef struct _MMBroadbandModemWs46Class MMBroadbandModemWs46Class;
++typedef struct _MMBroadbandModemWs46Private MMBroadbandModemWs46Private;
++
++struct _MMBroadbandModemWs46 {
++    MMBroadbandModem parent;
++    MMBroadbandModemWs46Private *priv;
++};
++
++struct _MMBroadbandModemWs46Class {
++    MMBroadbandModemClass parent;
++};
++
++GType mm_broadband_modem_ws46_get_type (void);
++
++MMBroadbandModemWs46 *mm_broadband_modem_ws46_new (const gchar  *device,
++                                                   const gchar  *physdev,
++                                                   const gchar **drivers,
++                                                   const gchar  *plugin,
++                                                   guint16       vendor_id,
++                                                   guint16       product_id);
++
++#endif /* MM_BROADBAND_MODEM_WS46_H */
+--- /dev/null
++++ b/src/plugins/generic/mm-broadband-modem-ws46.c
+@@ -0,0 +1,314 @@
++/* -*- Mode: C; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- */
++/*
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation; either version 2 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details:
++ *
++ * Copyright (C) 2026 pulpoff <pashkovsky@gmail.com>
++ */
++
++/*
++ * A generic modem whose network modes are AT+WS46's (3GPP TS 27.007, 5.9):
++ * each value AT+WS46=? lists is a mode combination offered, AT+WS46? reads
++ * the current one and AT+WS46=<n> selects one, none of them with a preferred
++ * mode. The generic plugin makes one for a modem whose AT port carries the
++ * udev property ID_MM_WS46_MODES=1, so that only a modem known to act on
++ * AT+WS46=<n> is asked to; any other generic modem keeps the one combination
++ * the broadband modem reports and no mode switching.
++ */
++
++#include <config.h>
++
++#include <ModemManager.h>
++#define _LIBMM_INSIDE_MM
++#include <libmm-glib.h>
++
++#include "mm-log-object.h"
++#include "mm-errors-types.h"
++#include "mm-modem-helpers.h"
++#include "mm-base-modem-at.h"
++#include "mm-iface-modem.h"
++#include "mm-broadband-modem-ws46.h"
++
++static void iface_modem_init (MMIfaceModemInterface *iface);
++
++static MMIfaceModemInterface *iface_modem_parent;
++
++G_DEFINE_TYPE_EXTENDED (MMBroadbandModemWs46, mm_broadband_modem_ws46, MM_TYPE_BROADBAND_MODEM, 0,
++                        G_IMPLEMENT_INTERFACE (MM_TYPE_IFACE_MODEM, iface_modem_init))
++
++struct _MMBroadbandModemWs46Private {
++    /* every mode the offered combinations allow: what allowed=ANY selects */
++    MMModemMode all;
++};
++
++/*****************************************************************************/
++/* Load supported modes (Modem interface) */
++
++static GArray *
++load_supported_modes_finish (MMIfaceModem  *self,
++                             GAsyncResult  *res,
++                             GError       **error)
++{
++    return g_task_propagate_pointer (G_TASK (res), error);
++}
++
++static void
++supported_modes_ws46_test_ready (MMBaseModem  *_self,
++                                 GAsyncResult *res,
++                                 GTask        *task)
++{
++    MMBroadbandModemWs46 *self = MM_BROADBAND_MODEM_WS46 (_self);
++    GArray               *all;
++    const gchar          *response;
++    g_autoptr(GError)     error = NULL;
++    g_autoptr(GArray)     modes = NULL;
++    g_autoptr(GArray)     combinations = NULL;
++    GArray               *filtered;
++    guint                 i;
++    guint                 j;
++
++    /* the broadband modem's one combination, every mode it found */
++    all = g_task_get_task_data (task);
++
++    response = mm_base_modem_at_command_finish (_self, res, &error);
++    if (response)
++        modes = mm_3gpp_parse_ws46_test_response (response, self, &error);
++    if (!modes) {
++        mm_obj_warn (self, "no +WS46 network modes, so no mode switching: %s", error->message);
++        g_task_return_pointer (task, g_array_ref (all), (GDestroyNotify) g_array_unref);
++        g_object_unref (task);
++        return;
++    }
++
++    combinations = g_array_sized_new (FALSE, FALSE, sizeof (MMModemModeCombination), modes->len);
++    for (i = 0; i < modes->len; i++) {
++        MMModemModeCombination mode;
++
++        mode.allowed = g_array_index (modes, MMModemMode, i);
++        mode.preferred = MM_MODEM_MODE_NONE;
++        for (j = 0; j < combinations->len; j++) {
++            if (g_array_index (combinations, MMModemModeCombination, j).allowed == mode.allowed)
++                break;
++        }
++        if (j == combinations->len)
++            g_array_append_val (combinations, mode);
++    }
++
++    filtered = mm_filter_supported_modes (all, combinations, self);
++    if (!filtered || !filtered->len) {
++        if (filtered)
++            g_array_unref (filtered);
++        g_task_return_pointer (task, g_array_ref (all), (GDestroyNotify) g_array_unref);
++        g_object_unref (task);
++        return;
++    }
++
++    self->priv->all = MM_MODEM_MODE_NONE;
++    for (i = 0; i < filtered->len; i++)
++        self->priv->all |= g_array_index (filtered, MMModemModeCombination, i).allowed;
++
++    g_task_return_pointer (task, filtered, (GDestroyNotify) g_array_unref);
++    g_object_unref (task);
++}
++
++static void
++parent_load_supported_modes_ready (MMIfaceModem *self,
++                                   GAsyncResult *res,
++                                   GTask        *task)
++{
++    GError *error = NULL;
++    GArray *all;
++
++    all = iface_modem_parent->load_supported_modes_finish (self, res, &error);
++    if (!all) {
++        g_task_return_error (task, error);
++        g_object_unref (task);
++        return;
++    }
++    g_task_set_task_data (task, all, (GDestroyNotify) g_array_unref);
++
++    /* answered already while loading capabilities and the parent's modes:
++     * a test command, so the cached answer */
++    mm_base_modem_at_command (MM_BASE_MODEM (self),
++                              "+WS46=?",
++                              3,
++                              TRUE,
++                              (GAsyncReadyCallback) supported_modes_ws46_test_ready,
++                              task);
++}
++
++static void
++load_supported_modes (MMIfaceModem        *self,
++                      GAsyncReadyCallback  callback,
++                      gpointer             user_data)
++{
++    iface_modem_parent->load_supported_modes (
++        self,
++        (GAsyncReadyCallback) parent_load_supported_modes_ready,
++        g_task_new (self, NULL, callback, user_data));
++}
++
++/*****************************************************************************/
++/* Load current modes (Modem interface) */
++
++static gboolean
++load_current_modes_finish (MMIfaceModem  *_self,
++                           GAsyncResult  *res,
++                           MMModemMode   *allowed,
++                           MMModemMode   *preferred,
++                           GError       **error)
++{
++    MMBroadbandModemWs46 *self = MM_BROADBAND_MODEM_WS46 (_self);
++    const gchar          *response;
++
++    response = mm_base_modem_at_command_finish (MM_BASE_MODEM (self), res, error);
++    if (!response ||
++        !mm_3gpp_parse_ws46_read_response (response, !!(self->priv->all & MM_MODEM_MODE_4G), allowed, error))
++        return FALSE;
++
++    *preferred = MM_MODEM_MODE_NONE;
++    return TRUE;
++}
++
++static void
++load_current_modes (MMIfaceModem        *self,
++                    GAsyncReadyCallback  callback,
++                    gpointer             user_data)
++{
++    mm_base_modem_at_command (MM_BASE_MODEM (self),
++                              "+WS46?",
++                              5,
++                              FALSE,
++                              callback,
++                              user_data);
++}
++
++/*****************************************************************************/
++/* Set current modes (Modem interface) */
++
++static gboolean
++set_current_modes_finish (MMIfaceModem  *self,
++                          GAsyncResult  *res,
++                          GError       **error)
++{
++    return g_task_propagate_boolean (G_TASK (res), error);
++}
++
++static void
++ws46_set_ready (MMBaseModem  *self,
++                GAsyncResult *res,
++                GTask        *task)
++{
++    GError *error = NULL;
++
++    if (!mm_base_modem_at_command_finish (self, res, &error))
++        g_task_return_error (task, error);
++    else
++        g_task_return_boolean (task, TRUE);
++    g_object_unref (task);
++}
++
++static void
++set_current_modes (MMIfaceModem        *_self,
++                   MMModemMode          allowed,
++                   MMModemMode          preferred,
++                   GAsyncReadyCallback  callback,
++                   gpointer             user_data)
++{
++    MMBroadbandModemWs46 *self = MM_BROADBAND_MODEM_WS46 (_self);
++    GTask                *task;
++    g_autofree gchar     *command = NULL;
++    gint                  ws46 = -1;
++
++    task = g_task_new (self, NULL, callback, user_data);
++
++    if (allowed == MM_MODEM_MODE_ANY)
++        allowed = self->priv->all;
++
++    /* +WS46 has no preferred mode */
++    if (preferred == MM_MODEM_MODE_NONE)
++        ws46 = mm_3gpp_ws46_from_modes (allowed, !!(self->priv->all & MM_MODEM_MODE_4G));
++    if (ws46 < 0) {
++        g_autofree gchar *allowed_str = NULL;
++        g_autofree gchar *preferred_str = NULL;
++
++        allowed_str = mm_modem_mode_build_string_from_mask (allowed);
++        preferred_str = mm_modem_mode_build_string_from_mask (preferred);
++        g_task_return_new_error (task,
++                                 MM_CORE_ERROR,
++                                 MM_CORE_ERROR_UNSUPPORTED,
++                                 "No +WS46 network mode allows '%s' and prefers '%s'",
++                                 allowed_str,
++                                 preferred_str);
++        g_object_unref (task);
++        return;
++    }
++
++    command = g_strdup_printf ("+WS46=%d", ws46);
++    mm_base_modem_at_command (MM_BASE_MODEM (self),
++                              command,
++                              15,
++                              FALSE,
++                              (GAsyncReadyCallback) ws46_set_ready,
++                              task);
++}
++
++/*****************************************************************************/
++
++MMBroadbandModemWs46 *
++mm_broadband_modem_ws46_new (const gchar  *device,
++                             const gchar  *physdev,
++                             const gchar **drivers,
++                             const gchar  *plugin,
++                             guint16       vendor_id,
++                             guint16       product_id)
++{
++    return g_object_new (MM_TYPE_BROADBAND_MODEM_WS46,
++                         MM_BASE_MODEM_DEVICE, device,
++                         MM_BASE_MODEM_PHYSDEV, physdev,
++                         MM_BASE_MODEM_DRIVERS, drivers,
++                         MM_BASE_MODEM_PLUGIN, plugin,
++                         MM_BASE_MODEM_VENDOR_ID, vendor_id,
++                         MM_BASE_MODEM_PRODUCT_ID, product_id,
++                         /* Generic bearer supports TTY only */
++                         MM_BASE_MODEM_DATA_NET_SUPPORTED, FALSE,
++                         MM_BASE_MODEM_DATA_TTY_SUPPORTED, TRUE,
++                         NULL);
++}
++
++static void
++mm_broadband_modem_ws46_init (MMBroadbandModemWs46 *self)
++{
++    self->priv = G_TYPE_INSTANCE_GET_PRIVATE (self,
++                                              MM_TYPE_BROADBAND_MODEM_WS46,
++                                              MMBroadbandModemWs46Private);
++    self->priv->all = MM_MODEM_MODE_NONE;
++}
++
++static void
++iface_modem_init (MMIfaceModemInterface *iface)
++{
++    iface_modem_parent = g_type_interface_peek_parent (iface);
++
++    iface->load_supported_modes = load_supported_modes;
++    iface->load_supported_modes_finish = load_supported_modes_finish;
++    iface->load_current_modes = load_current_modes;
++    iface->load_current_modes_finish = load_current_modes_finish;
++    iface->set_current_modes = set_current_modes;
++    iface->set_current_modes_finish = set_current_modes_finish;
++}
++
++static void
++mm_broadband_modem_ws46_class_init (MMBroadbandModemWs46Class *klass)
++{
++    GObjectClass *object_class = G_OBJECT_CLASS (klass);
++
++    g_type_class_add_private (object_class, sizeof (MMBroadbandModemWs46Private));
++}

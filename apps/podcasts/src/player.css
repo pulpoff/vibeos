@@ -250,20 +250,6 @@
   color: @vibeos_on_secondary_container;
 }
 
-.pod-speed-chip {
-  min-height: 32dp;
-}
-
-.pod-speed-chip.pod-selected {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-  border-color: transparent;
-}
-
-.pod-chip-add {
-  border-style: dashed;
-}
-
 .pod-sleep-minutes {
   font-size: 44sp;
   font-weight: 400;
@@ -282,19 +268,3 @@
   color: @vibeos_on_surface;
 }
 
-/* the filled buttons' size in the other apps: 40 dp, a pill */
-.pod-player-pill {
-  border-radius: 20dp;
-  min-height: 40dp;
-  padding: 0 24dp;
-}
-
-.pod-player-pill.pod-filled {
-  background-color: @vibeos_primary;
-  color: @vibeos_on_primary;
-}
-
-.pod-player-pill.pod-tonal {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-}

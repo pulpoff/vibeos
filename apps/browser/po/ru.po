@@ -135,9 +135,13 @@ msgid "Print"
 msgstr "Печать"
 
 # android: Jelly menu_desktop_shortcuts
-#: src/nb-menu.c src/nb-pages.c
+#: src/nb-pages.c
 msgid "Desktop shortcuts"
 msgstr "Ярлыки рабочего стола"
+
+#: src/nb-menu.c
+msgid "Fullscreen mode"
+msgstr "Полноэкранный режим"
 
 # android: Jelly menu_settings (several translations, short)
 #. the pinned toolbar: the up arrow, and the collapsed title
@@ -665,6 +669,18 @@ msgstr "Обновить"
 #: src/nb-tab.c
 msgid "No app can handle this link"
 msgstr "Нет приложения для этой ссылки"
+
+#. TRANSLATORS: the full screen notice's button: out of full screen
+#: src/nb-tab.c
+msgctxt "full screen"
+msgid "Leave"
+msgstr "Выйти"
+
+#. the page asked for it on a tap of the user's (a video's full screen button): back leaves it (step_back)
+#. TRANSLATORS: a notice when a web page (a video) goes full screen
+#: src/nb-tab.c
+msgid "Full screen. Swipe in from the side to leave."
+msgstr "Полноэкранный режим. Чтобы выйти, проведите от края к центру."
 
 #: src/nb-tab.c
 msgid "Playing full screen"

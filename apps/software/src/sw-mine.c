@@ -207,15 +207,18 @@ sw_mine_new (void)
   gtk_widget_add_css_class (m->mine, "sw-mine");
   g_object_set_data_full (G_OBJECT (m->mine), "sw-mine", m, g_free);
 
-  gtk_widget_add_css_class (header, "sw-mine-header");
+  /* a bar as every app's: its title the top bar's, 24 dp in, the avatar its last button */
+  gtk_widget_add_css_class (header, "vibeos-app-bar");
   gtk_label_set_xalign (GTK_LABEL (title), 0);
   gtk_widget_set_hexpand (title, TRUE);
-  gtk_widget_add_css_class (title, "sw-mine-title");
+  gtk_widget_add_css_class (title, "vibeos-top-bar-title");
   gtk_accessible_update_property (GTK_ACCESSIBLE (title), GTK_ACCESSIBLE_PROPERTY_LEVEL, 1, -1);
   gtk_box_append (GTK_BOX (header), title);
-  avatar = vibeos_pressable_new (sw_avatar_new (40));
+  /* 32 dp, as an avatar in a top bar: its centre 22 dp from the end leaves it 6 dp off the edge */
+  avatar = vibeos_pressable_new (sw_avatar_new (32));
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (avatar), VIBEOS_RIPPLE_CIRCLE, 24);
   gtk_widget_add_css_class (avatar, "sw-avatar-button");
+  gtk_widget_add_css_class (avatar, "vibeos-top-bar-end");
   gtk_accessible_update_property (GTK_ACCESSIBLE (avatar), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Account and settings"),
                                   -1);
   g_signal_connect (avatar, "clicked", G_CALLBACK (on_avatar), m);

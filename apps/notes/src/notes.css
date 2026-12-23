@@ -18,6 +18,12 @@ window.nt-window,
   padding: 8dp 12dp 6dp 12dp;
 }
 
+/* in a window's header band (64 dp), the pill in its middle with the window's other header parts */
+.vibeos-floating .nt-pill-wrap {
+  padding-top: 6dp;
+  padding-bottom: 6dp;
+}
+
 .nt-pill {
   min-height: 52dp;
   border-radius: 26dp;
@@ -41,9 +47,24 @@ window.nt-window,
   padding-left: 4dp;
 }
 
+.nt-title-bar:dir(rtl) {
+  padding-left: 0;
+  padding-right: 4dp;
+}
+
 .nt-title-bar vibeos-top-bar,
 .nt-title-bar .vibeos-top-bar {
   background: none;
+}
+
+/* the title after the drawer's ☰ where every bar has it after its leading button (VIBEOS_TOP_BAR_TITLE_BACK_X, 72 dp):
+ * the top bar puts it VIBEOS_TOP_BAR_TITLE_X (24) into itself, and starts 52 dp in, after the ☰ */
+.nt-title-bar > vibeos-top-bar:dir(ltr) {
+  margin-left: -4dp;
+}
+
+.nt-title-bar > vibeos-top-bar:dir(rtl) {
+  margin-right: -4dp;
 }
 
 /* the selection's bar; its ⋮ ends it as a top bar's does (vibeos-top-bar-end: its glyph's centre 22 dp from the end), so
@@ -58,12 +79,10 @@ window.nt-window,
   padding: 0 4dp 0 0;
 }
 
-/* the count of notes chosen: as large as the title of libvibeos's top bar in selection mode (.vibeos-top-bar-title) */
+/* the count of notes chosen: the top bar's title (vibeos-top-bar-title), 72 dp from the start as after any leading
+ * button (VIBEOS_TOP_BAR_TITLE_BACK_X: the bar's 4 dp, the × 48 dp, then this) */
 .nt-select-count {
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
-  margin: 0 12dp;
+  margin: 0 20dp;
 }
 
 /* Pinned, Others: a group's header over its cards, in libvibeos's size and weight (.vibeos-card-list-header) */
@@ -160,8 +179,15 @@ window.nt-window,
   color: @vibeos_on_surface_variant;
 }
 
-/* a chip: a reminder, a label, a recording */
-.nt-chip {
+/* a chip (the editor's reminder and labels, the search's filter): libvibeos's (vibeos-chip), its glyph before its
+ * text */
+.nt-chip image {
+  margin-right: 6dp;
+  color: @vibeos_on_surface_variant;
+}
+
+/* on a card, what the note has: a reminder, a label, a recording's length (nt_tag_new: no chip, smaller) */
+.nt-tag {
   min-height: 26dp;
   border-radius: 8dp;
   padding: 0 8dp;
@@ -170,7 +196,7 @@ window.nt-window,
   font-size: 12sp;
 }
 
-.nt-chip image {
+.nt-tag image {
   margin-right: 6dp;
   color: @vibeos_on_surface_variant;
 }
@@ -361,10 +387,8 @@ textview.nt-item-text {
   padding: 8dp 12dp 16dp 12dp;
 }
 
+/* (its text the top bar's title, vibeos-top-bar-title) */
 .nt-drawer-title {
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
   padding: 18dp 16dp 14dp 16dp;
 }
 
@@ -422,6 +446,12 @@ textview.nt-item-text {
 .nt-rail {
   padding: 4dp 0;
   background-color: @vibeos_surface;
+}
+
+/* a tablet's window of its own: the rail's head (the ☰) is the header band's height from the window's top, the ☰
+ * centred in it (nt-drawer.c) */
+.vibeos-floating .nt-rail {
+  padding-top: 0;
 }
 
 .nt-rail-item {

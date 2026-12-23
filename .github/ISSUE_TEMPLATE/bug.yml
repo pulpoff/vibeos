@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in VibeOS doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! For a problem with installing VibeOS, use **Install problem** instead.
+        For a security problem, please don't open an issue: see [SECURITY.md](https://github.com/pulpoff/vibeos/blob/main/SECURITY.md).
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: Samsung Galaxy S10e
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VibeOS version
+      description: Settings → About phone.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: installed
+    attributes:
+      label: How did you install VibeOS?
+      options:
+        - From a zip (vibeos.top)
+        - With apt, on Debian or Mobian
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Optional. `journalctl --user -b` and `journalctl -b` over SSH are the most useful logs.
+      render: text

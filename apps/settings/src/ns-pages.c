@@ -3,6 +3,7 @@
  * answers fill the page when they come. */
 #include "ns-caps.h"
 #include "ns-charge.h"
+#include "ns-datausage.h"
 #include "ns-fonts.h"
 #include "ns-pages.h"
 #include "ns-parallax.h"
@@ -141,6 +142,10 @@ ns_page_connections (GtkWidget *row, gpointer data)
   r = page_row (g, "network-wireless-hotspot-symbolic", _("Wi-Fi hotspot"), _("Share the mobile data"),
                 ns_page_hotspot);
   ns_caps_bind_visible (r, NS_CAP_MODEM);
+  /* each app's mobile data and Wi-Fi (vibeos-datausage): this cycle's, once it answers */
+  r = page_row (g, "network-transmit-receive-symbolic", _("Data usage"), _("Mobile data and Wi-Fi used by apps"),
+                ns_page_data_usage);
+  ns_data_usage_summary (r);
   g = ns_group (c, NULL);
   page_row (g, "network-vpn-symbolic", _("Network and VPN"), _("VPN, wired, proxy"), ns_page_network);
   /* logins over the network (OpenSSH's server): on or off, and what to type on each link */
@@ -1822,6 +1827,11 @@ static const char *const shape_labels[] = { N_("Pack / system"), N_("Circle"), N
                                             N_("Square"), N_("Teardrop"), N_("Cupertino"), N_("Cylinder"), N_("Egg"),
                                             N_("Octagon"), N_("Hexagon"), N_("Diamond"), NULL };
 
+/* the UI's: the look of every VibeOS app's parts (libvibeos, vibeos.Theme ui-theme): VibeOS's own, or Business's
+ * (leather in rose-gold rims, as the VibeOS Business top shade) */
+static const char *const ui_look_values[] = { "vibeos", "business", NULL };
+static const char *const ui_look_labels[] = { N_("VibeOS"), N_("Business"), NULL };
+
 /* the shell's looks (extension/shellthemes.js). The back gesture: VibeOS's (the edge bulging under the finger) or
  * Material's (the pill with its arrow) */
 static const char *const back_look_values[] = { "vibeos", "material", NULL };
@@ -1829,10 +1839,11 @@ static const char *const back_look_labels[] = { N_("VibeOS"), N_("Material"), NU
 /* the charging animation: none first, then VibeOS's (the ring and the beam) and One UI's (the bar along the bottom) */
 static const char *const charge_look_values[] = { "none", "vibeos", "oneui", NULL };
 static const char *const charge_look_labels[] = { N_("None"), N_("VibeOS"), N_("One UI"), NULL };
-/* the top shade's: its own look, VibeOS split (two pages: the notifications and the quick settings), or the mobile
- * shell's own panel and shade, its own icons and widgets (only takes effect once the shell is restarted) */
-static const char *const shade_look_values[] = { "vibeos", "vibeos2", "gnome", NULL };
-static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("GNOME"), NULL };
+/* the top shade's: its own look, VibeOS split (two pages: the notifications and the quick settings), Material (its
+ * cards in Android's own motion), or the mobile shell's own panel and shade, its own icons and widgets (only takes
+ * effect once the shell is restarted) */
+static const char *const shade_look_values[] = { "vibeos", "vibeos2", "material", "gnome", NULL };
+static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("Material"), N_("GNOME"), NULL };
 /* ... and its sculpted looks (extension/skin.js: the VibeOS look's quick settings as objects of leather, walnut and
  * rose gold, or of gunmetal and lit glass), listed before GNOME's, those the installed schema has; apart from the lists
  * above so that a look added there merges in as it is */
@@ -2077,7 +2088,7 @@ shade_theme_changed (GSettings *s, const char *key, GtkWidget *row)
   gboolean was_gnome = g_strcmp0 (prev, "gnome") == 0, now_gnome = g_strcmp0 (v, "gnome") == 0;
   g_object_set_data_full (G_OBJECT (row), "shade-theme-prev", g_strdup (v), g_free);
   /* a restart is needed crossing the "gnome" boundary either way (extension.js builds the mobile shell's own panel,
-   * or VibeOS's, once, at enable()); not between vibeos and vibeos2, which the shell itself reads live */
+   * or VibeOS's, once, at enable()); not among vibeos, vibeos2 and material, which the shell itself reads live */
   if (was_gnome == now_gnome)
     return;
   ns_confirm (row, _("Restart the shell to apply this?"),
@@ -2127,9 +2138,11 @@ ns_page_home (GtkWidget *row, gpointer data)
                    "icon-shape-legacy");
 
   /* the looks the shell offers: how the back swipe and the notification shade are drawn (the shell reads them when
-   * they are used, so a change shows at the next swipe, the next time the shade opens) */
+   * they are used, so a change shows at the next swipe, the next time the shade opens); and the apps' (each app
+   * follows vibeos.Theme's ui-theme at once, this one too) */
+  GSettings *ui = ns_page_settings (page, "vibeos.Theme");
   if (ns_has_key (vibeos, "back-gesture-theme") || ns_has_key (vibeos, "shade-notification-theme") ||
-      ns_has_key (vibeos, "charging-theme")) {
+      ns_has_key (vibeos, "charging-theme") || ns_has_key (ui, "ui-theme")) {
     g = ns_group (c, _("Themes"));
     if (ns_has_key (vibeos, "shade-notification-theme")) {
       shade_looks_fill (vibeos);
@@ -2144,6 +2157,8 @@ ns_page_home (GtkWidget *row, gpointer data)
       ns_row_choice (g, _("Back gesture"), vibeos, "back-gesture-theme", back_look_values, back_look_labels);
     if (ns_has_key (vibeos, "charging-theme"))
       ns_row_choice (g, _("Charging"), vibeos, "charging-theme", charge_look_values, charge_look_labels);
+    if (ns_has_key (ui, "ui-theme"))
+      ns_row_choice (g, _("UI"), ui, "ui-theme", ui_look_values, ui_look_labels);
   }
 
   ns_push (page);

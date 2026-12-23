@@ -19,11 +19,7 @@
 
 /* ======== the list's head ======== */
 #define CT_HEAD_GAP_DP                    8.0f       /* above the pill, the filter row and "Your info" */
-#define CT_PILL_H_DP                     48.0f
-#define CT_PILL_ICON_X_DP                16.0f       /* the magnifier's start, from the pill's */
-#define CT_PILL_TEXT_X_DP                52.0f       /* the hint's */
-#define CT_PILL_DISC_DP                  42.0f       /* the ⋮ button at its end */
-#define CT_ACCOUNT_BUTTON_H_DP           40.0f       /* "All contacts ▾" */
+#define CT_PILL_DISC_DP                  48.0f       /* the ⋮ button at its end, every icon button's size */
 #define CT_ACCOUNT_ICON_DP               18.0f
 #define CT_CHIP_ICON_DP                  18.0f
 #define CT_CHIP_RADIUS_DP                 8.0f
@@ -74,6 +70,8 @@
 #define CT_TOOLBAR_BUTTON_DP             48.0f       /* every top bar's button */
 #define CT_TOOLBAR_START_DP               4.0f       /* the first one's inset: its glyph's centre 28 dp in */
 #define CT_TOOLBAR_TITLE_SP              22.0f       /* every top bar's title (VibeosTopBar's) */
+/* between that button and the title, which starts where every top bar's does after one (vibeos-top-bar.h) */
+#define CT_TOOLBAR_TITLE_GAP_DP          ((int) (VIBEOS_TOP_BAR_TITLE_BACK_X - CT_TOOLBAR_START_DP - CT_TOOLBAR_BUTTON_DP))
 
 /* ======== QuickContact ======== */
 #define CT_QC_INTERMEDIATE_RATIO          0.6f
@@ -83,8 +81,9 @@
 #define CT_QC_EXPAND_HEADER_MS          300
 #define CT_QC_TITLE_MAX_DP               32.0f
 #define CT_QC_PHONETIC_MAX_DP            28.0f
-#define CT_QC_TITLE_PLACEHOLDER_DP       20.0f
-#define CT_QC_TITLE_MARGIN_H_DP          16.0f
+#define CT_QC_TITLE_PLACEHOLDER_DP       22.0f       /* in the bar: every top bar's title (VibeosTopBar's), at its start
+                                                       * (VIBEOS_TOP_BAR_TITLE_X) */
+#define CT_QC_TITLE_MARGIN_H_DP          16.0f       /* in the header at full size */
 #define CT_QC_TITLE_MAX_MARGIN_DP        16.0f
 #define CT_QC_TITLE_CURVE_X1              0.16f      /* the title's curve: cubic Bézier (0.16, 0.4, 0.2, 1) */
 #define CT_QC_TITLE_CURVE_Y1              0.4f

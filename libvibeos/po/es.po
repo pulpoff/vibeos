@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: libvibeos-1\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-17 19:25+0100\n"
+"POT-Creation-Date: 2026-12-20 01:05+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Spanish\n"
@@ -39,22 +39,21 @@ msgstr "Debian, GNOME y GTK."
 #. TRANSLATORS: keep the markup (the link and the line breaks) as it is
 #: vibeos-about.c
 msgid ""
-"© 2026 pulpoff\n"
+"© 2026 pulpoff and the VibeOS contributors\n"
 "\n"
-"Source-available, <a href=\"https://github.com/pulpoff/vibeos/blob/main/"
-"LICENSE\">PolyForm Noncommercial 1.0.0</a> (MIT before 2026-12-10): free for "
-"private and other noncommercial use. VibeOS comes with absolutely no "
-"warranty.\n"
+"Free and open source software: <a href=\"https://github.com/pulpoff/vibeos/"
+"blob/main/LICENSING.md\">GNU GPL 3.0 or later</a>, and the GNU LGPL 2.1 or "
+"later for the libraries apps use. VibeOS comes with absolutely no warranty.\n"
 "\n"
 "Some of its icons and images come from the Android Open Source Project and "
 "LineageOS, under the Apache License 2.0, and so do many of its translations."
 msgstr ""
-"© 2026 pulpoff\n"
+"© 2026 pulpoff y los colaboradores de VibeOS\n"
 "\n"
-"Código fuente disponible, <a href=\"https://github.com/pulpoff/vibeos/blob/"
-"main/LICENSE\">PolyForm Noncommercial 1.0.0</a> (MIT antes del 2026-12-10): "
-"gratuito para uso privado y cualquier otro uso no comercial. VibeOS no "
-"ofrece absolutamente ninguna garantía.\n"
+"Software libre y de código abierto: <a href=\"https://github.com/pulpoff/"
+"vibeos/blob/main/LICENSING.md\">GNU GPL 3.0 o posterior</a>, y la GNU LGPL "
+"2.1 o posterior para las bibliotecas que usan las apps. VibeOS no ofrece "
+"absolutamente ninguna garantía.\n"
 "\n"
 "Algunos de sus iconos e imágenes proceden de Android Open Source Project y "
 "LineageOS, con la licencia Apache 2.0, igual que muchas de sus traducciones."
@@ -86,6 +85,19 @@ msgstr "Información de %s"
 msgid "About"
 msgstr "Información"
 
+# android: Framework aerr_close
+#: vibeos-window-mode.c vibeos-sheet.c vibeos-top-bar.c
+msgid "Close"
+msgstr "Cerrar"
+
+#: vibeos-window-mode.c
+msgid "Full screen"
+msgstr "Pantalla completa"
+
+#: vibeos-window-mode.c
+msgid "Open as window"
+msgstr "Abrir como ventana"
+
 # android: Framework input_method_nav_back_button_desc (several translations, short)
 #: vibeos-search.c vibeos-top-bar.c
 msgid "Back"
@@ -95,11 +107,6 @@ msgstr "Atrás"
 #: vibeos-search.c
 msgid "Clear"
 msgstr "Borrar"
-
-# android: Framework aerr_close
-#: vibeos-sheet.c vibeos-top-bar.c
-msgid "Close"
-msgstr "Cerrar"
 
 # android: Framework cancel
 #: vibeos-time-picker.c

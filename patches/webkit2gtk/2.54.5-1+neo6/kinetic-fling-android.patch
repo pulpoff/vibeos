@@ -1,0 +1,528 @@
+Description: Touch fling as on Android: OverScroller's spline, VelocityTracker's velocity
+ WebKit flung with a port of GtkKineticScrolling: an exponential deceleration (friction 4) that
+ travels v / 4. Android flings along SplineOverScroller's spline (ViewConfiguration's friction
+ 0.015, distance growing as v^1.74, the screen's pixels per inch in the coefficient), so a slow
+ fling stops sooner and a fast one goes much further: 24 against 75 px at 300 px/s, 1309 against
+ 750 px at 3000 px/s, 7186 against 2000 px at 8000 px/s. Now the fling is that spline, with
+ Android's minimum and maximum fling velocities (50 and 8000 dp/s), its stop at an edge
+ (adjustDuration), and its flywheel (a fling the way the running one goes adds its velocity, in
+ place of WebKit's up to six times it); the last frame lands on the end position. On a
+ touchscreen the flywheel is not reached (neither was WebKit's accumulation): the new touch
+ stops the running fling before its velocity is kept, so a second flick starts from its own
+ velocity, as in Android's ScrollView and RecyclerView.
+ .
+ The velocity was GTK's swipe velocity, the average over the last 150 ms of the touch: a flick
+ speeds up until the finger lifts, and the average came out at about half the speed it lifted at;
+ a finger that stopped and then lifted still flung. Now it is Android VelocityTracker's default
+ (LSQ2): a least-squares quadratic through the reports of the last 100 ms, its slope at the newest;
+ none if the finger rested 40 ms before lifting.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+diff --git a/Source/WebCore/platform/ScrollAnimationKinetic.cpp b/Source/WebCore/platform/ScrollAnimationKinetic.cpp
+index dd2f058..ca32a6e 100644
+--- a/Source/WebCore/platform/ScrollAnimationKinetic.cpp
++++ b/Source/WebCore/platform/ScrollAnimationKinetic.cpp
+@@ -29,86 +29,187 @@
+ 
+ #include "PlatformWheelEvent.h"
+ #include "ScrollExtents.h"
++#include <array>
++#include <cmath>
++#include <wtf/MathExtras.h>
+ #include <wtf/TZoneMallocInlines.h>
+ #include <wtf/text/TextStream.h>
+ 
++#if PLATFORM(GTK)
++#include "PlatformScreen.h"
++#endif
++
+ /*
+- * PerAxisData is a port of GtkKineticScrolling as of GTK+ 3.20,
+- * mimicking its API and its behavior.
+- *
+- * All our curves are second degree linear differential equations, and
+- * so they can always be written as linear combinations of 2 base
+- * solutions. coef1 and coef2 are the coefficients to these two base
+- * solutions, and are computed from the initial position and velocity.
+- *
+- * In the case of simple deceleration, the differential equation is
+- *
+- *   y'' = -my'
+- *
+- * With m the resistence factor. For this we use the following 2
+- * base solutions:
+- *
+- *   f1(x) = 1
+- *   f2(x) = exp(-mx)
++ * The fling is Android's: SplineOverScroller (OverScroller, Android 4.1 to now; Chrome on Android
++ * flings with the same curve). A fling at velocity v (pixels per second) travels
+  *
+- * In the case of overshoot, the differential equation is
++ *   distance = c * exp(D / (D - 1) * l),  in  duration = exp(l / (D - 1)) seconds,
++ *   l = ln(0.35 * |v| / c),  D = ln(0.78) / ln(0.9),
++ *   c = 0.015 (ViewConfiguration's scroll friction) * 9.80665 m/s^2 * 39.37 in/m * 0.84 * pixels per inch
+  *
+- *   y'' = -my' - ky
++ * along a spline that leaves at the finger's velocity and comes to rest; distance grows as v^1.74.
++ * A fling that would pass an edge stops there, when the spline reaches it. The velocity is held to
++ * Android's fling limits (50 and 8000 dp/s), and a fling in the direction of one still running adds
++ * that one's velocity (OverScroller's flywheel), if it is at least a third of it.
+  *
+- * With m the resistance, and k the spring stiffness constant. We let
+- * k = m^2 / 4, so that the system is critically damped (ie, returns to its
+- * equilibrium position as quickly as possible, without oscillating), and offset
+- * the whole thing, such that the equilibrium position is at 0. This gives the
+- * base solutions
++ * Pixels per inch: the screen's logical pixels per inch, from its size in millimetres; Android's
++ * 160 per inch (its dp) when the screen does not say.
+  *
+- *   f1(x) = exp(-mx / 2)
+- *   f2(x) = t exp(-mx / 2)
++ * It replaced a port of GtkKineticScrolling: an exponential deceleration (friction 4) whose distance
++ * is v / 4, so a slow fling slid on further than Android's (75 px against 24 at 300 px/s) and a fast
++ * one stopped far short of it (2000 px in 1.1 s against 7200 px in 2.6 s at 8000 px/s), and a fling
++ * after a fling added up to six times the last one's velocity.
+  */
+ 
+-static constexpr double decelFriction = 4;
+-static constexpr double velocityAccumulationFloor = 0.33;
+-static constexpr double velocityAccumulationCeil = 1.0;
+-static constexpr double velocityAccumulationMax = 6.0;
++static constexpr double kineticFlingInflexion = 0.35;
++static constexpr double kineticFlingStartTension = 0.5;
++static constexpr double kineticFlingEndTension = 1.0;
++static constexpr double kineticFlingP1 = kineticFlingStartTension * kineticFlingInflexion;
++static constexpr double kineticFlingP2 = 1 - kineticFlingEndTension * (1 - kineticFlingInflexion);
++static constexpr double kineticFlingDecelerationRate = 2.3582018154259448; // ln(0.78) / ln(0.9)
++static constexpr double kineticFlingFriction = 0.015;
++static constexpr double kineticFlingPhysicalCoefficientPerPixelPerInch = 9.80665 * 39.37 * 0.84;
++static constexpr double kineticFlingDpPerInch = 160;
++static constexpr double kineticFlingMinimumVelocityDp = 50;
++static constexpr double kineticFlingMaximumVelocityDp = 8000;
++static constexpr double kineticFlingFlywheelFloor = 0.33;
+ static constexpr Seconds scrollCaptureThreshold { 150_ms };
++static constexpr int kineticFlingSplineSamples = 100;
++
++struct KineticFlingSpline {
++    std::array<double, kineticFlingSplineSamples + 1> position { };
++    std::array<double, kineticFlingSplineSamples + 1> time { };
++};
++
++static constexpr double kineticFlingAbs(double x)
++{
++    return x < 0 ? -x : x;
++}
++
++// SplineOverScroller's static tables: the spline's position at evenly spaced times, and its time at
++// evenly spaced positions
++static constexpr KineticFlingSpline computeKineticFlingSpline()
++{
++    KineticFlingSpline spline;
++    double xMin = 0;
++    double yMin = 0;
++    for (int i = 0; i < kineticFlingSplineSamples; ++i) {
++        double alpha = static_cast<double>(i) / kineticFlingSplineSamples;
++
++        double xMax = 1;
++        double x = 0;
++        double coef = 0;
++        while (true) {
++            x = xMin + (xMax - xMin) / 2;
++            coef = 3 * x * (1 - x);
++            double tx = coef * ((1 - x) * kineticFlingP1 + x * kineticFlingP2) + x * x * x;
++            if (kineticFlingAbs(tx - alpha) < 1e-5)
++                break;
++            if (tx > alpha)
++                xMax = x;
++            else
++                xMin = x;
++        }
++        spline.position[i] = coef * ((1 - x) * kineticFlingStartTension + x) + x * x * x;
++
++        double yMax = 1;
++        double y = 0;
++        while (true) {
++            y = yMin + (yMax - yMin) / 2;
++            coef = 3 * y * (1 - y);
++            double dy = coef * ((1 - y) * kineticFlingStartTension + y) + y * y * y;
++            if (kineticFlingAbs(dy - alpha) < 1e-5)
++                break;
++            if (dy > alpha)
++                yMax = y;
++            else
++                yMin = y;
++        }
++        spline.time[i] = coef * ((1 - y) * kineticFlingP1 + y * kineticFlingP2) + y * y * y;
++    }
++    spline.position[kineticFlingSplineSamples] = 1;
++    spline.time[kineticFlingSplineSamples] = 1;
++    return spline;
++}
++
++static constexpr KineticFlingSpline kineticFlingSpline = computeKineticFlingSpline();
++
++static double kineticFlingPixelsPerInch()
++{
++#if PLATFORM(GTK)
++    // the screen data is behind a lock: safe from the scrolling thread
++    double dpi = WebCore::screenDPI(0);
++    if (std::isfinite(dpi) && dpi >= 72 && dpi <= 640)
++        return dpi;
++#endif
++    return kineticFlingDpPerInch;
++}
+ 
+ namespace WebCore {
+ 
+ WTF_MAKE_TZONE_ALLOCATED_IMPL(ScrollAnimationKinetic);
+ 
+-ScrollAnimationKinetic::PerAxisData::PerAxisData(double lower, double upper, double initialOffset, double initialVelocity)
++ScrollAnimationKinetic::PerAxisData::PerAxisData(double lower, double upper, double initialOffset, double initialVelocity, double pixelsPerInch)
+     : m_lower(lower)
+     , m_upper(upper)
+-    , m_coef1(initialVelocity / decelFriction + initialOffset)
+-    , m_coef2(-initialVelocity / decelFriction)
++    , m_start(initialOffset)
+     , m_offset(clampTo(initialOffset, lower, upper))
+-    , m_velocity(initialOffset < lower || initialOffset > upper ? 0 : initialVelocity)
+ {
++    m_final = m_offset;
++    // already past an edge (the page shrank), or no velocity: nothing to animate
++    if (initialOffset < lower || initialOffset > upper || !initialVelocity)
++        return;
++
++    double coefficient = kineticFlingFriction * kineticFlingPhysicalCoefficientPerPixelPerInch * pixelsPerInch;
++    double deceleration = std::log(kineticFlingInflexion * std::abs(initialVelocity) / coefficient);
++    m_splineDuration = std::exp(deceleration / (kineticFlingDecelerationRate - 1));
++    m_splineDistance = std::copysign(coefficient * std::exp(kineticFlingDecelerationRate / (kineticFlingDecelerationRate - 1) * deceleration), initialVelocity);
++    m_duration = m_splineDuration;
++    m_final = m_start + m_splineDistance;
++    m_velocity = initialVelocity;
++
++    // an edge on the way: the fling ends there, when the spline reaches it (OverScroller's adjustDuration)
++    if (m_final < lower || m_final > upper) {
++        double edge = m_final < lower ? lower : upper;
++        double x = std::abs((edge - m_start) / m_splineDistance);
++        int index = static_cast<int>(kineticFlingSplineSamples * x);
++        if (index < kineticFlingSplineSamples) {
++            double xInf = static_cast<double>(index) / kineticFlingSplineSamples;
++            double xSup = static_cast<double>(index + 1) / kineticFlingSplineSamples;
++            double tInf = kineticFlingSpline.time[index];
++            double tSup = kineticFlingSpline.time[index + 1];
++            m_duration *= tInf + (x - xInf) / (xSup - xInf) * (tSup - tInf);
++        }
++        m_final = edge;
++    }
+ }
+ 
+ bool ScrollAnimationKinetic::PerAxisData::animateScroll(Seconds elapsedTime)
+ {
+-    auto lastOffset = m_offset;
+-    auto lastTime = m_elapsedTime;
+     m_elapsedTime = elapsedTime;
+-
+-    double exponentialPart = exp(-decelFriction * m_elapsedTime.value());
+-    m_offset = m_coef1 + m_coef2 * exponentialPart;
+-    m_velocity = -decelFriction * m_coef2 * exponentialPart;
+-
+-    if (m_offset < m_lower) {
+-        m_velocity = m_lower - m_offset;
+-        m_offset = m_lower;
+-    } else if (m_offset > m_upper) {
+-        m_velocity = m_upper - m_offset;
+-        m_offset = m_upper;
++    double time = elapsedTime.value();
++    if (time >= m_duration) {
++        m_offset = m_final;
++        m_velocity = 0;
++        return false;
+     }
+ 
+-    if (std::abs(m_velocity) < 1 || (lastTime > 0_s && std::abs(m_offset - lastOffset) < 1)) {
+-        m_offset = round(m_offset);
+-        m_velocity = 0;
++    double progress = time / m_splineDuration;
++    int index = static_cast<int>(kineticFlingSplineSamples * progress);
++    double distanceCoefficient = 1;
++    double velocityCoefficient = 0;
++    if (index < kineticFlingSplineSamples) {
++        double tInf = static_cast<double>(index) / kineticFlingSplineSamples;
++        double tSup = static_cast<double>(index + 1) / kineticFlingSplineSamples;
++        double dInf = kineticFlingSpline.position[index];
++        double dSup = kineticFlingSpline.position[index + 1];
++        velocityCoefficient = (dSup - dInf) / (tSup - tInf);
++        distanceCoefficient = dInf + (progress - tInf) * velocityCoefficient;
+     }
+ 
+-    return m_velocity;
++    m_offset = clampTo(m_start + distanceCoefficient * m_splineDistance, m_lower, m_upper);
++    m_velocity = velocityCoefficient * m_splineDistance / m_splineDuration;
++    return true;
+ }
+ 
+ ScrollAnimationKinetic::ScrollAnimationKinetic(ScrollAnimationClient& client)
+@@ -156,11 +257,28 @@ FloatSize ScrollAnimationKinetic::computeVelocity()
+ bool ScrollAnimationKinetic::startAnimatedScrollWithInitialVelocity(const FloatPoint& initialOffset, const FloatSize& velocity, const FloatSize& previousVelocity, bool mayHScroll, bool mayVScroll)
+ {
+     m_initialOffset = initialOffset;
+-    m_initialVelocity = velocity;
+ 
+     stop();
+ 
+-    if (velocity.isZero()) {
++    double pixelsPerInch = kineticFlingPixelsPerInch();
++    double pixelsPerDp = pixelsPerInch / kineticFlingDpPerInch;
++    auto flingVelocity = [&](double velocity, double previousVelocity) -> double {
++        // Android's limits (ViewConfiguration's minimum and maximum fling velocities)...
++        if (std::abs(velocity) < kineticFlingMinimumVelocityDp * pixelsPerDp)
++            return 0;
++        velocity = clampTo(velocity, -kineticFlingMaximumVelocityDp * pixelsPerDp, kineticFlingMaximumVelocityDp * pixelsPerDp);
++        // ...then the flywheel: a fling the way the last one is still going adds that one's velocity
++        if (previousVelocity && std::signbit(previousVelocity) == std::signbit(velocity)
++            && std::abs(velocity) >= std::abs(previousVelocity) * kineticFlingFlywheelFloor)
++            velocity += previousVelocity;
++        return velocity;
++    };
++
++    // kept as flung, so that the next fling can find this one's velocity (accumulateVelocityFromPreviousGesture)
++    m_initialVelocity = FloatSize(mayHScroll ? flingVelocity(velocity.width(), previousVelocity.width()) : 0,
++        mayVScroll ? flingVelocity(velocity.height(), previousVelocity.height()) : 0);
++
++    if (m_initialVelocity.isZero()) {
+         m_horizontalData = std::nullopt;
+         m_verticalData = std::nullopt;
+         return false;
+@@ -168,29 +286,17 @@ bool ScrollAnimationKinetic::startAnimatedScrollWithInitialVelocity(const FloatP
+ 
+     auto extents = m_client.scrollExtentsForAnimation(*this);
+ 
+-    auto accumulateVelocity = [&](double velocity, double previousVelocity) -> double {
+-        if ((std::signbit(previousVelocity) == std::signbit(velocity))
+-            && (std::abs(velocity) >= std::abs(previousVelocity * velocityAccumulationFloor))) {
+-            double minVelocity = previousVelocity * velocityAccumulationFloor;
+-            double maxVelocity = previousVelocity * velocityAccumulationCeil;
+-            double accumulationMultiplier = (velocity - minVelocity) / (maxVelocity - minVelocity);
+-            velocity += previousVelocity * std::min(accumulationMultiplier, velocityAccumulationMax);
+-        }
+-
+-        return velocity;
+-    };
+-
+-    if (mayHScroll) {
++    if (m_initialVelocity.width()) {
+         m_horizontalData = PerAxisData(extents.minimumScrollOffset().x(),
+             extents.maximumScrollOffset().x(),
+-            initialOffset.x(), accumulateVelocity(velocity.width(), previousVelocity.width()));
++            initialOffset.x(), m_initialVelocity.width(), pixelsPerInch);
+     } else
+         m_horizontalData = std::nullopt;
+ 
+-    if (mayVScroll) {
++    if (m_initialVelocity.height()) {
+         m_verticalData = PerAxisData(extents.minimumScrollOffset().y(),
+             extents.maximumScrollOffset().y(),
+-            initialOffset.y(), accumulateVelocity(velocity.height(), previousVelocity.height()));
++            initialOffset.y(), m_initialVelocity.height(), pixelsPerInch);
+     } else
+         m_verticalData = std::nullopt;
+ 
+@@ -212,14 +318,23 @@ void ScrollAnimationKinetic::serviceAnimation(MonotonicTime currentTime)
+ {
+     auto elapsedTime = timeSinceStart(currentTime);
+ 
+-    if (m_horizontalData && !m_horizontalData.value().animateScroll(elapsedTime))
+-        m_horizontalData = std::nullopt;
++    // an axis's last frame lands on where its fling ends (or the edge it reached), then it stops
++    double x = m_currentOffset.x();
++    if (m_horizontalData) {
++        bool running = m_horizontalData.value().animateScroll(elapsedTime);
++        x = m_horizontalData.value().offset();
++        if (!running)
++            m_horizontalData = std::nullopt;
++    }
+ 
+-    if (m_verticalData && !m_verticalData.value().animateScroll(elapsedTime))
+-        m_verticalData = std::nullopt;
++    double y = m_currentOffset.y();
++    if (m_verticalData) {
++        bool running = m_verticalData.value().animateScroll(elapsedTime);
++        y = m_verticalData.value().offset();
++        if (!running)
++            m_verticalData = std::nullopt;
++    }
+ 
+-    double x = m_horizontalData ? m_horizontalData.value().offset() : m_currentOffset.x();
+-    double y = m_verticalData ? m_verticalData.value().offset() : m_currentOffset.y();
+     m_currentOffset = FloatPoint(x, y);
+     m_client.scrollAnimationDidUpdate(*this, m_currentOffset);
+ 
+@@ -236,16 +351,18 @@ String ScrollAnimationKinetic::debugDescription() const
+ 
+ FloatSize ScrollAnimationKinetic::accumulateVelocityFromPreviousGesture(const MonotonicTime lastStartTime, const FloatPoint& lastInitialOffset, const FloatSize& lastInitialVelocity)
+ {
++    // the last fling's velocity now, had it run on
+     auto elapsedTime = MonotonicTime::now() - lastStartTime;
+     auto extents = m_client.scrollExtentsForAnimation(*this);
++    double pixelsPerInch = kineticFlingPixelsPerInch();
+ 
+     auto horizontalData = PerAxisData(extents.minimumScrollOffset().x(),
+         extents.maximumScrollOffset().x(),
+-        lastInitialOffset.x(), lastInitialVelocity.width());
++        lastInitialOffset.x(), lastInitialVelocity.width(), pixelsPerInch);
+ 
+     auto verticalData = PerAxisData(extents.minimumScrollOffset().y(),
+         extents.maximumScrollOffset().y(),
+-        lastInitialOffset.y(), lastInitialVelocity.height());
++        lastInitialOffset.y(), lastInitialVelocity.height(), pixelsPerInch);
+ 
+     horizontalData.animateScroll(elapsedTime);
+     verticalData.animateScroll(elapsedTime);
+diff --git a/Source/WebCore/platform/ScrollAnimationKinetic.h b/Source/WebCore/platform/ScrollAnimationKinetic.h
+index 07bf9c3..2e89df6 100644
+--- a/Source/WebCore/platform/ScrollAnimationKinetic.h
++++ b/Source/WebCore/platform/ScrollAnimationKinetic.h
+@@ -40,7 +40,7 @@ class ScrollAnimationKinetic final : public ScrollAnimation {
+ private:
+     class PerAxisData {
+     public:
+-        PerAxisData(double lower, double upper, double initialOffset, double initialVelocity);
++        PerAxisData(double lower, double upper, double initialOffset, double initialVelocity, double pixelsPerInch);
+ 
+         double offset() { return m_offset; }
+         double velocity() { return m_velocity; }
+@@ -51,8 +51,11 @@ private:
+         double m_lower { 0 };
+         double m_upper { 0 };
+ 
+-        double m_coef1 { 0 };
+-        double m_coef2 { 0 };
++        double m_start { 0 };
++        double m_splineDistance { 0 };
++        double m_splineDuration { 0 }; // seconds
++        double m_duration { 0 }; // seconds; shorter than the spline's when an edge stops the fling
++        double m_final { 0 };
+ 
+         Seconds m_elapsedTime;
+         double m_offset { 0 };
+diff --git a/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp b/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
+index 934dc07..9ee1867 100644
+--- a/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
++++ b/Source/WebKit/UIProcess/API/gtk/WebKitWebViewBase.cpp
+@@ -400,6 +400,12 @@ struct _WebKitWebViewBasePrivate {
+     int touchScrollX { 0 };
+     int touchScrollY { 0 };
+     guint touchScrollTickID { 0 };
++    // The finger's recent positions, for the fling's velocity: event time (ms), offset from where the drag began.
++    struct TouchVelocitySample {
++        uint32_t time;
++        FloatPoint offset;
++    };
++    Vector<TouchVelocitySample, 24> touchVelocitySamples;
+ 
+     std::unique_ptr<PointerLockManager> pointerLockManager;
+ 
+@@ -2360,12 +2366,79 @@ static void webkitWebViewBaseTouchScrollStop(WebKitWebViewBase* webViewBase, boo
+     }
+ }
+ 
++// The fling's velocity as Android measures it (VelocityTracker, its default LSQ2 strategy): a least-squares
++// quadratic through the finger's positions of the last 100 ms (at most 20 reports, none from before a pause of
++// 40 ms or more), its slope at the newest one; none when the finger rested 40 ms or more before it lifted. GTK's
++// swipe velocity is the average over the last 150 ms: a flick speeds up until the finger lifts, and the average
++// came out well below the speed it lifted at.
++static constexpr int32_t touchVelocityHorizon = 100; // ms
++static constexpr int32_t touchVelocityStopped = 40; // ms
++static constexpr size_t touchVelocityMaxSamples = 20;
++
++static void touchVelocityAdd(Vector<WebKitWebViewBasePrivate::TouchVelocitySample, 24>& history, uint32_t time, FloatPoint offset)
++{
++    if (!history.isEmpty() && static_cast<int32_t>(time - history.last().time) >= touchVelocityStopped)
++        history.clear();
++    if (!history.isEmpty() && static_cast<int32_t>(time - history.last().time) <= 0)
++        history.last().offset = offset;
++    else
++        history.append({ time, offset });
++    while (history.size() > touchVelocityMaxSamples || (history.size() > 1 && static_cast<int32_t>(time - history[0].time) > touchVelocityHorizon))
++        history.removeAt(0);
++}
++
++static std::optional<FloatSize> touchVelocityAt(const Vector<WebKitWebViewBasePrivate::TouchVelocitySample, 24>& history, uint32_t liftTime)
++{
++    if (history.size() < 2)
++        return std::nullopt;
++    const auto& last = history.last();
++    if (static_cast<int32_t>(liftTime - last.time) >= touchVelocityStopped)
++        return FloatSize();
++
++    // sums of t^k and of t^k * x, y; t in ms (<= 0) and positions relative to the newest report
++    double st[5] = { };
++    double sx[3] = { };
++    double sy[3] = { };
++    for (const auto& sample : history) {
++        double t = static_cast<int32_t>(sample.time - last.time);
++        double x = sample.offset.x() - last.offset.x();
++        double y = sample.offset.y() - last.offset.y();
++        double power = 1;
++        for (int k = 0; k < 5; ++k) {
++            st[k] += power;
++            if (k < 3) {
++                sx[k] += power * x;
++                sy[k] += power * y;
++            }
++            power *= t;
++        }
++    }
++    auto slope = [&](const double* b) -> std::optional<double> {
++        if (history.size() >= 3) {
++            // x(t) = c0 + c1 t + c2 t^2: c1 by Cramer's rule
++            double det = st[0] * (st[2] * st[4] - st[3] * st[3]) - st[1] * (st[1] * st[4] - st[3] * st[2]) + st[2] * (st[1] * st[3] - st[2] * st[2]);
++            if (det > 1e-6)
++                return (st[0] * (b[1] * st[4] - st[3] * b[2]) - b[0] * (st[1] * st[4] - st[3] * st[2]) + st[2] * (st[1] * b[2] - b[1] * st[2])) / det;
++        }
++        double det = st[0] * st[2] - st[1] * st[1];
++        if (det <= 1e-6)
++            return std::nullopt;
++        return (st[0] * b[1] - st[1] * b[0]) / det;
++    };
++    auto vx = slope(sx);
++    auto vy = slope(sy);
++    if (!vx || !vy)
++        return std::nullopt;
++    return FloatSize(*vx * 1000, *vy * 1000);
++}
++
+ static void webkitWebViewBaseTouchDragBegin(WebKitWebViewBase* webViewBase, gdouble startX, gdouble startY, GtkGesture* gesture)
+ {
+     WebKitWebViewBasePrivate* priv = webViewBase->priv;
+     priv->dragOffset.set(0, 0);
+     priv->isBeingDragged = false;
+     webkitWebViewBaseTouchScrollStop(webViewBase, false);
++    priv->touchVelocitySamples.clear();
+ 
+     auto* sequence = gtk_gesture_single_get_current_sequence(GTK_GESTURE_SINGLE(gesture));
+     auto* event = gtk_gesture_get_last_event(gesture, sequence);
+@@ -2416,6 +2489,8 @@ static void webkitWebViewBaseTouchDragUpdate(WebKitWebViewBase* webViewBase, dou
+             samples.last().offset = priv->dragOffset;
+         else
+             samples.append({ time, priv->dragOffset });
++        if (event)
++            touchVelocityAdd(priv->touchVelocitySamples, gdk_event_get_time(event), priv->dragOffset);
+         if (!priv->touchScrollTickID)
+             priv->touchScrollTickID = gtk_widget_add_tick_callback(GTK_WIDGET(webViewBase), webkitWebViewBaseTouchScrollTick, nullptr, nullptr);
+     }
+@@ -2464,7 +2539,14 @@ static void webkitWebViewBaseTouchSwipe(WebKitWebViewBase* webViewBase, gdouble
+                 return;
+         }
+ 
+-        webkitWebViewBaseSynthesizeWheelEvent(webViewBase, event, -velocityX, -velocityY, x, y, WheelEventPhase::NoPhase, WheelEventPhase::Began, true);
++        FloatSize velocity(velocityX, velocityY);
++        auto& history = priv->touchVelocitySamples;
++        if (!history.isEmpty()) {
++            if (auto tracked = touchVelocityAt(history, event ? gdk_event_get_time(event) : history.last().time))
++                velocity = *tracked;
++        }
++        history.clear();
++        webkitWebViewBaseSynthesizeWheelEvent(webViewBase, event, -velocity.width(), -velocity.height(), x, y, WheelEventPhase::NoPhase, WheelEventPhase::Began, true);
+     }
+ }
+ 

@@ -18,7 +18,8 @@ systemd_user = prefix / 'lib' / 'systemd' / 'user'
 local_paths = ['sed', '-e', 's|/usr/local/sbin/|' + sbindir + '/|g', '-e', 's|/usr/local/libexec/|' + libexecdir + '/|g',
                '@INPUT@']
 foreach unit : ['vibeos.service', 'gnome-desktop.service', 'vibeos-dock.service', 'input-boost.service',
-                'vibeos-wakeup.service', 'sim-apn.service', 'vibeos-logind-user-refresh.service']
+                'vibeos-wakeup.service', 'vibeos-datausage.service', 'sim-apn.service',
+                'vibeos-logind-user-refresh.service']
   configure_file(input: unit, output: unit, command: local_paths, capture: true, install_dir: systemd_system)
 endforeach
 
@@ -61,6 +62,8 @@ install_data('geoclue/50-vibeos-location.conf', install_dir: get_option('sysconf
 install_data('pam.d/vibeos', install_dir: get_option('sysconfdir') / 'pam.d')
 # vibeos-wakeup's bus name
 install_data('vibeos.Wakeup.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# vibeos-datausage's
+install_data('vibeos.DataUsage.conf', install_dir: datadir / 'dbus-1' / 'system.d')
 # logind leaves the power key's long press to the shell (see the file)
 install_data('logind.conf.d/vibeos-power-key.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
 # logind leaves a cover's lid switch to the shell (see the file)
@@ -75,6 +78,13 @@ install_data('systemd-user/org.gnome.SettingsDaemon.ScreensaverProxy.service.d/5
              install_dir: systemd_user / 'org.gnome.SettingsDaemon.ScreensaverProxy.service.d')
 test('bluetooth-dropins', find_program('tests/bluetooth-dropins.sh'), args: [meson.current_source_dir()],
      timeout: 120)  # 13-21 s in an emulated (qemu) arm64 build, more on a loaded host
+# iio-sensor-proxy started again when it crashes (the Xiaomi Pad 5's died of SIGSEGV as Compass opened, 12-19, and
+# nothing started it again: no rotation, no auto brightness); a service that keeps dying is left stopped (see the file).
+# The test runs services of the user's own systemd with its settings, skipped where there is none (a package build)
+install_data('systemd-system/iio-sensor-proxy.service.d/40-vibeos.conf',
+             install_dir: systemd_system / 'iio-sensor-proxy.service.d')
+test('iio-sensor-proxy-restart', find_program('tests/iio-sensor-proxy-restart.sh'), args: [meson.current_source_dir()],
+     timeout: 120, is_parallel: false)
 # a car's hands-free kit gets the phone's calls from ModemManager (PipeWire's HFP gateway), and an app's call
 # (call-routing.lua); a Bluetooth microphone is never the default one; a web page plays at its own volume
 install_data('wireplumber/60-vibeos-bluetooth.conf', 'wireplumber/60-vibeos-no-v4l2.conf',

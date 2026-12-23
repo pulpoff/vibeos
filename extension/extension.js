@@ -15,6 +15,7 @@ import {CollectWhenStill} from './gc.js';
 import {ComponentSync} from './componentsync.js';
 import {Cutout, CutoutBand} from './cutout.js';
 import {Desktop, isDesktopSession} from './dock.js';
+import {setWindowMode} from './freewindows.js';
 import {DisplayChangeOnPanel} from './displaychange.js';
 import {HighContrast} from './contrast.js';
 import {EndMark} from './endmark.js';
@@ -35,6 +36,7 @@ import {LanguageFollow} from './language.js';
 import {ChargingSounds} from './chargesound.js';
 import {LockSounds} from './locksound.js';
 import {MicrophonePrompts} from './micprompt.js';
+import {guardMprisPlayers} from './mprisguard.js';
 import {NoWindowMipmaps} from './mipmaps.js';
 import {NotifySound} from './notifysound.js';
 import {ModalWatch} from './modalwatch.js';
@@ -125,6 +127,14 @@ export default class VibeosExtension extends Extension {
         this._frameLog = new FrameLog();
 
         this._keepThroughLock();
+        // the shell's media players: one gone from the bus at once (Podcasts' background refresh) no longer leaves
+        // "Unhandled promise rejection" in the journal (mprisguard.js)
+        try {
+            this._unguardMpris = guardMprisPlayers();
+        } catch (e) {
+            logError(e, 'vibeos: the media players\' guard');
+            this._unguardMpris = null;
+        }
         // the keyring's dialog and the other components off while locked, as the mode has it (componentsync.js)
         this._componentSync = new ComponentSync(Main.componentManager, Main.sessionMode);
         // a new language from Settings: the shell's password prompt in it from the next one on (language.js)
@@ -166,9 +176,11 @@ export default class VibeosExtension extends Extension {
             this._closeButton = null;
         }
 
-        // docked to a display: GNOME's own desktop there, and none of the phone's UI (dock.js)
+        // docked to a display: GNOME's own desktop there, and none of the phone's UI (dock.js); nor a tablet's
+        // apps' header gestures (freewindows.js), whatever a session before this one left
         if (this._docked) {
             this._desktop = new Desktop();
+            setWindowMode(false);
             return;
         }
 
@@ -398,13 +410,17 @@ export default class VibeosExtension extends Extension {
         // GNOME's on-screen keyboard's keys tick under the finger (paused while VibeOS's keyboard is in use)
         this._keyHaptics = new KeyHaptics();
         this._keyHaptics.pause(this._keyboardSwap?.active ?? false);
-        // the keyboard's and the volume's sounds (on where there is no motor to tick): made now so that the key's click
-        // is in the server's cache before the first key
+        // the keyboard's and the volume's sounds (on where there is no motor to tick): made now, so that their
+        // connection to the sound server is made from an idle after the start, not at the first key
         sounds();
-        // and while the keyboard is up with the screen on, its stream of silence, so that a click does not wait for the
-        // output to start (sounds.js ClickStream); let go as the keyboard hides or the screen goes off
-        this._syncKeyboardSound = () =>
-            sounds().keyboardShown(!!Main.keyboard?.visible && (this._power?.interactive ?? true));
+        // held ready (sounds.js): the volume sounds while the screen is on, the clicks and the keyboard's stream of
+        // silence (so that a click does not wait for the output to start) while the keyboard is up with the screen on;
+        // let go as the keyboard hides or the screen goes off
+        this._syncKeyboardSound = () => {
+            const on = this._power?.interactive ?? true;
+            sounds().screenOn(on);
+            sounds().keyboardShown(!!Main.keyboard?.visible && on);
+        };
         Main.keyboard?.connectObject?.('visibility-changed', () => this._syncKeyboardSound?.(), this);
         this._power.connectObject('state-changed', () => this._syncKeyboardSound?.(), this);
         this._syncKeyboardSound();
@@ -504,6 +520,8 @@ export default class VibeosExtension extends Extension {
         if (this._keptThroughLock)
             delete Main.extensionManager._getModeExtensions;
         this._keptThroughLock = false;
+        this._unguardMpris?.();
+        this._unguardMpris = null;
         this._componentSync?.destroy();
         this._componentSync = null;
         this._languageFollow?.destroy();

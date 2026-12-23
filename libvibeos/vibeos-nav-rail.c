@@ -1,9 +1,13 @@
 /* VibeosNavRail: see vibeos-nav-rail.h. Drawn like VibeosNavBar, its items stacked rather than side by side. */
 #include "vibeos-nav-rail.h"
+#include "vibeos-window-mode-private.h"
 #include "vibeos-anim.h"
 #include "vibeos-ripple.h"
 #include "vibeos-style.h"
 #include "vibeos-text.h"
+#include "vibeos-top-bar.h"
+
+#include <math.h>
 
 #define RAIL_W         80
 #define ITEM_H         65     /* a labelled item: the pill, the label under it */
@@ -74,6 +78,25 @@ header_bottom (VibeosNavRail *self)
     return 0;
   gtk_widget_measure (self->header, GTK_ORIENTATION_VERTICAL, -1, &min, &nat, NULL, NULL);
   return HEADER_TOP + nat;
+}
+
+/* the header's top: HEADER_TOP; at the top of a tablet's window of its own, centred in the window's header band
+ * (vibeos-window-mode.h: a 48 dp ☰ where it was, a 56 dp FAB 4 dp up), with the window's other header parts. The
+ * items stay where they are (header_bottom) */
+static double
+header_y (VibeosNavRail *self, int h)
+{
+  GtkWidget *widget = GTK_WIDGET (self);
+  GtkRoot *root = gtk_widget_get_root (widget);
+  GtkOverlay *overlay = vibeos_window_get_overlay (widget);
+  graphene_point_t top;
+
+  /* (from the root overlay, the content's top: the window's own coordinates have GTK's frame round it) */
+  if (!GTK_IS_WINDOW (root) || !vibeos_window_is_floating (GTK_WINDOW (root)) || !overlay ||
+      !gtk_widget_compute_point (widget, GTK_WIDGET (overlay), &GRAPHENE_POINT_INIT (0, 0), &top) ||
+      fabs (top.y) >= 1 || h > VIBEOS_TOP_BAR_HEIGHT)
+    return HEADER_TOP;
+  return (VIBEOS_TOP_BAR_HEIGHT - h) / 2.0;
 }
 
 /* where the first item starts: the items centred in the rail, but below the header; or right under it */
@@ -163,7 +186,7 @@ vibeos_nav_rail_size_allocate (GtkWidget *widget, int width, int height, int bas
     gtk_widget_measure (self->header, GTK_ORIENTATION_VERTICAL, w, &unused, &h, NULL, NULL);
     w = MIN (w, width);
     gtk_widget_allocate (self->header, w, h, -1,
-                         gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((width - w) / 2.0, HEADER_TOP)));
+                         gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((width - w) / 2.0, header_y (self, h))));
   }
   for (guint i = 0; i < self->items->len; i++) {
     Item *item = g_ptr_array_index (self->items, i);
@@ -261,6 +284,14 @@ item_at (VibeosNavRail *self, double y)
   return index >= 0 && index < (int) self->items->len ? index : -1;
 }
 
+/* a tablet's window mode (vibeos-window-mode.h): the rail takes touches on its items only, and the room above them is
+ * the window's header too */
+static gboolean
+free_at (GtkWidget *widget, double x, double y)
+{
+  return item_at (VIBEOS_NAV_RAIL (widget), y) < 0;
+}
+
 static void
 on_pressed (GtkGestureClick *click, int n_press, double x, double y, VibeosNavRail *self)
 {
@@ -345,6 +376,7 @@ vibeos_nav_rail_init (VibeosNavRail *self)
   g_signal_connect (click, "released", G_CALLBACK (on_released), self);
   g_signal_connect (click, "stopped", G_CALLBACK (on_stopped), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (click));
+  vibeos_window_mode_set_free_at (GTK_WIDGET (self), free_at);
 }
 
 GtkWidget *

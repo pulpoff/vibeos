@@ -77,13 +77,13 @@ inst_view_icon_new (GIcon *icon, int size)
   return image;
 }
 
+/* libvibeos's filled button (vibeos.css), every app's */
 static GtkWidget *
 filled_button (const char *text)
 {
-  GtkWidget *button = vibeos_pressable_new (gtk_label_new (text));
+  GtkWidget *button = gtk_button_new_with_label (text);
 
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (button), VIBEOS_RIPPLE_BOUNDED, 20);
-  gtk_widget_add_css_class (button, "inst-filled-button");
+  gtk_widget_add_css_class (button, "vibeos-filled-button");
   gtk_widget_set_valign (button, GTK_ALIGN_CENTER);
   return button;
 }

@@ -5,6 +5,8 @@
 #define G_LOG_DOMAIN "vibeos-layout"
 
 #include "vibeos-layout.h"
+#include "vibeos-layout-private.h"
+#include "vibeos-window-mode-private.h"
 
 struct _VibeosLayout {
   GObject            parent;
@@ -121,6 +123,17 @@ first_monitor (VibeosLayout *self)
          ? g_list_model_get_item (self->monitors, 0) : NULL;
 }
 
+/* the window is a window of its own (vibeos-window-mode.h): where the shell has them, shown, not maximized, full
+ * screen or tiled, and no dialog of another window */
+static gboolean
+floating (VibeosLayout *self)
+{
+  if (!vibeos_window_mode_enabled () || !self->surface || !GDK_IS_TOPLEVEL (self->surface) ||
+      !gdk_surface_get_mapped (self->surface) || gtk_window_get_transient_for (self->window))
+    return FALSE;
+  return (gdk_toplevel_get_state (GDK_TOPLEVEL (self->surface)) & VIBEOS_LAYOUT_NOT_FLOATING) == 0;
+}
+
 /* `width` x `height`: the window's size when the caller knows it (from a configure), else 0 */
 static void
 recompute (VibeosLayout *self, int width, int height)
@@ -150,6 +163,11 @@ recompute (VibeosLayout *self, int width, int height)
     }
   /* no monitor yet (a display without one): the window is all there is to go by */
   smallest = monitor.width > 0 ? MIN (monitor.width, monitor.height) : MIN (width, height);
+  /* A window of its own (a tablet's app moved out of full screen) is as wide as it is, as
+   * Android's freeform windows are: their configuration's smallest width is the window's. A phone-sized window on a
+   * tablet gets the phone layouts, and the tablet's again as it is made larger or goes back to full screen. */
+  if (floating (self) && MIN (width, height) < smallest)
+    smallest = MIN (width, height);
 
   overrides (&forced_device, &forced_width);
   device = forced_device >= 0 ? (VibeosDeviceClass) forced_device : vibeos_layout_classify_device (smallest);
@@ -280,6 +298,8 @@ on_realize (GtkWidget *window, VibeosLayout *self)
   self->surface = g_object_ref (gtk_native_get_surface (GTK_NATIVE (window)));
   g_signal_connect (self->surface, "layout", G_CALLBACK (on_surface_layout), self);
   g_signal_connect (self->surface, "enter-monitor", G_CALLBACK (on_enter_monitor), self);
+  /* maximized, full screen or a window of its own (floating) */
+  g_signal_connect_swapped (self->surface, "notify::state", G_CALLBACK (recompute_soon), self);
   self->clock = gdk_surface_get_frame_clock (self->surface);
   if (self->clock)
     {
@@ -450,6 +470,12 @@ gboolean
 vibeos_layout_is_landscape (VibeosLayout *self)
 {
   return self->landscape;
+}
+
+gboolean
+vibeos_layout_is_floating (VibeosLayout *self)
+{
+  return floating (self);
 }
 
 int

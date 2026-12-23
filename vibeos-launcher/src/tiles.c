@@ -1,6 +1,7 @@
 /* The apps as tiles: an icon texture (drawn by a thread, so the first frame never waits for cairo), the two labels,
  * the press feedback, and the launch hand-off to the shell. */
 #include <math.h>
+#include <string.h>
 
 #include "apps.h"
 #include "icons.h"
@@ -138,8 +139,8 @@ tile_free (Tile *t)
   g_free (t->splash_icon);
   g_object_unref (t->info);
   gfx_tex_free (t->icon);
-  text_layout_free (t->label);
-  text_layout_free (t->dlabel);
+  label_clear (&t->label);
+  label_clear (&t->dlabel);
   g_free (t);
 }
 
@@ -175,33 +176,69 @@ queue_icon (GPtrArray *jobs, GHashTable *queued, const char *id)
   g_ptr_array_add (jobs, j);
 }
 
-/* the widths the labels were laid out at: another grid's columns give them more or less room */
-static float label_w, dlabel_w;
+/* the rooms the labels were laid out in: another grid's columns, or a new screen, give them more or less room (home.c
+ * and drawer.c say how much once they have laid themselves out; until then the labels wait) */
+static LabelRoom room, droom;
+
+static TextFont *
+label_font_at (float px)
+{
+  return text_font_axes ("VibeOS Roboto", 700, px, "opsz=72,ROND=100");
+}
+
+/* a label as it was before the Font size reached it: one line, "…" where it is too long (a TV's: its room is the
+ * phone's at a size the TV's distance makes for) */
+static Label
+label_one_line (const char *name, const LabelRoom *r)
+{
+  Label l = { 0 };
+  l.layout = text_layout (N.label_font, name, r->narrow, 1, TEXT_CENTER);
+  l.room = r->narrow;
+  l.px = dp (N.tablet ? TAB_LABEL_SP : LABEL_SP);
+  l.top = r->baseline - text_ascent (N.label_font);
+  return l;
+}
+
+/* `name` in a room at the Font size: at its size on the curve (labels.h), down to 3/4 of the size at 1 in steps of
+ * half a dp */
+static Label
+label_at_scale (const char *name, const LabelRoom *r)
+{
+  if (N.external)
+    return label_one_line (name, r);
+  float sp = N.tablet ? TAB_LABEL_SP : LABEL_SP, base = dp (sp);
+  float px = dp ((float) label_sp_at_scale (sp, N.font_scale > 0 ? N.font_scale : 1));
+  return label_fit (name, px, base, MIN (px, 0.75f * base), dp (0.5), r, label_font_at);
+}
 
 static void
 tile_label (Tile *t)
 {
+  label_clear (&t->label);
+  label_clear (&t->dlabel);
+  if (room.wide <= 0 || droom.wide <= 0)
+    return;
   const char *name = app_name (t->info);
-  text_layout_free (t->label);
-  text_layout_free (t->dlabel);
-  t->label = text_layout (N.label_font, name, label_w, 1, TEXT_CENTER);
-  t->dlabel = text_layout (N.label_font, name, dlabel_w, 1, TEXT_CENTER);
+  t->label = label_at_scale (name, &room);
+  t->dlabel = label_at_scale (name, &droom);
 }
 
 static bool
-label_widths (void)
+label_rooms (void)
 {
-  float w = home_label_width (), dw = drawer_label_width ();
-  bool changed = w != label_w || dw != dlabel_w;
-  label_w = w;
-  dlabel_w = dw;
+  LabelRoom r = { 0 }, d = { 0 };
+  home_label_room (&r);
+  drawer_label_room (&d);
+  bool changed = memcmp (&r, &room, sizeof r) || memcmp (&d, &droom, sizeof d);
+  room = r;
+  droom = d;
   return changed;
 }
 
 void
 tiles_relabel (void)
 {
-  if (!label_widths ())
+  if (!label_rooms ())
     return;
   GHashTableIter it;
   gpointer key, value;
@@ -242,11 +279,13 @@ tiles_language_changed (void)
   g_ptr_array_sort (N.sorted, tile_compare);
 }
 
-/* the labels' font asked for again, in the font picked (main.c font_apply), and every label laid out in it */
+/* the labels' font asked for again, in the font picked or at the Font size set (main.c font_apply), and every label
+ * laid out in it, in the rooms home.c and drawer.c have laid out (font_apply lays them out first) */
 void
 tiles_font_changed (void)
 {
-  N.label_font = text_font_axes ("VibeOS Roboto", 700, dp (N.tablet ? TAB_LABEL_SP : LABEL_SP), "opsz=72,ROND=100");
+  N.label_font = label_font_at (dp (N.tablet ? TAB_LABEL_SP : LABEL_SP));
+  label_rooms ();
   tiles_language_changed ();
 }
 
@@ -294,11 +333,9 @@ tiles_load (int cols, int rows)
   g_autoptr (GHashTable) apps = apps_installed ();
   N.tiles = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, (GDestroyNotify) tile_free);
   N.sorted = g_ptr_array_new ();
-  N.label_font = text_font_axes ("VibeOS Roboto", 700, dp (N.tablet ? TAB_LABEL_SP : LABEL_SP), "opsz=72,ROND=100");
+  N.label_font = label_font_at (dp (N.tablet ? TAB_LABEL_SP : LABEL_SP));
 
   N.model = model_new (cols, rows, N.tablet ? TAB_DOCK_SLOTS : DOCK_SLOTS);
-  model_set_reserved (N.model, cols);                 /* the clock widget's row on the first page */
-  label_widths ();
   GList *infos = g_list_sort (g_hash_table_get_values (apps), app_compare);
   for (GList *l = infos; l; l = l->next)
     tile_new (l->data);
@@ -307,7 +344,6 @@ tiles_load (int cols, int rows)
   g_auto (GStrv) hidden = g_settings_get_strv (N.settings, "hidden-from-home");
   model_set_hidden (N.model, hidden);
   model_load (N.model, apps);
-  model_set_reserved (N.model, N.model->cols);
   external_dock (N.model);
   g_thread_unref (g_thread_new ("vibeos-icons", icon_thread, all_icon_jobs ()));
 }
@@ -318,11 +354,9 @@ tiles_reload_layout (int cols, int rows)
 {
   g_autoptr (GHashTable) apps = tiles_apps ();
   Model *m = model_new (cols, rows, N.tablet ? TAB_DOCK_SLOTS : DOCK_SLOTS);
-  model_set_reserved (m, cols);
   g_auto (GStrv) hidden = g_settings_get_strv (N.settings, "hidden-from-home");
   model_set_hidden (m, hidden);
   model_load (m, apps);
-  model_set_reserved (m, m->cols);
   external_dock (m);
   model_free (N.model);
   N.model = m;
@@ -522,6 +556,25 @@ tile_launch (Tile *t, float x, float y, float size, bool from_drawer)
   t->hidden = true;
   N.launch_t0 = N.now;
   N.launch_from_drawer = from_drawer;
+  g_timeout_add ((guint) LAUNCH_END_MS, launch_end, NULL);
+  wl_schedule (N.wl);
+}
+
+/* the app's window growing out of a rect, a widget's: as tile_launch, but the icons stay (the widget is what opened) */
+void
+tile_launch_rect (Tile *t, float x, float y, float w, float h)
+{
+  if (!N.bus)
+    N.bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
+  if (!N.bus)
+    return;
+  g_dbus_connection_call (N.bus, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "Launch",
+                          g_variant_new ("(s(dddd)s)", t->id, (double) x, (double) y, (double) w, (double) h,
+                                         t->splash_icon ? t->splash_icon : ""),
+                          NULL, G_DBUS_CALL_FLAGS_NONE, 2000, NULL, NULL, NULL);
+  N.press.tile = NULL;
+  N.launch_t0 = N.now;
+  N.launch_from_drawer = false;
   g_timeout_add ((guint) LAUNCH_END_MS, launch_end, NULL);
   wl_schedule (N.wl);
 }

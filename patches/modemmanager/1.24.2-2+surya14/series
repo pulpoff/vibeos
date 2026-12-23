@@ -1,0 +1,12 @@
+0001-qmi-retry-answer-while-call-in-setup.patch
+0002-generic-net-port-cgact.patch
+0003-generic-net-port-data.patch
+0004-netlink-transaction-use-after-free.patch
+0005-qmi-bind-wds-clients-to-primary-subscription.patch
+0006-qmi-activate-primary-gw-provisioning-session.patch
+0007-qmi-retry-start-network-while-emm-not-ready.patch
+0008-qmi-short-timeout-for-init-location-indications.patch
+0009-skip-unmapped-carrier-config-and-recheck-registration-sooner.patch
+0010-qmi-no-assisted-gps.patch
+0011-base-call-send-dtmf-while-dialing-or-ringing-out.patch
+0012-generic-ws46-network-modes.patch

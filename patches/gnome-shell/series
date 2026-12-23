@@ -4,7 +4,6 @@
 0004-layout-let-an-extension-hold-the-stage-hidden-at-startup.patch
 0005-screenShield-connect-the-power-save-handler-only-where-mutter-exports-the-mode.patch
 0006-layout-never-show-the-stage-of-a-locked-startup-on-a-timeout.patch
-0007-brightnessManager-save-the-brightness-of-a-monitor-without-EDID.patch
-0008-workspacesView-connect-monitors-changed-before-building-the-views.patch
-0009-screenshot-clear-the-offscreen-before-painting-the-stage.patch
-0010-overviewControls-lay-out-the-controls-before-a-gesture-reads-their-boxes.patch
+0007-workspacesView-connect-monitors-changed-before-building-the-views.patch
+0008-screenshot-clear-the-offscreen-before-painting-the-stage.patch
+0009-overviewControls-lay-out-the-controls-before-a-gesture-reads-their-boxes.patch

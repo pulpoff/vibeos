@@ -1,0 +1,150 @@
+#!/bin/sh
+# surya-mac cache | wifi [IFACE] | bt | usb: the POCO X3 NFC's own Wi-Fi, Bluetooth and USB network addresses.
+#
+# The Wi-Fi firmware has no address (ath10k_snoc: "invalid MAC address; choosing random"), and NetworkManager gave
+# each connection one made from the machine-id (60-surya-stable-mac.conf: "stable"), new with every install; bootmac
+# made Bluetooth's from the machine-id too, and never set the Wi-Fi's (it looks for wlan0, which is wld0 by then);
+# the USB gadget took random ones at every boot, so the computer it is plugged into named its side anew each time
+# (2026-12-21). Xiaomi keeps no address on this phone's persist partition (no wlan_mac.bin, no .bt_nv.bin, unlike the
+# Xiaomi Pad 5): the modem has them, and gives them over QMI (DMS "Get MAC Address", qmicli --dms-get-mac-address),
+# Bluetooth's with its bytes in reverse order. Both start with Xiaomi's prefix.
+#
+# cache: surya-mac.service, once the modem answers: its two addresses into /var/lib/vibeos/surya-mac, read from then
+#        on without the modem (udev cannot reach it: no AF_QIPCRTR there).
+# wifi:  79-surya-mac.rules, as the interface appears, before NetworkManager takes it (and keeps it: "preserve",
+#        60-surya-stable-mac.conf). On the first boot it waits up to 6 s for the cache.
+# bt:    surya-bt-address.service, before bluetoothd: the controller off, given the address (hci_qca writes it at every
+#        power-on from then on), back on if it was.
+# usb:   mobile-usb-gadget.service's ExecStartPost, before NetworkManager: the gadget unbound, given a phone-side and a
+#        computer-side address, bound again; the phone's interface takes its side's.
+# A phone whose modem does not answer gets locally administered addresses from a hash of the SoC's serial number
+# (else the machine-id), the same at every boot; so do the USB gadget's two, always.
+set -u
+CACHE=/var/lib/vibeos/surya-mac
+say() { logger -t surya-mac -- "$*" 2> /dev/null || echo "$*" >&2; }
+valid() {	# 12 hex digits, unicast, neither all 0 nor all f
+	case $1 in
+	000000000000 | ffffffffffff) return 1 ;;
+	esac
+	printf '%s\n' "$1" | grep -q '^[0-9a-f]\{12\}$' && [ $((0x$(printf '%.2s' "$1") & 1)) -eq 0 ]
+}
+colons() { printf '%s\n' "$1" | sed 's/../&:/g; s/:$//'; }
+modem() {	# wlan|bt: the modem's, as 12 hex digits, or nothing
+	timeout 8 qmicli -d qrtr://0 --dms-get-mac-address="$1" 2> /dev/null |
+		sed -n 's/^[[:space:]]*\([0-9A-Fa-f]\{2\}\(:[0-9A-Fa-f]\{2\}\)\{5\}\)[[:space:]]*$/\1/p' | head -n 1 |
+		tr -d : | tr A-F a-f |
+		if [ "$1" = bt ]; then sed 's/../& /g' | awk '{ for (i = NF; i > 0; i--) printf "%s", $i }'; else cat; fi
+}
+cached() {	# wifi|bt: from the cache, or nothing
+	sed -n "s/^$1=\([0-9a-f]\{12\}\)\$/\1/p" "$CACHE" 2> /dev/null | head -n 1
+}
+derived() {	# NAME: locally administered, unicast, from the SoC's serial number (else the machine-id)
+	seed=$(tr -d '\0\n ' < /sys/devices/soc0/serial_number 2> /dev/null)
+	[ -n "$seed" ] || seed=$(cat /etc/machine-id 2> /dev/null)
+	h=$(printf 'vibeos-surya-%s-%s' "$1" "$seed" | sha256sum | cut -c1-12)
+	printf '%02x%s' $(((0x$(printf '%.2s' "$h") & 0xfc) | 2)) "${h#??}"
+}
+addr() {	# wifi|bt [WAIT]: sets $mac (with colons) and $src; waits up to WAIT s for a first cache
+	n=$((${2:-0} * 4))
+	while [ ! -s "$CACHE" ] && [ $n -gt 0 ]; do
+		sleep 0.25
+		n=$((n - 1))
+	done
+	m=$(cached "$1")
+	if valid "$m"; then
+		src="the factory one (the modem's)"
+	else
+		m=$(derived "$1")
+		src="one of its own (the modem gave none)"
+	fi
+	mac=$(colons "$m")
+}
+case ${1:-} in
+cache)
+	w=$(cached wifi) b=$(cached bt)
+	valid "$w" && valid "$b" && exit 0
+	n=0
+	while :; do
+		w=$(modem wlan) b=$(modem bt)
+		valid "$w" && valid "$b" && break
+		n=$((n + 1))
+		if [ $n -ge 12 ]; then	# "none": no first-boot wait at the next boots; tried again at each
+			[ -s "$CACHE" ] || { mkdir -p "${CACHE%/*}" && echo none > "$CACHE"; }
+			say "cache: the modem gave no addresses"
+			exit 0
+		fi
+		sleep 5
+	done
+	mkdir -p "${CACHE%/*}"
+	printf 'wifi=%s\nbt=%s\n' "$w" "$b" > "$CACHE.new" && mv "$CACHE.new" "$CACHE"
+	say "cache: the modem's Wi-Fi and Bluetooth addresses kept in $CACHE"
+	;;
+wifi)
+	i=${2:-}
+	[ -n "$i" ] && [ -e "/sys/class/net/$i" ] || i=$(ls /sys/bus/platform/devices/18800000.wifi/net 2> /dev/null | head -n 1)
+	[ -n "$i" ] || { say "wifi: no interface"; exit 0; }
+	addr wifi 6
+	[ "$(cat "/sys/class/net/$i/address")" = "$mac" ] && exit 0
+	if ip link set dev "$i" address "$mac"; then say "$i: its address is $src"; else say "$i: the address not set"; fi
+	;;
+bt)
+	b() { timeout 5 btmgmt --index 0 "$@" 2> /dev/null; }
+	cur() { b info | sed -n 's/^[[:space:]]*addr \([0-9A-Fa-f:]*\) .*/\1/p' | tr A-F a-f; }
+	# the WCN3990 has no address of its own: with bootmac's masked, hci0 stays an unconfigured controller (mgmt's info
+	# says Invalid Index) until it is given one, which config tells
+	unconf() { b config | grep -q '^[[:space:]]*missing options:.*public-address'; }
+	n=0
+	until [ -n "$(cur)" ] || unconf; do	# the controller's setup done (its firmware loaded)
+		n=$((n + 1))
+		[ $n -le 40 ] || { say "bt: no hci0"; exit 0; }
+		sleep 0.5
+	done
+	addr bt 15
+	[ "$(cur)" = "$mac" ] && exit 0
+	on=no
+	if ! unconf; then
+		b info | grep 'current settings:' | grep -qw powered && on=yes
+		b power on > /dev/null
+		b power off > /dev/null
+	fi
+	b public-addr "$mac" > /dev/null
+	n=0
+	until [ "$(cur)" = "$mac" ]; do
+		n=$((n + 1))
+		[ $n -le 20 ] || { say "bt: the address not set"; exit 0; }
+		sleep 0.5
+	done
+	[ $on = no ] || b power on > /dev/null
+	say "hci0: its address is $src"
+	;;
+usb)
+	G=/sys/kernel/config/usb_gadget/g1
+	F=$G/functions/ecm.usb0
+	[ -d "$F" ] || { say "usb: no ECM gadget"; exit 0; }
+	dev=$(colons "$(derived usb-phone)") host=$(colons "$(derived usb-computer)")
+	[ "$(cat "$F/dev_addr")" = "$dev" ] && [ "$(cat "$F/host_addr")" = "$host" ] && exit 0
+	# the function takes addresses only while it is in no configuration (EBUSY), so: unbound, out, in, bound again
+	C=$(ls -d "$G"/configs/*/ecm.usb0 2> /dev/null | head -n 1)
+	udc=$(cat "$G/UDC")
+	[ -z "$udc" ] || echo "" > "$G/UDC"
+	[ -z "$C" ] || rm "$C"
+	ok=yes
+	echo "$dev" > "$F/dev_addr" && echo "$host" > "$F/host_addr" || ok=no
+	[ -z "$C" ] || ln -s "$F" "${C%/*}/"
+	[ -z "$udc" ] || echo "$udc" > "$G/UDC"
+	# the phone's side as a network interface: it was registered at the first bind, with a random address, and takes
+	# this one while it is down (NetworkManager starts after this unit: 60-surya-usb-mac.conf)
+	n=$(cat "$F/ifname" 2> /dev/null)
+	if [ -e "/sys/class/net/$n" ] && ! ip link show dev "$n" | grep -q '[<,]UP[,>]'; then
+		ip link set dev "$n" address "$dev" || ok=no
+	fi
+	# out of the gadget and back, the interface moved (udev's "move" events): NetworkManager's rule then has it
+	# unmanaged (85-nm-unmanaged.rules), and mobile-tweaks' rule managed again only on "add" or "change", so here one
+	# "change" for it (before NetworkManager starts: 60-surya-usb-mac.conf), else USB networking never comes up
+	[ ! -e "/sys/class/net/$n" ] || udevadm trigger --action=change --settle "/sys/class/net/$n" || ok=no
+	if [ $ok = yes ]; then say "usb: the gadget's addresses are its own (phone $dev, computer $host)"
+	else say "usb: the addresses not all set"; fi
+	;;
+*) echo "usage: surya-mac cache | wifi [IFACE] | bt | usb" >&2; exit 2 ;;
+esac
+exit 0

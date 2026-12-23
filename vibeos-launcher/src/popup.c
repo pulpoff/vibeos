@@ -5,16 +5,20 @@
  *               icon, with an arrow at the icon's centre. Above the icon when it fits (ABOVE_GAP_DP clear of it),
  *               else BELOW_GAP_DP below it; left-aligned a little in from the icon, else right-aligned, else
  *               centred and without the arrow.
- *   the home's  on the wallpaper: [Wallpaper & style, Apps list, Home settings], a card a row
+ *   the home's  on the wallpaper: [Wallpaper & style, Widgets, Apps list, Home settings], a card a row
  *               with round outer and small inner corners, centred on the finger, its bottom OPTIONS_GAP_DP above it.
+ *   a widget's  [Remove, Settings when it has styles] over its resize frame, as narrow as its rows let it be, its arrow
+ *               on the frame's top handle (below the frame when there is no room above).
  *
  * It opens scaling 0.5 → 1.02 in 200 ms (emphasized decelerate) and back to 1 in 140 ms about the arrow, its alpha
- * 0 → 1 in 80 ms; it closes shrinking for 230 ms, fading over the last 80. Widgets rows and the
- * shortcuts' "+" are left out: there are no widgets here, and a home cell holds an app, not one of its actions. */
+ * 0 → 1 in 80 ms; it closes shrinking for 230 ms, fading over the last 80. An app's Widgets row and the shortcuts'
+ * "+" are left out: the apps' widgets are the launcher's own (the picker lists them by app), and a home cell holds an
+ * app, not one of its actions. */
 #include <librsvg/rsvg.h>
 #include <math.h>
 
 #include "vibeos.h"
+#include "business.h"
 #include "popup_icons.h"
 
 #define POP_W_DP          216
@@ -36,6 +40,8 @@
 #define RIGHT_IN_DP       (7 / 3.0)
 #define OPTIONS_GAP_DP    35
 #define OPTIONS_SIDE_DP   8
+#define WIDGET_GAP_DP     8             /* a widget's menu from its frame */
+#define WIDGET_MIN_W_DP   120
 #define ARROW_W_DP        10            /* where it leaves the card */
 #define ARROW_H_DP        6.7
 #define MAX_SHORTCUTS     4
@@ -55,10 +61,11 @@
 #define FADE_OUT_MS       80.0
 #define CLOSE_TO          0.75f
 
-typedef enum { ICON_INFO, ICON_REMOVE, ICON_PLUS, ICON_PALETTE, ICON_APPS, ICON_SETTING, N_ICONS } Icon;
+typedef enum { ICON_INFO, ICON_REMOVE, ICON_PLUS, ICON_PALETTE, ICON_APPS, ICON_SETTING, ICON_WIDGETS, N_ICONS } Icon;
 
 typedef enum {
-  ACT_INFO, ACT_REMOVE, ACT_ADD_HOME, ACT_SHORTCUT, ACT_WALLPAPER, ACT_APPS, ACT_HOME_SETTINGS
+  ACT_INFO, ACT_REMOVE, ACT_ADD_HOME, ACT_SHORTCUT, ACT_WALLPAPER, ACT_WIDGETS, ACT_APPS, ACT_HOME_SETTINGS,
+  ACT_WIDGET_REMOVE, ACT_WIDGET_SETTINGS
 } Act;
 
 typedef struct {
@@ -88,13 +95,15 @@ static struct {
   int         n_cards;
   Tile       *tile;
   ModelPos    pos;
+  char       *widget;             /* a widget's menu: its id */
   int         pressed;            /* the row under the finger, or -1 */
   float       down_x, down_y;
   TextFont   *font;
   GfxTex     *icons[N_ICONS];
 } P = { .pressed = -1 };
 
-static const char *const SVGS[N_ICONS] = { INFO_SVG, REMOVE_SVG, PLUS_SVG, PALETTE_SVG, APPS_SVG, SETTING_SVG };
+static const char *const SVGS[N_ICONS] = { INFO_SVG, REMOVE_SVG, PLUS_SVG, PALETTE_SVG, APPS_SVG, SETTING_SVG,
+                                           WIDGETS_SVG };
 
 GfxTex *
 svg_texture (const char *svg, int px)
@@ -149,6 +158,7 @@ clear_rows (void)
   P.n_rows = P.n_cards = 0;
   P.pressed = -1;
   P.tile = NULL;
+  g_clear_pointer (&P.widget, g_free);
 }
 
 static void
@@ -270,8 +280,10 @@ popup_open_options (float x, float y)
   load_icons ();
   clear_rows ();
   /* (a TV's: the apps list only; the home's settings are the phone's) */
-  if (!N.external)
+  if (!N.external) {
     add_row (ACT_WALLPAPER, ICON_PALETTE, _("Wallpaper & style"), NULL);
+    add_row (ACT_WIDGETS, ICON_WIDGETS, _("Widgets"), NULL);
+  }
   add_row (ACT_APPS, ICON_APPS, _("Apps list"), NULL);
   if (!N.external)
     add_row (ACT_HOME_SETTINGS, ICON_SETTING, _("Home settings"), NULL);
@@ -285,6 +297,34 @@ popup_open_options (float x, float y)
   P.x = roundf (CLAMP (x - P.w / 2, dp (OPTIONS_SIDE_DP), N.W - dp (OPTIONS_SIDE_DP) - P.w));
   P.arrow = false;
   P.px = CLAMP (x, P.x, P.x + P.w);
+  P.py = P.above ? P.y + P.h : P.y;
+  start ();
+}
+
+void
+popup_open_widget (const char *id, bool settings, float cx, float top, float bottom)
+{
+  load_icons ();
+  clear_rows ();
+  P.widget = g_strdup (id);
+  add_row (ACT_WIDGET_REMOVE, ICON_REMOVE, _("Remove"), NULL);
+  if (settings)
+    add_row (ACT_WIDGET_SETTINGS, ICON_SETTING, _("Settings"), NULL);
+  add_card (0, P.n_rows);
+  /* as narrow as its labels let it be: Remove alone is a pill */
+  float w = dp (WIDGET_MIN_W_DP);
+  for (int i = 0; i < P.n_rows; i++)
+    w = MAX (w, dp (TEXT_X_DP + TEXT_END_DP) + text_layout_width (P.rows[i].label));
+  P.w = roundf (MIN (w, dp (POP_W_DP)));
+  float h = total_height ();
+  P.above = top - dp (WIDGET_GAP_DP) - h >= roundf (dp (N.status_dp));
+  stack (P.above ? top - dp (WIDGET_GAP_DP) - h : bottom + dp (WIDGET_GAP_DP), false);
+  if (P.n_rows == 1)
+    P.cards[0].r[0] = P.cards[0].r[1] = P.cards[0].r[2] = P.cards[0].r[3] = dp (ROW_DP) / 2;
+  P.x = roundf (CLAMP (cx - P.w / 2, dp (OPTIONS_SIDE_DP), N.W - dp (OPTIONS_SIDE_DP) - P.w));
+  P.arrow = true;
+  P.arrow_x = CLAMP (cx, P.x + dp (CARD_RADIUS_DP) / 2, P.x + P.w - dp (CARD_RADIUS_DP) / 2);
+  P.px = P.arrow_x;
   P.py = P.above ? P.y + P.h : P.y;
   start ();
 }
@@ -394,7 +434,10 @@ popup_draw (void)
   anim (&s, &a);
   if (a <= 0)
     return;
-  GfxColor card = GFX_RGBA (CARD_RGB, 1), text = GFX_RGBA (TEXT_RGB, 1);
+  /* Business: the widgets' leather brown, cream text, rose-gold glyphs */
+  bool biz = wdraw_business ();
+  GfxColor card = GFX_RGBA (biz ? BIZ_CARD_RGB : CARD_RGB, 1), text = GFX_RGBA (biz ? BIZ_TEXT_RGB : TEXT_RGB, 1);
+  GfxColor glyph = biz ? GFX_RGBA (BIZ_ACCENT_RGB, 1) : text;
   gfx_save ();
   gfx_opacity (a);
   gfx_scale (s, s, P.px, P.py);
@@ -417,7 +460,7 @@ popup_draw (void)
     float mid = r->y + dp (ROW_DP) / 2;
     if (r->icon >= 0) {
       float sz = dp (SYS_ICON_DP);
-      tinted (P.icons[r->icon], P.x + dp (SYS_ICON_X_DP), roundf (mid - sz / 2), sz, text);
+      tinted (P.icons[r->icon], P.x + dp (SYS_ICON_X_DP), roundf (mid - sz / 2), sz, glyph);
     } else if (P.tile) {
       float sz = roundf (dp (APP_ICON_DP));
       if (P.tile->icon)
@@ -463,9 +506,11 @@ void
 home_remove_icon (const char *id, ModelPos pos)
 {
   /* one of several copies goes; the last one takes the app off the home screen; its cell stays empty, and a page
-   * it leaves empty goes (not while a drag is on: its end tidies) */
-  if (!model_remove_one (N.model, id, pos))
+   * it leaves empty goes (not while a drag is on: its end tidies); the snackbar's Undo puts it back */
+  bool hidden = !model_remove_one (N.model, id, pos);
+  if (hidden)
     set_hidden (id, true);
+  wedit_icon_removed (id, pos, hidden, pos.dock < 0 && pos.page > 0 && model_page_empty (N.model, pos.page));
   if (drag_holding () || drag_busy ())
     home_model_changed ();
   else
@@ -511,6 +556,19 @@ activate (Row *r)
   case ACT_WALLPAPER:
     spawn ("vibeos-settings", "--page", "wallpaper");
     break;
+  case ACT_WIDGETS:
+    wedit_picker_open ();
+    break;
+  case ACT_WIDGET_REMOVE: {
+    g_autofree char *id = g_strdup (P.widget);
+    wedit_remove (id);
+    break;
+  }
+  case ACT_WIDGET_SETTINGS: {
+    g_autofree char *id = g_strdup (P.widget);
+    wedit_settings (id);
+    break;
+  }
   case ACT_APPS:
     drawer_open ();
     break;

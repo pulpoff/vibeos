@@ -164,10 +164,10 @@ grep '^TEST\|lock-fail-closed:\|vibeos: no lock\|vibeos: .*screen stays covered\
 	"$t/shell.log" || true
 # displays coming and going (tv): no libmutter critical. Two are known and fixed by this tree's patches, and allowed
 # only from a mobile shell built before them (the list of mutter patches beside it, PREFIX/share/vibeos/mutter-patches
-# from build-mobile.sh, without mutter's 0008; the shell's 0008 came with it):
+# from build-mobile.sh, without mutter's 0008; the shell's 0007 came with it):
 # - meta_display_get_monitor_geometry's, for a display gone: the overview builds its views before it connects its own
 #   'monitors-changed', so at the first change the backgrounds of a display just gone (the TV held off as the shell
-#   starts) are made again for it before their view goes (patches/gnome-shell/0008)
+#   starts) are made again for it before their view goes (patches/gnome-shell/0007)
 # - meta_window_set_stack_position_no_sync's, as the TV's launcher starts: mutter raises a window going fullscreen
 #   before it is shown, in no stack yet, beside the phone's launcher (patches/mutter/0008)
 if [ "$case" = tv ]; then

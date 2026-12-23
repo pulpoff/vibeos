@@ -663,10 +663,9 @@ welcome_new (Home *home)
   gtk_label_set_wrap (GTK_LABEL (text), TRUE);
   gtk_label_set_justify (GTK_LABEL (text), GTK_JUSTIFY_CENTER);
   gtk_box_append (GTK_BOX (box), text);
-  /* a filled button: the pill and its padding are the CSS's */
-  add = vibeos_pressable_new (gtk_label_new (_("Add podcast")));
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (add), VIBEOS_RIPPLE_BOUNDED, 20);
-  gtk_widget_add_css_class (add, "pod-filled-button");
+  /* a filled button, libvibeos's */
+  add = gtk_button_new_with_label (_("Add podcast"));
+  gtk_widget_add_css_class (add, "vibeos-filled-button");
   gtk_widget_set_halign (add, GTK_ALIGN_CENTER);
   g_signal_connect (add, "clicked", G_CALLBACK (on_add), home);
   gtk_box_append (GTK_BOX (box), add);

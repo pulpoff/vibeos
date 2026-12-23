@@ -186,6 +186,20 @@ add_back (Navi *n)
 
 /* ---- the tablet's rail ---- */
 
+/* a tablet's window of its own made narrower than a tablet (or wider again): the phone's layout, or the tablet's
+ * (libvibeos's vibeos-layout.h) */
+static void
+on_layout_changed (VibeosLayout *layout, Navi *n)
+{
+  gboolean tablet = vibeos_layout_is_tablet (layout);
+
+  /* (a car's screen keeps the cards, whatever the window's size there) */
+  if (n->car_screen || tablet == n->tablet)
+    return;
+  gtk_widget_set_visible (n->rail, tablet);
+  navi_panels_set_tablet (n->panels, tablet);
+}
+
 static void
 rail_selected (VibeosNavRail *rail, int index, Navi *n)
 {
@@ -514,6 +528,14 @@ activate (GtkApplication *app, gpointer data)
     gtk_box_append (GTK_BOX (frame), n->map_overlay);
     gtk_widget_set_visible (n->rail, !n->car_screen);
     vibeos_window_set_content (GTK_WINDOW (n->win), frame);
+    g_signal_connect (vibeos_layout_get_for_window (GTK_WINDOW (n->win)), "changed", G_CALLBACK (on_layout_changed), n);
+    /* the map's top, the window's header band, is the window's handle wherever it can be a window of its own (a
+     * double tap, a drag down: the owner, 12-19, "free header space" in every app), the map's below it; its taps and
+     * drags there are left to the window (navi_map_set_touch_owner, on_tap, on_long_press). A grip at the top's middle
+     * too, as before (vibeos-window-mode.h) */
+    vibeos_window_mode_let_through (GTK_WIDGET (n->map), TRUE);
+    navi_map_set_touch_owner (n->map, vibeos_window_mode_owns_point);
+    vibeos_window_mode_add_grip (GTK_WINDOW (n->win));
   } else {
     vibeos_window_set_content (GTK_WINDOW (n->win), n->map_overlay);
   }

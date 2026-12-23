@@ -2,10 +2,11 @@
  * (pod_data_dir ()/podcasts.db).
  *
  * Podcasts and episodes are objects, PodFeed and PodEpisode, one per row for as long as anything holds it: a list
- * and the player showing the same episode hold the same object, and a change made through the store (a download's
- * progress, the position, played, the queue) emits its "changed" once, so every view of it follows. A change that
- * can move episodes in or out of a list (something new, played, queued, deleted) also emits the store's
- * "episodes-changed", "feeds-changed" or "queue-changed", once per turn of the main loop, for the lists to ask again.
+ * and the player showing the same episode hold the same object, and a change made through the store (the position,
+ * played, the queue, a download's state) emits its "changed" once, so every view of it follows; a download's
+ * progress emits "progress-changed" alone. A change that can move episodes in or out of a list (something new,
+ * played, queued, deleted) also emits the store's "episodes-changed", "feeds-changed" or "queue-changed", once per
+ * turn of the main loop, for the lists to ask again.
  *
  * An episode's state is new (in the inbox), unplayed or played; one with a position and not played is in progress.
  * Played time is counted per day and episode (pod_store_add_played), for the statistics. */
@@ -207,7 +208,8 @@ void        pod_store_set_completed (PodStore *self, PodEpisode *episode);
 /* the download's state; `file` and `bytes` once there is one, `error` when it failed */
 void        pod_store_set_download (PodStore *self, PodEpisode *episode, PodDownloadState state, const char *file,
                                     gint64 bytes, const char *error);
-/* how far a running download is, 0 to 1: the episode's "changed", nothing written */
+/* how far a running download is, 0 to 1: the episode's "progress-changed" (not "changed": nothing else of it is
+ * new), nothing written */
 void        pod_store_set_progress (PodStore *self, PodEpisode *episode, double progress);
 /* time listened, added to today's for the statistics */
 void        pod_store_add_played   (PodStore *self, PodEpisode *episode, gint64 ms);
@@ -251,6 +253,6 @@ char       *pod_store_get_meta     (PodStore *self, const char *key);
 void        pod_store_set_meta     (PodStore *self, const char *key, const char *value);
 
 /* Signals: "feeds-changed" (), "episodes-changed" (), "queue-changed" (): once per main loop turn after changes.
- * PodFeed and PodEpisode: "changed" () */
+ * PodFeed and PodEpisode: "changed" (); PodEpisode: "progress-changed" (), its download's progress alone */
 
 G_END_DECLS

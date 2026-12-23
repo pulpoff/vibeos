@@ -256,6 +256,8 @@ struct NaviMapImpl final : public mln::MapObserver {
     // one finger
     bool pan_started = false;
     bool from_edge = false, edge_ignored = false; // a drag begun on the back gesture's strip; sideways, left to it
+    NaviMapTouchOwner touch_owner = nullptr;      // navi_map_set_touch_owner
+    bool not_ours = false;                        // the drag begun where touch_owner says the touch is not the map's
     double drag_x0 = 0, drag_y0 = 0, drag_px = 0, drag_py = 0;
     struct Sample {
         gint64 t;
@@ -1300,16 +1302,23 @@ static void navi_map_init(NaviMap* self) {
     gtk_widget_set_focusable(GTK_WIDGET(self), TRUE);
 
     impl->drag = gtk_gesture_drag_new();
-    g_signal_connect(impl->drag, "drag-begin", G_CALLBACK(+[](GtkGestureDrag*, double x, double y, NaviMap* m) {
+    g_signal_connect(impl->drag, "drag-begin", G_CALLBACK(+[](GtkGestureDrag* g, double x, double y, NaviMap* m) {
+                         // a window's header, as a tablet's app: the window's drag, not the map's
+                         m->impl->not_ours = m->impl->touch_owner && m->impl->touch_owner(GTK_WIDGET(m), x, y);
+                         if (m->impl->not_ours) {
+                             gtk_gesture_set_state(GTK_GESTURE(g), GTK_EVENT_SEQUENCE_DENIED);
+                             return;
+                         }
                          m->impl->on_drag_begin(x, y);
                      }),
                      self);
     g_signal_connect(impl->drag, "drag-update", G_CALLBACK(+[](GtkGestureDrag*, double x, double y, NaviMap* m) {
-                         m->impl->on_drag_update(x, y);
+                         if (!m->impl->not_ours) m->impl->on_drag_update(x, y);
                      }),
                      self);
     g_signal_connect(impl->drag, "drag-end", G_CALLBACK(+[](GtkGestureDrag*, double, double, NaviMap* m) {
-                         m->impl->on_drag_end();
+                         if (!m->impl->not_ours) m->impl->on_drag_end();
+                         m->impl->not_ours = false;
                      }),
                      self);
     gtk_widget_add_controller(GTK_WIDGET(self), GTK_EVENT_CONTROLLER(impl->drag));
@@ -1334,6 +1343,7 @@ static void navi_map_init(NaviMap* self) {
     impl->click = gtk_gesture_click_new();
     g_signal_connect(impl->click, "released", G_CALLBACK(+[](GtkGestureClick*, int n, double x, double y, NaviMap* m) {
                          if (n != 2 || !m->impl->map) return;
+                         if (m->impl->touch_owner && m->impl->touch_owner(GTK_WIDGET(m), x, y)) return;
                          m->impl->stop_fling();
                          gboolean handled = FALSE;
                          g_signal_emit(m, signals[SIGNAL_DOUBLE_TAP], 0, x, y, &handled);
@@ -1811,4 +1821,9 @@ void navi_map_set_gestures_enabled(NaviMap* self, gboolean enabled) {
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(impl->pinch), phase);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(impl->click), phase);
     if (!enabled) impl->stop_fling();
+}
+
+void navi_map_set_touch_owner(NaviMap* self, NaviMapTouchOwner owns) {
+    g_return_if_fail(NAVI_IS_MAP(self));
+    self->impl->touch_owner = owns;
 }

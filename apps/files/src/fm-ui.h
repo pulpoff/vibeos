@@ -26,7 +26,7 @@ GtkWidget *fm_icon_button (const char *icon_name, const char *name, int width, i
 /* the same with the glyph @glyph_size px (the path bar's up arrow) */
 GtkWidget *fm_icon_button_sized (const char *icon_name, const char *name, int width, int height, int glyph_size);
 
-/* a borderless dialog button: caps in the accent */
+/* a text button: every app's (vibeos_text_button_new) */
 GtkWidget *fm_text_button (const char *label);
 
 /* a check box or a radio button: dim white when off, the accent when on */
@@ -58,8 +58,5 @@ void       fm_popup_show_icons (GtkWidget *anchor, const char *const *labels, co
                                 FmPopupPlace place, double x, double y, FmPopupChosen chosen, gpointer data);
 /* closes the menu of @widget's window if one shows; TRUE when it did */
 gboolean   fm_popup_dismiss (GtkWidget *widget);
-
-/* the plain upper-cased form of a label */
-char      *fm_caps (const char *label);
 
 G_END_DECLS

@@ -49,7 +49,7 @@ nb_tab_favicon (NbTab *t)
 static gboolean
 can_step_back (NbTab *t)
 {
-  if (t->menu || t->editing || t->finding || t->fullscreen)
+  if (t->menu || t->editing || t->finding || t->fullscreen || nb->fullscreen_mode)
     return TRUE;
   return t->view && webkit_web_view_can_go_back (t->view);
 }
@@ -73,6 +73,9 @@ step_back (NbTab *t)
   else if (t->fullscreen)
     /* the page leaves full screen too */
     webkit_web_view_evaluate_javascript (t->view, "document.exitFullscreen ()", -1, NULL, NULL, NULL, NULL, NULL);
+  else if (nb->fullscreen_mode)
+    /* and Fullscreen mode, as every app's full screen: out of it, and nothing more (the bar comes back) */
+    nb_set_fullscreen_mode (t, FALSE);
   else if (t->view && webkit_web_view_can_go_back (t->view))
     webkit_web_view_go_back (t->view);
   nb_tab_sync_back (t);
@@ -837,19 +840,74 @@ on_context_menu (WebKitWebView *v, WebKitContextMenu *menu, WebKitHitTestResult 
   return TRUE;
 }
 
+/* ---- full screen: a page's own (a video's), and Fullscreen mode (the menu's) ---- */
+
+#define NOTICE_MS 6000          /* the full screen notice, as long as Vibe's */
+
+static gboolean
+on_notice_done (gpointer data)
+{
+  NbTab *t = data;
+
+  t->notice_id = 0;
+  return G_SOURCE_REMOVE;
+}
+
+/* the way out of full screen, said and at hand, as Vibe has it: Fullscreen mode's notice (`mode`) or a page's */
+static void
+show_notice (NbTab *t, gboolean mode, const char *text, void (*leave) (gpointer))
+{
+  /* TRANSLATORS: the full screen notice's button: out of full screen */
+  vibeos_snackbar_show (VIBEOS_SNACKBAR (t->snackbar), text, C_("full screen", "Leave"), leave, t, NOTICE_MS);
+  t->notice_mode = mode;
+  g_clear_handle_id (&t->notice_id, g_source_remove);
+  t->notice_id = g_timeout_add (NOTICE_MS, on_notice_done, t);
+}
+
+/* that full screen ended by another way: its notice goes, if it still shows */
+static void
+drop_notice (NbTab *t, gboolean mode)
+{
+  if (!t->notice_id || t->notice_mode != mode)
+    return;
+  g_clear_handle_id (&t->notice_id, g_source_remove);
+  vibeos_snackbar_dismiss (VIBEOS_SNACKBAR (t->snackbar));
+}
+
+static void
+on_page_notice_leave (gpointer data)
+{
+  NbTab *t = data;
+
+  g_clear_handle_id (&t->notice_id, g_source_remove);
+  /* as back does (step_back) */
+  if (t->view && t->fullscreen)
+    webkit_web_view_evaluate_javascript (t->view, "document.exitFullscreen ()", -1, NULL, NULL, NULL, NULL, NULL);
+}
+
 static guint fullscreen_cookie;
+
+/* the URL bar: gone in full screen, a page's own or Fullscreen mode, and in a shortcut's full screen web app */
+static void
+sync_bar (NbTab *t)
+{
+  gtk_widget_set_visible (t->bar, !t->pwa_fullscreen && !t->fullscreen && !nb->fullscreen_mode);
+}
 
 static gboolean
 on_enter_fullscreen (WebKitWebView *v, NbTab *t)
 {
   /* full screen: the bar goes, immersive, the screen stays on */
   t->fullscreen = TRUE;
-  gtk_widget_set_visible (t->bar, FALSE);
+  sync_bar (t);
   gtk_window_fullscreen (GTK_WINDOW (t->win));
   if (!fullscreen_cookie)
     fullscreen_cookie = gtk_application_inhibit (nb->gapp, GTK_WINDOW (t->win), GTK_APPLICATION_INHIBIT_IDLE,
                                                  _("Playing full screen"));
   nb_tab_sync_back (t);
+  /* the page asked for it on a tap of the user's (a video's full screen button): back leaves it (step_back) */
+  /* TRANSLATORS: a notice when a web page (a video) goes full screen */
+  show_notice (t, FALSE, _("Full screen. Swipe in from the side to leave."), on_page_notice_leave);
   return FALSE;
 }
 
@@ -857,14 +915,77 @@ static gboolean
 on_leave_fullscreen (WebKitWebView *v, NbTab *t)
 {
   t->fullscreen = FALSE;
-  gtk_widget_set_visible (t->bar, !t->pwa_fullscreen);
-  gtk_window_unfullscreen (GTK_WINDOW (t->win));
+  sync_bar (t);
+  /* in Fullscreen mode the window stays so: only the page's own ends */
+  if (!nb->fullscreen_mode)
+    gtk_window_unfullscreen (GTK_WINDOW (t->win));
   if (fullscreen_cookie) {
     gtk_application_uninhibit (nb->gapp, fullscreen_cookie);
     fullscreen_cookie = 0;
   }
   nb_tab_sync_back (t);
+  drop_notice (t, FALSE);
   return FALSE;
+}
+
+static void
+on_mode_notice_leave (gpointer data)
+{
+  NbTab *t = data;
+
+  g_clear_handle_id (&t->notice_id, g_source_remove);
+  nb_set_fullscreen_mode (t, FALSE);
+}
+
+/* every tab's bar and back as the mode is now */
+static void
+sync_mode (void)
+{
+  for (guint i = 0; i < nb->tabs->len; i++) {
+    sync_bar (nb->tabs->pdata[i]);
+    nb_tab_sync_back (nb->tabs->pdata[i]);
+  }
+}
+
+static void
+mode_ended (void)
+{
+  nb->fullscreen_mode = FALSE;
+  for (guint i = 0; i < nb->tabs->len; i++)
+    drop_notice (nb->tabs->pdata[i], TRUE);
+  sync_mode ();
+}
+
+/* Fullscreen mode, the menu's, as every app's full screen is the Terminal's: the window full screen, so the shell's
+ * status bar goes, and the URL bar with it, nothing on top; the page has the whole screen. Back (the shell's gesture)
+ * leaves it first, and only that: the bar comes back, and the next back is the page's again. A page's own full screen
+ * (a video's) in it ends back in the mode. This run only: the browser never starts in it. */
+void
+nb_set_fullscreen_mode (NbTab *t, gboolean on)
+{
+  if (on == nb->fullscreen_mode || !nb->win)
+    return;
+  if (on) {
+    nb->fullscreen_mode = TRUE;
+    sync_mode ();
+    gtk_window_fullscreen (GTK_WINDOW (nb->win));
+    /* TRANSLATORS: a notice when the browser goes full screen by its menu's "Fullscreen mode" */
+    show_notice (t, TRUE, _("Full screen. Swipe in from the side to leave."), on_mode_notice_leave);
+    return;
+  }
+  mode_ended ();
+  /* a page's own full screen keeps the window so until it ends */
+  for (guint i = 0; i < nb->tabs->len; i++)
+    if (((NbTab *) nb->tabs->pdata[i])->fullscreen)
+      return;
+  gtk_window_unfullscreen (GTK_WINDOW (nb->win));
+}
+
+void
+nb_window_fullscreened (GtkWindow *win, GParamSpec *pspec, gpointer data)
+{
+  if (!gtk_window_is_fullscreen (win) && nb->fullscreen_mode)
+    mode_ended ();
 }
 
 static void
@@ -1034,6 +1155,7 @@ on_destroy (GtkWidget *holder, NbTab *t)
     g_cancellable_cancel (t->thumb_cancel);
   if (t->restore_cancel)
     g_cancellable_cancel (t->restore_cancel);
+  g_clear_handle_id (&t->notice_id, g_source_remove);
   g_idle_add (free_tab, t);
 }
 
@@ -1070,7 +1192,7 @@ nb_tab_new (const char *url, gboolean incognito, gboolean desktop, const char *s
   gtk_overlay_set_child (GTK_OVERLAY (t->page), t->column);
   t->bar = nb_urlbar_new (t);
   gtk_box_append (GTK_BOX (t->column), t->bar);
-  gtk_widget_set_visible (t->bar, !t->pwa_fullscreen);
+  sync_bar (t);
   t->view_holder = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_vexpand (t->view_holder, TRUE);
   gtk_widget_add_css_class (t->view_holder, "nb-view");

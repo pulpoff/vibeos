@@ -896,7 +896,7 @@ nb_action_button (const char *icon_name, const char *tooltip)
 }
 
 GtkWidget *
-nb_toolbar_new (const char *title, double title_size, GCallback up, gpointer data, GtkWidget *actions)
+nb_toolbar_new (const char *title, GCallback up, gpointer data, GtkWidget *actions)
 {
   GtkWidget *bar = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   GtkWidget *up_button = vibeos_icon_button_new ("jelly-back-symbolic");
@@ -912,10 +912,16 @@ nb_toolbar_new (const char *title, double title_size, GCallback up, gpointer dat
   gtk_accessible_update_property (GTK_ACCESSIBLE (up_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Back"), -1);
   g_signal_connect_swapped (up_button, "clicked", up, data);
   gtk_box_append (GTK_BOX (bar), up_button);
-  label = nb_label (title, title_size > 0 ? title_size : 22, "nb-toolbar-title", TRUE);
+  /* every top bar's title (22 sp regular), 72 dp from the start after the arrow */
+  label = gtk_label_new (title);
+  gtk_widget_add_css_class (label, "vibeos-top-bar-title");
+  gtk_label_set_xalign (GTK_LABEL (label), 0);
+  gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+  gtk_label_set_single_line_mode (GTK_LABEL (label), TRUE);
+  vibeos_label_set_font_padding_sp (label, 22);
   gtk_widget_set_hexpand (label, TRUE);
   gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_start (label, 8);
+  gtk_widget_set_margin_start (label, VIBEOS_TOP_BAR_TITLE_BACK_X - 4 - 48);
   gtk_box_append (GTK_BOX (bar), label);
   g_object_set_data (G_OBJECT (bar), "nb-title", label);
   if (actions) {

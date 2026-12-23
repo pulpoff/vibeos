@@ -196,6 +196,21 @@ drawer_label_width (void)
   return dp (LABEL_DRAWER_MAX_DP) + span / MAX (1, N.drawer_cols) - span / LABEL_REF_COLS;
 }
 
+/* a label's room (labels.h): the width above, or its column's less 3 dp a side for a name that does not fit it, and
+ * down to 6 dp above the icon under it; nothing until the list has its columns */
+void
+drawer_label_room (LabelRoom *r)
+{
+  *r = (LabelRoom) { 0 };
+  if (D.col_w <= 0 || D.icon <= 0)
+    return;
+  float base = dp (N.tablet ? TAB_LABEL_SP : LABEL_SP);
+  r->narrow = drawer_label_width ();
+  r->wide = MAX (r->narrow, D.col_w - dp (6));
+  r->baseline = D.label_y;
+  r->depth = D.row_h - dp (6) - (D.label_y - LABEL_CAP_HEIGHT * base);
+}
+
 /* what the list shows: the apps found, or every app */
 static GPtrArray *
 items (void)
@@ -378,11 +393,18 @@ drawer_layout (void)
 static void
 pill_rect (float r[4])
 {
-  float side = dp (N.tablet ? tab ()->search_side : SEARCH_SIDE_DP);
-  r[0] = D.sx + side;
+  float side = dp (N.tablet ? tab ()->search_side : SEARCH_SIDE_DP), x = D.sx, w = D.sw;
+  /* on a wide screen a phone's pill, in the middle of the sheet, as every search field on a tablet (the owner, 12-19:
+   * "can be much smaller input for search") */
+  if (N.W > dp (SEARCH_WIDE_SCREEN_DP) && w > dp (SEARCH_FIELD_MAX_DP)) {
+    x += (w - dp (SEARCH_FIELD_MAX_DP)) / 2;
+    w = dp (SEARCH_FIELD_MAX_DP);
+    side = dp (SEARCH_SIDE_DP);
+  }
+  r[0] = roundf (x + side);
   r[1] = dp (N.tablet ? TAB_SEARCH_TOP_DP : SEARCH_TOP_DP);
-  r[2] = D.sw - 2 * side;
-  r[3] = dp (N.tablet ? TAB_SEARCH_H_DP : SEARCH_H_DP);
+  r[2] = roundf (w - 2 * side);
+  r[3] = dp (SEARCH_H_DP);
 }
 
 
@@ -903,14 +925,17 @@ tile_at (float x, float y, float *ix, float *iy)
     return NULL;
   row = MAX (row, 0);
   float in_row = ly - row * D.row_h;
-  if (in_row > D.label_y + dp (8))
-    return NULL;
   guint i = row * D.cols + col;
   if (i >= items ()->len)
     return NULL;
+  /* the icon and its label, its second line too */
+  Tile *t = items ()->pdata[i];
+  float bottom = t->dlabel.layout ? t->dlabel.top + text_layout_height (t->dlabel.layout) : 0;
+  if (in_row > MAX (D.label_y + dp (8), bottom))
+    return NULL;
   *ix = roundf (D.cols_x0 + col * D.col_w + (D.col_w - D.icon) / 2);
   *iy = roundf (top + first_icon_top () + row * D.row_h - roundf (D.list.offset));
-  return items ()->pdata[i];
+  return t;
 }
 
 Tile *
@@ -1080,21 +1105,19 @@ draw_list (float top, float view_h)
 {
   float off = roundf (D.list.offset), row_h = D.row_h, first_icon = first_icon_top ();
   GPtrArray *list = items ();
-  int first = MAX (0, (int) floorf ((off - first_icon - D.label_y) / row_h)) * D.cols;
+  int first = MAX (0, (int) floorf ((off - first_icon - row_h) / row_h)) * D.cols;   /* a label reaches the next row */
   int last = MIN ((int) list->len, ((int) ceilf ((off + view_h) / row_h) + 1) * D.cols);
-  float lw = drawer_label_width ();
   for (int i = first; i < last; i++) {
     Tile *t = list->pdata[i];
     float x = roundf (D.cols_x0 + (i % D.cols) * D.col_w + (D.col_w - D.icon) / 2);
     float y = roundf (top + first_icon + (i / D.cols) * row_h - off);
     if (t == N.hover) {
-      float w = MAX (D.icon, lw);
+      float w = MAX (D.icon, t->dlabel.room);
       tile_hover_draw (x + D.icon / 2 - w / 2, y, w, D.label_y + dp (6));
     }
     if (t != drag_drawer_tile ())   /* held or dragged out: the drag view is it */
       tile_draw_icon (t, x, y, D.icon, 1);
-    text_draw (t->dlabel, x + D.icon / 2 - lw / 2, y + D.label_y - text_ascent (N.label_font),
-               GFX_RGBA (LABEL_RGB, 1));
+    text_draw (t->dlabel.layout, x + D.icon / 2 - t->dlabel.room / 2, y + t->dlabel.top, GFX_RGBA (LABEL_RGB, 1));
   }
   if (D.none)
     text_draw (D.none, D.sx + dp (24), roundf (top + first_icon + dp (16) - off), GFX_RGBA (HINT_RGB, 1));

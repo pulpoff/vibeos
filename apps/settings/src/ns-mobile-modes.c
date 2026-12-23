@@ -17,6 +17,7 @@ static void
 mode_free (NsMobileMode *mode)
 {
   g_free (mode->label);
+  g_free (mode->summary);
   g_free (mode);
 }
 
@@ -94,6 +95,16 @@ is_automatic (guint32 allowed, guint32 preferred, guint32 automatic)
          (n_modes (allowed) > 1 && allowed == automatic && (!preferred || preferred == highest_mode (allowed)));
 }
 
+/* A modem kept off 2G and 3G (4G only, 5G only, 4G/5G) has calls only where it has VoLTE (or VoNR) with the
+ * network: without, a call falls back to 2G or 3G and cannot. ModemManager does not say whether a modem has VoLTE
+ * (the Galaxy S10 family has none in VibeOS, 2026-12), so the row warns that calls may not get through, which stays
+ * true where it has. */
+static gboolean
+calls_need_volte (guint32 allowed)
+{
+  return allowed != G_MAXUINT32 && (allowed & (MODE_4G | MODE_5G)) && !(allowed & (MODE_CS | MODE_2G | MODE_3G));
+}
+
 static char *
 mode_label (guint32 allowed, guint32 preferred, gboolean automatic)
 {
@@ -155,6 +166,10 @@ ns_mobile_modes_new (GVariant *supported, GVariant *current, GError **error)
      * 6T, tenth of twelve on the POCO X3 NFC), and it is the choice to go back to */
     gboolean automatic_here = !have_automatic && is_automatic (allowed, preferred, automatic);
     mode->label = mode_label (allowed, preferred, automatic_here);
+    /* TRANSLATORS: the Network mode row while the modem uses only 4G (or 5G): %s is the mode, as "4G only" */
+    mode->summary = !automatic_here && calls_need_volte (allowed) ? g_strdup_printf (_("%s: calls may not get through"),
+                                                                                    mode->label)
+                                                                  : g_strdup (mode->label);
     if (automatic_here) {
       g_ptr_array_insert (m, 0, mode);
       have_automatic = TRUE;
@@ -174,6 +189,17 @@ ns_mobile_modes_labels (NsMobileModes *m)
     labels[i] = g_strdup (mode->label);
   }
   return labels;
+}
+
+gchar **
+ns_mobile_modes_summaries (NsMobileModes *m)
+{
+  gchar **summaries = g_new0 (gchar *, m->len + 1);
+  for (guint i = 0; i < m->len; i++) {
+    NsMobileMode *mode = g_ptr_array_index (m, i);
+    summaries[i] = g_strdup (mode->summary);
+  }
+  return summaries;
 }
 
 guint

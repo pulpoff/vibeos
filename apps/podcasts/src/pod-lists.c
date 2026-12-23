@@ -930,7 +930,7 @@ on_chip_toggled (GtkToggleButton *chip, List *list)
     filter = (filter | filters[i].bit) & ~filters[i].opposite;
   else
     filter &= ~filters[i].bit;
-  /* the opposite chip, unchecked; every chip's look */
+  /* the opposite chip, unchecked (a chip's look is its :checked, libvibeos's vibeos-chip) */
   for (GtkWidget *row = gtk_widget_get_first_child (gtk_widget_get_parent (box)); row;
        row = gtk_widget_get_next_sibling (row))
     for (GtkWidget *other = gtk_widget_get_first_child (row); other; other = gtk_widget_get_next_sibling (other))
@@ -941,10 +941,6 @@ on_chip_toggled (GtkToggleButton *chip, List *list)
         g_signal_handlers_block_by_func (other, on_chip_toggled, list);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (other), on);
         g_signal_handlers_unblock_by_func (other, on_chip_toggled, list);
-        if (on)
-          gtk_widget_add_css_class (other, "pod-selected");
-        else
-          gtk_widget_remove_css_class (other, "pod-selected");
       }
   set_filter (list, filter);
 }
@@ -975,8 +971,6 @@ filter_dialog (List *list)
         }
       g_object_set_data (G_OBJECT (chip), "pod-index", GUINT_TO_POINTER (i));
       gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (chip), on);
-      if (on)
-        gtk_widget_add_css_class (chip, "pod-selected");
       g_signal_connect (chip, "toggled", G_CALLBACK (on_chip_toggled), list);
       gtk_box_append (GTK_BOX (row), chip);
     }
@@ -2171,7 +2165,8 @@ pod_search_page_new (const char *text)
   list->header = g_object_ref_sink (gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
   gtk_widget_add_css_class (list->header, "pod-search-header");
 
-  /* the field in the bar, where its title would be; its clear button at the end */
+  /* the field in the bar, its text where the title would be (VIBEOS_TOP_BAR_TITLE_BACK_X, less the field's 4 dp);
+   * its clear button at the end */
   g_object_ref (bar);
   gtk_box_remove (GTK_BOX (list->page), bar);
   gtk_overlay_set_child (GTK_OVERLAY (overlay), bar);
@@ -2182,14 +2177,15 @@ pod_search_page_new (const char *text)
   gtk_entry_set_input_hints (GTK_ENTRY (list->entry), GTK_INPUT_HINT_NO_EMOJI);
   gtk_accessible_update_property (GTK_ACCESSIBLE (list->entry), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Search"), -1);
   gtk_widget_set_valign (list->entry, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_start (list->entry, 80);
+  gtk_widget_set_margin_start (list->entry, VIBEOS_TOP_BAR_TITLE_BACK_X - 4);
   gtk_widget_set_margin_end (list->entry, 56);
   gtk_overlay_add_overlay (GTK_OVERLAY (overlay), list->entry);
   list->clear = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), "pod-cancel-symbolic");
   gtk_accessible_update_property (GTK_ACCESSIBLE (list->clear), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Clear"), -1);
   g_signal_connect (list->clear, "clicked", G_CALLBACK (on_search_clear), list);
   gtk_widget_set_visible (list->clear, FALSE);
-  gtk_box_prepend (GTK_BOX (list->page), overlay);
+  /* the row as a phone's: on a wide window 360 dp in the middle, the header free on both sides (vibeos-search.h) */
+  gtk_box_prepend (GTK_BOX (list->page), vibeos_search_clamp_new (overlay));
 
   if (text && *text)
     {

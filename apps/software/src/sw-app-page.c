@@ -166,7 +166,6 @@ action_button (const char *label, SwButtonStyle style, GCallback callback, Page 
   GtkWidget *button = sw_button_new (label, style);
 
   gtk_widget_set_hexpand (button, TRUE);
-  gtk_widget_add_css_class (button, "large");
   g_signal_connect (button, "clicked", callback, p);
   return button;
 }

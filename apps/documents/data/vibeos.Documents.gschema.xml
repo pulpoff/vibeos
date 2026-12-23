@@ -23,6 +23,43 @@
       <summary>Two pages side by side</summary>
       <description>On a wide window held sideways (a tablet's), two pages side by side, as a book lies open.</description>
     </key>
+    <key name="text-size" type="i">
+      <range min="12" max="40"/>
+      <default>18</default>
+      <summary>Text size of books</summary>
+      <description>The size of a book's text (EPUB, Kindle books, FictionBook, Word, plain text), in pixels: the book is laid out to the screen in it.</description>
+    </key>
+    <key name="text-font" type="s">
+      <default>''</default>
+      <summary>Font of books</summary>
+      <description>The font family a book's text is set in: one of the fonts Settings offers, or empty for the book's own.</description>
+    </key>
+    <key name="text-margins" type="s">
+      <choices>
+        <choice value="narrow"/><choice value="normal"/><choice value="wide"/>
+      </choices>
+      <default>'normal'</default>
+      <summary>Margins of books</summary>
+      <description>The room round a book's text on its pages.</description>
+    </key>
+    <key name="line-spacing" type="s">
+      <choices>
+        <choice value="compact"/><choice value="normal"/><choice value="relaxed"/><choice value="loose"/>
+      </choices>
+      <default>'normal'</default>
+      <summary>Line spacing of books</summary>
+      <description>How far apart the lines of a book's paragraphs are.</description>
+    </key>
+    <key name="text-justify" type="b">
+      <default>true</default>
+      <summary>Justify books' text</summary>
+      <description>A book's paragraphs justified (every line as wide as the page), or ragged on the side the lines end.</description>
+    </key>
+    <key name="hyphenation" type="b">
+      <default>true</default>
+      <summary>Hyphenation in books</summary>
+      <description>Long words broken at the end of a line, by the rules of the book's language.</description>
+    </key>
     <key name="keep-screen-on" type="b">
       <default>true</default>
       <summary>Keep the screen on</summary>
@@ -35,8 +72,8 @@
     </key>
     <key name="show-phone-pdfs" type="b">
       <default>true</default>
-      <summary>Show the PDFs on this phone</summary>
-      <description>The library lists the PDFs found in Documents and Download.</description>
+      <summary>Show the documents on this phone</summary>
+      <description>The library lists the documents, books and comic books found in Documents and Download.</description>
     </key>
   </schema>
 </schemalist>

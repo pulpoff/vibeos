@@ -31,16 +31,11 @@ window.vibeos.cal-window {
   color: @vibeos_on_surface_variant;
 }
 
-/* the title and the subtitle, just after the navigation button: 60 dp from the start */
+/* the title (every top bar's, .vibeos-top-bar-title) and the subtitle, after the navigation button: 72 dp from the
+ * start */
 .cal-toolbar-titles,
-.cal-toolbar > .cal-toolbar-title {
-  margin-left: 8dp;
-}
-
-.cal-toolbar-title {
-  font-size: 22sp;
-  font-weight: 400;
-  color: @vibeos_on_surface;
+.cal-toolbar > .vibeos-top-bar-title {
+  margin-left: 20dp;
 }
 
 .cal-toolbar-subtitle {
@@ -296,10 +291,6 @@ cal-spinner {
   margin: 2dp 8dp 2dp 8dp;
 }
 
-.cal-date-card .vibeos-text-button {
-  min-width: 40dp;
-}
-
 .cal-date-header {
   min-height: 120dp;
   padding: 0 12dp 0 24dp;
@@ -354,10 +345,6 @@ cal-spinner {
 
 .cal-time-card .vibeos-dialog-buttons {      /* on the card's bottom edge */
   margin: 0 8dp 0 8dp;
-}
-
-.cal-time-card .vibeos-text-button {
-  min-width: 40dp;
 }
 
 .cal-time-picker {
@@ -541,15 +528,15 @@ cal-spinner {
   font-size: 16sp;
 }
 
-.cal-add-reminder {                      /* the add-reminder button */
+.cal-add-reminder {                      /* the add-reminder button, a row's text as the editor's others */
   margin: 4dp 12dp 12dp 12dp;
   padding: 12dp 8dp 12dp 8dp;
-  font-size: 18sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 
 .cal-add-reminder label {
-  font-size: 18sp;
+  font-size: 16sp;
 }
 
 .cal-reminder-row {
@@ -598,7 +585,7 @@ cal-spinner {
   border: none;
   box-shadow: none;
   outline: none;
-  font-size: 20sp;
+  font-size: 16sp;                       /* every text input's */
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
 }
@@ -655,7 +642,7 @@ cal-spinner {
 }
 
 .cal-edit-calendar-name {
-  font-size: 18sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 
@@ -665,7 +652,7 @@ cal-spinner {
 }
 
 .cal-edit-label {
-  font-size: 18sp;
+  font-size: 16sp;
   color: @vibeos_on_surface;
 }
 
@@ -673,20 +660,9 @@ cal-spinner {
   margin-left: 48dp;
 }
 
-.cal-outlined {                          /* an outlined pill button, its margins making a taller touch target */
-  min-height: 38dp;
+.cal-outlined {                          /* an outlined button (every app's, .vibeos-outlined-button), its margins
+                                          * making a 48 dp touch target */
   margin: 4dp 16dp 4dp 0;
-  padding: 0 12dp;
-  border: 1dp solid @vibeos_outline;
-  border-radius: 20dp;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_primary;
-}
-
-.cal-outlined label {
-  font-size: 14sp;
-  font-weight: 500;
 }
 
 .cal-edit-field {                        /* the outlined text fields */
@@ -701,13 +677,12 @@ cal-spinner {
 .cal-field-body {
   padding: 0;
   background: none;
-  font-size: 18sp;
+  font-size: 16sp;                       /* every text input's */
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
 }
 
 .cal-field-body {
-  font-size: 16sp;
   letter-spacing: 0.5sp;
 }
 
@@ -746,8 +721,8 @@ cal-spinner {
 
 .cal-edit-tz {                           /* the time zone button: two lines */
   margin-right: 24dp;
-  padding-top: 5dp;                      /* less the border, which GTK adds outside the padding */
-  padding-bottom: 3dp;                   /* and less the last line's half leading */
+  padding-top: 6dp;
+  padding-bottom: 4dp;                   /* less the last line's half leading */
 }
 
 .cal-edit-tz label {
@@ -845,7 +820,7 @@ cal-spinner {
   border-radius: 0;
   box-shadow: none;
   outline: none;
-  font-size: 18sp;
+  font-size: 16sp;                        /* every text input's */
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
 }

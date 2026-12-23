@@ -1,28 +1,23 @@
 // key-click-latency.js (run by sounds-pipewire.sh SOURCE_DIR key-click-latency.js; meson's benchmark
-// key-click-latency): how long the keyboard's click takes to be heard, before and after the keyboard's stream of
-// silence (sounds.js ClickStream), through the test's own PipeWire with WirePlumber's defaults (an idle output is
-// suspended after 5 s).
+// key-click-latency): how long the keyboard's click takes to be heard, and what it costs the main loop, through the
+// test's own PipeWire with WirePlumber's defaults (an idle output is suspended after 5 s).
 //
 //   heard      a tap every 400 ms (typing): the time from keyTap() to the first sample of the click at the default
 //              sink's monitor (above 1 % of full scale), stamped with the monotonic clock as it is captured
-//              (GStreamer's pulsesrc, re-timestamped on the system clock). The recorder asks for 1024 frames, the
-//              quantum a click's stream gets when it plays alone (a cached sample's stream asks for none, and the
-//              graph runs at PipeWire's default, 1024), so that it does not set the graph's cycle itself. Recording
-//              keeps the output running, so this is what a tap costs in the middle of typing: its own stream's start,
-//              and the graph's cycle.
-//   paused     a tap after 6 s of nothing (a pause in typing), no recorder: the time from keyTap() to libcanberra
-//              saying the click has played (its 18 ms included), with the output's state just before the tap: as 0.1.6
-//              does it the output has been suspended and starts again for the tap; with the stream held it is running.
+//              (GStreamer's pulsesrc, re-timestamped on the system clock), and how long keyTap() itself took. The
+//              recorder asks for 1024 frames, so that it does not set the graph's cycle itself. Recording keeps the
+//              output running, so this is what a tap costs in the middle of typing.
+//   paused     a tap after 6 s of nothing (a pause in typing), no recorder: the time from keyTap() to the click having
+//              played, with the output's state just before the tap.
 //
-// Both, before (the keyboard hidden: nothing held, as in 0.1.6) and after (the keyboard shown: the stream held), with
-// the graph's quantum while each runs (pw-top). It prints what it measured and fails only when it could not measure.
-// A null sink starts again in no time, so the desk shows the suspend as the output's state, not as a sound card's
-// start-up; on a device the start is the sound card's (a DSP to boot on some), which is what the stream saves.
+// The clicks as they are played now (sounds.js: held ready while the keyboard is up, with its stream of silence), and
+// as they were before 2026-12-22, for comparison: libcanberra's play_full() of the sample in the server's cache
+// (GSound), which the main loop waited for. It prints what it measured and fails only when it could not measure.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
-import {Player, Sounds} from './sounds.js';
+import {CLICKS_HELD, KEY_SAMPLE, Sounds} from './sounds.js';
 
 const RATE = 48000;
 let Gst = null;
@@ -116,14 +111,37 @@ class Recorder {
 }
 
 const logs = [];
-const player = new Player();
-await player.load();
 // a tablet's defaults (no motor: the clicks on); the sink stands in for the shell's mixer, which only says it is loud
 const mixer = {get_default_sink: () => ({name: 'sink-a', volume: 65536, is_muted: false}),
     get_event_sink_input: () => null};
-const sounds = new Sounds({settings: null, feedbackd: null, motor: false, calls: {busy: false}, player, mixer,
+const sounds = new Sounds({settings: null, feedbackd: null, motor: false, calls: {busy: false}, mixer,
     log: line => logs.push(line)});
 await sleep(1500);
+
+// before 2026-12-22: libcanberra's play_full() of the click's sample, cached in the server at the start
+let GSound = null;
+let context = null;
+try {
+    GSound = (await import('gi://GSound')).default;
+    context = new GSound.Context();
+    context.init(null);
+    context.cache({'event.id': 'vibeos-key-tap', 'media.filename': KEY_SAMPLE, 'canberra.cache-control': 'permanent'});
+} catch (e) {
+    print(`no GSound: libcanberra's clicks not measured (${e.message})`);
+    context = null;
+}
+const oldTap = done => {
+    const t0 = GLib.get_monotonic_time();
+    context.play_full({'event.id': 'vibeos-key-tap', 'media.filename': KEY_SAMPLE, 'media.role': 'event',
+        'canberra.cache-control': 'permanent'}, null, () => done?.());
+    return GLib.get_monotonic_time() - t0;
+};
+const newTap = () => {
+    const n = logs.length;
+    sounds.keyTap();
+    const own = logs.slice(n).find(l => / started /.test(l))?.match(/\((\d+) us\)$/);
+    return own ? Number(own[1]) : null;
+};
 
 const summary = ms => {
     const s = [...ms].sort((a, b) => a - b);
@@ -133,19 +151,23 @@ const summary = ms => {
 };
 let measured = 0;
 
-async function heard(label, recorder) {
+async function heard(label, recorder, tap) {
     const ms = [];
+    const own = [];
     for (let i = 0; i < 16; i++) {
         await sleep(400); // eslint-disable-line no-await-in-loop
         const t0 = GLib.get_monotonic_time() * 1000;
-        sounds.keyTap();
+        const cost = tap();
+        if (cost !== null)
+            own.push(cost / 1000);
         await sleep(300); // eslint-disable-line no-await-in-loop
         const t = recorder.heardAfter(t0);
         if (t !== null)
             ms.push((t - t0) / 1e6);
     }
     measured += ms.length;
-    print(`heard  ${label}: tap to the first sample ${summary(ms)}; quantum ${quantum()}`);
+    print(`heard  ${label}: tap to the first sample ${summary(ms)}; the tap itself (the main loop) ${summary(own)}; ` +
+        `quantum ${quantum()}`);
 }
 
 async function paused(label) {
@@ -166,22 +188,19 @@ async function paused(label) {
         `${summary(ms)}; quantum ${quantum()}`);
 }
 
-// before: the keyboard hidden, nothing held (0.1.6)
+sounds.keyboardShown(true);
+await sleep(1500);
 const recorder = new Recorder();
 await sleep(1000);
-await heard('before (nothing held)', recorder);
-sounds.keyboardShown(true);
-await sleep(1000);
-await heard('after (the keyboard\'s stream held)', recorder);
-sounds.keyboardShown(false);
+print(`held ready: ${sounds.held.clicks} of ${CLICKS_HELD} clicks`);
+await heard('now (held ready, the keyboard\'s stream held)', recorder, newTap);
+if (context)
+    await heard('before (libcanberra, from the cache, the stream held)', recorder, () => oldTap());
 recorder.stop();
-await paused('before (nothing held)');
-sounds.keyboardShown(true);
-await sleep(1000);
-await paused('after (the keyboard\'s stream held)');
+await paused('now (held ready, the keyboard\'s stream held)');
 sounds.keyboardShown(false);
 await sleep(500);
-print(`the keyboard's stream held after the keyboard hid: ${sounds._stream.held}`);
+print(`the keyboard's stream held after the keyboard hid: ${sounds._stream.held}; clicks held: ${sounds.held.clicks}`);
 sounds.destroy();
 if (!measured) {
     print('FAIL nothing was measured');

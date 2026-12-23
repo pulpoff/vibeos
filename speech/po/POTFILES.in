@@ -1,4 +1,5 @@
 # the files with translatable strings
+src/dictate-catalogue.c
 src/dictate-download-dialog.c
 src/dictate-download.c
 src/dictate-engine.c

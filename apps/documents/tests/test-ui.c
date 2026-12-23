@@ -5,8 +5,11 @@
  * turned round; the contents (a sheet on a phone, a pane beside the pages on a tablet on its side); a link followed;
  * the view made narrower and wider again (the same page and line kept, as a turn keeps them); two pages side by side
  * where the window is wide; Settings; the library afterwards, with the files read, their covers and the PDF in
- * Download. With PDF_TEST_SHOTS=DIR, a picture of each at the screen's size: NAME-library.png, NAME-page.png,
- * NAME-search.png, NAME-dark.png, NAME-contents.png, NAME-settings.png. */
+ * Download. A book (EPUB, in Ukrainian): laid out to the window, a larger text laying it out again on the same words,
+ * the Text sheet, the place kept when it is opened again; a Hebrew FictionBook, right to left. With PDF_TEST_SHOTS=DIR,
+ * a picture of each at the screen's size: NAME-library.png, NAME-page.png, NAME-search.png, NAME-dark.png,
+ * NAME-contents.png, NAME-settings.png, NAME-book.png, NAME-book-larger.png, NAME-text-sheet.png,
+ * NAME-book-hebrew.png, NAME-library-books.png. */
 #include <glib/gstdio.h>
 #include <gtk/gtk.h>
 #include <math.h>
@@ -278,6 +281,23 @@ test_read (void)
   g_assert_true (pdf_reader_back (reader ()));   /* the search closes first */
   g_assert_true (PDF_IS_READER (vibeos_page_stack_get_top (shell->pages)));
 
+  /* full screen: the way out said the first time for a document, and gone when back ends full screen */
+  pdf_reader_set_immersive (reader (), TRUE);
+  pump (400);
+  g_assert_true (gtk_widget_get_visible (shell->snackbar));
+  g_assert_cmpstr (gtk_label_get_text (GTK_LABEL (find (shell->snackbar, GTK_TYPE_LABEL))), ==,
+                   "Full screen. Swipe in from the side to leave.");
+  g_assert_true (pdf_reader_back (reader ()));   /* the first back leaves full screen, and only that */
+  g_assert_true (PDF_IS_READER (vibeos_page_stack_get_top (shell->pages)));
+  g_assert_false (pdf_reader_get_immersive (reader ()));
+  pump (400);
+  g_assert_false (gtk_widget_get_visible (shell->snackbar));
+  pdf_reader_set_immersive (reader (), TRUE);
+  pump (400);
+  g_assert_false (gtk_widget_get_visible (shell->snackbar));
+  pdf_reader_set_immersive (reader (), FALSE);
+  pump (300);
+
   /* dark pages: a margin of the page white before, dark after */
   pdf_view_go_to (view, 1, -1);
   g_assert_true (wait_for (view_ready, view, 5000));
@@ -442,6 +462,110 @@ test_comic (void)
   back_to_library ();
 }
 
+static gboolean
+sheet_shown (gpointer data)
+{
+  return find (GTK_WIDGET (shell->window), VIBEOS_TYPE_SHEET) != NULL && !vibeos_page_stack_is_animating (shell->pages);
+}
+
+/* the book laid out again: other pages, drawn */
+static gboolean
+relaid_out (gpointer data)
+{
+  PdfView *view = pdf_reader_get_view (reader ());
+
+  return pdf_doc_get_n_pages (pdf_view_get_doc (view)) != GPOINTER_TO_INT (data) && pdf_view_is_ready (view);
+}
+
+/* the words at `position` are on the page shown at the top (or the spread) */
+static void
+assert_shown (PdfView *view, double position)
+{
+  PdfDoc *doc = pdf_view_get_doc (view);
+  PdfPlace place;
+  double from, to;
+  /* two pages side by side: either of them */
+  int shown = pdf_view_get_spreads (view) ? 2 : 1;
+
+  pdf_view_get_place (view, &place);
+  from = pdf_doc_position (doc, place.page, 0);
+  to = place.page + shown < pdf_doc_get_n_pages (doc) ? pdf_doc_position (doc, place.page + shown, 0) : G_MAXDOUBLE;
+  if (position < from - 1e-6 || position >= to)
+    g_error ("position %f is not on the page shown, %d (%f to %f)", position, place.page, from, to);
+}
+
+static void choose (const char *item);
+
+/* a book: laid out to the window's page; a larger text lays it out again, the same words at the top; the Text sheet;
+ * opened again where it was left; a Hebrew book */
+static void
+test_book (void)
+{
+  g_autofree char *book = fixture ("book-uk.epub"), *hebrew = fixture ("book-he.fb2");
+  PdfView *view;
+  PdfDoc *doc;
+  PdfPlace place;
+  double position, w, h;
+  int n;
+
+  open_path (book);
+  g_assert_true (wait_for (reader_shown, NULL, 8000));
+  view = pdf_reader_get_view (reader ());
+  doc = pdf_view_get_doc (view);
+  g_assert_true (pdf_doc_is_reflowable (doc));
+  n = pdf_doc_get_n_pages (doc);
+  g_assert_cmpint (n, >, 3);
+  /* a page as wide as the view less its gaps (two side by side on a tablet on its side) */
+  pdf_doc_get_page_size (doc, 0, &w, &h);
+  g_assert_cmpint (pdf_view_get_spreads (view), ==, g_str_equal (name, "tablet-sideways"));
+  if (!pdf_view_get_spreads (view))
+    g_assert_cmpfloat (fabs (w - (gtk_widget_get_width (GTK_WIDGET (view)) - 16)), <, 1);
+  shot ("book");
+
+  /* the fourth page; then a larger text: more pages, the same words at the top */
+  pdf_view_go_to (view, 3, -1);
+  g_assert_true (wait_for (view_ready, view, 5000));
+  pump (300);
+  pdf_view_get_place (view, &place);
+  position = pdf_doc_position (doc, place.page, MAX (place.y, 0));
+  g_settings_set_int (shell->settings, "text-size", 26);
+  g_assert_true (wait_for (relaid_out, GINT_TO_POINTER (n), 15000));
+  pump (300);
+  g_assert_cmpint (pdf_doc_get_n_pages (doc), >, n);
+  assert_shown (view, position);
+  shot ("book-larger");
+
+  /* the Text sheet, from the menu */
+  choose ("Text size and font");
+  g_assert_true (wait_for (sheet_shown, NULL, 3000));
+  shot ("text-sheet");
+  vibeos_sheet_close (VIBEOS_SHEET (find (GTK_WIDGET (shell->window), VIBEOS_TYPE_SHEET)));
+  pump (500);
+
+  /* opened again: where it was left */
+  pdf_view_get_place (view, &place);
+  position = pdf_doc_position (doc, place.page, MAX (place.y, 0));
+  back_to_library ();
+  open_path (book);
+  g_assert_true (wait_for (reader_shown, NULL, 8000));
+  view = pdf_reader_get_view (reader ());
+  assert_shown (view, position);
+  back_to_library ();
+  g_settings_reset (shell->settings, "text-size");
+
+  /* Hebrew, right to left */
+  open_path (hebrew);
+  g_assert_true (wait_for (reader_shown, NULL, 8000));
+  view = pdf_reader_get_view (reader ());
+  g_assert_true (pdf_doc_is_reflowable (pdf_view_get_doc (view)));
+  /* past its cover, the text */
+  pdf_view_go_to (view, 1, -1);
+  g_assert_true (wait_for (view_ready, view, 5000));
+  shot ("book-hebrew");
+  back_to_library ();
+  shot ("library-books");
+}
+
 /* the pressable (a VibeosPressable, shown) under `root` that holds a label reading `what` or an icon named `what` */
 static GtkWidget *
 find_pressable (GtkWidget *root, const char *what)
@@ -596,5 +720,6 @@ main (int argc, char **argv)
   g_test_add_func ("/ui/library", test_library);
   g_test_add_func ("/ui/comic", test_comic);
   g_test_add_func ("/ui/menus", test_menus);
+  g_test_add_func ("/ui/book", test_book);
   return g_test_run ();
 }

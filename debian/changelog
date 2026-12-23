@@ -1,3 +1,82 @@
+vibeos (1:0.3.0) UNRELEASED; urgency=medium
+
+  * Themes: VibeOS Business, in leather, walnut and rose gold, for the
+    whole phone: its own icon for every app, Settings and every VibeOS
+    app's switches, cards and charts, the top shade, and a home screen
+    clock with Business's dial. VibeOS Space is a top shade of gunmetal
+    panels with cyan lights, and Material is Android's own top shade. The
+    volume popup, the power button's menu and the charging animation
+    follow the top shade's look. All of them come with VibeOS and are
+    picked in Settings > Home screen > Themes; the wallpaper stays the
+    user's own choice.
+  * Home screen widgets: a long press on the home screen has Widgets, after
+    Wallpaper & style. The Clock's digital and analog clocks, the Weather
+    (now, today and the forecast), the Calendar's month and the Browser's
+    search can be added, moved, resized and removed. Their time only
+    ticks while the home screen can be seen.
+  * Tablets: an app can be a window of its own, made by a double tap or a
+    drag down on its header, moved, resized from its corners and bottom,
+    and put to one half of the screen. Every app keeps room on its header
+    to take hold of, and its search field is a phone's width.
+  * Every app has one title style, one search bar height and one back
+    arrow.
+  * Documents reads e-books (EPUB, MOBI, AZW3, FB2), Office files (DOCX,
+    XLSX, PPTX), OpenDocument texts, spreadsheets and presentations, old
+    Word and Excel files, XPS, plain text and comic books, as well as PDFs,
+    laid out in the reader's own text settings. It uses MuPDF, and Qt is
+    gone from VibeOS.
+  * Phone: codes as on Android, such as *100# for the balance or *#06#
+    for the IMEI, with the network's answer and menus shown (on the Galaxy
+    S10 family with its device package's update). Calls can be answered
+    with two big buttons instead of the swipe, in its Settings. The POCO
+    X3 NFC has Voice masking too.
+  * Full screen works the same in every app, as in the Terminal: nothing
+    on top, a note saying how to leave, and back leaves it first. Compass
+    has a full screen button, and the Browser a Fullscreen mode in its
+    menu.
+  * Podcasts: the list scrolls smoothly while episodes download, and
+    downloads keep the phone awake and go on by themselves after a break.
+  * Navi is an app from Software, as OBD2, Car, Podcasts, Getit and Racer
+    are: new images leave it out, System update keeps it up to date where
+    it is installed, and Vibe and Car offer it from Software where it is
+    missing.
+  * Brightness changes only by the user or by auto: a start of the shell
+    or the screen coming on no longer jumps to an old level.
+  * The keyboard's click and the volume sound are kept ready and never
+    wait on the shell, so the volume no longer freezes. A charger plugged
+    in or out with the screen off leaves the screen dark, with only the
+    plug sound.
+  * The home screen's labels follow the system's Font size, on two lines
+    rather than cut short, and an icon's Remove can be undone.
+  * GNOME's file previewer is no longer installed: its version 51 brought
+    LibreOffice's core with it (270 MB on the Galaxy S10e) and a
+    LibreOffice icon without a LibreOffice app. System update removes them
+    from phones once (a LibreOffice installed by hand stays), and the icon
+    stays hidden until a LibreOffice app is installed. LibreOffice's text
+    opens the keyboard, its menus and toolbars do not.
+  * Speech: the models and voices are named by their language (English
+    STT, English TTS), each with its own icon in Software.
+  * Settings > Network and Internet > Data usage, as on Android: this
+    cycle's mobile data and Wi-Fi, each app's share with its own page of
+    days, and a data warning that notifies once it is reached. The figures
+    are counted on the phone and never leave it. Where the phone's kernel
+    cannot count by app yet, Data usage lists all of it under System.
+  * Settings > Mobile network warns that calls may not get through with
+    4G only. The Galaxy S10 family gets Network mode (Automatic, 2G only,
+    2G/3G, 4G only) with its device package's update.
+  * The Browser's engine, WebKitGTK, has Debian's latest security fix, and
+    Debian's own newer builds are no longer held back.
+  * Vibe can set the text size and open a page of Settings when asked.
+  * The Xiaomi Pad 5 sleeps two minutes after its screen goes off and has
+    its own Wi-Fi and Bluetooth addresses; the POCO X3 NFC its own Wi-Fi,
+    Bluetooth and USB addresses. New install zips say VibeOS in the S10e's
+    and the POCO's boot menus.
+  * VibeOS is open source: its own code is under the GPL-3.0-or-later, and
+    the libraries apps use are under the LGPL-2.1-or-later, so apps under
+    any licence can use them.
+
+ -- pulpoff <pashkovsky@gmail.com>  Wed, 23 Dec 2026 06:00:00 +0100
+
 vibeos (1:0.2.5) unstable; urgency=medium
 
   * Four new apps come with the update on every phone. The Gallery shows

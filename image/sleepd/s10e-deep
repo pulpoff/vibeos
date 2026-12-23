@@ -1,0 +1,307 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 pulpoff <pashkovsky@gmail.com>
+#
+# s10e-deep prepare | resume ERRNO | status: s10e-sleepd's deep_hook on the Galaxy S10e, around each SoC sleep
+# (exynos9820-sleep mode 3: "mem" with mem_sleep "deep"). s2idle needs none of this.
+#
+# prepare     Is a deep sleep safe now? If so, arm the SoC sleep for it and exit 0: s10e-sleepd sleeps "mem".
+#             Exit 3, with the reason on stdout: not now, and nothing was changed (s10e-sleepd sleeps s2idle this
+#             time). Any other exit: s10e-sleepd runs "resume -1", which undoes whatever was changed.
+# resume N    Puts back everything prepare changed (/run/s10e-deep.state). N is 0 when the SoC slept, the errno when
+#             the state write failed, -1 when no sleep was tried. With nothing to put back it does nothing, so
+#             s10e-sleepd also runs it at its start, for a daemon that was stopped between the two.
+# status      The settings now, and what prepare would say.
+#
+# Not now (s2idle this time), each for a reason seen on the phone:
+#   - The kernel has no deep sleep (exynos9820-sleep, mem_sleep "deep"), e.g. 7.2.15-s10e-2.
+#   - The kernel is not 7.2.15-s10e-4 (DEEP_KERNEL), the first to set CMU_TOP's EARLY_WAKEUP_DPU as stock sets it:
+#     the kernels before it leave it as S-Boot does (0/0), and with that the DPU's CMU cannot be reached after a SoC
+#     sleep, so every deep sleep of 12-19..12-22 died at the wake (an SError at the CMU_DPU restore). Set by hand
+#     before each sleep, -3 slept 3 in 3; -4, which sets it itself, slept 3 in 3 (2026-12-22). 7.2.15-s10e-3, U-Boot's
+#     "previous kernel" from vibeos-device-s10e 0.1.8+6 on, sleeps s2idle.
+#   - The charger or a USB cable is in. The max77705's interrupt (~3/s while charging) ends every deep sleep at once
+#     (errno 16, 2026-12-15), and on the cable there is no battery to save.
+#   - Wi-Fi came up (was loaded, reloaded or reset) less than WIFI_SETTLE s ago, or is being loaded or reloaded right
+#     now (s10e-minimal's lock is held: s10e-minimal or s10e-wifi-revive at work), or is loaded but not connected. A
+#     BCM4375 brought up seconds before a SoC sleep never answered after it (12-15, tests 1-2); one up for minutes
+#     and associated was kept hot through it and answered 0.4-0.6 s after the wake (tests 3-4). The time it came up
+#     is when this hook first saw its interface's index (a reload makes a new one): /run/s10e-deep.wifi.
+#     With the screen off s10e-minimal unloads Wi-Fi anyway (unless in gateway mode), so on a normal night none of
+#     this applies and Wi-Fi comes back at the screen-on.
+#   - Gateway mode (Calls' daemon masked: a SIP gateway takes the calls, over Wi-Fi): Wi-Fi's host-wake line does
+#     not wake a SoC sleep, so a call over Wi-Fi would not either.
+#   - A Bluetooth device is connected (a car, a watch, a game pad). s2idle keeps the link. Deep sleep with a live link
+#     has not been tried.
+#   - The sensor hub (bcm4775-shub, spi1.0) is bound: s10e-minimal has not taken it down. The hub cannot stay bound
+#     through a SoC sleep, and this hook no longer unbinds it itself: s10e-minimal's unbind, after the GNSS stop, is
+#     the one every screen-off has used for weeks, and at the screen-on it binds the hub again (s10e-sensors then
+#     checks that all four sensors are back). The hook's own unbind, 3 s after the screen went off with
+#     iio-sensor-proxy still reading, was part of the run that died in its first deep sleep (2026-12-19 15:18; the
+#     hub module had both guards against an unbind under reads, so not a known fault, but one step fewer).
+# Armed for the sleep, and all put back by resume:
+#   - exynos9820-sleep mode 3. At mode 0 the kernel refuses deep sleep (EPERM), so outside these sleeps a "mem" from
+#     anywhere else is refused, as before.
+#   - The wake-up sources. WAKEUP_INT_EN 0x1500: the EINTs and the modem's mailboxes (a call, an SMS). eint_wake
+#     0x100002 (bit 8 * the gpa bank + the pin): the PMIC (gpa0-1: its RTC, so the AOD's clock and the Clock app's
+#     alarms through vibeos-wakeup) and the power key (gpa2-4), the set all 13 deep sleeps of 12-15 ran with. Not
+#     yet the max77705 (gpa1-6: a cable plugged or pulled) nor Bluetooth's host wake (gpa2-3: a paired device
+#     connecting), which wake s2idle: both were in the set of the 12-19 run that died, untried on their own.
+#     Not the touchscreen (gpa1-0): with the screen off its line pulses every ~6-8 s (2026-11-09), and the double tap
+#     wakes neither sleep.
+#     Not Wi-Fi's host wake (gpa0-7): every frame for the phone raised it (TCP ACKs, 2026-11-09). With Wi-Fi up
+#     through a deep sleep, the dongle stays associated (WoWLAN) and what came for the phone is fetched at the wake.
+#   - s10e_mif_sleep sleep_mhz 0. Its step of the MIF down to 421 MHz is for s2idle. The SoC sleep takes the MIF
+#     down itself; a deep sleep with the step on hung the phone (12-13), and all 13 deep sleeps of 12-15 ran without
+#     it.
+#   - UFS spm_lvl 5 (link off, the device powered down).
+#   - exynos9820-sleep pstore_console Y: the ramoops console keeps printing through the sleep, so a sleep that does
+#     not come back leaves its last lines in console-ramoops (systemd-pstore moves them to /var/lib/systemd/pstore at
+#     the next boot). All 13 deep sleeps of 12-15 ran with it.
+#   - The mark /var/lib/s10e-sleepd/deep-asleep (this boot, the time, the battery), written and synced here, removed
+#     by resume: s10e-sleepd writes the same one around its own deep sleeps, and a boot that finds it from an earlier
+#     boot turns deep sleep off (deep-off). Here it covers a deep sleep made by hand, too.
+#   - The HW watchdog: keep_in_suspend N. The driver stops it for the sleep and starts it after; left running, the
+#     SoC sleep resets the block and it bites ~5 s after the wake.
+# s10e-sleepd writes mem_sleep itself ("deep" just before the sleep, "s2idle" after it).
+# After a deep sleep with Wi-Fi up, resume sees that the chip answers (over the bus: `iw link`'s "Connected" alone is
+# cfg80211's cache), 5 s at most; if it does not, Wi-Fi is reloaded under s10e-minimal's lock (the RC and brcmfmac,
+# as s10e-minimal does) and NetworkManager connects again, 20 s at most. Either way the log says how long it took.
+#
+# S10E_DEEP_ROOT (tests only): a directory standing in for / (a fake /sys and /run). S10E_DEEP_EINT_WAKE (the
+# supervised retest only): another eint_wake for a prepare by hand, to try the max77705's and Bluetooth's EINTs.
+set -u
+R=${S10E_DEEP_ROOT:-}
+P=$R/sys/module/exynos9820_sleep/parameters
+MIF=$R/sys/module/s10e_mif_sleep/parameters/sleep_mhz
+WDT=$R/sys/module/s3c2410_wdt/parameters/keep_in_suspend
+UFS=$R/sys/bus/platform/devices/13d60000.ufs/spm_lvl
+SHUB=$R/sys/bus/spi/drivers/bcm4775-shub
+PSU=$R/sys/class/power_supply
+BT=$R/sys/class/bluetooth
+WIFI=$R/sys/module/pcie_exynos9820
+WLAN=wlp1s0
+NET=$R/sys/class/net/$WLAN
+WIFI_SEEN=$R/run/s10e-deep.wifi
+WIFI_SETTLE=${S10E_DEEP_WIFI_SETTLE:-180}
+LOCK=$R/run/s10e-minimal.lock
+GATEWAY=$R/home/user/.config/systemd/user/calls-daemon.service
+MEM_SLEEP=$R/sys/power/mem_sleep
+OSREL=$R/proc/sys/kernel/osrelease
+DEEP_KERNEL=7.2.15-s10e-4
+LAST=$R/sys/kernel/debug/exynos9820-sleep/last
+STATE=$R/run/s10e-deep.state
+MARK=$R/var/lib/s10e-sleepd/deep-asleep
+CAP=$R/sys/class/power_supply/max170xx_battery/capacity
+WAKEUP_INT_EN=$((0x1500))
+EINT_WAKE=$((${S10E_DEEP_EINT_WAKE:-0x100002}))
+log() { echo "s10e-deep: $*"; }
+
+# why_not: the reason a deep sleep is not safe now, on stdout (exit 1); nothing (exit 0) when it is
+why_not() {
+	if [ ! -w "$P/mode" ] || ! grep -qw deep "$MEM_SLEEP" 2>/dev/null; then
+		echo "this kernel has no deep sleep"
+		return 1
+	fi
+	rel=$(cat "$OSREL" 2>/dev/null)
+	if [ "$rel" != "$DEEP_KERNEL" ]; then
+		echo "this kernel (${rel:-?}) does not set EARLY_WAKEUP_DPU (deep sleep from $DEEP_KERNEL on)"
+		return 1
+	fi
+	for s in "$PSU"/*; do
+		[ -r "$s/online" ] && [ "$(cat "$s/type" 2>/dev/null)" != Battery ] || continue
+		if [ "$(cat "$s/online" 2>/dev/null)" = 1 ]; then
+			echo "the charger or a USB cable is in"
+			return 1
+		fi
+	done
+	if [ "$(readlink "$GATEWAY" 2>/dev/null)" = /dev/null ]; then
+		echo "gateway mode (calls over Wi-Fi)"
+		return 1
+	fi
+	if [ -d "$WIFI" ] || [ -e "$NET" ]; then
+		wifi_settled || return 1
+	fi
+	for c in "$BT"/hci*:*; do
+		if [ -e "$c" ]; then
+			echo "a Bluetooth device is connected"
+			return 1
+		fi
+	done
+	if [ -e "$SHUB/spi1.0" ]; then
+		echo "the sensor hub is bound (s10e-minimal has not taken it down)"
+		return 1
+	fi
+	return 0
+}
+
+uptime_s() { cut -d. -f1 "$R/proc/uptime"; }
+
+# wifi_settled: Wi-Fi (loaded) has been up and connected for WIFI_SETTLE s and nothing is reloading it; else the reason
+# on stdout. Its interface index is noted with the uptime it was first seen at: a reload makes a new one
+wifi_settled() {
+	if [ -e "$LOCK" ] && ! flock -n "$LOCK" true 2>/dev/null; then
+		echo "Wi-Fi is being loaded or reloaded"
+		return 1
+	fi
+	idx=$(cat "$NET/ifindex" 2>/dev/null)
+	if [ -z "$idx" ]; then
+		echo "Wi-Fi is loaded but has no interface yet"
+		return 1
+	fi
+	now=$(uptime_s)
+	read -r seen_idx seen_at < "$WIFI_SEEN" 2>/dev/null || seen_idx=
+	if [ "$seen_idx" != "$idx" ]; then
+		seen_at=$now
+		echo "$idx $now" > "$WIFI_SEEN"
+	fi
+	if [ $((now - seen_at)) -lt "$WIFI_SETTLE" ]; then
+		echo "Wi-Fi came up $((now - seen_at)) s ago (deep after $WIFI_SETTLE s)"
+		return 1
+	fi
+	if [ "$(cat "$NET/operstate" 2>/dev/null)" != up ]; then
+		echo "Wi-Fi is loaded but not connected"
+		return 1
+	fi
+	return 0
+}
+
+# keep KEY FILE: FILE's value now, into the state file under KEY
+keep() {
+	v=$(cat "$2") || return 1
+	echo "$1 $v" >> "$STATE.new"
+}
+
+# set FILE VALUE
+set_to() {
+	echo "$2" > "$1" || { log "cannot write $2 to ${1#"$R"}"; return 1; }
+}
+
+prepare() {
+	# a prepare with no resume after it (s10e-sleepd stopped between the two): put that back first
+	[ ! -s "$STATE" ] || resume -1
+	why=$(why_not) || { echo "$why"; exit 3; }
+	rm -f "$STATE.new"
+	keep mode "$P/mode" && keep wakeup_int_en "$P/wakeup_int_en" && keep eint_wake "$P/eint_wake" &&
+		keep pstore_console "$P/pstore_console" && keep wdt "$WDT" && keep ufs "$UFS" ||
+		{ log "cannot read the settings"; rm -f "$STATE.new"; exit 1; }
+	[ ! -e "$MIF" ] || keep mif "$MIF" || { log "cannot read the MIF step"; rm -f "$STATE.new"; exit 1; }
+	[ ! -e "$NET/ifindex" ] || echo "wifi $(cat "$NET/ifindex")" >> "$STATE.new"
+	mv -f "$STATE.new" "$STATE" || exit 1
+	ok=0
+	set_to "$P/wakeup_int_en" $WAKEUP_INT_EN || ok=1
+	set_to "$P/eint_wake" $EINT_WAKE || ok=1
+	set_to "$P/pstore_console" Y || ok=1
+	set_to "$WDT" N || ok=1
+	[ ! -e "$MIF" ] || set_to "$MIF" 0 || ok=1
+	set_to "$UFS" 5 || ok=1
+	mark || ok=1
+	# last: from here the kernel takes a "mem"
+	[ $ok = 0 ] && set_to "$P/mode" 3 || exit 1
+	exit 0
+}
+
+# mark: the deep-asleep mark, as s10e-sleepd writes it (boot id, time, battery %), synced to the disk
+mark() {
+	mkdir -p "${MARK%/*}" || return 1
+	{ cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo "?"; date '+%F %T'; cat "$CAP" 2>/dev/null || echo -1; } \
+		> "$MARK.new" && mv -f "$MARK.new" "$MARK" && sync "$MARK" "${MARK%/*}" || { log "cannot write ${MARK#"$R"}"; return 1; }
+}
+
+# the PMU's word on the last SoC sleep (debugfs), as one line
+last_sleep() {
+	[ -r "$LAST" ] || return 0
+	grep -q '^wakeup stat' "$LAST" || { head -n 1 "$LAST"; return 0; }	# "No deep sleep yet"
+	awk '/^wakeup stat/ { w = $3 } /^APSOC down/ { a = $3 "->" $5 } /^MIF down/ { m = $3 "->" $5 }
+		/^early wake-ups/ { e = $3 "->" $5 }
+		END { printf "PMU wakeup stat %s, APSOC down %s, MIF down %s, early wake-ups %s", w, a, m, e }' "$LAST" | tr -d ','
+}
+
+# wifi_back ERRNO IFINDEX: Wi-Fi (up at prepare, interface IFINDEX) answering again after the sleep, or reloaded
+wifi_back() {
+	t0=$(cut -d' ' -f1 "$R/proc/uptime")
+	took() { awk -v t="$t0" '{printf "%.1f", $1 - t}' "$R/proc/uptime"; }
+	if [ "$(cat "$NET/ifindex" 2>/dev/null)" != "$2" ]; then
+		log "Wi-Fi was reloaded meanwhile (s10e-wifi-revive?): ${WLAN} $(cat "$NET/operstate" 2>/dev/null || echo gone)"
+		return 0
+	fi
+	# an early wake-up or a refused sleep (ERRNO not 0) left the link up: nothing was lost
+	[ "$1" = 0 ] || return 0
+	# a command the firmware does not answer takes 2 s; two tries, by the wall clock
+	end=$(($(date +%s) + 5))
+	while [ "$(date +%s)" -lt $end ]; do
+		if timeout 3 iw dev $WLAN link 2>/dev/null | grep -q '^Connected'; then
+			timeout 5 iw dev $WLAN station dump 2>/dev/null | grep -q '^Station' && c=connected
+		else
+			timeout 5 iw dev $WLAN info 2>/dev/null | grep -q txpower && c="not connected"
+		fi && { log "Wi-Fi kept through the sleep, answering ($c) $(took) s after the wake"; return 0; }
+		sleep 0.5
+	done
+	(
+		flock -w 30 9 || exit 1
+		# s10e-minimal took Wi-Fi down meanwhile: nothing to bring back
+		grep -qx wifi "$R/run/s10e-minimal" 2>/dev/null && exit 2
+		rmmod brcmfmac_wcc brcmfmac 2>/dev/null
+		rmmod pcie_exynos9820 2>/dev/null
+		modprobe pcie_exynos9820 || log "modprobe pcie_exynos9820 failed"
+	) 9>> "$LOCK"
+	case $? in
+	1) log "Wi-Fi did not answer after the sleep, and s10e-minimal's lock stayed held: not reloaded"; return 0 ;;
+	2) log "Wi-Fi did not answer after the sleep; s10e-minimal has it off now"; return 0 ;;
+	esac
+	# NetworkManager reconnects on its own; 20 s at most, by the wall clock
+	end=$(($(date +%s) + 20))
+	while [ "$(date +%s)" -lt $end ]; do
+		nmcli -t -f DEVICE,STATE device 2>/dev/null | grep -q "^$WLAN:connected\$" && break
+		sleep 0.5
+	done
+	st=$(nmcli -t -f DEVICE,STATE device 2>/dev/null | grep "^$WLAN:" | cut -d: -f2)
+	log "Wi-Fi did not answer after the sleep: reloaded, ${st:-no $WLAN} $(took) s after the wake"
+}
+
+resume() {
+	[ -s "$STATE" ] || exit 0
+	wifi_idx=
+	while read -r k v; do
+		case $k in
+		mode) set_to "$P/mode" "$v" ;;
+		pstore_console) set_to "$P/pstore_console" "$v" ;;
+		wakeup_int_en) set_to "$P/wakeup_int_en" "$v" ;;
+		eint_wake) set_to "$P/eint_wake" "$v" ;;
+		wdt) set_to "$WDT" "$v" ;;
+		mif) set_to "$MIF" "$v" ;;
+		ufs) set_to "$UFS" "$v" ;;
+		shub) [ -e "$SHUB/spi1.0" ] || set_to "$SHUB/bind" spi1.0 ;;
+		wifi) wifi_idx=$v ;;
+		esac
+	done < "$STATE"
+	rm -f "$STATE" "$MARK"
+	# the hub: unbound through every wake with the screen off (s10e-minimal); s10e-sensors checks it at the screen-on
+	[ -e "$SHUB/spi1.0" ] && hub="hub bound" || hub="hub unbound (screen off)"
+	case ${1:-} in
+	0) log "slept: $(last_sleep); $hub" ;;
+	-1) ;;
+	*) log "no sleep (errno $1): $(last_sleep); $hub" ;;
+	esac
+	[ -z "$wifi_idx" ] || [ "$1" = -1 ] || wifi_back "$1" "$wifi_idx"
+	exit 0
+}
+
+status() {
+	echo "mode $(cat "$P/mode" 2>/dev/null), eint_wake $(cat "$P/eint_wake" 2>/dev/null), wakeup_int_en $(cat "$P/wakeup_int_en" 2>/dev/null), pstore_console $(cat "$P/pstore_console" 2>/dev/null)"
+	echo "mem_sleep $(cat "$MEM_SLEEP" 2>/dev/null), MIF sleep $(cat "$MIF" 2>/dev/null) MHz, UFS spm_lvl $(cat "$UFS" 2>/dev/null), watchdog in suspend $(cat "$WDT" 2>/dev/null)"
+	if [ -s "$STATE" ]; then echo "armed (prepare without resume): $(tr '\n' ' ' < "$STATE")"; fi
+	if why=$(why_not); then echo "deep sleep: possible now"; else echo "deep sleep: not now ($why)"; fi
+	[ ! -r "$LAST" ] || echo "last: $(last_sleep)"
+	exit 0
+}
+
+case ${1:-} in
+prepare) prepare ;;
+resume) resume "${2:--1}" ;;
+status) status ;;
+*)
+	echo "usage: s10e-deep prepare | resume ERRNO | status" >&2
+	exit 2
+	;;
+esac

@@ -3,7 +3,8 @@
  * Two ways to read. Continuous: the pages one under the other, fitting the window's width, a small gap between
  * them, scrolled up and down. Page by page: one page (or spread) at a time, fitted whole into the window, the next
  * one beside it, swiped sideways. Either way, on a wide window two pages can stand side by side: a spread, as a
- * book lies open (the first page alone, as its cover, when the document has more than two).
+ * book lies open (the first page alone, as its cover, when the document has more than two). A book in Hebrew or
+ * Arabic lies the other way round: the next page on the left.
  *
  * Everything is in the reader's px. The zoom (1: fitted) scales the whole layout, gaps and all, so a point of the
  * content at (x, y) is at (x, y) * zoom / old_zoom after a zoom: what the pinch keeps under the fingers.
@@ -43,9 +44,17 @@ int        pdf_layout_get_n_pages  (PdfLayout *self);
 /* page by page (TRUE) or continuous (FALSE, the default) */
 void       pdf_layout_set_paged    (PdfLayout *self, gboolean paged);
 gboolean   pdf_layout_get_paged    (PdfLayout *self);
+/* a book's pages, laid out to the window's size already (pdf-style.h's pdf_style_page): shown at their own size, a
+ * point a px, not fitted, and in spreads paired from the first page (TRUE); else fitted (the default) */
+void       pdf_layout_set_natural  (PdfLayout *self, gboolean natural);
+gboolean   pdf_layout_get_natural  (PdfLayout *self);
 /* spreads: two pages side by side (TRUE) or one (the default) */
 void       pdf_layout_set_spreads  (PdfLayout *self, gboolean spreads);
 gboolean   pdf_layout_get_spreads  (PdfLayout *self);
+/* a book read right to left (Hebrew, Arabic): a spread's first page on the right, and page by page the next screen
+ * to the left of the one before (TRUE); else left to right (the default) */
+void       pdf_layout_set_right_to_left (PdfLayout *self, gboolean rtl);
+gboolean   pdf_layout_get_right_to_left (PdfLayout *self);
 /* the window: its size, and room kept at its top and bottom (under bars over it) before the first page and after
  * the last when scrolled to the ends */
 void       pdf_layout_set_viewport (PdfLayout *self, double width, double height, double top, double bottom);
@@ -62,6 +71,9 @@ int        pdf_layout_get_n_slots  (PdfLayout *self);
 void       pdf_layout_get_slot_pages (PdfLayout *self, int slot, int *first, int *last);
 /* page by page: where a screen starts, across */
 double     pdf_layout_get_slot_x   (PdfLayout *self, int slot);
+/* page by page: the screen a slot is, counted from the left: the slot itself, or right to left the other way round
+ * (so it is also the slot a screen is) */
+int        pdf_layout_get_screen   (PdfLayout *self, int slot);
 
 /* the scroll brought within the content */
 void       pdf_layout_clamp        (PdfLayout *self, double *x, double *y);

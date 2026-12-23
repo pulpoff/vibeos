@@ -11,12 +11,23 @@
 // is ringing, dialling or up), and while the stream they would play on is muted or at zero. Nothing here sets a volume
 // or moves a stream to be heard.
 //
-// Played with libcanberra through GSound, the one binding of it GJS has: its play_full does not wait for the sound, and
-// a sample cached with canberra.cache-control permanent sits in PipeWire's pulse sample cache, so a key's click starts
-// a stream from the server's memory instead of decoding the file. GNOME's own media keys change the canberra device to
-// the sink whose volume changes before they play (ca_context_change_device); GSound has no call for that, so the volume
-// sound names its sink as the stream's target.object, which libcanberra hands on to PipeWire with the stream's other
-// properties.
+// Held ready, never waited for (readysound.js ReadySound: a GStreamer stream made, linked and paused on its first sample,
+// all of it in GStreamer's own threads): a few clicks while the keyboard is up, two volume sounds while the screen is
+// on. A key or a volume step starts one that is ready, which plays in the output's next cycle, and the next is made
+// from an idle (ReadyPool); with none ready that sound is left out, never played late. Until 2026-12-22 they were
+// libcanberra's (GSound), whose play does not return until the sound server has made and linked the sound's stream: on
+// the Mi Pad 5 with a game running, the shell's main loop stood still 257 ms for each volume step, and the game and
+// the volume panel with it (no frame, no frame callback), so that a volume key pressed again and again held the whole
+// screen still for seconds; and each tap of the keyboard waited for the server too. The volume sound is the
+// freedesktop sound theme's (themeSound), as before, for the sink whose volume changed (its stream's target.object);
+// the click follows the default output.
+//
+// What the main loop still waits for: the pulse server's connection, which pulsesink makes on the calling thread, once,
+// from an idle after the start, held from then on while either sound is switched on (as the lock sounds hold theirs,
+// locksound.js), so that no stream made later waits for it; and as a sound that played is let go, pulsesink's cork and
+// flush, which the pulse server answers at once, making nothing (ReadySound's log says how long they took). Without
+// GStreamer the sounds go to the compositor's sound player (Meta.SoundPlayer: libcanberra in a thread of its own), as
+// the notifications' sounds do: later, never in the shell's way.
 //
 // While the keyboard is shown, with its clicks on and the screen on, a stream of silence is held open to the default
 // output (ClickStream: pw-cat playing silence, at 256 frames), as the Phone's keypad holds its tone stream while it is
@@ -32,6 +43,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {FlagFile} from './flagfile.js';
+import {PulseConnection, ReadySound, loadGst} from './readysound.js';
 
 export const SCHEMA = 'vibeos.Shell';
 export const KEYBOARD_KEY = 'keyboard-sounds';
@@ -252,80 +264,143 @@ export class CallWatch {
 
 // ---- playing ----------------------------------------------------------------------------------------------------------
 
-// libcanberra through GSound, which may not be there (the extension must load without it)
-export class Player {
-    // @GSound the module, or null: this one imports it when it is first needed
-    constructor(GSound = null) {
-        this._GSound = GSound;
-        this._tried = GSound !== null;
-        this._context = null;
-    }
+// how many of each are held ready: a click for each of a few quick taps (one took 30-40 ms to make on the desk, more on
+// a busy tablet), two volume sounds for a key's steps at the throttle's pace
+export const CLICKS_HELD = 3;
+export const VOLUME_HELD = 2;
+// the pulse server's connection, tried again this often, this many times, while it is not there (pipewire-pulse not
+// up yet at the start)
+const CONNECT_RETRY_MS = 5000;
+const CONNECT_TRIES = 6;
 
-    async load() {
-        if (!this._tried) {
-            this._tried = true;
-            try {
-                this._GSound = (await import('gi://GSound')).default;
-            } catch (e) {
-                console.warn(`vibeos: no GSound, no shell sounds: ${e.message}`);
-            }
-        }
-        return this._GSound !== null;
-    }
+// the click's stream: its event id, as libcanberra's was
+export const CLICK_PROPS = Object.freeze({'event.id': 'vibeos-key-tap', 'media.role': 'event', 'media.name': 'Key tap'});
 
-    // the context, connected to the sound server when it is first asked for: a short wait, once. A server that went away
-    // takes it with it, and the next sound opens a new one.
-    _open() {
-        if (!this._context) {
-            const context = new this._GSound.Context();
-            context.init(null);
-            context.open?.();
-            this._context = context;
-        }
-        return this._context;
-    }
+// the volume sound's stream, for the sink @target (a node name)
+export function volumeProps(target) {
+    return {'event.id': VOLUME_EVENT, 'media.role': 'event', 'media.name': 'Volume changed', 'target.object': target};
+}
 
-    // put @attrs's sample in the server's cache, so that the first sound of it is as fast as the rest
-    preload(attrs) {
-        if (!this._GSound)
-            return false;
-        try {
-            this._open().cache(attrs);
-            return true;
-        } catch (e) {
-            this._context = null;
-            console.warn(`vibeos: sound cache failed: ${e.message}`);
-            return false;
+// The freedesktop sound theme's @name, as libcanberra finds it: the first data directory with its stereo file, or with
+// a <name>.disabled there (chargesound.js's way of saying none), which is null; null where none has it
+export function themeSound(name, dirs = [GLib.get_user_data_dir(), ...GLib.get_system_data_dirs()]) {
+    for (const dir of dirs) {
+        const base = GLib.build_filenamev([dir, 'sounds', 'freedesktop', 'stereo', name]);
+        if (GLib.file_test(`${base}.disabled`, GLib.FileTest.EXISTS))
+            return null;
+        for (const ext of ['oga', 'ogg', 'wav']) {
+            if (GLib.file_test(`${base}.${ext}`, GLib.FileTest.IS_REGULAR))
+                return `${base}.${ext}`;
         }
     }
+    return null;
+}
 
-    // start @attrs; @done(error) when it has played, or was stopped by @cancellable (a Gio.Cancellable, optional). Does
-    // not wait for the sound.
-    play(attrs, done, cancellable = null) {
-        if (!this._GSound)
-            return false;
-        try {
-            this._open().play_full(attrs, cancellable, (context, res) => {
-                try {
-                    context.play_full_finish(res);
-                    done?.(null);
-                } catch (e) {
-                    // stopped on purpose: the context is as good as it was
-                    if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        this._context = null;
-                    done?.(e);
-                }
-            });
-            return true;
-        } catch (e) {
-            this._context = null;
-            console.warn(`vibeos: sound failed: ${e.message}`);
-            return false;
-        }
+// the compositor's sound player, for a sound that cannot be held ready (no GStreamer, no file): libcanberra in a
+// thread of its own, which never holds up the shell's main loop. @file a file, or @name the sound theme's
+export function compositorPlay({file = null, name = null, description = ''}) {
+    const player = globalThis.global?.display?.get_sound_player?.();
+    if (!player)
+        return;
+    if (file)
+        player.play_from_file(Gio.File.new_for_path(file), description, null);
+    else
+        player.play_from_theme(name, description, null);
+}
+
+// Up to @size of one sound held ready, made with the same stream properties: play() starts one that is ready and makes
+// the next from an idle. With none ready it is left out (false): a sound server slow to make streams makes the shell's
+// sounds fewer, never the shell slower, and never plays one late.
+export class ReadyPool {
+    // @make(props) => a ReadySound ({ready, over, play(done), stop()}), or null when none can be made now
+    constructor({make, size}) {
+        this._make = make;
+        this._size = size;
+        this._props = null;
+        this._key = null;
+        this._held = [];
+        this._playing = new Set();
+        this._fillId = 0;
     }
 
+    // the stream properties of what it holds, or null: nothing
+    get props() {
+        return this._props;
+    }
+
+    // how many are ready to start now
+    get ready() {
+        return this._held.filter(sound => sound.ready).length;
+    }
+
+    // Holds sounds with @props (an object of stream properties), or none (null). Those held with other properties are
+    // let go at once (one playing plays to its end); the new ones are made from an idle, one at a time.
+    hold(props) {
+        const key = props ? JSON.stringify(props) : null;
+        if (key !== this._key) {
+            this._key = key;
+            this._props = props;
+            this._letGo();
+        }
+        this._fill();
+    }
+
+    // Starts one that is ready: true; false when none is. @done(error) once it has played, as ReadySound's play()
+    play(done = null) {
+        const sound = this._held.find(s => s.ready);
+        if (!sound) {
+            this._fill();
+            return false;
+        }
+        this._held.splice(this._held.indexOf(sound), 1);
+        this._playing.add(sound);
+        const started = sound.play(error => {
+            this._playing.delete(sound);
+            done?.(error);
+        });
+        if (!started)
+            this._playing.delete(sound);
+        this._fill();
+        return started;
+    }
+
+    _fill() {
+        this._held = this._held.filter(sound => !sound.over);
+        if (this._fillId || !this._props || this._held.length >= this._size)
+            return;
+        this._fillId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._fillId = 0;
+            this._held = this._held.filter(sound => !sound.over);
+            if (!this._props || this._held.length >= this._size)
+                return GLib.SOURCE_REMOVE;
+            const sound = this._make(this._props);
+            // none can be made now (no file, no server): tried again at the next hold() or play(), not in a loop
+            if (!sound || sound.over)
+                return GLib.SOURCE_REMOVE;
+            this._held.push(sound);
+            this._fill();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _letGo() {
+        if (this._fillId)
+            GLib.source_remove(this._fillId);
+        this._fillId = 0;
+        const held = this._held;
+        this._held = [];
+        for (const sound of held)
+            sound.stop();
+    }
+
+    // lets go of all, and stops those playing
     destroy() {
-        this._context = null;
+        this._props = null;
+        this._key = null;
+        this._letGo();
+        for (const sound of [...this._playing])
+            sound.stop();
+        this._playing.clear();
     }
 }
 
@@ -400,17 +475,18 @@ export class ClickStream {
 
 export class Sounds {
     // everything but the default one can be replaced, for the tests: @settings vibeos.Shell's, @feedbackd feedbackd's,
-    // @motor whether there is a vibration motor, @calls {busy}, @player a Player, @mixer {defaultSink(), eventStream()},
-    // @clock the throttle's milliseconds, @log a function that takes a line, @stream a ClickStream
-    constructor({settings, feedbackd, motor, calls, player, mixer, clock, log, stream} = {}) {
+    // @motor whether there is a vibration motor, @calls {busy}, @mixer {get_default_sink(), get_event_sink_input()},
+    // @clock the throttle's milliseconds, @log a function that takes a line, @stream a ClickStream; @maker
+    // {connect() => {ok, destroy()}, make(file, props, log) => a ReadySound}, else GStreamer's once it has loaded, or
+    // false: none (the sounds go to @fallback); @fallback ({file, name, description}) => void, the compositor's player;
+    // @volumeFile the volume sound's file (null: none, it goes to @fallback); @retryMs the connection's retry
+    constructor({settings, feedbackd, motor, calls, mixer, clock, log, stream, maker, fallback, volumeFile, retryMs} = {}) {
         const source = Gio.SettingsSchemaSource.get_default();
         const lookup = id => source?.lookup(id, true) ? new Gio.Settings({schema_id: id}) : null;
         this._settings = settings === undefined ? lookup(SCHEMA) : settings;
         this._feedbackd = feedbackd === undefined ? lookup(FEEDBACKD_SCHEMA) : feedbackd;
         this._motor = motor ?? hasMotor();
         this._calls = calls ?? new CallWatch();
-        this._player = player ?? new Player();
-        this._mixer = mixer ?? null;
         this._throttle = new Throttle(THROTTLE_MS, clock);
         this._flag = log ? null : new FlagFile('vibeos-sound-log');
         this._log = log ?? (line => {
@@ -419,36 +495,60 @@ export class Sounds {
         });
         this._now = clock ? () => Math.round(clock() * 1000) : () => GLib.get_monotonic_time();
         this._stream = stream ?? new ClickStream({log: line => this._log(line)});
-        this._shown = false;
-        // the switch turned while the keyboard is up
-        this._settingsId = this._settings?.connect?.(`changed::${KEYBOARD_KEY}`, () => this._syncStream()) ?? 0;
-        this._preloadTries = 0;
-        this._preloadId = 0;
+        this._maker = maker || null;
+        this._noMaker = maker === false;
+        this._loading = false;
+        this._fallback = fallback ?? compositorPlay;
+        this._volumeFile = volumeFile === undefined ? themeSound(VOLUME_EVENT) : volumeFile;
+        this._retryMs = retryMs ?? CONNECT_RETRY_MS;
+        this._connection = null;        // the pulse server's, held while either sound is switched on
+        this._connectId = 0;
+        this._connectTries = 0;
+        this._clicks = new ReadyPool({make: props => this._make('tap', KEY_SAMPLE, props), size: CLICKS_HELD});
+        this._volumes = new ReadyPool({make: props => this._make('volume', this._volumeFile, props), size: VOLUME_HELD});
+        this._shown = false;            // the keyboard, with the screen on
+        this._screenOn = true;
+        this._target = null;            // the sink of the last volume step, when it is not the default one
+        this._mixer = null;
+        this._mixerIds = [];
+        this._started = false;
         this._destroyed = false;
-        // the key's sample goes into the server's cache once the session is up and the shell is idle
-        this._preloadId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
-            this._preloadId = 0;
-            this._preload();
+        // either switch turned
+        this._settingsIds = [KEYBOARD_KEY, VOLUME_KEY].map(key =>
+            this._settings?.connect?.(`changed::${key}`, () => this._sync()) ?? 0);
+        // nothing is loaded, connected or made in the extension's enable(): from an idle once the session is up
+        this._startId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
+            this._startId = 0;
+            this._started = true;
+            this._sync();
             return GLib.SOURCE_REMOVE;
         });
+        if (mixer)
+            this.setMixer(mixer);
     }
 
-    // @mixer: the shell's Gvc.MixerControl (the default sink, the event stream)
+    // @mixer: the shell's Gvc.MixerControl (the default sink, the event stream); the volume sound is held for its
+    // default sink, made again when that moves
     setMixer(mixer) {
+        for (const id of this._mixerIds)
+            this._mixer.disconnect(id);
+        this._mixerIds = [];
         this._mixer = mixer;
+        if (mixer?.connect) {
+            this._mixerIds = ['default-sink-changed', 'state-changed'].map(signal => mixer.connect(signal, () => {
+                this._target = null;
+                this._sync();
+            }));
+        }
+        this._sync();
     }
 
     get motor() {
         return this._motor;
     }
 
-    // the player (libcanberra); and for the lock screen's sounds (locksound.js, which play through GStreamer):
-    // whether a call is on, and the streams a sound would play on (the default sink, and the event stream when there
-    // is one), as the click's silence goes by them
-    get player() {
-        return this._player;
-    }
-
+    // for the lock screen's sounds (locksound.js): whether a call is on, and the streams a sound would play on (the
+    // default sink, and the event stream when there is one), as the click's silence goes by them
     get inCall() {
         return this._calls.busy;
     }
@@ -457,51 +557,144 @@ export class Sounds {
         return this._streams(this._mixer?.get_default_sink?.() ?? null);
     }
 
+    // how many are ready now, for the tests and the log
+    get held() {
+        return {clicks: this._clicks.ready, volume: this._volumes.ready};
+    }
+
     isEnabled(key) {
         return enabled(this._settings, key, this._motor);
     }
 
-    // The keyboard is up and the screen on (@shown), or not: the keyboard's stream is held while it is and its clicks
-    // are on (extension.js calls this on the keyboard's visibility-changed and the power's state-changed)
+    // The keyboard is up and the screen on (@shown), or not: the keyboard's stream and its clicks are held while it is
+    // and its clicks are on (extension.js calls this on the keyboard's visibility-changed and the power's
+    // state-changed)
     keyboardShown(shown) {
         this._shown = shown;
-        this._syncStream();
+        this._sync();
     }
 
-    _syncStream() {
-        this._stream.hold(this._shown && !this._destroyed && this.isEnabled(KEYBOARD_KEY));
+    // The screen is on (@on), or off: the volume sounds are held while it is on, let go while it is off (the
+    // connection stays, so that making them again as it comes on waits for no server). extension.js, with the above.
+    screenOn(on) {
+        this._screenOn = on;
+        this._sync();
     }
 
-    _attrs() {
-        // the event id is the sample's name in the server's cache (which canberra needs to cache it); the file is what is
-        // loaded into it
-        return {
-            'event.id': 'vibeos-key-tap',
-            'media.filename': KEY_SAMPLE,
-            'media.role': 'event',
-            'media.name': 'Key tap',
-            'canberra.cache-control': 'permanent',
-        };
-    }
-
-    async _preload() {
-        if (this._destroyed)
+    // what is held, from the switches, the keyboard and the screen; GStreamer and the connection first, from idles
+    _sync() {
+        const clicks = !this._destroyed && this.isEnabled(KEYBOARD_KEY);
+        const volume = !this._destroyed && this.isEnabled(VOLUME_KEY);
+        this._stream.hold(this._shown && clicks);
+        if (this._destroyed || !this._started)
             return;
-        // on a phone too: the switch can be turned on at any time, and the first click must not wait
-        if (!await this._player.load())
+        if (!clicks && !volume) {
+            this._clicks.hold(null);
+            this._volumes.hold(null);
+            this._disconnect();
             return;
-        if (this._destroyed)
-            return;
-        if (this._player.preload(this._attrs()))
-            return;
-        // pipewire-pulse was not up yet: again in a few seconds, a few times
-        if (++this._preloadTries < 6) {
-            this._preloadId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 5, () => {
-                this._preloadId = 0;
-                this._preload();
-                return GLib.SOURCE_REMOVE;
-            });
         }
+        if (this._noMaker)
+            return;
+        if (!this._maker) {
+            this._loadMaker();
+            return;
+        }
+        if (!this._connection?.ok) {
+            this._scheduleConnect();
+            return;
+        }
+        this._clicks.hold(clicks && this._shown ? CLICK_PROPS : null);
+        const target = this._volumeTarget();
+        this._volumes.hold(volume && this._screenOn && this._volumeFile && target ? volumeProps(target) : null);
+    }
+
+    _volumeTarget() {
+        return this._target ?? this._mixer?.get_default_sink?.()?.name ?? null;
+    }
+
+    // GStreamer, loaded once either sound is switched on, after the start: a phone with both off never loads it
+    _loadMaker() {
+        if (this._maker || this._noMaker || this._loading)
+            return;
+        this._loading = true;
+        loadGst().then(Gst => {
+            this._loading = false;
+            if (this._destroyed)
+                return;
+            if (!Gst) {
+                this._noMaker = true;
+                return;
+            }
+            this._maker = {
+                connect: () => new PulseConnection(Gst),
+                make: (file, props, log) => new ReadySound(Gst, file, {props, log}),
+            };
+            this._sync();
+        });
+    }
+
+    // the connection from an idle, never from a key, a step or the keyboard's showing; again later while it fails
+    _scheduleConnect() {
+        if (this._connectId)
+            return;
+        const run = () => {
+            this._connectId = 0;
+            if (this._connect()) {
+                this._connectTries = 0;
+                this._sync();
+            } else if (++this._connectTries < CONNECT_TRIES) {
+                this._connectId = GLib.timeout_add(GLib.PRIORITY_LOW, this._retryMs, run);
+            }
+            return GLib.SOURCE_REMOVE;
+        };
+        this._connectId = GLib.idle_add(GLib.PRIORITY_LOW, run);
+    }
+
+    _connect() {
+        if (this._connection?.ok)
+            return true;
+        this._connection?.destroy();
+        try {
+            this._connection = this._maker.connect();
+        } catch (e) {
+            this._connection = null;
+            console.warn(`vibeos: the sounds' connection: ${e.message}`);
+        }
+        if (!this._connection?.ok)
+            this._log('no connection to the pulse server');
+        return !!this._connection?.ok;
+    }
+
+    _disconnect() {
+        if (this._connectId)
+            GLib.source_remove(this._connectId);
+        this._connectId = 0;
+        this._connection?.destroy();
+        this._connection = null;
+    }
+
+    _make(what, file, props) {
+        if (!file || !this._maker)
+            return null;
+        try {
+            return this._maker.make(file, props, line => this._log(`${what} ${line}`));
+        } catch (e) {
+            console.warn(`vibeos: the ${what} sound: ${e.message}`);
+            return null;
+        }
+    }
+
+    // @pool's sound: one held ready, started; without GStreamer, or for a sound with no file to hold, the compositor's
+    // player (@what). What became of it, for the log
+    _start(pool, what, done) {
+        if (this._noMaker || !what.held) {
+            this._fallback(what);
+            return 'sent to the compositor\'s player';
+        }
+        if (pool.play(done))
+            return 'started';
+        return pool.props ? 'left out (none ready yet)' : 'left out (none held)';
     }
 
     _streams(sink) {
@@ -536,10 +729,10 @@ export class Sounds {
             this._log(`tap t=${t0} silent (${reason})`);
             return;
         }
-        const sent = this._player.play(this._attrs(), error => {
+        const how = this._start(this._clicks, {file: KEY_SAMPLE, description: 'Key tap', held: true}, error => {
             this._log(`tap t=${t0} done t=${this._now()} (${this._now() - t0} us)${error ? ` error ${error.message}` : ''}`);
         });
-        this._log(`tap t=${t0} play ${sent ? 'sent' : 'not sent'} t=${this._now()} (${this._now() - t0} us)`);
+        this._log(`tap t=${t0} ${how} t=${this._now()} (${this._now() - t0} us)`);
     }
 
     // the volume of @stream (a sink) was just changed by a step of a key or the slider
@@ -560,32 +753,37 @@ export class Sounds {
             this._log(`volume t=${t0} throttled`);
             return;
         }
-        const sent = this._player.play({
-            'event.id': VOLUME_EVENT,
-            'media.role': 'event',
-            'media.name': 'Volume changed',
-            'canberra.xdg-theme.name': 'freedesktop',
-            // the sink whose volume changed, wherever the default is
-            'target.object': stream.name,
-        }, error => {
-            this._log(`volume t=${t0} done t=${this._now()}${error ? ` error ${error.message}` : ''}`);
-        });
-        this._log(`volume t=${t0} play ${sent ? 'sent' : 'not sent'} sink=${stream.name} ` +
-            `t=${this._now()} (${this._now() - t0} us)`);
+        // a sink that is not the one held for: its own from now on (this step's is left out)
+        if (stream.name !== this._volumeTarget()) {
+            this._target = stream.name;
+            this._sync();
+        }
+        const how = this._start(this._volumes,
+            {name: VOLUME_EVENT, description: 'Volume changed', held: !!this._volumeFile}, error => {
+                this._log(`volume t=${t0} done t=${this._now()}${error ? ` error ${error.message}` : ''}`);
+            });
+        this._log(`volume t=${t0} ${how} sink=${stream.name} t=${this._now()} (${this._now() - t0} us)`);
     }
 
     destroy() {
         this._destroyed = true;
         this._stream.destroy();
-        if (this._settingsId)
-            this._settings.disconnect(this._settingsId);
-        this._settingsId = 0;
-        if (this._preloadId)
-            GLib.source_remove(this._preloadId);
-        this._preloadId = 0;
+        for (const id of this._settingsIds) {
+            if (id)
+                this._settings.disconnect(id);
+        }
+        this._settingsIds = [];
+        for (const id of this._mixerIds)
+            this._mixer.disconnect(id);
+        this._mixerIds = [];
+        if (this._startId)
+            GLib.source_remove(this._startId);
+        this._startId = 0;
+        this._clicks.destroy();
+        this._volumes.destroy();
+        this._disconnect();
         this._calls.destroy?.();
         this._flag?.destroy();
-        this._player.destroy();
     }
 }
 

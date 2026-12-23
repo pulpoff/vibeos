@@ -1,15 +1,7 @@
 /* Add podcast's styles: its search field and suggestions, the directories' results, Discover, a podcast's preview
  * and a podcast list's import (pod-add.c) */
 
-/* ---- buttons filled with the primary colour (Subscribe, Import): the fill is the pressable's own, and so are its
- * 40 dp height and 24 dp sides (.pod-filled-button, lists.css); the label has no padding of its own, or a phone's
- * preview had room only for "Open pod…" ---- */
-
-.pod-filled-button-label {
-  color: @vibeos_on_primary;
-  font-size: 14sp;
-  font-weight: 500;
-}
+/* (the buttons filled with the primary colour, Subscribe and Import, are libvibeos's: vibeos-filled-button) */
 
 /* ---- Add podcast ---- */
 
@@ -17,10 +9,9 @@
   padding-bottom: 16dp;
 }
 
+/* the pill is libvibeos's search field (vibeos-search-field: 52 dp, its corners half that); here its place, and its
+ * glyph 16 dp in */
 .pod-search-pill {
-  background-color: @vibeos_surface_container_high;
-  border-radius: 28dp;
-  min-height: 56dp;
   margin: 8dp 16dp 0 16dp;
   padding: 0 16dp;
 }
@@ -78,16 +69,7 @@
   margin: 8dp 16dp 16dp 24dp;
 }
 
-.pod-country {
-  border: 1dp solid @vibeos_outline;
-  border-radius: 8dp;
-  padding: 6dp 12dp;
-  min-height: 24dp;
-  font-size: 14sp;
-  font-weight: 500;
-  color: @vibeos_on_surface;
-}
-
+/* the country: libvibeos's chip (vibeos-chip), its glyphs small */
 .pod-country image {
   -gtk-icon-size: 14dp;
   color: @vibeos_on_surface_variant;
@@ -108,15 +90,17 @@ poddiscover .pod-powered {
 
 /* ---- the search ---- */
 
-/* in the bar, where the title would be: after the back arrow, before Clear */
+/* in the bar, where the title would be (VIBEOS_TOP_BAR_TITLE_BACK_X): after the back arrow, before Clear; as tall as
+ * every search field (VIBEOS_SEARCH_BAR_HEIGHT) */
 .pod-bar-search {
-  margin-left: 80dp;
+  min-height: 52dp;
+  margin-left: 72dp;
   margin-right: 64dp;
 }
 
 .pod-bar-search:dir(rtl) {
   margin-left: 64dp;
-  margin-right: 80dp;
+  margin-right: 72dp;
 }
 
 listview.pod-results,

@@ -747,6 +747,9 @@ ct_window_new (GtkApplication *app, CtStore *store, GSettings *settings)
   gtk_overlay_add_overlay (GTK_OVERLAY (root), shell->snackbar);
   gtk_overlay_add_overlay (GTK_OVERLAY (root), make_toast (shell));
   vibeos_window_set_content (GTK_WINDOW (window), root);
+  /* a search bar runs across the top: as a window of its own on a tablet, a grip at the top's middle is its handle
+   * (libvibeos's vibeos-window-mode.h) */
+  vibeos_window_mode_add_grip (GTK_WINDOW (window));
 
   pager_push (shell->pager, make_home (shell));
   gtk_box_prepend (GTK_BOX (row), shell->nav_rail);

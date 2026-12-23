@@ -5,6 +5,8 @@
  *   /feed.xml             the feed, ETag "feed-vN" and Last-Modified: 304 to a request that has them
  *   /audio/N.wav          episode N, a tone of `seconds`, with ranges and If-Range on its ETag "wav-N-T"
  *   /broken/N.wav         episode N, which breaks off half way the first `breaks` times it is asked for
+ *   /held/N.wav           episode N, its first half, then nothing until pod_test_server_release_held ()
+ *   /busy/N.wav           503, every time
  *   /html/N.wav           a sign-in page (text/html) instead of the episode
  *   /permanent            301 to /feed.xml; /permanent2: 308 to /permanent
  *   /temporary            302 to /feed.xml; /mixed: 301 to /temporary
@@ -56,6 +58,9 @@ void           pod_test_server_set_version (PodTestServer *server, int version);
 /* the episodes' files change: a new ETag, so that a resume starts again */
 void           pod_test_server_touch_audio (PodTestServer *server);
 void           pod_test_server_set_breaks  (PodTestServer *server, guint breaks);
+/* /held/N.wav's answers held half sent now; the rest of them sent */
+guint          pod_test_server_held        (PodTestServer *server);
+void           pod_test_server_release_held (PodTestServer *server);
 void           pod_test_server_move_old    (PodTestServer *server);
 /* how long the episodes' tones are (default 3 s) */
 void           pod_test_server_set_seconds (PodTestServer *server, guint seconds);

@@ -1,0 +1,341 @@
+#!/bin/sh
+# nabu-sleepd: the Xiaomi Pad 5 suspends when its screen goes off, as the phones do. nabu-sleepd.service runs it.
+#
+# Until now nothing suspended the tablet but gnome-settings-daemon's automatic suspend, after 15 idle minutes: with
+# the screen off it stayed fully awake for those 15 minutes, at about 180 mA (2026-12-22). The phones' sleepd
+# (sleepd/sleepd.c) suspends the kernel itself, with logind's suspend targets masked. The tablet's suspend is logind's,
+# and sleep.target runs nabu-sleep-screen, nabu-sleep-audio and nabu-sensors-resume around it: the sound card closed
+# first above all (with the speaker's PCM open the CPUs are awake 5.5-6 % of a sleep, with false hard-LOCKUP reports;
+# 0.16 % with it closed). So this asks logind for each suspend, and all of them run around every one, as before.
+#
+# DELAY s (2 minutes) after the screen saver of seat0's active session goes active (the screen off), it suspends; the
+# screen on in between starts the 2 minutes again at the next screen-off. Unless
+#  - a logind block inhibitor covers sleep (an install, Podcasts' downloads, vibeos-wakeup's moment after an alarm);
+#    logind (systemd 257 and later) refuses root's suspend through one too, which counts the same;
+#  - a session inhibitor covers suspend (gnome-session's, for a GtkApplication);
+#  - a PipeWire audio node runs, of any user (music, a recording, Bluetooth audio). The speaker's PCM is no guide on
+#    this card: it stays open and running once anything has played (WirePlumber's suspend timeout is 0,
+#    50-nabu-alsa.conf), so /proc/asound says RUNNING with nothing playing. A node says "running" only while a stream
+#    plays through it, and "idle" when none does (the phones' sleepd looks at the PCMs, which close there);
+#  - it is within BOOT_GRACE s of the boot, or a shutdown or reboot has begun;
+#  - nabu.nosleep is on the kernel command line: then it does nothing at all.
+# The charger or a USB cable does not hold it, as on the phones. While something holds it, it looks again every
+# POLL s. A kernel wakeup event that comes during the way down cancels the suspend (the kernel's EBUSY).
+# After any resume, its own or anyone's (gnome-settings-daemon's automatic suspend, a `systemctl suspend`), with the
+# screen still off (an RTC alarm, the charger), it suspends again once sleep.target's units are done and WAKE_HOLD s
+# have passed (a unit still at work 2 minutes on is let be). The power key wakes the tablet and the shell
+# (nabu-sleep-screen); with the screen on it does nothing.
+# A try that ends in no sleep (cancelled, refused, logind's error), or in a sleep over within SHORT s of the try, has
+# failed: the next try comes 10 s later; after the third such try in a row 60 s, then twice as long each time, up to
+# 10 minutes. Each try costs every task a freeze and a thaw, the Wi-Fi a disconnect and a reconnect, and the SLPI its
+# FastRPC servers' restart (a full battery on the charger cancelled 246 sleeps in 30 minutes on the S10e, which tried
+# again every second; 2026-12-21). A sleep that lasts, or the screen on, ends the backoff.
+#
+# nabu-sleepd --check: what it sees now (the screen, what would hold it), once, and no suspend.
+set -u
+DELAY=120	# after the screen goes off: 2 minutes (the owner's choice, 2026-12-22; the phones' sleepd waits 5 s)
+WAKE_HOLD=10	# awake after a resume with the screen still off (once the units are done)
+POLL=10		# look again while something holds it
+BOOT_GRACE=150	# no suspend this soon after the boot
+SHORT=20	# a sleep over this soon after its try has failed
+ON_POLL=3	# while the screen is on: how often it reads the panel's DPMS
+# Desk tests only (nabu-sleepd-test.sh): NABU_SLEEPD_ROOT stands in for / for the files it reads; the commands are
+# the PATH's
+R=${NABU_SLEEPD_ROOT:-}
+STATS=$R/sys/power/suspend_stats
+SLEEP_UNITS="sleep.target suspend.target systemd-suspend.service nabu-sleep-screen.service nabu-sleep-audio.service nabu-sensors-resume.service"
+
+say() { echo "$*"; }
+
+# CLOCK_BOOTTIME in whole seconds, into UP (a sleep counts)
+now() {
+	read -r UP _ < "$R/proc/uptime"
+	UP=${UP%.*}
+}
+
+# the suspends so far: SS succeeded, SF failed, ST both
+stats() {
+	read -r SS < "$STATS/success" 2> /dev/null || SS=0
+	read -r SF < "$STATS/fail" 2> /dev/null || SF=0
+	ST="$SS $SF"
+}
+
+# a DSI output is on (the panel's DPMS, as the kernel says: no D-Bus call while the screen is on)
+lit() {
+	for d in "$R"/sys/class/drm/card*-DSI-*/dpms; do
+		[ -r "$d" ] && read -r v < "$d" && [ "$v" = On ] && return 0
+	done
+	return 1
+}
+
+# seat0's active session: its user's SUID, SGID, SHOME; 1 if there is none
+session() {
+	sid=$(loginctl show-seat seat0 -p ActiveSession --value 2> /dev/null)
+	[ -n "$sid" ] || return 1
+	SUID=$(loginctl show-session "$sid" -p User --value 2> /dev/null)
+	[ -n "$SUID" ] && [ -S "$R/run/user/$SUID/bus" ] || return 1
+	user "$SUID"
+}
+
+# UID's SGID and SHOME; 1 if it has no passwd entry
+user() {
+	IFS=: read -r _ _ _ SGID _ SHOME _ << EOF
+$(getent passwd "$1")
+EOF
+	[ -n "$SGID" ]
+}
+
+# CMD...: run as SUID (SGID, SHOME), with its runtime directory and session bus. setpriv, not runuser: no PAM session
+# opened and logged for each look
+as() {
+	timeout 5 setpriv --reuid="$SUID" --regid="$SGID" --clear-groups -- env -i PATH="$PATH" HOME="$SHOME" \
+		XDG_RUNTIME_DIR="/run/user/$SUID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUID/bus" "$@" 2> /dev/null
+}
+
+# the screen is off: seat0's session's screen saver is active (no session or no shell: nobody knows, so it is on)
+off() {
+	session && as gdbus call --session --timeout 3 -d org.gnome.ScreenSaver -o /org/gnome/ScreenSaver \
+		-m org.gnome.ScreenSaver.GetActive | grep -q true
+}
+
+# ---- what holds it awake: each prints why, or nothing ----
+
+# a logind block inhibitor that covers sleep
+logind_hold() {
+	v=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager \
+		BlockInhibited 2> /dev/null)
+	v=${v#s \"}
+	case ":${v%\"}:" in
+	*:sleep:*) ;;
+	*) return 0 ;;
+	esac
+	who=$(systemd-inhibit --list --no-pager --no-legend 2> /dev/null | awk '$NF == "block" && /sleep/ {
+		$1 = $1; print; exit }')
+	echo "a block inhibitor: ${who:-?}"
+}
+
+# a session inhibitor that covers suspend (GSM_INHIBITOR_FLAG_SUSPEND, 4)
+session_hold() {
+	session || return 0
+	as gdbus call --session --timeout 3 -d org.gnome.SessionManager -o /org/gnome/SessionManager \
+		-m org.gnome.SessionManager.IsInhibited 4 | grep -q true && echo "a session inhibitor"
+}
+
+# a PipeWire audio node that runs: a sink or source (ALSA, Bluetooth, a filter's) or a stream, in any user's PipeWire
+# (the session's, the greeter's)
+audio_hold() {
+	for sock in "$R"/run/user/*/pipewire-0; do
+		[ -S "$sock" ] || continue
+		SUID=${sock%/pipewire-0}
+		SUID=${SUID##*/}
+		user "$SUID" || continue
+		as pw-dump -N | awk '
+			/^  \{/ { node = 0; st = ""; name = ""; cls = ""; next }
+			/^    "type": "PipeWire:Interface:Node"/ { node = 1 }
+			node && st == "" && /^      "state": / { st = $2; gsub(/[",]/, "", st) }
+			node && name == "" && /"node\.name": / { name = $0; sub(/.*"node\.name": "/, "", name); sub(/".*/, "", name) }
+			node && cls == "" && /"media\.class": / { cls = $0; sub(/.*"media\.class": "/, "", cls); sub(/".*/, "", cls) }
+			/^  \}/ && node && st == "running" && cls ~ /^(Audio\/(Sink|Source|Duplex)|Stream\/(Output|Input)\/Audio)$/ {
+				n = n (n ? ", " : "") name }
+			END { if (n) print "audio playing (" n ")" }'
+	done | head -n 1
+}
+
+# a shutdown or reboot has begun
+shutting_down() {
+	[ "$(systemctl is-system-running 2> /dev/null)" = stopping ] ||
+		busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager \
+			PreparingForShutdown 2> /dev/null | grep -q true
+}
+
+# what holds it awake now, or nothing
+hold() {
+	now
+	if [ "$UP" -lt "$BOOT_GRACE" ]; then
+		echo "the boot (its first $BOOT_GRACE s)"
+		return
+	fi
+	why=$(logind_hold)
+	[ -n "$why" ] || why=$(session_hold)
+	[ -n "$why" ] || why=$(audio_hold)
+	echo "$why"
+}
+
+# a suspend on its way, or sleep.target's units still at work after one
+sleeping() {
+	systemctl show -P ActiveState $SLEEP_UNITS 2> /dev/null | grep -q -x -E 'active|activating|deactivating|reloading'
+}
+
+# the interrupt that woke it, as /proc/interrupts names it
+woken_by() {
+	read -r irq < "$R/sys/power/pm_wakeup_irq" 2> /dev/null || { echo "no interrupt"; return; }
+	name=$(awk -v i="$irq:" '$1 == i { print $NF; exit }' "$R/proc/interrupts" 2> /dev/null)
+	echo "IRQ $irq${name:+ ($name)}"
+}
+
+if [ "${1:-}" = --check ]; then
+	now
+	stats
+	if off; then echo "screen: off (the screen saver active)"; elif lit; then echo "screen: on"; else
+		echo "screen: on as far as it knows (the panel is off, but no screen saver says so)"; fi
+	why=$(hold)
+	echo "held by: ${why:-nothing}"
+	shutting_down && echo "a shutdown or reboot has begun"
+	sleeping && echo "a suspend on its way, or sleep.target's units at work:" \
+		"$(systemctl show -p Id -p ActiveState $SLEEP_UNITS 2> /dev/null | paste -sd ' ')"
+	echo "boot $UP s ago; suspends: $SS succeeded, $SF failed"
+	echo "a suspend $DELAY s after the screen goes off, again $WAKE_HOLD s after a wake with it still off"
+	exit 0
+fi
+
+case " $(cat "$R/proc/cmdline" 2> /dev/null) " in
+*" nabu.nosleep "*)
+	say "nabu.nosleep on the kernel command line: no suspend at screen-off"
+	exit 0
+	;;
+esac
+
+
+say "following seat0's screen: a suspend $DELAY s after it goes off (logind's, sleep.target's units around it)"
+screen=on	# as last seen
+next=0		# boottime: no try before this
+fails=0		# tries in a row that failed
+held=		# what held it, as last said
+busy=		# boottime since sleep.target's units were seen at work, with no suspend counted
+busy_said=
+stats
+seen=$ST
+while :; do
+	now
+	if [ $screen = on ]; then
+		# while the panel is on, a read of its DPMS every ON_POLL s, and nothing else
+		if lit || ! off; then
+			fails=0
+			held=
+			stats
+			seen=$ST
+			sleep $ON_POLL
+			continue
+		fi
+		screen=off
+		next=$((UP + DELAY))
+	elif lit && ! off; then
+		# the panel lit, and no screen saver: the screen came on
+		screen=on
+		continue
+	fi
+	# anyone's suspend since it last looked: sleep.target's units first, then WAKE_HOLD s awake
+	stats
+	if [ "$ST" != "$seen" ]; then
+		i=0
+		while [ $i -lt 120 ] && sleeping; do
+			sleep 1
+			i=$((i + 1))
+		done
+		stats
+		seen=$ST
+		now
+		next=$((UP + WAKE_HOLD))
+	fi
+	# meanwhile the panel's DPMS only (it lights for the screen to come on)
+	if [ "$UP" -lt "$next" ]; then
+		w=$((next - UP))
+		sleep $((w < ON_POLL ? w : ON_POLL))
+		continue
+	fi
+	off || { screen=on; continue; }
+	if [ "$UP" -lt "$BOOT_GRACE" ]; then
+		[ -n "$held" ] || say "the screen is off, held awake by the boot (its first $BOOT_GRACE s)"
+		held=boot
+		next=$BOOT_GRACE
+		continue
+	fi
+	why=$(hold)
+	if [ -n "$why" ]; then
+		[ "$why" = "$held" ] || say "the screen is off, held awake by $why"
+		held=$why
+		now
+		next=$((UP + POLL))
+		continue
+	fi
+	if sleeping; then
+		# a suspend on its way (gnome-settings-daemon's, or anyone's): the stats tell when it is over. Units at work
+		# for 2 minutes with no suspend counted (a hook that does not end) are let be, with one line
+		[ -n "$busy" ] || busy=$UP
+		if [ $((UP - busy)) -lt 120 ]; then
+			next=$((UP + ON_POLL))
+			continue
+		fi
+		[ "$busy_said" ] || say "sleep.target's units at work for 2 minutes with no suspend: a try all the same"
+		busy_said=1
+	else
+		busy=
+		busy_said=
+	fi
+	if shutting_down; then
+		say "a shutdown or reboot has begun: no more suspends"
+		exit 0
+	fi
+	held=
+	# the suspend: logind's, and whatever sleep.target runs around it
+	stats
+	s0=$SS
+	f0=$SF
+	t0=$UP
+	result=
+	if ! out=$(systemctl suspend 2>&1); then
+		case $out in
+		*nhibit*)
+			held="a block inhibitor"
+			say "the screen is off, held awake by $held (logind: $out)"
+			now
+			next=$((UP + POLL))
+			continue
+			;;
+		esac
+		result="logind: $out"
+	else
+		# its end: a suspend counted, succeeded or failed, and sleep.target's units done (2 minutes awake at most)
+		i=0
+		while [ $i -lt 120 ]; do
+			sleep 1
+			stats
+			[ "$SS $SF" != "$s0 $f0" ] && ! sleeping && break
+			i=$((i + 1))
+		done
+		now
+		t=$((UP - t0))
+		if [ "$SS" -gt "$s0" ] && { [ $t -ge $SHORT ] || ! off; }; then
+			say "slept, back $t s after the try, woken by $(woken_by)"
+			fails=0
+		elif [ "$SS" -gt "$s0" ]; then
+			result="a sleep over $t s after the try, woken by $(woken_by)"
+		elif [ "$SF" -gt "$f0" ]; then
+			read -r err < "$STATS/last_failed_errno" 2> /dev/null || err=
+			read -r dev < "$STATS/last_failed_dev" 2> /dev/null || dev=
+			result="the kernel's suspend failed (${err:-?}${dev:+, $dev})"
+		else
+			result="no suspend within 2 minutes of the try"
+		fi
+	fi
+	stats
+	seen=$ST
+	now
+	if [ -n "$result" ]; then
+		fails=$((fails + 1))
+		wait=10
+		if [ $fails -ge 3 ]; then
+			wait=60
+			k=3
+			while [ $k -lt $fails ] && [ $wait -lt 600 ]; do
+				wait=$((wait * 2))
+				k=$((k + 1))
+			done
+			[ $wait -le 600 ] || wait=600
+		fi
+		say "$result: the next try in $wait s ($fails failed in a row)"
+		next=$((UP + wait))
+	else
+		next=$((UP + WAKE_HOLD))
+	fi
+done

@@ -90,14 +90,9 @@
   padding: 4dp 0;
 }
 
-.pod-chip:checked {
-  background-color: @vibeos_secondary_container;
-  color: @vibeos_on_secondary_container;
-  border-color: transparent;
-}
-
 /* ---- the search ---- */
 
+/* the field in the bar: as tall as every search field (VIBEOS_SEARCH_BAR_HEIGHT), its text 16 sp */
 .pod-search-entry {
   background: none;
   border: none;
@@ -106,7 +101,7 @@
   color: @vibeos_on_surface;
   caret-color: @vibeos_primary;
   font-size: 16sp;
-  min-height: 48dp;
+  min-height: 52dp;
   padding: 0 4dp;
 }
 
@@ -216,17 +211,4 @@ progressbar.pod-card-progress {
   font-size: 16sp;
   color: @vibeos_on_surface_variant;
   margin: 10dp 0 28dp 0;
-}
-
-.pod-filled-button {
-  background-color: @vibeos_primary;
-  border-radius: 20dp;
-  min-height: 40dp;
-  padding: 0 24dp;
-}
-
-.pod-filled-button label {
-  color: @vibeos_on_primary;
-  font-size: 14sp;
-  font-weight: 500;
 }

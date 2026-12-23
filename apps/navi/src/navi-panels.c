@@ -34,7 +34,7 @@
 
 #define COUNTDOWN_S     10
 #define SEARCH_DELAY_MS 250
-#define TABLET_CARD_DP  416 /* a tablet's cards over the map: the panel's, the search's (the routes' buttons need 416) */
+#define TABLET_CARD_DP  416 /* a tablet's panel over the map (the routes' buttons need 416); its search's is 360 */
 
 typedef enum { CHOOSE_NONE, CHOOSE_HOME, CHOOSE_WORK } Choosing;
 
@@ -139,10 +139,10 @@ static const char *const CSS =
   ".night .navi-sheet label, .night .navi-card label { color: #F2F4F7; }"
   ".navi-dim { color: #5F656C; }"
   ".night .navi-sheet .navi-dim, .night .navi-card .navi-dim { color: #A9B0B8; }"
-  /* "Where to?" */
-  ".navi-where { background: #F1F2F6; border-radius: 28dp; min-height: 54dp; margin: 2dp 16dp 18dp 16dp; }"
+  /* "Where to?": every app's search field (.vibeos-search-field: 52 dp, its corners 26, 16 sp), in Waze's colours */
+  ".navi-where { background: #F1F2F6; margin: 2dp 16dp 18dp 16dp; }"
   ".night .navi-where { background: #2C323A; }"
-  ".navi-where label { color: #6B7178; font-size: 18sp; }"
+  ".navi-where label { color: #6B7178; }"
   ".night .navi-where label { color: #A9B0B8; }"
   ".navi-where image { color: #5F656C; margin: 0 14dp 0 18dp; }"
   /* round buttons over the map */
@@ -157,7 +157,7 @@ static const char *const CSS =
   ".navi-square { border-radius: 14dp; }"
   /* the note: no GPS */
   ".navi-note { background: rgba(0,0,0,0.82); border-radius: 14dp; padding: 6dp 14dp; margin: 12dp; }"
-  ".navi-note label { color: #FFD43B; font-size: 14sp; font-weight: 600; }"
+  ".navi-note label { color: #FFD43B; font-size: 14sp; font-weight: 500; }"
   /* the banner */
   ".navi-banner { background: #000000; padding: 10dp 16dp 12dp 12dp; }"
   ".navi-banner-distance { color: #FFFFFF; font-size: 30sp; font-weight: 700; }"
@@ -195,11 +195,13 @@ static const char *const CSS =
   ".night .navi-tonal { background: #2C323A; }"
   ".navi-tonal image { color: #3A3F45; }"
   ".night .navi-tonal image { color: #E0E4E9; }"
-  ".navi-link { color: #0099FF; font-size: 17sp; font-weight: 700; }"
+  /* Overview: a text button (libvibeos's .vibeos-text-button: 48 dp, 14 sp medium) in Waze's blue */
+  ".navi-link { color: #0099FF; }"
   ".navi-sheet .navi-link { color: #0099FF; }"
-  /* buttons */
-  ".navi-button { border-radius: 9999px; min-height: 52dp; }"
-  ".navi-button label { font-size: 17sp; font-weight: 700; }"
+  /* buttons: every app's filled button's measures (libvibeos's .vibeos-filled-button: 40 dp, its corners 20, 14 sp
+   * medium), in Waze's colours */
+  ".navi-button { border-radius: 20dp; min-height: 40dp; padding: 0 24dp; }"
+  ".navi-button label { font-size: 14sp; font-weight: 500; }"
   ".navi-go { background: #0099FF; }"
   ".navi-sheet .navi-go label { color: #FFFFFF; }"
   ".navi-later { background: #F1F2F6; }"
@@ -212,7 +214,7 @@ static const char *const CSS =
   ".navi-route-row.selected { border-left-color: #0099FF; background: rgba(0,153,255,0.06); }"
   ".navi-route-time { font-size: 24sp; font-weight: 700; }"
   ".navi-route-row.selected .navi-route-time { color: #0099FF; }"
-  ".navi-route-via { font-size: 16sp; font-weight: 600; }"
+  ".navi-route-via { font-size: 16sp; font-weight: 500; }"
   ".navi-route-note { font-size: 14sp; }"
   ".navi-card { background: #FFFFFF; border-radius: 18dp; margin: 10dp 12dp; padding: 6dp 8dp;"
   "  box-shadow: 0 1dp 6dp rgba(0,0,0,0.22); }"
@@ -221,7 +223,7 @@ static const char *const CSS =
   ".night .navi-card image { color: #E0E4E9; }"
   ".navi-from-dot { background: #0099FF; border: 3dp solid #FFFFFF; border-radius: 9999px; min-width: 10dp;"
   "  min-height: 10dp; box-shadow: 0 0 0 1px rgba(0,0,0,0.25); }"
-  ".navi-header-text { font-size: 16sp; font-weight: 600; }"
+  ".navi-header-text { font-size: 16sp; font-weight: 500; }"
   /* the time bubbles */
   ".navi-bubble { background: #FFFFFF; border-radius: 10dp; padding: 4dp 9dp; box-shadow: 0 1dp 4dp rgba(0,0,0,0.3); }"
   ".navi-bubble label { color: #191A1C; }"
@@ -234,21 +236,17 @@ static const char *const CSS =
   ".navi-bubble-time { font-size: 16sp; font-weight: 700; }"
   ".navi-bubble-note { font-size: 13sp; font-weight: 600; }"
   /* the place */
-  ".navi-place-name { font-size: 22sp; font-weight: 700; }"
-  ".navi-chip { background: #F1F2F6; border-radius: 12dp; padding: 4dp 10dp; }"
-  ".night .navi-chip { background: #2C323A; }"
-  ".navi-chip label { font-size: 14sp; font-weight: 600; }"
+  ".navi-place-name { font-size: 22sp; font-weight: 500; }"
+  /* the distance: every app's chip (libvibeos's .vibeos-chip), its line in Waze's grey */
+  ".navi-chip { box-shadow: inset 0 0 0 1dp #D5D8DC; }"
+  ".night .navi-chip { box-shadow: inset 0 0 0 1dp #4A5059; }"
   ".navi-action { background: #F1F2F6; border-radius: 14dp; min-height: 64dp; }"
   ".night .navi-action { background: #2C323A; }"
-  ".navi-action label { color: #0099FF; font-size: 13sp; font-weight: 600; }"
+  ".navi-action label { color: #0099FF; font-size: 13sp; font-weight: 500; }"
   ".navi-sheet .navi-action label { color: #0099FF; }"
   ".navi-action image { color: #0099FF; }"
   ".navi-action image.navi-starred, image.navi-starred { color: #FFB300; }"
-  /* the search's chips */
-  ".navi-category { background: #F1F2F6; border-radius: 14dp; min-height: 64dp; }"
-  ".night .navi-category { background: #2C323A; }"
-  ".navi-category label { font-size: 14sp; font-weight: 600; }"
-  ".navi-arrived-title { font-size: 24sp; font-weight: 700; }";
+  ".navi-arrived-title { font-size: 24sp; font-weight: 500; }";
 
 /* ---- small parts ---- */
 
@@ -302,7 +300,7 @@ text_button (const char *text, const char *css_class, GCallback clicked, gpointe
 {
   GtkWidget *l = gtk_label_new (text);
   GtkWidget *b = pressable (l, "navi-button", css_class, clicked, data);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (b), VIBEOS_RIPPLE_BOUNDED, 26);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (b), VIBEOS_RIPPLE_BOUNDED, 20);
   gtk_widget_set_hexpand (b, TRUE);
   return b;
 }
@@ -1141,14 +1139,14 @@ category_clicked (GtkWidget *chip, NaviPanels *p)
 static GtkWidget *
 category_chip (NaviPanels *p, NaviCategory category, const char *label, GtkWidget *icon)
 {
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+  /* every app's chip (libvibeos's .vibeos-chip: 32 dp, its corners 8, 14 sp medium), the marker before the name */
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
-  gtk_widget_set_halign (icon, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (icon, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (box), icon);
   gtk_box_append (GTK_BOX (box), label_new (label, NULL, 0.5));
-  GtkWidget *chip = pressable (box, "navi-category", NULL, G_CALLBACK (category_clicked), p);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 14);
-  gtk_widget_set_size_request (chip, 80, -1);
+  GtkWidget *chip = pressable (box, "vibeos-chip", NULL, G_CALLBACK (category_clicked), p);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (chip), VIBEOS_RIPPLE_BOUNDED, 8);
   g_object_set_data (G_OBJECT (chip), "navi-category", GINT_TO_POINTER (category));
   g_object_set_data_full (G_OBJECT (chip), "navi-label", g_strdup (label), g_free);
   return chip;
@@ -1212,9 +1210,9 @@ open_search (NaviPanels *p, const char *text)
   gtk_widget_set_margin_start (chips, 16);
   gtk_widget_set_margin_end (chips, 16);
   for (guint i = 0; i < G_N_ELEMENTS (chip_kinds); i++) {
-    GtkWidget *icon = poi_marker (p, chip_kinds[i].group, 28);
+    GtkWidget *icon = poi_marker (p, chip_kinds[i].group, 14);
     if (!icon)
-      icon = image_new ("mark-location-symbolic", 28);
+      icon = image_new ("mark-location-symbolic", 18);
     gtk_box_append (GTK_BOX (chips), category_chip (p, chip_kinds[i].category, _(chip_kinds[i].label), icon));
   }
   GtkWidget *chip_scroll = gtk_scrolled_window_new ();
@@ -1244,7 +1242,7 @@ open_search (NaviPanels *p, const char *text)
   vibeos_search_view_set_end (VIBEOS_SEARCH_VIEW (view), p->search_mic);
 #endif
   fill_saved (p);
-  if (p->search_host) {
+  if (p->search_host && n->tablet) {
     gtk_widget_set_visible (p->search_host, TRUE);
     vibeos_search_view_open_in (VIBEOS_SEARCH_VIEW (view), GTK_OVERLAY (p->search_host));
   } else
@@ -1944,8 +1942,8 @@ build_browse (NaviPanels *p)
   gtk_box_append (GTK_BOX (box), image_new ("edit-find-symbolic", 22));
   gtk_box_append (GTK_BOX (box), label_new (_("Where to?"), NULL, 0));
   gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
-  p->where = pressable (box, "navi-where", NULL, G_CALLBACK (where_clicked), p);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (p->where), VIBEOS_RIPPLE_BOUNDED, 28);
+  p->where = pressable (box, "vibeos-search-field", "navi-where", G_CALLBACK (where_clicked), p);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (p->where), VIBEOS_RIPPLE_BOUNDED, VIBEOS_SEARCH_BAR_HEIGHT / 2.0);
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   gtk_box_append (GTK_BOX (page), p->where);
   return page;
@@ -2051,6 +2049,7 @@ build_place (NaviPanels *p)
   gtk_box_append (GTK_BOX (top), close);
   gtk_box_append (GTK_BOX (page), top);
   GtkWidget *chip = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_widget_add_css_class (chip, "vibeos-chip");
   gtk_widget_add_css_class (chip, "navi-chip");
   gtk_widget_set_halign (chip, GTK_ALIGN_START);
   p->place_distance = label_new ("", NULL, 0);
@@ -2207,7 +2206,7 @@ build_routes_header (NaviPanels *p)
   GtkWidget *card = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
   gtk_widget_add_css_class (card, "navi-card");
   gtk_widget_set_valign (card, GTK_ALIGN_START);
-  GtkWidget *back = vibeos_icon_button_new ("go-previous-symbolic");
+  GtkWidget *back = vibeos_icon_button_new ("vibeos-back-symbolic");
   g_signal_connect (back, "clicked", G_CALLBACK (header_back_clicked), p);
   gtk_widget_set_valign (back, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (card), back);
@@ -2308,7 +2307,7 @@ build_routes (NaviPanels *p)
   GtkWidget *go_label = gtk_label_new (_("Go now"));
   gtk_overlay_add_overlay (GTK_OVERLAY (go), go_label);
   p->go_button = pressable (go, "navi-button", "navi-go", G_CALLBACK (go_clicked), p);
-  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (p->go_button), VIBEOS_RIPPLE_BOUNDED, 26);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (p->go_button), VIBEOS_RIPPLE_BOUNDED, 20);
   gtk_widget_set_hexpand (p->go_button, TRUE);
   gtk_box_append (GTK_BOX (buttons), p->go_button);
   g_object_set_data (G_OBJECT (page), "navi-buttons", buttons);
@@ -2417,7 +2416,8 @@ build_drive (NaviPanels *p)
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (rc_press), VIBEOS_RIPPLE_BOUNDED, 12);
   gtk_widget_set_hexpand (rc_press, TRUE);
   gtk_box_append (GTK_BOX (p->drive_free), rc_press);
-  GtkWidget *ov = pressable (label_new (_("Overview"), "navi-link", 0.5), NULL, NULL, NULL, NULL);
+  GtkWidget *ov = pressable (label_new (_("Overview"), "navi-link", 0.5), "vibeos-text-button", NULL, NULL, NULL);
+  vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (ov), VIBEOS_RIPPLE_BOUNDED, 20);
   g_signal_connect_swapped (ov, "clicked", G_CALLBACK (navi_overview), p->navi);
   gtk_widget_set_valign (ov, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (p->drive_free), ov);
@@ -2760,6 +2760,18 @@ navi_panels_new (Navi *n)
   return p;
 }
 
+/* A tablet's search card 16 dp from the map's top; as a window of its own, 16 dp below the window's header band
+ * (vibeos-window-mode.h), not under it with its row across the band's line */
+static void
+sync_search_top (NaviPanels *p)
+{
+  GtkRoot *root = p->search_host ? gtk_widget_get_root (p->search_host) : NULL;
+  gboolean floating = GTK_IS_WINDOW (root) && vibeos_window_is_floating (GTK_WINDOW (root));
+
+  if (p->search_host)
+    gtk_widget_set_margin_top (p->search_host, 16 + (floating ? VIBEOS_TOP_BAR_HEIGHT : 0));
+}
+
 /* What differs between a phone's layout and a tablet's or a car screen's (cards over the map): set at the start, and
  * again when Navi's window goes to a car's screen or comes back (navi_panels_relayout) */
 static void
@@ -2782,18 +2794,26 @@ apply_layout (NaviPanels *p)
     gtk_widget_remove_css_class (n->win, "navi-tablet");
   gtk_widget_set_visible (p->drive_search, !n->tablet || n->car_screen);
   if (cards && !p->search_host) {
-    /* the search's card: as tall as the map, the card's width, at the left */
+    /* the search's card: as tall as the map, at the left, a phone's width: the open search's row in it is a phone's
+     * (its ← 28 dp in, its query 72, its last button 22 from the end), as libvibeos makes it on a wide window
+     * (vibeos-search.h), and not that row in the middle of a wider card */
     p->search_host = gtk_overlay_new ();
     gtk_overlay_set_child (GTK_OVERLAY (p->search_host), gtk_box_new (GTK_ORIENTATION_VERTICAL, 0));
     gtk_widget_add_css_class (p->search_host, "navi-search-card");
     gtk_widget_set_overflow (p->search_host, GTK_OVERFLOW_HIDDEN);
     gtk_widget_set_halign (p->search_host, GTK_ALIGN_START);
-    gtk_widget_set_size_request (p->search_host, TABLET_CARD_DP, -1);
+    gtk_widget_set_size_request (p->search_host, VIBEOS_SEARCH_FIELD_MAX, -1);
     gtk_widget_set_margin_start (p->search_host, 16);
-    gtk_widget_set_margin_top (p->search_host, 16);
     gtk_widget_set_margin_bottom (p->search_host, 16);
     gtk_widget_set_visible (p->search_host, FALSE);
     gtk_overlay_add_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
+    sync_search_top (p);
+    if (!g_object_get_data (G_OBJECT (n->win), "navi-search-top"))
+      {
+        /* (the window's class vibeos-floating says when it is a window of its own) */
+        g_signal_connect_swapped (n->win, "notify::css-classes", G_CALLBACK (sync_search_top), p);
+        g_object_set_data (G_OBJECT (n->win), "navi-search-top", GINT_TO_POINTER (TRUE));
+      }
   } else if (!cards && p->search_host) {
     gtk_overlay_remove_overlay (GTK_OVERLAY (n->map_overlay), p->search_host);
     p->search_host = NULL;
@@ -2808,6 +2828,23 @@ navi_panels_relayout (NaviPanels *p)
     close_search (p);
   apply_layout (p);
   navi_panels_set_mode (p, p->navi->mode);
+}
+
+/* Again as a tablet's window of its own is made narrower than a tablet, or wider again (libvibeos's vibeos-layout.h
+ * classes a window of its own by its own size): the other layout (apply_layout), the app going on as it was. A search
+ * open in the tablet's card closes first, the card going with the tablet's layout (as navi_panels_relayout). */
+void
+navi_panels_set_tablet (NaviPanels *p, gboolean tablet)
+{
+  if (p->navi->tablet == tablet)
+    return;
+  if (p->search_view)
+    close_search (p);
+  p->navi->tablet = tablet;
+  apply_layout (p);
+  /* a tablet's map is clean while browsing (Search is in the rail); a phone's has the "Where to?" sheet */
+  gtk_widget_set_visible (p->sheet, !(tablet && !p->navi->car_screen && p->navi->mode == NAVI_MODE_BROWSE));
+  update_floating (p);
 }
 
 void

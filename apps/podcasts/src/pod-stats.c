@@ -1096,15 +1096,14 @@ pod_stats_page_new (void)
 
       gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
       gtk_widget_set_vexpand (label, TRUE);
-      gtk_widget_add_css_class (label, "pod-tab-label");
       gtk_box_append (GTK_BOX (box), label);
       gtk_widget_set_halign (line, GTK_ALIGN_CENTER);
-      gtk_widget_add_css_class (line, "pod-tab-line");
+      gtk_widget_add_css_class (line, "vibeos-tab-indicator");
       gtk_box_append (GTK_BOX (box), line);
       gtk_size_group_add_widget (group, label);
       gtk_size_group_add_widget (group, line);
       self->tabs[i] = vibeos_pressable_new (box);
-      gtk_widget_add_css_class (self->tabs[i], "pod-tab");
+      gtk_widget_add_css_class (self->tabs[i], "vibeos-tab");
       gtk_accessible_update_property (GTK_ACCESSIBLE (self->tabs[i]), GTK_ACCESSIBLE_PROPERTY_LABEL, _(names[i]), -1);
       g_object_set_data (G_OBJECT (self->tabs[i]), "pod-tab", GINT_TO_POINTER (i));
       g_signal_connect (self->tabs[i], "clicked", G_CALLBACK (on_tab), self);

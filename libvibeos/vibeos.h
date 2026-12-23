@@ -16,9 +16,10 @@
  *
  * Sizes are dp: on the phone (scale 3) one GTK pixel is one dp.
  *
- * Source-available, PolyForm Noncommercial 1.0.0 (MIT before 2026-12-10), with the VibeOS app exception
- * (LICENSE-EXCEPTION): apps under any license, commercial ones included, may use libvibeos and ship it in their own
- * bundle. */
+ * LGPL-2.1-or-later (COPYING): apps under any license, closed ones included, may use libvibeos and ship it in their
+ * own bundle.
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later */
 #pragma once
 
 #include "vibeos-style.h"
@@ -44,6 +45,8 @@
 #include "vibeos-top-bar.h"
 #include "vibeos-search.h"
 #include "vibeos-settings-page.h"
+#include "vibeos-window-mode.h"
+#include "vibeos-app-icon.h"
 
 /* The layouts, for phones and tablets:
  *
