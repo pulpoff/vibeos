@@ -145,6 +145,75 @@ static const struct {
   { VIBEOS_ON_SECONDARY_FIXED, 0x2a1e15 },      { VIBEOS_ON_SECONDARY_FIXED_VARIANT, 0x4e3a2e },
 };
 
+/* Space's (VIBEOS_UI_SPACE): its palettes are its steel blue's, and these roles are its own, measured on the mock-ups
+ * it was drawn from and matched to the Space top shade (extension/skinspace.js: its cyan 110,215,255 and pale
+ * 200,228,245): a near-black blue-grey behind plates of gunmetal (the plate's own drawing goes over SURFACE_BRIGHT),
+ * white titles and blue-grey secondary text, a cool blue for what is picked and for the charts, an amber for
+ * warnings */
+#define SPACE_SEED 0x4a7fa8
+
+static const struct {
+  VibeosColor color;
+  guint32     rgb;
+} space_roles[] = {
+  { VIBEOS_PRIMARY, 0x8ccaeb },                 { VIBEOS_ON_PRIMARY, 0x0c2638 },
+  { VIBEOS_PRIMARY_CONTAINER, 0x2b4a63 },       { VIBEOS_ON_PRIMARY_CONTAINER, 0xd2ecfb },
+  { VIBEOS_INVERSE_PRIMARY, 0x3d6e94 },
+  { VIBEOS_SECONDARY, 0xb3c4d2 },               { VIBEOS_ON_SECONDARY, 0x1d2a35 },
+  { VIBEOS_SECONDARY_CONTAINER, 0x2f3b46 },     { VIBEOS_ON_SECONDARY_CONTAINER, 0xdbe7f1 },
+  { VIBEOS_TERTIARY, 0xe8955c },                { VIBEOS_ON_TERTIARY, 0x3a1a06 },
+  { VIBEOS_TERTIARY_CONTAINER, 0x5c3418 },      { VIBEOS_ON_TERTIARY_CONTAINER, 0xffdcc4 },
+  { VIBEOS_SURFACE, 0x13171a },                 { VIBEOS_BACKGROUND, 0x13171a },
+  { VIBEOS_SURFACE_DIM, 0x0f1215 },             { VIBEOS_SURFACE_BRIGHT, 0x2c343b },
+  { VIBEOS_SURFACE_CONTAINER_LOWEST, 0x0c0f11 }, { VIBEOS_SURFACE_CONTAINER_LOW, 0x12161a },
+  { VIBEOS_SURFACE_CONTAINER, 0x15191d },       { VIBEOS_SURFACE_CONTAINER_HIGH, 0x262d33 },
+  { VIBEOS_SURFACE_CONTAINER_HIGHEST, 0x2e363d },
+  { VIBEOS_ON_SURFACE, 0xf3f6f9 },              { VIBEOS_ON_BACKGROUND, 0xf3f6f9 },
+  { VIBEOS_ON_SURFACE_VARIANT, 0x9fb1c0 },      { VIBEOS_SURFACE_VARIANT, 0x37414a },
+  { VIBEOS_OUTLINE, 0x75818b },                 { VIBEOS_OUTLINE_VARIANT, 0x3b454d },
+  { VIBEOS_INVERSE_SURFACE, 0xdbe3ea },         { VIBEOS_INVERSE_ON_SURFACE, 0x22282d },
+  { VIBEOS_SURFACE_TINT, 0x8ccaeb },
+  { VIBEOS_PRIMARY_FIXED, 0xd2ecfb },           { VIBEOS_PRIMARY_FIXED_DIM, 0x8ccaeb },
+  { VIBEOS_ON_PRIMARY_FIXED, 0x061a28 },        { VIBEOS_ON_PRIMARY_FIXED_VARIANT, 0x2b4a63 },
+  { VIBEOS_SECONDARY_FIXED, 0xdbe7f1 },         { VIBEOS_SECONDARY_FIXED_DIM, 0xb3c4d2 },
+  { VIBEOS_ON_SECONDARY_FIXED, 0x141e27 },      { VIBEOS_ON_SECONDARY_FIXED_VARIANT, 0x2f3b46 },
+};
+
+/* the UIs by their names in ui-theme, and the stylesheet each lays over vibeos.css */
+static const struct {
+  VibeosUi    ui;
+  const char *name, *sheet;
+} uis[] = {
+  { VIBEOS_UI_VIBEOS, "vibeos", NULL },
+  { VIBEOS_UI_BUSINESS, "business", "/vibeos/libvibeos/business.css" },
+  { VIBEOS_UI_SPACE, "space", "/vibeos/libvibeos/space.css" },
+};
+
+/* the UI of that name; an unknown one is VibeOS's own, and *known FALSE */
+static VibeosUi
+ui_from_name (const char *name, gboolean *known)
+{
+  for (gsize i = 0; i < G_N_ELEMENTS (uis); i++)
+    if (!g_strcmp0 (name, uis[i].name))
+      {
+        if (known)
+          *known = TRUE;
+        return uis[i].ui;
+      }
+  if (known)
+    *known = FALSE;
+  return VIBEOS_UI_VIBEOS;
+}
+
+static const char *
+ui_sheet (VibeosUi ui)
+{
+  for (gsize i = 0; i < G_N_ELEMENTS (uis); i++)
+    if (uis[i].ui == ui)
+      return uis[i].sheet;
+  return NULL;
+}
+
 /* ---- the theme ------------------------------------------------------------------------------------------------- */
 
 /* what a theme is computed from */
@@ -166,7 +235,8 @@ struct _VibeosTheme {
   GSettings       *interface;           /* org.gnome.desktop.interface, NULL without its schema */
   GSettings       *a11y;                /* org.gnome.desktop.a11y.interface, NULL without its high-contrast key */
   GtkCssProvider  *provider;
-  GtkCssProvider  *business;            /* business.css while Business is picked, else empty: above the apps' own */
+  GtkCssProvider  *business;            /* business.css or space.css while that UI is picked, else empty: above the
+                                         * apps' own */
 
   VibeosScheme     scheme;              /* the app's own choice of light or dark (vibeos_theme_set_scheme) */
   gboolean         computed;
@@ -242,18 +312,19 @@ read_source (VibeosTheme *self, Source *source)
         {
           g_autofree char *ui = g_settings_get_string (self->settings, "ui-theme");
 
-          source->ui = g_strcmp0 (ui, "business") ? VIBEOS_UI_VIBEOS : VIBEOS_UI_BUSINESS;
+          source->ui = ui_from_name (ui, NULL);
         }
     }
   env = g_getenv ("VIBEOS_UI_THEME");
   if (env && *env)
     {
-      if (g_str_equal (env, "business"))
-        source->ui = VIBEOS_UI_BUSINESS;
-      else if (g_str_equal (env, "vibeos"))
-        source->ui = VIBEOS_UI_VIBEOS;
+      gboolean known;
+      VibeosUi ui = ui_from_name (env, &known);
+
+      if (known)
+        source->ui = ui;
       else
-        g_warning ("VIBEOS_UI_THEME=%s: not vibeos or business", env);
+        g_warning ("VIBEOS_UI_THEME=%s: not vibeos, business or space", env);
     }
   env = g_getenv ("VIBEOS_SEED");
   if (env && *env && !parse_rgb (env, &source->seed))
@@ -305,11 +376,11 @@ load_stylesheet (VibeosTheme *self)
                             self->dark ? css_colors[i].dark : css_colors[i].light);
   g_string_append (css, converted);
   gtk_css_provider_load_from_string (self->provider, css->str);
-  /* Business's look over it, and over the apps' own stylesheets (vibeos_css_load_resource at APPLICATION + 1): what
-   * CSS draws (the window, the bars, buttons, fields, sliders and bars of progress) */
-  if (self->source.ui == VIBEOS_UI_BUSINESS)
+  /* Business's or Space's look over it, and over the apps' own stylesheets (vibeos_css_load_resource at
+   * APPLICATION + 1): what CSS draws (the window, the bars, buttons, fields, sliders and bars of progress) */
+  if (ui_sheet (self->source.ui))
     {
-      g_autoptr (GBytes) business = g_resources_lookup_data ("/vibeos/libvibeos/business.css", 0, NULL);
+      g_autoptr (GBytes) business = g_resources_lookup_data (ui_sheet (self->source.ui), 0, NULL);
       g_autofree char *text = g_strndup (g_bytes_get_data (business, NULL), g_bytes_get_size (business));
       g_autofree char *done = vibeos_css_convert_full (text, vibeos_font_scale (), vibeos_bold_text (),
                                                        vibeos_font_family ());
@@ -348,14 +419,16 @@ update (VibeosTheme *self)
   const guint32 *roles;
 
   read_source (self, &source);
-  /* Business is dark, whatever color-scheme or the app asks */
-  dark = source.ui == VIBEOS_UI_BUSINESS || want_dark (self);
+  /* Business and Space are dark, whatever color-scheme or the app asks */
+  dark = source.ui != VIBEOS_UI_VIBEOS || want_dark (self);
   if (self->computed && dark == self->dark && source_equal (&source, &self->source))
     return;
   if (!self->computed || !source_equal (&source, &self->source))
     {
       if (source.ui == VIBEOS_UI_BUSINESS)
         tonal_theme_compute (&self->theme, BUSINESS_SEED, TONAL_VARIANT_TONAL_SPOT, source.contrast, FALSE);
+      else if (source.ui == VIBEOS_UI_SPACE)
+        tonal_theme_compute (&self->theme, SPACE_SEED, TONAL_VARIANT_TONAL_SPOT, source.contrast, FALSE);
       else
         tonal_theme_compute (&self->theme, source.seed, source.variant, source.contrast, source.pure_black);
     }
@@ -365,10 +438,14 @@ update (VibeosTheme *self)
   for (int i = 0; i < VIBEOS_N_COLORS; i++)
     self->rgb[i] = (colors[i].role == FIXED ? (dark ? colors[i].dark : colors[i].light) : roles[colors[i].role])
                    & 0xffffff;
-  /* Business's own roles over its palettes', except at High contrast, where the computed ones keep their contrast */
+  /* Business's and Space's own roles over their palettes', except at High contrast, where the computed ones keep
+   * their contrast */
   if (source.ui == VIBEOS_UI_BUSINESS && !source.high_contrast)
     for (gsize i = 0; i < G_N_ELEMENTS (business_roles); i++)
       self->rgb[business_roles[i].color] = business_roles[i].rgb;
+  if (source.ui == VIBEOS_UI_SPACE && !source.high_contrast)
+    for (gsize i = 0; i < G_N_ELEMENTS (space_roles); i++)
+      self->rgb[space_roles[i].color] = space_roles[i].rgb;
   if (!self->computed)
     {
       self->computed = TRUE;

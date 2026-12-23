@@ -1,0 +1,428 @@
+/* VibeOS Space (vibeos.Theme ui-theme "space"): plates of gunmetal in machined frames, white titles and blue-grey
+ * secondary text, lights of cyan glass. Laid over vibeos.css, and over the apps' own stylesheets (vibeos-style.c
+ * loads it above them), only while Space is picked; its colours are Space's roles (vibeos-style.c space_roles),
+ * matched to the Space top shade's (extension/skinspace.js) and to the mock-ups it was drawn from. The widgets that
+ * draw themselves (list rows, cards of rows, the switch, the search pill) draw their Space parts in vibeos-space.c,
+ * from the same textures: space/*.png, made by tools/iconpack-space/make-space-pack.py --ui.
+ *
+ * Text keeps its contrast: the titles (#f3f6f9) on the plates (about #2f373e) are above 11:1, the secondary text
+ * (#9fb1c0, the mock-ups' steel blue-grey) above 5.5:1; the keyboard's focus ring stays vibeos.css's, in the primary
+ * blue. */
+
+@define-color space_bevel #99a1a7;
+@define-color space_frame #6b7379;
+@define-color space_frame_lo #434a50;
+@define-color space_edge #101317;
+@define-color space_groove #1a2026;
+@define-color space_plate #2f373e;
+@define-color space_glyph #dde6ee;
+@define-color space_cyan #6ed7ff;
+@define-color space_pale #c8e4f5;
+@define-color space_blue #8ccaeb;
+
+/* --- the window: a blue-black, lighter towards the top, as a console under a lamp */
+
+window.vibeos {
+  background-color: #121518;
+  background-image: linear-gradient(175deg, #181c20 0%, #131619 45%, #0f1214 100%);
+}
+
+/* the titles and the rows' text, lit from above: a shade under each letter */
+.vibeos-app-bar-title,
+.vibeos-top-bar-title,
+.vibeos-top-bar-large-title,
+.vibeos-list-row-title,
+.vibeos-dialog-title {
+  text-shadow: 0 1dp 2dp alpha(black, 0.7);
+}
+
+.vibeos-top-bar-title,
+.vibeos-top-bar-large-title {
+  font-weight: 700;
+}
+
+.vibeos-list-row-title {
+  font-weight: 600;
+}
+
+.vibeos-list-row-summary {
+  font-weight: 400;
+  color: @vibeos_on_surface_variant;   /* #9fb1c0: the mock-ups' steel blue-grey */
+}
+
+.vibeos-list-row-summary,
+.vibeos-list-row-value,
+.vibeos-settings-note,
+.vibeos-settings-footnote {
+  text-shadow: 0 1dp 1dp alpha(black, 0.55);
+}
+
+/* the bare glyphs of the bars: pale steel */
+.vibeos-top-bar-back,
+.vibeos-icon-button,
+.vibeos-list-row-icon,
+.vibeos-search-hint {
+  color: #c3ced7;
+}
+
+/* an icon an app put before a row of its own (vibeos-coin-icon: a slider's), a list row's 24 dp glyph: a bezel as
+ * the list rows draw theirs (vibeos-space.c), 40 dp where theirs are, the glyph pale on its face. The margins give
+ * the room back, so the row keeps its layout: the glyph's box is 4 dp in front of a list row's bezel and 12 dp after
+ * it. */
+image.vibeos-coin-icon {
+  min-width: 18dp;
+  min-height: 18dp;
+  padding: 15dp;
+  margin: -15dp -19dp -15dp -11dp;
+  -gtk-icon-size: 18dp;
+  background-image: url("resource:///vibeos/libvibeos/space/bezel.png");
+  background-size: 48dp 48dp;
+  background-repeat: no-repeat;
+  background-position: center;
+  color: @space_glyph;
+  -gtk-icon-shadow: 0.3dp 0.9dp alpha(black, 0.55);
+}
+
+/* a box an app draws a glyph's circle in (vibeos-coin: Settings' Data usage's system, hotspot and removed apps), and
+ * a round button of controls (vibeos-bezel: Data usage's gear): the bezel over the whole circle, as the rows' (its 40
+ * of the picture's 48 the circle), the glyph pale on its face */
+.vibeos-coin,
+.vibeos-bezel {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/space/bezel.png");
+  background-size: 120% 120%;
+  background-repeat: no-repeat;
+  background-position: center;
+  color: @space_glyph;
+  -gtk-icon-shadow: 0.3dp 0.9dp alpha(black, 0.55);
+}
+
+.vibeos-bezel {
+  min-width: 40dp;
+  min-height: 40dp;
+}
+
+/* its glyph smaller, on the face (an icon button's is 24 dp) */
+.vibeos-bezel > image {
+  -gtk-icon-transform: scale(0.8);
+}
+
+.vibeos-card-list-header {
+  color: @space_blue;
+  text-shadow: 0 1dp 1dp alpha(black, 0.6);
+}
+
+/* --- gunmetal in a frame: the cards CSS draws, dialogs, menus, snackbars, a bottom sheet's text */
+
+.vibeos-card,
+.vibeos-dialog,
+.vibeos-menu,
+.vibeos-snackbar,
+.vibeos-sheet-text {
+  background-color: @space_plate;
+  background-image: linear-gradient(175deg, alpha(white, 0.04), alpha(black, 0.12)),
+                    url("resource:///vibeos/libvibeos/space/panel.png");
+  background-size: auto, 96dp 96dp;
+  border: 4dp solid;
+  border-color: #858d93 #646c72 #474e54 #6e767c;
+  border-radius: 6dp;
+  box-shadow: inset 0 0 0 1dp @space_groove, inset 0 0 0 1.6dp #5a646d, inset 0 3dp 5dp alpha(black, 0.35),
+              0 0 0 1dp @space_edge, 0 4dp 12dp alpha(black, 0.6);
+}
+
+/* a card of an app's own in a list of cards (a slider's, a preview's, Data usage's apps): no background of its own,
+ * the card list draws its part of a plate under it (vibeos-card-list.c), as the rows draw theirs */
+vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header) {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.vibeos-dialog.flush {
+  padding: 0;
+}
+
+.vibeos-settings-page,
+.vibeos-detail-pane {
+  background-color: transparent;
+}
+
+/* --- the bars across a window: gunmetal, a lit bevel along the edge that faces the page */
+
+.vibeos-nav-bar {
+  background-color: #262d33;
+  background-image: linear-gradient(alpha(white, 0.05), alpha(black, 0.18)),
+                    url("resource:///vibeos/libvibeos/space/panel.png");
+  background-size: auto, 96dp 96dp;
+  box-shadow: inset 0 1dp @space_bevel, inset 0 2dp @space_frame_lo, inset 0 3dp alpha(black, 0.5);
+}
+
+.vibeos-nav-item.selected {
+  color: @space_pale;
+}
+
+.vibeos-nav-indicator {
+  background-color: #2b4a63;
+  background-image: linear-gradient(alpha(@space_cyan, 0.25), alpha(black, 0.1));
+  box-shadow: inset 0 0 0 1dp alpha(@space_cyan, 0.6), 0 0 6dp alpha(@space_cyan, 0.35);
+}
+
+/* --- buttons: gunmetal keys in a steel rim; a filled one lit blue from within, its text dark */
+
+window.vibeos button.text-button:not(.vibeos-text-button):not(.flat),
+window.vibeos dropdown > button,
+window.vibeos .ns-tonal {
+  background-color: #323a41;
+  background-image: linear-gradient(alpha(white, 0.07), alpha(black, 0.2)),
+                    url("resource:///vibeos/libvibeos/space/panel.png");
+  background-size: auto, 96dp 96dp;
+  border: 1.5dp solid;
+  border-color: #8e969c #697177 #464d53 #697177;
+  border-radius: 8dp;
+  box-shadow: inset 0 0 0 1dp alpha(black, 0.4), 0 0 0 1dp @space_edge, 0 2dp 6dp alpha(black, 0.5);
+  color: #e6edf3;
+  text-shadow: 0 1dp 1dp alpha(black, 0.6);
+}
+
+window.vibeos button.text-button:not(.vibeos-text-button):not(.flat):active,
+window.vibeos dropdown > button:active,
+window.vibeos .ns-tonal:active {
+  background-image: linear-gradient(alpha(black, 0.15), alpha(black, 0.15)),
+                    url("resource:///vibeos/libvibeos/space/panel.png");
+}
+
+window.vibeos button.suggested-action,
+window.vibeos .ns-filled {
+  background-color: #4f88b0;
+  background-image: linear-gradient(#9ad6f4 0%, #62a4cf 45%, #3f7aa3 100%);
+  border: 1dp solid #2a4d66;
+  border-radius: 8dp;
+  box-shadow: inset 0 1dp alpha(white, 0.5), inset 0 -1dp alpha(black, 0.25), 0 0 8dp alpha(@space_cyan, 0.35),
+              0 2dp 6dp alpha(black, 0.5);
+  color: #071824;
+  text-shadow: 0 1dp alpha(white, 0.35);
+}
+
+window.vibeos dropdown > button arrow,
+window.vibeos dropdown arrow {
+  color: @space_blue;
+}
+
+.vibeos-text-button {
+  color: @space_blue;
+}
+
+window.vibeos button:disabled,
+window.vibeos .ns-filled:disabled,
+window.vibeos .ns-tonal:disabled {
+  background-image: none;
+  background-color: alpha(#c3ced7, 0.08);
+  border-color: alpha(@space_frame, 0.4);
+  color: alpha(#c3ced7, 0.38);
+  box-shadow: none;
+}
+
+/* --- fields: a dark slot let into the plate, a cyan line under it, lit while typed in */
+
+.vibeos-entry,
+window.vibeos entry {
+  background-color: alpha(#0c0f12, 0.6);
+  background-image: none;
+  border: none;
+  border-bottom: 1.5dp solid #5d7f97;
+  border-radius: 6dp 6dp 0 0;
+  box-shadow: inset 0 2dp 4dp alpha(black, 0.6);
+  color: #e6edf3;
+  caret-color: @space_cyan;
+}
+
+.vibeos-entry:focus-within,
+window.vibeos entry:focus-within {
+  border-bottom-color: @space_cyan;
+  box-shadow: inset 0 2dp 4dp alpha(black, 0.6), 0 1dp 4dp alpha(@space_cyan, 0.35);
+}
+
+/* --- sliders: a dark slot in a steel rim, lit blue glass left of the knob, the switch's steel knob */
+
+window.vibeos scale {
+  padding: 14dp 8dp;
+}
+
+window.vibeos scale trough {
+  min-height: 10dp;
+  border: 1.5dp solid;
+  border-color: #464d53 #697177 #8e969c #697177;
+  border-radius: 999px;
+  background-color: #12161a;
+  background-image: linear-gradient(#0b0e11, #1b2126);
+  box-shadow: inset 0 2dp 3dp alpha(black, 0.7), 0 0 0 1dp @space_edge;
+}
+
+window.vibeos scale highlight {
+  min-height: 10dp;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background-color: #3d78a3;
+  background-image: linear-gradient(#a6dcf6 0%, #5b9cc6 50%, #2f5f82 100%);
+  box-shadow: inset 0 1dp alpha(white, 0.4), 0 0 6dp alpha(@space_cyan, 0.45);
+}
+
+window.vibeos scale slider {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/space/switch-knob.png");
+  background-size: 34dp 34dp;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: none;
+  border-radius: 999px;
+  box-shadow: none;
+  outline: none;
+  min-width: 26dp;
+  min-height: 26dp;
+  margin: -9dp;
+}
+
+window.vibeos scale:disabled trough,
+window.vibeos scale:disabled highlight,
+window.vibeos scale:disabled slider {
+  filter: grayscale(0.8) brightness(0.6);
+}
+
+/* level bars and progress (Data usage's apps'): blue light in a dark groove */
+
+window.vibeos levelbar trough,
+window.vibeos progressbar trough {
+  min-height: 6dp;
+  background-color: #12161a;
+  background-image: linear-gradient(#0a0d10, #1a2025 60%);
+  border: 1dp solid;
+  border-color: #0a0c0e #3c444a #5d656b #3c444a;
+  border-radius: 999px;
+  box-shadow: inset 0 1dp 2dp alpha(black, 0.8);
+}
+
+window.vibeos progressbar progress,
+window.vibeos levelbar block.filled {
+  min-height: 6dp;
+  background-color: #5b95bd;
+  background-image: linear-gradient(#a8dcf5 0%, #6aa5cc 45%, #3e6f92 100%);
+  border: none;
+  border-radius: 999px;
+  box-shadow: inset 0 1dp alpha(white, 0.35), 0 0 4dp alpha(@space_cyan, 0.3);
+}
+
+window.vibeos levelbar block.empty {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* GTK's own switch, where an app has one: the same parts as libvibeos's (vibeos-space.c) */
+window.vibeos switch {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/space/switch-track-off.png");
+  background-size: 64dp 64dp;
+  background-position: center;
+  border: none;
+  box-shadow: none;
+  min-width: 52dp;
+  min-height: 30dp;
+}
+
+window.vibeos switch:checked {
+  background-image: url("resource:///vibeos/libvibeos/space/switch-track-on.png");
+}
+
+window.vibeos switch slider {
+  background-color: transparent;
+  background-image: url("resource:///vibeos/libvibeos/space/switch-knob.png");
+  background-size: cover;
+  border: none;
+  box-shadow: none;
+  min-width: 26dp;
+  min-height: 26dp;
+  margin: 2dp;
+}
+
+/* check boxes and radios: a dark slot, lit blue when on */
+window.vibeos check,
+window.vibeos radio {
+  background-color: #0e1215;
+  background-image: none;
+  border: 1.5dp solid #6b7379;
+  box-shadow: inset 0 1dp 2dp alpha(black, 0.7);
+  color: #071824;
+}
+
+window.vibeos check:checked,
+window.vibeos radio:checked {
+  background-image: linear-gradient(#a6dcf6, #4f88b0);
+  border-color: #2a4d66;
+  box-shadow: 0 0 5dp alpha(@space_cyan, 0.4);
+}
+
+/* the touch handles, the selection */
+cursor-handle {
+  color: @space_cyan;
+}
+
+.vibeos-entry selection,
+window.vibeos selection {
+  background-color: alpha(@space_blue, 0.4);
+}
+
+/* --- Settings' Data usage (the classes are its own: apps/settings/src/style.css): the period's plate lit
+ * (vibeos-space-lit, vibeos-space.c), the used figure large and white over a blue "used", the apps' bars thicker */
+
+.ns-data-period-text {
+  color: #b9d3e6;
+  font-weight: 700;
+  text-shadow: 0 1dp 2dp alpha(black, 0.7);
+}
+
+window.vibeos .ns-data-tabs > button.text-button:not(.flat) {
+  border-radius: 4dp;
+}
+
+/* the tabs as far in as the plates on a phone (vibeos-space.c VIBEOS_SPACE_SIDE); a split window's stay 16 dp */
+.ns-data-tabs {
+  margin-left: 12dp;
+  margin-right: 12dp;
+}
+
+.ns-split .ns-data-tabs {
+  margin-left: 16dp;
+  margin-right: 16dp;
+}
+
+/* the tab shown lit blue (over the keys' rule above, which is the more particular) */
+window.vibeos .ns-data-tabs > button.text-button:not(.flat):checked {
+  background-color: #2b4a63;
+  background-image: linear-gradient(alpha(@space_cyan, 0.22), alpha(black, 0.15));
+  border-color: #7fb6d8 #4f7f9f #2e5068 #4f7f9f;
+  box-shadow: inset 0 0 0 1dp alpha(black, 0.4), 0 0 6dp alpha(@space_cyan, 0.35), 0 0 0 1dp @space_edge;
+  color: @space_pale;
+}
+
+.ns-data-total {
+  color: #a1bbc8;   /* "used": steel blue, quieter than the figure */
+  font-weight: 500;
+  text-shadow: 0 1dp 2dp alpha(black, 0.7);
+}
+
+/* --- High contrast: the frames outlined in white, the secondary text full strength */
+@media (prefers-contrast: more) {
+  .vibeos-card,
+  .vibeos-dialog,
+  .vibeos-menu,
+  .vibeos-snackbar {
+    border-color: #e6edf3;
+  }
+  .vibeos-list-row-summary,
+  .vibeos-list-row-value,
+  .vibeos-search-hint {
+    color: #e6edf3;
+  }
+}

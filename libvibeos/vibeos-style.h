@@ -140,14 +140,17 @@ void    vibeos_snapshot_icon (GtkSnapshot *snapshot, GtkWidget *widget, const ch
  * colours of vibeos.Theme's default seed.
  *
  * The UI theme (vibeos.Theme ui-theme, Settings > Home screen > Themes > UI) is the look of the apps' elements over
- * those colours: VibeOS's own (Material 3, "vibeos"), or Business ("business": dark leather cards in polished rose-gold
- * rims, rose-gold coins and switches, cream and bronze text; always dark, in colours of its own, whatever the seed).
+ * those colours: VibeOS's own (Material 3, "vibeos"), Business ("business": dark leather cards in polished rose-gold
+ * rims, rose-gold coins and switches, cream and bronze text) or Space ("space": gunmetal plates in chamfered frames
+ * with screws and vents, machined bezels round the glyphs, blue-lit switches, white and blue-grey text); Business and
+ * Space are always dark, in colours of their own, whatever the seed.
  * It is followed live as the colours are: the stylesheet swapped, every window redrawn, "changed" emitted; libvibeos's
  * own widgets draw their Business parts by themselves, and an app that draws its own (a chart) asks
  * vibeos_theme_get_ui () as it draws.
  *
  * For tests and development, the environment overrides the settings: VIBEOS_COLOR_SCHEME=light or dark, VIBEOS_SEED
- * (#RRGGBB), VIBEOS_CONTRAST (-1 to 1), VIBEOS_HIGH_CONTRAST (1 or 0) and VIBEOS_UI_THEME (vibeos or business). */
+ * (#RRGGBB), VIBEOS_CONTRAST (-1 to 1), VIBEOS_HIGH_CONTRAST (1 or 0) and VIBEOS_UI_THEME (vibeos, business or
+ * space). */
 
 typedef enum {
   VIBEOS_INIT_DEFAULT     = 0,
@@ -182,6 +185,7 @@ guint32      vibeos_theme_get_seed    (VibeosTheme *theme);
 typedef enum {
   VIBEOS_UI_VIBEOS,
   VIBEOS_UI_BUSINESS,
+  VIBEOS_UI_SPACE,
 } VibeosUi;
 
 VibeosUi     vibeos_theme_get_ui      (VibeosTheme *theme);
