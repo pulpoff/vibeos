@@ -31,6 +31,9 @@ import {VectorIcon} from './icons.js';
 import {_} from './l10n.js';
 import {animate, bezier, LINEAR} from './motion.js';
 import {Color, cogl, rgba, themed} from './palette.js';
+import {PowerMenuSkin} from './powermenuskin.js';
+import {skinOf} from './qsskin.js';
+import {shadeLook, watchShadeLook} from './shellthemes.js';
 import {AndroidText} from './text.js';
 import {HEIGHT, px, WIDTH} from './units.js';
 
@@ -62,15 +65,18 @@ const PRESSED_SCALE = 0.97;
 const PRESS_MS = 50;
 const RELEASE_MS = 250;
 
-// a button's label: at LABEL_SP, or smaller where that is wider than LABEL_MAX
-function itemLabel(text) {
-    const full = new AndroidText(text, LABEL_SP, LABEL_WGHT, {colour: Color.onSurface});
+// a button's label: at LABEL_SP, or smaller where that is wider than LABEL_MAX; in @colour (a sculpted look's)
+function itemLabel(text, colour = Color.onSurface) {
+    const full = new AndroidText(text, LABEL_SP, LABEL_WGHT, {colour});
     if (full.textWidth <= LABEL_MAX)
         return full;
     const scale = Math.max(LABEL_MIN_SCALE, LABEL_MAX / full.textWidth);
     full.destroy();
-    return new AndroidText(text, LABEL_SP * scale, LABEL_WGHT, {colour: Color.onSurface, opsz: LABEL_SP});
+    return new AndroidText(text, LABEL_SP * scale, LABEL_WGHT, {colour, opsz: LABEL_SP});
 }
+
+// every item's icon (_build), for a sculpted look's coins baked ahead
+const ICONS = ['ic_lock_lockdown_round', 'ic_lock_power_off_round', 'ic_android', 'ic_restart_round'];
 
 function shapeStyle(color, radius) {
     return `background-color: ${rgba(color)}; border-radius: ${px(radius).toFixed(2)}px;`;
@@ -140,8 +146,38 @@ export class PowerMenu {
         this._scrim.connect('clicked', () => this.close());
         this.layer.add_child(this._scrim);
         this._panel = new St.Widget({reactive: true});
-        themed(this._panel, () => (this._panel.style = shapeStyle(Color.surfaceContainerLow, CORNER)));
+        themed(this._panel, () => (this._panel.style = this._skin ? null
+            : shapeStyle(Color.surfaceContainerLow, CORNER)));
         this.layer.add_child(this._panel);
+
+        // the Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space): its pictures baked as it is
+        // chosen, taken while the menu is shut
+        this._skin = null;
+        this._skinPending = false;
+        this._unwatchSkin = watchShadeLook(() => this._syncSkin());
+        this._syncSkin();
+    }
+
+    _syncSkin() {
+        if (this.layer.visible) {
+            this._skinPending = true;
+            return;
+        }
+        this._skinPending = false;
+        const skin = skinOf(shadeLook());
+        if (skin === (this._skin?.skin ?? null))
+            return;
+        this._skin?.destroy();
+        this._skin = null;
+        if (skin) {
+            // the panel at its tallest: two rows of buttons, their labels one line
+            const sample = itemLabel(_('Power off'));
+            const cellH = BUTTON + LABEL_GAP + sample.textHeight;
+            sample.destroy();
+            this._skin = new PowerMenuSkin(this.layer, skin, {button: BUTTON, panelW: PAD + COLUMNS * (BUTTON + PAD),
+                panelH: PAD + 2 * (cellH + PAD), radius: CORNER, icons: ICONS});
+        }
+        this._panel.style = this._skin ? null : shapeStyle(Color.surfaceContainerLow, CORNER);
     }
 
     get showing() {
@@ -180,6 +216,8 @@ export class PowerMenu {
             Main.popModal(this._grab);
         this._grab = null;
         this._panel.destroy_all_children();
+        if (this._skinPending)
+            this._syncSkin();
         then?.();
     }
 
@@ -215,7 +253,8 @@ export class PowerMenu {
             items.push(['Android', 'ic_android', android, true]);
         items.push([_('Restart'), 'ic_restart_round', () => logind('Reboot'), true]);
 
-        const labels = items.map(([label]) => itemLabel(label));
+        const skin = this._skin;
+        const labels = items.map(([label]) => itemLabel(label, skin ? skin.skin.text.label : Color.onSurface));
         const cellH = BUTTON + LABEL_GAP + Math.max(...labels.map(l => l.textHeight));
         const columns = Math.min(items.length, COLUMNS);
         const rows = Math.ceil(items.length / COLUMNS);
@@ -228,6 +267,7 @@ export class PowerMenu {
         this._scrim.set_size(monitor.width, monitor.height);
         this._panel.set_position(px(Math.round((WIDTH - w) / 2)), px(Math.round((HEIGHT - h) / 2)));
         this._panel.set_size(px(w), px(h));
+        skin?.dressPanel(this._panel, w, h);
         items.forEach(([label, icon, action, ends], i) => {
             const row = Math.floor(i / COLUMNS);
             const inRow = Math.min(COLUMNS, items.length - row * COLUMNS);
@@ -248,12 +288,17 @@ export class PowerMenu {
         });
         button.set_pivot_point(0.5, 0.5);
         const box = new St.Widget({width: px(BUTTON), height: px(height)});
-        const circle = new St.Widget({width: px(BUTTON), height: px(BUTTON)});
-        themed(circle, () => (circle.style = shapeStyle(Color.surfaceContainerHighest, BUTTON / 2)));
-        box.add_child(circle);
-        const glyph = new VectorIcon(icon, px(ICON), Color.onSurface);
-        glyph.set_position(px((BUTTON - ICON) / 2), px((BUTTON - ICON) / 2));
-        box.add_child(glyph);
+        if (this._skin) {
+            // a sculpted look's coin, its icon on it
+            this._skin.dressButton(button, box, icon);
+        } else {
+            const circle = new St.Widget({width: px(BUTTON), height: px(BUTTON)});
+            themed(circle, () => (circle.style = shapeStyle(Color.surfaceContainerHighest, BUTTON / 2)));
+            box.add_child(circle);
+            const glyph = new VectorIcon(icon, px(ICON), Color.onSurface);
+            glyph.set_position(px((BUTTON - ICON) / 2), px((BUTTON - ICON) / 2));
+            box.add_child(glyph);
+        }
         text.set_position(px(BUTTON / 2 - text.textWidth / 2 - text.inset), px(BUTTON + LABEL_GAP - text.inset));
         box.add_child(text);
         button.set_child(box);
@@ -278,6 +323,8 @@ export class PowerMenu {
     }
 
     destroy() {
+        this._unwatchSkin();
+        this._skin?.destroy();
         this.closeNow();
         this._cover.destroy();
         this.layer.destroy();
