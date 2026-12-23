@@ -76,6 +76,10 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     its own Wi-Fi and Bluetooth addresses; the POCO X3 NFC its own Wi-Fi,
     Bluetooth and USB addresses. New install zips say VibeOS in the S10e's
     and the POCO's boot menus.
+  * Galaxy S10 family, with its device package's update: the main camera
+    starts every time, airplane mode turns the mobile radio off, and with
+    the always-on display off the phone no longer wakes every few minutes
+    for its clock.
   * VibeOS is open source: its own code is under the GPL-3.0-or-later, and
     the libraries apps use are under the LGPL-2.1-or-later, so apps under
     any licence can use them.
