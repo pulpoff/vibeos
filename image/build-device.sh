@@ -218,12 +218,16 @@ modules() {
 	depmod -b "$P/usr" "$1" 2>> "$L/depmod.txt" || depmod -b "$P" "$1"
 	echo "modules $1: $(find "$P/usr/lib/modules/$1" -name '*.ko*' | wc -l) from $2" >> "$L/firmware.txt"
 }
-identity() {	# NAME PRETTY VENDOR MODEL
+identity() {	# NAME PRETTY VENDOR MODEL [CHASSIS]: CHASSIS handset unless given (the tablets: tablet; until 0.2.4 every
+	# device said handset, the Tab S5e's package shipping a tablet /etc/machine-info that its postinst then overwrote)
 	install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/hostname" <<EOF
 $1
 EOF
-	printf 'PRETTY_HOSTNAME="%s"\nCHASSIS=handset\nHARDWARE_VENDOR=%s\nHARDWARE_MODEL="%s"\n' "$2" "$3" "$4" |
+	printf 'PRETTY_HOSTNAME="%s"\nCHASSIS=%s\nHARDWARE_VENDOR=%s\nHARDWARE_MODEL="%s"\n' "$2" "${5:-handset}" "$3" "$4" |
 		install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/machine-info"
+	# the postinst writes /etc/machine-info from that: a stage's own copy in the package would be overwritten, and then
+	# fail dpkg --verify (the Tab S5e's, until 0.2.4)
+	if [ -e "$P/etc/machine-info" ]; then rm -f "$P/etc/machine-info"; log "/etc/machine-info: left out (the postinst writes it)"; fi
 }
 # video CODECS: the codecs Video Player decodes on the device's V4L2 decoder ([Video] hwdec-codecs, mpv's names);
 # the others are decoded in software. Only codecs seen to play cleanly there, a second film opening fine after
@@ -1054,7 +1058,7 @@ s5e)
 			{ POSTINST_EXTRA="$POSTINST_EXTRA $u"; continue; }
 		enable "$u"
 	done
-	identity gts4lv "Galaxy Tab S5e" Samsung "Galaxy Tab S5e"
+	identity gts4lv "Galaxy Tab S5e" Samsung "Galaxy Tab S5e" tablet
 	video h264,hevc		# venus; VP9 is not offered (software), 10-bit HEVC neither
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv"
 	[ -n "${TEST_OUT:-}" ] || cp $O/work/downloads/s5e/*.deb "$W/debs/"
@@ -1416,7 +1420,7 @@ nabu)
 	install -D -m 644 "$T/nabu/79-nabu-mac.rules" "$P/usr/lib/udev/rules.d/79-nabu-mac.rules"
 	install -D -m 644 "$T/nabu/nabu-bt-address.service" "$P/usr/lib/systemd/system/nabu-bt-address.service"
 	POSTINST_EXTRA="$POSTINST_EXTRA nabu-bt-address.service"
-	identity nabu "Xiaomi Pad 5" Xiaomi "Xiaomi Pad 5"
+	identity nabu "Xiaomi Pad 5" Xiaomi "Xiaomi Pad 5" tablet
 	video h264		# iris; HEVC stopped the firmware (sys error, 7.3.6-nabu, 2026-11-25), VP9 decodes in software (60-nabu-gst-iris.conf ranks the V4L2 VP9 and HEVC decoders down)
 	DEPS="hexagonrpcd, rmtfs, qrtr-tools, tqftpserv, qbootctl"
 	(cd "$ST/debs" && sha256sum -c --quiet ../debs.sha256) || { echo "$ST/debs: not the stage's packages" >&2; exit 1; }
