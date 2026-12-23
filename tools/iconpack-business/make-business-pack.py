@@ -19,6 +19,8 @@
 # --sheet: also a contact sheet of the icons drawn, on the dark backdrop, for review.
 # --ui DIR: instead, libvibeos's Business parts (libvibeos/business/*.png): the cards' leather and the sliders'
 # walnut (tiles), a list row's coin, the switch's tracks and knobs, the sliders' knurled handle.
+# --widgets DIR: instead, the launcher's Business widgets (vibeos-launcher/widgets/business/): the analog clock's dial,
+# hands and cap, and clock.json, where each goes.
 import json
 import math
 import os
@@ -208,7 +210,8 @@ def sd_round_box(x, y, hw, hh, r):
 
 def glyph_mask(name, box, cx=C, cy=C, extra=None):
     """the glyph rendered as coverage (0..1) into a box px wide, centred on (cx, cy)"""
-    with open(os.path.join(FA, name + ".svg")) as f:
+    # (a name with a folder: a glyph of VibeOS's own beside this script, glyphs/)
+    with open(os.path.join(HERE, name + ".svg") if "/" in name else os.path.join(FA, name + ".svg")) as f:
         svg = f.read().replace('fill="currentColor"', 'fill="#fff"')
     h = Rsvg.Handle.new_from_data(svg.encode())
     s = cairo.ImageSurface(cairo.FORMAT_A8, N, N)
@@ -690,7 +693,7 @@ def folded_map():
         rd = np.minimum(rd, np.hypot(XX - ax - vx * hh, YY - ay - vy * hh))
     route = rd < 0.016 * N
     sc.H = sc.H + np.where(route, 0.012 * R_COIN * np.sqrt(np.clip(1 - (rd / (0.016 * N)) ** 2, 0, 1)), 0)
-    sc.put(route & inside, BRONZE_HI * 0.8, 1.0, 0.3)
+    sc.put(route & inside, GLYPH, 1.0, 0.2)
     # the pin, standing above the map's corner
     g = sdf_of(glyph_mask("location-dot", 0.36 * N, x1 - 0.14 * N, C - 0.18 * N))
     pin = g < 0.5
@@ -725,6 +728,16 @@ def numerals_mask(cx, cy, radius, size):
     return a.astype(np.float64) / 255
 
 
+def hand_sd(cx, cy, a, length, width, tail):
+    """a clock hand's signed distance: from (cx, cy) turned a clockwise from 12, length long, tapering from width to
+    35 % of it at its tip, and tail long behind the centre"""
+    ux, uy = math.sin(a), -math.cos(a)
+    along = (XX - cx) * ux + (YY - cy) * uy
+    across = -(XX - cx) * uy + (YY - cy) * ux
+    taper = width * (1 - 0.65 * np.clip(along / length, 0, 1))
+    return np.maximum(np.abs(across) - taper / 2, np.maximum(along - length, -tail - along))
+
+
 def clock_face(sc, inside, cx, cy, rf, hour=10, minute=9, second=36, numerals=True, hands=True, scale=1.0):
     """a clock's dial on the leather face of radius rf, as the mock-ups' clock: a minute track, the hours in bold
     numerals at 0.69 R, a darker leather disc at 0.55 R, tapered rose-gold hands (0.5 R, 0.78 R) and a copper-red
@@ -754,17 +767,11 @@ def clock_face(sc, inside, cx, cy, rf, hour=10, minute=9, second=36, numerals=Tr
         raise_glyph(sc, inside, g, height=0.016 * scale, bevel=0.008 * scale, colour=BRONZE_HI * 1.05, brushed=0)
     if not hands:
         return
-
-    def hand(a, length, width, tail):
-        ux, uy = math.sin(a), -math.cos(a)
-        along = (XX - cx) * ux + (YY - cy) * uy
-        across = -(XX - cx) * uy + (YY - cy) * ux
-        taper = width * (1 - 0.65 * np.clip(along / length, 0, 1))
-        return np.maximum(np.abs(across) - taper / 2, np.maximum(along - length, -tail - along))
     for a, ln, w, h in (((hour % 12 + minute / 60) * math.pi / 6, rf * 0.50, rf * 0.085, 0.045),
                         ((minute + second / 60) * math.pi / 30, rf * 0.78, rf * 0.065, 0.055)):
-        raise_glyph(sc, inside, hand(a, ln, w, rf * 0.10), height=h * scale, bevel=0.014 * scale, brushed=0)
-    hd = hand(second * math.pi / 30, rf * 0.86, rf * 0.022, rf * 0.22)
+        raise_glyph(sc, inside, hand_sd(cx, cy, a, ln, w, rf * 0.10), height=h * scale, bevel=0.014 * scale,
+                    brushed=0)
+    hd = hand_sd(cx, cy, second * math.pi / 30, rf * 0.86, rf * 0.022, rf * 0.22)
     cov = np.clip(0.5 - hd, 0, 1) * inside
     sc.H = sc.H + 0.065 * scale * R_COIN * cov
     sc.put(cov, COPPER_RED, 0.8, 0.25)
@@ -819,16 +826,41 @@ ICONS = {
     "installer":  lambda: coin("box-open", 0.56, seed=27),
     "android":    lambda: coin("android", 0.56, seed=28),
     "download":   lambda: coin("download", 0.55, seed=29),
+    # the apps with a mark of their own, kept: Vibe's head (glyphs/vibe.svg), Navi's turn sign, VibeGram's two
+    # bubbles, Racer's flag, Yesman's thumb, MeinBlox's cubes
+    "vibe":       lambda: coin("glyphs/vibe", 0.56, seed=30),
+    "navi":       lambda: coin("diamond-turn-right", 0.58, seed=31),
+    "vibegram":   lambda: coin("comments", 0.58, seed=32),
+    "racer":      lambda: coin("flag-checkered", 0.54, seed=33),
+    "yesman":     lambda: coin("thumbs-up", 0.54, seed=34),
+    "meinblox":   lambda: coin("cubes", 0.56, seed=35),
 }
 
 # desktop id -> drawable: the vibeos pack's map (tools/iconpack-vibeos/make-vibeos-pack.py MAP), the same apps
 sys.path.insert(0, os.path.join(HERE, "..", "iconpack-vibeos"))
 
 
+# the apps the VibeOS pack does not draw and this one does, and others' ids for the same drawables
+MAP_MORE = {
+    "vibeos.Agent.desktop": "vibe",
+    "vibeos.Navi.desktop": "navi",
+    "vibeos.VibeGram.desktop": "vibegram",
+    "vibeos.Racer.desktop": "racer",
+    "vibeos.Video.desktop": "video",
+    "vibeos.AndroidApps.desktop": "android",
+    "vibeos.app.Waydroid.desktop": "android",
+    "de.yesman.app.desktop": "yesman",
+    "top.vibeos.games.MeinBlox.desktop": "meinblox",
+}
+
+
 def vibeos_map():
+    """the VibeOS pack's desktop ids (vibeos-launcher/iconpacks/vibeos/gnome-map.json) and MAP_MORE"""
     path = os.path.join(HERE, "..", "..", "vibeos-launcher", "iconpacks", "vibeos", "gnome-map.json")
     with open(path) as f:
-        return json.load(f)
+        m = json.load(f)
+    m.update(MAP_MORE)
+    return m
 
 
 # ---- the backplate for the apps the pack does not draw -------------------------------------------------------------
@@ -1100,6 +1132,81 @@ def make_ui(out):
         print(name, flush=True)
     set_canvas(256)
 
+# ---- the launcher's Business widgets (vibeos-launcher/widgets/business/) ------------------------------------------
+# The Business clock: the clock icon's dial, hands and cap, without its second hand (the widget is drawn once a
+# minute). The dial (the bezel, the leather face, the minute track and the numerals, with its drop shadow), the two
+# hands pointing at 12 and their shadows, and the cap, on a canvas the widget's side across: the launcher scales each
+# to the widget, turns the hands about the centre and moves their shadows away from the sun (clock.json: each part's
+# box on the canvas and a hand's shadow's offset, in fractions of the side).
+WIDGET_PX = 768
+WIDGET_RADIUS = 0.46          # the dial's, of the side: room round it for its shadow
+WIDGET_BEZEL = 0.107          # of the dial's radius: the clock icon's
+WIDGET_HANDS = {              # length, width at the centre, tail (of the face's radius) and height (of the dial's)
+    "hour": (0.50, 0.085, 0.10, 0.045),
+    "minute": (0.78, 0.065, 0.10, 0.055),
+}
+
+
+def crop_box(img, margin=2):
+    """the part of img something is drawn in (margin px round it): the cropped image and its box, in fractions"""
+    a = np.asarray(img)[..., 3]
+    ys, xs = np.nonzero(a > 0)
+    x0, y0 = max(int(xs.min()) - margin, 0), max(int(ys.min()) - margin, 0)
+    x1, y1 = min(int(xs.max()) + 1 + margin, img.width), min(int(ys.max()) + 1 + margin, img.height)
+    box = [round(v / img.width, 5) for v in (x0, y0, x1, y1)]
+    return img.crop((x0, y0, x1, y1)), box
+
+
+def widget_clock():
+    """the clock's parts: {file name: image}, and clock.json's boxes"""
+    set_canvas(WIDGET_PX, ss=2, dp=UI_DP, radius=WIDGET_RADIUS)
+    bezel = WIDGET_BEZEL * R_COIN
+    rf = R_COIN - bezel
+    parts, meta = {}, {"side": WIDGET_PX}
+    sc = Scene()
+    d = np.hypot(XX - C, YY - C) - R_COIN
+    inside, tin = bezel_and_face(sc, d, bezel=bezel, seed=2.0)
+    clock_face(sc, inside, C, C, rf, hands=False)
+    parts["clock-dial.png"] = sc.render(shadow=True, shadow_alpha=0.55)
+    meta["dial"] = [0, 0, 1, 1]
+    every = np.ones((N, N), bool)
+    for name, (ln, w, tail, h) in WIDGET_HANDS.items():
+        sc = Scene()
+        g = hand_sd(C, C, 0.0, ln * rf, w * rf, tail * rf)
+        sc.cov = np.clip(0.5 - g, 0, 1)
+        raise_glyph(sc, every, g, height=h, bevel=0.014, brushed=0, shadow=False)
+        img, box = crop_box(sc.render(shadow=False))
+        parts["clock-%s.png" % name] = img
+        meta[name] = box
+        # its shadow on the face: soft, away from the sun by its height over the face
+        sh = ndimage.gaussian_filter(sc.cov, 0.006 * N) * 0.5
+        rgba = np.dstack([np.zeros((N, N, 3)), sh])
+        img, box = crop_box(downsample(rgba), margin=0)
+        parts["clock-%s-shadow.png" % name] = img
+        k = h * R_COIN * 0.6
+        meta[name + "-shadow"] = box
+        meta[name + "-shadow-offset"] = [round(-LIGHT[0] / LIGHT[2] * k / N, 5), round(-LIGHT[1] / LIGHT[2] * k / N, 5)]
+    sc = Scene()
+    g = np.hypot(XX - C, YY - C) - rf * 0.06
+    sc.cov = np.clip(0.5 - g, 0, 1)
+    raise_glyph(sc, every, g, height=0.075, bevel=0.03, brushed=0, shadow=False)
+    img, box = crop_box(sc.render(shadow=True, shadow_alpha=0.6))
+    parts["clock-cap.png"] = img
+    meta["cap"] = box
+    return parts, meta
+
+
+def make_widgets(out):
+    os.makedirs(out, exist_ok=True)
+    parts, meta = widget_clock()
+    for name, img in parts.items():
+        img.save(os.path.join(out, name), optimize=True)
+        print(name, flush=True)
+    with open(os.path.join(out, "clock.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    set_canvas(256)
+
+
 SCALE = 0.60                # an app's own icon on the backplate, as a share of the canvas (inside the 0.81 face)
 
 
@@ -1129,6 +1236,9 @@ def sheet(images, path, cols=6):
 def main(argv):
     if len(argv) == 3 and argv[1] == "--ui":
         make_ui(argv[2])
+        return
+    if len(argv) == 3 and argv[1] == "--widgets":
+        make_widgets(argv[2])
         return
     out = argv[1]
     only = None

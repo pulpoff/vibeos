@@ -286,6 +286,23 @@ Comment:
  docs/icons/software.png and docs/icons/podcasts.png, for the README, are the
  pack's store and podcasts icons at 128 px.
 
+Files: tools/iconpack-business/fontawesome/*
+       vibeos-launcher/iconpacks/business/icons/*
+Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.3.1)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ The VibeOS Business icon pack's glyphs are Font Awesome Free's (solid style
+ and the "android" brand glyph, from the npm package
+ @fortawesome/fontawesome-free 7.3.1, svgs/solid and svgs/brands; the shapes
+ unchanged; https://fontawesome.com), raised in rose gold out of leather by
+ tools/iconpack-business/make-business-pack.py, which draws the pack's
+ backplate, rim and mask and the icons of its own (camera, maps, clock,
+ gallery) itself; Vibe's icon raises VibeOS's own mark instead
+ (tools/iconpack-business/glyphs/vibe.svg, from apps/vibe's icon, under the
+ licence of the rest of VibeOS). Font Awesome's licence text:
+ tools/iconpack-business/fontawesome/LICENSE.txt.
+
 Files: apps/obd2/data/vibeos.Obd2.svg
        docs/icons/obd2.png
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
