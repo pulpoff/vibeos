@@ -453,6 +453,22 @@ if [ -n "$RL" ]; then
 		echo "GNOME's apps: apt would remove more:" $(echo "$RP" | grep -vxF "$RL") >&2; exit 1
 	fi
 fi
+# GNOME's file previewer (gnome-sushi) out, with what it alone kept: nothing of VibeOS opens it (Files has previews of
+# its own; nautilus, hidden, only recommends it), and since 51 it depends on LibreOfficeKit's introspection
+# (gir1.2-lokdocview-0.1), which brings LibreOffice's core and its libraries (some 250 MB) and its Start Center, a
+# "LibreOffice" icon with no LibreOffice app (2026-12-23). What it alone kept: what autoremove would take with it and
+# does not take now; apt's removal of exactly these must remove nothing else
+if [ "$($CH dpkg-query -W -f '${db:Status-Abbrev}' gnome-sushi 2>/dev/null)" = "ii " ]; then
+	$CH apt-get -s -q autoremove 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u > "$L/sushi-before.txt"
+	$CH apt-get -s -q --autoremove remove gnome-sushi 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u > "$L/sushi-with.txt"
+	SR=$(LC_ALL=C comm -23 "$L/sushi-with.txt" "$L/sushi-before.txt")
+	SP=$($CH apt-get -s -q remove $SR 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u)
+	case " $(echo $SR) " in *" gnome-sushi "*) ;; *) echo "gnome-sushi: apt would not remove it" >&2; exit 1 ;; esac
+	[ "$SP" = "$SR" ] || { echo "gnome-sushi: apt would remove more:" $(echo "$SP" | grep -vxF "$SR") >&2; exit 1; }
+	$CH apt-get -y -q remove $SR > "$L/apt-remove-sushi.txt" 2>&1 || { tail -20 "$L/apt-remove-sushi.txt" >&2; exit 1; }
+	echo "GNOME's file previewer and what it alone kept:" $SR >> "$L/removed.txt"
+	add "gnome-sushi removed, with the $(($(echo $SR | wc -w) - 1)) packages only it kept (removed.txt)"
+fi
 mkdir -p "$M/usr/local/share/applications"
 for a in org.gnome.Nautilus vim; do
 	[ -f "$M/usr/share/applications/$a.desktop" ] || continue
@@ -536,8 +552,9 @@ $CH dpkg-query -W -f '${Package} ${Version} ${db:Status-Abbrev}\n' > "$L/install
 cat "$M"/var/lib/dpkg/info/*.list | LC_ALL=C sort -u > "$L/packaged-final.txt"
 $CH apt-get -q check > "$L/apt-check.txt" 2>&1 || { cat "$L/apt-check.txt" >&2; exit 1; }
 $CH dpkg --audit > "$L/dpkg-audit.txt" 2>&1; [ ! -s "$L/dpkg-audit.txt" ] || { cat "$L/dpkg-audit.txt" >&2; exit 1; }
-# never in an image (GNOME's Image Viewer and Papers: the Gallery and Documents replace them, kit/ourapps-remove)
-for p in showtime gnome-control-center loupe papers $FORBID; do
+# never in an image (GNOME's Image Viewer and Papers: the Gallery and Documents replace them, kit/ourapps-remove; GNOME's
+# file previewer and the LibreOffice core it brings: above)
+for p in showtime gnome-control-center loupe papers gnome-sushi libreoffice-core $FORBID; do
 	! grep -q "^$p " "$L/installed.txt" || { grep "^$p " "$L/installed.txt" | grep -q -E ' (un|rc|pn) *$' || { echo "$p is in the image" >&2; exit 1; }; }
 done
 # AppStream's catalog cache, from this build's apt update: links into the apt lists (removed below) and the icons

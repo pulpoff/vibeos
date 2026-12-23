@@ -34,10 +34,15 @@
 #     (both unstamped);
 #   - GNOME's Papers retired (retire-check FILE papers): on a phone with Documents, it and its libraries removed;
 #     kept when gnome-core needs it, without Documents (unstamped), on a desktop, once stamped;
+#   - GNOME's file previewer retired (retire-check FILE sushi): on a phone, it and the automatic packages only it keeps
+#     (sushi 51's LibreOfficeKit chain) removed, nautilus, a package installed by hand and what autoremove takes already
+#     staying; with the owner's own Writer LibreOffice's core stays; kept when gnome-core needs it, when it is held,
+#     once stamped, on a desktop (unstamped);
 #   - run() itself, as root of a user namespace, installing for real into a root of its own (skipped where there is no
 #     user namespace): App Installer alone newer is installed first and its helper ends the update, no restart, and
 #     GNOME Software goes (a plain remove: its conffile stays; what it pulled in stays), and so do Debian's mpv, GNOME's
-#     Image Viewer and Papers (the Gallery, Documents and glycin's loaders stay); App Installer and the device
+#     Image Viewer and Papers (the Gallery, Documents and glycin's loaders stay), and the file previewer with the
+#     LibreOfficeKit chain it alone kept; App Installer and the device
 #     package: App Installer first, then its helper installs the device package, a restart, and GNOME Software
 #     reinstalled by hand stays; with gnome-core it stays and the update is done; a removal that fails leaves the
 #     update done.
@@ -578,6 +583,64 @@ bphone; sed -i '/^Package: vibeos-gallery$/,/^$/d' "$g/dpkg/status"
 [ "$(rcheck_loupe)" = "keep nogallery" ] && [ "$(rcheck_pp)" = "remove $PP4" ] &&
 	ok "retire both: no Gallery, loupe kept, papers still removed" || no "retire both, no Gallery: $(rcheck_loupe), $(rcheck_pp)"
 
+# 10g. GNOME's file previewer retired (retire-check FILE sushi), on a phone: sushi 51's LibreOfficeKit chain (its
+#      introspection, LibreOfficeKit, LibreOffice's core, -common, ure), automatic, goes with it; nautilus only recommends
+#      it; gjs, installed by hand, and an old library autoremove would take already stay
+sushi_auto="gir1.2-lokdocview-0.1 liblibreofficekitgtk libreoffice-core libreoffice-common ure gir1.2-gtksource-5 oldlib gjs"
+sphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st ure 4:26.8.3.1-3; st libreoffice-common 4:26.8.3.1-3
+	  st libreoffice-core 4:26.8.3.1-3 install "libreoffice-common (= 4:26.8.3.1-3), ure"
+	  st liblibreofficekitgtk 4:26.8.3.1-3 install libreoffice-core; st gir1.2-lokdocview-0.1 4:26.8.3.1-3 install liblibreofficekitgtk
+	  st gir1.2-gtksource-5 5.22.1-1; st gjs 1.86.0-1; st oldlib 1.0-1
+	  st gnome-sushi 51.2-1 install "gir1.2-lokdocview-0.1, gir1.2-gtksource-5, gjs"
+	  printf 'Package: nautilus\nStatus: install ok installed\nPriority: optional\nArchitecture: all\n'
+	  printf 'Version: 51.0.1-3\nRecommends: gnome-sushi\nMaintainer: t <t@example.org>\nDescription: n\n\n'
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+	# what apt installed for others (gjs by hand: not here)
+	for p in $sushi_auto; do [ "$p" = gjs ] || printf 'Package: %s\nArchitecture: all\nAuto-Installed: 1\n\n' "$p"; done > "$g/extended_states"
+}
+{ cat "$g/apt.conf"; printf 'Dir::State::extended_states "%s";\n' "$g/extended_states"; } > "$g/apt-sushi.conf"
+rcheck_su() { APT_CONFIG=$g/apt-sushi.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" sushi; cat "$g/out"; }
+SU6="gir1.2-gtksource-5 gir1.2-lokdocview-0.1 gnome-sushi liblibreofficekitgtk libreoffice-common libreoffice-core ure"
+sphone
+[ "$(rcheck_su)" = "remove $SU6" ] &&
+	ok "retire sushi: a phone, it and what only it keeps removed (nautilus, gjs by hand and the old library stay)" ||
+	no "retire sushi, a phone: $(rcheck_su)"
+[ "$(APT_CONFIG=$g/apt-sushi.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" papers; cat "$g/out")" = "keep without vibeos-documents" ] &&
+	ok "retire sushi: Papers' check unchanged by it" || no "retire, papers beside sushi: $(cat "$g/out")"
+sphone "Package: libreoffice-writer
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 4:26.8.3.1-3
+Depends: libreoffice-core (= 4:26.8.3.1-3)
+Maintainer: t <t@example.org>
+Description: w"
+[ "$(rcheck_su)" = "remove gir1.2-gtksource-5 gir1.2-lokdocview-0.1 gnome-sushi liblibreofficekitgtk" ] &&
+	ok "retire sushi: the owner's own Writer keeps LibreOffice's core, -common and ure; sushi still goes" ||
+	no "retire sushi with Writer: $(rcheck_su)"
+sphone "Package: gnome-core
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1:51+2
+Depends: gnome-sushi (>= 50)
+Maintainer: t <t@example.org>
+Description: c"
+[ "$(rcheck_su)" = "keep needed gnome-core" ] && ok "retire sushi: gnome-core needs it, kept (named)" ||
+	no "retire sushi with gnome-core: $(rcheck_su)"
+sphone; sed -i '/^Package: gnome-sushi$/,/^$/ s/^Status: install ok installed$/Status: hold ok installed/' "$g/dpkg/status"
+[ "$(rcheck_su)" = "keep held gnome-sushi" ] && ok "retire sushi: held by the owner, kept" || no "retire sushi, held: $(rcheck_su)"
+sphone; : > "$g/lib/retired-sushi"
+[ "$(rcheck_su)" = "keep stamped" ] && ok "retire sushi: stamped (done once), kept" || no "retire sushi, stamped: $(rcheck_su)"
+rm -f "$g/lib/retired-sushi"
+sphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_su)" = "keep desktop" ] && [ ! -e "$g/lib/retired-sushi" ] && ok "retire sushi: no device package (a desktop), kept, not stamped" ||
+	no "retire sushi, a desktop: $(rcheck_su)"
+cp "$t/dpkg/status" "$g/dpkg/status"; : > "$g/extended_states"
+[ "$(rcheck_su)" = "keep none" ] && ok "retire sushi: not installed, nothing to do" || no "retire sushi, none installed: $(rcheck_su)"
+
 # 11. run() itself, end to end: root of a user namespace of its own (or root already), apt and dpkg installing into a
 #     root of the test's own (--root), a phone of 0.1.7 (main and system named). The helper is App Installer's own file
 #     in that root, each version's copy saying whose it is.
@@ -623,6 +686,9 @@ else
 	gdeb glycin-loaders ""; gdeb loupe glycin-loaders; gdeb vibeos-gallery ""
 	gdeb libppsdocument-4.0-6 ""; gdeb libppsview-4.0-5 libppsdocument-4.0-6; gdeb papers-common ""
 	gdeb papers "libppsdocument-4.0-6, libppsview-4.0-5, papers-common"; gdeb vibeos-documents ""
+	# GNOME's file previewer of 51, with LibreOfficeKit's chain
+	gdeb ure ""; gdeb libreoffice-common ""; gdeb libreoffice-core "libreoffice-common, ure"
+	gdeb liblibreofficekitgtk libreoffice-core; gdeb gir1.2-lokdocview-0.1 liblibreofficekitgtk; gdeb gnome-sushi gir1.2-lokdocview-0.1
 	deb libv 1:0.1.7 "$W/pool/system"; deb vibeos-device-x 1:0.1.7 "$W/pool/system"; hdeb 1:0.1.7; reindex
 	printf 'Types: deb\nURIs: file:%s\nSuites: forky\nComponents: main system\nTrusted: yes\n' "$W" > "$E/etc/sources.list.d/vibeos.sources"
 	cat > "$E/apt.conf" <<CONF
@@ -651,8 +717,9 @@ CONF
 	}
 	if asroot apt-get -q update > "$E/setup.log" 2>&1 &&
 		asroot apt-get -q install -y libv=1:0.1.7 vibeos-installer=1:0.1.7 vibeos-device-x=1:0.1.7 gnome-software \
-			gnome-software-plugin-deb mpv vibeos-video loupe vibeos-gallery papers vibeos-documents >> "$E/setup.log" 2>&1 &&
+			gnome-software-plugin-deb mpv vibeos-video loupe vibeos-gallery papers vibeos-documents gnome-sushi >> "$E/setup.log" 2>&1 &&
 		[ "$(abbrev apt-config-icons)" = "ii " ] && [ "$(abbrev loupe)" = "ii " ] && [ "$(abbrev papers)" = "ii " ] &&
+		[ "$(abbrev libreoffice-core)" = "ii " ] &&
 		[ "$(ver vibeos-installer)" = 1:0.1.7 ] && [ -x "$R/usr/libexec/vibeos-system-update" ]; then
 		# a. App Installer alone newer
 		hdeb 1:0.1.7+1; reindex
@@ -686,6 +753,16 @@ CONF
 			ok "run: a phone's Image Viewer and Papers removed once (glycin's loaders, the Gallery and Documents stay), stamped"
 		else
 			no "run: GNOME's viewers on a phone"; grep -iE "loupe|papers|viewer" "$E/a.log" || true
+		fi
+		gone=yes; for p in gnome-sushi gir1.2-lokdocview-0.1 liblibreofficekitgtk libreoffice-core libreoffice-common ure; do
+			[ "$(abbrev $p)" != "ii " ] || gone=no
+		done
+		if [ $gone = yes ] && [ -e "$E/lib/retired-sushi" ] &&
+			ordered "$E/a.log" "removing GNOME's file previewer: gir1.2-lokdocview-0.1 gnome-sushi liblibreofficekitgtk libreoffice-common libreoffice-core ure" \
+				"removed GNOME's file previewer"; then
+			ok "run: a phone's file previewer removed once, with LibreOfficeKit's chain it alone kept, stamped"
+		else
+			no "run: GNOME's file previewer on a phone"; grep -iE "sushi|previewer" "$E/a.log" || true
 		fi
 		# b. App Installer and the device package, GNOME Software reinstalled by hand before
 		asroot apt-get -q install -y gnome-software >> "$E/setup.log" 2>&1 || true
