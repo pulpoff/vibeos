@@ -13,12 +13,17 @@
 # App info, Settings, notifications, Software and any other icon pack show it too: REPO/apps/*/data/<id>.svg for every
 # vibeos.<App>.desktop in MAP, the same tile and glyph as an SVG (see app_svg ()). An app without a line in MAP keeps
 # its own icon; the script names each.
+#
+# make-vibeos-pack.py --speech OUTDIR [RENDERDIR]: the speech packs' icons (SPEECH), the same tile in the colour of
+# each pack's language with Font Awesome's "head-side-cough" on it, as OUTDIR/<id>.svg, and OUTDIR/speech-pack.svg.in,
+# the template (the tile's colour @COLOUR@); with RENDERDIR, their 96 and 192 px PNGs as the store makes them.
 import glob
 import json
 import math
 import os
 import re
 import sys
+import zlib
 
 import cairo
 import gi
@@ -27,9 +32,10 @@ from gi.repository import Rsvg
 from PIL import Image, ImageFilter
 
 APPS = len(sys.argv) == 4 and sys.argv[1] == "--apps"
-if len(sys.argv) != (4 if APPS else 3):
-    sys.exit("make-vibeos-pack.py OUTDIR GLYPHDIR | --apps REPO GLYPHDIR")
-OUT, GLYPHS = sys.argv[-2], sys.argv[-1]
+SPEECH_MODE = len(sys.argv) in (3, 4) and sys.argv[1] == "--speech"
+if not SPEECH_MODE and len(sys.argv) != (4 if APPS else 3):
+    sys.exit("make-vibeos-pack.py OUTDIR GLYPHDIR | --apps REPO GLYPHDIR | --speech OUTDIR [RENDERDIR]")
+OUT, GLYPHS = (sys.argv[2], None) if SPEECH_MODE else (sys.argv[-2], sys.argv[-1])
 FA =os.path.join(os.path.dirname(os.path.abspath(__file__)), "fontawesome")
 OWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "own")
 PX = 256          # icon size, as gnome-free's
@@ -121,6 +127,50 @@ MAP = {
     "org.gnome.SoundRecorder.desktop": "recorder",
     "org.gnome.Geary.desktop": "email", "org.gnome.Evolution.desktop": "email",
 }
+
+# The speech packs (vibe-stt-<model>, vibe-tts-<model>: models that Vibe and Dictate use, installed from Software) share
+# one icon: Font Awesome Free's "head-side-cough", white, on the tile in the colour of the pack's language, so that
+# packs side by side in Software are told apart by colour. AppStream id -> the pack's language (BCP 47). A new pack is
+# a line here, then --speech; a language with no line in SPEECH_COLOURS gets one of its colours by its code (the same
+# every run).
+SPEECH_GLYPH = "fa/head-side-cough"
+SPEECH = {
+    "top.vibeos.SpeechEnglishParakeet": "en",
+    "top.vibeos.SpeechHebrew":          "he",
+    "top.vibeos.SpeechUkrainian":       "uk",
+}
+# a language's tile: Material's 600-900 shades, each at least 4.5:1 against the white glyph (checked by --speech).
+# English, Hebrew and Ukrainian keep the hues their packs had (English's and Ukrainian's darker, for the white glyph)
+SPEECH_COLOURS = {
+    "en": "#BF360C",   # deep orange 900
+    "he": "#1565C0",   # blue 800
+    "uk": "#00796B",   # teal 700
+    "ru": "#C62828",   # red 800
+    "de": "#455A64",   # blue grey 700
+    "fr": "#3949AB",   # indigo 600
+    "es": "#C2185B",   # pink 700
+    "it": "#2E7D32",   # green 800
+    "pl": "#7B1FA2",   # purple 700
+    "nl": "#6D4C41",   # brown 600
+}
+
+
+def speech_colour(lang):
+    """the tile colour of a speech pack in `lang`"""
+    base = lang.split("-")[0].lower()
+    if base in SPEECH_COLOURS:
+        return SPEECH_COLOURS[base]
+    palette = sorted(set(SPEECH_COLOURS.values()))
+    return palette[zlib.crc32(base.encode()) % len(palette)]
+
+
+def contrast(a, b):
+    """WCAG's contrast ratio of two colours"""
+    def lum(h):
+        c = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb(h)]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
 
 
 def rgb(h):
@@ -228,6 +278,13 @@ def app_svg(app, drawable):
     pack puts it on that pack's backplate (icons.c, full_bleed ()), and a shadow below the tile would come along as a
     grey band at the foot of every such icon."""
     g, bg, fg, *lens = ICONS[drawable]
+    return tile_svg('%s: the VibeOS icon pack\'s "%s" icon, made by tools/iconpack-vibeos/make-vibeos-pack.py (apps mode)'
+                    % (app, drawable), g, bg, fg, lens)
+
+
+def tile_svg(title, g, bg, fg, lens=()):
+    """the tile in `bg` with the glyph `g` in `fg` on it, as app_svg () describes, under a comment that starts with
+    `title` and names the glyph"""
     c, r = PX / 2, PX * TILE / 2
     lo, hi = c - r, c + r
     steps = 512
@@ -266,12 +323,12 @@ def app_svg(app, drawable):
     # clip to it (overflow visible: Font Awesome's bag-shopping reaches above its own view box)
     off = (PX - size) / 2
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">\n'
-            '<!-- %s: the VibeOS icon pack\'s "%s" icon, made by tools/iconpack-vibeos/make-vibeos-pack.py (apps mode);\n'
+            '<!-- %s;\n'
             '     the glyph: %s -->\n'
             '%s<path fill="%s" d="M%sZ"/>\n'
             '<svg x="%s" y="%s" width="%s" height="%s" viewBox="%s" fill="%s" overflow="visible">%s</svg>\n'
             '</svg>\n'
-            % (PX, PX, app, drawable, what, defs, paint, "L".join(pts), _n(off), _n(off), _n(size), _n(size), vb,
+            % (PX, PX, title, what, defs, paint, "L".join(pts), _n(off), _n(off), _n(size), _n(size), vb,
                fg, inner))
 
 
@@ -296,8 +353,43 @@ def make_apps(repo):
     print(len(done), "app icons")
 
 
+def make_speech(out, renders=None):
+    """OUT/<id>.svg for every pack in SPEECH (the icon its package installs in hicolor/scalable/apps, named in its
+    metainfo's stock icon) and OUT/speech-pack.svg.in, the same icon with @COLOUR@ for its tile's colour, for a pack
+    made elsewhere. With RENDERS, also RENDERS/<size>/<id>.png at 96 and 192 px as the store makes its icons from an SVG
+    (rendered at 512 px, then scaled down)"""
+    os.makedirs(out, exist_ok=True)
+    for colour in sorted(set(SPEECH_COLOURS.values())):
+        if contrast(colour, WHITE) < 4.5:
+            sys.exit("SPEECH_COLOURS: %s is %.2f:1 against white, under 4.5" % (colour, contrast(colour, WHITE)))
+    with open(os.path.join(out, "speech-pack.svg.in"), "w") as f:
+        f.write(tile_svg("a VibeOS speech pack's icon, its tile @COLOUR@ (the colour of its language: SPEECH_COLOURS), "
+                         "made by tools/iconpack-vibeos/make-vibeos-pack.py (speech mode)",
+                         SPEECH_GLYPH, "@COLOUR@", WHITE))
+    for app, lang in sorted(SPEECH.items()):
+        path = os.path.join(out, app + ".svg")
+        with open(path, "w") as f:
+            f.write(tile_svg("%s: a VibeOS speech pack's icon, its tile the colour of its language (%s, %s), made by "
+                             "tools/iconpack-vibeos/make-vibeos-pack.py (speech mode)" % (app, lang, speech_colour(lang)),
+                             SPEECH_GLYPH, speech_colour(lang), WHITE))
+        print("%s <- %s, %s" % (path, lang, speech_colour(lang)))
+        if renders:
+            h = Rsvg.Handle.new_from_file(path)
+            s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 512, 512)
+            h.render_document(cairo.Context(s), _rect(0, 0, 512, 512))
+            big = to_pil(s)
+            for size in (96, 192):
+                os.makedirs(os.path.join(renders, str(size)), exist_ok=True)
+                big.resize((size, size), Image.LANCZOS).save(os.path.join(renders, str(size), app + ".png"),
+                                                             optimize=True)
+    print(len(SPEECH), "speech pack icons")
+
+
 if APPS:
     make_apps(OUT)
+    sys.exit(0)
+if SPEECH_MODE:
+    make_speech(OUT, sys.argv[3] if len(sys.argv) == 4 else None)
     sys.exit(0)
 
 os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)

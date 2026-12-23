@@ -49,8 +49,9 @@ tag_id (gpointer widget)
   return g_object_get_data (G_OBJECT (widget), ID_KEY);
 }
 
-/* under its title: how it is on the phone and its size ("Downloaded, 63.2 MB"). Its licence and where it comes from
- * are in the dialogs that download and remove it, where they matter (normal-r1 P2-20) */
+/* under its name as a module (English STT): the model's or voice's own name, how it is on the phone and its size
+ * ("Parakeet CTC model · Downloaded, 63.2 MB"). Its licence and where it comes from are in the dialogs that download
+ * and remove it, where they matter (normal-r1 P2-20) */
 static char *
 summary_of (const DictateOption *option)
 {
@@ -80,6 +81,9 @@ summary_of (const DictateOption *option)
       state = size ? g_strdup_printf (_("Package, about %s"), size) : g_strdup (_("Install"));
       break;
     }
+  /* (one no table has is named by its id, which says it) */
+  if (g_strcmp0 (option->name, option->title) != 0)
+    return g_strdup_printf ("%s · %s", option->title, state);
   return g_steal_pointer (&state);
 }
 
@@ -187,8 +191,8 @@ on_remove_response (VibeosDialog *dialog, int response, gpointer data)
     ;
   else if (!dictate_catalogue_remove (option, &error))
     {
-      /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model) */
-      g_autofree char *title = g_strdup_printf (C_("model or voice", "%s was not removed"), option->title);
+      /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name as a module (English STT) */
+      g_autofree char *title = g_strdup_printf (C_("model or voice", "%s was not removed"), option->name);
 
       g_warning ("settings: removing %s: %s", option->id, error->message);
       /* the user agreed to it: what stopped it is shown, not only logged (normal-r1 P2-24) */
@@ -236,8 +240,8 @@ on_remove (VibeosPressable *button, Page *p)
       schedule_refresh (p);
       return;
     }
-  /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name, not translated (Vosk small model) */
-  title = g_strdup_printf (C_("model or voice", "Remove %s?"), option->title);
+  /* TRANSLATORS: a dialog's title; %s is a speech model's or a voice's name as a module (English STT) */
+  title = g_strdup_printf (C_("model or voice", "Remove %s?"), option->name);
   dialog = vibeos_dialog_new (title);
   if (option->state == DICTATE_OPTION_DOWNLOADED)
     {
@@ -252,7 +256,9 @@ on_remove (VibeosPressable *button, Page *p)
           /* TRANSLATORS: in the dialog that removes a speech model or voice: its licence (MIT License) and where it
            * was downloaded from (huggingface.co) */
           g_autofree char *from = g_strdup_printf (_("%s · from %s"), option->licence, host);
-          g_autofree char *both = g_strconcat (message, "\n\n", from, NULL);
+          /* and what it is, under its name as a module: Piper voice Lessac */
+          g_autofree char *what = g_strdup_printf ("%s · %s", option->title, from);
+          g_autofree char *both = g_strconcat (message, "\n\n", what, NULL);
 
           g_free (message);
           message = g_steal_pointer (&both);
@@ -287,7 +293,7 @@ static GtkWidget *
 option_row (Page *p, const DictateOption *option, gboolean checked, guint index)
 {
   g_autofree char *summary = summary_of (option), *described = NULL;
-  GtkWidget *row = vibeos_list_row_new (option->title, summary);
+  GtkWidget *row = vibeos_list_row_new (option->name, summary);
   /* a picture of the choice, which the description says (a reader skips it) */
   GtkWidget *mark = g_object_new (GTK_TYPE_IMAGE, "icon-name", checked ? "dictate-radio-on-symbolic"
                                                                          : "dictate-radio-off-symbolic",
@@ -298,9 +304,9 @@ option_row (Page *p, const DictateOption *option, gboolean checked, guint index)
   if (checked)
     gtk_widget_add_css_class (mark, "dictate-radio-checked");
   vibeos_list_row_set_start_widget (VIBEOS_LIST_ROW (row), mark);
-  /* The node a reader lands on is the row's pressable, a button named by the title: the choice and the summary
-   * are its description ("Vosk small model, button, Chosen. Offline · 40 MB"); the row's own widget is not read
-   * (a11y-r9 P2-11) */
+  /* The node a reader lands on is the row's pressable, a button named by the name: the choice and the summary
+   * are its description ("Français STT, button, Chosen. Vosk small model · On the phone"); the row's own widget is
+   * not read (a11y-r9 P2-11) */
   /* TRANSLATORS: read by a screen reader after a speech model's name on the row in use; %s is the row's summary */
   described = checked ? g_strdup_printf (_("Chosen. %s"), summary ? summary : "") : g_strdup (summary);
   vibeos_list_row_set_description (VIBEOS_LIST_ROW (row), described);
@@ -314,8 +320,9 @@ option_row (Page *p, const DictateOption *option, gboolean checked, guint index)
       && !(checked && language_in_use (p)))
     {
       GtkWidget *button = vibeos_icon_button_new ("dictate-delete-symbolic");
-      /* TRANSLATORS: a screen reader's name for a row's Remove button; %s is the model's name (Vosk small model) */
-      g_autofree char *named = g_strdup_printf (C_("model or voice", "Remove %s"), option->title);
+      /* TRANSLATORS: a screen reader's name for a row's Remove button; %s is the model's name as a module
+       * (English STT) */
+      g_autofree char *named = g_strdup_printf (C_("model or voice", "Remove %s"), option->name);
 
       /* several rows' "Remove" told apart by a reader (a11y-r9 P2-11) */
       gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, named, -1);

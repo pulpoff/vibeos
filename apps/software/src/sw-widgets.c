@@ -675,6 +675,9 @@ app_icon (JsonObject *app, int size)
 
   sw_image_set_fallback (SW_IMAGE (icon), "sw-package-symbolic");
   sw_image_set_url (SW_IMAGE (icon), sw_app_icon_url (app, size));
+  /* a square of `size` wherever it is: an image fills the box it is given, so a box wider than the icon (its tile's,
+   * its row's) would stretch it out of its shape */
+  gtk_widget_set_halign (icon, GTK_ALIGN_START);
   gtk_widget_set_valign (icon, GTK_ALIGN_START);
   return icon;
 }
@@ -785,12 +788,45 @@ soft_breaks (const char *name)
   return g_string_free (out, FALSE);
 }
 
+/* A tile is `width` wide whatever its name. GTK asks a wrapping label how wide it has to be for a given height, and
+ * a strip asks its tiles their width for the strip's height: a long name then answered with the width its two lines
+ * take whole ("English speech recognition (Parakeet)" on 2 lines, unshortened), and its tile came out wider than the
+ * others, its icon stretched across it. The tile's content is measured at the tile's width only, and the name breaks
+ * and ends in an ellipsis within it. */
+static void
+tile_measure (GtkWidget *widget, GtkOrientation orientation, int for_size, int *min, int *nat, int *min_base,
+              int *nat_base)
+{
+  GtkWidget *content = gtk_widget_get_first_child (widget);
+  int width = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (widget), "sw-tile-width")), least = 0;
+
+  *min = *nat = 0;
+  if (!content)
+    return;
+  /* never less than the content needs at the narrowest (the icon, the name's size request) */
+  gtk_widget_measure (content, GTK_ORIENTATION_HORIZONTAL, -1, &least, NULL, NULL, NULL);
+  width = MAX (width, least);
+  if (orientation == GTK_ORIENTATION_HORIZONTAL)
+    *min = *nat = width;
+  else
+    gtk_widget_measure (content, GTK_ORIENTATION_VERTICAL, width, min, nat, NULL, NULL);
+}
+
+static void
+tile_allocate (GtkWidget *widget, int width, int height, int baseline)
+{
+  GtkWidget *content = gtk_widget_get_first_child (widget);
+
+  if (content)
+    gtk_widget_allocate (content, width, height, -1, NULL);
+}
+
 GtkWidget *
 sw_app_tile_new (JsonObject *app, int width)
 {
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6), *name = gtk_label_new (NULL);
   g_autofree char *shown_name = soft_breaks (sw_json_string (app, "name"));
-  GtkWidget *rating, *tile;
+  GtkWidget *rating, *fixed, *tile;
 
   sw_app_cache_put (app);
   gtk_widget_add_css_class (box, "sw-app-tile-box");
@@ -810,7 +846,12 @@ sw_app_tile_new (JsonObject *app, int width)
   if ((rating = sw_rating_label_new (app)))
     gtk_box_append (GTK_BOX (box), rating);
 
-  tile = vibeos_pressable_new (box);
+  /* the content at the tile's width, whatever height the strip asks it for (tile_measure ()) */
+  fixed = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_layout_manager (fixed, gtk_custom_layout_new (NULL, tile_measure, tile_allocate));
+  g_object_set_data (G_OBJECT (fixed), "sw-tile-width", GINT_TO_POINTER (width));
+  gtk_box_append (GTK_BOX (fixed), box);
+  tile = vibeos_pressable_new (fixed);
   gtk_widget_add_css_class (tile, "sw-app-tile");
   gtk_widget_set_valign (tile, GTK_ALIGN_START);
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tile), VIBEOS_RIPPLE_BOUNDED, 16);

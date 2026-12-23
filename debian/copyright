@@ -477,6 +477,21 @@ Comment:
  (tools/iconpack-gnome-free/make-gnome-free-pack.py). Font Awesome's licence
  text: apps/info/data/fontawesome/LICENSE.txt.
 
+Files: tools/iconpack-vibeos/fontawesome/head-side-cough.svg
+       tools/iconpack-vibeos/speech/*
+Copyright: 2026 Fonticons, Inc. (Font Awesome Free 7.3.1)
+           2026 pulpoff <pashkovsky@gmail.com>
+License: CC-BY-4.0
+Comment:
+ Font Awesome Free by Fonticons, Inc., CC BY 4.0 (https://fontawesome.com).
+ The speech packs' icon (vibe-stt-<model>, vibe-tts-<model>: the models Vibe
+ and Dictate use, installed from Software) is Font Awesome Free's solid
+ "head-side-cough" glyph (svgs/solid of the npm package
+ @fortawesome/fontawesome-free 7.3.1), unchanged, in white on the VibeOS
+ pack's squircle in the colour of each pack's language, made by
+ tools/iconpack-vibeos/make-vibeos-pack.py (its speech mode). Font Awesome's
+ licence text: tools/iconpack-vibeos/fontawesome/LICENSE.txt.
+
 Files: apps/car/*
 Copyright: 2026 pulpoff <pashkovsky@gmail.com>
 License: GPL-3+

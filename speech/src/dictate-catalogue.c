@@ -8,6 +8,7 @@
 #include "dictate-voice-find.h"
 
 #include <gio/gio.h>
+#include <glib/gi18n-lib.h>
 #include <string.h>
 
 #define ENGLISH_VOICE_KEY "talk-english-voice"     /* the older choice of English's voice: piper or chotu */
@@ -28,6 +29,7 @@ dictate_option_free (DictateOption *option)
   g_free (option->title);
   g_free (option->licence);
   g_free (option->path);
+  g_free (option->name);
   g_free (option);
 }
 
@@ -88,6 +90,46 @@ package_of (const char *language, const char *id)
   return NULL;
 }
 
+char *
+dictate_module_name (const char *language, DictateOptionKind kind, guint number)
+{
+  const DictateLanguage *known;
+  const char *name;
+
+  g_return_val_if_fail (language && number > 0, NULL);
+  known = dictate_language_lookup (language);
+  name = known ? known->name : language;
+  if (kind == DICTATE_OPTION_RECOGNISER)
+    return number == 1
+      /* TRANSLATORS: a speech model's name as a module, the same as in VibeOS's store; %s is the language's name for
+       * itself (English, Deutsch). STT (speech to text) stays as it is */
+      ? g_strdup_printf (C_("speech module", "%s STT"), name)
+      /* TRANSLATORS: the name of a language's second (third, ...) speech model; %s is the language's name for itself,
+       * %u the model's number (2). STT stays as it is */
+      : g_strdup_printf (C_("speech module", "%s STT %u"), name, number);
+  return number == 1
+    /* TRANSLATORS: a voice's name as a module, the same as in VibeOS's store; %s is the language's name for itself
+     * (English, Deutsch). TTS (text to speech) stays as it is */
+    ? g_strdup_printf (C_("speech module", "%s TTS"), name)
+    /* TRANSLATORS: the name of a language's second (third, ...) voice; %s is the language's name for itself, %u the
+     * voice's number (2). TTS stays as it is */
+    : g_strdup_printf (C_("speech module", "%s TTS %u"), name, number);
+}
+
+char *
+dictate_pack_name (const DictatePack *pack)
+{
+  return dictate_module_name (pack->language,
+                              pack->kind == DICTATE_PACK_MODEL ? DICTATE_OPTION_RECOGNISER : DICTATE_OPTION_VOICE,
+                              pack->number);
+}
+
+char *
+dictate_model_package_name (const DictateModelPackage *package)
+{
+  return dictate_module_name (package->language, DICTATE_OPTION_RECOGNISER, package->number);
+}
+
 /* an option with its table's name and licence, where a table has it */
 static DictateOption *
 option_new (const char *language, DictateOptionKind kind, const char *id, DictateOptionState state,
@@ -103,6 +145,7 @@ option_new (const char *language, DictateOptionKind kind, const char *id, Dictat
   option->package = package;
   option->title = g_strdup (pack ? pack->title : package ? package->title : id);
   option->licence = g_strdup (pack ? pack->licence : package ? package->licence : NULL);
+  option->name = pack ? dictate_pack_name (pack) : package ? dictate_model_package_name (package) : g_strdup (id);
   return option;
 }
 
