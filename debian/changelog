@@ -60,7 +60,7 @@ vibeos (1:0.3.0) UNRELEASED; urgency=medium
     cycle's mobile data and Wi-Fi, each app's share with its own page of
     days, and a data warning that notifies once it is reached. The figures
     are counted on the phone and never leave it. Where the phone's kernel
-    cannot count by app yet, only the totals are kept.
+    cannot count by app yet, Data usage lists all of it under System.
   * Settings > Mobile network warns that calls may not get through with
     4G only. The Galaxy S10 family gets Network mode (Automatic, 2G only,
     2G/3G, 4G only) with its device package's update.
