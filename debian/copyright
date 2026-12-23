@@ -326,7 +326,7 @@ Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.3.1)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS Business icon pack's glyphs are Font Awesome Free's (solid style
+ The Business icon pack's glyphs are Font Awesome Free's (solid style
  and the "android" brand glyph, from the npm package
  @fortawesome/fontawesome-free 7.3.1, svgs/solid and svgs/brands; the shapes
  unchanged; https://fontawesome.com), raised in rose gold out of leather by
@@ -342,7 +342,7 @@ Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.3.1)
            2026 pulpoff <pashkovsky@gmail.com>
 License: CC-BY-4.0
 Comment:
- The VibeOS Space icon pack's glyphs are Font Awesome Free's, the Business
+ The Space icon pack's glyphs are Font Awesome Free's, the Business
  pack's (tools/iconpack-business/fontawesome/, 7.3.1, solid style and the
  "android" brand glyph), the shapes unchanged; https://fontawesome.com. They
  are embossed in silver on gunmetal by tools/iconpack-space/make-space-pack.py,

@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-# make-space-pack.py OUTDIR [--sheet SHEET.png] [--only a,b,c]: the "VibeOS Space" icon pack for the VibeOS launcher:
+# make-space-pack.py OUTDIR [--sheet SHEET.png] [--only a,b,c]: the "Space" icon pack for the VibeOS launcher:
 # sci-fi hardware in gunmetal, as the Space top shade draws its plates (extension/skinspace.js: the same sun, the same
 # gunmetal, glyph metal and cyan lights), lit by make-business-pack.py's renderer (its heights, materials, studio and
 # tone curve, imported from beside it) under Space's own sun and a cooler room.
@@ -765,7 +765,7 @@ def make_pack(out, only=None, sheet_path=None):
         upon().save(os.path.join(out, "icons", "iconupon.png"), optimize=True)
         mask().save(os.path.join(out, "icons", "iconmask.png"), optimize=True)
         with open(os.path.join(out, "pack.json"), "w") as f:
-            json.dump({"id": "space", "title": "VibeOS Space", "scale": SCALE, "shape": "rounded",
+            json.dump({"id": "space", "title": "Space", "scale": SCALE, "shape": "rounded",
                        "iconback": ["iconback"], "iconmask": ["iconmask"], "iconupon": ["iconupon"]}, f, indent=1)
         with open(os.path.join(out, "gnome-map.json"), "w") as f:
             json.dump(B.vibeos_map(), f, indent=1, sort_keys=True)

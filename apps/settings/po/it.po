@@ -3985,14 +3985,6 @@ msgid "VibeOS split"
 msgstr "VibeOS diviso"
 
 #: src/ns-pages.c
-msgid "VibeOS Business"
-msgstr "VibeOS Business"
-
-#: src/ns-pages.c
-msgid "VibeOS Space"
-msgstr "VibeOS Spazio"
-
-#: src/ns-pages.c
 msgid "GNOME"
 msgstr "GNOME"
 
@@ -4121,12 +4113,12 @@ msgstr "Gesto Indietro"
 msgid "UI"
 msgstr "Interfaccia"
 
-#. TRANSLATORS: the VibeOS Business look's name, a product name: keep it as it is
+#. TRANSLATORS: the Business look's name, a product name: keep it as it is
 #: src/ns-pages.c
 msgid "Business"
 msgstr "Business"
 
-#. TRANSLATORS: the VibeOS Space look's name, a product name: keep it as it is
+#. TRANSLATORS: the Space look's name, a product name: keep it as it is
 #: src/ns-pages.c
 msgid "Space"
 msgstr "Space"

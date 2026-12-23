@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
-# make-business-pack.py OUTDIR [--sheet SHEET.png] [--only a,b,c]: the "VibeOS Business" icon pack for the VibeOS
-# launcher: dark leather and polished rose gold, as the Business top shade draws its tiles (extension/skin.js,
+# make-business-pack.py OUTDIR [--sheet SHEET.png] [--only a,b,c]: the "Business" icon pack for the VibeOS launcher:
+# dark leather and polished rose gold, as the Business top shade draws its tiles (extension/skin.js,
 # skinglsl.js on branch shade-3d-themes: the same sun, the same studio its metals reflect, the same bronze, leather
 # and tone curve, here in numpy instead of GLSL).
 #
@@ -1267,7 +1267,7 @@ def main(argv):
         upon().save(os.path.join(out, "icons", "iconupon.png"), optimize=True)
         mask().save(os.path.join(out, "icons", "iconmask.png"), optimize=True)
         with open(os.path.join(out, "pack.json"), "w") as f:
-            json.dump({"id": "business", "title": "VibeOS Business", "scale": SCALE, "shape": "circle",
+            json.dump({"id": "business", "title": "Business", "scale": SCALE, "shape": "circle",
                        "iconback": ["iconback"], "iconmask": ["iconmask"], "iconupon": ["iconupon"]}, f, indent=1)
         with open(os.path.join(out, "gnome-map.json"), "w") as f:
             json.dump(vibeos_map(), f, indent=1, sort_keys=True)

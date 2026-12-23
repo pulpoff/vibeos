@@ -43,8 +43,8 @@
       <default>"vibeos"</default>
       <summary>The look of the VibeOS apps' elements</summary>
       <description>Settings > Home screen > Themes > UI. "vibeos": VibeOS's own look, Material 3 in the colours
-        above. "business": VibeOS Business, dark leather cards in polished rose-gold rims, rose-gold coins and
-        switches, cream and bronze text. "space": VibeOS Space, gunmetal plates in machined frames with screws and
+        above. "business": Business, dark leather cards in polished rose-gold rims, rose-gold coins and
+        switches, cream and bronze text. "space": Space, gunmetal plates in machined frames with screws and
         vents, machined bezels round the glyphs, blue-lit switches, white and blue-grey text. Business and Space are
         always dark, in colours of their own (the seed, style and pure black do not apply). Every VibeOS app
         (libvibeos) follows a change at once.</description>
