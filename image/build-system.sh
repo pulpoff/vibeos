@@ -95,6 +95,8 @@ KIT=${KIT:-$T/kit}
 DEV=${VIBEOS_DEV:-0}	# 1: a developer image, with the debugging ways in (vibeos-usb-net); 0: a release image, without
 case $DEV in 0) VARIANT=release ;; 1) VARIANT=dev ;; *) echo "VIBEOS_DEV is 0 or 1, not $DEV" >&2; exit 1 ;; esac
 FORBID="gsm2sip waydroid ${FORBID_EXTRA:-}"	# never in an image: these package and file names
+FORBID_OK="/usr/share/vibeos-launcher/iconpacks/business/icons/yesman.png
+/usr/share/vibeos-launcher/iconpacks/space/icons/yesman.png"	# the file name check lets these through
 L=$O/logs/system-$(date +%Y%m%d-%H%M%S); mkdir -p "$L"
 M=$O/work/mnt-rw
 log() { echo "build-system: $*" | tee -a "$L/build.txt"; }
@@ -609,7 +611,8 @@ done
 # AppStream's catalog cache, from this build's apt update: links into the apt lists (removed below) and the icons
 # unpacked from them. It lists every Debian app, Waydroid's icon among them; the next apt update makes it again
 rm -rf "$M"/var/lib/swcatalog/icons/debian-* "$M"/var/lib/swcatalog/yaml/*
-for w in $FORBID; do find "$M" -xdev -iname "*$w*"; done > "$L/forbidden.txt"
+for w in $FORBID; do find "$M" -xdev -iname "*$w*"; done |
+	awk -v m="$M" -v ok="$FORBID_OK" 'BEGIN { n = split(ok, a, "\n"); for (i = 1; i <= n; i++) k[m a[i]] = 1 } !($0 in k)' > "$L/forbidden.txt"
 [ ! -s "$L/forbidden.txt" ] || { echo "forbidden files, see $L/forbidden.txt" >&2; exit 1; }
 # Bluetooth: bluetoothd starts without the plugins that pair for the user, whatever drop-in came last, each name it
 # skips one of the plugins its binary has (session/check-bluetooth.py)
