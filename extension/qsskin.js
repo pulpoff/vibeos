@@ -316,6 +316,30 @@ function inkEnd(text) {
     return text.x + logical.width / (text.get_resource_scale?.() || 1);
 }
 
+// Where a wide tile's labels end (reference px, to LABELS_STEP) with @text its second line ('' for none): the line's
+// width measured on a copy of its own layout, as it would be shown (no change to what is shown); kept in @cache by
+// what it was measured with
+function labelsEnd(label, secondary, text, cache) {
+    let w = 0;
+    if (text) {
+        const scale = secondary.get_resource_scale?.() || 1;
+        const key = `${text}\n${secondary.font_name}\n${secondary.width}\n${scale}`;
+        w = cache.get(key);
+        if (w === undefined) {
+            const layout = secondary.get_layout().copy();
+            layout.set_text(text, -1);
+            const [, logical] = layout.get_pixel_extents();
+            w = logical.width / scale;
+            if (cache.size > 32)
+                cache.clear();
+            cache.set(key, w);
+        }
+    }
+    // the second line starts where the label does
+    const ink = Math.max(inkEnd(label), text ? label.x + w : 0);
+    return Math.ceil(ink * SCALE / LABELS_STEP) * LABELS_STEP;
+}
+
 function setFont(text, description) {
     const name = fontName(description);
     if (text.font_name !== name)
@@ -326,8 +350,12 @@ function setFont(text, description) {
 
 export class TileSkin {
     // @parts: the tile's {content, icon, label, secondary, target, highlight}; @id: its spec's; @bothAvailable: it can
-    // be unavailable (its spec's mayBeUnavailable): its pictures for that baked ahead too
-    constructor(tile, skin, parts, id, {bothAvailable = false} = {}) {
+    // be unavailable (its spec's mayBeUnavailable): its pictures for that baked ahead too; @secondaries: the second
+    // lines it may show next, known now (in a look whose decoration keeps clear of the labels, its track's pictures
+    // for each baked ahead too)
+    constructor(tile, skin, parts, id, {bothAvailable = false, secondaries = () => []} = {}) {
+        this._secondaries = secondaries;
+        this._ends = new Map();         // second lines' widths measured (labelsEnd)
         this._tile = tile;
         this._skin = skin;
         this._parts = parts;
@@ -508,15 +536,20 @@ export class TileSkin {
         if (this._wide) {
             const cy = h / 2;
             // a look that keeps its decoration clear of the labels is told where they end
-            let end = 0;
+            let end = 0, ahead = null;
             if (this._skin.labelsClear) {
+                // ... and where they would end with each second line it may show next: those pictures baked ahead
                 const {label, secondary} = this._parts;
-                const ink = Math.max(inkEnd(label), secondary.visible && secondary.text ? inkEnd(secondary) : 0);
-                end = Math.ceil(ink * SCALE / LABELS_STEP) * LABELS_STEP;
+                const endOf = text => labelsEnd(label, secondary, text, this._ends);
+                end = endOf(secondary.visible ? secondary.text : '');
+                ahead = [...new Set(['', ...this._secondaries()].map(endOf))].filter(e => e !== end);
             }
             // the track without its coin, which is a surface of its own, at the start (on)
             this._w = w;
-            this._surface.setParams([h / 2, COIN_CX, cy, 0, TEXT_X, end].map(px));
+            const trackAt = e => [h / 2, COIN_CX, cy, 0, TEXT_X, e].map(px);
+            this._surface.setParams(trackAt(end));
+            if (ahead)
+                this._surface.setParamsAhead(ahead.map(trackAt));
             const coinX = this._rtl ? w - COIN_CX : COIN_CX;
             this._coin.place(px(coinX - COIN_R), px(cy - COIN_R), px(2 * COIN_R), px(2 * COIN_R));
             this._coin.setParams([COIN_R, COIN_R, COIN_R].map(px));

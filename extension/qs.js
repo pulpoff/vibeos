@@ -199,7 +199,9 @@ const MOBILE_ICONS = ['ic_signal_cellular_0_4_bar', 'ic_signal_cellular_1_4_bar'
 // shows unavailable). state: 'active' | 'inactive' | 'unavailable'. A wide tile's second line is secondary; a phone's
 // large tile shows phoneLabel and phoneSecondary instead where a spec has them, and landLabel and landSecondary while
 // the phone is turned sideways. A spec with present() is shown only while it says so; one whose state can be
-// 'unavailable' says mayBeUnavailable (a sculpted look bakes its pictures for that ahead too, skin.js).
+// 'unavailable' says mayBeUnavailable (a sculpted look bakes its pictures for that ahead too, skin.js); secondaries
+// (phoneSecondaries, landSecondaries for those lines) lists the second lines it may show in its other states, known
+// now (a sculpted look whose decoration keeps clear of the labels bakes ahead for each).
 const TILES = [
     {
         id: 'wifi', label: N_('Wi-Fi'), panel: 'wifi',
@@ -208,6 +210,7 @@ const TILES = [
         state: s => !s.wifi.available ? 'unavailable' : s.wifi.enabled ? 'active' : 'inactive',
         mayBeUnavailable: true,
         secondary: s => s.wifi.enabled && s.wifi.connected ? s.wifi.name : '',
+        secondaries: s => [s.wifi.name ?? ''],
         toggle: s => s.setWifiEnabled(!s.wifi.enabled),
     },
     {
@@ -217,6 +220,7 @@ const TILES = [
         state: s => !s.bluetooth.available ? 'unavailable' : s.bluetooth.powered ? 'active' : 'inactive',
         mayBeUnavailable: true,
         secondary: s => s.bluetooth.powered && s.bluetooth.connected ? s.bluetooth.name : '',
+        secondaries: s => [s.bluetooth.name ?? ''],
         toggle: s => s.setBluetooth(!s.bluetooth.powered),
     },
     {
@@ -233,6 +237,7 @@ const TILES = [
         // a phone's is Android's Modes tile, Do Not Disturb its one mode; turned sideways it is Do Not Disturb again
         phoneLabel: N_('Modes'),
         phoneSecondary: s => s.dnd ? _('Do Not Disturb') : '',
+        phoneSecondaries: () => [_('Do Not Disturb')],
         landLabel: N_('Do Not Disturb'),
         landSecondary: () => '',
         toggle: s => {
@@ -253,7 +258,10 @@ const TILES = [
         mayBeUnavailable: true,
         secondary: s => !s.mobile.present ? _('No SIM')
             : s.mobile.dataEnabled ? s.mobile.operator || pgettext('mobile data', 'On') : pgettext('mobile data', 'Off'),
+        secondaries: s => [_('No SIM'), s.mobile.operator || pgettext('mobile data', 'On'),
+            pgettext('mobile data', 'Off')],
         phoneSecondary: s => !s.mobile.present ? _('No SIM') : s.mobile.dataEnabled ? s.mobile.operator : '',
+        phoneSecondaries: s => [_('No SIM'), s.mobile.operator ?? ''],
         toggle: s => s.setMobileData(!s.mobile.dataEnabled),
     },
     {
@@ -266,6 +274,7 @@ const TILES = [
         present: s => s.ethernet.present,
         state: s => s.ethernet.on || s.ethernet.enabled ? 'active' : 'inactive',
         secondary: s => s.ethernet.connected ? _('Connected') : s.ethernet.enabled ? _('Connecting…') : '',
+        secondaries: () => [_('Connected'), _('Connecting…')],
         toggle: s => s.setEthernet(!(s.ethernet.on || s.ethernet.enabled)),
     },
     {
@@ -349,6 +358,7 @@ class Tile extends St.Button {
         this._skinned = null;           // the Top shade's sculpted look on it (setSkin, qsskin.js)
         const label = _(this._phone ? spec.phoneLabel ?? spec.label : spec.label);
         this._secondaryText = (this._phone ? spec.phoneSecondary : null) ?? spec.secondary;
+        this._secondaryChoices = this._phone && spec.phoneSecondary ? spec.phoneSecondaries : spec.secondaries;
         this.accessible_name = label;
         if (kind === 'tablet')
             this._palette = DUAL_TARGET.has(spec.id) ? TABLET_DUAL_COLORS : TABLET_TILE_COLORS;
@@ -475,7 +485,8 @@ class Tile extends St.Button {
         if (skin) {
             this._skinned = new TileSkin(this, skin, {content: this._content, icon: this._icon, label: this._label,
                 secondary: this._secondary, target: this._target, highlight: this._highlight}, this._spec.id,
-            {bothAvailable: !!this._spec.mayBeUnavailable});
+            {bothAvailable: !!this._spec.mayBeUnavailable,
+                secondaries: () => this._secondaryChoices?.(this._state) ?? []});
             this._skinned.sync(this._mode, this._icon.name);
         } else if (this.wide) {
             this._label.font_name = fontName(TILE_LABEL_FONT);
@@ -520,6 +531,8 @@ class Tile extends St.Button {
             this._label.text = label;
             this.accessible_name = label;
             this._secondaryText = (land ? spec.landSecondary : null) ?? spec.phoneSecondary ?? spec.secondary;
+            this._secondaryChoices = land && spec.landSecondary ? spec.landSecondaries
+                : spec.phoneSecondary ? spec.phoneSecondaries : spec.secondaries;
             this._sync();
             return;
         }
