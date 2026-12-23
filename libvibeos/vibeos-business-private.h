@@ -12,8 +12,9 @@ G_BEGIN_DECLS
 gboolean _vibeos_business (void);
 
 /* rose gold, cream and bronze, as the stylesheet has them */
-#define VIBEOS_BUSINESS_RIM_HI      0xfeead0    /* a polished rim's lit band (review 1's card rim, from the mock-ups) */
-#define VIBEOS_BUSINESS_RIM         0xf0d4b8    /* its body */
+#define VIBEOS_BUSINESS_RIM_HI      0xfae2c6    /* a polished rim's crown, lit (the mock-ups' card rims) */
+#define VIBEOS_BUSINESS_RIM         0xdeb696    /* its body: rosier down the sides */
+#define VIBEOS_BUSINESS_SEAM        0x2b2420    /* the dark line between a rim and the leather */
 #define VIBEOS_BUSINESS_RIM_LO      0x503d31    /* the line round it */
 #define VIBEOS_BUSINESS_GLYPH_DARK  0x3a2216    /* a glyph pressed into a coin */
 #define VIBEOS_BUSINESS_BRONZE      0xc9a07e    /* bare glyphs: the back arrow, the search glass */
@@ -26,7 +27,7 @@ typedef enum {
   VIBEOS_BUSINESS_BOTTOM = 1 << 1,
 } VibeosBusinessEdges;
 
-#define VIBEOS_BUSINESS_RIM_W   2.4     /* dp: 7 px at 1080 px across, as the mock-ups' */
+#define VIBEOS_BUSINESS_RIM_W   3.0     /* dp: the crown 2 (6 px at 1080 px across) and the dark line inside it */
 
 /* A card of leather in its rim, filling `shape`. The rim runs along the sides and, by `edges`, the top and the
  * bottom; the leather's grain is laid from (ox, oy) of the widget's own space, so the rows of one card, each drawing

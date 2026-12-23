@@ -6,24 +6,25 @@
  * the search pill) draw their Business parts in vibeos-business.c, from the same textures: business/*.png, made by
  * tools/iconpack-business/make-business-pack.py --ui.
  *
- * Text keeps its contrast: the titles (#e2c7a8, the shade's cream) on the leather (about #3a312b) are above 8:1, the
- * secondary text (#bda794) above 5.5:1; the keyboard's focus ring stays vibeos.css's, in the primary rose gold. */
+ * Text keeps its contrast: the titles (#f6efe6, near white as the mock-ups' apps') on the leather (about #2e2622)
+ * are above 12:1, the secondary text (#bda794, the shade's) above 6:1; the keyboard's focus ring stays vibeos.css's,
+ * in the primary rose gold. */
 
-@define-color business_rim_hi #f0cba9;
-@define-color business_rim #c08a68;
-@define-color business_rim_lo #6b4230;
+@define-color business_rim_hi #fae2c6;
+@define-color business_rim #deb696;
+@define-color business_rim_lo #9a7458;
 @define-color business_bronze #d6a878;
 @define-color business_groove #141110;
 
 /* --- the window: a warm near black, lighter towards the top left, as under a lamp */
 
 window.vibeos {
-  background-color: #222120;
-  background-image: linear-gradient(160deg, #2e2b27 0%, #232120 45%, #1c1b1a 100%);
+  background-color: #1f1f21;
+  background-image: linear-gradient(170deg, #252426 0%, #1f1f21 40%, #1c1c1e 100%);
 }
 
-/* the titles and the rows' text, as the Business shade's labels (BUSINESS.text: cream at 700, the secondary at 600),
- * pressed into the page: a shade under each letter */
+/* the titles and the rows' text, pressed into the page: a shade under each letter; the rows' as the Business shade's
+ * labels, bold (BUSINESS.text: 700, the secondary 600) */
 .vibeos-app-bar-title,
 .vibeos-top-bar-title,
 .vibeos-top-bar-large-title,
@@ -67,39 +68,40 @@ window.vibeos {
 .vibeos-menu,
 .vibeos-snackbar,
 .vibeos-sheet-text {
-  background-color: #3a2c25;
+  background-color: #2e2622;
   background-image: linear-gradient(170deg, alpha(#ffe6c8, 0.05), alpha(black, 0.12)),
                     url("resource:///vibeos/libvibeos/business/leather.png");
   background-size: auto, 96dp 96dp;
   border: 2dp solid;
   border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
-  box-shadow: inset 0 0 0 1dp alpha(black, 0.45), inset 0 2dp 6dp alpha(black, 0.35), 0 0 0 1dp #2a1810,
+  box-shadow: inset 0 0 0 0.67dp #2b2420, inset 0 2dp 6dp alpha(black, 0.35), 0 0 0 1dp #2a1810,
               0 4dp 12dp alpha(black, 0.55);
 }
 
 /* a card of an app's own in a list of cards (a slider's, a preview's): the same leather in the same rim, along the
  * card's own edges only (the list's vibeos-card-first and -last), as the rows draw theirs (vibeos-business.c) */
 vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header) {
-  background-color: #3a312b;
+  background-color: #2e2622;
   background-image: linear-gradient(170deg, alpha(#ffe6c8, 0.04), alpha(black, 0.12)),
                     url("resource:///vibeos/libvibeos/business/leather.png");
   background-size: auto, 96dp 96dp;
   border-style: solid;
-  border-width: 0 2.4dp;
+  border-width: 0 2dp;
   border-color: @business_rim_hi @business_rim @business_rim_lo @business_rim;
   border-radius: 0;
-  box-shadow: inset 0 1dp alpha(#f6ddc4, 0.85), inset 0 2dp alpha(#2a1b0e, 0.8);
+  box-shadow: inset 0.67dp 0 #2b2420, inset -0.67dp 0 #2b2420, inset 0 1dp alpha(#f6ddc4, 0.85),
+              inset 0 2dp alpha(#2a1b0e, 0.8);
 }
 
 vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header).vibeos-card-first {
-  border-top-width: 2.4dp;
+  border-top-width: 2dp;
   border-top-left-radius: 12dp;
   border-top-right-radius: 12dp;
-  box-shadow: inset 0 2dp 4dp alpha(black, 0.45);
+  box-shadow: inset 0 0 0 0.67dp #2b2420, inset 0 2dp 4dp alpha(black, 0.4);
 }
 
 vibeos-card-list > :not(vibeos-list-row):not(.vibeos-card-list-header).vibeos-card-last {
-  border-bottom-width: 2.4dp;
+  border-bottom-width: 2dp;
   border-bottom-left-radius: 12dp;
   border-bottom-right-radius: 12dp;
 }

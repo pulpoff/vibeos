@@ -82,51 +82,53 @@ _vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRounde
   double span = MAX (r, 12), hgt = b->size.height;
   const double W = VIBEOS_BUSINESS_RIM_W;
 
-  /* The rim, a polished round band in four layers from the outside in: its dark edge, the band, its bright crest,
-   * its foot; lit from above, so brightest along the top and darkest along the bottom (the gradients run over the
-   * corners, where a group's first and last rows turn) */
+  /* The rim, a polished band with a broad flat crown (review 3: 6 px across at 1080 px, L 188-225), from the outside
+   * in: its dark edge, the crown, the polish's brighter line along its middle, then a dark line 2 px wide (L 31-45)
+   * where it meets the leather; lit from above, so brightest along the top and darkest along the bottom (the
+   * gradients run over the corners, where a group's first and last rows turn) */
   fill_rounded (snapshot, shape, VIBEOS_BUSINESS_RIM_LO, 1);
-  gsk_rounded_rect_shrink (&band, top ? 0.45 : 0, 0.45, bottom ? 0.45 : 0, 0.45);
+  gsk_rounded_rect_shrink (&band, top ? 0.35 : 0, 0.35, bottom ? 0.35 : 0, 0.35);
   gtk_snapshot_push_rounded_clip (snapshot, &band);
   {
     GskColorStop stops[4] = {
       { 0, _vibeos_business_rgba (top ? VIBEOS_BUSINESS_RIM_HI : VIBEOS_BUSINESS_RIM, 1) },
       { top ? MIN (span / hgt, 0.5) : 0.0, _vibeos_business_rgba (VIBEOS_BUSINESS_RIM, 1) },
       { bottom ? MAX (1 - span / hgt, 0.5) : 1.0, _vibeos_business_rgba (VIBEOS_BUSINESS_RIM, 1) },
-      { 1, _vibeos_business_rgba (bottom ? 0xc4a284 : VIBEOS_BUSINESS_RIM, 1) },
+      { 1, _vibeos_business_rgba (bottom ? 0xb88e6e : VIBEOS_BUSINESS_RIM, 1) },
     };
     gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
                                          &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 4);
   }
   gtk_snapshot_pop (snapshot);
-  /* the crest: a light line along the band's middle, the polish's highlight */
+  /* the crest: a light line along the crown's middle */
   gsk_rounded_rect_shrink (&crest, top ? 0.95 : 0, 0.95, bottom ? 0.95 : 0, 0.95);
+  gsk_rounded_rect_shrink (&foot, top ? 1.6 : 0, 1.6, bottom ? 1.6 : 0, 1.6);
   gtk_snapshot_push_rounded_clip (snapshot, &crest);
   {
     GskColorStop stops[3] = {
-      { 0, _vibeos_business_rgba (top ? 0xfff0d8 : 0xfeead0, 1) },
-      { top ? MIN (span / hgt, 0.5) : 0.0, _vibeos_business_rgba (0xfeead0, 1) },
-      { 1, _vibeos_business_rgba (bottom ? 0xdcc0a2 : 0xfeead0, 1) },
+      { 0, _vibeos_business_rgba (top ? 0xfff4e4 : 0xf0d0b2, 1) },
+      { top ? MIN (span / hgt, 0.5) : 0.0, _vibeos_business_rgba (0xf0d0b2, 1) },
+      { 1, _vibeos_business_rgba (bottom ? 0xd0aa8a : 0xf0d0b2, 1) },
     };
     gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
                                          &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 3);
   }
   gtk_snapshot_pop (snapshot);
-  gsk_rounded_rect_shrink (&foot, top ? 1.45 : 0, 1.45, bottom ? 1.45 : 0, 1.45);
+  /* the crown again inside the crest, so the crest is a line */
   gtk_snapshot_push_rounded_clip (snapshot, &foot);
   {
     GskColorStop stops[2] = {
-      { 0, _vibeos_business_rgba (0xe2c4a6, 1) },
-      { 1, _vibeos_business_rgba (0xbc9a7c, 1) },
+      { 0, _vibeos_business_rgba (VIBEOS_BUSINESS_RIM, 1) },
+      { 1, _vibeos_business_rgba (bottom ? 0xb88e6e : VIBEOS_BUSINESS_RIM, 1) },
     };
     gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y),
                                          &GRAPHENE_POINT_INIT (b->origin.x, b->origin.y + hgt), stops, 2);
   }
   gtk_snapshot_pop (snapshot);
-  /* the leather inside, sunk a little under the rim: its shade on it, and the seam's dark line */
-  gsk_rounded_rect_shrink (&inner, top ? W : 0, W, bottom ? W : 0, W);
-  fill_rounded (snapshot, &inner, 0x4b2e1b, 1);
-  gsk_rounded_rect_shrink (&inner, top ? 0.4 : 0, 0.4, bottom ? 0.4 : 0, 0.4);
+  /* the dark line inside the crown, then the leather */
+  gsk_rounded_rect_shrink (&inner, top ? W - 0.67 : 0, W - 0.67, bottom ? W - 0.67 : 0, W - 0.67);
+  fill_rounded (snapshot, &inner, VIBEOS_BUSINESS_SEAM, 1);
+  gsk_rounded_rect_shrink (&inner, top ? 0.67 : 0, 0.67, bottom ? 0.67 : 0, 0.67);
   gtk_snapshot_push_rounded_clip (snapshot, &inner);
   _vibeos_business_leather (snapshot, widget, &inner.bounds, ox, oy);
   {
@@ -142,7 +144,7 @@ _vibeos_business_card (GtkSnapshot *snapshot, GtkWidget *widget, const GskRounde
   {
     /* the rim's shade on the leather: along the card's own edges only, so a row in the middle of a card shows none
      * where it meets the next (the shadow's outline runs on past those, clipped) */
-    GdkRGBA shade = { 0, 0, 0, 0.45f }, bevel = _vibeos_business_rgba (0x5f5148, 0.9f);
+    GdkRGBA shade = { 0, 0, 0, 0.40f }, bevel = _vibeos_business_rgba (0x5f5148, 0.45f);
     GskRoundedRect outline = inner;
 
     if (!top)

@@ -53,7 +53,7 @@ def srgb8(c):
     return srgb(np.asarray(c, dtype=np.float64) / 255)
 
 
-BRONZE = np.array([0.94, 0.56, 0.33])              # roseGold.f0: every rim, ring and lip
+BRONZE = np.array([0.95, 0.53, 0.28])              # roseGold.f0: every rim, ring and lip
 ROSE_ROUGH = 0.15                                  # roseGold.rough
 BRONZE_HI = np.array([0.97, 0.70, 0.50])           # bronze.on: a glyph, lit
 BRONZE_ROUGH = 0.22                                # bronze.roughOn
@@ -75,7 +75,8 @@ SLIDER_KNURL_DP = 2.3                              # slider.knurl
 # light): the mock-ups' glyphs glow evenly, light rose gold on the leather (measured: 213,174,143 to 236,202,171)
 GLYPH = np.array([0.96, 0.46, 0.27])   # the icons' glyphs: a deeper rose gold than the rims', as on the mock-ups
 GLYPH_FILL = (0.0, 0.30)     # a fill's strength at the bottom right and the top left: the mock-ups' brushed metals
-RIM_FILL = (0.0, 0.14)       # brighten towards the lamp, more than the studio alone gives
+RIM_FILL = (0.02, 0.52)      # brighten towards the lamp, more than the studio alone gives (review 3: a flat crown at
+                             # L 205-229)
 RED = srgb([0.62, 0.06, 0.05])                 # the camera's lens ring, the clock's second hand
 GLASS = srgb([0.03, 0.035, 0.04])
 
@@ -184,7 +185,7 @@ def rise(t, w):
     return np.sqrt(1 - (1 - u) ** 2)
 
 
-def crown(t, w, outer=0.24, flat=0.70, drop=0.90, low=0.30):
+def crown(t, w, outer=0.18, flat=0.78, drop=0.90, low=0.30):
     """a polished rim's profile, 0..1, across a band of width w from its outer edge (t = 0) in: a quarter-round outer
     bevel, a broad flat crown (convex by 3 %), a short steep drop to a low inner lip, and its foot (review 2: the mock's
     double bevel, its crown about 45 % wide, its dark line only 2-3 px)"""
@@ -436,11 +437,14 @@ def bezel_and_face(sc, d, bezel=BEZEL, seed=0.0, face_lift=1.0, dome=0.018, groo
     sc.smooth = np.where(inside, h_face, h_rim)
     sc.H = sc.smooth + np.where(inside, 0.0016 * R_COIN * grain, 0)
     sc.put(rim | ~inside, BRONZE, 1.0, rim_rough)
-    sc.emit = sc.emit + ((rim | ~inside) * sheen(RIM_FILL))[..., None] * GLYPH
+    # (from above: the crown brightest along the top, the sides darker and deeper in colour, as the mock-ups')
+    above = np.clip(0.5 - 1.2 * (YY - C) / N, 0, 1)
+    sc.emit = sc.emit + ((rim | ~inside) * (RIM_FILL[0] + (RIM_FILL[1] - RIM_FILL[0]) * above ** 1.5))[..., None] \
+        * GLYPH
     lc = leather_color(grain, seed, face_lift) if face is None else face
     sc.put(inside, lc, 0.0, 0.55)
     if stitches:
-        sc.put(inside & (th > 0.05), THREAD * 0.55 * (0.8 + 0.2 * th)[..., None], 0.0, 0.7)
+        sc.put(inside & (th > 0.05), THREAD * 0.40 * (0.8 + 0.2 * th)[..., None], 0.0, 0.7)
     # the bezel's shadow on the face, the seam at its foot
     sc.ao = sc.ao * np.where(inside, 0.45 + 0.55 * smoothstep(0.0, 0.07 * R_COIN, tin), 0.65 + 0.35 * smoothstep(
         0, 0.02 * R_COIN, t))
@@ -909,14 +913,19 @@ def leather_tile(px=384, seed=41.0):
     # a card is large and seen whole: its mottle gentler than an icon's, so the tile's repeat does not show
     # and darker and smoother than the shade's tiles, as the mock-ups' cards
     c = LEATHER_DARK + (LEATHER_LIGHT - LEATHER_DARK) * (0.42 + 0.30 * mottle)[..., None]
-    sc.put(np.ones((N, N)), c * (0.96 + 0.04 * grain)[..., None], 0.0, 0.62)
+    # (review 3: the cards' leather 0.72 of what it was, as seen: half its albedo)
+    sc.put(np.ones((N, N)), 0.50 * c * (0.96 + 0.04 * grain)[..., None], 0.0, 0.62)
     sc.H = 0.6 * LEATHER_RELIEF_DP * DP * grain
     sc.cov[:] = 1
     WRAP_NORMALS = True
     try:
-        return sc.render(shadow=False).convert("RGB")
+        img = sc.render(shadow=False).convert("RGB")
     finally:
         WRAP_NORMALS = False
+    # this dark, the studio's grey reflection off the leather outweighs its colour: graded back to the mock-ups' warm
+    # brown (#2B221F to #332A25), as seen
+    a = np.asarray(img, dtype=np.float64) * np.array([0.87, 0.80, 0.76])
+    return Image.fromarray(np.round(np.clip(a, 0, 255)).astype(np.uint8), "RGB")
 
 
 def row_coin(dp=40, margin=4):
