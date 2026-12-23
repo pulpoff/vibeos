@@ -62,6 +62,8 @@ executable('vibeos-launcher',
 install_data('data/vibeos.Shell.gschema.xml', install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 # the first start's home screen (model.c); a device or distribution can put its own in /etc/xdg/vibeos-launcher
 install_data('data/layout.json', install_dir: get_option('datadir') / 'vibeos-launcher')
+# the Business clock widget's pictures (tools/iconpack-business/make-business-pack.py --widgets makes them)
+install_subdir('widgets/business', install_dir: get_option('datadir') / 'vibeos-launcher' / 'widgets')
 # the icon packs: VibeOS (tools/iconpack-vibeos makes it), packaged apart as vibeos-iconpack-vibeos with its default
 # override, and gnome-free (tools/iconpack-gnome-free; called Round before VibeOS), packaged as vibeos-iconpack-gnome-free
 install_subdir('iconpacks/vibeos', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')

@@ -158,6 +158,10 @@ msgid "Analog clock"
 msgstr "Zegar analogowy"
 
 #: src/widgets.c
+msgid "Business clock"
+msgstr "Zegar Business"
+
+#: src/widgets.c
 msgid "Weather"
 msgstr "Pogoda"
 

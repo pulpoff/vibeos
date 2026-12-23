@@ -17,9 +17,9 @@ static const WidgetStyle CLOCK_STYLES[] = {
 };
 
 /* The kinds, in dp: DeskClock's Digital 130 × 80, resized down to 202 × 24, added at 3 × 1, and Analog 170 × 170, down
- * to 55 × 55, added at 2 × 2 (the picker's sizes on the Tab S5e); the weather's: the sky and the temperature, a cell at
- * least; Today, a card; the Forecast, a card with the hours and, tall enough, the days; the month (Etar's 110 dp least
- * would leave the days unreadable); Chrome's search, 260 × 48, across only.
+ * to 55 × 55, added at 2 × 2 (the picker's sizes on the Tab S5e), the Business clock as Analog; the weather's: the
+ * sky and the temperature, a cell at least; Today, a card; the Forecast, a card with the hours and, tall enough, the
+ * days; the month (Etar's 110 dp least would leave the days unreadable); Chrome's search, 260 × 48, across only.
  *
  * (A comment just before a name would go to the translators: theirs are the TRANSLATORS ones.) */
 static const WidgetInfo INFOS[] = {
@@ -28,6 +28,10 @@ static const WidgetInfo INFOS[] = {
     CLOCK_STYLES },
   { WIDGET_CLOCK_ANALOG, "vibeos.Clock.desktop", N_("Analog clock"), 170, 170, 55, 55, 2, 2, WIDGET_RESIZE_BOTH,
     NULL },
+  /* TRANSLATORS: a clock widget's name: the Business look's analog clock (Settings > Home screen > Themes > UI:
+   * Business), a leather dial in rose gold; "Business" as the look is called there */
+  { WIDGET_CLOCK_BUSINESS, "vibeos.Clock.desktop", N_("Business clock"), 170, 170, 55, 55, 2, 2,
+    WIDGET_RESIZE_BOTH, NULL, true },
   { WIDGET_WEATHER, "vibeos.Weather.desktop", N_("Weather"), 110, 40, 40, 40, 0, 0, WIDGET_RESIZE_BOTH, NULL },
   /* TRANSLATORS: a weather widget's name: today's weather on a card */
   { WIDGET_WEATHER_TODAY, "vibeos.Weather.desktop", N_("Today"), 130, 130, 110, 110, 0, 0, WIDGET_RESIZE_BOTH,

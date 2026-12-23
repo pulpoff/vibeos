@@ -1082,7 +1082,7 @@ app_cmp (gconstpointer a, gconstpointer b)
   return g_utf8_collate (g_app_info_get_display_name (x->tile->info), g_app_info_get_display_name (y->tile->info));
 }
 
-/* the apps that have widgets, installed, A→Z */
+/* the apps that have widgets, installed, A→Z (a Business widget only while the UI is Business) */
 static void
 pick_apps (void)
 {
@@ -1090,7 +1090,7 @@ pick_apps (void)
   for (guint i = 0; i < widget_n_infos (); i++) {
     const WidgetInfo *info = widget_info_nth (i);
     Tile *t = tiles_get (info->app);
-    if (!t)
+    if (!t || (info->business && !wdraw_business ()))
       continue;
     int a = 0;
     while (a < E.n_apps && E.apps[a].tile != t)

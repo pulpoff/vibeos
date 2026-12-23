@@ -357,6 +357,7 @@ bool   wdraw_tap         (const char *id, const char *kind, float tx, float ty, 
 void   wdraw_tick        (void);                         /* the minute: the clocks and the month again */
 void   wdraw_shown       (bool shown);                   /* the home shown again, or hidden */
 void   wdraw_added       (void);                         /* a widget put on the home */
+bool   wdraw_business    (void);                         /* the UI is Business (vibeos.Theme ui-theme) */
 void   wdraw_texts_changed (void);                       /* a new language or font */
 /* the clocks and the month at `now` from now on, as at the minute, instead of the time (NULL: the time again); for a
  * script's clock step (main.c) */
