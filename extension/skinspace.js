@@ -24,6 +24,10 @@ export const SPACE_MATERIALS = {
     rail: 2.6,
     frameWidth: 0.14,
     frameTall: 3.4,
+    // A toggle's lens on and off, told apart at a glance: on, raised by rise (dp), a cyan ring lit round the glass
+    // (ring), its glyph glowing pale (glyph); off, sunk by sink (dp), the glass darker (offGlass of it), the glyph dull
+    // metal (offGlyph of it), nothing lit
+    lensState: {rise: 1.0, sink: 0.8, ring: 1.15, glyph: 0.30, offGlass: 0.55, offGlyph: 0.45},
 };
 
 const M = SPACE_MATERIALS;
@@ -70,6 +74,12 @@ const float FRAME_W = ${f(M.frameWidth)};
 const float FRAME_TALL = ${f(M.frameTall)};
 
 #define LIT (ON > 0.5 ? 1.0 : 0.0)
+const float LENS_RISE = ${f(M.lensState.rise)};
+const float LENS_SINK = ${f(M.lensState.sink)};
+const float LENS_RING = ${f(M.lensState.ring)};
+const float LENS_GLYPH = ${f(M.lensState.glyph)};
+const float OFF_GLASS = ${f(M.lensState.offGlass)};
+const float OFF_GLYPH = ${f(M.lensState.offGlyph)};
 
 float sdChamfer(vec2 q, vec2 b, float r, float c) {
     float d = sdBox(q, b, r);
@@ -121,8 +131,9 @@ float lensH(vec2 p, vec2 c, float r, float base, float lugs) {
     float t = R - rr;
     if (t < 0.0)
         return h;
+    // on, the lens stands higher; off, lower (the lugs stay)
+    base += (ON > 0.5 ? LENS_RISE : -LENS_SINK) * DP;
     float rw = 0.22 * R, band = 0.10 * R;
-    float top = base + 3.6 * DP;
     float hh;
     if (t < rw) {
         hh = base + 3.6 * DP * (0.45 * rise(t, 0.10 * R) + 0.55 * bead(t, rw));
@@ -172,29 +183,31 @@ Mat lensM(vec2 p, vec2 c, float r, float lugs) {
     if (t < rw + band) {
         Mat m = mat(srgb(vec3(0.07, 0.08, 0.09)), 0.0, 0.5);
         float mk = lugs > 0.5 ? lensMarks(q, R - rw - band * 0.5) : 0.0;
-        m.emit = PALE * mk * mix(0.08, 0.9, LIT);
+        m.emit = PALE * mk * mix(0.0, 1.0, LIT);
         m.ao = 0.6 + 0.4 * smoothstep(0.0, 1.0 * DP, t - rw);
         return m;
     }
     Mat m = glassM();
     if (lugs < 0.5)
         m.base *= 1.8;
+    if (ON < 0.5)
+        m.base *= OFF_GLASS;
     m.ao = 0.55 + 0.45 * smoothstep(0.0, 2.5 * DP, t - rw - band);
     // a thin lit ring at the glass's edge when on
     float edge = exp(-pow((t - rw - band - 0.9 * DP) / (0.35 * DP), 2.0));
-    m.emit = CYAN * edge * mix(0.0, 0.7, LIT);
+    m.emit = CYAN * edge * LENS_RING * LIT;
     vec2 g = glyphSd(p);
     float gi = 1.0 - smoothstep(-0.5, 0.5, g.x);
     float gf = 1.0 - smoothstep(-0.5, 0.5, g.y);
     float halo = exp(-max(g.x, 0.0) / (2.0 * DP));
     // the glyph: raised satin metal, a little lit when on (its edge blended over a pixel)
-    m.emit += PALE * (gf * mix(0.03, 0.12, LIT) + halo * 0.05 * LIT);
+    m.emit += PALE * (gf * 0.12 + halo * 0.10) * LIT;
     m.shadow *= 1.0 - 0.5 * castBy(glyphSd(sunward(p, 0.9 * DP)).x, 0.6 * DP) * (1.0 - gi);
-    m.base = mix(m.base, GLYPH_METAL * mix(0.75, 1.0, LIT), gi);
+    m.base = mix(m.base, GLYPH_METAL * mix(OFF_GLYPH, 1.0, LIT), gi);
     m.metal = mix(m.metal, 1.0, gi);
-    m.rough = mix(m.rough, GLYPH_ROUGH, gi);
+    m.rough = mix(m.rough, mix(0.55, GLYPH_ROUGH, LIT), gi);
     m.coat *= 1.0 - gi;
-    m.emit += PALE * gi * mix(0.02, 0.10, LIT);
+    m.emit += PALE * gi * LENS_GLYPH * LIT;
     return m;
 }
 
@@ -500,8 +513,9 @@ Mat tileM(vec2 p, vec3 n) {
     return m;
 }
 
+// a round toggle's lens, with its lugs; style 1: a wide tile's, sliding along its plate (no lugs)
 float coinPartH(vec2 p) {
-    return max(lensH(p, uShape.xy, uShape.z, 0.0, 1.0), 0.0);
+    return max(lensH(p, uShape.xy, uShape.z, 0.0, STYLE > 0.5 ? 0.0 : 1.0), 0.0);
 }
 
 // --- a slider: a dark slot in the card, the fill a lit pale-blue rod in it (the on texture all lit, split where the
@@ -812,7 +826,7 @@ float H(vec2 p) {
 
 Mat M(vec2 p, vec3 n) {
     if (PARTID < 0.5) return tileM(p, n);
-    if (PARTID < 1.5) return lensM(p, uShape.xy, uShape.z, 1.0);
+    if (PARTID < 1.5) return lensM(p, uShape.xy, uShape.z, STYLE > 0.5 ? 0.0 : 1.0);
     if (PARTID < 2.5) return trackM(p, n);
     if (PARTID < 3.5) return knobM(p, n);
     if (PARTID < 4.5) return buttonM(p, n);
@@ -829,6 +843,8 @@ float outline(vec2 p) {
     if (PARTID < 0.5) return min(plateSd(p), railSd(p));
     if (PARTID < 1.5) {
         vec2 q = p - uShape.xy;
+        if (STYLE > 0.5)
+            return length(q) - uShape.z;
         return min(length(q) - lensR(uShape.z, 1.0), lugD(q, uShape.z));
     }
     if (PARTID < 2.5) return min(tubeSd(p) - 1.0 * DP, glyphD(p) - 0.5 * DP);
@@ -845,6 +861,8 @@ float lift() {
     if (PARTID > 5.5 && PARTID < 6.5) return 0.0;
     if (PARTID > 7.5) return 0.0;
     if (PARTID > 4.5 && PARTID < 5.5 && STYLE > 0.5) return 2.0 * DP;
+    // a lens on stands higher, its shadow longer
+    if ((PARTID > 0.5 && PARTID < 1.5) || (PARTID > 3.5 && PARTID < 4.5)) return (ON > 0.5 ? 5.2 : 3.0) * DP;
     return 4.0 * DP;
 }
 

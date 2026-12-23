@@ -4,7 +4,8 @@
 # headless shell of the test's own on a virtual 1080x2400 monitor (the POCO X3 NFC's) at 3 px to a dp. SHELL: the VibeOS
 # shell's gnome-shell (default gnome-shell on the PATH; on a VibeOS phone or in an arm64 chroot
 # /opt/gnome-mobile/bin/gnome-shell with GSETTINGS_SCHEMA_DIR=/opt/gnome-mobile/share/glib-2.0/schemas). SHOTS: a
-# directory the screenshots and the shell's log are kept in. SKINS_MONITOR and SKINS_DENSITY: another screen, e.g.
+# directory the screenshots and the shell's log are kept in. SKINS_FAST=1: stand-in pictures for the bakes (the wiring
+# alone, quick under emulation). SKINS_MONITOR and SKINS_DENSITY: another screen, e.g.
 # 1280x800 and 1 for the Mi Pad 5's (1600x2560 at scale 2, turned: 1280x800 logical px, 3 reference px to one).
 #
 # Not run by meson: it starts a whole shell (minutes in an emulated one), and needs dbus-daemon. Everything it runs is
@@ -60,7 +61,8 @@ env -i PATH=/usr/bin:/bin HOME="$t/home" XDG_RUNTIME_DIR="$t/run" XDG_DATA_HOME=
 	XDG_DATA_DIRS="$t/share:/usr/local/share:/usr/share" FONTCONFIG_FILE="$t/fonts.conf" \
 	GSETTINGS_BACKEND=memory GSETTINGS_SCHEMA_DIR="$t/schemas${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}" \
 	${GI_TYPELIB_PATH:+GI_TYPELIB_PATH="$GI_TYPELIB_PATH"} ${LD_LIBRARY_PATH:+LD_LIBRARY_PATH="$LD_LIBRARY_PATH"} \
-	LANG=C.UTF-8 NO_AT_BRIDGE=1 GIO_USE_VFS=local GDK_DEBUG=no-portals VIBEOS_DENSITY="${SKINS_DENSITY:-3}" SHADE_EXT="$ext" \
+	LANG=C.UTF-8 NO_AT_BRIDGE=1 GIO_USE_VFS=local GDK_DEBUG=no-portals VIBEOS_DENSITY="${SKINS_DENSITY:-3}" \
+	SKINS_FAST="${SKINS_FAST:-}" SHADE_EXT="$ext" \
 	DBUS_SYSTEM_BUS_ADDRESS="unix:path=$t/run/system_bus" \
 	dbus-run-session -- timeout -k 10 2400 "$shell" --headless --wayland --no-x11 --mode=vibeos \
 	--virtual-monitor "${SKINS_MONITOR:-1080x2400}" --automation-script "$t/shade-skins-shell.js" > "$t/shell.log" 2>&1 ||

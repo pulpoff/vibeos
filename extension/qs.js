@@ -380,7 +380,9 @@ class Tile extends St.Button {
                 const type = event.type();
                 if (type === Clutter.EventType.TOUCH_BEGIN || type === Clutter.EventType.BUTTON_PRESS) {
                     const [ok, x] = this.transform_stage_point(...event.get_coords());
-                    this._onTarget = !ok || x < px(2 * TABLET_TARGET_INSET + TABLET_TARGET);
+                    // a sculpted look's: its coin, at the track's start on, at its end off
+                    this._onTarget = !ok || (this._skinned ? this._skinned.onTarget(x)
+                        : x < px(2 * TABLET_TARGET_INSET + TABLET_TARGET));
                 }
                 return Clutter.EVENT_PROPAGATE;
             });

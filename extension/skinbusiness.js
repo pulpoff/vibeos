@@ -10,9 +10,17 @@
 export const BUSINESS_MATERIALS = {
     // polished rose gold: every rim, ring, lip and the knob; F0 (linear) and its roughness
     roseGold: {f0: [0.95, 0.53, 0.28], rough: 0.15},
-    // the glyphs' bronze, lit (a toggle on) and dull (off); a lit glyph's and groove's glow, linear
-    bronze: {on: [0.97, 0.70, 0.50], off: [0.50, 0.33, 0.24], roughOn: 0.22, roughOff: 0.45},
+    // the glyphs' bronze, lit to a bright cream (a toggle on) and dull dark (off); a lit glyph's, ring's and
+    // groove's glow, linear
+    bronze: {on: [1.0, 0.84, 0.62], off: [0.30, 0.22, 0.17], roughOn: 0.20, roughOff: 0.58},
     glow: [1.0, 0.56, 0.26],
+    // A toggle's coin on and off, told apart at a glance: on, raised by rise (dp), its ring lit (ringGlow of the glow
+    // on its crown) and its glyph glowing (glyphGlow); off, sunk by sink (dp), its ring dulled to offRing of its
+    // colour and rougher, its face to offFace, no light anywhere
+    coinState: {rise: 1.3, sink: 1.1, ringGlow: 0.34, glyphGlow: 0.30, offRing: 0.40, offRough: 0.36, offFace: 0.55},
+    // A wide tile's track (its coin slides along it, on at its start, off at its end): on, a warm light inside its rim
+    // (glow of the glow) and its field a little lit (onField); off, its rim dulled to offRim, the field to offField
+    trackState: {glow: 0.26, onField: 1.12, offRim: 0.62, offField: 0.80},
     // the rims: a polished round band (a small round up the outside, then the band, down inside to the field), its
     // width a fraction of the element's height, its crown's height and the field's level inside it (dp above the screen)
     rim: {width: 0.060, tall: 4.8, field: 2.6},
@@ -73,6 +81,17 @@ const vec3 BRONZE_OFF = ${lin(M.bronze.off)};
 const float BRONZE_ROUGH_ON = ${f(M.bronze.roughOn)};
 const float BRONZE_ROUGH_OFF = ${f(M.bronze.roughOff)};
 const vec3 GLOW = ${lin(M.glow)};
+const float COIN_RISE = ${f(M.coinState.rise)};
+const float COIN_SINK = ${f(M.coinState.sink)};
+const float RING_GLOW = ${f(M.coinState.ringGlow)};
+const float GLYPH_GLOW = ${f(M.coinState.glyphGlow)};
+const float OFF_RING = ${f(M.coinState.offRing)};
+const float OFF_ROUGH = ${f(M.coinState.offRough)};
+const float OFF_FACE = ${f(M.coinState.offFace)};
+const float TRACK_GLOW = ${f(M.trackState.glow)};
+const float TRACK_ON_FIELD = ${f(M.trackState.onField)};
+const float TRACK_OFF_RIM = ${f(M.trackState.offRim)};
+const float TRACK_OFF_FIELD = ${f(M.trackState.offField)};
 const float RIM_W = ${f(M.rim.width)};
 const float RIM_TALL = ${f(M.rim.tall)};
 const float RIM_FIELD = ${f(M.rim.field)};
@@ -157,14 +176,19 @@ Mat brushed(vec2 p) {
 }
 
 // --- coins: a thick rose-gold ring, double bevelled, round a face of dark spun steel a little domed, the glyph
-// raised on it in bronze; standing on a surface at base px. Their height at p, or -1 off them.
+// raised on it in bronze; standing on a surface at base px. Their height at p, or -1 off them. On, a coin stands
+// higher, its ring and glyph lit; off, lower and dull.
+float coinTall() {
+    return COIN_TALL + (ON > 0.5 ? COIN_RISE : -COIN_SINK);
+}
+
 float coinH(vec2 p, vec2 c, float r, float ring, float base, float dome) {
     float rr = length(p - c);
     float t = r - rr;
     if (t < 0.0)
         return -1.0;
     float w = ring * r;
-    float top = base + COIN_TALL * DP;
+    float top = base + coinTall() * DP;
     float face = top - COIN_FACE * DP;
     if (t < w)
         return top * coinProfile(1.0 - t / w, face / top);
@@ -188,6 +212,13 @@ Mat coinM(vec2 p, vec2 c, float r, float ring, float glow) {
         float u = 1.0 - t / w;
         m.ao *= 1.0 - 0.5 * exp(-pow((u - 0.15) / 0.03, 2.0));
         m.ao *= 0.75 + 0.25 * smoothstep(0.0, 0.8 * DP, t);
+        if (ON > 0.5) {
+            // lit: a warm light along its crown
+            m.emit = GLOW * RING_GLOW * smoothstep(0.22, 0.42, u) * (1.0 - smoothstep(0.82, 1.0, u));
+        } else {
+            m.base *= OFF_RING;
+            m.rough = max(m.rough, OFF_ROUGH);
+        }
         return m;
     }
     vec2 g = glyphSd(p);
@@ -195,10 +226,12 @@ Mat coinM(vec2 p, vec2 c, float r, float ring, float glow) {
     if (gx < 0.4) {
         Mat m = mat(ON > 0.5 ? BRONZE_ON : BRONZE_OFF, 1.0, ON > 0.5 ? BRONZE_ROUGH_ON : BRONZE_ROUGH_OFF);
         if (ON > 0.5)
-            m.emit = GLOW * 0.10;
+            m.emit = GLOW * GLYPH_GLOW;
         return m;
     }
     Mat m = spun(p, c);
+    if (ON < 0.5)
+        m.base *= OFF_FACE;
     float groove = exp(-pow((t - w - 0.6 * DP) / (0.5 * DP), 2.0));
     m.ao *= 1.0 - 0.4 * groove;
     m.ao *= 0.75 + 0.25 * smoothstep(0.0, 1.0 * DP, t - w);
@@ -350,12 +383,21 @@ Mat tileM(vec2 p, vec3 n) {
             m = mat(srgb(vec3(0.08, 0.07, 0.06)), 0.0, 0.6);
             m.ao = 0.4;
         }
+        if (ON < 0.5)
+            m.base *= TRACK_OFF_RIM;
         return m;
     }
     m = fieldM(p, t - w);
+    // the track on: a warm light inside the rim, the field lit a little; off: duller
+    if (ON > 0.5) {
+        m.base *= TRACK_ON_FIELD;
+        m.emit += GLOW * TRACK_GLOW * exp(-(t - w) / (2.2 * DP));
+    } else {
+        m.base *= TRACK_OFF_FIELD;
+    }
     if (uShape.w > 0.0) {
         // the coin's shadow on the field, and its foot's
-        float cs = length(sunward(p, (COIN_TALL + 0.9) * DP) - c) - uShape.w;
+        float cs = length(sunward(p, (coinTall() + 0.9) * DP) - c) - uShape.w;
         m.shadow *= 1.0 - 0.75 * castBy(cs, 1.6 * DP);
         m.ao *= 1.0 - 0.5 * exp(-max(length(p - c) - uShape.w, 0.0) / (1.0 * DP));
     } else {
@@ -370,7 +412,10 @@ Mat tileM(vec2 p, vec3 n) {
     return m;
 }
 
+// a round toggle's coin; style 1: a wide tile's, sliding along its track (a thinner ring, a flatter face)
 float coinPartH(vec2 p) {
+    if (STYLE > 0.5)
+        return max(coinH(p, uShape.xy, uShape.z, TILE_RING, 0.0, 0.5), 0.0);
     return max(coinH(p, uShape.xy, uShape.z, COIN_RING, 0.0, 0.6), 0.0);
 }
 
@@ -649,7 +694,7 @@ float H(vec2 p) {
 
 Mat M(vec2 p, vec3 n) {
     if (PARTID < 0.5) return tileM(p, n);
-    if (PARTID < 1.5) return coinM(p, uShape.xy, uShape.z, COIN_RING, 0.6);
+    if (PARTID < 1.5) return coinM(p, uShape.xy, uShape.z, STYLE > 0.5 ? TILE_RING : COIN_RING, 0.6);
     if (PARTID < 2.5) return trackM(p, n);
     if (PARTID < 3.5) return knobM(p, n);
     if (PARTID < 4.5) return buttonM(p, n);
@@ -677,8 +722,8 @@ float lift() {
     if (PARTID > 4.5 && PARTID < 5.5) return 2.6 * DP;
     if (PARTID > 5.5 && PARTID < 6.5) return 0.0;
     if (PARTID > 7.5) return 0.0;
-    if (PARTID > 0.5 && PARTID < 1.5) return 5.0 * DP;
-    if (PARTID > 3.5 && PARTID < 4.5) return 5.0 * DP;
+    if (PARTID > 0.5 && PARTID < 1.5) return (ON > 0.5 ? 6.4 : 3.6) * DP;
+    if (PARTID > 3.5 && PARTID < 4.5) return (ON > 0.5 ? 6.4 : 3.6) * DP;
     return 4.6 * DP;
 }
 

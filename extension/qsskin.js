@@ -27,9 +27,10 @@ export {dropSkinCaches, SkinBackdrop, skinOf} from './skin.js';
 // the springs: a press (stiff, a little bounce as it comes up) and a state's change (as the tiles' colours spring)
 const PRESS_SPRING = {stiffness: 2200, dampingRatio: 0.8};
 const STATE_SPRING = {stiffness: 1500, dampingRatio: 1};
+const SLIDE_SPRING = {stiffness: 700, dampingRatio: 0.8};    // a wide tile's coin across its track: ~220 ms, a little over
 const GLIDE_SPRING = {stiffness: 3000, dampingRatio: 1};    // a knob gliding to where the finger came down
 const PRESS_MIN_MS = 90;                // a tap shows its press this long at the least
-const SINK = 0.035;                     // pressed in, an element is this much smaller...
+const SINK = 0.05;                      // pressed in, an element is this much smaller...
 const KNOB_SINK = 0.08;                 // ... a slider's knob more
 const RISE = 0.05;                      // a toggle grows by up to this as it turns on or off
 const GLIDE_FROM = 0.02;                // a knob glides to a finger at least this far (of the slot) from it
@@ -41,9 +42,14 @@ const COIN_R = 78;
 const COIN_ICON = 76;
 const TEXT_X = 200;
 const TEXT_END = 22;
+// a wide tile is a switch: its labels from TEXT_X with the coin on, from TEXT_OFF_X with it off (at the tile's end),
+// their room the same both ways; they fade as the coin crosses them
+const TEXT_OFF_X = 56;
+const CROSSING_FADE = 0.85;
 const LABEL_SP = 14;
 const LABEL_MIN_SP = 12;
 const SECONDARY_SP = 12;
+const SECONDARY_MIN_SP = 10.5;          // ... a status that does not fit steps down to this, then is ellipsized
 const LABELS_STEP = 8;                  // where the labels end, to this step (a picture made again only past it)
 // a round toggle: its coin's radius and its icon, of its box's smaller side
 const TOGGLE_R = 92 / 216;
@@ -65,6 +71,11 @@ const TILE_STYLES = {wifi: 0, bluetooth: 1, mobile: 2, dnd: 3};
 function tileStyle(id) {
     return TILE_STYLES[id] ?? [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % 4;
 }
+
+// the first state changes of the tiles in a session are told in the journal: how each was shown (a check on a device
+// without looking at it)
+const TOLD_CHANGES = 12;
+let toldChanges = 0;
 
 export function animationsOn() {
     return St.Settings.get().enable_animations;
@@ -162,6 +173,55 @@ class Press extends Sprung {
     }
 }
 
+// A finger or a button on @actor (an St.Button) pressing @press: from the touch or the press itself, as it comes. Its
+// pressed property comes too late on a tile with a long press gesture of its own (Shell 51: not until the gesture lets
+// the touch go, on the release), and a press shown only once it is over is no press. Let go on the release, a cancel
+// (the shade's own gesture taking the touch), the pointer leaving it, or its pressed going false. Returns the
+// unwatch.
+const PRESS_BEGIN = new Set([Clutter.EventType.TOUCH_BEGIN, Clutter.EventType.BUTTON_PRESS]);
+const PRESS_END = new Set([Clutter.EventType.TOUCH_END, Clutter.EventType.TOUCH_CANCEL,
+    Clutter.EventType.BUTTON_RELEASE]);
+
+function watchPress(actor, press) {
+    // the end of the touch, wherever it comes (a finger that slid off the tile ends elsewhere)
+    let stageId = 0;
+    const release = () => {
+        if (stageId)
+            global.stage.disconnect(stageId);
+        stageId = 0;
+        if (press.target > 0)
+            press.set(false);
+    };
+    const ids = [
+        actor.connect('captured-event', (_a, event) => {
+            if (PRESS_BEGIN.has(event.type())) {
+                press.set(true);
+                stageId ||= global.stage.connect('captured-event', (_s, e) => {
+                    if (PRESS_END.has(e.type()))
+                        release();
+                    return Clutter.EVENT_PROPAGATE;
+                });
+            }
+            return Clutter.EVENT_PROPAGATE;
+        }),
+        actor.connect('leave-event', () => {
+            release();
+            return Clutter.EVENT_PROPAGATE;
+        }),
+        actor.connect('notify::pressed', () => {
+            if (actor.pressed)
+                press.set(true);
+            else
+                release();
+        }),
+    ];
+    return () => {
+        release();
+        for (const id of ids)
+            actor.disconnect(id);
+    };
+}
+
 // pressed in by @v: @actor smaller about its centre by @sink (and @scale besides), @surface's shadow drawn in
 function showPress(actor, surface, v, sink = SINK, scale = 1) {
     surface.setPress(clamp(v));
@@ -209,8 +269,15 @@ class Emboss {
         const [r, g, b, a] = skin.text.shadow;
         this._copy.color = cogl([r, g, b], a);
         const depth = (skin.text.depth ?? 1) * 2;
-        this._copy.translation_x = px(depth * 0.6);
+        this._dx = px(depth * 0.6);
+        this._copy.translation_x = this._dx;
         this._copy.translation_y = px(depth * 0.9);
+    }
+
+    // moved across by @dx logical px with its text, as faded as it is (@alpha)
+    slide(dx, alpha = 255) {
+        this._copy.translation_x = this._dx + dx;
+        this._copy.opacity = alpha;
     }
 
     destroy() {
@@ -250,10 +317,22 @@ export class TileSkin {
         this._skin = skin;
         this._parts = parts;
         this._wide = !!parts.label;
+        this._id = id;
         this._surface = new SkinSurface(this._wide ? PART.TILE : PART.COIN);
         this._surface.setSkin(skin);
         this._surface.setStyle(this._wide ? tileStyle(id) : 0);
         parts.content.insert_child_at_index(this._surface, 0);
+        // A wide tile is a switch: its coin (its icon on it) slides along the track, at its start on, at its end off,
+        // the labels going the other way; over everything as it passes them
+        this._coin = null;
+        if (this._wide) {
+            this._coin = new SkinSurface(PART.COIN);
+            this._coin.setSkin(skin);
+            this._coin.setStyle(1);
+            parts.content.add_child(this._coin);
+        }
+        this._w = 0;
+        this._rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
         this._embosses = this._wide ? [new Emboss(parts.label, skin), new Emboss(parts.secondary, skin)] : [];
         this.labelSp = LABEL_SP;
         this._pair = new IconPair();
@@ -262,10 +341,10 @@ export class TileSkin {
         this._mode = null;
         this._on = null;                // 0 or 1, as it is now
         this._rise = 0;
-        this._state = new Sprung(tile, STATE_SPRING, v => this._showState(v));
+        this._state = new Sprung(tile, this._wide ? SLIDE_SPRING : STATE_SPRING, v => this._showState(v));
         this._state.onDone = () => this._applyIcons();
         this._press = new Press(tile, v => this._showPress(v));
-        this._pressedId = tile.connect('notify::pressed', () => this._press.set(tile.pressed));
+        this._unwatchPress = watchPress(tile, this._press);
         for (const a of [parts.icon, parts.target, parts.highlight])
             a?.hide();
     }
@@ -293,6 +372,7 @@ export class TileSkin {
         if (mode !== this._mode) {
             this._mode = mode;
             this._surface.setAvailable(mode !== 'unavailable');
+            this._coin?.setAvailable(mode !== 'unavailable');
             this.style();
         }
         if (this._pair.take(iconName, on))
@@ -303,9 +383,32 @@ export class TileSkin {
         } else if (on !== this._on) {
             this._on = on;
             this._state.to(on);
+            this._tell(on);
         }
         if (!this._state.running)
             this._applyIcons();
+    }
+
+    _tell(on) {
+        if (toldChanges >= TOLD_CHANGES)
+            return;
+        toldChanges++;
+        const start = GLib.get_monotonic_time(), s = this._surface;
+        const how = `${this._id}: ${on ? 'on' : 'off'}, ${this._state.running ? 'on its spring' : 'at once'} ` +
+            `(animations ${animationsOn() ? 'on' : 'off'}, ${this._tile.mapped ? 'shown' : 'not shown'})`;
+        const done = () => console.log(`VibeOS shade look: ${how}, there in ` +
+            `${Math.round((GLib.get_monotonic_time() - start) / 1000)} ms; its pictures ${s.baked ? 'baked' : 'not baked'}` +
+            `${s._textures && s._textures[0] === s._textures[1] ? ', ONE PICTURE FOR BOTH STATES' : ''}`);
+        if (!this._state.running) {
+            done();
+            return;
+        }
+        const was = this._state.onDone;
+        this._state.onDone = () => {
+            this._state.onDone = was;
+            was?.();
+            done();
+        };
     }
 
     _applyIcons() {
@@ -313,18 +416,42 @@ export class TileSkin {
             return;
         this._iconsWaiting = false;
         const [x, y, size] = this._glyph;
-        this._surface.setGlyph(this._pair.icons[0], x, y, size, this._pair.icons[1]);
+        (this._coin ?? this._surface).setGlyph(this._pair.icons[0], x, y, size, this._pair.icons[1]);
     }
 
-    // a toggle rises a little halfway between its states, and settles
+    // whether a touch @x logical px along the tile is on its toggle: a wide tile's coin, where it is now
+    onTarget(x) {
+        if (!this._wide)
+            return true;
+        const reach = px(2 * COIN_CX);
+        const atEnd = (this._on === 0) !== this._rtl;
+        return atEnd ? x > px(this._w) - reach : x < reach;
+    }
+
+    // a toggle rises a little halfway between its states, and settles; a wide tile's coin slides between its ends
+    // (a little past them on the spring), its labels the other way, the pictures cross-fading as it goes
     _showState(v) {
         const t = clamp(v);
         this._surface.setMix(t);
+        if (this._wide) {
+            this._coin.setMix(t);
+            const dir = this._rtl ? -1 : 1;
+            this._coin.translation_x = dir * (1 - v) * px(this._w - 2 * COIN_CX);
+            const dx = dir * (1 - v) * px(TEXT_OFF_X - TEXT_X);
+            const alpha = Math.round(255 * (1 - CROSSING_FADE * 4 * t * (1 - t)));
+            for (const text of [this._parts.label, this._parts.secondary]) {
+                text.translation_x = dx;
+                text.opacity = alpha;
+            }
+            for (const emboss of this._embosses)
+                emboss.slide(dx, alpha);
+        }
         this._rise = this._wide ? 0 : RISE * 4 * t * (1 - t);
         this._showPress(this._press?.value ?? 0);
     }
 
     _showPress(v) {
+        this._coin?.setPress(clamp(v));
         showPress(this._parts.content, this._surface, v, SINK, 1 + this._rise);
     }
 
@@ -332,7 +459,7 @@ export class TileSkin {
     // for one set on two lines, @wrap); the labels' x (reference px)
     fit(w, wrap = false) {
         const {label, secondary} = this._parts;
-        const room = px(Math.max(w - TEXT_X - TEXT_END, 0));
+        const room = px(Math.max(w - TEXT_X - TEXT_OFF_X, 0));
         label.width = room;
         secondary.width = room;
         const weight = this._skin.text.weight ?? 600;
@@ -345,7 +472,17 @@ export class TileSkin {
         this.labelSp = sp;
         if (sp !== LABEL_SP)
             setFont(label, font(sp, weight));
-        return TEXT_X;
+        // the status too, a little smaller to fit; what still does not fit ends in an ellipsis, never cut
+        const secondaryNatural = secondary.text ? naturalWidth(secondary) : 0;
+        if (secondaryNatural > room && room > 0) {
+            const ssp = Math.max(SECONDARY_MIN_SP, Math.floor(SECONDARY_SP * room / secondaryNatural * 4) / 4);
+            setFont(secondary, font(ssp, this._skin.text.secondaryWeight ?? 500));
+        }
+        secondary.ellipsize = Pango.EllipsizeMode.END;
+        if (!wrap)
+            label.ellipsize = Pango.EllipsizeMode.END;
+        // right to left, the switch is mirrored: on, its coin at the tile's right end and the labels before it
+        return this._rtl ? TEXT_OFF_X : TEXT_X;
     }
 
     // its box, @w x @h; after its labels are placed
@@ -360,8 +497,14 @@ export class TileSkin {
                 const ink = Math.max(inkEnd(label), secondary.visible && secondary.text ? inkEnd(secondary) : 0);
                 end = Math.ceil(ink * SCALE / LABELS_STEP) * LABELS_STEP;
             }
-            this._surface.setParams([h / 2, COIN_CX, cy, COIN_R, TEXT_X, end].map(px));
-            this._glyph = [px(COIN_CX), px(cy), px(COIN_ICON)];
+            // the track without its coin, which is a surface of its own, at the start (on)
+            this._w = w;
+            this._surface.setParams([h / 2, COIN_CX, cy, 0, TEXT_X, end].map(px));
+            const coinX = this._rtl ? w - COIN_CX : COIN_CX;
+            this._coin.place(px(coinX - COIN_R), px(cy - COIN_R), px(2 * COIN_R), px(2 * COIN_R));
+            this._coin.setParams([COIN_R, COIN_R, COIN_R].map(px));
+            this._glyph = [px(COIN_R), px(COIN_R), px(COIN_ICON)];
+            this._showState(this._state.value);
         } else {
             const s = Math.min(w, h);
             this._surface.setParams([w / 2, h / 2, TOGGLE_R * s].map(px));
@@ -375,10 +518,17 @@ export class TileSkin {
     destroy() {
         this._state.stop();
         this._press.stop();
-        this._tile.disconnect(this._pressedId);
+        this._unwatchPress();
         for (const emboss of this._embosses)
             emboss.destroy();
         this._surface.destroy();
+        this._coin?.destroy();
+        for (const text of [this._parts.label, this._parts.secondary]) {
+            if (text) {
+                text.translation_x = 0;
+                text.opacity = 255;
+            }
+        }
         const content = this._parts.content;
         content.set_scale(1, 1);
         for (const a of [this._parts.icon, this._parts.target, this._parts.highlight])
@@ -425,7 +575,7 @@ export class SliderSkin {
         this._auto = new Sprung(slider, STATE_SPRING, v => this._button.setMix(clamp(v)));
         this._auto.onDone = () => this._applyButtonIcons();
         this._autoPress = new Press(slider, v => showPress(this._button, this._button, v));
-        this._autoPressedId = parts.auto.connect('notify::pressed', () => this._autoPress.set(parts.auto.pressed));
+        this._unwatchAutoPress = watchPress(parts.auto, this._autoPress);
         this._knobPress = new Press(slider, v => showPress(this._knob, this._knob, v, KNOB_SINK));
         // the track's icon, held while the knob is taken, once it is let go
         this._knobPress.onDone = () => {
@@ -553,7 +703,7 @@ export class SliderSkin {
         this._auto.stop();
         this._autoPress.stop();
         this._knobPress.stop();
-        this._parts.auto.disconnect(this._autoPressedId);
+        this._unwatchAutoPress();
         for (const a of [this._track, this._knob, this._button, ...this._figures])
             a.destroy();
         this._parts.autoIcon.show();
@@ -581,7 +731,7 @@ export class ButtonSkin {
         button.set_child(this._box);
         button.style = null;
         this._press = new Press(button, v => showPress(this._surface, this._surface, v));
-        this._pressedId = button.connect('notify::pressed', () => this._press.set(button.pressed));
+        this._unwatchPress = watchPress(button, this._press);
         this._state = new Sprung(button, STATE_SPRING, v => this._surface.setMix(clamp(v)));
         this._on = null;
     }
@@ -605,7 +755,7 @@ export class ButtonSkin {
     destroy() {
         this._press.stop();
         this._state.stop();
-        this._button.disconnect(this._pressedId);
+        this._unwatchPress();
         this._button.set_child(this._child);
         this._box.destroy();
     }
@@ -704,7 +854,7 @@ export class PillSkin {
         this.style();
         this._button = button;
         this._press = button ? new Press(button, v => showPress(this._surface, this._surface, v, SINK / 2)) : null;
-        this._pressedId = button?.connect('notify::pressed', () => this._press.set(button.pressed)) ?? 0;
+        this._unwatchPress = button ? watchPress(button, this._press) : null;
     }
 
     get skin() {
@@ -732,8 +882,7 @@ export class PillSkin {
 
     destroy() {
         this._press?.stop();
-        if (this._pressedId)
-            this._button.disconnect(this._pressedId);
+        this._unwatchPress?.();
         for (const emboss of this._embosses)
             emboss.destroy();
         this._surface.destroy();

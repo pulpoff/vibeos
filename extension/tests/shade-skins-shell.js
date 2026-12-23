@@ -9,21 +9,31 @@
 //             on their spring, nothing baked
 //   slider    a finger on the brightness slider: the knob glides to it, then follows it, the fill with it, nothing baked
 //             while it is held; the slab's icon may change once it is let go
+//   toggles   every tile that can change here (Auto-rotate, Dark theme, Night Light, Location, Do Not Disturb), tapped:
+//             its state changes and its look follows it on a spring, there and back, nothing baked; a wide tile's coin
+//             slides along its track, to its start on and its end off
 //   reduce    with Reduce animations a tap shows its state at once
 //   decor     Space's wide tiles know where their labels end (their decoration keeps clear of them)
 //   vibeos    back on the VibeOS look: the theme's colours again, nothing of the looks left
 //
 // Each look leaves screenshots in shots/ (SHOTS in shade-skins-shell.sh keeps them).
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const DIR = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
 const EXT = GLib.getenv('SHADE_EXT');
 const UUID = 'shell@vibeos';
+const FAST = GLib.getenv('SKINS_FAST') === '1';
+// the tiles a tap changes with nothing but settings behind them (the rest need NetworkManager, BlueZ, a torch...)
+// how long a spring may take to show its end: under emulation each frame is a second or more
+const SPRING_WAIT = 120 * 1000;
+const TOGGLED = new Set(['rotation', 'dark', 'nightlight', 'location', 'dnd']);
 let failures = 0;
 // (on stderr: unbuffered, so a run that hangs shows how far it got)
 const say = (...a) => printerr(['TEST', ...a].join(' '));
@@ -48,6 +58,8 @@ async function until(cond, ms) {
 
 // a screenshot, or nothing after a minute (a stage that is not drawn)
 async function shot(name) {
+    if (FAST)
+        return;
     await Promise.race([takeShot(name), sleep(60000).then(() => say('INFO', 'shot timed out', name))]);
 }
 
@@ -102,9 +114,24 @@ export async function run() {
     const qs = shade._qs, state = qs._state;
     const iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     say('INFO', `scale ${SCALE}, resource scale ${global.stage.get_resource_scale?.()}`);
+    // a shell drawing in software (this one, emulated) has its animations held off by GNOME Shell's main.js: let go,
+    // so that the springs are seen as on a phone
+    if (!St.Settings.get().enable_animations && iface.get_boolean('enable-animations')) {
+        St.Settings.get().uninhibit_animations();
+        say('INFO', 'animations held off (software rendering): let go for the test');
+    }
 
-    // every bake, counted and timed
-    const proto = S.SkinSurface.prototype, bake = proto._bake;
+    // every bake, counted and timed. SKINS_FAST=1: a stand-in pixel for each state instead of the bake, for a quick
+    // run of the wiring under emulation (a real bake there takes a minute or more)
+    const proto = S.SkinSurface.prototype, bake = FAST ? function (ctx) {
+        const key = this._bakeKey(this._scale());
+        if (key === this._key && this._textures)
+            return;
+        this._key = key;
+        this._textures = [60, 220].map(v => Cogl.Texture2D.new_from_data(ctx, 1, 1, Cogl.PixelFormat.RGBA_8888_PRE, 4,
+            new Uint8Array([v, v, v, 255])));
+        this._pipeline = null;
+    } : proto._bake;
     let bakes = 0, bakeUs = 0;
     proto._bake = function (ctx) {
         const before = this._textures, t0 = GLib.get_monotonic_time();
@@ -210,21 +237,26 @@ export async function run() {
         const dnd = tileOf('dnd');
         const wasOn = !!state.dnd;
         before = bakes;
-        // on its coin: the tile's toggle (the rest of it opens its settings)
-        const [dx, dy] = dnd.get_transformed_position();
-        touch.notify_touch_down(now(), 0, dx + 108 / SCALE, dy + dnd.height / 2);
-        await sleep(250);
+        // on its coin, wherever it is along the track: the tile's toggle (the rest of it opens its settings)
+        const [dx, dy] = centre(dnd._skinned._coin ?? dnd._skinned._surface);
+        // the springs run on the frame clock, at most 0.1 s a frame (motion.js): under emulation, at a frame or two a
+        // second, the waits are for what the frames show, not for times
+        touch.notify_touch_down(now(), 0, dx, dy);
+        const sank = await until(() => dnd._skinned._surface._press > 0.9, SPRING_WAIT);
         const pressedScale = dnd._content.scale_x, pressed = dnd._skinned._surface._press;
+        say('INFO', `${look} press: held, St.Button's own pressed ${dnd.pressed}, the skin's press ` +
+            `${dnd._skinned._press.target}`);
         touch.notify_touch_up(now(), 0);
-        await sleep(50);
+        const from = wasOn ? 1 : 0;
+        await until(() => dnd._skinned._surface._mixOn !== from, SPRING_WAIT);
         const mid = dnd._skinned._surface._mixOn;
-        await sleep(900);
-        check(`${look} press: the tile sinks under the finger`, pressedScale < 0.99 && pressed > 0.9,
+        await until(() => !dnd._skinned._state.running && dnd._skinned._surface._press < 0.01, SPRING_WAIT);
+        check(`${look} press: the tile sinks under the finger`, sank && pressedScale < 0.99 && pressed > 0.9,
             `scale ${pressedScale.toFixed(3)}, press ${pressed.toFixed(2)}`);
         check(`${look} press: and comes up again`, Math.abs(dnd._content.scale_x - 1) < 0.002 &&
             dnd._skinned._surface._press < 0.01, `${dnd._content.scale_x.toFixed(3)}`);
         check(`${look} press: the tap turns it on, on a spring`, !!state.dnd !== wasOn &&
-            dnd._skinned._surface._mixOn === (wasOn ? 0 : 1) && mid > 0 && mid < 1,
+            dnd._skinned._surface._mixOn === 1 - from && mid > 0 && mid < 1,
             `dnd ${state.dnd}, mix midway ${mid.toFixed(2)}, now ${dnd._skinned._surface._mixOn}`);
         check(`${look} press: nothing baked`, bakes === before, `${bakes - before} bakes`);
         await shot(`${look}-dnd-on`);
@@ -236,9 +268,9 @@ export async function run() {
         const [a, b] = sk.slot(tw * SCALE).map(v => tx + v / SCALE);
         before = bakes;
         touch.notify_touch_down(now(), 0, a + 0.2 * (b - a), ty + slider._track.height / 2);
-        await sleep(400);
         const knobAt = () => centre(sk._knob)[0];
-        const glided = Math.abs(knobAt() - (a + 0.2 * (b - a))) < 3;
+        const glided = await until(() => Math.abs(knobAt() - (a + 0.2 * (b - a))) < 3, SPRING_WAIT);
+        await until(() => sk._knob._press > 0.9, SPRING_WAIT);
         const knobPressed = sk._knob._press;
         const follow = [];
         for (let i = 1; i <= 12; i++) {
@@ -249,7 +281,7 @@ export async function run() {
         }
         const heldBakes = bakes - before;
         touch.notify_touch_up(now(), 0);
-        await sleep(800);
+        await until(() => sk._knob._press < 0.01, SPRING_WAIT);
         check(`${look} slider: the knob glides to the finger`, glided, `${knobAt().toFixed(1)}`);
         check(`${look} slider: it sinks as it is taken`, knobPressed > 0.9, knobPressed.toFixed(2));
         check(`${look} slider: then follows it`, follow.every(d => d < 3), follow.map(d => d.toFixed(1)).join());
@@ -258,6 +290,39 @@ export async function run() {
             2 * sk._track.margin) - sk._track.margin - (knobAt() - tx)) < 3, `${sk._track._split.toFixed(3)}`);
         check(`${look} slider: let go, it comes up`, sk._knob._press < 0.01, sk._knob._press.toFixed(2));
         await shot(`${look}-slider`);
+
+        // --- toggles: every tile that can change here, tapped (its 'clicked', as St.Button gives it): its state
+        // changes, and its look follows on the state's spring, from off to on and back
+        for (const tile of qs._tiles) {
+            const id = tile.spec.id;
+            if (!TOGGLED.has(id) || tile.spec.state(state) === 'unavailable')
+                continue;
+            const was = tile.spec.state(state) === 'active' ? 1 : 0;
+            before = bakes;
+            tile._onTarget = true;
+            tile.emit('clicked', 1);
+            // the state's change comes to the tiles before the next frame (state.js: a later)
+            const changed = await until(() => tile._skinned._on === 1 - was, SPRING_WAIT);
+            await until(() => tile._skinned._surface._mixOn !== was, SPRING_WAIT);
+            const midway = tile._skinned._surface._mixOn;
+            const coin = tile._skinned._coin, slideMid = coin?.translation_x ?? 0;
+            await until(() => !tile._skinned._state.running, SPRING_WAIT);
+            const end = tile._skinned._surface._mixOn;
+            check(`${look} toggles: ${id} turns ${was ? 'off' : 'on'}, its look on a spring`, changed &&
+                end === 1 - was && midway > 0 && midway < 1 && bakes === before,
+                `state ${tile.spec.state(state)}, mix midway ${midway.toFixed(2)}, then ${end}, ${bakes - before} bakes`);
+            if (coin) {
+                // a wide tile: its coin at the track's start on, at its end off, slid between
+                const offX = tile.width - 2 * 108 / SCALE, endX = coin.translation_x;
+                check(`${look} toggles: ${id}'s coin slides to its ${was ? 'end' : 'start'}`,
+                    Math.abs(endX - (was ? offX : 0)) < 0.5 && slideMid > 0.5 && slideMid < offX - 0.5,
+                    `${slideMid.toFixed(1)} midway, then ${endX.toFixed(1)} (its end ${offX.toFixed(1)})`);
+            }
+            tile.emit('clicked', 1);
+            await until(() => tile._skinned._on === was, SPRING_WAIT);
+            await until(() => !tile._skinned._state.running, SPRING_WAIT);
+            check(`${look} toggles: ${id} back`, tile._skinned._surface._mixOn === was, `${tile._skinned._surface._mixOn}`);
+        }
 
         // --- reduce: Reduce animations, a tap at once
         iface.set_boolean('enable-animations', false);

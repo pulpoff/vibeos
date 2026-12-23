@@ -21,6 +21,9 @@ import {SCALE} from './units.js';
 
 export {PART};
 
+// the parts whose off and on are the same picture
+const STATELESS = new Set([PART.PANEL, PART.PILL, PART.DECO]);
+
 // The looks, by their value of vibeos.Shell shade-notification-theme (each look's module: its materials, its labels'
 // colours, its sun)
 export const SKINS = {
@@ -118,10 +121,23 @@ function displayPipeline(ctx) {
     return displayTemplate.copy();
 }
 
+// Baked pictures by what they were baked from: an element made again as it was (the power menu's buttons, built at
+// each opening; a popup's, baked while it is hidden) takes them as they are. The last BAKED_KEPT are kept.
+const BAKED_KEPT = 48;
+const baked = new Map();
+
+function keepBaked(key, textures) {
+    baked.delete(key);
+    baked.set(key, textures);
+    while (baked.size > BAKED_KEPT)
+        baked.delete(baked.keys().next().value);
+}
+
 // the pipelines and textures kept, for the extension's disable() and the tests
 export function dropSkinCaches() {
     bakePipelines.clear();
     atlases.clear();
+    baked.clear();
     displayTemplate = null;
     white = null;
 }
@@ -149,6 +165,7 @@ class SkinSurface extends Clutter.Actor {
         this._press = 0;
         this._pipeline = null;
         this._pxPerDp = null;           // null: the shell's (3 reference px a dp, units.js SCALE)
+        this._turn = 0;                 // quarter turns it is shown turned by (setTurn)
         this.gone = false;
         this.connect('destroy', () => {
             this.gone = true;
@@ -234,6 +251,18 @@ class SkinSurface extends Clutter.Actor {
         this._dirty();
     }
 
+    // Shown turned by @quarters quarter turns clockwise (a vertical slider is a horizontal one turned): it is baked
+    // with its look's light turned the other way, so that turned it is lit as everything else is
+    setTurn(quarters) {
+        const q = ((quarters % 4) + 4) % 4;
+        if (q === this._turn)
+            return;
+        this._turn = q;
+        this.set_pivot_point(0.5, 0.5);
+        this.rotation_angle_z = 90 * q;
+        this._dirty();
+    }
+
     setAvailable(available) {
         if (available === this._available)
             return;
@@ -273,8 +302,8 @@ class SkinSurface extends Clutter.Actor {
     }
 
     _bakeKey(scale) {
-        return JSON.stringify([this._skin?.name, this._w, this._h, this._params, this._glyph, this._available,
-            this._style, scale, this._dpPx()]);
+        return JSON.stringify([this._skin?.name, this._part, this._w, this._h, this._params, this._glyph,
+            this._available, this._style, scale, this._dpPx(), this._turn]);
     }
 
     // Baked now, if it is not (the shade does it while it is shut, so its first frame does not compile and bake):
@@ -297,6 +326,12 @@ class SkinSurface extends Clutter.Actor {
         if (key === this._key && this._textures)
             return;
         this._key = key;
+        const kept = baked.get(key);
+        if (kept) {
+            this._textures = kept;
+            this._pipeline = null;
+            return;
+        }
         const m = this.margin;
         const tw = Math.max(1, Math.round((this._w + 2 * m) * scale));
         const th = Math.max(1, Math.round((this._h + 2 * m) * scale));
@@ -331,7 +366,10 @@ class SkinSurface extends Clutter.Actor {
         pipeline.set_layer_wrap_mode(2, Cogl.PipelineWrapMode.REPEAT);
         pipeline.set_layer_filters(2, Cogl.PipelineFilter.LINEAR, Cogl.PipelineFilter.LINEAR);
         const loc = name => pipeline.get_uniform_location(name);
-        const [lx, ly, lz] = this._skin.light;
+        // the light turned against the element's turn (screen y is down: a quarter turn clockwise takes x to y)
+        let [lx, ly, lz] = this._skin.light;
+        for (let i = 0; i < this._turn; i++)
+            [lx, ly] = [ly, -lx];
         pipeline.set_uniform_float(loc('uBox'), 4, 1, [this._w * k, this._h * k, m * k, dpPx]);
         pipeline.set_uniform_float(loc('uShape'), 4, 1, this._params.slice(0, 4).map(v => v * k));
         pipeline.set_uniform_float(loc('uShape2'), 4, 1, this._params.slice(4, 8).map(v => v * k));
@@ -339,7 +377,9 @@ class SkinSurface extends Clutter.Actor {
         pipeline.set_uniform_float(loc('uLight'), 4, 1, [lx, ly, lz, 0]);
         pipeline.set_uniform_float(loc('uAtlas'), 4, 1, [atlas.get_width(), 0, 0, 0]);
         const textures = [];
-        for (const on of [0, 1]) {
+        // a part with no state (a panel, a pill, a decoration) is baked once, for both
+        const states = STATELESS.has(this._part) ? [0] : [0, 1];
+        for (const on of states) {
             const f = fields[on] ?? fields[1 - on];
             if (f)
                 pipeline.set_layer_texture(1, f.tex);
@@ -355,7 +395,10 @@ class SkinSurface extends Clutter.Actor {
             fb.flush();
             textures.push(tex);
         }
+        if (textures.length === 1)
+            textures.push(textures[0]);
         this._textures = textures;
+        keepBaked(key, textures);
         this._pipeline = null;
     }
 
