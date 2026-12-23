@@ -11,14 +11,21 @@
 #   normal WHEN  (boot, timer, resume): read; when not already normal, write as s10e_reason does, read back. Every run
 #                logs one line; "CHANGED" when the values are not the ones this wrote last (with the sleeps between).
 #   show         read only.
+# At "normal boot" it first logs the reset's traces as it found them, before anything here writes: the s2mps19's
+# PWRONSRC and OFFSRC (why it last powered on and off: a key, a manual reset, a fault), read from its regmap in
+# debugfs, and the PMU's INFORM0-3, SYSIP_DAT0, CPU_INFORM0 (exynos9820-sleep writes 4 there for a SoC sleep and
+# clears it after) and WAKEUP_STAT/WAKEUP2_STAT (a wake-up that came). Each is "?" when it cannot be read. The 12-23
+# hang ended in a deep sleep with pstore empty: these are the traces that outlast the RAM.
 # An orderly restart still names its own mode: the kernel's reboot-mode notifier writes INFORM3 at restart time,
 # after everything here (systemctl reboot --reboot-argument=recovery gives 0x12345674, the power menu's Restart
 # "android", 0x12345670). Only the three registers are written, each as one aligned 32-bit store (the /dev/mem
 # mapping is Device memory), and only on an Exynos 9820.
-import fcntl, json, mmap, os, sys, time
+import fcntl, glob, json, mmap, os, sys, time
 
 PMU = 0x15860000
 INFORM2, INFORM3, SYSIP_DAT0 = 0x808, 0x80c, 0x810
+INFORM0, INFORM1, CPU_INFORM0 = 0x800, 0x804, 0x860
+WAKEUP_PAGE, WAKEUP_STAT, WAKEUP2_STAT = 0x3000, 0x950, 0x954	# 0x3950, 0x3954: in the PMU's fourth page
 NORMAL = 0x12345670		# sec_reboot's SEC_RESET_REASON_UNKNOWN: S-Boot's normal boot
 END_NORMAL = 0x4e		# INFORM2 bits 16-23, sec_reboot's SEC_REBOOT_NORMAL
 # the desk test points these at files
@@ -27,6 +34,7 @@ BASE = int(os.environ.get("S10E_INFORM_BASE", str(PMU)), 0)
 STATE = os.environ.get("S10E_INFORM_STATE", "/run/s10e-inform")
 DT = os.environ.get("S10E_INFORM_DT", "/proc/device-tree/compatible")
 STATS = os.environ.get("S10E_INFORM_STATS", "/sys/power/suspend_stats")
+PMIC = os.environ.get("S10E_INFORM_PMIC", "/sys/kernel/debug/regmap/*pmic-1-pmic/registers")
 
 
 def log(msg):
@@ -39,6 +47,42 @@ def fmt(v):
 
 def is_normal(v):
     return v[1] == NORMAL and v[2] == 0 and (v[0] >> 16) & 0xff == END_NORMAL
+
+
+def pmic_sources():
+    """the s2mps19's PWRONSRC (0x10) and OFFSRC (0x11) as its regmap in debugfs reads them, or "?" """
+    got = {}
+    for path in sorted(glob.glob(PMIC))[:1]:
+        try:
+            for line in open(path):
+                k, _, v = line.partition(":")
+                if k.strip() in ("10", "11"):
+                    got[k.strip()] = "0x" + v.strip()
+        except OSError:
+            pass
+    return "s2mps19 PWRONSRC %s OFFSRC %s" % (got.get("10", "?"), got.get("11", "?"))
+
+
+def page_words(fd, offset, words):
+    """32-bit words of another PMU page (one aligned load each), or None"""
+    try:
+        m = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ, offset=BASE + offset)
+    except (OSError, ValueError):
+        return None
+    w = memoryview(m).cast("I")
+    got = [w[o // 4] for o in words]
+    w.release()
+    m.close()
+    return got
+
+
+def reset_traces(w, wake):
+    h = lambda v: "?" if v is None else "0x%08x" % v
+    cpu = w[CPU_INFORM0 // 4]
+    return ("reset traces as found: %s; PMU INFORM0 %s INFORM1 %s INFORM2 %s INFORM3 %s SYSIP_DAT0 %s CPU_INFORM0 %s%s "
+            "WAKEUP_STAT %s WAKEUP2_STAT %s" % (pmic_sources(), h(w[INFORM0 // 4]), h(w[INFORM1 // 4]), h(w[INFORM2 // 4]),
+            h(w[INFORM3 // 4]), h(w[SYSIP_DAT0 // 4]), h(cpu), " (a SoC sleep armed)" if cpu == 4 else "",
+            h(wake[0] if wake else None), h(wake[1] if wake else None)))
 
 
 def sleeps():
@@ -65,8 +109,11 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX)
     fd = os.open(MEM, (os.O_RDWR if write else os.O_RDONLY) | os.O_SYNC)
     m = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ | (mmap.PROT_WRITE if write else 0), offset=BASE)
+    wake = page_words(fd, WAKEUP_PAGE, (WAKEUP_STAT, WAKEUP2_STAT)) if write and sys.argv[2] == "boot" else None
     os.close(fd)
     w = memoryview(m).cast("I")		# one aligned 32-bit load or store per access
+    if write and sys.argv[2] == "boot":
+        log("boot: " + reset_traces(w, wake))
     rd = lambda: (w[INFORM2 // 4], w[INFORM3 // 4], w[SYSIP_DAT0 // 4])
     found, rc = rd(), 0
     if not write:
