@@ -270,6 +270,7 @@ class SkinSurface extends Clutter.Actor {
         this._shownH = 0;
         this._pin = false;              // its pictures kept for others (setPinned)
         this._pinnedKey = null;
+        this._fill = null;              // as large as its parent, by this constraint (fill)
         this._bothAvailable = false;    // the other availability's pictures baked ahead too (setBakeBothAvailable)
         this._aheadKey = null;          // ... their key, held while it is there
         this.gone = false;
@@ -335,8 +336,30 @@ class SkinSurface extends Clutter.Actor {
 
     _place() {
         const m = this.margin;
+        if (this._fill) {
+            // sized by its constraint as it is allocated; its place and the constraint's offset set only as the margin
+            // changes (a new scale)
+            if (m !== this._fillMargin) {
+                this._fillMargin = m;
+                this.set_position(-m, -m);
+                this._fill.offset = 2 * m;
+            }
+            return;
+        }
         this.set_position((this._x ?? 0) - m, (this._y ?? 0) - m);
         this.set_size(this._w + 2 * m, (this._slices ? this._shownH : this._h) + 2 * m);
+    }
+
+    // As large as @actor, its parent, from now on (a plate under what is in it: qsskin.js PlateSkin), its shadow's
+    // margin round it: sized by a constraint in its own allocation, and place(0, 0, w, h) told @actor's size, from
+    // its notify::width and ::height. A size set then instead comes in the frame's layout after its own allocation:
+    // its relayout, and its holders', left for the next frame (one frame late; Clutter's "Can't update stage views
+    // actor ... needs an allocation" in the journal)
+    fill(actor) {
+        this._fill = new Clutter.BindConstraint({source: actor, coordinate: Clutter.BindCoordinate.SIZE});
+        this._fillMargin = null;
+        this.add_constraint(this._fill);
+        this._place();
     }
 
     // Shown at any height from one picture @bakeH logical px tall (SLICED_CODE): its top and bottom @cap px as they

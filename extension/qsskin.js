@@ -909,6 +909,7 @@ export class PlateSkin {
         this._surface.setSlices(px(bakeH), px(cap), px(centre), px(blend));
         this._surface.setParams([px(radius)]);
         actor.insert_child_at_index(this._surface, 0);
+        this._surface.fill(actor);
         actor.connectObject('notify::width', () => this._fit(), 'notify::height', () => this._fit(), this);
         this._fit();
     }
