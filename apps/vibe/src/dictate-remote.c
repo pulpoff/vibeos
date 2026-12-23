@@ -6,7 +6,13 @@
  *
  * Given tools (OpenAI function definitions), the model may answer with calls to them instead: they come in
  * choices[0].delta.tool_calls, each by its index, its id and name first and its arguments in pieces. The calls
- * stay in the conversation as the assistant's message, and each one's result follows as a "tool" message. */
+ * stay in the conversation as the assistant's message, and each one's result follows as a "tool" message.
+ *
+ * The warm-up (dictate_remote_warm ()) runs on a thread of its own that nobody waits for, with its own session and
+ * main context and a short timeout: it ran on the caller's (dictate-talk.c's brain thread), with the turns' 60 s, and
+ * a window closing joins that thread on the main loop. On the S10e (12-23) Agent started for the power key while the
+ * phone's Wi-Fi was coming back, the warm-up's GET /models waited out its 60 s, and the hidden window going joined
+ * it: Agent's main loop stood still for those 60 s, the shell's "hold" calls timed out and the key did nothing. */
 #include "dictate-remote.h"
 #include "dictate-claude.h"
 #include "dictate-provider.h"
@@ -22,6 +28,22 @@
 #define TIMEOUT_S 60            /* no answer from the server for this long: it is not there */
 #define TOO_MANY  429           /* libsoup has no name for it */
 #define RETRY_WAIT_MAX 6        /* s: a 429 asking for longer is not waited out */
+#define WARM_TIMEOUT_S 5        /* the warm-up's: it only gets ahead of the first question, which asks again */
+#define WARM_WAIT_S 300         /* the network down (or the warm-up failed on it): the longest it waits for it, once */
+#define WARM_SETTLE_MS 1500     /* the network back: its names and routes a moment to settle before it is used */
+
+/* the warm-up's, shared by the remote that started it and its thread, each with a reference: the remote's going
+ * (or its own question) stops it, and nobody waits for the thread */
+typedef struct {
+  gatomicrefcount ref;
+  GMutex lock;
+  GCond changed;                /* the network came back, or the warm-up was stopped */
+  gboolean network_back;
+  GCancellable *cancellable;
+  GNetworkMonitor *monitor;     /* the tests' stand-in, or NULL: GLib's */
+  char *address;
+  char *model;                  /* the server's, found: the remote takes it, once */
+} Warm;
 
 struct _DictateRemote {
   char *base;                   /* https://host:port/v1 */
@@ -37,7 +59,12 @@ struct _DictateRemote {
   gboolean blind;               /* the server did not take a picture: none are sent it any more */
   int read, written;
   double read_ms, first_ms, total_ms;
+  Warm *warm;                   /* the warm-up started for it, until its model is taken or it asks itself */
 };
+
+/* the tests' stand-in for GLib's network monitor (dictate_remote_set_network_monitor ()), or NULL; set before a
+ * warm-up starts */
+static GNetworkMonitor *network_monitor;
 
 static void
 user_error (GError **error, const char *message)
@@ -45,8 +72,8 @@ user_error (GError **error, const char *message)
   g_set_error_literal (error, DICTATE_BRAIN_ERROR, DICTATE_BRAIN_ERROR_USER, message);
 }
 
-DictateRemote *
-dictate_remote_new (const char *address)
+static DictateRemote *
+remote_new (const char *address, guint timeout)
 {
   DictateRemote *self = g_new0 (DictateRemote, 1);
   g_autofree char *root = NULL;
@@ -59,17 +86,26 @@ dictate_remote_new (const char *address)
                                                : g_strdup (self->base);
   self->enroll = g_strconcat (root, "/agent/enroll", NULL);
   self->provider = dictate_provider_for_url (self->base);
-  self->session = soup_session_new_with_options ("timeout", TIMEOUT_S, "idle-timeout", 120,
+  self->session = soup_session_new_with_options ("timeout", timeout, "idle-timeout", 120,
                                                  "user-agent", "vibeos-agent/1.0 ", NULL);
   self->messages = g_ptr_array_new_with_free_func ((GDestroyNotify) json_node_unref);
   return self;
 }
+
+DictateRemote *
+dictate_remote_new (const char *address)
+{
+  return remote_new (address, TIMEOUT_S);
+}
+
+static void warm_stop (DictateRemote *self);
 
 void
 dictate_remote_free (DictateRemote *self)
 {
   if (!self)
     return;
+  warm_stop (self);
   g_free (self->base);
   g_free (self->enroll);
   g_free (self->model);
@@ -668,6 +704,17 @@ find_model (DictateRemote *self, GCancellable *cancellable, GError **error)
       }
       return FALSE;
     }
+  /* the warm-up's answer, taken once (a model asked for again after a refusal is the server's own say); not found
+   * yet, it is stopped: this question asks itself, with its own cancellable */
+  if (self->warm)
+    {
+      g_mutex_lock (&self->warm->lock);
+      self->model = g_steal_pointer (&self->warm->model);
+      g_mutex_unlock (&self->warm->lock);
+      warm_stop (self);
+      if (self->model)
+        return TRUE;
+    }
   in = call (self, &msg, "GET", url, NULL, cancellable, error);
   if (!in)
     return FALSE;
@@ -687,16 +734,179 @@ find_model (DictateRemote *self, GCancellable *cancellable, GError **error)
   return *self->model != '\0';
 }
 
+/* --- the warm-up */
+
+void
+dictate_remote_set_network_monitor (GNetworkMonitor *monitor)
+{
+  g_set_object (&network_monitor, monitor);
+}
+
+static Warm *
+warm_ref (Warm *warm)
+{
+  g_atomic_ref_count_inc (&warm->ref);
+  return warm;
+}
+
+static void
+warm_unref (Warm *warm)
+{
+  if (!g_atomic_ref_count_dec (&warm->ref))
+    return;
+  g_mutex_clear (&warm->lock);
+  g_cond_clear (&warm->changed);
+  g_object_unref (warm->cancellable);
+  g_clear_object (&warm->monitor);
+  g_free (warm->address);
+  g_free (warm->model);
+  g_free (warm);
+}
+
+static void
+warm_unref_closure (gpointer data, GClosure *closure)
+{
+  warm_unref (data);
+}
+
+/* the warm-up stopped and let go: its thread ends by itself, soon (its request is cancelled) */
+static void
+warm_stop (DictateRemote *self)
+{
+  Warm *warm = self->warm;
+
+  if (!warm)
+    return;
+  self->warm = NULL;
+  g_cancellable_cancel (warm->cancellable);
+  g_mutex_lock (&warm->lock);
+  g_cond_signal (&warm->changed);
+  g_mutex_unlock (&warm->lock);
+  warm_unref (warm);
+}
+
+/* on the monitor's own context (the main loop's): a warm-up waiting for the network hears it is back */
+static void
+on_warm_network (GNetworkMonitor *monitor, gboolean available, gpointer data)
+{
+  Warm *warm = data;
+
+  if (!available)
+    return;
+  g_mutex_lock (&warm->lock);
+  warm->network_back = TRUE;
+  g_cond_signal (&warm->changed);
+  g_mutex_unlock (&warm->lock);
+}
+
+/* `ms` waited, or until the network is back as well (`for_network`: since the last try began); FALSE when stopped
+ * meanwhile, or when the network was waited for and is not back */
+static gboolean
+warm_wait (Warm *warm, guint ms, gboolean for_network)
+{
+  gint64 deadline = g_get_monotonic_time () + ms * G_TIME_SPAN_MILLISECOND;
+  gboolean go;
+
+  g_mutex_lock (&warm->lock);
+  while (!g_cancellable_is_cancelled (warm->cancellable) && !(for_network && warm->network_back))
+    if (!g_cond_wait_until (&warm->changed, &warm->lock, deadline))
+      break;
+  go = !g_cancellable_is_cancelled (warm->cancellable) && (!for_network || warm->network_back);
+  g_mutex_unlock (&warm->lock);
+  return go;
+}
+
+/* The server's model asked for ahead of the first question (the phone enrolled on the way, when the gateway does
+ * not know it), never while the network is down, and with WARM_TIMEOUT_S: a slow or vanished network fails it
+ * soon. It is tried once more when the network comes back after it was down or failed it. */
+static gpointer
+warm_thread (gpointer data)
+{
+  Warm *warm = data;
+  g_autoptr (GMainContext) context = NULL;
+  g_autoptr (GResolver) resolver = NULL;
+  GNetworkMonitor *monitor;
+  gboolean again = FALSE;
+  gulong watch;
+
+  /* GLib's own made before this thread has a context of its own: whichever thread makes them first, they tell
+   * their changes to that thread's context, which has to be the main loop's (dictate-env.c's monitor, GSettings in
+   * the GNOME proxy resolver) and not this thread's, which nobody runs once it ends */
+  monitor = g_object_ref (warm->monitor ? warm->monitor : g_network_monitor_get_default ());
+  resolver = g_resolver_get_default ();
+  g_proxy_resolver_get_default ();
+  g_tls_backend_get_default ();
+  watch = g_signal_connect_data (monitor, "network-changed", G_CALLBACK (on_warm_network), warm_ref (warm),
+                                 warm_unref_closure, 0);
+  /* its own context, and its own session (remote_new): nothing here is the main loop's or the turns' */
+  context = g_main_context_new ();
+  g_main_context_push_thread_default (context);
+  for (;;)
+    {
+      /* the network's coming back counts from here: during a try that it failed, too */
+      g_mutex_lock (&warm->lock);
+      warm->network_back = FALSE;
+      g_mutex_unlock (&warm->lock);
+      if (g_network_monitor_get_network_available (monitor))
+        {
+          g_autoptr (GError) error = NULL;
+          DictateRemote *remote = remote_new (warm->address, WARM_TIMEOUT_S);
+          gboolean found = find_model (remote, warm->cancellable, &error);
+          gboolean offline = !found && g_error_matches (error, DICTATE_BRAIN_ERROR, DICTATE_BRAIN_ERROR_OFFLINE);
+
+          if (found)
+            {
+              g_mutex_lock (&warm->lock);
+              warm->model = g_steal_pointer (&remote->model);
+              g_mutex_unlock (&warm->lock);
+              g_debug ("agent: warmed up");
+            }
+          else if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+            g_message ("agent: not ready yet: %s", error ? error->message : "the server lists no model");
+          dictate_remote_free (remote);
+          /* a refusal, or the server's own trouble, stays so: only the network's is tried again */
+          if (!offline)
+            break;
+        }
+      else
+        g_message ("agent: the network is down: the warm-up waits for it");
+      if (again || !warm_wait (warm, WARM_WAIT_S * 1000, TRUE) || !warm_wait (warm, WARM_SETTLE_MS, FALSE))
+        break;
+      again = TRUE;
+    }
+  g_main_context_pop_thread_default (context);
+  g_signal_handler_disconnect (monitor, watch);
+  g_object_unref (monitor);
+  warm_unref (warm);
+  return NULL;
+}
+
 void
 dictate_remote_warm (DictateRemote *self)
 {
   g_autoptr (GError) error = NULL;
+  GThread *thread;
+  Warm *warm;
 
   /* nothing to prepare with the user's own account: no enrolling, and the model is chosen already */
-  if (self->provider)
+  if (self->provider || self->model || self->warm)
     return;
-  if (!self->model && !find_model (self, NULL, &error))
-    g_message ("agent: not ready yet: %s", error->message);
+  warm = self->warm = g_new0 (Warm, 1);
+  g_atomic_ref_count_init (&warm->ref);
+  g_mutex_init (&warm->lock);
+  g_cond_init (&warm->changed);
+  warm->cancellable = g_cancellable_new ();
+  warm->monitor = network_monitor ? g_object_ref (network_monitor) : NULL;
+  warm->address = g_strdup (self->base);
+  thread = g_thread_try_new ("agent-warm", warm_thread, warm_ref (warm), &error);
+  if (thread)
+    g_thread_unref (thread);
+  else
+    {
+      g_message ("agent: no warm-up: %s", error->message);
+      warm_unref (warm);
+      warm_stop (self);
+    }
 }
 
 /* --- a turn */

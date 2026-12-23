@@ -2,7 +2,10 @@
  * nothing in it is asked for once more; given nothing twice, the conversation keeps its turns' order (the chat
  * templates want user and assistant by turns), and the turn can be taken out of it as if never asked. With the
  * user's own account (Claude, or an OpenAI-style one): their key goes to that company, the phone's id and secret
- * never; Claude's tool loop sends its thinking back in the turn that made it, and not after. */
+ * never; Claude's tool loop sends its thinking back in the turn that made it, and not after. The warm-up is never
+ * waited for, not by dictate_remote_warm () nor by dictate_remote_free (), even with a server that never answers; it
+ * waits for the network to come back (a stand-in for GLib's monitor says when), and its model is the first
+ * question's, which then does not ask for it again. */
 #include <glib/gstdio.h>
 #include <string.h>
 #include <json-glib/json-glib.h>
@@ -33,6 +36,7 @@ typedef struct {
   guint claude;    /* the questions put to Claude */
   guint noted;     /* the times notes were asked for */
   gboolean refuse; /* the key is refused */
+  guint models;    /* the times the model was asked for */
 } Server;
 
 static const char NOTHING[] = "data: {\"choices\":[{\"delta\":{}}]}\n\n"
@@ -45,7 +49,11 @@ static void
 on_models (SoupServer *server, SoupServerMessage *msg, const char *path, GHashTable *query, gpointer data)
 {
   static const char models[] = "{\"data\":[{\"id\":\"test-model\"}]}";
+  Server *s = data;
 
+  g_mutex_lock (&s->lock);
+  s->models++;
+  g_mutex_unlock (&s->lock);
   soup_server_message_set_status (msg, 200, NULL);
   soup_server_message_set_response (msg, "application/json", SOUP_MEMORY_STATIC, models, strlen (models));
 }
@@ -612,11 +620,219 @@ test_memory (void)
   server_stop (&s, thread);
 }
 
+/* --- the warm-up */
+
+/* GLib's network monitor stood in for: up or down as the test says, and its change told as GLib's is */
+typedef struct {
+  GObject parent;
+  gboolean available;
+} FakeMonitor;
+typedef GObjectClass FakeMonitorClass;
+
+enum { PROP_0, PROP_AVAILABLE, PROP_METERED, PROP_CONNECTIVITY };
+
+static gboolean
+fake_monitor_initable_init (GInitable *initable, GCancellable *cancellable, GError **error)
+{
+  return TRUE;
+}
+
+static void
+fake_monitor_initable_iface (GInitableIface *iface)
+{
+  iface->init = fake_monitor_initable_init;
+}
+
+static void
+fake_monitor_iface (GNetworkMonitorInterface *iface)
+{
+}
+
+G_DEFINE_TYPE_WITH_CODE (FakeMonitor, fake_monitor, G_TYPE_OBJECT,
+                         G_IMPLEMENT_INTERFACE (G_TYPE_INITABLE, fake_monitor_initable_iface)
+                         G_IMPLEMENT_INTERFACE (G_TYPE_NETWORK_MONITOR, fake_monitor_iface))
+
+static void
+fake_monitor_get_property (GObject *object, guint id, GValue *value, GParamSpec *pspec)
+{
+  gboolean available = g_atomic_int_get (&((FakeMonitor *) object)->available);
+
+  if (id == PROP_AVAILABLE)
+    g_value_set_boolean (value, available);
+  else if (id == PROP_METERED)
+    g_value_set_boolean (value, FALSE);
+  else if (id == PROP_CONNECTIVITY)
+    g_value_set_enum (value, available ? G_NETWORK_CONNECTIVITY_FULL : G_NETWORK_CONNECTIVITY_LOCAL);
+}
+
+static void
+fake_monitor_class_init (FakeMonitorClass *class)
+{
+  class->get_property = fake_monitor_get_property;
+  g_object_class_override_property (class, PROP_AVAILABLE, "network-available");
+  g_object_class_override_property (class, PROP_METERED, "network-metered");
+  g_object_class_override_property (class, PROP_CONNECTIVITY, "connectivity");
+}
+
+static void
+fake_monitor_init (FakeMonitor *self)
+{
+}
+
+static GNetworkMonitor *
+fake_monitor_new (gboolean available)
+{
+  FakeMonitor *self = g_object_new (fake_monitor_get_type (), NULL);
+
+  self->available = available;
+  return G_NETWORK_MONITOR (self);
+}
+
+static void
+fake_monitor_set (GNetworkMonitor *monitor, gboolean available)
+{
+  g_atomic_int_set (&((FakeMonitor *) monitor)->available, available);
+  g_signal_emit_by_name (monitor, "network-changed", available);
+}
+
+/* the debug messages (the warm-up's "agent: warmed up"), as they come from its thread */
+static GMutex debug_lock;
+static GString *debugged;
+
+static void
+on_debug (const char *domain, GLogLevelFlags level, const char *message, gpointer data)
+{
+  g_mutex_lock (&debug_lock);
+  g_string_append_printf (debugged, "%s\n", message);
+  g_mutex_unlock (&debug_lock);
+}
+
+static gboolean
+debugged_within (const char *what, guint ms)
+{
+  for (guint waited = 0;; waited += 20)
+    {
+      gboolean seen;
+
+      g_mutex_lock (&debug_lock);
+      seen = strstr (debugged->str, what) != NULL;
+      g_mutex_unlock (&debug_lock);
+      if (seen || waited >= ms)
+        return seen;
+      g_usleep (20 * 1000);
+    }
+}
+
+static guint
+models_asked (Server *s)
+{
+  guint n;
+
+  g_mutex_lock (&s->lock);
+  n = s->models;
+  g_mutex_unlock (&s->lock);
+  return n;
+}
+
+/* the network up: the warm-up asks for the model at once, and the first question takes it */
+static void
+test_warm_model (void)
+{
+  g_autoptr (GNetworkMonitor) monitor = fake_monitor_new (TRUE);
+  Server s = { 0 };
+  GThread *thread = server_start (&s, 0);
+  g_autofree char *address = g_strdup_printf ("http://127.0.0.1:%u/v1", s.port);
+  DictateRemote *remote;
+  g_autofree char *reply = NULL;
+
+  g_string_truncate (debugged, 0);
+  dictate_remote_set_network_monitor (monitor);
+  remote = dictate_remote_new (address);
+  dictate_remote_reset (remote, "You are a test.");
+  dictate_remote_warm (remote);
+  g_assert_true (debugged_within ("agent: warmed up", 10000));
+  g_assert_cmpuint (models_asked (&s), ==, 1);
+  reply = ask (remote, "Call him.");
+  g_assert_cmpstr (reply, ==, "Who would you like to call?");
+  g_assert_cmpuint (models_asked (&s), ==, 1);
+  dictate_remote_free (remote);
+  dictate_remote_set_network_monitor (NULL);
+  server_stop (&s, thread);
+}
+
+/* the network down: nothing asked until it is back, then once */
+static void
+test_warm_offline (void)
+{
+  g_autoptr (GNetworkMonitor) monitor = fake_monitor_new (FALSE);
+  Server s = { 0 };
+  GThread *thread = server_start (&s, 0);
+  g_autofree char *address = g_strdup_printf ("http://127.0.0.1:%u/v1", s.port);
+  DictateRemote *remote;
+  g_autofree char *reply = NULL;
+
+  g_string_truncate (debugged, 0);
+  dictate_remote_set_network_monitor (monitor);
+  remote = dictate_remote_new (address);
+  dictate_remote_reset (remote, "You are a test.");
+  dictate_remote_warm (remote);
+  g_usleep (500 * 1000);
+  g_assert_cmpuint (models_asked (&s), ==, 0);
+  fake_monitor_set (monitor, TRUE);
+  g_assert_true (debugged_within ("agent: warmed up", 15000));
+  g_assert_cmpuint (models_asked (&s), ==, 1);
+  reply = ask (remote, "Call him.");
+  g_assert_cmpstr (reply, ==, "Who would you like to call?");
+  g_assert_cmpuint (models_asked (&s), ==, 1);
+  dictate_remote_free (remote);
+  dictate_remote_set_network_monitor (NULL);
+  server_stop (&s, thread);
+}
+
+/* a server that takes the connection and never answers (Wi-Fi gone under it): nobody waits for the warm-up, neither
+ * the one who starts it nor the one who frees the remote (a window's going joins the thread that does) */
+static void
+test_warm_silent (void)
+{
+  g_autoptr (GNetworkMonitor) monitor = fake_monitor_new (TRUE);
+  g_autoptr (GError) error = NULL;
+  g_autoptr (GSocket) socket = g_socket_new (G_SOCKET_FAMILY_IPV4, G_SOCKET_TYPE_STREAM, G_SOCKET_PROTOCOL_TCP,
+                                             &error);
+  g_autoptr (GInetAddress) loopback = g_inet_address_new_loopback (G_SOCKET_FAMILY_IPV4);
+  g_autoptr (GSocketAddress) any = g_inet_socket_address_new (loopback, 0);
+  g_autoptr (GSocketAddress) bound = NULL;
+  g_autofree char *address = NULL;
+  DictateRemote *remote;
+  gint64 t0;
+
+  g_assert_no_error (error);
+  g_assert_true (g_socket_bind (socket, any, TRUE, &error));
+  g_assert_true (g_socket_listen (socket, &error));
+  bound = g_socket_get_local_address (socket, &error);
+  g_assert_no_error (error);
+  address = g_strdup_printf ("http://127.0.0.1:%u/v1", g_inet_socket_address_get_port (G_INET_SOCKET_ADDRESS (bound)));
+  dictate_remote_set_network_monitor (monitor);
+  remote = dictate_remote_new (address);
+  t0 = g_get_monotonic_time ();
+  dictate_remote_warm (remote);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, G_TIME_SPAN_SECOND / 2);
+  /* its request under way, unanswered */
+  g_usleep (500 * 1000);
+  t0 = g_get_monotonic_time ();
+  dictate_remote_free (remote);
+  g_assert_cmpint (g_get_monotonic_time () - t0, <, G_TIME_SPAN_SECOND / 2);
+  dictate_remote_set_network_monitor (NULL);
+  /* its thread, cancelled, ends by itself while the socket is still there */
+  g_usleep (500 * 1000);
+}
+
 int
 main (int argc, char **argv)
 {
   g_setenv ("GIO_USE_PROXY_RESOLVER", "dummy", TRUE);
   g_test_init (&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
+  debugged = g_string_new (NULL);
+  g_log_set_handler (NULL, G_LOG_LEVEL_DEBUG, on_debug, NULL);
   g_test_add_func ("/remote/empty-twice", test_empty_twice);
   g_test_add_func ("/remote/empty-once", test_empty_once);
   g_test_add_func ("/remote/forget-unanswered", test_forget_unanswered);
@@ -626,5 +842,8 @@ main (int argc, char **argv)
   g_test_add_func ("/remote/openai", test_openai);
   g_test_add_func ("/remote/config-file", test_config_file);
   g_test_add_func ("/remote/memory", test_memory);
+  g_test_add_func ("/remote/warm-model", test_warm_model);
+  g_test_add_func ("/remote/warm-offline", test_warm_offline);
+  g_test_add_func ("/remote/warm-silent", test_warm_silent);
   return g_test_run ();
 }
