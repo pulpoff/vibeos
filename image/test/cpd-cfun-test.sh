@@ -12,6 +12,10 @@
 #   - s10e-airplane's words on the command FIFO (s10e/exynos-cpd-airplane.diff): "radio off" sends the low power with
 #     no AT output and +CFUN? is 4 after it, "radio on" the normal; a hex frame line still goes out as it did; with
 #     RADIO_OFF there, the boot's PWR_PHONE_STATE is the low power and nothing else in POWER_ON changes
+#   - requests that overlap (ModemManager's +CFUN=1 and s10e-airplane's "radio on" as airplane mode goes off): one
+#     for the state the CP is in is OK at once with no frame; one for the state a request on its way asks for sends
+#     nothing and gets that one's answer, in either order; a refusal with the CP in the state asked for is an OK, one
+#     with the CP elsewhere an error; a request for the other state while one is on its way is sent
 # EXYNOS-CPD: an exynos-cpd with or without the switch (without, the repository's diff is applied to a copy);
 # without it, S10E_STAGE's exynos-cpd with the earlier diffs (private, model, ws46, cusd) applied, or a skip
 # (exit 77). Prints one line per check and "all passed" or the failures; exit 0 when all passed. Needs python3.
@@ -126,6 +130,7 @@ for fun, word, state, after in ((4, b'\x01\x00', 0x01, 4), (1, b'\x02\x02', 0x02
     check('AT+CFUN? after it, with the CP at %02x: %d' % (state, after), lines(out) == ['+CFUN: %d' % after, 'OK'],
           repr(out))
 
+at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x01')
 out = cmd('AT+CFUN=1,1')
 sent = list(cp.sent)
 if sent:
@@ -133,6 +138,7 @@ if sent:
 out = read()
 check('AT+CFUN=1,1 (a reset asked for) is a plain normal', len(sent) == 1 and sent[0][4] == b'\x02\x02' and
       lines(out) == ['OK'], '%r %r' % (sent, out))
+at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x02')    # the CP's own word after it
 
 for bad in ('2', '5', '', 'x'):
     out = cmd('AT+CFUN=%s' % bad)
@@ -217,6 +223,72 @@ check('RADIO_OFF there, no AT side: the low power all the same',
 os.unlink(cpd.RADIO_OFF)
 cpd.RADIO_OFF = real_flag
 check('RADIO_OFF is in /run', cpd.RADIO_OFF == '/run/exynos-cpd.radio-off', cpd.RADIO_OFF)
+
+
+# overlapping requests
+def cp_state(word):
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, word)
+    read()
+    cp.sent.clear()
+
+
+at.radio_wait = None
+cp_state(b'\x02')
+out = cmd('AT+CFUN=1')
+check('AT+CFUN=1 with the CP in normal already: OK at once, no frame', lines(out) == ['OK'] and not cp.sent,
+      '%r %r' % (cp.sent, out))
+cpd.fifo_line('radio on', cp, at)
+check('"radio on" with the CP in normal already: no frame', not cp.sent and read() == '', repr(cp.sent))
+
+for first_fifo in (True, False):
+    at.radio_wait = None
+    cp_state(b'\x01')
+    if first_fifo:
+        cpd.fifo_line('radio on', cp, at)
+        at.feed(b'AT+CFUN=1\r')
+    else:
+        at.feed(b'AT+CFUN=1\r')
+        cpd.fifo_line('radio on', cp, at)
+    sent, before = list(cp.sent), read()
+    if sent:
+        GEN_RES(sent[0][0], 0x01, 0x07, cpd.EXEC, 0x8000)
+        at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x02')
+    after = read()
+    check('%s first, the other while it is on its way: one frame, AT+CFUN=1 OK on its answer' %
+          ('"radio on"' if first_fifo else 'AT+CFUN=1'),
+          len(sent) == 1 and sent[0][4] == b'\x02\x02' and before == '' and lines(after) == ['OK'] and
+          at.radio_wait is None, '%r %r %r' % (sent, before, after))
+check('  and AT+CFUN? 1 after it', lines(cmd('AT+CFUN?')) == ['+CFUN: 1', 'OK'])
+
+# a refusal that comes with the CP in normal already (8005, as on the S10e at 11:27:16), and one with it still in
+# low power
+for word, want, what in ((b'\x02', ['OK'], 'the CP in normal by then: OK'),
+                         (b'\x01', ['+CME ERROR: 100'], 'the CP still in low power: an error')):
+    at.radio_wait = None
+    cp_state(b'\x01')
+    out = cmd('AT+CFUN=1')
+    sent = list(cp.sent)
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, word)
+    if sent:
+        GEN_RES(sent[0][0], 0x01, 0x07, cpd.EXEC, 0x8005)
+    check('a refusal 8005 with %s' % what, len(sent) == 1 and lines(read()) == want and at.radio_wait is None,
+          repr(sent))
+
+# the other state asked for while one is on its way: sent, and each gets its own answer
+at.radio_wait = None
+cp_state(b'\x02')
+cpd.fifo_line('radio off', cp, at)
+at.feed(b'AT+CFUN=1\r')
+sent, before = list(cp.sent), read()
+ok = len(sent) == 2 and [s[4] for s in sent] == [b'\x01\x00', b'\x02\x02'] and before == ''
+if ok:
+    GEN_RES(sent[0][0], 0x01, 0x07, cpd.EXEC, 0x8000)
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x01')
+    mid = read()
+    GEN_RES(sent[1][0], 0x01, 0x07, cpd.EXEC, 0x8000)
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x02')
+    ok = mid == '' and lines(read()) == ['OK'] and at.radio_wait is None
+check('"radio off" on its way, then AT+CFUN=1: both sent, OK on the second answer', ok, repr(sent))
 print('all passed' if not fails else '%d failed' % fails)
 sys.exit(1 if fails else 0)
 PY

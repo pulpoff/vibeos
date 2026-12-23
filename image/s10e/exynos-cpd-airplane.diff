@@ -1,6 +1,14 @@
 --- a/usr/local/sbin/exynos-cpd
 +++ b/usr/local/sbin/exynos-cpd
-@@ -1017,8 +1017,16 @@
+@@ -385,6 +385,7 @@
+         self.ussd = None                # 'sent': waiting for the network's answer; 'request': it waits for ours
+         self.cfun = 1                   # +CFUN the CP took last: 1 radio on (POWER_ON's normal), 0 or 4 radio off
+         self.cp_pwr = None              # the CP's own PWR 01:07 word: 0x01 low power, 0x02 normal
++        self.radio_wait = None          # a PWR_PHONE_STATE on its way: [the word the CP is to answer with, callbacks]
+ 
+     # --- output
+     def out(self, txt):
+@@ -1017,21 +1018,54 @@
          if fun not in (0, 1, 4):
              self.final(False, 50)                       # incorrect parameters
              return False
@@ -11,20 +19,47 @@
 +    # mode disables the modem (the S10e, 2026-12-22 23:13). s10e-airplane follows NetworkManager's WwanEnabled
 +    # instead and says "radio off" or "radio on" on the command FIFO, with RADIO_OFF there while it is off, so that a
 +    # CP booted again in airplane mode (a SIM swap, a crash: cpd starts over) powers on in low power too
++    # ModemManager's +CFUN=1 and s10e-airplane's "radio on" come together when airplane mode goes off (the S10e,
++    # 2026-12-23 11:27:16: the second normal was refused, 8005, the CP being in normal already; had ModemManager's come
++    # second, its enable would have failed). So: a request for the state the CP says it is in is answered at once with
++    # no frame; one for the state a request on its way asks for waits for that one's answer; and a refusal that
++    # comes with the CP in the state asked for (8005 after the other's normal) is no refusal.
 +    def radio_set(self, fun, why, then=None):
++        want = 0x02 if fun == 1 else 0x01
++        name = 'normal' if fun == 1 else 'low power'
++        if self.radio_wait is not None and self.radio_wait[0] == want:
++            log('radio: %s: PWR_PHONE_STATE %s is on its way already' % (why, name))
++            self.radio_wait[1].append(then)
++            return
++        if self.radio_wait is None and self.cp_pwr == want:
++            log('radio: %s: the CP is in %s already' % (why, name))
++            self.cfun = fun
++            if then:
++                then(True)
++            return
          word = b'\x02\x02' if fun == 1 else b'\x01\x00'
 -        log('radio: +CFUN=%d -> PWR_PHONE_STATE %s' % (fun, 'normal' if fun == 1 else 'low power'))
-+        log('radio: %s -> PWR_PHONE_STATE %s' % (why, 'normal' if fun == 1 else 'low power'))
++        log('radio: %s -> PWR_PHONE_STATE %s' % (why, name))
++        entry = [want, [then]]
++        self.radio_wait = entry
  
          def done(code):
-             if code == 0x8000:
-@@ -1027,11 +1035,11 @@
+-            if code == 0x8000:
++            if self.radio_wait is entry:
++                self.radio_wait = None
++            ok = code == 0x8000 or (code is not None and self.cp_pwr == want)
++            if ok:
+                 self.cfun = fun
+                 if fun == 1:
                      self.apn_at = time.time() + 30      # give the CP its own registration first
++                if code != 0x8000:
++                    log('radio: the CP answered %04x, in %s already' % (code, name))
              else:
                  log('radio: the CP refused PWR_PHONE_STATE (%s)' % ('no answer' if code is None else '%04x' % code))
 -            self.final(code == 0x8000, 100)
-+            if then:
-+                then(code == 0x8000)
++            for t in entry[1]:
++                if t:
++                    t(ok)
          m = self.ipc.send(0x01, 0x07, EXEC, word)
          self.wait_res(m, done)
          self.give_up[m] = time.time() + 10
@@ -32,7 +67,7 @@
  
      # --- the network mode: AT+WS46 <-> NET 08:0a (WS46_MODE)
      def mode_get(self, tries=2):
-@@ -1367,6 +1375,9 @@
+@@ -1367,6 +1401,9 @@
  MODE_RATS = 0x0b
  
  # rild's opening on ipc0 after a modem boot (kit/modem/private/rfsboot.decoded.txt)
@@ -42,7 +77,7 @@
  POWER_ON = [
      (0x0f, 0x3b, GET, b'{"jver":"1.0"}'),
      (0x01, 0x07, EXEC, b'\x02\x02'),          # PWR_PHONE_STATE: normal (radio on)
-@@ -1425,6 +1436,29 @@
+@@ -1425,6 +1462,29 @@
              bytes(88) + b'\x01\x06\x00')
  
  
@@ -72,7 +107,7 @@
  def main():
      ap = argparse.ArgumentParser()
      ap.add_argument('--state', default='/var/lib/exynos-cp')
-@@ -1486,12 +1520,8 @@
+@@ -1486,12 +1546,8 @@
                      log('%s RX (undecoded: %s)' % (ch.name, mask(repr(e))),
                          payload(b, (b[4], b[5]) if len(b) > 5 else None, 32))
              elif fd == cmd:
@@ -86,7 +121,7 @@
          if at:
              at.tick()
          # A swapped SIM is never read again by a running CP (Android restarts the radio too): re-boot it
-@@ -1501,7 +1531,7 @@
+@@ -1501,7 +1557,7 @@
              log('SIM changed: exiting so the CP is re-booted with the new card')
              return 0
          if todo and time.time() >= next_tx:
