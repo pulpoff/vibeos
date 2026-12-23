@@ -466,6 +466,15 @@ s10e)
 	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-cfun.diff" ||
 		{ echo "s10e/exynos-cpd-cfun.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
 	log "airplane mode: exynos-cpd's +CFUN switches the CP's radio <- s10e/exynos-cpd-cfun.diff"
+	# ...but ModemManager's generic plugin has no power-down and never sends +CFUN=4 (the S10e, 12-22 23:13), so
+	# s10e-airplane (2026-12-23) follows NetworkManager's WwanEnabled, which airplane mode switches, and says "radio
+	# off" / "radio on" on exynos-cpd's command FIFO, with /run/exynos-cpd.radio-off there while it is off: a CP booted
+	# again in airplane mode powers on in low power too (exynos-cpd-airplane.diff, test/cpd-cfun-test.sh)
+	patch --no-backup-if-mismatch -s -p1 -d "$P" < "$T/s10e/exynos-cpd-airplane.diff" ||
+		{ echo "s10e/exynos-cpd-airplane.diff does not apply to the stage's exynos-cpd" >&2; exit 1; }
+	install -m 755 "$T/s10e/s10e-airplane" "$P/usr/local/sbin/s10e-airplane"
+	install -m 644 "$T/s10e/s10e-airplane.service" "$P/etc/systemd/system/s10e-airplane.service"
+	log "airplane mode: s10e-airplane ($(sha256sum < "$T/s10e/s10e-airplane" | cut -c1-16)) switches the CP's radio with WwanEnabled <- s10e/exynos-cpd-airplane.diff"
 	# A crash comes back to VibeOS (2026-12-19): a running VibeOS found S-Boot's recovery in the PMU's INFORM3 with
 	# nothing in Linux writing it, so a panic or a watchdog bite went to LineageOS recovery, whose kernel overwrote the
 	# ramoops record. s10e-inform puts U-Boot's normal-boot values back early at each boot and every five minutes,
@@ -524,6 +533,7 @@ s10e)
 		systemctl daemon-reload || true
 		systemctl restart s10e-speed-caps.service || true
 		systemctl start s10e-inform.service s10e-inform-check.timer || true
+		systemctl restart s10e-airplane.service || true
 	fi'
 	# the S10's and S10+'s own names (s10, "Galaxy S10"; s10plus, "Galaxy S10+") in place of the S10e's, which the
 	# postinst's first lines set on a new install (and an S10 test zip's package set before this): only while the host
@@ -541,7 +551,7 @@ s10e)
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-arm-reset.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
 		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
-		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer
+		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer s10e-airplane.service
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
 	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried

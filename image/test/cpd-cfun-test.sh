@@ -9,6 +9,9 @@
 #     +CFUN? after it the CP's own PWR 01:07 state (01 low power: 4 or 0, 02 normal: 1)
 #   - any other value is refused with no frame
 #   - with the radio off and the CP unregistered, no attach APN is tried
+#   - s10e-airplane's words on the command FIFO (s10e/exynos-cpd-airplane.diff): "radio off" sends the low power with
+#     no AT output and +CFUN? is 4 after it, "radio on" the normal; a hex frame line still goes out as it did; with
+#     RADIO_OFF there, the boot's PWR_PHONE_STATE is the low power and nothing else in POWER_ON changes
 # EXYNOS-CPD: an exynos-cpd with or without the switch (without, the repository's diff is applied to a copy);
 # without it, S10E_STAGE's exynos-cpd with the earlier diffs applied, or a skip (exit 77). Prints one line per check
 # and "all passed" or the failures; exit 0 when all passed. Needs python3.
@@ -32,6 +35,10 @@ esac
 if ! grep -q 'def cfun_set' "$CPD"; then
 	patch --no-backup-if-mismatch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-cfun.diff" ||
 		{ echo "FAIL s10e/exynos-cpd-cfun.diff applies"; exit 1; }
+fi
+if ! grep -q 'def radio_set' "$CPD"; then
+	patch --no-backup-if-mismatch -s -p1 -d "$T/root" < "$H/s10e/exynos-cpd-airplane.diff" ||
+		{ echo "FAIL s10e/exynos-cpd-airplane.diff applies"; exit 1; }
 fi
 
 python3 -I - "$CPD" "$T" <<'PY'
@@ -162,6 +169,54 @@ read()
 cp.sent.clear()
 at.tick()
 check('radio on again: no attach APN in the first 30 s', not [s for s in cp.sent if s[1:3] == (0x0d, 0x14)], repr(cp.sent))
+
+# s10e-airplane's FIFO words
+at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x02')
+read()
+cp.sent.clear()
+cpd.fifo_line('radio off', cp, at)
+sent = list(cp.sent)
+ok = len(sent) == 1 and sent[0][1:] == (0x01, 0x07, cpd.EXEC, b'\x01\x00')
+if ok:
+    GEN_RES(sent[0][0], 0x01, 0x07, cpd.EXEC, 0x8000)
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x01')
+check('FIFO "radio off": PWR 01:07 0100, no AT output', ok and read() == '', repr(sent))
+check('AT+CFUN? after "radio off": 4', lines(cmd('AT+CFUN?')) == ['+CFUN: 4', 'OK'])
+cp.sent.clear()
+cpd.fifo_line('radio on', cp, at)
+sent = list(cp.sent)
+ok = len(sent) == 1 and sent[0][1:] == (0x01, 0x07, cpd.EXEC, b'\x02\x02')
+if ok:
+    GEN_RES(sent[0][0], 0x01, 0x07, cpd.EXEC, 0x8000)
+    at.ipc_rx(0x01, 0x07, cpd.SET, 0, b'\x02')
+check('FIFO "radio on": PWR 01:07 0202, +CFUN? 1', ok and read() == '' and
+      lines(cmd('AT+CFUN?')) == ['+CFUN: 1', 'OK'], repr(sent))
+cp.sent.clear()
+cpd.fifo_line('radio sideways', cp, at)
+cpd.fifo_line('05 01 02', cp, at)
+check('FIFO: an unknown word sends nothing, a hex line its frame',
+      [s[1:] for s in cp.sent] == [(0x05, 0x01, 0x02, b'')], repr(cp.sent))
+cp.sent.clear()
+cpd.fifo_line('radio off', cp, None)
+check('FIFO "radio off" with no AT side: nothing sent', not cp.sent, repr(cp.sent))
+
+# the boot's PWR_PHONE_STATE, looked at as it is sent
+pwr = [f for f in cpd.POWER_ON if f[:2] == (0x01, 0x07)]
+other = [f for f in cpd.POWER_ON if f[:2] != (0x01, 0x07)]
+real_flag, cpd.RADIO_OFF = cpd.RADIO_OFF, os.path.join(T, 'radio-off')
+at.cfun = 1
+check('no RADIO_OFF: the boot\'s frames unchanged', [cpd.power_on_frame(f, at) for f in cpd.POWER_ON] == cpd.POWER_ON
+      and at.cfun == 1)
+open(cpd.RADIO_OFF, 'w').close()
+check('RADIO_OFF there: the boot\'s PWR_PHONE_STATE is the low power, +CFUN? 4, the other frames as they were',
+      pwr == [(0x01, 0x07, cpd.EXEC, b'\x02\x02')] and
+      [cpd.power_on_frame(f, at) for f in pwr] == [(0x01, 0x07, cpd.EXEC, b'\x01\x00')] and
+      [cpd.power_on_frame(f, at) for f in other] == other and at.cfun == 4, repr(pwr))
+check('RADIO_OFF there, no AT side: the low power all the same',
+      cpd.power_on_frame(pwr[0], None) == (0x01, 0x07, cpd.EXEC, b'\x01\x00'))
+os.unlink(cpd.RADIO_OFF)
+cpd.RADIO_OFF = real_flag
+check('RADIO_OFF is in /run', cpd.RADIO_OFF == '/run/exynos-cpd.radio-off', cpd.RADIO_OFF)
 print('all passed' if not fails else '%d failed' % fails)
 sys.exit(1 if fails else 0)
 PY
