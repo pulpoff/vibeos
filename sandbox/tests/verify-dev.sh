@@ -42,6 +42,12 @@ check "the user's home is empty" "0" "$(dev -- sh -c 'ls -A "$HOME" | wc -l' | t
 check "it is not root" "$(id -u)" "$(dev -- id -u)"
 check "no network but the loopback" "lo" "$(dev -- sh -c "tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' ' | tr '\n' ' ' | sed 's/ *$//'")"
 check "no /run" "gone" "$(dev -- sh -c '[ -e /run ] && echo seen || echo gone')"
+check "no NFC sockets (seccomp)" "EAFNOSUPPORT" "$(dev -- python3 -I -c 'import errno, socket
+try:
+    socket.socket(39, socket.SOCK_SEQPACKET).close(); print("open")
+except OSError as e:
+    print(errno.errorcode.get(e.errno))')"
+check "other sockets still work" "open" "$(dev -- python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).close(); print("open")')"
 # a machine id (D-Bus needs one), the same each time, but not the device's
 DEV_ID=$(dev -- cat /etc/machine-id)
 check "a machine id, of the right shape" "yes" "$(printf '%s' "$DEV_ID" | grep -qx '[0-9a-f]\{32\}' && echo yes || echo no)"

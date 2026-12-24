@@ -370,6 +370,11 @@ vs_bwrap_args (const VsSandbox *sb)
     add (a, "--block-fd");
     add_fmt (a, "%d", sb->block_fd);
   }
+  /* no NFC sockets (vs-seccomp.h) */
+  if (sb->seccomp_fd >= 0) {
+    add (a, "--seccomp");
+    add_fmt (a, "%d", sb->seccomp_fd);
+  }
 
   add (a, "--clearenv");
   g_autoptr (GPtrArray) env = vs_sandbox_env (sb);

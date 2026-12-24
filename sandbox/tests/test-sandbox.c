@@ -8,11 +8,20 @@
 #include "vs-input.h"
 #include "vs-perms.h"
 #include "vs-registry.h"
+#include "vs-seccomp.h"
 #include "vs-usb.h"
 
+#include <errno.h>
 #include <glib/gstdio.h>
+#include <linux/audit.h>
+#include <linux/seccomp.h>
+#include <stddef.h>
 #include <sqlite3.h>
 #include <string.h>
+#include <sys/prctl.h>
+#include <sys/socket.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 /* ---- helpers ---- */
@@ -358,10 +367,13 @@ fill (VsSandbox *sb)
   sb->machine_id_fd = 4;
   sb->info_fd = 5;
   sb->block_fd = 6;
+  sb->seccomp_fd = 7;
   sb->command = command;
   for (int i = 0; i < VS_N_PERMS; i++)
     sb->grants.grant[i] = vs_perm_default (i);
 }
+
+static int index_of (GPtrArray *a, const char *s);
 
 static void
 test_bwrap_defaults (void)
@@ -450,6 +462,11 @@ test_bwrap_defaults (void)
       g_assert_true (g_str_has_suffix (a->pdata[i + 1], "/compatible") || g_str_has_suffix (a->pdata[i + 1], "/model"));
   /* the instance's pipes */
   g_assert_true (has (a, "--info-fd") && has (a, "--block-fd"));
+  /* the seccomp filter (no NFC sockets), before the command */
+  int seccomp = index_of (a, "--seccomp");
+  g_assert_cmpint (seccomp, >, 0);
+  g_assert_cmpstr (a->pdata[seccomp + 1], ==, "7");
+  g_assert_cmpint (seccomp, <, index_of (a, "--"));
   /* the command last, after -- */
   g_assert_cmpstr (a->pdata[a->len - 3], ==, "--");
   g_assert_cmpstr (a->pdata[a->len - 2], ==, "foo");
@@ -457,6 +474,157 @@ test_bwrap_defaults (void)
   /* nothing of the system bus */
   g_assert_false (has_prefix (a, "/run/dbus"));
   g_assert_false (has_prefix (a, "/var/run/dbus"));
+}
+
+/* the filter on this kernel, in a child: socket() of the domain it names fails with the error it names, the others
+ * work. The kernel here may have no NFC (EAFNOSUPPORT either way), so the program is tried on AF_UNIX too, which every
+ * kernel has; and the sandbox's own one is what bubblewrap gets, byte for byte. qemu-user takes no filter (a build of
+ * another architecture's): skipped there */
+static int
+socket_errno (int domain, int type)
+{
+  int fd = socket (domain, type | SOCK_CLOEXEC, 0);
+  if (fd < 0)
+    return errno;
+  close (fd);
+  return 0;
+}
+
+/* in a child of its own: 0 the checks held, 77 no filter can be loaded here, else the failed check's number */
+static int
+try_filter (int domain)
+{
+  pid_t pid = fork ();
+  g_assert_cmpint (pid, >=, 0);
+  if (pid == 0) {
+    gsize n;
+    const struct sock_filter *p = vs_seccomp_program (domain, EAFNOSUPPORT, &n);
+    struct sock_fprog prog = { .len = n, .filter = (struct sock_filter *) p };
+    if (prctl (PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 || prctl (PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) != 0)
+      _exit (77);
+    if (socket_errno (domain, SOCK_STREAM) != EAFNOSUPPORT)
+      _exit (1);
+    if (socket_errno (domain, SOCK_SEQPACKET) != EAFNOSUPPORT)
+      _exit (2);
+    if (domain != AF_UNIX && socket_errno (AF_UNIX, SOCK_STREAM) != 0)
+      _exit (3);
+    if (socket_errno (AF_INET, SOCK_DGRAM) == EAFNOSUPPORT)
+      _exit (4);
+    int fds[2];
+    if (pipe (fds) != 0)
+      _exit (5);
+    _exit (0);
+  }
+  int status = 0;
+  g_assert_cmpint (waitpid (pid, &status, 0), ==, pid);
+  g_assert_true (WIFEXITED (status));
+  return WEXITSTATUS (status);
+}
+
+static void
+test_seccomp (void)
+{
+  g_assert_cmpint (socket_errno (AF_UNIX, SOCK_STREAM), ==, 0);
+  int unix_result = try_filter (AF_UNIX);
+  if (unix_result == 77) {
+    g_test_skip ("no seccomp filter can be loaded here");
+  } else {
+    g_assert_cmpint (unix_result, ==, 0);
+    g_assert_cmpint (try_filter (AF_NFC), ==, 0);
+  }
+  /* this process is untouched */
+  g_assert_cmpint (socket_errno (AF_UNIX, SOCK_STREAM), ==, 0);
+
+  /* what bubblewrap reads: the AF_NFC program, whole, at the memfd's start */
+  gsize n;
+  const struct sock_filter *p = vs_seccomp_program (AF_NFC, EAFNOSUPPORT, &n);
+  g_assert_cmpuint (p[n - 1].k, ==, SECCOMP_RET_ERRNO | EAFNOSUPPORT);
+  int fd = vs_seccomp_memfd ();
+  g_assert_cmpint (fd, >=, 0);
+  g_autofree struct sock_filter *got = g_new0 (struct sock_filter, n + 1);
+  g_assert_cmpint (read (fd, got, (n + 1) * sizeof *got), ==, (gssize) (n * sizeof *got));
+  g_assert_cmpmem (got, n * sizeof *got, p, n * sizeof *p);
+  close (fd);
+}
+
+/* the program as the kernel runs it, on calls made up: of this architecture, of its 32-bit one and of another. A
+ * call's number means another call on another ABI (arm64's 281 is execveat, AArch32's socket), so a number is matched
+ * only on the architecture it is socket() on, and every other architecture passes untouched */
+#if defined(__aarch64__)
+#define T_NATIVE AUDIT_ARCH_AARCH64
+#define T_COMPAT AUDIT_ARCH_ARM
+#define T_COMPAT_SOCKET 281
+#elif defined(__x86_64__)
+#define T_NATIVE AUDIT_ARCH_X86_64
+#define T_COMPAT AUDIT_ARCH_I386
+#define T_COMPAT_SOCKET 359
+#endif
+
+static guint32
+run_filter (const struct sock_filter *p, gsize n, guint32 arch, guint32 nr, guint64 arg0)
+{
+  struct seccomp_data d = { .nr = (int) nr, .arch = arch, .args = { arg0 } };
+  guint32 acc = 0;
+  for (gsize pc = 0; pc < n; pc++) {
+    const struct sock_filter *f = &p[pc];
+    switch (f->code) {
+    case BPF_LD | BPF_W | BPF_ABS:
+      g_assert_cmpuint (f->k + 4, <=, sizeof d);
+      memcpy (&acc, (const char *) &d + f->k, 4);
+      break;
+    case BPF_ALU | BPF_AND | BPF_K:
+      acc &= f->k;
+      break;
+    case BPF_JMP | BPF_JEQ | BPF_K:
+      pc += acc == f->k ? f->jt : f->jf;
+      break;
+    case BPF_RET | BPF_K:
+      return f->k;
+    default:
+      g_assert_not_reached ();
+    }
+  }
+  g_assert_not_reached ();
+  return 0;
+}
+
+static void
+test_seccomp_arch (void)
+{
+  gsize n;
+  const struct sock_filter *p = vs_seccomp_program (AF_NFC, EAFNOSUPPORT, &n);
+  const guint32 deny = SECCOMP_RET_ERRNO | EAFNOSUPPORT, allow = SECCOMP_RET_ALLOW;
+  /* this architecture's socket(): AF_NFC denied, the rest allowed */
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socket, AF_NFC), ==, deny);
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socket, AF_UNIX), ==, allow);
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socket, AF_INET), ==, allow);
+  /* the domain is an int: only the argument's low half counts, as the kernel's socket() reads it */
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socket, (G_GUINT64_CONSTANT (1) << 32) | AF_NFC), ==, deny);
+  /* other calls with the same first argument */
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socketpair, AF_NFC), ==, allow);
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_close, AF_NFC), ==, allow);
+  /* the 32-bit socket()'s number on this architecture is another call */
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, T_COMPAT_SOCKET, AF_NFC), ==, allow);
+  /* the 32-bit ABI: its own socket() number only */
+  g_assert_cmpuint (run_filter (p, n, T_COMPAT, T_COMPAT_SOCKET, AF_NFC), ==, deny);
+  g_assert_cmpuint (run_filter (p, n, T_COMPAT, T_COMPAT_SOCKET, AF_UNIX), ==, allow);
+  g_assert_cmpuint (run_filter (p, n, T_COMPAT, __NR_socket, AF_NFC), ==, allow);
+  /* an architecture it does not know: everything passes, whatever the number */
+  for (guint32 nr = 0; nr < 1024; nr++) {
+    g_assert_cmpuint (run_filter (p, n, AUDIT_ARCH_PPC64LE, nr, AF_NFC), ==, allow);
+    g_assert_cmpuint (run_filter (p, n, AUDIT_ARCH_RISCV64, nr, AF_NFC), ==, allow);
+  }
+#if defined(__x86_64__)
+  /* x32's socket() is x86_64's with the x32 bit */
+  g_assert_cmpuint (run_filter (p, n, T_NATIVE, __NR_socket | 0x40000000, AF_NFC), ==, deny);
+#endif
+  /* of every call of the two ABIs it knows, only socket() is ever denied */
+  for (guint32 nr = 0; nr < 1024; nr++) {
+    if (nr != __NR_socket)
+      g_assert_cmpuint (run_filter (p, n, T_NATIVE, nr, AF_NFC), ==, allow);
+    if (nr != T_COMPAT_SOCKET)
+      g_assert_cmpuint (run_filter (p, n, T_COMPAT, nr, AF_NFC), ==, allow);
+  }
 }
 
 static int
@@ -1803,6 +1971,7 @@ test_dev_args (void)
   sb.env = env;
   sb.command = command;
   sb.machine_id_fd = 9;
+  sb.seccomp_fd = 10;
   sb.new_session = TRUE;
   sb.has_opt = TRUE;
   sb.chdir = ro[0];
@@ -1817,6 +1986,9 @@ test_dev_args (void)
   g_assert_true (has3 (a, "--ro-bind", "/opt", "/opt"));
   g_assert_true (has3 (a, "--symlink", "usr/bin", "/bin"));
   g_assert_true (has3 (a, "--ro-bind-data", "9", "/etc/machine-id"));
+  /* the apps' seccomp filter (no NFC sockets), before the command */
+  g_assert_cmpint (index_of2 (a, "--seccomp", "10"), >, 0);
+  g_assert_cmpint (index_of2 (a, "--seccomp", "10"), <, index_of (a, "--"));
   /* the directories by the descriptors opened for them, never by their paths */
   g_assert_true (has3 (a, "--bind-fd", "11", rw[0]));
   g_assert_true (has3 (a, "--ro-bind-fd", "12", ro[0]));
@@ -1902,6 +2074,7 @@ test_dev_bind_order (void)
   sb.ro = ro1;
   sb.ro_fds = fd2;
   g_autoptr (GPtrArray) a = vs_dev_bwrap_args (&sb);
+  g_assert_false (has (a, "--seccomp"));
   g_assert_cmpint (index_of3 (a, "--ro-bind-fd", "22", "/a/b"), >=, 0);
   g_assert_cmpint (index_of3 (a, "--ro-bind-fd", "22", "/a/b"), <, index_of3 (a, "--bind-fd", "21", "/a/b/c"));
 
@@ -2044,6 +2217,8 @@ main (int argc, char **argv)
   g_test_add_func ("/bwrap/controllers", test_controllers);
   g_test_add_func ("/bwrap/usb", test_bwrap_usb);
   g_test_add_func ("/bwrap/spawn", test_bwrap_spawn);
+  g_test_add_func ("/bwrap/seccomp", test_seccomp);
+  g_test_add_func ("/bwrap/seccomp-arch", test_seccomp_arch);
   g_test_add_func ("/usb/ids", test_usb_ids);
   g_test_add_func ("/bwrap/env", test_environment);
   g_test_add_func ("/bwrap/app-env", test_app_environment);

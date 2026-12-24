@@ -1,6 +1,7 @@
 /* The developer's sandbox (vs-dev.h) */
 #define _GNU_SOURCE
 #include "vs-dev.h"
+#include "vs-seccomp.h"
 
 #include <gio/gio.h>
 #include <glib-unix.h>
@@ -243,6 +244,11 @@ vs_dev_bwrap_args (const VsDevSandbox *sb)
   if (sb->sync_fd > 2) {
     add (a, "--sync-fd");
     g_ptr_array_add (a, g_strdup_printf ("%d", sb->sync_fd));
+  }
+  /* no NFC sockets, as in an app's sandbox */
+  if (sb->seccomp_fd > 2) {
+    add (a, "--seccomp");
+    g_ptr_array_add (a, g_strdup_printf ("%d", sb->seccomp_fd));
   }
 
   /* the home: empty, or the directory it was given; the directories asked for go in after it, so that those under
@@ -608,6 +614,17 @@ vs_dev_run (const VsDevOptions *o, char **command)
     }
   }
   sb.machine_id_fd = machine_id;
+  /* the seccomp filter, from a descriptor bubblewrap inherits too (F_DUPFD: above 2, and not closed by the exec) */
+  {
+    int filter = vs_seccomp_memfd ();
+
+    sb.seccomp_fd = filter >= 0 ? fcntl (filter, F_DUPFD, 3) : -1;
+    if (sb.seccomp_fd < 0) {
+      g_printerr ("vibeos-sandbox: dev: %s\n", g_strerror (errno));
+      return 125;
+    }
+    close (filter);
+  }
   sb.home = g_get_home_dir ();
   sb.home_fd = home_fd;
   sb.rw = rw;

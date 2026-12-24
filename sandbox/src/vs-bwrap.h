@@ -78,6 +78,7 @@ typedef struct {
   int machine_id_fd;
   int info_fd;                /* bubblewrap writes the sandbox's pid here */
   int block_fd;               /* bubblewrap waits for a byte here before it starts the app */
+  int seccomp_fd;             /* the seccomp filter (vs-seccomp.h) bubblewrap loads; -1 when not used */
 
   const char *const *command;
 } VsSandbox;
