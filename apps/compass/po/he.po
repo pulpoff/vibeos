@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-compass\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 03:08+0100\n"
+"POT-Creation-Date: 2026-12-24 04:33+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -95,6 +95,16 @@ msgstr "המיקום לא זמין"
 #: main.c
 msgid "Location"
 msgstr "מיקום"
+
+#. TRANSLATORS: on the dial, under "Location", while Location (Settings, Location) is off for every app
+#: main.c
+msgid "Location is off"
+msgstr "המיקום כבוי"
+
+#. TRANSLATORS: on the dial, under "Location is off": a tap there offers to turn it on
+#: main.c
+msgid "Tap to turn it on"
+msgstr "אפשר להקיש כדי להפעיל"
 
 #: main.c
 msgid "Locating…"

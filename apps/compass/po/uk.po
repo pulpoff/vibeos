@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-compass\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 03:08+0100\n"
+"POT-Creation-Date: 2026-12-24 04:33+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -96,6 +96,16 @@ msgstr "Місцезнаходження недоступне"
 #: main.c
 msgid "Location"
 msgstr "Місцезнаходження"
+
+#. TRANSLATORS: on the dial, under "Location", while Location (Settings, Location) is off for every app
+#: main.c
+msgid "Location is off"
+msgstr "Місцезнаходження вимкнено"
+
+#. TRANSLATORS: on the dial, under "Location is off": a tap there offers to turn it on
+#: main.c
+msgid "Tap to turn it on"
+msgstr "Натисніть, щоб увімкнути"
 
 #: main.c
 msgid "Locating…"
