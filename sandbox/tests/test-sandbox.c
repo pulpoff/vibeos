@@ -1118,6 +1118,48 @@ test_dpkg_states (Tree *t, gconstpointer data)
   g_assert_cmpint (vs_dpkg_state (NULL, "gnome-mines"), ==, VS_DPKG_GONE);
 }
 
+/* the paragraphs of dpkg's status: a blank line may hold white space, several may follow each other, the last
+ * paragraph may have no newline; and a big status is read in one pass, not in time growing with the square of its
+ * size (a phone's 1500 packages, 1.5 MB, took the regex ~2.5 s at each session start) */
+static void
+test_dpkg_paragraphs (Tree *t, gconstpointer data)
+{
+  g_autofree char *root = g_strdup (t->dirs->sysroot);
+  write_file (root, "var/lib/dpkg/status",
+              "\n\nPackage: first\nStatus: install ok installed\nVersion: 1\nDescription: x\n more\n .\n"
+              " \t \n"
+              "Package: second\nStatus: install ok installed\nVersion: 2\n\n\n\n"
+              "Package: gone\nStatus: deinstall ok config-files\nVersion: 3\n  \n"
+              "Package: last\nStatus: install ok installed\nVersion: 4");
+  g_autoptr (GHashTable) installed = vs_dpkg_installed (t->dirs, NULL);
+  g_autoptr (GHashTable) states = vs_dpkg_states (t->dirs, NULL);
+  g_assert_nonnull (installed);
+  g_assert_cmpuint (g_hash_table_size (installed), ==, 3);
+  g_assert_cmpstr (((VsDpkgPackage *) g_hash_table_lookup (installed, "first"))->version, ==, "1");
+  g_assert_cmpstr (((VsDpkgPackage *) g_hash_table_lookup (installed, "second"))->version, ==, "2");
+  g_assert_cmpstr (((VsDpkgPackage *) g_hash_table_lookup (installed, "last"))->version, ==, "4");
+  g_assert_cmpint (vs_dpkg_state (states, "gone"), ==, VS_DPKG_GONE);
+  g_assert_cmpint (vs_dpkg_state (states, "last"), ==, VS_DPKG_INSTALLED);
+
+  g_autoptr (GString) big = g_string_new (NULL);
+  for (guint i = 0; i < 6000; i++) {
+    g_string_append_printf (big, "Package: pkg%u\nStatus: install ok installed\nVersion: %u\nArchitecture: arm64\n"
+                                 "Description: a package\n", i, i);
+    for (guint j = 0; j < 12; j++)
+      g_string_append (big, " a line of its long description, as dpkg keeps them in its status file for each\n");
+    g_string_append_c (big, '\n');
+  }
+  write_file (root, "var/lib/dpkg/status", big->str);
+  gint64 t0 = g_get_monotonic_time ();
+  g_autoptr (GHashTable) many = vs_dpkg_installed (t->dirs, NULL);
+  g_autoptr (GHashTable) many_states = vs_dpkg_states (t->dirs, NULL);
+  gint64 us = g_get_monotonic_time () - t0;
+  g_assert_cmpuint (g_hash_table_size (many), ==, 6000);
+  g_assert_cmpint (vs_dpkg_state (many_states, "pkg5999"), ==, VS_DPKG_INSTALLED);
+  /* 6.5 MB: one pass takes a fraction of a second, also emulated; the regex took half a minute on a desktop */
+  g_assert_cmpint (us, <, 10 * G_USEC_PER_SEC);
+}
+
 static void
 test_requests (Tree *t, gconstpointer data)
 {
@@ -2016,6 +2058,7 @@ main (int argc, char **argv)
   g_test_add_func ("/flatpak-info", test_flatpak_info);
   g_test_add ("/registry/dpkg", Tree, NULL, tree_setup, test_dpkg, tree_teardown);
   g_test_add ("/registry/dpkg-states", Tree, NULL, tree_setup, test_dpkg_states, tree_teardown);
+  g_test_add ("/registry/dpkg-paragraphs", Tree, NULL, tree_setup, test_dpkg_paragraphs, tree_teardown);
   g_test_add ("/registry/requests", Tree, NULL, tree_setup, test_requests, tree_teardown);
   g_test_add ("/registry/data-remove", Tree, NULL, tree_setup, test_data_remove, tree_teardown);
   g_test_add ("/registry/cache-clear", Tree, NULL, tree_setup, test_cache_clear, tree_teardown);
