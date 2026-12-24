@@ -44,6 +44,9 @@ OVERRIDES = {
 
 # (network code, the start of the SIM's GID1 in hex) -> APN, for SIMs without a name, only as measured on a phone
 MEASURED_GID1 = {
+    # Lycamobile on o2 (the owner's SIM in the Galaxy S9, 2026-12-24): no SPN, GID1 770909..., Lyca's APN
+    # (2026-12-24; a Lyca SIM with a name, the S10e's, has GID1 all FF and matches by its SPN)
+    ('26203', '770909'): 'data.lycamobile.de',
 }
 
 # APNs of the network's own services, never a data profile's

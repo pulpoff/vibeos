@@ -46,6 +46,9 @@ case('SPN wins over the attach APN', 'data.lycamobile.de', '26203', 'LycaMobile'
 case('no SPN: the attach APN', 'data.lycamobile.de', '26203', '', 'o2 - de', 'data.lycamobile.de')
 case('no SPN: the attach APN without its operator part', 'data.lycamobile.de',
      '26203', '', 'o2 - de', 'data.lycamobile.de.mnc003.mcc262.gprs')
+case('the shipped table: the S9\'s Lyca SIM, no SPN, GID1 770909', 'data.lycamobile.de',
+     '26203', '', 'o2 - de', '', '770909FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF')
+case('the shipped table: an all-FF GID1 is no match', 'internet', '26207', '', '', '', 'FFFFFFFF')
 m.MEASURED_GID1 = {('26203', '770909'): 'data.lycamobile.de'}
 case('no SPN: an ims attach APN is no profile, the measured GID1 is', 'data.lycamobile.de',
      '26203', '', 'o2 - de', 'ims', '770909FFFFFF')
