@@ -179,9 +179,10 @@ function check(what, got, want) {
 // wired as extension.js wires it: the chord, the power menu, KeyLaunch
 // @hold: vibeos.Shell power-key-hold, null for its default; @holdApp: vibeos.Shell power-hold-app, null for its default
 // (the other assistant, OTHER, installed whenever it is set); @otherActivatable: OTHER's desktop file says
-// DBusActivatable=true
+// DBusActivatable=true; @covered: the screen off at the ear in a call (power.js cover), its cover() and the proximity
+// sensor's coveredPress counted
 function phone({locked = false, hold = 'vibe', agentInstalled = true, asleep = false, oldAgent: old = false,
-    holdApp = null, otherActivatable = true} = {}) {
+    holdApp = null, otherActivatable = true, covered = false} = {}) {
     stopRepeat();
     ticks = 0;
     oldAgent = old;
@@ -200,8 +201,13 @@ function phone({locked = false, hold = 'vibe', agentInstalled = true, asleep = f
     Object.assign(power, {
         _keyguard: keyguard, _menu: menu, _chord: chord, _longPressId: 0, _agentHeld: false, doublePress: null,
         _tapAt: 0, _doublePressed: false, _lockId: 0, _state: asleep ? 'asleep' : 'awake', _wokeAt: 0,
-        slept: 0, woke: 0,
+        slept: 0, woke: 0, _covered: covered, covers: [], keyUncovered: 0,
     });
+    power.cover = (on, reason) => {
+        power.covers.push(`${on ? 'cover' : 'uncover'} ${reason}`);
+        power._covered = on;
+    };
+    power.coveredPress = () => power.keyUncovered++;
     chord.onPowerMenu = () => power._chordMenu();
     power.goToSleep = () => {
         power.slept++;
@@ -211,8 +217,10 @@ function phone({locked = false, hold = 'vibe', agentInstalled = true, asleep = f
         power.woke++;
         power._state = 'awake';
     };
-    const service = {launched: [], navigation: {recentsShown: false}, launchApp(app) {
+    const service = {launched: [], recents: 0, navigation: {recentsShown: false}, launchApp(app) {
         this.launched.push(app.get_id());
+    }, toggleRecents() {
+        this.recents++;
     }};
     const launch = new KeyLaunch({service, keyguard, power, shade: null});
     if (hold)
@@ -712,6 +720,63 @@ async function main() {
     await delivered();
     check('double press for another app: it opens, and no Agent listens', [t.service.launched, holds], [[OTHER], []]);
     t.launch._settings.reset('power-double-press-app');
+
+    // At the ear in a call (the screen covered, the shell awake): a press is a wake, as Android 11's. The screen comes
+    // back and the proximity sensor is told; the press neither sleeps nor opens the power menu when held. Vision help
+    // still hangs up with it, as with a press that wakes the screen
+    quiet.reset('vision-help');
+    dialerCalls = [];
+    t = phone({covered: true});
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(400);
+    await delivered();
+    check('covered, a short press: the screen back, the sensor told, no sleep, no wake, no menu',
+        [t.power.covers, t.power.keyUncovered, t.power.slept, t.power.woke, t.menu.opened],
+        [['uncover power'], 1, 0, 0, 0]);
+    t = phone({covered: true, hold: null});
+    press(t.power);
+    await wait(700);
+    release(t.power);
+    await wait(100);
+    await delivered();
+    check('covered, held: the screen back at the press, no power menu, no sleep',
+        [t.power.covers, t.power.keyUncovered, t.menu.opened, t.power.slept], [['uncover power'], 1, 0, 0]);
+    t = phone({covered: true});
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(400);
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(400);
+    await delivered();
+    check('covered, a press and then another: the first brings the screen back, the second sleeps as on a lit screen',
+        [t.power.covers, t.power.slept], [['uncover power'], 1]);
+    quiet.set_boolean('vision-help', true);
+    dialerCalls = [{id: 9, state: 4}];
+    hungUp = [];
+    t = phone({covered: true});
+    press(t.power);
+    await wait(100);
+    release(t.power);
+    await wait(500);
+    await delivered();
+    quiet.reset('vision-help');
+    dialerCalls = [];
+    check('covered, Vision help, a call up, a short press: the screen back and the call hung up',
+        [t.power.covers, hungUp, t.power.slept], [['uncover power'], [9], 0]);
+
+    // the side button: recents on a lit screen, nothing at the ear (a grip on the phone's side presses it there)
+    t = phone();
+    t.launch._settings.reset('side-key-app');
+    t.launch.sideKey();
+    check('the side button on a lit screen: recents', t.service.recents, 1);
+    t = phone({covered: true});
+    t.launch.sideKey();
+    check('the side button at the ear: nothing', [t.service.recents, t.service.launched, t.power.covers], [0, [], []]);
 
     let c = await covered();
     await delivered();

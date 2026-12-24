@@ -25,6 +25,17 @@
 // mouse and keyboard work on), and the screen timeout counts again, as the TV no longer goes down with the panel.
 // The TV gone while the panel is off: the whole sleep, as without one.
 //
+// At the ear in a call the screen goes off as on Android (owner, 12-24; proximity.js decides when): cover() puts the
+// same black layer up, with its grab, so that a cheek presses nothing, and the panel's low power mode or its outputs
+// off as a sleep has them, but nothing locks, org.gnome.ScreenSaver stays inactive and the shell stays awake (the
+// volume keys set the call's volume). cover(false) brings the screen back at once, as it was. The power key on a covered
+// screen is a wake: the screen comes back and the sensor is not followed until it reads far again (Android 11's
+// PowerManagerService.interceptPowerKeyDown); its press neither sleeps nor opens the power menu. The screen timeout
+// does not count while covered, as Android keeps the phone awake while its proximity sensor reads near
+// (PowerManagerService.isBeingKeptAwakeLocked, mProximityPositive): a call at the ear longer than the timeout still
+// comes back lit and unlocked, and the whole timeout counts again from then. A sleep while covered (another way in)
+// takes the layer over as any sleep, and a far reading then wakes nothing.
+//
 // Every lock is the VibeOS keyguard's. GNOME Shell's own screen shield still runs under the extension, and each of
 // its ways in (logind's Lock signal, `loginctl lock-session`, the shell's lock action, its org.gnome.ScreenSaver, the
 // session going idle) built GNOME's own lock screen: an UnlockDialog under the keyguard, with the top modal grab, so
@@ -66,6 +77,10 @@ function phoneMonitor() {
 const SLEEP_MS = 500;
 const WAKE_FROM_AOD_MS = 500;
 const WAKE_FROM_OFF_MS = 667;
+// at the ear (cover): black at once, as Android turns the screen off for the proximity sensor without its fade; the
+// screen back from it quickly
+const COVER_MS = 80;
+const UNCOVER_MS = 150;
 const DECELERATE = t => 1 - (1 - t) * (1 - t);
 // the lock screen's and the bouncer's own screen timeout: shorter than the session's, nobody is using the phone
 const KEYGUARD_TIMEOUT_MS = 10000;
@@ -196,6 +211,9 @@ export class Power extends Signals.EventEmitter {
         this._sleptAt = 0;
         this._wokeAt = GLib.get_monotonic_time();
         this._besideTv = false;     // this sleep is the panel's alone: a TV on beside it
+        this._covered = false;      // the screen off at the ear, the shell awake (cover)
+        // proximity.js's, set by it: told of a press of the power key on a covered screen, which uncovered it
+        this.coveredPress = null;
 
         this._vibeos = vibeosSettings();
         this._session = new Gio.Settings({schema_id: 'org.gnome.desktop.session'});
@@ -330,6 +348,8 @@ export class Power extends Signals.EventEmitter {
             this._doublePressDown(now);
             return;
         }
+        // a covered screen (at the ear) is dark: its press is a wake, as from a sleep
+        const dark = !this.interactive || this._covered;
         // Vision help: any press after a short one, too late for a double press, takes back that press's hang-up
         // (keylaunch.js shortPress), so a hold that follows never also ends the call (arch-a11y-b3)
         if (pressed)
@@ -342,10 +362,12 @@ export class Power extends Signals.EventEmitter {
             // closed the menu that this very press opened with volume up held (11-24)
             this._menu?.closeNow();
             // with a volume key, a screenshot or the power menu (chord.js); the press then does nothing more
-            this._chord?.powerDown(this.interactive);
+            this._chord?.powerDown(!dark);
             // the key wakes the screen as it goes down, not on its release
-            this._wokeByPress = !this.interactive;
-            if (this._wokeByPress)
+            this._wokeByPress = dark;
+            if (this._covered)
+                this._uncoverByKey();
+            else if (this._wokeByPress)
                 this.wakeUp('power');
             // ... and held, opens the power menu, or has Agent listen, on after it is let go until the speaker pauses
             // (Settings > System > Gestures > Press & hold power button: the power menu unless Vibe is picked; on a
@@ -483,7 +505,9 @@ export class Power extends Signals.EventEmitter {
         this._menu?.closeNow();
         log('vibeos: power key double press');
         this._cancelLock();
-        if (!this.interactive)
+        if (this._covered)
+            this._uncoverByKey();
+        else if (!this.interactive)
             this.wakeUp('power double press');
         haptic();
         this.doublePress.doublePress();
@@ -529,6 +553,11 @@ export class Power extends Signals.EventEmitter {
     _playCharge() {
         if (this._destroyed || this._besideTv)
             return;
+        // at the ear: nothing lights there
+        if (this._covered) {
+            log('vibeos: a charger went in with the screen off at the ear: no charging animation');
+            return;
+        }
         if (!this.interactive) {
             log('vibeos: a charger went in with the screen off: no charging animation, the screen left dark');
             return;
@@ -550,7 +579,7 @@ export class Power extends Signals.EventEmitter {
         if (!this._chargeOver)
             return;
         this._chargeOver = false;
-        if (this.interactive)
+        if (this.interactive && !this._covered)
             this._fade(0, 400, LINEAR, () => this._hideLayer());
     }
 
@@ -564,7 +593,7 @@ export class Power extends Signals.EventEmitter {
     }
 
     _chargeTouched() {
-        if (!this._chargeOver || !this._chargeNow?.playing)
+        if (!this._chargeOver || !this._chargeNow?.playing || this._covered)
             return Clutter.EVENT_PROPAGATE;
         this._stopCharge();
         this._fade(0, 300, LINEAR, () => this._hideLayer());
@@ -621,6 +650,11 @@ export class Power extends Signals.EventEmitter {
     goToSleep(reason) {
         if (!this.interactive)
             return;
+        // the screen covered at the ear: the sleep takes its layer and grab over, and nothing uncovers it now
+        if (this._covered) {
+            this._covered = false;
+            this._system?.pauseAutoBrightness?.(false);
+        }
         this._stopCharge();
         this._besideTv = this._keyguard.tvShown?.() ?? false;
         log(`vibeos: going to sleep (${reason})${this._besideTv ? ': the panel alone, a TV beside it' : ''}`);
@@ -699,6 +733,62 @@ export class Power extends Signals.EventEmitter {
         this.emit('state-changed');
     }
 
+    // --- at the ear in a call (proximity.js)
+
+    // the screen off at the ear: black over it, every touch taken, the shell awake and unlocked
+    get covered() {
+        return this._covered;
+    }
+
+    // @on: the screen off at the ear, or back; @reason for the journal. Only an awake screen is covered: asleep, it
+    // is dark already, and uncovering it then is nothing
+    cover(on, reason) {
+        if (on === this._covered || this._destroyed)
+            return;
+        if (on && !this.interactive)
+            return;
+        this._covered = on;
+        if (on) {
+            this._stopCharge();
+            this._menu?.closeNow();
+            this._besideTv = this._keyguard.tvShown?.() ?? false;
+            const tv = this._besideTv ? ': the panel alone, a TV beside it' : '';
+            log(`vibeos: the screen off at the ear (${reason})${tv}`);
+            this._fit();
+            // auto brightness follows no light meanwhile: the cheek covers the light sensor, and its ease down to a
+            // dark room's level would leave the screen dim when it comes back (or light a backlight under the black)
+            this._system?.pauseAutoBrightness?.(true);
+            this._aod.visible = false;
+            this._syncTimeout();
+            this._showLayer();
+            this._fade(255, COVER_MS, LINEAR, () => {
+                // all black on the panel: its low power mode where it has one, else its outputs off
+                if (!this._covered)
+                    return;
+                this._panel.lowPower(true);
+                this._outputsOff(true);
+            });
+            return;
+        }
+        // a sleep took the layer over meanwhile: it stays dark
+        if (!this.interactive)
+            return;
+        log(`vibeos: the screen back from the ear (${reason})`);
+        this._outputsOff(false);
+        this._panel.lowPower(false);
+        this._system?.pauseAutoBrightness?.(false);
+        this._fade(0, UNCOVER_MS, DECELERATE, () => this._hideLayer());
+        this._besideTv = false;
+        // the whole timeout from now: no input came at the ear (_syncTimeout counts from the last one)
+        this._syncTimeout();
+    }
+
+    // the power key pressed on a covered screen: back at once, and the sensor not followed until it reads far
+    _uncoverByKey() {
+        this.cover(false, 'power');
+        this.coveredPress?.();
+    }
+
     // the layer's fade; a fade the other way picks up from where this one got to
     _fade(to, duration, interpolator, onDone) {
         this._fadeAnim?.stop();
@@ -768,7 +858,7 @@ export class Power extends Signals.EventEmitter {
         if (this._idleWatch)
             this._idleMonitor.remove_watch(this._idleWatch);
         this._idleWatch = 0;
-        if (!this.interactive || this._docked && !this._keyguard.tvShown?.())
+        if (!this.interactive || this._docked && !this._keyguard.tvShown?.() || this._covered)
             return;
         let ms;
         if (this._keyguard.showing)
@@ -1100,6 +1190,10 @@ export class Power extends Signals.EventEmitter {
             this.doublePress?.hold(false);
         this._agentHeld = false;
         this._cancelLock();
+        if (this._covered)
+            this._system?.pauseAutoBrightness?.(false);
+        this._covered = false;
+        this.coveredPress = null;
         if (this._wakeWaitId)
             GLib.source_remove(this._wakeWaitId);
         this._wakeWaitId = 0;

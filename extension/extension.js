@@ -45,6 +45,7 @@ import {TouchFocusKeyboard} from './oskfocus.js';
 import {PairingUI} from './pairdialog.js';
 import {overWindows, restoreUnredirect} from './scanout.js';
 import {Power} from './power.js';
+import {ProximityGuard} from './proximity.js';
 import {PowerMenu} from './powermenu.js';
 import {Rotation} from './rotation.js';
 import {OwnerSecret} from './secret.js';
@@ -384,6 +385,10 @@ export default class VibeosExtension extends Extension {
         this._keyguard.fingerprint = this._fingerprint;
         // ... and while it is off, the volume keys do nothing (an app that took them still gets them: a call)
         this._volume.screenOff = () => this._power && !this._power.interactive;
+        // ... and with it off at the ear in a call, they step the volume with no panel over the black
+        this._volume.screenCovered = () => !!this._power?.covered;
+        // ... and off at the ear in a call, from the proximity sensor (claimed only then), the shell awake meanwhile
+        this._proximity = new ProximityGuard({power: this._power});
         // the apps a double press of the power key and the side button open (Settings > System > Gestures), or the
         // side button's recents; and Agent, listening while the power key is held, once Vibe is picked for it
         this._keyLaunch = new KeyLaunch({service: this._service, keyguard: this._keyguard, power: this._power,
@@ -402,9 +407,9 @@ export default class VibeosExtension extends Extension {
         this._service.navigation.sideKey = () => this._keyLaunch.sideKey();
         // a modal grab still up with the shell at rest on the home screen goes to the journal
         const nav = this._service.navigation;
-        this._modalWatch = new ModalWatch(() => this._power.interactive && !this._keyguard.showing &&
-            !nav.recentsShown && !this._shade?.isOpen && !this._powerMenu?.showing && !this._pairing?.showing &&
-            !this._micPrompts?.showing && !this._authPrompts?.showing && nav._atHome());
+        this._modalWatch = new ModalWatch(() => this._power.interactive && !this._power.covered &&
+            !this._keyguard.showing && !nav.recentsShown && !this._shade?.isOpen && !this._powerMenu?.showing &&
+            !this._pairing?.showing && !this._micPrompts?.showing && !this._authPrompts?.showing && nav._atHome());
         // ... and over them all, the end of uiGroup
         this._endMark = new EndMark();
         // GNOME's on-screen keyboard's keys tick under the finger (paused while VibeOS's keyboard is in use)
@@ -566,6 +571,8 @@ export default class VibeosExtension extends Extension {
         this._fingerprint = null;
         this._sideFps?.destroy();
         this._sideFps = null;
+        this._proximity?.destroy();
+        this._proximity = null;
         this._power?.destroy();
         this._power = null;
         this._destroyBluetooth();

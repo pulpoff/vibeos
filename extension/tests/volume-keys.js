@@ -625,6 +625,18 @@ async function quickPresses() {
     await tap(p, UP, {after: 400});
     check('a release missed, then a stall before a release: every press stepped',
         p.server.taken.slice(-4).map(l => l - from), [-1, -2, -1, 0]);
+
+    // off at the ear in a call (power.js cover): each press steps, the panel stays down, no chord waits
+    while (ext.dialog._shown || ext.dialog._f > 0)
+        await wait(10);
+    ext.dialog.screenCovered = () => true;
+    from = p.server.level;
+    for (const key of [UP, UP, DOWN])
+        await tap(p, key, {hold: 30, after: 200});
+    await wait(300);
+    check('covered at the ear: up, up, down a step each, the panel never up',
+        [p.server.level - from, ext.dialog._shown, ext.dialog._f], [1, false, 0]);
+    ext.dialog.screenCovered = () => false;
     ext.destroy();
     p.unhear();
 }

@@ -401,6 +401,7 @@ export class Brightness {
 
     _initAuto() {
         this._active = false;       // auto follows the light: the setting on, gsd-power's target (the screen on)
+        this._paused = false;       // the screen off at the ear in a call (pause)
         this._luxGoal = -1;          // the slider for the light, -1 until a reading has held
         // the user's distance from it: kept from before for a start (null: none yet), else taken where the first held
         // reading after the screen came on finds the level
@@ -477,7 +478,7 @@ export class Brightness {
     // sensor that has read in its vendor's units is the shell's own auto brightness, on gsd-power's target, as before;
     // a lux sensor's, or one not read yet (iio-sensor-proxy gone, or just started), is never handed to it.
     _update() {
-        const auto = this._power.get_boolean('ambient-enabled');
+        const auto = this._power.get_boolean('ambient-enabled') && !this._paused;
         this._setShellTarget(auto && this._lux === false ? this._gsdTarget : -1);
         const active = auto && this._lux !== false && this._gsdTarget >= 0;
         if (active !== this._active) {
@@ -486,6 +487,20 @@ export class Brightness {
             this._stopEase();
         }
         this._syncClaim();
+    }
+
+    // The screen off at the ear in a call (power.js cover): auto follows no light meanwhile, as with the screen off,
+    // and the light is let go. The cheek covers the light sensor beside the proximity sensor: auto's ease down to a
+    // dark room's level would write the backlight under the black layer (the S10e's panel takes it as it leaves its low
+    // power mode, so the screen came back dim; a panel with its outputs off could light its backlight alone). The level
+    // stays as it was, and once the screen is back the first reading that holds takes it from there, as after any
+    // screen-on.
+    pause(paused) {
+        paused = !!paused;
+        if (paused === this._paused)
+            return;
+        this._paused = paused;
+        this._update();
     }
 
     // The light claimed while auto follows it, on the iio-sensor-proxy that runs now: it sends its readings only to
