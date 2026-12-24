@@ -222,6 +222,8 @@ Section: admin
 Depends: adduser,
          passwd,
          dconf-cli,
+         iw,
+         libglib2.0-bin,
          ${shlibs:Depends},
          ${misc:Depends},
 Description: VibeOS system helpers
@@ -245,7 +247,13 @@ Description: VibeOS system helpers
     floors tuned for the device;
   * vibeos-theme computes the system's colours from a seed colour or the
     wallpaper and stores them in vibeos.Theme (whose schema is here), which
-    the apps follow, light or dark.
+    the apps follow, light or dark;
+  * vibeos-wifi-idle lets a Broadcom Wi-Fi chip (brcmfmac) sleep more: its
+    radio sleeps again 200 ms after the last frame instead of 2 s. With the
+    screen off and no call or recording, it listens to every third beacon,
+    and the chip keeps the network's broadcast and multicast chatter from
+    the processor. It is not enabled by default: the device's package
+    enables it.
 
 Package: vibeos-unifiedpush
 Architecture: any
