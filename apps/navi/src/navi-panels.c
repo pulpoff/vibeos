@@ -1880,7 +1880,24 @@ navi_panels_open_menu (NaviPanels *p, GtkWidget *anchor)
 static void
 recenter_clicked (GtkWidget *w, NaviPanels *p)
 {
+  /* where the car is, with Location off: the shell offers to turn it on */
+  navi_window_ask_location (p->navi, TRUE);
   navi_recenter (p->navi);
+}
+
+static void
+note_pressed (GtkGestureClick *click, int n_press, double x, double y, NaviPanels *p)
+{
+  gtk_gesture_set_state (GTK_GESTURE (click), GTK_EVENT_SEQUENCE_CLAIMED);
+  navi_window_ask_location (p->navi, TRUE);
+}
+
+void
+navi_panels_set_note_asks_location (NaviPanels *p, gboolean asks)
+{
+  /* a note is no target otherwise: the map under it takes the taps */
+  gtk_widget_set_can_target (p->note, asks);
+  gtk_widget_set_cursor_from_name (p->note, asks ? "pointer" : NULL);
 }
 
 static void
@@ -2745,6 +2762,9 @@ navi_panels_new (Navi *n)
   gtk_widget_set_valign (p->note, GTK_ALIGN_START);
   gtk_widget_set_margin_top (p->note, 70);
   gtk_widget_set_can_target (p->note, FALSE);
+  GtkGesture *note_click = gtk_gesture_click_new ();
+  g_signal_connect (note_click, "released", G_CALLBACK (note_pressed), p);
+  gtk_widget_add_controller (p->note, GTK_EVENT_CONTROLLER (note_click));
   gtk_box_append (GTK_BOX (p->note), label_new ("", NULL, 0.5));
   gtk_widget_set_visible (p->note, FALSE);
   gtk_overlay_add_overlay (ov, p->note);

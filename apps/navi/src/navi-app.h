@@ -74,6 +74,12 @@ typedef struct {
   NaviPosition *position;
   NaviFix fix;
   gboolean have_fix;
+  /* Location off (navi-position.h "off"): the note says so, and the shell is asked to turn it on (vibeos-location.h):
+   * by itself once a run, and at each tap on the note, the re-center button or Go */
+  gboolean location_off;
+  gboolean location_asked;  /* the app's own ask made, this run */
+  gboolean location_asking; /* the shell's question open */
+  GCancellable *location_cancel;
   gboolean simulate;        /* --simulate: a drive along the route instead of GPS */
   double sim_speed;
   gboolean sim_detour;      /* --sim-detour: the simulator takes the second route, off the one being guided */
@@ -190,6 +196,9 @@ void navi_apply_view (Navi *navi);
 void navi_window_update_overlay (Navi *navi);
 void navi_back_to_browse (Navi *navi);
 void navi_recenter (Navi *navi);
+/* Location is off: the shell's "Turn on Location?"; @user_action for a tap of the user's (always asked), FALSE for the
+ * app's own need (asked once a run, and not after the user's Not now) */
+void navi_window_ask_location (Navi *navi, gboolean user_action);
 void navi_overview (Navi *navi);
 /* the car's position for a route's start and the searches' "near": the fix, the last known, or the map's centre */
 void navi_where_am_i (Navi *navi, double *lat, double *lng, gboolean *approximate);
@@ -225,6 +234,8 @@ void navi_panels_show_alert (NaviPanels *panels, const char *title, const char *
 void navi_panels_camera_notice (NaviPanels *panels);
 void navi_panels_set_street (NaviPanels *panels, const char *street);
 void navi_panels_set_note (NaviPanels *panels, const char *note);
+/* the note is Location's "Location is off": a tap on it asks to turn it on */
+void navi_panels_set_note_asks_location (NaviPanels *panels, gboolean asks);
 void navi_panels_set_rerouting (NaviPanels *panels, gboolean rerouting);
 void navi_panels_set_compass (NaviPanels *panels, double bearing);
 /* the height the bottom sheet (a phone's) or card (a tablet's) covers, and the banner's at the top */

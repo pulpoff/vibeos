@@ -16,6 +16,8 @@
 #include "navi-poi.h"
 #include "navi-sun.h"
 
+#include "vibeos-location.h"
+
 #include <glib/gi18n.h>
 #include <json-glib/json-glib.h>
 #include <math.h>
@@ -1510,6 +1512,9 @@ navi_start_drive (Navi *n)
   n->drive_gap_sum = n->drive_gap_max = n->drive_jitter_sum = 0;
   clear_bubbles (n);
   navi_window_set_mode (n, NAVI_MODE_DRIVE);
+  /* Go with Location off: the drive needs it */
+  if (!n->simulate)
+    navi_window_ask_location (n, TRUE);
   if (n->simulate) {
     NaviRoute *drive = r;
     if (n->sim_detour && n->routes && n->routes->len > 1)
@@ -1565,6 +1570,63 @@ arrive (Navi *n)
 
 /* ---- the position ---- */
 
+/* the note over the map: the map failing to load; Location off, which a tap asks to turn on; a fix less accurate than
+ * 100 m or the last known position, shown as approximate (as Waze says it) */
+static void
+sync_note (Navi *n)
+{
+  gboolean approximate = n->have_fix && (n->fix.kind == NAVI_FIX_APPROXIMATE || n->fix.kind == NAVI_FIX_LAST_KNOWN);
+  gboolean off = n->location_off && !n->map_failed;
+  navi_panels_set_note (n->panels, n->map_failed ? _("The map cannot be loaded. Check the connection.")
+                                   /* TRANSLATORS: over the map while Location (Settings, Location) is off for every
+                                      app; a tap on it offers to turn it on */
+                                   : off ? _("Location is off. Tap to turn it on.")
+                                   : approximate ? _("No GPS – showing your approximate location")
+                                   : NULL);
+  navi_panels_set_note_asks_location (n->panels, off);
+}
+
+static void
+location_answered (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gboolean on = vibeos_location_ask_finish (res, &error);
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return;   /* the window closed */
+  Navi *n = data;
+  n->location_asking = FALSE;
+  /* (a shell that cannot ask: for a tap, Settings' Location page opened instead) */
+  if (error) {
+    g_message ("location: the shell cannot ask: %s", error->message);
+    return;
+  }
+  /* on: the position starts again by itself (navi-position.h) */
+  g_message ("location: %s", on ? "turned on" : "stays off");
+}
+
+void
+navi_window_ask_location (Navi *n, gboolean user_action)
+{
+  if (!n->location_off || n->location_asking || n->closed || (!user_action && n->location_asked))
+    return;
+  n->location_asked = TRUE;
+  n->location_asking = TRUE;
+  if (!n->location_cancel)
+    n->location_cancel = g_cancellable_new ();
+  vibeos_location_ask ("vibeos.Navi", user_action, n->location_cancel, location_answered, n);
+}
+
+/* Location off, or on again (the position starts again by itself then) */
+static void
+on_location_off (NaviPosition *position, gboolean off, Navi *n)
+{
+  n->location_off = off;
+  sync_note (n);
+  /* the app's own ask: once a run, while the window is in front (the shell asks only for the app in front) */
+  if (off && gtk_window_is_active (GTK_WINDOW (n->win)))
+    navi_window_ask_location (n, FALSE);
+}
+
 /* the fixes stopped (the GPS lost, a simulated drive over): the last speed is not the car's any more */
 static gboolean
 fix_stale (gpointer data)
@@ -1596,10 +1658,7 @@ on_fix (NaviPosition *position, NaviFix *fix, Navi *n)
       n->car_heading = fix->heading;
     n->car_known = TRUE;
   }
-  gboolean approximate = fix->kind == NAVI_FIX_APPROXIMATE || fix->kind == NAVI_FIX_LAST_KNOWN;
-  navi_panels_set_note (n->panels, n->map_failed ? _("The map cannot be loaded. Check the connection.")
-                                   : approximate ? _("No GPS – showing your approximate location")
-                                                 : NULL);
+  sync_note (n);
   navi_panels_set_speed (n->panels, fix->kind == NAVI_FIX_LAST_KNOWN ? -1 : fix->speed);
   /* routes asked before there was a position (the reminder's tap started Navi): again, from where the car is */
   if (n->mode == NAVI_MODE_ROUTES && n->routes_approx && n->dest && fix->kind != NAVI_FIX_LAST_KNOWN &&
@@ -1653,10 +1712,13 @@ on_fix (NaviPosition *position, NaviFix *fix, Navi *n)
   n->fix_cost = n->fix_at - t0;
 }
 
+/* Navi refused the position with Location on (Settings, Location: its access) */
 static void
 on_denied (NaviPosition *position, Navi *n)
 {
-  navi_panels_set_note (n->panels, _("No GPS – showing your approximate location"));
+  /* TRANSLATORS: over the map when the user has not allowed Navi the location (Settings, Location) */
+  navi_panels_set_note (n->panels, _("Navi may not use your location. Allow it in Settings, Location."));
+  navi_panels_set_note_asks_location (n->panels, FALSE);
 }
 
 /* ---- day and night ---- */
@@ -2085,6 +2147,7 @@ navi_window_build_map (Navi *n)
   n->position = navi_position_new ();
   g_signal_connect (n->position, "fix", G_CALLBACK (on_fix), n);
   g_signal_connect (n->position, "denied", G_CALLBACK (on_denied), n);
+  g_signal_connect (n->position, "off", G_CALLBACK (on_location_off), n);
   g_signal_connect (vibeos_theme_get_default (), "changed", G_CALLBACK (on_theme_changed), n);
 }
 
@@ -2162,6 +2225,9 @@ on_win_seen (Navi *n)
 {
   navi_window_update_awake (n);
   end_arrived_unseen (n);
+  /* Location found off before the window was in front: the app's own ask now */
+  if (n->location_off && gtk_window_is_active (GTK_WINDOW (n->win)))
+    navi_window_ask_location (n, FALSE);
 }
 
 void

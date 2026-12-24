@@ -1,7 +1,10 @@
 /* What of Navi runs with a route and without one, its window seen, hidden or closed (navi-awake.h): the real
  * NaviPosition against a GeoClue of the test's own and NaviAwake's sleep inhibitor against a logind of its own, both
- * on a D-Bus of the test's own (as the system bus), the window's part (drawing, the compass, the screen) recorded. */
+ * on a D-Bus of the test's own (as the system bus), the window's part (drawing, the compass, the screen) recorded.
+ * Then Location (org.gnome.system.location enabled, in memory: the meson test gives the schema) off and going on:
+ * the position says "off", asks GeoClue nothing, and starts by itself once Location is on. */
 #include "navi-awake.h"
+#include "vibeos-location.h"
 
 #include <gio/gio.h>
 #include <gio/gunixfdlist.h>
@@ -43,6 +46,8 @@ static struct {
   GDBusNodeInfo *info;
   GPtrArray *clients; /* the live ones */
   guint made, starts, stops, deletes;
+  guint refuse;       /* the next Starts turned down, as GeoClue does: Location off, or the app refused */
+  gboolean refuse_off; /* ... for Location ("Geolocation disabled"), else for the app */
   guint inhibits;
   GArray *inhibitors; /* the read ends of the inhibitors handed out */
   char *inhibit_args;
@@ -83,6 +88,13 @@ client_call (GDBusConnection *conn, const char *sender, const char *path, const 
              GVariant *params, GDBusMethodInvocation *call, gpointer data)
 {
   Client *c = client_at (path);
+  if (c && !g_strcmp0 (method, "Start") && fake.refuse) {
+    fake.refuse--;
+    g_dbus_method_invocation_return_error_literal (call, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED,
+                                                   fake.refuse_off ? "Geolocation disabled for UID 1000"
+                                                                   : "'vibeos.Navi' disallowed by the user");
+    return;
+  }
   if (c && !g_strcmp0 (method, "Start")) {
     c->started = TRUE;
     fake.starts++;
@@ -164,6 +176,7 @@ fake_reset (void)
     close (g_array_index (fake.inhibitors, int, i));
   g_array_set_size (fake.inhibitors, 0);
   fake.made = fake.starts = fake.stops = fake.deletes = fake.inhibits = 0;
+  fake.refuse = 0;
 }
 
 /* ---- the main loop ---- */
@@ -529,6 +542,162 @@ test_service_quits (void)
   g_assert_cmpint (g_get_monotonic_time () - released_at, <, 2 * G_USEC_PER_SEC); /* not GLib's 10 s wait */
 }
 
+/* ---- Location off ---- */
+
+typedef struct {
+  guint offs, ons, denied;
+  gboolean off;
+} Heard;
+
+static void
+on_off (NaviPosition *position, gboolean off, Heard *h)
+{
+  h->off = off;
+  if (off)
+    h->offs++;
+  else
+    h->ons++;
+}
+
+static void
+on_denied (NaviPosition *position, Heard *h)
+{
+  h->denied++;
+}
+
+static void
+set_location (gboolean on)
+{
+  g_autoptr (GSettings) location = g_settings_new ("org.gnome.system.location");
+  g_settings_set_boolean (location, "enabled", on);
+}
+
+static void
+listen (Navi *n, Heard *h)
+{
+  *h = (Heard) { 0 };
+  g_signal_connect (n->position, "off", G_CALLBACK (on_off), h);
+  g_signal_connect (n->position, "denied", G_CALLBACK (on_denied), h);
+}
+
+/* off at the start: "off", and GeoClue not asked at all; turned on: the position starts by itself, the off taken back */
+static void
+test_location_off (void)
+{
+  Navi n;
+  Heard h;
+  set_location (FALSE);
+  navi_up (&n);
+  listen (&n, &h);
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  SPIN_UNTIL (h.offs == 1);
+  g_assert_cmpuint (h.offs, ==, 1);
+  g_assert_true (navi_position_is_off (n.position));
+  spin_ms (300);
+  g_assert_cmpuint (fake.made, ==, 0);
+  g_assert_cmpuint (h.denied, ==, 0);
+
+  gint64 t0 = g_get_monotonic_time ();
+  set_location (TRUE);
+  SPIN_UNTIL (clients_started () == 1);
+  g_assert_cmpuint (clients_started (), ==, 1);
+  /* not before GNOME Shell's agent has told GeoClue (vibeos-location.h) */
+  g_assert_cmpint (g_get_monotonic_time () - t0, >=, VIBEOS_LOCATION_SETTLE_MS * 1000);
+  g_assert_cmpuint (h.ons, ==, 1);
+  g_assert_false (navi_position_is_off (n.position));
+  g_assert_cmpuint (h.offs, ==, 1);
+
+  /* hidden and seen again: the same client, nothing said */
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_UNSEEN);
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  SPIN_UNTIL (clients_started () == 1 && fake.made == 2);
+  g_assert_cmpuint (h.offs, ==, 1);
+  navi_down (&n);
+}
+
+/* off at the start, then hidden (nothing follows the switch while the position is stopped) and Location turned on
+ * meanwhile: seen again, the position starts and the off is taken back */
+static void
+test_location_on_while_hidden (void)
+{
+  Navi n;
+  Heard h;
+  set_location (FALSE);
+  navi_up (&n);
+  listen (&n, &h);
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  SPIN_UNTIL (h.offs == 1);
+  g_assert_cmpuint (h.offs, ==, 1);
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_UNSEEN);
+  set_location (TRUE);
+  spin_ms (VIBEOS_LOCATION_SETTLE_MS + 200);
+  g_assert_cmpuint (fake.made, ==, 0);
+  g_assert_cmpuint (h.ons, ==, 0);
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  SPIN_UNTIL (clients_started () == 1);
+  g_assert_cmpuint (clients_started (), ==, 1);
+  g_assert_cmpuint (h.ons, ==, 1);
+  g_assert_false (navi_position_is_off (n.position));
+  navi_down (&n);
+}
+
+/* GeoClue turns Navi down for Location off (switched off under it): "off"; on again, and GeoClue, not yet told, turns
+ * it down once more: a second later it is asked again, and starts */
+static void
+test_location_refused (void)
+{
+  Navi n;
+  Heard h;
+  set_location (TRUE);
+  navi_up (&n);
+  listen (&n, &h);
+  fake.refuse = 1;
+  fake.refuse_off = TRUE;
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  /* switched off as GeoClue is asked (the position's own check found it on): GeoClue is what says no */
+  SPIN_UNTIL (fake.made == 1);
+  set_location (FALSE);
+  SPIN_UNTIL (h.offs == 1);
+  g_assert_cmpuint (h.offs, ==, 1);
+  g_assert_cmpuint (h.denied, ==, 0);
+  g_assert_cmpuint (clients_started (), ==, 0);
+
+  fake.refuse = 1;
+  set_location (TRUE);
+  SPIN_UNTIL (h.ons == 1);
+  g_assert_cmpuint (h.ons, ==, 1);
+  SPIN_UNTIL (fake.refuse == 0);
+  g_assert_cmpuint (fake.refuse, ==, 0);
+  gint64 refused_at = g_get_monotonic_time ();
+  spin_ms (200);
+  g_assert_cmpuint (clients_started (), ==, 0);
+  g_assert_cmpuint (h.offs, ==, 1); /* not "off" again: GeoClue was late */
+  SPIN_UNTIL (clients_started () == 1);
+  g_assert_cmpuint (clients_started (), ==, 1);
+  g_assert_cmpint (g_get_monotonic_time () - refused_at, >=, 700 * 1000);
+  g_assert_cmpuint (h.denied, ==, 0);
+  navi_down (&n);
+}
+
+/* Location on and Navi turned down all the same (Settings, Location: its access): "denied", never "off" */
+static void
+test_location_denied (void)
+{
+  Navi n;
+  Heard h;
+  set_location (TRUE);
+  navi_up (&n);
+  listen (&n, &h);
+  fake.refuse = 1;
+  fake.refuse_off = FALSE;
+  navi_awake_update (n.awake, NAVI_MODE_BROWSE, NAVI_SEEN);
+  SPIN_UNTIL (h.denied == 1);
+  g_assert_cmpuint (h.denied, ==, 1);
+  g_assert_cmpuint (h.offs, ==, 0);
+  g_assert_false (navi_position_is_off (n.position));
+  navi_down (&n);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -571,6 +740,13 @@ main (int argc, char **argv)
   g_test_add_func ("/awake/seen-quickly", test_seen_quickly);
   g_test_add_func ("/awake/sleep-block", test_sleep_block);
   g_test_add_func ("/awake/service-quits", test_service_quits);
+  /* Location: the schema in memory only, on for the cases above */
+  g_setenv ("GSETTINGS_BACKEND", "memory", TRUE);
+  set_location (TRUE);
+  g_test_add_func ("/awake/location-off", test_location_off);
+  g_test_add_func ("/awake/location-on-while-hidden", test_location_on_while_hidden);
+  g_test_add_func ("/awake/location-refused", test_location_refused);
+  g_test_add_func ("/awake/location-denied", test_location_denied);
   int status = g_test_run ();
   fake_reset ();
   g_object_unref (fake.conn);

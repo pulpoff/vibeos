@@ -1,6 +1,7 @@
 /* NaviPosition: see navi-position.h. */
 #include "navi-position.h"
 #include "navi-geo.h"
+#include "vibeos-location.h"
 
 #include <math.h>
 #include <string.h>
@@ -40,11 +41,15 @@ struct _NaviPosition {
   double sim_factor, sim_s, sim_v;
   guint sim_interval, sim_timer, sim_since_fix;
   guint sim_hint;
+  /* Location (vibeos-location.h): off, the real source waits for it to go on, and starts again then */
+  VibeosLocationWatch *location;
+  gboolean off;          /* turned down for Location being off */
+  gboolean waiting;      /* turned down, the source stopped until Location goes on */
 };
 
 G_DEFINE_FINAL_TYPE (NaviPosition, navi_position, G_TYPE_OBJECT)
 
-enum { SIGNAL_FIX, SIGNAL_DENIED, N_SIGNALS };
+enum { SIGNAL_FIX, SIGNAL_DENIED, SIGNAL_OFF, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
 static void
@@ -108,6 +113,55 @@ call_end (Call *c, NaviPosition **self)
   gboolean current = c->self->running && c->gen == c->self->gen;
   g_free (c);
   return current ? *self : NULL;
+}
+
+/* ---- Location off ---- */
+
+static void
+set_off (NaviPosition *self, gboolean off)
+{
+  if (off == self->off)
+    return;
+  self->off = off;
+  g_message ("location: %s", off ? "Location is off" : "Location is on again");
+  g_signal_emit (self, signals[SIGNAL_OFF], 0, off);
+}
+
+static void real_stop (NaviPosition *self);
+static void real_start (NaviPosition *self);
+
+/* the source turned Navi down (@error): Location off, Location gone on a moment ago (GeoClue may not know yet: the watch
+ * starts it again), or Navi's own refusal (Settings, Location) */
+static void
+refused (NaviPosition *self, const GError *error)
+{
+  self->waiting = TRUE;
+  if (vibeos_location_watch_refused (self->location))
+    return;
+  if (vibeos_location_error_is_off (error)) {
+    set_off (self, TRUE);
+    return;
+  }
+  g_signal_emit (self, signals[SIGNAL_DENIED], 0);
+}
+
+/* Location on: the source again, where it was turned down (or not asked, with Location off at its start) */
+static void
+location_on (gpointer data)
+{
+  NaviPosition *self = data;
+  if (!self->running || !self->waiting)
+    return;
+  self->waiting = FALSE;
+  set_off (self, FALSE);
+  real_stop (self);
+  real_start (self);
+}
+
+gboolean
+navi_position_is_off (NaviPosition *self)
+{
+  return self->off;
 }
 
 /* ---- GeoClue ---- */
@@ -181,7 +235,7 @@ gc_reply (GObject *src, GAsyncResult *res, gpointer data)
     } else {
       g_message ("location: %s", error->message);
       if (g_error_matches (error, G_DBUS_ERROR, G_DBUS_ERROR_ACCESS_DENIED))
-        g_signal_emit (self, signals[SIGNAL_DENIED], 0);
+        refused (self, error);
     }
     g_object_unref (self);
     return;
@@ -276,9 +330,12 @@ portal_reply (GObject *src, GAsyncResult *res, gpointer data)
   gboolean current = call_end (data, &self) != NULL;
   g_autoptr (GError) error = NULL;
   g_autoptr (GVariant) v = g_dbus_connection_call_finish (G_DBUS_CONNECTION (src), res, &error);
-  if (!v && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+  if (!v && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
     g_message ("location portal: %s", error->message);
-  else if (v && current && self->step == 0) {
+    /* "Location services disabled": the portal's NotAllowed */
+    if (current && vibeos_location_error_is_off (error))
+      refused (self, error);
+  } else if (v && current && self->step == 0) {
     self->step = 1;
     GVariantBuilder opts;
     g_variant_builder_init (&opts, G_VARIANT_TYPE_VARDICT);
@@ -335,21 +392,27 @@ got_bus (GObject *src, GAsyncResult *res, gpointer data)
   } else if (current && !self->bus) {
     self->bus = bus;
     self->step = 0;
-    if (sandboxed ())
-      portal_open (self);
-    else
-      gc_step (self);
+    if (!vibeos_location_enabled ()) {
+      /* not asked: GeoClue (started for it) would only turn Navi down; the watch starts it once Location is on */
+      self->waiting = TRUE;
+      set_off (self, TRUE);
+    } else {
+      /* (on again since the last start, which found it off: while stopped nothing followed it) */
+      set_off (self, FALSE);
+      if (sandboxed ())
+        portal_open (self);
+      else
+        gc_step (self);
+    }
   } else {
     g_object_unref (bus);
   }
   g_object_unref (self);
 }
 
-void
-navi_position_start (NaviPosition *self)
+static void
+real_start (NaviPosition *self)
 {
-  if (self->running)
-    return;
   self->running = TRUE;
   self->gen++;
   self->step = 0;
@@ -358,10 +421,19 @@ navi_position_start (NaviPosition *self)
 }
 
 void
-navi_position_stop (NaviPosition *self)
+navi_position_start (NaviPosition *self)
 {
-  if (!self->running)
+  if (self->running)
     return;
+  self->waiting = FALSE;
+  if (!self->location)
+    self->location = vibeos_location_watch_new (location_on, self);
+  real_start (self);
+}
+
+static void
+real_stop (NaviPosition *self)
+{
   self->running = FALSE;
   g_cancellable_cancel (self->cancel);
   g_clear_object (&self->cancel);
@@ -388,6 +460,17 @@ navi_position_stop (NaviPosition *self)
   g_clear_pointer (&self->session, g_free);
   g_clear_pointer (&self->request, g_free);
   g_clear_object (&self->bus);
+}
+
+void
+navi_position_stop (NaviPosition *self)
+{
+  if (!self->running)
+    return;
+  real_stop (self);
+  self->waiting = FALSE;
+  /* nothing waits for Location while stopped; the next start asks again */
+  g_clear_pointer (&self->location, vibeos_location_watch_free);
 }
 
 gboolean
@@ -518,6 +601,8 @@ navi_position_class_init (NaviPositionClass *klass)
                                       G_TYPE_NONE, 1, G_TYPE_POINTER);
   signals[SIGNAL_DENIED] = g_signal_new ("denied", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
                                          G_TYPE_NONE, 0);
+  signals[SIGNAL_OFF] = g_signal_new ("off", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
+                                      G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
 }
 
 static void

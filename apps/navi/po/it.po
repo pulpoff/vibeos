@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-navi\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"POT-Creation-Date: 2026-12-24 04:26+0100\n"
 "PO-Revision-Date: 2026-11-24 03:41+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Italian\n"
@@ -69,6 +69,7 @@ msgid "Destination"
 msgstr "Destinazione"
 
 # android: Framework accessibility_system_action_menu_label (short)
+#. the menu over the map: a phone's and a car screen's (a tablet's is in its rail)
 #: src/navi-main.c src/navi-panels.c
 msgid "Menu"
 msgstr "Menu"
@@ -821,9 +822,20 @@ msgid "The route server cannot be reached. Check the connection."
 msgstr ""
 "Impossibile raggiungere il server dei percorsi. Controlla la connessione."
 
+#. TRANSLATORS: over the map while Location (Settings, Location) is off for every
+#. app; a tap on it offers to turn it on
+#: src/navi-window.c
+msgid "Location is off. Tap to turn it on."
+msgstr "La posizione è disattivata. Tocca per attivarla."
+
 #: src/navi-window.c
 msgid "No GPS – showing your approximate location"
 msgstr "Nessun GPS – viene mostrata la posizione approssimativa"
+
+#. TRANSLATORS: over the map when the user has not allowed Navi the location (Settings, Location)
+#: src/navi-window.c
+msgid "Navi may not use your location. Allow it in Settings, Location."
+msgstr "Navi non può usare la tua posizione. Consentilo in Impostazioni, Posizione."
 
 #: src/navi-window.c
 msgid "Dropped pin"
