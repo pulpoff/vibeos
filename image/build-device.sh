@@ -211,9 +211,13 @@ EOF
 # video CODECS: the codecs Video Player decodes on the device's V4L2 decoder ([Video] hwdec-codecs, mpv's names);
 # the others are decoded in software. Only codecs seen to play cleanly there, a second film opening fine after
 # the first: a decoder that takes a codec and then fails leaves the film broken, or the decoder stuck until a reboot
+# video CODECS [WEB-CODECS]: WEB-CODECS, the codecs the Browser decodes there ([Video] web-codecs, the same names), only
+# where GStreamer's V4L2 decoder plays them cleanly too; without it the Browser decodes every codec in software
 video() {
-	printf '%s\n' "# Video Player: the codecs this device's hardware decoder plays cleanly (mpv's names); the others are" \
-		"# decoded in software" "[Video]" "hwdec-codecs=$1" | install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/video.conf"
+	{ printf '%s\n' "# Video Player: the codecs this device's hardware decoder plays cleanly (mpv's names); the others are" \
+		"# decoded in software" "[Video]" "hwdec-codecs=$1"
+	[ -z "${2:-}" ] || printf '%s\n' "# the Browser: the codecs it decodes there (the same names)" "web-codecs=$2"
+	} | install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/video.conf"
 }
 # repack PKG: a .deb of PKG as the mounted k22 root ($KR) has it installed: its status stanza as the control file,
 # its files from its .list, each checked against its .md5sums (for a Debian version the archive no longer has)
