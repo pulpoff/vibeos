@@ -58,6 +58,8 @@ gboolean    cam_sensors_can_locate       (CamSensors *self);
 CamLocation cam_sensors_get_location     (CamSensors *self);
 
 /* Properties (notify): "orientation", "display-rotation", "tilt", "battery", "thermal"
- * Signals: "location-refused" (): GeoClue would not locate the app (no agent's yes, or no service) */
+ * Signals: "location-refused" (): GeoClue would not locate the app (no agent's yes, or no service), Location on;
+ *          "location-off" (): the position is wanted and Location is off (vibeos-location.h): GeoClue is asked again
+ *          by itself once it is on */
 
 G_END_DECLS

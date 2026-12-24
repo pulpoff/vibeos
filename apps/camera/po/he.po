@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-camera\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-24 04:32+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -27,11 +27,6 @@ msgstr "צילום תמונות וסרטונים, סריקת ברקודים"
 #: data/vibeos.Camera.desktop.in
 msgid "Camera;Photo;Video;Picture;Selfie;QR;Barcode;"
 msgstr "מצלמה;תמונה;צילום;סרטון;וידאו;סלפי;ברקוד;QR;Camera;Photo;Video;Picture;Selfie;Barcode;"
-
-# android: Aperture cancel_button_description (several translations, short)
-#: src/cam-dialogs.c
-msgid "Cancel"
-msgstr "ביטול"
 
 # android: Aperture location_permission_dialog_title
 #: src/cam-dialogs.c
@@ -144,11 +139,6 @@ msgstr ""
 "המצלמות מופעלות באמצעות <a href=\"https://libcamera.org/\">libcamera</a>, "
 "במסגרת רישיון GNU LGPL 2.1 ואילך."
 
-# android: Aperture title_activity_settings (several translations, short)
-#: src/cam-settings.c
-msgid "Settings"
-msgstr "הגדרות"
-
 # android: Aperture edge_mode_off (several translations, short)
 #: src/cam-settings.c
 msgctxt "mirror"
@@ -197,16 +187,11 @@ msgstr "ברירת המחדל של המערכת"
 msgid "Nothing"
 msgstr "כלום"
 
-# android: Framework action_bar_up_description (several translations, short)
+# android: Aperture title_activity_settings (several translations, short)
+#. the root page
 #: src/cam-settings.c
-msgid "Navigate up"
-msgstr "ניווט למעלה"
-
-# android: Framework input_method_nav_back_button_desc (several translations, short)
-#. the shell's back gesture presses a "Back" button at the window's top over the accessibility bus
-#: src/cam-settings.c
-msgid "Back"
-msgstr "חזרה"
+msgid "Settings"
+msgstr "הגדרות"
 
 # android: Aperture general_header (several translations, short)
 #: src/cam-settings.c
@@ -254,6 +239,7 @@ msgid "Indicator that shows device orientation"
 msgstr "מחוון המציג את כיוון המכשיר"
 
 # android: Aperture gestures_title (several translations, short)
+#. Gestures: one card per key the phone has; a GNOME phone has the volume keys
 #: src/cam-settings.c
 msgid "Gestures"
 msgstr "מחוות"
@@ -449,6 +435,11 @@ msgstr "כיבוי עקב האטה תרמית קריטית. המכשיר יכב�
 #: src/cam-window.c
 msgid "Location permissions not granted by the user."
 msgstr "הרשאות מיקום לא ניתנו על ידי המשתמש"
+
+#. TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off
+#: src/cam-window.c
+msgid "Location is off. Photos are saved without it."
+msgstr "המיקום כבוי. התמונות נשמרות בלי מיקום."
 
 # android: Aperture pro_button_description
 #: src/cam-window.c

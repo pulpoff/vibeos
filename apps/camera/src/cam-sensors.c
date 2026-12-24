@@ -1,6 +1,8 @@
 /* cam-sensors: see cam-sensors.h. */
 #include "cam-sensors.h"
 
+#include <vibeos-location.h>
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +41,10 @@ struct _CamSensors {
   gboolean      geo_available, geo_pending;
   char         *geo_client;
   guint         geo_signal;
+  /* Location (the switch every app's position goes through): followed, to start GeoClue again once it is on; "off"
+   * said once each time the position is wanted with it off */
+  VibeosLocationWatch *location_watch;
+  gboolean      off_said;
   CamLocation   location;
 };
 
@@ -47,7 +53,7 @@ G_DEFINE_FINAL_TYPE (CamSensors, cam_sensors, G_TYPE_OBJECT)
 enum { PROP_0, PROP_ORIENTATION, PROP_DISPLAY_ROTATION, PROP_TILT, PROP_BATTERY, PROP_THERMAL, N_PROPS };
 static GParamSpec *props[N_PROPS];
 
-enum { SIG_LOCATION_REFUSED, N_SIGNALS };
+enum { SIG_LOCATION_REFUSED, SIG_LOCATION_OFF, N_SIGNALS };
 static guint signals[N_SIGNALS];
 
 /* ---- orientation (iio-sensor-proxy) ---------------------------------------------------------------------------- */
@@ -441,6 +447,24 @@ set_client_property (CamSensors *self, const char *name, GVariant *value)
 static void sync_location (CamSensors *self);
 
 static void
+say_off (CamSensors *self)
+{
+  if (self->off_said)
+    return;
+  self->off_said = TRUE;
+  g_signal_emit (self, signals[SIG_LOCATION_OFF], 0);
+}
+
+/* Location went on: the position, if it is wanted, from GeoClue now */
+static void
+location_on (gpointer data)
+{
+  CamSensors *self = data;
+  self->off_said = FALSE;
+  sync_location (self);
+}
+
+static void
 drop_client (CamSensors *self)
 {
   if (self->geo_signal)
@@ -458,9 +482,18 @@ on_geo_started (GObject *object, GAsyncResult *result, gpointer data)
 
   if (reply || g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
     return;
-  /* the agent (the shell's location prompt) or the configuration said no: location is refused */
   g_message ("location: %s", error->message);
   drop_client (self);
+  /* moments after Location went on, before GeoClue has heard: asked again a second later (location_on) */
+  if (vibeos_location_watch_refused (self->location_watch))
+    return;
+  /* Location off (switched off under the client): the window offers to turn it on */
+  if (vibeos_location_error_is_off (error))
+    {
+      say_off (self);
+      return;
+    }
+  /* the agent (the shell's location prompt) or the configuration said no: location is refused */
   g_signal_emit (self, signals[SIG_LOCATION_REFUSED], 0);
 }
 
@@ -503,8 +536,14 @@ sync_location (CamSensors *self)
 {
   gboolean want = self->active && self->locating && self->system;
 
-  if (want && !self->geo_client && !self->geo_pending)
+  if (!want)
+    self->off_said = FALSE;
+  /* Location off: GeoClue would only turn the camera down */
+  if (want && !self->geo_client && !self->geo_pending && !vibeos_location_enabled ())
+    say_off (self);
+  else if (want && !self->geo_client && !self->geo_pending)
     {
+      self->off_said = FALSE;
       self->geo_pending = TRUE;
       g_dbus_connection_call (self->system, "org.freedesktop.GeoClue2", "/org/freedesktop/GeoClue2/Manager",
                               "org.freedesktop.GeoClue2.Manager", "GetClient", NULL, G_VARIANT_TYPE ("(o)"),
@@ -554,6 +593,7 @@ cam_sensors_dispose (GObject *object)
   cam_sensors_set_active (self, FALSE);
   g_cancellable_cancel (self->cancel);
   g_clear_object (&self->cancel);
+  g_clear_pointer (&self->location_watch, vibeos_location_watch_free);
   if (self->display_signal)
     g_dbus_connection_signal_unsubscribe (self->session, self->display_signal);
   self->display_signal = 0;
@@ -607,12 +647,15 @@ cam_sensors_class_init (CamSensorsClass *klass)
   g_object_class_install_properties (object_class, N_PROPS, props);
   signals[SIG_LOCATION_REFUSED] = g_signal_new ("location-refused", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
                                                 NULL, NULL, NULL, G_TYPE_NONE, 0);
+  signals[SIG_LOCATION_OFF] = g_signal_new ("location-off", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0,
+                                            NULL, NULL, NULL, G_TYPE_NONE, 0);
 }
 
 static void
 cam_sensors_init (CamSensors *self)
 {
   self->cancel = g_cancellable_new ();
+  self->location_watch = vibeos_location_watch_new (location_on, self);
   self->system = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
   self->geo_available = find_geoclue (self);
   self->tilt = NAN;

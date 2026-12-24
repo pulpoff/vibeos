@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-camera\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-25 13:29+0100\n"
+"POT-Creation-Date: 2026-12-24 04:32+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -27,11 +27,6 @@ msgstr "Foto's en video's maken, barcodes scannen"
 #: data/vibeos.Camera.desktop.in
 msgid "Camera;Photo;Video;Picture;Selfie;QR;Barcode;"
 msgstr "camera;foto;video;afbeelding;selfie;qr;barcode;"
-
-# android: Framework cancel (several translations, short)
-#: src/cam-dialogs.c
-msgid "Cancel"
-msgstr "Annuleren"
 
 # android: Aperture location_permission_dialog_title
 #: src/cam-dialogs.c
@@ -144,11 +139,6 @@ msgstr ""
 "De camera's worden aangestuurd door <a href=\"https://libcamera.org/"
 "\">libcamera</a>, onder de GNU LGPL 2.1 of later."
 
-# android: Aperture title_activity_settings
-#: src/cam-settings.c
-msgid "Settings"
-msgstr "Instellingen"
-
 # android: Aperture edge_mode_off (several translations, short)
 #: src/cam-settings.c
 msgctxt "mirror"
@@ -197,16 +187,11 @@ msgstr "Systeemstandaard"
 msgid "Nothing"
 msgstr "Niets"
 
-# android: Framework action_bar_up_description (short)
+# android: Aperture title_activity_settings
+#. the root page
 #: src/cam-settings.c
-msgid "Navigate up"
-msgstr "Omhoog navigeren"
-
-# android: Framework input_method_nav_back_button_desc (several translations, short)
-#. the shell's back gesture presses a "Back" button at the window's top over the accessibility bus
-#: src/cam-settings.c
-msgid "Back"
-msgstr "Terug"
+msgid "Settings"
+msgstr "Instellingen"
 
 # android: Aperture general_header
 #: src/cam-settings.c
@@ -252,6 +237,7 @@ msgstr "Waterpas"
 msgid "Indicator that shows device orientation"
 msgstr "Indicator die de stand van het apparaat toont"
 
+#. Gestures: one card per key the phone has; a GNOME phone has the volume keys
 #: src/cam-settings.c
 msgid "Gestures"
 msgstr "Gebaren"
@@ -473,6 +459,11 @@ msgstr "Het apparaat wordt vanwege oververhitting uitgeschakeld."
 #: src/cam-window.c
 msgid "Location permissions not granted by the user."
 msgstr "Locatierechten niet verleend door de gebruiker."
+
+#. TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off
+#: src/cam-window.c
+msgid "Location is off. Photos are saved without it."
+msgstr "Locatie staat uit. Foto's worden zonder locatie opgeslagen."
 
 # android: Aperture pro_button_description
 #: src/cam-window.c
