@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-weather\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-05 02:29+0100\n"
+"POT-Creation-Date: 2026-12-24 04:27+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -325,6 +325,11 @@ msgid ""
 msgstr ""
 "Position pas encore connue. Choisissez une ville dans le menu ⋮, ou appuyez "
 "sur Actualiser à ciel ouvert."
+
+#. TRANSLATORS: Location (Settings, Location) is off for every app; reload offers to turn it on
+#: src/wx-place.c
+msgid "Location is off. Tap reload to turn it on, or set a city in the ⋮ menu."
+msgstr "La localisation est désactivée. Appuyez sur Actualiser pour l'activer, ou choisissez une ville dans le menu ⋮."
 
 #: src/wx-place.c
 msgid ""

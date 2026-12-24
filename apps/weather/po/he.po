@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-weather\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-05 02:29+0100\n"
+"POT-Creation-Date: 2026-12-24 04:27+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -323,6 +323,11 @@ msgid ""
 msgstr ""
 "עדיין אין מיקום. יש להגדיר עיר בתפריט ⋮, או להקיש על \"טעינה מחדש\" תחת כיפת "
 "השמיים."
+
+#. TRANSLATORS: Location (Settings, Location) is off for every app; reload offers to turn it on
+#: src/wx-place.c
+msgid "Location is off. Tap reload to turn it on, or set a city in the ⋮ menu."
+msgstr "המיקום כבוי. אפשר להקיש על \"טעינה מחדש\" כדי להפעיל אותו, או להגדיר עיר בתפריט ⋮."
 
 #: src/wx-place.c
 msgid ""

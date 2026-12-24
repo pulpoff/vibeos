@@ -14,8 +14,10 @@
 
 /* why GeoClue gave the page no position */
 typedef enum {
-  WX_NOWHERE_OFF,       /* it could not be asked, or said no: Location off, refused, no agent, no system bus */
+  WX_NOWHERE_OFF,       /* it could not be asked, or said no with Location on: refused, no agent, no system bus */
   WX_NOWHERE_NO_FIX,    /* it was asked and had no fix within WX_FIX_WAIT_S: indoors, or a GNSS starting cold */
+  WX_NOWHERE_LOCATION_OFF, /* Location (the switch every app's position goes through) is off: reload asks the shell to
+                              turn it on (vibeos-location.h), and the page locates itself once it is on */
 } WxNowhere;
 
 /* deg to the nearest 0.1° (halves away from zero), never -0 */
