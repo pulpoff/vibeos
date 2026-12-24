@@ -3,3 +3,8 @@ usr/share/glib-2.0/schemas/vibeos.Shell.gschema.xml
 usr/share/vibeos-launcher/layout.json
 usr/share/vibeos-launcher/widgets
 usr/share/locale/*/LC_MESSAGES/vibeos-launcher.mo
+usr/share/backgrounds/vibeos-dark-waves.jpg
+usr/share/backgrounds/vibeos-dark-waves-wide.jpg
+usr/share/backgrounds/vibeos-violet-glass.jpg
+usr/share/gnome-background-properties/vibeos-wallpapers.xml
+usr/share/glib-2.0/schemas/90_vibeos-wallpapers.gschema.override

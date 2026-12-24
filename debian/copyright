@@ -670,6 +670,14 @@ Comment:
  (tools/iconpack-vibeos/own/terminal.svg) on a squircle, made by
  tools/iconpack-vibeos/make-vibeos-pack.py.
 
+Files: vibeos-launcher/wallpapers/*
+Copyright: 2026 the VibeOS project
+License: GPL-3+
+Comment:
+ VibeOS's wallpapers (Dark Waves, Dark Waves Wide and Violet Glass) were made
+ for VibeOS with an AI image generator; the pictures carry its C2PA content
+ credentials.
+
 Files: vibeos-launcher/parallax/solar-system/*
 Copyright: NASA (the Sun, Earth, Moon, Mars, Saturn and Jupiter images)
            2026 pulpoff <pashkovsky@gmail.com> (the drawn star field, glows and orbits, the composition)

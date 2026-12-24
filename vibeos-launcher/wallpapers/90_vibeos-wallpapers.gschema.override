@@ -1,0 +1,6 @@
+# installed with vibeos-launcher: VibeOS's Dark Waves is the default wallpaper when no parallax set is installed; it
+# sorts after Debian's 10_desktop-base and before vibeos-parallax-solar-system's 95, whose set wins when it is there
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/vibeos-dark-waves.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/vibeos-dark-waves.jpg'
+picture-options='zoom'
