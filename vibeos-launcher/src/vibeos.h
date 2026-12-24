@@ -120,6 +120,8 @@ typedef struct {
   char        *splash_icon;       /* the icon drawn at the splash's size (a cached PNG), or NULL: the theme's */
   bool         icon_missing;      /* drawn with the generic icon, the app's own not found: looked for again as the
                                    * apps change (its file can come after the app's entry, 12-15) */
+  guint8      *mirror;            /* its icon's reflection on the Space look's dock tray (tray.h) */
+  GfxTex      *mirror_tex;        /* … once the tray drew it */
 } Tile;
 
 /* the icon pressed under a finger: 1 → 1.1 in 200 ms (t²) on down, back with 1 − (1 − t)² */
