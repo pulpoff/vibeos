@@ -1,4 +1,8 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The Dark Glass icon pack for the VibeOS launcher, by catbomb (pulpoff/vibeos PR #78). See README.
+#   python3 -I make-dark-glass-pack.py OUTDIR GLYPHDIR
+# GLYPHDIR holds the Material Symbols glyphs as <name>_fill1_48px.svg (../iconpack-gnome-free/glyphs).
 import json, math, os, sys, cairo, gi
 gi.require_version("Rsvg", "2.0")
 from gi.repository import Rsvg
@@ -72,7 +76,7 @@ def draw_clock():
         a = i * math.pi / 30; r1 = n * (0.34 if i % 5 == 0 else 0.365)
         cr.save(); cr.translate(cx, cy); cr.rotate(a); cr.set_source_rgba(1, 1, 1, 0.85 if i % 5 == 0 else 0.35)
         cr.set_line_width(n * (0.012 if i % 5 == 0 else 0.005)); cr.move_to(0, -r1); cr.line_to(0, -n * 0.385); cr.stroke(); cr.restore()
-    cr.set_source_rgb(1, 1, 1); cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(n * 0.085)
+    cr.set_source_rgb(1, 1, 1); cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(n * 0.085)
     for txt, dx, dy in [("12", 0, -0.24), ("3", 0.25, 0.03), ("6", 0, 0.29), ("9", -0.25, 0.03)]:
         ext = cr.text_extents(txt); cr.move_to(cx + n*dx - ext.width/2 - ext.x_bearing, cy + n*dy); cr.show_text(txt)
     cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.set_source_rgb(1, 1, 1); cr.set_line_width(n * 0.024)
@@ -89,7 +93,7 @@ def draw_compass():
         a = i * math.pi / 18; r1 = n * (0.31 if i % 3 == 0 else 0.34)
         cr.save(); cr.translate(cx, cy); cr.rotate(a); cr.set_source_rgb(*rgb("#FF453A") if i == 0 else (0.85, 0.85, 0.88))
         cr.set_line_width(n * (0.014 if i == 0 else 0.006)); cr.move_to(0, -r1); cr.line_to(0, -n * 0.365); cr.stroke(); cr.restore()
-    cr.set_source_rgb(1, 1, 1); cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(n * 0.08)
+    cr.set_source_rgb(1, 1, 1); cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(n * 0.08)
     for txt, dx, dy in [("N", 0, -0.17), ("E", 0.20, 0.03), ("S", 0, 0.23), ("W", -0.20, 0.03)]:
         ext = cr.text_extents(txt); cr.move_to(cx + n*dx - ext.width/2 - ext.x_bearing, cy + n*dy); cr.show_text(txt)
     cr.set_source_rgba(1, 1, 1, 0.45); cr.set_line_width(n * 0.008)
@@ -102,13 +106,6 @@ def draw_terminal():
     cr.set_source_rgb(1, 1, 1); cr.set_line_width(n * 0.062)
     cr.move_to(n * 0.27, n * 0.32); cr.line_to(n * 0.44, n * 0.45); cr.line_to(n * 0.27, n * 0.58); cr.stroke()
     cr.set_source_rgb(*rgb("#30D158")); cr.move_to(n * 0.50, n * 0.60); cr.line_to(n * 0.72, n * 0.60); cr.stroke()
-    return finish_dark(s, cr, n)
-
-def draw_car():
-    s, cr, n = dark_base("#30D158")
-    cx = cy = n / 2; cr.set_source_rgb(*rgb("#30D158")); cr.set_line_width(n * 0.075); cr.set_line_cap(cairo.LINE_CAP_ROUND)
-    cr.arc(cx + n*0.03, cy, n * 0.30, math.pi * 0.22, math.pi * 1.78); cr.stroke()
-    cr.move_to(cx - n*0.05, cy - n*0.14); cr.line_to(cx + n*0.15, cy); cr.line_to(cx - n*0.05, cy + n*0.14); cr.close_path(); cr.fill()
     return finish_dark(s, cr, n)
 
 def draw_files():
@@ -273,16 +270,6 @@ def draw_racer():
     cr.set_source_rgb(1, 1, 1); cr.arc(cx, cy, n * 0.045, 0, 2*math.pi); cr.fill()
     return finish_dark(s, cr, n)
 
-def draw_vibegram():
-    s, cr, n = dark_base("#38BDF8")
-    g = cairo.LinearGradient(n*0.22, n*0.25, n*0.78, n*0.75)
-    g.add_color_stop_rgb(0, *rgb("#7DD3FC")); g.add_color_stop_rgb(1, *rgb("#0284C7"))
-    cr.set_source(g)
-    cr.move_to(n*0.78, n*0.24); cr.line_to(n*0.20, n*0.48); cr.line_to(n*0.42, n*0.56); cr.line_to(n*0.66, n*0.35); cr.line_to(n*0.48, n*0.60); cr.line_to(n*0.66, n*0.76); cr.close_path(); cr.fill()
-    cr.set_source_rgb(*rgb("#0369A1"))
-    cr.move_to(n*0.42, n*0.56); cr.line_to(n*0.44, n*0.74); cr.line_to(n*0.52, n*0.63); cr.close_path(); cr.fill()
-    return finish_dark(s, cr, n)
-
 def draw_memo():
     s, cr, n = dark_base("#FB923C")
     bx, by, bw, bh, br, fold = n*0.24, n*0.20, n*0.52, n*0.60, n*0.06, n*0.14
@@ -336,12 +323,15 @@ CUSTOM = {
     "info": draw_info, "obd2": draw_obd2, "getit": draw_getit,
     "memo": draw_memo,
     "browser": draw_browser, "gallery": draw_gallery, "camera": draw_camera,
-    "clock": draw_clock, "compass": draw_compass, "terminal": draw_terminal, "car": draw_car,
+    "clock": draw_clock, "compass": draw_compass, "terminal": draw_terminal,
     "podcasts": draw_podcasts, "dictate": draw_dictate, "contacts": draw_contacts,
     "calendar": draw_calendar, "calculator": draw_calculator, "maps": draw_maps,
     "weather": draw_weather, "music": draw_music, "files": draw_files, "vibe": draw_vibe,
-    "racer": draw_racer, "vibegram": draw_vibegram,
+    "racer": draw_racer,
 }
+# Car (vibeos.Car) and VibeGram have no icon here: a first version drew Apple CarPlay's mark (an open ring round a
+# play triangle) for Car and Telegram's paper plane for VibeGram, and neither may be used. Both apps keep their own
+# icon, on the pack's tile (iconback).
 
 ICONS = {
     "phone":      ("call",           "#30D158", "#30D158"),
@@ -390,12 +380,12 @@ MAP = {
 "org.gnome.clocks.desktop": "clock",
 "sm.puri.Chatty.desktop": "messaging",
 "vibeos.Agent.desktop": "vibe",
+"vibeos.AndroidApps.desktop": "android",
 "vibeos.BootAndroid.desktop": "android",
 "vibeos.Browser.desktop": "browser",
 "vibeos.Calculator.desktop": "calculator",
 "vibeos.Calendar.desktop": "calendar",
 "vibeos.Camera.desktop": "camera",
-"vibeos.Car.desktop": "car",
 "vibeos.Clock.desktop": "clock",
 "vibeos.Compass.desktop": "compass",
 "vibeos.Contacts.desktop": "contacts",
@@ -416,9 +406,9 @@ MAP = {
 "vibeos.Settings.desktop": "settings",
 "vibeos.Software.desktop": "store",
 "vibeos.Terminal.desktop": "terminal",
-"vibeos.Vibe.desktop": "vibe",
-"vibeos.VibeGram.desktop": "vibegram",
+"vibeos.Video.desktop": "video",
 "vibeos.Weather.desktop": "weather",
+"vibeos.app.Waydroid.desktop": "android",
 }
 def _rect(x, y, w, h):
     r = Rsvg.Rectangle(); r.x, r.y, r.width, r.height = x, y, w, h; return r
