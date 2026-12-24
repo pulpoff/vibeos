@@ -8,6 +8,7 @@ keyguard.js
 l10n.js
 launch.js
 media.js
+nfc.js
 notifications.js
 notifpage.js
 pairdialog.js

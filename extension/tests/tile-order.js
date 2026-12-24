@@ -40,8 +40,8 @@ check('default: every tile shown', order.get(), {shown: DEFAULT_ORDER, available
 
 check('unknown: skipped, and a repeat', resolve(['wifi', 'teleport', 'dnd', 'wifi', 'dark']),
     {shown: ['wifi', 'dnd', 'dark'], available: DEFAULT_ORDER.filter(id => !['wifi', 'dnd', 'dark'].includes(id))});
-check('new tile: available, in the default order', resolve(['dnd', 'wifi'], [...DEFAULT_ORDER, 'nfc']).available,
-    [...DEFAULT_ORDER.filter(id => id !== 'dnd' && id !== 'wifi'), 'nfc']);
+check('new tile: available, in the default order', resolve(['dnd', 'wifi'], [...DEFAULT_ORDER, 'hotspot']).available,
+    [...DEFAULT_ORDER.filter(id => id !== 'dnd' && id !== 'wifi'), 'hotspot']);
 
 // persistence: through one reader, read by another; the listener told
 let told = null;

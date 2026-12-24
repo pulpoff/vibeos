@@ -41,6 +41,7 @@ import {guardMprisPlayers} from './mprisguard.js';
 import {NoWindowMipmaps} from './mipmaps.js';
 import {NotifySound} from './notifysound.js';
 import {ModalWatch} from './modalwatch.js';
+import {Nfc} from './nfc.js';
 import {AndroidKeyboard} from './osk.js';
 import {TouchFocusKeyboard} from './oskfocus.js';
 import {PairingUI} from './pairdialog.js';
@@ -401,6 +402,15 @@ export default class VibeosExtension extends Extension {
         this._volume.screenCovered = () => !!this._power?.covered;
         // ... and off at the ear in a call, from the proximity sensor (claimed only then), the shell awake meanwhile
         this._proximity = new ProximityGuard({power: this._power});
+        // ... and NFC tags read only while it is on and the phone unlocked (nfc.js), for the quick settings' tile too
+        try {
+            this._nfc = new Nfc({keyguard: this._keyguard, power: this._power,
+                open: (app, uri) => this._service.openUri(app, uri)});
+            this._state.attachNfc(this._nfc);
+        } catch (e) {
+            logError(e, 'vibeos: NFC');
+            this._nfc = null;
+        }
         // the apps a double press of the power key and the side button open (Settings > System > Gestures), or the
         // side button's recents; and Agent, listening while the power key is held, once Vibe is picked for it
         this._keyLaunch = new KeyLaunch({service: this._service, keyguard: this._keyguard, power: this._power,
@@ -586,6 +596,9 @@ export default class VibeosExtension extends Extension {
         this._sideFps = null;
         this._proximity?.destroy();
         this._proximity = null;
+        this._state?.attachNfc(null);
+        this._nfc?.destroy();
+        this._nfc = null;
         this._power?.destroy();
         this._power = null;
         this._destroyBluetooth();

@@ -177,6 +177,13 @@ const IFACE = `<node>
   </interface>
 </node>`;
 
+// what a launch grows out of when no window of the caller's gives a box: a small one in the screen's middle
+function middleBox() {
+    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+    const s = Math.min(area.width, area.height) / 5;
+    return {x: area.x + (area.width - s) / 2, y: area.y + (area.height - s) / 2, w: s, h: s};
+}
+
 export class Service {
     constructor(home) {
         this._home = home;
@@ -287,9 +294,7 @@ export class Service {
                     const buf = opener.get_buffer_rect();
                     box = {x: buf.x + from[0], y: buf.y + from[1], w: from[2], h: from[3]};
                 } else {
-                    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
-                    const s = Math.min(area.width, area.height) / 5;
-                    box = {x: area.x + (area.width - s) / 2, y: area.y + (area.height - s) / 2, w: s, h: s};
+                    box = middleBox();
                 }
                 this._launch.open(app, box, uri, opener);
                 invocation.return_value(null);
@@ -591,6 +596,11 @@ export class Service {
     // the side button's recents (keylaunch.js)
     toggleRecents() {
         this._nav.toggleRecents();
+    }
+
+    // A link or a file the shell itself opens in @app (an NFC tag's, nfc.js): as Open's with no window of the caller's
+    openUri(app, uri) {
+        this._launch.open(app, middleBox(), uri, null);
     }
 
     // An app a key opens (keylaunch.js), with the launch's animation out of a box in the screen's middle, as an app

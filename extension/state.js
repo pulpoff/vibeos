@@ -833,6 +833,24 @@ export const SystemState = GObject.registerClass({
         return this._location.get_boolean('enabled');
     }
 
+    // The quick settings' NFC tile: shown while the phone has a reader (neard has an adapter), on and off as Settings'
+    // switch. The reader is nfc.js's, which extension.js starts once the lock screen and the screen are known
+    attachNfc(nfc) {
+        this._nfc?.disconnectObject(this);
+        this._nfc = nfc;
+        nfc?.connectObject('changed', () => this._changed(), this);
+        this._changed();
+    }
+
+    get nfc() {
+        return {present: !!this._nfc?.present, enabled: !!this._nfc?.enabled};
+    }
+
+    setNfc(enabled) {
+        if (this._nfc)
+            this._nfc.enabled = enabled;
+    }
+
     set location(v) {
         this._location.set_boolean('enabled', v);
     }
@@ -890,6 +908,7 @@ export const SystemState = GObject.registerClass({
     }
 
     destroy() {
+        this.attachNfc(null);
         this._privacy.destroy();
         this._cancellable.cancel();
         this._fixMonitor?.cancel();

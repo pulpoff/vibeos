@@ -316,6 +316,14 @@ const TILES = [
             s.nightLight = !s.nightLight;
         },
     },
+    {
+        // Android's NFC tile, on a phone with a reader (nfc.js): tags are read while it is on and the phone unlocked
+        id: 'nfc', label: N_('NFC'), panel: 'nfc',
+        icon: () => 'ic_qs_nfc',                    // one glyph in both states, as Android's
+        present: s => !!s.nfc?.present,
+        state: s => s.nfc?.enabled ? 'active' : 'inactive',
+        toggle: s => s.setNfc(!s.nfc?.enabled),
+    },
 ];
 
 function colorStyle([c, a]) {

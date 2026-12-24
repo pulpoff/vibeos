@@ -781,6 +781,7 @@ SYSUI_ICONS = [
     # QS internet / mobile data tile (InternetTileDataInteractor, MobileDataTileDataInteractor, SignalDrawable)
     'ic_qs_no_internet_available', 'ic_qs_no_internet_unavailable', 'ic_signal_mobile_data_off',
     'ic_signal_strength_zero_bar_no_internet',
+    'ic_qs_nfc',                                        # NfcTile's
 ]
 SLIB_ICONS = ([f'ic_wifi_{i}' for i in range(4)] + [f'ic_wifi_{i}_error' for i in range(4)] +
               [f'ic_mobile_{i}_4_bar' for i in range(5)] + [f'ic_mobile_{i}_4_bar_error' for i in range(5)])

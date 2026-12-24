@@ -289,6 +289,29 @@ msgctxt "media"
 msgid "Pause"
 msgstr "Wstrzymaj"
 
+#. TRANSLATORS: an NFC tag was read; its body says what came of it
+#: nfc.js
+msgid "NFC tag"
+msgstr "Tag NFC"
+
+#. TRANSLATORS: an NFC tag holds something (a Wi-Fi network, an Android app) that no app here opens
+#: nfc.js
+msgid "No app can open this tag."
+msgstr "Żadna aplikacja nie może otworzyć tego tagu."
+
+# android: SystemUI screenshot_copy_label
+#. TRANSLATORS: a button on an NFC tag's notification: its text to the clipboard
+#: nfc.js
+msgid "Copy"
+msgstr "Kopiuj"
+
+# android: SystemUI quick_settings_nfc_label
+#. TRANSLATORS: the name NFC tags' notifications show, as an app's
+#. Android's NFC tile, on a phone with a reader (nfc.js): tags are read while it is on and the phone unlocked
+#: nfc.js qs.js
+msgid "NFC"
+msgstr "Komunikacja NFC"
+
 # android: Framework now_string_shortest (short)
 #. TRANSLATORS: how long ago a notification came, shortest: under a minute
 #: notifications.js
