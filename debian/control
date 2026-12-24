@@ -121,6 +121,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
             vibeos-iconpack-business (>= ${source:Version}),
             vibeos-iconpack-space (>= ${source:Version}),
+            vibeos-iconpack-dark-glass (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
             fonts-vibeos-sansflex (>= ${source:Version}),
             fonts-adwaita-sans,
@@ -938,6 +939,16 @@ Description: Space icon pack for the VibeOS launcher
  on some, lit blue strips, for VibeOS's apps and the GNOME apps it keeps; any
  other app's own icon sits in the same plate. It goes with the Space UI and
  top shade. VibeOS Settings' Home screen switches packs.
+
+Package: vibeos-iconpack-dark-glass
+Architecture: all
+Depends: ${misc:Depends},
+Recommends: vibeos-launcher,
+Description: Dark Glass icon pack for the VibeOS launcher
+ The Dark Glass icons, by catbomb: dark graphite glass squircles with a rim
+ light and a glowing coloured symbol, for VibeOS's apps and the GNOME apps
+ it keeps; any other app's own icon sits on the same dark tile. VibeOS
+ Settings' Home screen switches packs.
 
 Package: vibeos-iconpack-vibeos
 Architecture: all

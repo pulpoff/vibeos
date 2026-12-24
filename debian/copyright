@@ -352,6 +352,47 @@ Comment:
  VibeOS). Font Awesome's licence text:
  tools/iconpack-business/fontawesome/LICENSE.txt.
 
+Files: tools/iconpack-dark-glass/*
+       vibeos-launcher/iconpacks/dark-glass/*
+Copyright: 2026 catbomb <344509810+catbegemot4-dot@users.noreply.github.com>
+License: GPL-3+
+Comment:
+ The Dark Glass icon pack (pulpoff/vibeos PR #78) and its generator,
+ tools/iconpack-dark-glass/make-dark-glass-pack.py, which draws the pack's
+ tiles and most of its icons itself with Cairo; the clock's and the
+ compass's letters are DejaVu Sans Bold. The icons with a Material Symbols
+ glyph are in the next two stanzas; the pack's NOTICE gives the credits.
+
+Files: vibeos-launcher/iconpacks/dark-glass/icons/phone.png
+       vibeos-launcher/iconpacks/dark-glass/icons/messaging.png
+       vibeos-launcher/iconpacks/dark-glass/icons/settings.png
+       vibeos-launcher/iconpacks/dark-glass/icons/notes.png
+       vibeos-launcher/iconpacks/dark-glass/icons/store.png
+       vibeos-launcher/iconpacks/dark-glass/icons/installer.png
+       vibeos-launcher/iconpacks/dark-glass/icons/documents.png
+       vibeos-launcher/iconpacks/dark-glass/icons/video.png
+       vibeos-launcher/iconpacks/dark-glass/icons/recorder.png
+       vibeos-launcher/iconpacks/dark-glass/icons/email.png
+       vibeos-launcher/iconpacks/dark-glass/icons/download.png
+Copyright: Google LLC (Material Symbols)
+           2026 catbomb <344509810+catbegemot4-dot@users.noreply.github.com>
+License: GPL-3+ and Apache-2.0
+Comment:
+ Material Symbols Rounded glyphs (call, chat, settings, edit_note,
+ shopping_bag, package_2, description, play_circle, mic, mail, download),
+ the shapes unchanged, from tools/iconpack-gnome-free/glyphs (its LICENSE),
+ glowing on the pack's tile.
+
+Files: vibeos-launcher/iconpacks/dark-glass/icons/android.png
+Copyright: Google LLC (Material Symbols; the Android robot)
+           2026 catbomb <344509810+catbegemot4-dot@users.noreply.github.com>
+License: GPL-3+ and Apache-2.0 and CC-BY-3.0
+Comment:
+ Material Symbols' "android" glyph, the Android robot's head, on the pack's
+ tile. The Android robot is reproduced or modified from work created and
+ shared by Google and used according to terms described in the Creative
+ Commons 3.0 Attribution License.
+
 Files: apps/obd2/data/vibeos.Obd2.svg
        docs/icons/obd2.png
 Copyright: 2025 Fonticons, Inc. (Font Awesome Free 7.0.0)
@@ -997,6 +1038,12 @@ License: CC-BY-4.0
  material for any purpose, provided appropriate credit is given, a link to the
  licence is provided and changes are indicated. The full text:
  https://creativecommons.org/licenses/by/4.0/legalcode
+
+License: CC-BY-3.0
+ Creative Commons Attribution 3.0 Unported. You may share and adapt the work
+ for any purpose, provided it is attributed in the manner the author or
+ licensor specifies. The full text:
+ https://creativecommons.org/licenses/by/3.0/legalcode
 
 License: public-domain
  Works of the United States federal government, including NASA's images, are
