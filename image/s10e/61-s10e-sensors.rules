@@ -10,5 +10,8 @@
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{ACCEL_MOUNT_MATRIX}="-1, 0, 0; 0, -1, 0; 0, 0, 1"
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", IMPORT{program}="/usr/local/sbin/s10e-model udev"
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{S10E_MODEL}=="s10|s10plus", ENV{ACCEL_MOUNT_MATRIX}="0, 1, 0; -1, 0, 0; 0, 0, 1"
-# in_proximity_raw is the hub's own near (1) / far (0) decision
-SUBSYSTEM=="iio", ATTR{name}=="bcm4775-prox", ENV{PROXIMITY_NEAR_LEVEL}="1"
+# in_proximity_raw is the hub's own near (1) / far (0) decision. iio-sensor-proxy takes near as a reading above the
+# level (10 % above it from far, 10 % under it from near): at "1" the hub's 1 was never near (1 > 1.1), and no whole
+# number works for a 0/1 channel. "0.5" needs iio-sensor-proxy 3.9-1+vibeos3, which reads the level as a decimal
+# (patches/iio-sensor-proxy/3.9-1+vibeos3; the package's Depends): an older one reads it as 0 and leaves the sensor out
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-prox", ENV{PROXIMITY_NEAR_LEVEL}="0.5"

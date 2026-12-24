@@ -594,6 +594,10 @@ s10e)
 	cp "$K/tools/s10e-logo" "$W/boot/s10e-logo"; mkdir -p "$W/boot/boot-logo"
 	cp "$T/splash/vibeos/s10e/logo.jpg" "$K/boot-logo/svb_orange.jpg" "$K/boot-logo/booting_warning.jpg" "$W/boot/boot-logo/"
 	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
+	# 61-s10e-sensors.rules' proximity level of 0.5 (the screen off at the ear in a call, 2026-12-24): an
+	# iio-sensor-proxy before 3.9-1+vibeos3 reads it as 0 and leaves the sensor out, and s10e-sensors would then take
+	# the hub for broken and rebind it at each screen-on
+	DEPS="iio-sensor-proxy (>= 3.9-1+vibeos3)"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,
