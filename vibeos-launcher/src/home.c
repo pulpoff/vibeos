@@ -11,7 +11,7 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "vibeos.h"
-#include "space.h"
+#include "tray.h"
 #include "vibeos-locale.h"
 #include "widgets.h"
 
@@ -36,6 +36,10 @@
 #define CARD_FILL_ALPHA       0.35f
 #define CARD_RGB              0xB8EBF3
 #define DOTS_SPRING_DP        36            /* the page dots above the hotseat while shrunk */
+/* the Space look's dock: its icons lowered onto its tray (tray.h), a phone's to just above the strip the shell's swipe
+ * up starts in (NAV_GESTURE_DP), a tablet's to its landscape grid's height; a phone's tray across the width */
+#define TRAY_ICON_BOTTOM_DP   34
+#define TRAY_SIDE_DP          6
 
 static struct {
   /* geometry */
@@ -202,11 +206,21 @@ slot_rect (int page, int slot, float *x, float *y)
   *y = roundf (H.cell_y0 + row * H.cell_h + H.icon_top);
 }
 
+/* px the Space look lowers the dock's icons by, onto its tray (never up) */
+static float
+dock_drop (void)
+{
+  if (wdraw_look () != WDRAW_LOOK_SPACE)
+    return 0;
+  float bottom = H.tab ? dp (TABLET_LAND.dock_above_bottom) : dp (TRAY_ICON_BOTTOM_DP);
+  return MAX (0, roundf (N.H - bottom - (H.dock_icon_top + H.icon)));
+}
+
 static void
 dock_rect (int slot, float *x, float *y)
 {
   *x = roundf (H.dock_x0 + slot * H.dock_w + (H.dock_w - H.icon) / 2);
-  *y = roundf (H.dock_icon_top);
+  *y = roundf (H.dock_icon_top + dock_drop ());
 }
 
 /* ---- the widgets ----------------------------------------------------------------------------------------------- */
@@ -307,8 +321,9 @@ home_tile_at (float x, float y, float *ix, float *iy, ModelPos *pos)
   for (guint i = 0; i < N.model->dock->len; i++) {
     float rx, ry;
     dock_rect (i, &rx, &ry);
-    if (x >= rx - (H.dock_w - H.icon) / 2 && x < rx + H.icon + (H.dock_w - H.icon) / 2 && y >= H.dock_top &&
-        y < H.dock_top + dp (HOTSEAT_CELL_DP)) {
+    float top = H.dock_top + dock_drop ();
+    if (x >= rx - (H.dock_w - H.icon) / 2 && x < rx + H.icon + (H.dock_w - H.icon) / 2 && y >= top &&
+        y < top + dp (HOTSEAT_CELL_DP)) {
       *ix = rx;
       *iy = ry;
       *pos = (ModelPos) { i, -1, -1 };
@@ -448,11 +463,12 @@ spring (float *S, float *TY)
   *TY = (to_top - (P + (card[1] - P) * s)) * q;
 }
 
-static void
-draw_cell (int page, int i, const char *id, bool label)
+/* where a cell's icon is drawn now, false where it is not (none, or dragged away) */
+static bool
+cell_place (int page, int i, const char *id, float *px, float *py)
 {
   if (!id || drag_hides (page, i))
-    return;
+    return false;
   float x, y, dx = 0, dy = 0;
   if (page < 0)
     dock_rect (i, &x, &y);
@@ -465,34 +481,67 @@ draw_cell (int page, int i, const char *id, bool label)
     dx += wx;
     dy += wy;
   }
-  draw_icon_and_label (tiles_get (id), x + dx, y + dy, label);
+  *px = x + dx;
+  *py = y + dy;
+  return true;
 }
 
-/* the Space look's dock: a gunmetal shelf under its icons, as the Space mock-ups' home has, its top edge lit; a
- * phone's across the width from a little above the icons to the bottom, a tablet's round the dock's cells */
 static void
-draw_dock_shelf (void)
+draw_cell (int page, int i, const char *id, bool label)
 {
-  if (wdraw_look () != WDRAW_LOOK_SPACE || !N.model->dock->len)
-    return;
-  float top = H.dock_icon_top - dp (16), x = 0, w = N.W, h = N.H - top, r = 0;
+  float x, y;
+  if (cell_place (page, i, id, &x, &y))
+    draw_icon_and_label (tiles_get (id), x, y, label);
+}
+
+/* the Space look's dock tray: a phone's nearly across the width, a tablet's under its apps, centred; the icons' feet on
+ * its top face a little behind its middle, as the Space mock-ups' tray has them. False: no apps in the dock */
+static bool
+tray_place (Tray *t)
+{
+  int first = -1, last = -1;
+  for (guint i = 0; i < N.model->dock->len; i++)
+    if (N.model->dock->pdata[i]) {
+      first = first < 0 ? (int) i : first;
+      last = i;
+    }
+  if (first < 0)
+    return false;
+  float s = H.icon, foot = H.dock_icon_top + dock_drop () + s;
+  t->icon = s;
+  t->front = roundf (foot + 0.24f * s);
+  t->back = roundf (t->front - 0.55f * s);
+  t->face = MAX (roundf (dp (4)), roundf (0.1f * s));
   if (H.tab) {
-    x = H.dock_x0 - dp (12);
-    w = N.model->dock_size * H.dock_w + dp (24);
-    h = H.icon + dp (32);
-    r = dp (SPACE_RADIUS_DP);
-  }
-  const float corners[4] = { r, r, r, r };
-  gfx_rect_corners (x, top, w, h, corners, GFX_RGBA (SPACE_CARD_RGB, 0.92f));
-  /* lit from above: lighter along its top, darker towards the bottom */
-  gfx_rect (x, top, w, MIN (h, dp (24)), r, GFX_RGBA (0xffffff, 0.035f));
-  gfx_rect (x, top + h * 0.55f, w, h * 0.45f, r, GFX_RGBA (0x000000, 0.18f));
-  if (!H.tab) {
-    gfx_rect (x, top - dp (1), w, dp (1), 0, GFX_RGBA (SPACE_SEAM_RGB, 0.8f));
-    gfx_rect (x, top, w, dp (1.5f), 0, GFX_RGBA (SPACE_RIM_RGB, 1));
-    gfx_rect (x, top + dp (0.25f), w, dp (0.5f), 0, GFX_RGBA (SPACE_CREST_RGB, 0.45f));
+    /* centred as the dock's cells are, as wide as its apps on the wider side need */
+    float mid = H.dock_x0 + N.model->dock_size * H.dock_w / 2;
+    float half = MAX (mid - (H.dock_x0 + first * H.dock_w + (H.dock_w - s) / 2),
+                      H.dock_x0 + last * H.dock_w + (H.dock_w + s) / 2 - mid) + 0.3f * s;
+    t->l = roundf (mid - half);
+    t->r = roundf (mid + half);
   } else {
-    gfx_ring (x, top, w, h, r, dp (1.5f), GFX_RGBA (SPACE_RIM_RGB, 1));
+    t->l = roundf (dp (TRAY_SIDE_DP));
+    t->r = N.W - t->l;
+  }
+  return true;
+}
+
+/* the Space look's dock tray, its icons' reflections and their shadows on it */
+static void
+draw_dock_tray (void)
+{
+  if (wdraw_look () != WDRAW_LOOK_SPACE || !N.model->dock->len) {
+    tray_forget ();
+    return;
+  }
+  Tray t;
+  if (!tray_place (&t))
+    return;
+  tray_draw (&t);
+  for (guint i = 0; i < N.model->dock->len; i++) {
+    float x, y;
+    if (cell_place (-1, i, N.model->dock->pdata[i], &x, &y))
+      tray_draw_icon (&t, tiles_get (N.model->dock->pdata[i]), x, y);
   }
 }
 
@@ -531,7 +580,7 @@ home_draw (float content_scale)
   }
   gfx_restore ();
   draw_dots (q);
-  draw_dock_shelf ();
+  draw_dock_tray ();
   for (guint i = 0; i < N.model->dock->len; i++)
     draw_cell (-1, i, N.model->dock->pdata[i], false);
   drag_draw_cells (-1);
@@ -644,7 +693,7 @@ home_cell_box (int page, int index, float r[4])
   home_cell_grid (page, index, &col, &row);
   if (page < 0) {
     r[0] = H.dock_x0 + col * H.dock_w;
-    r[1] = H.dock_top;
+    r[1] = H.dock_top + dock_drop ();
     r[2] = H.dock_w;
     r[3] = dp (HOTSEAT_CELL_DP);
     return;

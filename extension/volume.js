@@ -470,6 +470,14 @@ class VolumeDialog extends St.Widget {
                 this._takenKeys.add(action);
                 return;
             }
+            // off at the ear in a call (power.js cover): the volume steps, as the call's volume does there on
+            // Android, but the panel stays down (it raises itself over everything, the black too, and takes touches)
+            // and the key makes no chord (the power key there only brings the screen back)
+            if (this.screenCovered?.()) {
+                this._takenKeys.add(action);
+                this._stepUnseen(direction);
+                return;
+            }
             // a volume key waits for the power key: with volume down the two are a screenshot, with volume up the
             // power menu (chord.js). Only a key whose release is reported: one that was never let go would make a
             // chord with every later press of the power key
@@ -509,6 +517,16 @@ class VolumeDialog extends St.Widget {
         if (direction < 0 && level < this._floor())
             vibrate(FLOOR_BUZZ);
         this._setLevel(level, true);
+    }
+
+    // a volume key's step with the panel left down: from the stream's level as it is
+    _stepUnseen(direction) {
+        if (!this._settling())
+            this._level = this._streamLevel();
+        const level = clamp((this._level ?? 0) + direction, 0, this._levels());
+        if (direction < 0 && level < this._floor())
+            vibrate(FLOOR_BUZZ);
+        this._setLevel(level, false);
     }
 
     // the volume at the slider's top, and how many steps up to it

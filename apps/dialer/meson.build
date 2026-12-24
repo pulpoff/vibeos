@@ -22,6 +22,8 @@ call_audio_ucm = static_library('call-audio-ucm', 'src/call-audio-ucm.c', depend
 # the speaker where the sound card has it in a Voice Call profile of its own
 pulse = dependency('libpulse-mainloop-glib')
 call_speaker = static_library('call-speaker', 'src/call-speaker.c', dependencies: [gio, pulse])
+# where the call's sound goes: a Bluetooth or wired headset, or the earpiece (the shell's screen-off at the ear)
+call_route = static_library('call-route', 'src/call-route.c', dependencies: [gio, pulse])
 
 # the phone's ringtones (vibeos-sounds, sounds/lib in the source): the ringer and the ringtone picker
 sounds_inc = include_directories('../../sounds/lib')
@@ -31,7 +33,7 @@ sounds = static_library('sounds', '../../sounds/lib/vibeos-sounds.c', include_di
 # the service: the calls with the app closed, ringing, the call log, the notifications
 executable('vibeos-dialer-calls', 'src/calls-service.c', 'src/calls.c', 'src/modem.c', 'src/ringer.c',
            'src/call-notifications.c', 'src/notifier.c', 'src/phone.c', 'src/call-recorder.c', 'src/gst-start.c',
-           'src/call-tones.c', 'src/ussd.c', link_with: [common, call_audio_ucm, call_speaker, sounds],
+           'src/call-tones.c', 'src/ussd.c', link_with: [common, call_audio_ucm, call_speaker, call_route, sounds],
            include_directories: sounds_inc, install: true,
            dependencies: [gio, ebook, m, dependency('gstreamer-1.0'), dependency('gstreamer-app-1.0'), pulse])
 
@@ -106,6 +108,11 @@ test('call-audio-ucm', executable('test-call-audio-ucm', 'tests/test-call-audio-
 # which profile the speaker switches to, on cards as PipeWire describes them
 test('call-speaker', executable('test-call-speaker', 'tests/test-call-speaker.c', link_with: call_speaker,
                                 dependencies: [gio, pulse]),
+     env: test_env)
+# where a call's sound goes, from cards as PipeWire describes them: a Bluetooth device that can take a call, a headset
+# plugged in, the earpiece
+test('call-route', executable('test-call-route', 'tests/test-call-route.c', link_with: call_route,
+                              dependencies: [gio, pulse]),
      env: test_env)
 # the recorder, GStreamer's test elements for the sound server's source and sinks: an announcement played, and one a
 # sink never takes and one a sink fails on, the call recorded all the same; a source gone before anything was recorded

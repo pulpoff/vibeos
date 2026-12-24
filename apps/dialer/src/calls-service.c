@@ -29,6 +29,9 @@ static const char introspection[] =
   "    <property name='Calls' type='aa{sv}' access='read'/>"
   "    <property name='Muted' type='b' access='read'/>"
   "    <property name='Speaker' type='b' access='read'/>"
+  /* where the call's sound goes: earpiece, speaker, bluetooth, headset; '' with no call audio (calls.h,
+   * calls_get_audio_route) */
+  "    <property name='AudioRoute' type='s' access='read'/>"
   /* ready, no-modem, emergency-only, gateway */
   "    <property name='Status' type='s' access='read'/>"
   /* what the modem can do besides calling: hold; and dtmf, always (tones it does not send go in-band) */
@@ -129,6 +132,8 @@ get_property (GDBusConnection *bus, const char *sender, const char *path, const 
     return g_variant_new_boolean (calls_get_muted (self->calls));
   if (g_str_equal (property, "Speaker"))
     return g_variant_new_boolean (calls_get_speaker (self->calls));
+  if (g_str_equal (property, "AudioRoute"))
+    return g_variant_new_string (calls_get_audio_route (self->calls));
   if (g_str_equal (property, "Status"))
     return g_variant_new_string (calls_get_status (self->calls));
   if (g_str_equal (property, "Features"))
@@ -152,7 +157,7 @@ get_property (GDBusConnection *bus, const char *sender, const char *path, const 
 static void
 emit_properties (Service *self)
 {
-  static const char * const names[] = { "Calls", "Muted", "Speaker", "Status", "Features", "Country",
+  static const char * const names[] = { "Calls", "Muted", "Speaker", "AudioRoute", "Status", "Features", "Country",
                                         "MissedCount", "CanRecord", "UssdState", NULL };
   GVariantBuilder changed;
 

@@ -50,7 +50,7 @@ executable('vibeos-launcher',
   'src/main.c', 'src/vk.c', 'src/gfx.c', 'src/gfx-vk.c', 'src/gfx-gl.c', 'src/wl.c', 'src/text.c', 'src/image.c',
   'src/parallax.c', 'src/apps.c', 'src/icons.c', 'src/model.c', 'src/tiles.c', 'src/labels.c', 'src/home.c',
   'src/drawer.c', 'src/nav.c', 'src/popup.c', 'src/drag.c', 'src/pieces.c', 'src/look.c', 'src/accel-iio.c',
-  'src/widgets.c', 'src/widget-draw.c', 'src/wedit.c', '../libvibeos/vibeos-locale.c',
+  'src/widgets.c', 'src/widget-draw.c', 'src/wedit.c', 'src/tray.c', '../libvibeos/vibeos-locale.c',
   proto_src,
   include_directories: include_directories('src', 'shaders', '../libvibeos'),
   c_args: ['-DGETTEXT_PACKAGE="vibeos-launcher"',
@@ -83,6 +83,14 @@ install_subdir('parallax/solar-system', install_dir: get_option('datadir') / 'vi
 install_data('parallax/95_vibeos-parallax-solar-system.gschema.override',
              install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 install_data('parallax/vibeos-parallax-solar-system.xml', install_dir: get_option('datadir') / 'gnome-background-properties')
+# VibeOS's own wallpapers (Dark Waves, its wide version and Violet Glass, 2026-12-24), flat in /usr/share/backgrounds
+# where Settings lists them, with GNOME's list of them; Dark Waves is the default without a parallax set (its override
+# sorts after Debian's 10_desktop-base and before vibeos-parallax-solar-system's 95)
+install_data('wallpapers/vibeos-dark-waves.jpg', 'wallpapers/vibeos-dark-waves-wide.jpg', 'wallpapers/vibeos-violet-glass.jpg',
+             install_dir: get_option('datadir') / 'backgrounds')
+install_data('wallpapers/vibeos-wallpapers.xml', install_dir: get_option('datadir') / 'gnome-background-properties')
+install_data('wallpapers/90_vibeos-wallpapers.gschema.override',
+             install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 
 # the widgets: the kinds there are, the cells each takes and may be resized to
 test('widgets', executable('test-widgets', 'tests/test-widgets.c', 'src/widgets.c',

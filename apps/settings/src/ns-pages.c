@@ -1828,11 +1828,17 @@ static const char *const shape_labels[] = { N_("Pack / system"), N_("Circle"), N
                                             N_("Octagon"), N_("Hexagon"), N_("Diamond"), NULL };
 
 /* the UI's: the look of every VibeOS app's parts (libvibeos, vibeos.Theme ui-theme): VibeOS's own, Business's
- * (leather in rose-gold rims, as the VibeOS Business top shade) or Space's (gunmetal plates in machined frames, as the
- * VibeOS Space top shade) */
+ * (leather in rose-gold rims, as the Business top shade) or Space's (gunmetal plates in machined frames, as the Space
+ * top shade) */
 static const char *const ui_look_values[] = { "vibeos", "business", "space", NULL };
-/* TRANSLATORS: the VibeOS Space look's name, a product name: keep it as it is */
-static const char *const ui_look_labels[] = { N_("VibeOS"), N_("Business"), N_("Space"), NULL };
+static const char *const ui_look_labels[] = {
+  N_("VibeOS"),
+  /* TRANSLATORS: the Business look's name, a product name: keep it as it is */
+  N_("Business"),
+  /* TRANSLATORS: the Space look's name, a product name: keep it as it is */
+  N_("Space"),
+  NULL,
+};
 
 /* the shell's looks (extension/shellthemes.js). The back gesture: VibeOS's (the edge bulging under the finger) or
  * Material's (the pill with its arrow) */
@@ -1848,9 +1854,9 @@ static const char *const shade_look_values[] = { "vibeos", "vibeos2", "material"
 static const char *const shade_look_labels[] = { N_("VibeOS"), N_("VibeOS split"), N_("Material"), N_("GNOME"), NULL };
 /* ... and its sculpted looks (extension/skin.js: the VibeOS look's quick settings as objects of leather, walnut and
  * rose gold, or of gunmetal and lit glass), listed before GNOME's, those the installed schema has; apart from the lists
- * above so that a look added there merges in as it is */
+ * above so that a look added there merges in as it is. Named as the UI's looks: Business and Space */
 static const char *const shade_skin_values[] = { "vibeos-business", "vibeos-space", NULL };
-static const char *const shade_skin_labels[] = { N_("VibeOS Business"), N_("VibeOS Space"), NULL };
+static const char *const shade_skin_labels[] = { N_("Business"), N_("Space"), NULL };
 #define SHADE_LOOKS_MAX (G_N_ELEMENTS (shade_look_values) + G_N_ELEMENTS (shade_skin_values) - 1)
 static const char *shade_all_values[SHADE_LOOKS_MAX];
 static const char *shade_all_labels[SHADE_LOOKS_MAX];

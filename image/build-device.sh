@@ -427,8 +427,9 @@ s10e)
 	# brcmfmac as s10e-minimal does, under its lock (s10e-minimal comes from sleepd/, see sleepd below)
 	install -D -m 755 "$T/s10e/s10e-wifi-revive" "$P/usr/local/sbin/s10e-wifi-revive"
 	install -D -m 644 "$T/s10e/s10e-wifi-revive.service" "$P/etc/systemd/system/s10e-wifi-revive.service"
-	# the big and middle cores' top speeds capped (2026-12-19, the owner: hot while scrolling): the numbers are in the unit
-	install -D -m 644 "$T/s10e/s10e-speed-caps.service" "$P/etc/systemd/system/s10e-speed-caps.service"
+	# No speed caps (the owner, 2026-12-24: every core up to its full speed, with schedutil taking them down at idle):
+	# s10e-speed-caps.service (2026-12-19: big cores 1976 MHz, middle 2002) is gone; the postinst below lifts the caps
+	# an upgrade from a package with it leaves set
 	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
 	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
 	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name
@@ -541,12 +542,23 @@ s10e)
 		! mmcli -m any --voice-list-calls 2>/dev/null | grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"; then
 		systemctl try-restart s10e-sleepd.service || true
 	fi'
-	# the speed caps at once (two sysfs writes: harmless during a call); s10e-inform and its timer at once too (three
-	# register writes, U-Boot's own values; a no-op where they run already, as on the S10e that had them by hand)
+	# the 12-19 speed caps lifted at once: the upgrade has removed s10e-speed-caps.service and its link, and a policy
+	# keeps its scaling_max_freq until a write or a reboot. The unit's own stop first (it gives cpuinfo_max_freq back),
+	# then each limit that still has the cap's value set to the policy's full speed, never one someone else chose (two
+	# sysfs writes: harmless during a call)
+	POSTINST_SH=$POSTINST_SH'
+	systemctl stop s10e-speed-caps.service 2>/dev/null || true
+	for c in policy6:1976000 policy4:2002000; do
+		d=/sys/devices/system/cpu/cpufreq/${c%%:*}
+		if [ "$(cat "$d/scaling_max_freq" 2>/dev/null)" = "${c#*:}" ]; then
+			cat "$d/cpuinfo_max_freq" > "$d/scaling_max_freq" 2>/dev/null || true
+		fi
+	done'
+	# s10e-inform and its timer at once (three register writes, U-Boot's own values; a no-op where they run already,
+	# as on the S10e that had them by hand)
 	POSTINST_SH=$POSTINST_SH'
 	if [ -d /run/systemd/system ]; then
 		systemctl daemon-reload || true
-		systemctl restart s10e-speed-caps.service || true
 		systemctl start s10e-inform.service s10e-inform-check.timer || true
 		systemctl restart s10e-airplane.service || true
 	fi'
@@ -566,7 +578,7 @@ s10e)
 	enable exynos-modem.service s10e-sleepd.service s10e-gpu-load.service s10e-touch-bind.service \
 		s10e-bt-addr.service s10e-boot-ok.service s10e-usb-net.service s10e-usb-watch.service \
 		s10e-firstboot.service s10e-dp-audio.service s10e-cec-recheck.timer s10e-wifi-revive.service \
-		s10e-speed-caps.service s10e-inform.service s10e-inform-check.timer s10e-airplane.service
+		s10e-inform.service s10e-inform-check.timer s10e-airplane.service
 	mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 	# the Mali-G76 floored while touched (156 MHz at rest): 572 MHz from 2026-11-04 (the first frames of a gesture had
 	# a quarter of the clock they needed), 433 MHz from 2026-12-19 (the owner: the phone got hot while scrolling; tried
@@ -582,6 +594,10 @@ s10e)
 	cp "$K/tools/s10e-logo" "$W/boot/s10e-logo"; mkdir -p "$W/boot/boot-logo"
 	cp "$T/splash/vibeos/s10e/logo.jpg" "$K/boot-logo/svb_orange.jpg" "$K/boot-logo/booting_warning.jpg" "$W/boot/boot-logo/"
 	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
+	# 61-s10e-sensors.rules' proximity level of 0.5 (the screen off at the ear in a call, 2026-12-24): an
+	# iio-sensor-proxy before 3.9-1+vibeos3 reads it as 0 and leaves the sensor out, and s10e-sensors would then take
+	# the hub for broken and rebind it at each screen-on
+	DEPS="iio-sensor-proxy (>= 3.9-1+vibeos3)"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,

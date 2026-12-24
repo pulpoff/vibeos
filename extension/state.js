@@ -864,6 +864,12 @@ export const SystemState = GObject.registerClass({
         this._power.set_boolean('ambient-enabled', v);
     }
 
+    // auto brightness follows no light while the screen is off at the ear in a call (power.js cover), the setting
+    // as it is
+    pauseAutoBrightness(paused) {
+        this._brightness?.pause(paused);
+    }
+
     // 0..1, the shell's brightness manager (backlight via gsd-power)
     get brightness() {
         return Main.brightnessManager.globalScale?.value ?? null;

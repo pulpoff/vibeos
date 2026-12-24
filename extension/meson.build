@@ -203,6 +203,14 @@ if gjs.found() and dbus_run_session.found()
   test('plug-asleep', find_program('tests/plug-asleep.sh'), args: [meson.current_source_dir()], timeout: 300)
 endif
 
+# the screen off at the ear in a call: when the proximity sensor is claimed (the call, its sound's route, the screen
+# awake, a tablet, no sensor), near and far, the power key's way out, the sensor or the Phone's service going, against
+# stand-ins for iio-sensor-proxy and the Phone's service on a bus of the test's own; and power.js's cover() on
+# GNOME Shell stand-ins (tests/proximity.sh); needs gjs and a D-Bus daemon
+if gjs.found() and dbus_run_session.found()
+  test('proximity', find_program('tests/proximity.sh'), args: [meson.current_source_dir()], timeout: 120)
+endif
+
 # the LAN and the VPN: state.js's ethernet and vpn on a stand-in NetworkManager client; the status bar's icons drawn
 # on the S10e's, the S20 FE's and a tablet's bars, nothing past the punch hole or into the notification icons, the rest
 # a dot; the Ethernet tile only with an adapter, after Mobile data (tests/lan-status.sh); needs gjs with PangoCairo,

@@ -1,0 +1,132 @@
+Description: PROXIMITY_NEAR_LEVEL read as a decimal
+ The iio-poll-proximity driver read PROXIMITY_NEAR_LEVEL (and the
+ in_proximity_nearlevel attribute) as a whole number, and takes near as a
+ reading above it by 10 % from far (under it by 10 % from near). A sensor
+ that reads only 0 (far) and 1 (near), as the Samsung Galaxy S9's and S10's
+ sensor hub gives in_proximity_raw, then never read near: at level 1 its 1 is
+ not above 1.1, and a level of 0.5 read as 0, which leaves the sensor out
+ ("no PROXIMITY_NEAR_LEVEL udev property").
+ .
+ The level is now read as a decimal (g_ascii_strtod, whatever the locale),
+ so 0.5 makes such a sensor's 1 near and its 0 far. A whole level gives the
+ same thresholds as before.
+ .
+ tests/integration-test.py: a 0/1 sensor at level 0.5, and a whole level in
+ udev (upstream's tests set only in_proximity_nearlevel).
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+Last-Update: 2026-12-24
+---
+--- a/src/drv-iio-poll-proximity.c
++++ b/src/drv-iio-poll-proximity.c
+@@ -25,7 +25,7 @@
+ 	char               *input_attr;
+ 	guint               timeout_id;
+ 	GUdevDevice        *dev;
+-	gint                near_level;
++	gdouble             near_level;
+ 	gint                last_level;
+ } DrvData;
+ 
+@@ -100,22 +100,25 @@
+ 	return NULL;
+ }
+ 
+-static gint
++/* A decimal, so that a sensor that reads only 0 (far) and 1 (near) can have a
++ * level between them: with the margins above, no whole number makes its 1 a
++ * near (1 > 1 * 1.1 is false) */
++static gdouble
+ get_near_level (GUdevDevice *device)
+ {
+-	gint near_level;
++	gdouble near_level;
+ 
+-	near_level = g_udev_device_get_property_as_int (device, PROXIMITY_NEAR_LEVEL);
+-	if (!near_level)
+-		near_level = g_udev_device_get_sysfs_attr_as_int (device, "in_proximity_nearlevel");
++	near_level = g_udev_device_get_property_as_double (device, PROXIMITY_NEAR_LEVEL);
++	if (near_level == 0.0)
++		near_level = g_udev_device_get_sysfs_attr_as_double (device, "in_proximity_nearlevel");
+ 
+-	if (!near_level) {
++	if (near_level == 0.0) {
+ 		g_warning ("Found proximity sensor but no " PROXIMITY_NEAR_LEVEL " udev property");
+ 		g_warning ("See https://gitlab.freedesktop.org/hadess/iio-sensor-proxy/blob/master/README.md");
+ 		return 0;
+ 	}
+ 
+-	g_debug ("Near level: %d", near_level);
++	g_debug ("Near level: %g", near_level);
+ 	return near_level;
+ }
+ 
+@@ -125,11 +128,11 @@
+ {
+ 	SensorDevice *sensor_device;
+ 	DrvData *drv_data;
+-	int near_level;
++	gdouble near_level;
+ 
+ 	iio_fixup_sampling_frequency (device);
+ 	near_level = get_near_level (device);
+-	if (!near_level)
++	if (near_level == 0.0)
+ 		return FALSE;
+ 
+ 	sensor_device = g_new0 (SensorDevice, 1);
+--- a/tests/integration-test.py
++++ b/tests/integration-test.py
+@@ -503,6 +503,52 @@
+ 
+         self.stop_daemon()
+ 
++    def test_iio_poll_proximity_decimal_level(self):
++        '''iio poll proximity, a 0/1 sensor with a decimal PROXIMITY_NEAR_LEVEL'''
++        prox = self.testbed.add_device('iio', 'iio-proximity', None,
++            ['in_proximity_raw', '0',
++             'name', 'IIO Test Proximity Sensor'],
++            ['NAME', '"IIO Proximity Sensor"',
++             'PROXIMITY_NEAR_LEVEL', '0.5',
++             'IIO_SENSOR_PROXY_TYPE', 'iio-poll-proximity']
++        )
++        self.start_daemon()
++        self.assertEqual(self.get_dbus_property('HasProximity'), True)
++
++        self.proxy.ClaimProximity()
++        self.assertEqual(self.get_dbus_property('ProximityNear'), False)
++
++        self.testbed.set_attribute(prox, 'in_proximity_raw', '1')
++        self.assertEventually(lambda: self.get_dbus_property('ProximityNear') == True)
++
++        self.testbed.set_attribute(prox, 'in_proximity_raw', '0')
++        self.assertEventually(lambda: self.get_dbus_property('ProximityNear') == False)
++
++        self.stop_daemon()
++
++    def test_iio_poll_proximity_udev_level(self):
++        '''iio poll proximity, a whole PROXIMITY_NEAR_LEVEL in udev'''
++        prox = self.testbed.add_device('iio', 'iio-proximity', None,
++            ['in_proximity_raw', '0',
++             'name', 'IIO Test Proximity Sensor'],
++            ['NAME', '"IIO Proximity Sensor"',
++             'PROXIMITY_NEAR_LEVEL', '100',
++             'IIO_SENSOR_PROXY_TYPE', 'iio-poll-proximity']
++        )
++        self.start_daemon()
++        self.assertEqual(self.get_dbus_property('HasProximity'), True)
++
++        self.proxy.ClaimProximity()
++        self.assertEqual(self.get_dbus_property('ProximityNear'), False)
++
++        self.testbed.set_attribute(prox, 'in_proximity_raw', '150')
++        self.assertEventually(lambda: self.get_dbus_property('ProximityNear') == True)
++
++        self.testbed.set_attribute(prox, 'in_proximity_raw', '50')
++        self.assertEventually(lambda: self.get_dbus_property('ProximityNear') == False)
++
++        self.stop_daemon()
++
+     def test_iio_poll_proximity0(self):
+         '''iio poll proximity0'''
+         prox = self.testbed.add_device('iio', 'iio-proximity', None,

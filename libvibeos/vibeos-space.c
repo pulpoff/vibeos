@@ -1,6 +1,7 @@
 /* vibeos-space: see vibeos-space-private.h. */
 #include "vibeos-space-private.h"
 #include "vibeos-style.h"
+#include "vibeos-baked-private.h"
 
 #include <math.h>
 
@@ -435,103 +436,101 @@ static void
 plate (GtkSnapshot *snapshot, const graphene_rect_t *rect, double ox, double oy)
 {
   GdkTexture *t = texture ("panel.png");
-  double tile = gdk_texture_get_width (t) / TEX_DP;
-  double x0 = ox + floor ((rect->origin.x - ox) / tile) * tile, y0 = oy + floor ((rect->origin.y - oy) / tile) * tile;
-  graphene_rect_t child = GRAPHENE_RECT_INIT (x0, y0, tile, tile);
 
-  gtk_snapshot_push_repeat (snapshot, rect, &child);
-  gtk_snapshot_append_texture (snapshot, t, &child);
-  gtk_snapshot_pop (snapshot);
+  _vibeos_snapshot_tiles (snapshot, t, rect, ox, oy, gdk_texture_get_width (t) / TEX_DP);
 }
 
-void
-_vibeos_space_card (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rect_t *bounds,
-                    VibeosSpaceEdges edges, double ox, double oy)
+/* the plate's opening in the frame, and the rect the plate is drawn over (a little past the opening, under the lip) */
+static void
+plate_area (const Frame *f, const graphene_rect_t *b, Poly *plain, graphene_rect_t *in)
 {
-  const graphene_rect_t *b = bounds;
+  double y = b->origin.y, h = b->size.height;
+
+  frame_outline (f, FALSE, plain);
+  *in = GRAPHENE_RECT_INIT (f->x0 + RIM, f->top ? f->y0 + RIM + EXTRA : y, f->x1 - f->x0 - 2 * RIM,
+                            (f->bottom ? f->y1 - RIM - EXTRA : y + h) - (f->top ? f->y0 + RIM + EXTRA : y));
+}
+
+/* the frame round the plate, the plate's opening clear but for the frame's shade on it: the same for every piece of
+ * its size and edges, so drawn once and kept (vibeos-baked), in its own coordinates */
+static void
+frame_baked (GtkSnapshot *snapshot, double w, double h, gconstpointer data)
+{
+  VibeosSpaceEdges edges = GPOINTER_TO_UINT (data);
   gboolean lit = edges & VIBEOS_SPACE_LIT;
-  double x = b->origin.x, y = b->origin.y, w = b->size.width, h = b->size.height;
+  graphene_rect_t box = GRAPHENE_RECT_INIT (0, 0, w, h), in;
+  const graphene_rect_t *b = &box;
+  double x = 0, y = 0;
   Frame f;
   Poly outer, plain;
-  graphene_rect_t in;
 
-  if (w < 4 * CUT || h < 1)
-    return;
   frame_init (&f, b, edges);
   frame_outline (&f, TRUE, &outer);
-  frame_outline (&f, FALSE, &plain);
+  plate_area (&f, b, &plain, &in);
   gtk_snapshot_push_clip (snapshot, b);
   {
-    g_autoptr (GskPath) edge = inset (&outer, 0, 0, 0);
-    g_autoptr (GskPath) bevel = inset (&outer, 0.6, 0, 0);
-    g_autoptr (GskPath) body = inset (&outer, 1.3, 0.25, 0.35);
-    double g0 = f.top ? f.y0 - OUT : y, g1 = f.bottom ? f.y1 + OUT : y + h;
-
-    /* the frame: a dark line round it, its bevel lit along the top, its body lit from above, brighter down the left
-     * than the right */
-    fill (snapshot, edge, VIBEOS_SPACE_EDGE, 1);
-    {
-      GskColorStop stops[3] = {
-        { 0, _vibeos_space_rgba (f.top ? VIBEOS_SPACE_BEVEL_HI : VIBEOS_SPACE_BEVEL, 1) },
-        { f.top ? MIN (12 / h, 0.5) : 0, _vibeos_space_rgba (VIBEOS_SPACE_BEVEL, 1) },
-        { 1, _vibeos_space_rgba (f.bottom ? VIBEOS_SPACE_BEVEL_LO : VIBEOS_SPACE_BEVEL, 1) },
-      };
-
-      fill_gradient (snapshot, bevel, b, g0, g1, stops, 3);
-    }
-    {
-      GskColorStop stops[3] = {
-        { 0, _vibeos_space_rgba (f.top ? VIBEOS_SPACE_FRAME_HI : VIBEOS_SPACE_FRAME, 1) },
-        { f.top ? MIN (16 / h, 0.5) : 0, _vibeos_space_rgba (VIBEOS_SPACE_FRAME, 1) },
-        { 1, _vibeos_space_rgba (f.bottom ? VIBEOS_SPACE_FRAME_LO : VIBEOS_SPACE_FRAME, 1) },
-      };
-
-      fill_gradient (snapshot, body, b, g0, g1, stops, 3);
-    }
-    {
-      GskColorStop across[2] = {
-        { 0, { 1, 1, 1, 0.06f } },
-        { 1, { 0, 0, 0, 0.12f } },
-      };
-
-      gtk_snapshot_push_fill (snapshot, body, GSK_FILL_RULE_WINDING);
-      gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (x, y), &GRAPHENE_POINT_INIT (x + w, y),
-                                           across, 2);
-      gtk_snapshot_pop (snapshot);
-    }
-  }
-  {
-    /* the groove inside it, the plate's lit edge, then the plate */
-    g_autoptr (GskPath) groove = inset (&plain, RIM - 1.4, 0, 0);
-    g_autoptr (GskPath) lip = inset (&plain, RIM - 0.45, 0, 0);
     g_autoptr (GskPath) inside = inset (&plain, RIM + 0.35, 0, 0);
 
+    /* all of the frame but the opening, where the plate shows */
+    gtk_snapshot_push_mask (snapshot, GSK_MASK_MODE_INVERTED_ALPHA);
+    fill (snapshot, inside, 0x000000, 1);
+    gtk_snapshot_pop (snapshot);
     {
-      /* a channel down the frame's middle, so it reads as two rails: its dark line, lit under it */
-      g_autoptr (GskPath) channel = inset (&plain, 2.5, 0, 0);
-      g_autoptr (GskPath) under = inset (&plain, 3.0, 0, 0);
+      g_autoptr (GskPath) edge = inset (&outer, 0, 0, 0);
+      g_autoptr (GskPath) bevel = inset (&outer, 0.6, 0, 0);
+      g_autoptr (GskPath) body = inset (&outer, 1.3, 0.25, 0.35);
+      double g0 = f.top ? f.y0 - OUT : y, g1 = f.bottom ? f.y1 + OUT : y + h;
 
-      stroke (snapshot, under, 0.45, VIBEOS_SPACE_BEVEL, 0.45f);
-      stroke (snapshot, channel, 0.55, VIBEOS_SPACE_EDGE, 0.55f);
+      /* the frame: a dark line round it, its bevel lit along the top, its body lit from above, brighter down the
+       * left than the right */
+      fill (snapshot, edge, VIBEOS_SPACE_EDGE, 1);
+      {
+        GskColorStop stops[3] = {
+          { 0, _vibeos_space_rgba (f.top ? VIBEOS_SPACE_BEVEL_HI : VIBEOS_SPACE_BEVEL, 1) },
+          { f.top ? MIN (12 / h, 0.5) : 0, _vibeos_space_rgba (VIBEOS_SPACE_BEVEL, 1) },
+          { 1, _vibeos_space_rgba (f.bottom ? VIBEOS_SPACE_BEVEL_LO : VIBEOS_SPACE_BEVEL, 1) },
+        };
+
+        fill_gradient (snapshot, bevel, b, g0, g1, stops, 3);
+      }
+      {
+        GskColorStop stops[3] = {
+          { 0, _vibeos_space_rgba (f.top ? VIBEOS_SPACE_FRAME_HI : VIBEOS_SPACE_FRAME, 1) },
+          { f.top ? MIN (16 / h, 0.5) : 0, _vibeos_space_rgba (VIBEOS_SPACE_FRAME, 1) },
+          { 1, _vibeos_space_rgba (f.bottom ? VIBEOS_SPACE_FRAME_LO : VIBEOS_SPACE_FRAME, 1) },
+        };
+
+        fill_gradient (snapshot, body, b, g0, g1, stops, 3);
+      }
+      {
+        GskColorStop across[2] = {
+          { 0, { 1, 1, 1, 0.06f } },
+          { 1, { 0, 0, 0, 0.12f } },
+        };
+
+        gtk_snapshot_push_fill (snapshot, body, GSK_FILL_RULE_WINDING);
+        gtk_snapshot_append_linear_gradient (snapshot, b, &GRAPHENE_POINT_INIT (x, y),
+                                             &GRAPHENE_POINT_INIT (x + w, y), across, 2);
+        gtk_snapshot_pop (snapshot);
+      }
+      {
+        /* the groove inside it and the plate's lit edge; a channel down the frame's middle, so it reads as two
+         * rails: its dark line, lit under it */
+        g_autoptr (GskPath) groove = inset (&plain, RIM - 1.4, 0, 0);
+        g_autoptr (GskPath) lip = inset (&plain, RIM - 0.45, 0, 0);
+        g_autoptr (GskPath) channel = inset (&plain, 2.5, 0, 0);
+        g_autoptr (GskPath) under = inset (&plain, 3.0, 0, 0);
+
+        stroke (snapshot, under, 0.45, VIBEOS_SPACE_BEVEL, 0.45f);
+        stroke (snapshot, channel, 0.55, VIBEOS_SPACE_EDGE, 0.55f);
+        fill (snapshot, groove, VIBEOS_SPACE_GROOVE, 1);
+        fill (snapshot, lip, VIBEOS_SPACE_LIP, 1);
+      }
     }
-    fill (snapshot, groove, VIBEOS_SPACE_GROOVE, 1);
-    fill (snapshot, lip, VIBEOS_SPACE_LIP, 1);
-    in = GRAPHENE_RECT_INIT (f.x0 + RIM, f.top ? f.y0 + RIM + EXTRA : y, f.x1 - f.x0 - 2 * RIM,
-                             (f.bottom ? f.y1 - RIM - EXTRA : y + h) - (f.top ? f.y0 + RIM + EXTRA : y));
+    gtk_snapshot_pop (snapshot);
+    /* the frame's shade on the plate: along its top and its sides */
     gtk_snapshot_push_fill (snapshot, inside, GSK_FILL_RULE_WINDING);
-    plate (snapshot, &in, ox, oy);
     {
-      /* a lamp above: the plate a little lighter at the top of the list than further down */
-      GskColorStop sheen[2] = {
-        { 0, { 1, 1, 1, 0.02f } },
-        { 1, { 0, 0, 0, 0.18f } },
-      };
-
-      gtk_snapshot_append_linear_gradient (snapshot, &in, &GRAPHENE_POINT_INIT (in.origin.x, oy),
-                                           &GRAPHENE_POINT_INIT (in.origin.x, oy + 900), sheen, 2);
-    }
-    {
-      /* the frame's shade on the plate: along its top and its sides */
       GskColorStop shade[2] = {
         { 0, { 0, 0, 0, 0.34f } },
         { 1, { 0, 0, 0, 0 } },
@@ -591,6 +590,46 @@ _vibeos_space_card (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rec
   gtk_snapshot_pop (snapshot);
 }
 
+/* how deep the kept pieces of a frame reach in from its edges: its sides (the frame, the vents and their lights, its
+ * shade on the plate), its top and its bottom (the frame, the corners' cut and the plate's opening cut after it, the
+ * tabs, the screws, the shade) */
+#define BAKED_SIDE      (OUT + RIM + 5.0)
+#define BAKED_END       (OUT + EXTRA + RIM + 10.0)
+
+void
+_vibeos_space_card (GtkSnapshot *snapshot, GtkWidget *widget, const graphene_rect_t *bounds,
+                    VibeosSpaceEdges edges, double ox, double oy)
+{
+  const graphene_rect_t *b = bounds;
+  double w = b->size.width, h = b->size.height;
+  char key[32];
+  Frame f;
+  Poly plain;
+  graphene_rect_t in;
+
+  if (w < 4 * CUT || h < 1)
+    return;
+  frame_init (&f, b, edges);
+  plate_area (&f, b, &plain, &in);
+  /* the plate, laid from (ox, oy) as the rest of its plate, and a lamp above: a little lighter at the top of the list
+   * than further down; then the frame over it, from its kept pieces */
+  gtk_snapshot_push_clip (snapshot, b);
+  plate (snapshot, &in, ox, oy);
+  {
+    GskColorStop sheen[2] = {
+      { 0, { 1, 1, 1, 0.02f } },
+      { 1, { 0, 0, 0, 0.18f } },
+    };
+
+    _vibeos_snapshot_gradient (snapshot, &in, &GRAPHENE_POINT_INIT (in.origin.x, oy),
+                               &GRAPHENE_POINT_INIT (in.origin.x, oy + 900), sheen, 2);
+  }
+  gtk_snapshot_pop (snapshot);
+  g_snprintf (key, sizeof key, "space-frame %u", (guint) edges);
+  _vibeos_baked (snapshot, widget, key, b, BAKED_SIDE, BAKED_SIDE, f.top ? BAKED_END : 0, f.bottom ? BAKED_END : 0,
+                 frame_baked, GUINT_TO_POINTER ((guint) edges));
+}
+
 int
 _vibeos_space_side (int side, double width)
 {
@@ -607,9 +646,21 @@ _vibeos_space_upright (GtkSnapshot *snapshot, double x, double y, double h)
   gtk_snapshot_append_color (snapshot, &lit, &GRAPHENE_RECT_INIT (x + 0.25, y - h / 2, 0.6, h));
 }
 
-void
-_vibeos_space_separator (GtkSnapshot *snapshot, GtkWidget *widget, double x0, double x1, double y, double w)
+typedef struct {
+  double x0, x1, w;
+} Divider;
+
+/* half the height a divider is kept in: its slot (2.6 each way) and its lines, a whole number of device pixels */
+#define DIVIDER_HALF    4.0
+
+/* a divider, drawn once for its place across its plate and kept (vibeos-baked), in its own coordinates: its line
+ * DIVIDER_HALF down */
+static void
+separator_baked (GtkSnapshot *snapshot, double bw, double bh, gconstpointer data)
 {
+  const Divider *d = data;
+  double x0 = d->x0, x1 = d->x1, w = d->w, y = DIVIDER_HALF;
+
   /* the groove across the plate: a dark line over a lit one */
   GdkRGBA dark = _vibeos_space_rgba (VIBEOS_SPACE_GROOVE, 0.95f), lit = _vibeos_space_rgba (VIBEOS_SPACE_LIP, 0.85f);
   double s0 = w * 0.20, s1 = w * 0.80, hh = 2.6, ends = (s1 - s0) * 0.18;
@@ -662,6 +713,19 @@ _vibeos_space_separator (GtkSnapshot *snapshot, GtkWidget *widget, double x0, do
         crest (snapshot, &e, r0 + k + 0.5, r1 - k - 0.5, -k + 0.35, 0.45, 0xc4cbd0, 0.7f);
       }
   }
+}
+
+void
+_vibeos_space_separator (GtkSnapshot *snapshot, GtkWidget *widget, double x0, double x1, double y, double w)
+{
+  Divider d = { x0, x1, w };
+  char key[96];
+
+  if (x1 <= x0)
+    return;
+  g_snprintf (key, sizeof key, "space-divider %.2f %.2f", x0, x1);
+  _vibeos_baked (snapshot, widget, key, &GRAPHENE_RECT_INIT (0, y - DIVIDER_HALF, w, 2 * DIVIDER_HALF), 0, 0, 0, 0,
+                 separator_baked, &d);
 }
 
 void

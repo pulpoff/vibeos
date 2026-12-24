@@ -914,8 +914,8 @@ Package: vibeos-iconpack-business
 Architecture: all
 Depends: ${misc:Depends},
 Recommends: vibeos-launcher,
-Description: VibeOS Business icon pack for the VibeOS launcher
- The VibeOS Business icons: rose-gold glyphs raised out of stitched dark
+Description: Business icon pack for the VibeOS launcher
+ The Business icons: rose-gold glyphs raised out of stitched dark
  leather in polished rose-gold rims, for VibeOS's apps and the GNOME apps it
  keeps; any other app's own icon sits on the same leather in the same rim.
  It goes with the Business UI and top shade. VibeOS Settings' Home screen
@@ -925,8 +925,8 @@ Package: vibeos-iconpack-space
 Architecture: all
 Depends: ${misc:Depends},
 Recommends: vibeos-launcher,
-Description: VibeOS Space icon pack for the VibeOS launcher
- The VibeOS Space icons: solid silver glyphs embossed on chunky machined
+Description: Space icon pack for the VibeOS launcher
+ The Space icons: solid silver glyphs embossed on chunky machined
  gunmetal plates with cut corners, notched sides, a screw in each corner and,
  on some, lit blue strips, for VibeOS's apps and the GNOME apps it keeps; any
  other app's own icon sits in the same plate. It goes with the Space UI and

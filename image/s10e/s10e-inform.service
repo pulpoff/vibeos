@@ -4,7 +4,10 @@
 [Unit]
 Description=S10e: a reset with no mode comes back to VibeOS (PMU INFORM3)
 DefaultDependencies=no
-After=local-fs.target
+# debugfs for the s2mps19's PWRONSRC/OFFSRC in the boot's "reset traces" line (no cycle: the mount is before
+# sysinit.target as well)
+Wants=sys-kernel-debug.mount
+After=local-fs.target sys-kernel-debug.mount
 Before=sysinit.target shutdown.target
 Conflicts=shutdown.target
 ConditionPathExists=/dev/mem

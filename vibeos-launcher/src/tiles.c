@@ -6,6 +6,7 @@
 #include "apps.h"
 #include "icons.h"
 #include "image.h"
+#include "tray.h"
 #include "vibeos.h"
 
 #define PRESS_SCALE   1.10f
@@ -63,6 +64,10 @@ icon_ready (gpointer data)
     t->icon_missing = j->missing;
     gfx_tex_free (t->icon);
     t->icon = image_texture (j->pb);
+    g_free (t->mirror);
+    t->mirror = tray_mirror_new (j->pb);
+    gfx_tex_free (t->mirror_tex);
+    t->mirror_tex = NULL;
     wl_schedule (N.wl);
   }
   icon_job_free (j);
@@ -139,6 +144,8 @@ tile_free (Tile *t)
   g_free (t->splash_icon);
   g_object_unref (t->info);
   gfx_tex_free (t->icon);
+  g_free (t->mirror);
+  gfx_tex_free (t->mirror_tex);
   label_clear (&t->label);
   label_clear (&t->dlabel);
   g_free (t);

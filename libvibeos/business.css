@@ -48,6 +48,14 @@ window.vibeos {
   text-shadow: 0 1dp 1dp alpha(black, 0.5);
 }
 
+/* a list row's own text: its shade is drawn with the row (vibeos-list-row.c, from copies of its glyphs: the same
+ * shade as above, without GTK's offscreen blur of each label, each frame, while a list scrolls) */
+vibeos-list-row > .vibeos-list-row-title,
+vibeos-list-row > .vibeos-list-row-summary,
+vibeos-list-row > .vibeos-list-row-value {
+  text-shadow: none;
+}
+
 /* the bare glyphs of the bars: bronze */
 .vibeos-top-bar-back,
 .vibeos-icon-button,

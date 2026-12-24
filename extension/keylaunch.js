@@ -250,7 +250,8 @@ export class KeyLaunch {
 
     // a press of the side button: with the screen on only, as before it could open an app
     sideKey() {
-        if (!this._power.interactive)
+        // nothing with the screen off, or off at the ear in a call (a grip on the phone's side presses it there)
+        if (!this._power.interactive || this._power.covered)
             return;
         const value = this._value(SIDE_KEY) ?? RECENTS;
         if (value === '')
