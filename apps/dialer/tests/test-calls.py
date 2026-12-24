@@ -254,6 +254,7 @@ def run(t):
     t.wait('the hold probe ran', lambda: t.logged('HoldAndAccept'))
     t.wait('hold is not claimed (the modem said not supported)', lambda: t.prop('Features') == ['dtmf'])
     check('the country is the network\'s (262 = DE)', t.prop('Country') == 'DE', t.prop('Country'))
+    check('no call: AudioRoute ""', t.prop('AudioRoute') == '', t.prop('AudioRoute'))
 
     # --- an outgoing call, answered by the other side, hung up by us
     t.phone('Clear')
@@ -270,8 +271,11 @@ def run(t):
            t.call(call_id)['connected'] > 0)
     t.wait('"Ongoing call" with a chronometer', lambda: (t.notification(body='Ongoing call') or (0, {}))[1]
            .get('chronometer') == t.call(call_id)['connected'])
+    # no sound server here: where the call's audio goes is not known (proximity.js leaves the screen on)
+    check('in the call, no sound server: AudioRoute ""', t.prop('AudioRoute') == '', t.prop('AudioRoute'))
     t.service('SetSpeaker', (True,), '(b)')
     t.wait('the speaker goes on', lambda: ['EnableSpeaker', True] in t.logged('EnableSpeaker') and t.prop('Speaker'))
+    check('... and AudioRoute "speaker"', t.prop('AudioRoute') == 'speaker', t.prop('AudioRoute'))
     t.wait('the notification\'s action turns it off now',
            lambda: 'speaker-off' in t.notification(body='Ongoing call')[1]['actions'])
     # a modem that does not send tones: the tone goes in-band into the call, and so do the rest of the call's, the
@@ -299,6 +303,7 @@ def run(t):
     t.wait('outgoing, in the call log', lambda: t.call_log()[0]['type'] == T_OUTGOING and
            t.call_log()[0]['number'] == '03012345')
     check('speaker off again for the next call', not t.prop('Speaker'))
+    check('the call over: AudioRoute ""', t.prop('AudioRoute') == '', t.prop('AudioRoute'))
 
     # --- an incoming call on a locked phone: the answer screen, then answered, then hung up by them
     t.phone('Clear')

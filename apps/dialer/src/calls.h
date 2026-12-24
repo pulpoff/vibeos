@@ -43,6 +43,10 @@ void        calls_free (Calls *self);
 GVariant   *calls_get_calls (Calls *self);
 gboolean    calls_get_muted (Calls *self);
 gboolean    calls_get_speaker (Calls *self);
+/* where the call's sound goes while its audio is on (from dialling until the last call is over): "speaker" (turned
+ * on), "bluetooth" (a hands-free device connected), "headset" (one plugged in), "earpiece"; "" with no call audio, or
+ * while the sound server has not said (call-route.h). The shell turns the screen off at the ear only on "earpiece" */
+const char *calls_get_audio_route (Calls *self);
 /* "ready"; "no-modem"; "emergency-only" (no SIM, or not registered); "gateway" (a SIP gateway has the modem) */
 const char *calls_get_status (Calls *self);
 /* what the modem can do besides calling and answering: "hold" (and so swap and answer-and-hold); and "dtmf", always

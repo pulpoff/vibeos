@@ -5,6 +5,7 @@
 #include "call-notifications.h"
 #include "call-recorder.h"
 #include "call-recording.h"
+#include "call-route.h"
 #include "call-speaker.h"
 #include "call-tones.h"
 #include "contacts.h"
@@ -98,6 +99,7 @@ struct _Calls {
   Modem *modem;
   Ringer *ringer;
   CallSpeaker *call_speaker;    /* the speaker where it is a Voice Call profile of its own (call-speaker.h) */
+  CallRoute *route;             /* a Bluetooth or wired headset that has the call, read while its audio is on */
   CallNotifications *notifications;
   Contacts *contacts;
   BlockedNumbers *blocked;      /* the numbers whose calls are declined unseen (blocked-numbers.h) */
@@ -273,13 +275,25 @@ sync_call_audio (Calls *self)
     return;
   self->call_audio = needed;
   call_audio (self, "SelectMode", g_variant_new ("(u)", needed ? 1 : 0));
-  if (!needed)
+  if (needed)
     {
-      /* the next call starts on the earpiece, unmuted (CallAudio puts both back as it leaves call mode) */
-      self->muted = FALSE;
-      self->speaker = FALSE;
-      call_speaker_reset (self->call_speaker);
+      call_route_start (self->route);
+      return;
     }
+  call_route_stop (self->route);
+  /* the next call starts on the earpiece, unmuted (CallAudio puts both back as it leaves call mode) */
+  self->muted = FALSE;
+  self->speaker = FALSE;
+  call_speaker_reset (self->call_speaker);
+}
+
+/* a Bluetooth or wired headset came or went during a call: AudioRoute */
+static void
+on_route_changed (gpointer data)
+{
+  Calls *self = data;
+
+  self->callbacks.changed (self->data);
 }
 
 /* --- recording a call (call-recorder.h), one at a time */
@@ -1754,6 +1768,17 @@ calls_get_speaker (Calls *self)
 }
 
 const char *
+calls_get_audio_route (Calls *self)
+{
+  if (!self->call_audio)
+    return "";
+  /* the loudspeaker chosen comes first: the S10 family's Bluetooth call audio, too, stands aside for it */
+  if (self->speaker)
+    return "speaker";
+  return call_route_name (call_route_get (self->route));
+}
+
+const char *
 calls_get_status (Calls *self)
 {
   if (self->gateway)
@@ -1896,6 +1921,7 @@ calls_new (GDBusConnection *session, GDBusConnection *system, GSettings *setting
   self->deferred = g_ptr_array_new_with_free_func (g_free);
   self->ringer = ringer_new (settings);
   self->call_speaker = call_speaker_new ();
+  self->route = call_route_new (on_route_changed, self);
   self->notifications = call_notifications_new (on_notification_action, self);
   self->contacts = contacts_new ();
   self->blocked = blocked_numbers_new (NULL);
@@ -1934,6 +1960,7 @@ calls_free (Calls *self)
   call_notifications_free (self->notifications);
   ringer_free (self->ringer);
   call_speaker_free (self->call_speaker);
+  call_route_free (self->route);
   g_object_unref (self->settings);
   g_object_unref (self->system);
   g_object_unref (self->session);
