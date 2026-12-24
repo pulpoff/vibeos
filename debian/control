@@ -222,6 +222,7 @@ Section: admin
 Depends: adduser,
          passwd,
          dconf-cli,
+         iproute2,
          iw,
          libglib2.0-bin,
          ${shlibs:Depends},

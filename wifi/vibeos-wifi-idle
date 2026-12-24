@@ -11,31 +11,35 @@
 # itself. The chip also answers ARP and IPv6 neighbour solicitations for the phone's addresses itself (brcmfmac turns
 # its ARP and ND offload on). What this adds:
 #  - Always: the radio goes back to sleep 200 ms after the last frame (pm2_sleep_ret), not 2 s. Mainline brcmfmac
-#    asks for its maximum, 2000 ms, whenever power save is turned on (cfg80211's "no timeout" is -1, clamped to
-#    2000); the firmware's own default, and Android's, is 200 ms. A chat app's keepalive or a push then keeps the
-#    radio awake 0.2 s instead of 2 s.
-#  - While the screen is off and nothing records (no ALSA capture PCM runs: a VoIP call in VibeGram or Yesman, a
-#    cellular call, a recording, a voice message):
-#    - beacons are listened to every IDLE_LISTEN_MS (300 ms: every 3rd one on an AP with a DTIM period of 1), not
-#      at every DTIM (bcn_li_dtim). A frame for the phone then waits up to 300 ms at the AP instead of up to 100 ms.
-#      Once frames flow (a call, a stream, a download), the radio stays awake between them anyway;
-#    - the chip passes the host only unicast frames, an IPv6 router advertisement and a DHCP reply sent to all
-#      (packet filters, forward-on-match). mDNS, LLMNR, NetBIOS, SSDP and other LAN broadcast and multicast stay in
-#      the chip instead of waking the processor: 88 such frames a minute on the owner's LAN (2026-12-24, the S9).
-#      Router advertisements keep the IPv6 route alive through a night with the screen off.
-#    The screen on or a capture PCM running puts both back at once, at the next look (every POLL s).
+#    asks for its maximum, 2000 ms, whenever the interface comes up with power save on (cfg80211's "no timeout" is -1,
+#    clamped to 2000); the firmware's own default, and Android's, is 200 ms. A chat app's keepalive or a push then
+#    keeps the radio awake 0.2 s instead of 2 s.
+#  - While the screen is off and there is no call or recording (no ALSA capture PCM runs: a VoIP call in VibeGram or
+#    Yesman, a recording, a voice message; and ModemManager has no call: the S10 family's call audio runs in its
+#    A-Box, with no PCM):
+#    - beacons are listened to every LISTEN_MS (300 ms: every 3rd one on an AP with a DTIM period of 1), not at every
+#      DTIM (bcn_li_dtim). A frame for the phone then waits up to 300 ms at the AP instead of up to 100 ms. Once
+#      frames flow (a stream, a download), the radio stays awake between them anyway;
+#    - the chip passes the host only unicast frames, IPv6 router advertisements and DHCP replies sent to all (packet
+#      filters, forward-on-match). mDNS, LLMNR, NetBIOS, SSDP and other LAN broadcast and multicast stay in the chip
+#      instead of waking the processor: 88 such frames a minute on the owner's LAN (2026-12-24, the S9). Router
+#      advertisements keep the IPv6 route alive through a night with the screen off.
+#    The screen coming on puts both back at once; a call or a recording that starts with the screen off, within TICK s.
+# It waits for what changes instead of looking every few seconds: the screen saver's ActiveChanged on the session's
+# bus, the kernel's link events (ip monitor: a reconnect, a driver reload), and once a minute (TICK) what has no
+# signal (a call, a recording, and what the chip holds: pm2_sleep_ret is read back, and everything is set again if
+# something reset it, a resume or a power save turned on again).
 # Everything is the chip's state, through nl80211's Broadcom vendor command (iw dev IF vendor send 0x001018 0x1: what
-# Broadcom's "wl" does). A driver reload or a reconnect resets some of it; each is seen (the interface's ifindex and
-# carrier_changes) and it is set again. The kernel's own suspend filter (the S10 family's host-wake suspend, filter
-# id 100) is left alone: these use ids 210-212.
-# On any other driver (ath10k, ath11k: no such settings from userspace) it says so and ends.
+# Broadcom's "wl" does). The kernel's own suspend filter (the S10 family's host-wake suspend, filter id 100) is left
+# alone: these use ids 210-212. On any other driver (ath10k, ath11k: no such settings from userspace) it says so and
+# ends.
 #
 # The environment (a drop-in of vibeos-wifi-idle.service, from the device package):
-#   WIFI_IDLE_IFACE         the interface (default: the first wireless one whose driver is brcmfmac)
+#   WIFI_IDLE_IFACE         the interface (default: the first wireless one)
 #   WIFI_IDLE_SLEEP_RET     pm2_sleep_ret, ms (default 200; 0: left as the driver sets it)
 #   WIFI_IDLE_LISTEN_MS     how often beacons are listened to while idle, ms (default 300; 0: at every DTIM)
 #   WIFI_IDLE_FILTERS       1: the packet filters while idle (default), 0: none
-#   WIFI_IDLE_POLL          how often it looks, s (default 10)
+#   WIFI_IDLE_TICK          how often it looks at what has no signal, s (default 60)
 # vibeos-wifi-idle --check: what it sees now and what it would set, once; nothing is written.
 # vibeos-wifi-idle --leave: full listening and no filters on the interface, once (the unit's ExecStopPost=).
 set -u
@@ -43,9 +47,11 @@ R=${VIBEOS_WIFI_IDLE_ROOT:-}	# desk tests (wifi/tests/wifi-idle-test.sh): stands
 SLEEP_RET=${WIFI_IDLE_SLEEP_RET:-200}
 LISTEN_MS=${WIFI_IDLE_LISTEN_MS:-300}
 FILTERS=${WIFI_IDLE_FILTERS:-1}
-POLL=${WIFI_IDLE_POLL:-10}
+TICK=${WIFI_IDLE_TICK:-60}
+RETRY=${WIFI_IDLE_RETRY:-5}	# no session yet (the greeter, a login): look again this often
 ASSOC_LISTEN=10			# brcmfmac's listen interval, in beacons (assoc_listen): the AP keeps frames that long
 TMP=${VIBEOS_WIFI_IDLE_TMP:-/run/vibeos-wifi-idle}
+FILTER_IDS="210 211 212"
 say() { echo "vibeos-wifi-idle: $*"; }
 
 # ---- the chip: Broadcom's dcmd through nl80211 (OUI 0x001018, BRCMF_VNDR_CMDS_DCMD) ----
@@ -67,10 +73,9 @@ hex() {
 	done
 	printf %s "$s"
 }
-# dcmd CMD ESCAPED: a set (dcmd CMD with the bytes ESCAPED, printf's escapes, BYTES long), as struct
-# brcmf_vndr_dcmd_hdr { cmd, len, offset 20, set 1, magic 0 } and the bytes
+# dcmd CMD ESCAPED: a set, as struct brcmf_vndr_dcmd_hdr { cmd, len, offset 20, set 1, magic 0 } and the bytes
+# ESCAPED (printf's escapes) spells
 dcmd() {
-	mkdir -p "$TMP"
 	printf "$2" > "$TMP/data"
 	len=$(wc -c < "$TMP/data")
 	{ printf "$(le32 "$1")$(le32 "$len")$(le32 20)$(le32 1)$(le32 0)"; cat "$TMP/data"; } > "$TMP/dcmd"
@@ -83,6 +88,12 @@ setint() {
 	say "$IF: $1 $2 not taken"
 	return 1
 }
+# getint NAME: the firmware variable NAME (WLC_GET_VAR, 262, a 64-byte buffer); nothing if the chip does not answer.
+# The reply's first attribute is BRCMF_NLATTR_DATA: its value starts at byte 4
+getint() {
+	printf "$(le32 262)$(le32 64)$(le32 20)$(le32 0)$(le32 0)$1\\000" > "$TMP/get"
+	timeout 5 iw dev "$IF" vendor recvbin 0x001018 0x1 "$TMP/get" 2> /dev/null | od -An -tu4 -j4 -N4 | tr -d ' '
+}
 # filter ID OFFSET MASK PATTERN: pkt_filter_add (type 0, a pattern; not negated), replacing any of that id, enabled
 filter() {
 	iovar pkt_filter_delete "$(le32 "$1")" || :
@@ -94,7 +105,6 @@ unfilter() {
 	iovar pkt_filter_enable "$(le32 "$1")$(le32 0)" || :
 	iovar pkt_filter_delete "$(le32 "$1")" || :
 }
-FILTER_IDS="210 211 212"
 
 # ---- what it looks at ----
 # the interface, into IF; 1 if there is none or it is not brcmfmac's (DRV says whose)
@@ -108,20 +118,26 @@ iface() {
 	done
 	[ -n "$IF" ] && [ "$DRV" = brcmfmac ]
 }
-# the link's identity: it changes when the driver reloads (a new ifindex) or the link goes down and up
+# the link's identity, LINK: it changes when the driver reloads (a new ifindex) or the link goes down and up; its last
+# word is the operstate
 link_id() {
 	read -r ix < "$R/sys/class/net/$IF/ifindex" 2> /dev/null || ix=-
 	read -r cc < "$R/sys/class/net/$IF/carrier_changes" 2> /dev/null || cc=-
 	read -r op < "$R/sys/class/net/$IF/operstate" 2> /dev/null || op=-
 	LINK="$ix $cc $op"
 }
-# a capture PCM runs: a call (VoIP or cellular), a recording
+# a capture PCM runs: a VoIP call, a recording
 capturing() {
 	for f in "$R"/proc/asound/card*/pcm*c/sub*/status; do
 		[ -r "$f" ] || continue
 		read -r st v < "$f" 2> /dev/null && [ "$st $v" = "state: RUNNING" ] && return 0
 	done
 	return 1
+}
+# ModemManager has a call that has not ended (s10e-wifi-revive's test)
+in_call() {
+	timeout 5 mmcli -m any --voice-list-calls 2> /dev/null |
+		grep -q -E "\((active|ringing-in|ringing-out|dialing|held|waiting)\)"
 }
 # seat0's active session's user: SUID, SGID, SHOME; 1 if there is none (nabu-sleepd's)
 session() {
@@ -134,18 +150,25 @@ session() {
 	EOF
 	[ -n "$SGID" ]
 }
-# the screen is off: the session's screen saver is active, as sleepd and the shell take it (the panel's DPMS stays on
-# for the AOD). No session or no shell: on
-screen_off() {
-	session && timeout 5 setpriv --reuid="$SUID" --regid="$SGID" --clear-groups -- env -i PATH="$PATH" HOME="$SHOME" \
-		DBUS_SESSION_BUS_ADDRESS="unix:path=$R/run/user/$SUID/bus" gdbus call --session --timeout 3 \
-		-d org.gnome.ScreenSaver -o /org/gnome/ScreenSaver -m org.gnome.ScreenSaver.GetActive 2> /dev/null |
-		grep -q true
+# CMD...: as the session's user, on its bus (setpriv, not runuser: no PAM session opened and logged for each); as_exec
+# in place of the shell, so that a background one's pid is the command's
+as() { (as_exec "$@"); }
+as_exec() {
+	exec setpriv --reuid="$SUID" --regid="$SGID" --clear-groups -- env -i PATH="$PATH" HOME="$SHOME" \
+		DBUS_SESSION_BUS_ADDRESS="unix:path=$R/run/user/$SUID/bus" "$@"
 }
-# the beacons listened to while idle: every N-th DTIM, N such that N x DTIM period x beacon interval <= LISTEN_MS
-# (at least 1, and no longer than the listen interval the AP was told), as Broadcom's Android driver computes it
+# SCREEN: off when the session's screen saver is active, as sleepd and the shell take it (the panel's DPMS stays on
+# for the AOD); no session or no shell: on
+screen_query() {
+	SCREEN=on
+	session && as timeout 5 gdbus call --session --timeout 3 -d org.gnome.ScreenSaver -o /org/gnome/ScreenSaver \
+		-m org.gnome.ScreenSaver.GetActive 2> /dev/null | grep -q true && SCREEN=off
+	:
+}
+# the beacons listened to while idle: every N-th DTIM, N x DTIM period x beacon interval nearest LISTEN_MS (at least 1,
+# and no longer than the listen interval the AP was told), as Broadcom's Android driver computes it
 listen_every() {
-	N=1
+	N=1 LINKINFO="no link"
 	[ "$LISTEN_MS" -gt 0 ] || return 0
 	l=$(timeout 3 iw dev "$IF" link 2> /dev/null)
 	dt=$(echo "$l" | sed -n 's/^[[:space:]]*dtim period:[[:space:]]*\([0-9]*\).*/\1/p')
@@ -163,7 +186,6 @@ always() {
 	setint pm2_sleep_ret "$SLEEP_RET" && say "$IF: the radio sleeps ${SLEEP_RET} ms after the last frame"
 }
 enter_idle() {
-	LINKINFO="no link"
 	listen_every
 	setint bcn_li_dtim $N
 	what="beacons every $N DTIM ($LINKINFO)"
@@ -188,15 +210,56 @@ leave_idle() {
 	say "$IF full listening ($1)"
 }
 
+# evaluate: what the chip should hold now, set if it does not (MODE: what was set, SEEN: the link it was set on)
+evaluate() {
+	if ! iface; then
+		MODE= SEEN=
+		return 0
+	fi
+	link_id
+	if [ "$LINK" != "$SEEN" ]; then
+		# a new firmware, or the link down and up: what the driver set at the start is back
+		case $LINK in *" up") always; MODE= ;; esac
+		SEEN=$LINK
+	elif [ -n "$TICKED" ] && [ "${LINK##* }" = up ] && [ "$SLEEP_RET" -gt 0 ]; then
+		# once a minute, what the chip holds: a reset nobody announced shows here
+		v=$(getint pm2_sleep_ret)
+		if [ -n "$v" ] && [ "$v" != "$SLEEP_RET" ]; then
+			say "$IF: pm2_sleep_ret was $v: everything set again"
+			always
+			MODE=
+		fi
+	fi
+	TICKED=
+	why=
+	case $LINK in *" up") ;; *) why="no link" ;; esac
+	[ -n "$why" ] || ! capturing || why="a capture PCM runs"
+	[ -n "$why" ] || [ "$SCREEN" = off ] || why="the screen is on"
+	[ -n "$why" ] || ! in_call || why="a call"
+	if [ -n "$why" ]; then
+		# at the start too, for what a killed run left in the chip; with no link, at the next link up
+		if [ "$MODE" != full ]; then
+			[ "${LINK##* }" != up ] || leave_idle "$why"
+			MODE=full
+		fi
+	elif [ "$MODE" != idle ]; then
+		enter_idle "the screen is off"
+		MODE=idle
+	fi
+}
+
+mkdir -p "$TMP"
 case "${1:-}" in
 --check)
 	if ! iface; then say "${IF:-no Wi-Fi interface}${DRV:+ ($DRV)}: nothing to do"; exit 0; fi
 	link_id
 	listen_every
+	screen_query
 	why=
-	screen_off || why="the screen is on"
+	[ "$SCREEN" = off ] || why="the screen is on"
 	capturing && why="${why:+$why, }a capture PCM runs"
-	say "$IF ($DRV, link $LINK): ${why:-idle}; idle would listen every $N DTIM; pm2_sleep_ret $SLEEP_RET"
+	in_call && why="${why:+$why, }a call"
+	say "$IF ($DRV, link $LINK): ${why:-idle}; idle would listen every $N DTIM; pm2_sleep_ret $SLEEP_RET (now $(getint pm2_sleep_ret))"
 	exit 0
 	;;
 --leave)
@@ -205,34 +268,60 @@ case "${1:-}" in
 	exit 0
 	;;
 esac
+if ! iface && [ -n "$DRV" ]; then
+	say "$IF is $DRV's: nothing to set from here"
+	exit 0
+fi
 
-trap 'iface && leave_idle "the service stops"; exit 0' TERM INT
-MODE= SEEN=
-while :; do
-	if iface; then
-		link_id
-		if [ "$LINK" != "$SEEN" ]; then
-			# a new firmware, or the link down and up: what the driver set at the start is back
-			case $LINK in *" up") always; MODE= ;; esac
-			SEEN=$LINK
+# the events, one a line, on a FIFO of its own: the screen saver's signals, the kernel's link events, a tick
+rm -f "$TMP/events"
+mkfifo "$TMP/events" || exit 1
+exec 3<> "$TMP/events"
+screen_watch() {
+	mon=
+	trap '[ -z "$mon" ] || kill $mon 2> /dev/null; exit 0' TERM
+	while :; do
+		if session; then
+			echo session
+			as_exec gdbus monitor --session -d org.gnome.ScreenSaver -o /org/gnome/ScreenSaver 2> /dev/null &
+			mon=$!
+			wait $mon
+			mon=
 		fi
-		why=
-		capturing && why="a capture PCM runs"
-		[ -n "$why" ] || screen_off || why="the screen is on"
-		case $LINK in *" up") ;; *) why=${why:-"no link"} ;; esac
-		if [ -n "$why" ]; then
-			# at the start too, for what a killed run left in the chip; with no link, at the next link up
-			if [ "$MODE" != full ]; then
-				[ "${LINK##* }" != up ] || leave_idle "$why"
-				MODE=full
-			fi
-		elif [ "$MODE" != idle ]; then
-			enter_idle "the screen is off"
-			MODE=idle
-		fi
-	elif [ -n "$DRV" ] && [ "$DRV" != brcmfmac ]; then
-		say "$IF is $DRV's: nothing to set from here"
-		exit 0
-	fi
-	sleep "$POLL"
+		sleep "$RETRY"
+	done
+}
+ticker() {
+	t=
+	trap '[ -z "$t" ] || kill $t 2> /dev/null; exit 0' TERM
+	while :; do
+		sleep "$TICK" &
+		t=$!
+		wait $t
+		echo tick
+	done
+}
+screen_watch >&3 &
+W1=$!
+ip -o monitor link >&3 2> /dev/null &
+W2=$!
+ticker >&3 &
+W3=$!
+stop() {
+	kill $W1 $W2 $W3 2> /dev/null
+	iface && [ "$MODE" = idle ] && leave_idle "the service stops"
+	exit 0
+}
+trap stop TERM INT
+MODE= SEEN= TICKED=
+screen_query
+evaluate
+while read -r ev <&3; do
+	case $ev in
+	*ActiveChanged*true*) SCREEN=off ;;
+	*ActiveChanged*false*) SCREEN=on ;;
+	session | *" is owned by "* | *"does not have an owner"*) screen_query ;;
+	tick) TICKED=1 ;;
+	esac
+	evaluate
 done
