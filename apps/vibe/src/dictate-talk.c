@@ -45,6 +45,16 @@
 #define ANDROID_CALLS_MAX      30
 #define ANDROID_TOOL_TIMEOUT_MS 75000
 #define TOOL_TIMEOUT_MS 10000   /* a tool's: then the model is told it took too long */
+/* get_location with Location off waits for the user's answer to the shell's "Turn on Location?", then for a fix */
+#define LOCATION_TOOL_TIMEOUT_MS 60000
+
+static guint
+tool_timeout_ms (const char *name)
+{
+  if (g_str_has_prefix (name, "android_"))
+    return ANDROID_TOOL_TIMEOUT_MS;
+  return g_str_equal (name, "get_location") ? LOCATION_TOOL_TIMEOUT_MS : TOOL_TIMEOUT_MS;
+}
 #define HOLD_AFTER      30      /* characters after a step's first sentence: then it is an answer, and spoken */
 
 /* the first %s is how it uses the phone, as Agent's settings allow (dictate-access.h); the second, today's date; the
@@ -1100,7 +1110,7 @@ offline_run (const char *name, const char *arguments, gpointer data)
     }
   if (status)
     post_status (w->self, w->turn, status);
-  result = dictate_tools_run (name, arguments, &ctx, TOOL_TIMEOUT_MS);
+  result = dictate_tools_run (name, arguments, &ctx, tool_timeout_ms (name));
   post_tool (w->self, w->turn, name, arguments, result, (g_get_monotonic_time () - t0) / 1000.0);
   post_acted (w->self, w->turn, name, result);
   post_status (w->self, w->turn, NULL);
@@ -1677,9 +1687,7 @@ run_calls (DictateTalk *self, Job *job, Writing *w, GPtrArray *calls, guint *use
           if (status)
             post_status (self, job->turn, status);
           ctx.picture = dictate_brain_takes_pictures (self->brain) ? &picture : NULL;
-          result = dictate_tools_run (c->name, c->arguments, &ctx,
-                                      g_str_has_prefix (c->name, "android_") ? ANDROID_TOOL_TIMEOUT_MS
-                                                                              : TOOL_TIMEOUT_MS);
+          result = dictate_tools_run (c->name, c->arguments, &ctx, tool_timeout_ms (c->name));
           (*used)++;
           post_acted (self, job->turn, c->name, result);
         }
