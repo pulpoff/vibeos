@@ -240,8 +240,8 @@ check "a deep sleep, woken by the RTC" wait_log "deep 1\.[0-9] s, woken by IRQ 1
 screen on; sleep 1.5
 check "armed during it: mode 3, pstore console on, 0x100002, 0x1500, MIF step off, UFS 5, mem_sleep deep, the mark on disk" \
 	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 mode=3 pstore=Y eint=1048578 int_en=5376 mif=0 ufs=5 mem_sleep=deep mark=yes'"
-check "and the console loglevel 7, pm_print_times 1, the deep-pending record on the disk" \
-	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 .* loglevel=7 pmtimes=1 pending=yes'"
+check "and the console loglevel 7, pm_print_times 0 (its default), the deep-pending record on the disk" \
+	sh -c "tail -n +$FMARK '$R/fake/log' | grep -q '^mem errno=0 .* loglevel=7 pmtimes=0 pending=yes'"
 check "its line in pmsg0 and the journal, then the journal synced" sh -c "grep -q '^s10e-deep: deep #1 going (boot 11111111): setup [0-9a-f]\{8\}; cpu0 1053 MHz; battery 80 %, 3850 mV, -312 mA, 23.8 C; kernel 7.2.15-s10e-4 #final3 SMP PREEMPT Tue Dec 22 04:59:32 CET 2026; hook [0-9a-f]\{8\}; sleepd ?; pmic modes 333333333333333 sel bf/ff; modules s10e_mif_sleep:12288; eint_wake 0x100002\$' $R/dev/pmsg0 && grep -A1 '^deep #1 going' $R/fake/journal | grep -q '^-- journal synced'"
 check "slept: counted for its setup (tries = slept + the rest), the record gone" sh -c "awk '\$2 >= 1 && \$3 >= 1 && \$2 == \$3 + \$4 + \$5 + \$6 + \$7 { ok = 1 } END { exit !ok }' $R/var/lib/s10e-sleepd/deep-counts && [ ! -e $R/var/lib/s10e-sleepd/deep-pending ]"
 check "all put back after it, mem_sleep s2idle, no mark" sh -c "[ \"\$(cat $R/sys/power/mem_sleep)\" = s2idle ] && [ ! -e $R/var/lib/s10e-sleepd/deep-asleep ]"
@@ -554,7 +554,7 @@ H resume 0 > /dev/null
 
 mark "12b: the console loglevel and pm_print_times, on every way out"
 H prepare > /dev/null
-check "armed: loglevel 7, pm_print_times 1" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 7 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 1 ]"
+check "armed: loglevel 7, pm_print_times 0 (the default)" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 7 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 0 ]"
 t=$(cnt 2); r=$(cnt 4)
 H resume 16 > /dev/null
 check "the kernel refused (resume 16): put back, counted refused" sh -c "[ $(cnt 4) = $((r + 1)) ] && [ $(cnt 2) = $t ]"
@@ -573,8 +573,8 @@ printf '5\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 1 > "$R/sys/power/pm_p
 H prepare > /dev/null; H resume 0 > /dev/null
 check "what was there before goes back (loglevel 5, pm_print_times 1)" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 5 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 1 ]"
 printf '3\t4\t1\t7\n' > "$R/proc/sys/kernel/printk"; echo 0 > "$R/sys/power/pm_print_times"
-S10E_DEEP_PM_TIMES=0 S10E_DEEP_LOGLEVEL=8 H prepare > /dev/null
-check "S10E_DEEP_PM_TIMES=0, S10E_DEEP_LOGLEVEL=8" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 8 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 0 ]"
+S10E_DEEP_PM_TIMES=1 S10E_DEEP_LOGLEVEL=8 H prepare > /dev/null
+check "S10E_DEEP_PM_TIMES=1, S10E_DEEP_LOGLEVEL=8" sh -c "[ \"\$(cut -f1 $R/proc/sys/kernel/printk)\" = 8 ] && [ \"\$(cat $R/sys/power/pm_print_times)\" = 1 ]"
 H resume 0 > /dev/null
 check "put back" armed_back
 mv "$R/sys/power/pm_print_times" "$R/sys/power/pm_print_times.away"

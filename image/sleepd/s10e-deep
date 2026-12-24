@@ -66,10 +66,12 @@
 #     not come back leaves its last lines in console-ramoops (systemd-pstore moves them to /var/lib/systemd/pstore at
 #     the next boot). All 13 deep sleeps of 12-15 ran with it.
 #   - The console loglevel 7 (the first number of /proc/sys/kernel/printk; S10E_DEEP_LOGLEVEL) and
-#     /sys/power/pm_print_times 1 (S10E_DEEP_PM_TIMES; skipped on a kernel without it): with the kernel's loglevel=3
-#     only errors reached the ramoops console, so it kept nothing of a sleep's way down or up. pm_print_times adds
-#     about 1000 lines to the journal per deep sleep (each device's suspend and resume call). Put back by resume like
-#     the rest, after a refused or undone sleep too, and by prepare itself when it fails half-way.
+#     /sys/power/pm_print_times 0 (S10E_DEEP_PM_TIMES; skipped on a kernel without it): with the kernel's loglevel=3
+#     only errors reached the ramoops console, so it kept nothing of a sleep's way down or up. pm_print_times 1 adds
+#     about 1000 lines to the journal per deep sleep (each device's suspend and resume call): 0 from 2026-12-24 on
+#     (1:0.3.0+1; the owner's S10e had it so from 12-23 by a drop-in), S10E_DEEP_PM_TIMES=1 for a sleep to look
+#     into. Put back by resume like the rest, after a refused or undone sleep too, and by prepare itself when it
+#     fails half-way.
 #   - The mark /var/lib/s10e-sleepd/deep-asleep (this boot, the time, the battery), written and synced here, removed
 #     by resume: s10e-sleepd writes the same one around its own deep sleeps, and a boot that finds it from an earlier
 #     boot turns deep sleep off (deep-off). Here it covers a deep sleep made by hand, too.
@@ -126,7 +128,7 @@ EINT_WAKE=$((${S10E_DEEP_EINT_WAKE:-0x100002}))
 PRINTK=$R/proc/sys/kernel/printk
 PM_TIMES=$R/sys/power/pm_print_times
 LOGLEVEL=${S10E_DEEP_LOGLEVEL:-7}
-PMTIMES=${S10E_DEEP_PM_TIMES:-1}
+PMTIMES=${S10E_DEEP_PM_TIMES:-0}
 REGMAP=$R/sys/kernel/debug/regmap
 MODULES=$R/proc/modules
 KVER=$R/proc/sys/kernel/version
