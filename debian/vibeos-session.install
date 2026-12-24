@@ -13,6 +13,9 @@ usr/lib/systemd/system/vibeos-logind-user-refresh.service
 usr/lib/systemd/system/gdm.service.d
 usr/share/vibeos-session/71-vibeos-dock.rules
 usr/lib/udev/rules.d/90-vibeos-internal-storage.rules
+usr/lib/udev/rules.d/90-vibeos-nfc.rules
+usr/lib/systemd/system/neard.service.d
+usr/share/dbus-1/system.d/vibeos-neard.conf
 usr/share/gnome-shell/modes/vibeos.json
 usr/share/gnome-session/sessions/vibeos.session
 usr/lib/systemd/user/gnome-session@vibeos.target.d

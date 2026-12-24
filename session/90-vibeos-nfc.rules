@@ -1,0 +1,5 @@
+# NFC: neard, the tag reader's daemon (Debian's), started as the kernel's NFC adapter comes (nfc0, ...): at boot for a
+# driver built in, later for one loaded as a module. Without an adapter neard does not run at all
+# (neard.service.d/50-vibeos.conf); with one, the shell (extension/nfc.js) powers it and polls only while NFC is on and
+# the device unlocked. A device that masks neard.service (one whose NFC does not work) keeps it masked.
+ACTION!="remove", SUBSYSTEM=="nfc", TAG+="systemd", ENV{SYSTEMD_WANTS}+="neard.service"

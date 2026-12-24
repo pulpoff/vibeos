@@ -64,6 +64,13 @@ install_data('pam.d/vibeos', install_dir: get_option('sysconfdir') / 'pam.d')
 install_data('vibeos.Wakeup.conf', install_dir: datadir / 'dbus-1' / 'system.d')
 # vibeos-datausage's
 install_data('vibeos.DataUsage.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# NFC (the shell's extension/nfc.js, through Debian's neard): neard started as the kernel's adapter comes and only where
+# there is one, and the device's user (netdev) let turn it on and off and poll with it, nothing more (see the files)
+install_data('90-vibeos-nfc.rules', install_dir: prefix / 'lib' / 'udev' / 'rules.d')
+install_data('systemd-system/neard.service.d/50-vibeos.conf', install_dir: systemd_system / 'neard.service.d')
+install_data('vibeos-neard.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# ... the shell's calls let through and the rest refused, on a bus of the test's own (tests/neard-policy.sh)
+test('neard-policy', find_program('tests/neard-policy.sh'), args: [meson.current_source_dir()], timeout: 60)
 # logind leaves the power key's long press to the shell (see the file)
 install_data('logind.conf.d/vibeos-power-key.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
 # logind leaves a cover's lid switch to the shell (see the file)

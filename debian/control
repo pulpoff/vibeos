@@ -192,6 +192,9 @@ Depends: gnome-session (>= 51~),
 # that an upgrade adds, never one the installed version had already: an image installed --no-install-recommends has
 # to name the package itself
 Recommends: vibeos-mobile-shell (>= 51.1.mobile.22-1+vibeos1),
+# NFC tags on a device whose kernel drives an NFC controller (the shell's extension/nfc.js); it runs only where there
+# is one (session/systemd-system/neard.service.d)
+            neard,
 Suggests: gdm3,
 Description: VibeOS session
  A "VibeOS" session for display managers: GNOME's own session with GNOME
@@ -205,6 +208,10 @@ Description: VibeOS session
  A udev rule keeps the phone's own storage (UFS or eMMC: Android's partitions
  and the system's) out of Files and the file picker; SD cards and USB drives
  still show.
+ .
+ NFC: neard starts only where the kernel drives an NFC controller, and the
+ device's user may turn it on and off and look for tags with it, nothing more;
+ the shell reads tags while NFC is on and the device unlocked.
  .
  The session's default apps: App Installer for .deb files, Files for folders.
 
