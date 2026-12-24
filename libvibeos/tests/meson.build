@@ -3,11 +3,11 @@
 test_schemas = custom_target('test-schemas',
   input: ['../../libtonal/data/vibeos.Theme.gschema.xml', 'org.gnome.desktop.interface.gschema.xml',
           '../data/vibeos.Interface.gschema.xml', 'org.gnome.desktop.a11y.interface.gschema.xml',
-          'org.gnome.system.locale.gschema.xml'],
+          'org.gnome.system.locale.gschema.xml', 'org.gnome.system.location.gschema.xml'],
   output: 'gschemas.compiled',
   command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
             '--schema-file=@INPUT0@', '--schema-file=@INPUT1@', '--schema-file=@INPUT2@', '--schema-file=@INPUT3@',
-            '--schema-file=@INPUT4@'])
+            '--schema-file=@INPUT4@', '--schema-file=@INPUT5@'])
 test_theme = executable('test-theme', 'test-theme.c', test_schemas, dependencies: vibeos_dep)
 # no system or user schemas at all (XDG_DATA_DIRS, XDG_DATA_HOME), so that what is installed on the build machine plays no part
 test_env = ['GSETTINGS_BACKEND=memory', 'XDG_DATA_DIRS=/nonexistent', 'XDG_DATA_HOME=/nonexistent',
@@ -86,3 +86,10 @@ test('fit', test_fit, env: test_env)
 test_app_icon = executable('test-app-icon', 'test-app-icon.c', dependencies: [vibeos_dep, dependency('gio-unix-2.0')])
 test('app-icon', test_app_icon,
   args: [meson.project_source_root() / '..' / 'vibeos-launcher' / 'data' / 'vibeos.Shell.gschema.xml'])
+
+# Location's switch (in memory) and its refusals, the shell's offer against a stand-in vibeos.Shell on a D-Bus of the
+# test's own (GTestDBus), the switch followed; then no switch at all. GLib and GIO only, as the file is
+test_location = executable('test-location', 'test-location.c', '../vibeos-location.c', test_schemas,
+  include_directories: include_directories('..'), dependencies: dependency('gio-2.0'))
+test('location', test_location, env: test_env + ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir()], timeout: 60)
+test('location-no-schema', test_location, args: ['no-schema'], env: test_env + ['GSETTINGS_SCHEMA_DIR='])

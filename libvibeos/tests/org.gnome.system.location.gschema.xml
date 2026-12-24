@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For the tests: Location, the switch every app's position goes through (gsettings-desktop-schemas' key) -->
+<schemalist>
+  <schema id="org.gnome.system.location" path="/system/location/">
+    <key name="enabled" type="b">
+      <default>false</default>
+      <summary>Location on</summary>
+    </key>
+  </schema>
+</schemalist>
