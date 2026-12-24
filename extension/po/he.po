@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-shell\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-24 04:17+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -360,6 +360,12 @@ msgstr "אין התראות"
 msgid "Needs an administrator"
 msgstr "נדרש מנהל מערכת"
 
+#. TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+#. (Settings, Location)
+#: pairdialog.js
+msgid "Turn on Location?"
+msgstr "להפעיל את המיקום?"
+
 #. TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name
 #: pairdialog.js
 #, javascript-format
@@ -438,6 +444,28 @@ msgstr "בוצעה התאמה בלי לשאול אותך. אפשר לאשר לו
 msgid "Remove"
 msgstr "הסרה"
 
+#. TRANSLATORS: under "Turn on Location?"; %s is the app's name
+#: pairdialog.js
+#, javascript-format
+msgid "%s needs your location, and Location is off."
+msgstr "האפליקציה %s צריכה את המיקום שלך, אבל המיקום כבוי."
+
+# android: SystemUI hearing_devices_settings_button (several translations, short)
+#: pairdialog.js qs.js
+msgid "Settings"
+msgstr "הגדרות"
+
+#. TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+#. by itself
+#: pairdialog.js
+msgid "Not now"
+msgstr "לא עכשיו"
+
+#. TRANSLATORS: a button of "Turn on Location?": turns Location on for every app
+#: pairdialog.js
+msgid "Turn on"
+msgstr "הפעלה"
+
 #: pairdialog.js
 msgid ""
 "It needs the password of another account, which the tablet cannot ask for "
@@ -488,15 +516,16 @@ msgstr "יש לבטל את נעילת הטלפון כדי להשיב."
 msgid "Tap to try again."
 msgstr "יש להקיש כדי לנסות שוב."
 
+# android: Framework power_off (short)
+#. the panel at its tallest: two rows of buttons, their labels one line
+#: powermenu.js
+msgid "Power off"
+msgstr "כיבוי"
+
 # android: Framework global_action_lockdown (short)
 #: powermenu.js
 msgid "Lockdown"
 msgstr "נעילה"
-
-# android: Framework power_off (short)
-#: powermenu.js
-msgid "Power off"
-msgstr "כיבוי"
 
 # android: Framework global_action_restart (short)
 #: powermenu.js
@@ -610,11 +639,6 @@ msgid_plural "%d apps are active"
 msgstr[0] "אפליקציה פעילה אחת"
 msgstr[1] "%d אפליקציות פעילות"
 msgstr[2] "%d אפליקציות פעילות"
-
-# android: SystemUI hearing_devices_settings_button (several translations, short)
-#: qs.js
-msgid "Settings"
-msgstr "הגדרות"
 
 # android: SystemUI accessibility_quick_settings_power_menu (several translations, short)
 #: qs.js

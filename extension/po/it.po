@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-shell\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-24 04:17+0100\n"
 "PO-Revision-Date: 2026-11-24 19:46+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Italian\n"
@@ -334,6 +334,12 @@ msgstr "Nessuna notifica"
 msgid "Needs an administrator"
 msgstr "Serve un amministratore"
 
+#. TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+#. (Settings, Location)
+#: pairdialog.js
+msgid "Turn on Location?"
+msgstr "Attivare la posizione?"
+
 #. TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name
 #: pairdialog.js
 #, javascript-format
@@ -421,6 +427,27 @@ msgstr ""
 msgid "Remove"
 msgstr "Rimuovi"
 
+#. TRANSLATORS: under "Turn on Location?"; %s is the app's name
+#: pairdialog.js
+#, javascript-format
+msgid "%s needs your location, and Location is off."
+msgstr "%s ha bisogno della tua posizione, ma la posizione è disattivata."
+
+#: pairdialog.js qs.js
+msgid "Settings"
+msgstr "Impostazioni"
+
+#. TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+#. by itself
+#: pairdialog.js
+msgid "Not now"
+msgstr "Non ora"
+
+#. TRANSLATORS: a button of "Turn on Location?": turns Location on for every app
+#: pairdialog.js
+msgid "Turn on"
+msgstr "Attiva"
+
 #: pairdialog.js
 msgid ""
 "It needs the password of another account, which the tablet cannot ask for "
@@ -472,13 +499,14 @@ msgstr "Sblocca il telefono per rispondere."
 msgid "Tap to try again."
 msgstr "Tocca per riprovare."
 
-#: powermenu.js
-msgid "Lockdown"
-msgstr "Blocco"
-
+#. the panel at its tallest: two rows of buttons, their labels one line
 #: powermenu.js
 msgid "Power off"
 msgstr "Spegni"
+
+#: powermenu.js
+msgid "Lockdown"
+msgstr "Blocco"
 
 #: powermenu.js
 msgid "Restart"
@@ -575,10 +603,6 @@ msgid "%d app is active"
 msgid_plural "%d apps are active"
 msgstr[0] "%d app attiva"
 msgstr[1] "%d app attive"
-
-#: qs.js
-msgid "Settings"
-msgstr "Impostazioni"
 
 #: qs.js
 msgid "Power menu"

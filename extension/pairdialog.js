@@ -54,6 +54,11 @@ function title(question) {
         /* TRANSLATORS: an admin prompt that asks for another account's password */
         return _('Needs an administrator');
     }
+    if (question.kind === 'location') {
+        /* TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+           (Settings, Location) */
+        return _('Turn on Location?');
+    }
     if (question.kind === 'microphone') {
         /* TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name */
         return _('Allow %s to use the microphone?').replace('%s', question.name);
@@ -81,7 +86,7 @@ function text(str, sizeSp, wght, colour, width, params = {}) {
 }
 
 // One question on the screen. done(answer) once, from a button or close(). The microphone's (micprompt.js) answers
-// 'yes' or 'no', and null when it is dismissed
+// 'yes' or 'no', and null when it is dismissed; Location's (locationprompt.js) 'yes', 'no' or 'settings'
 export class Dialog {
     constructor(question, done) {
         this._question = question;
@@ -168,6 +173,19 @@ export class Dialog {
         case 'microphone':
             this._buttons([[_("Don't allow"), () => 'no'], [_('Allow'), () => 'yes']]);
             break;
+        case 'location':
+            /* TRANSLATORS: under "Turn on Location?"; %s is the app's name */
+            add(text(_('%s needs your location, and Location is off.').replace('%s', q.name), 14, 400,
+                Color.onSurfaceVariant, w));
+            this._buttons([
+                [_('Settings'), () => 'settings', false, true],
+                /* TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+                   by itself */
+                [_('Not now'), () => 'no'],
+                /* TRANSLATORS: a button of "Turn on Location?": turns Location on for every app */
+                [_('Turn on'), () => 'yes', true],
+            ]);
+            break;
         case 'admin':
             add(text(q.message, 14, 400, Color.onSurfaceVariant, w));
             add(text(TABLET
@@ -252,11 +270,13 @@ export class Dialog {
         return button;
     }
 
-    // [label, what the answer is (null: no), default]
+    // [label, what the answer is (null: no), default, at the start (Android's neutral button)]. Too wide for one line
+    // (a long translation), they stack at the end, the last on top, as Material's stacked buttons do
     _buttons(list) {
         const row = new St.BoxLayout({x_align: Clutter.ActorAlign.END, style: `spacing: ${dp(8)}px;`});
         row.margin_top = dp(BUTTONS_TOP_DP);
-        for (const [label, value, isDefault] of list) {
+        const starts = [];
+        for (const [label, value, isDefault, atStart] of list) {
             // (in a bin: St.Button sets a Clutter.Text child's font and colour from its own style)
             const t = new St.Bin({child: text(label, 14, 500, Color.primary, 0, {line_wrap: false}),
                 y_align: Clutter.ActorAlign.CENTER});
@@ -268,9 +288,29 @@ export class Dialog {
             button.connect('clicked', () => this.answer(value ? value() : null));
             if (isDefault)
                 this._default = button;
+            if (atStart)
+                starts.push(button);
             row.add_child(button);
         }
         this._panel.add_child(row);
+        if (starts.length) {
+            const [, natural] = row.get_preferred_width(-1);
+            if (natural <= this._innerW) {
+                // the start's buttons, then the rest at the end
+                row.x_align = Clutter.ActorAlign.FILL;
+                row.x_expand = true;
+                row.insert_child_above(new St.Widget({x_expand: true}), starts[starts.length - 1]);
+            } else {
+                row.orientation = Clutter.Orientation.VERTICAL;
+                const buttons = row.get_children();
+                for (const b of buttons) {
+                    row.remove_child(b);
+                    b.x_align = Clutter.ActorAlign.END;
+                }
+                for (const b of buttons.reverse())
+                    row.add_child(b);
+            }
+        }
         this._syncDefault();
     }
 

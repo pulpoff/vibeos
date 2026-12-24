@@ -35,6 +35,7 @@ import {KeyLaunch} from './keylaunch.js';
 import {LanguageFollow} from './language.js';
 import {ChargingSounds} from './chargesound.js';
 import {LockSounds} from './locksound.js';
+import {LocationPrompts} from './locationprompt.js';
 import {MicrophonePrompts} from './micprompt.js';
 import {guardMprisPlayers} from './mprisguard.js';
 import {NoWindowMipmaps} from './mipmaps.js';
@@ -368,6 +369,14 @@ export default class VibeosExtension extends Extension {
         } catch (e) {
             logError(e, 'vibeos: the microphone question');
         }
+        // "Turn on Location?" for an app that needs the position while Location is off (vibeos.Shell AskLocation:
+        // locationprompt.js)
+        try {
+            this._locationPrompts = new LocationPrompts(this._keyguard);
+            this._service.setLocationPrompts(this._locationPrompts);
+        } catch (e) {
+            logError(e, 'vibeos: the Location question');
+        }
         // the screen off, the AOD or black, over everything: the power key, the double tap, the timeout
         this._power = new Power(this._keyguard, this._state, this._powerMenu, this._chord);
         Main.layoutManager.addTopChrome(this._power.layer);
@@ -376,6 +385,9 @@ export default class VibeosExtension extends Extension {
             this._pairing.power = this._power;
         overWindows(this._power.layer);
         this._service.setPower(this._power);
+        // ... which asks nothing with the screen off
+        if (this._locationPrompts)
+            this._locationPrompts.power = this._power;
         // ... the panel's alone beside a TV (after the keyguard's hold: its grab goes over the lock screen's)
         this._power.setDisplays(this._hold);
         // ... and the rotation, which watches no turn of the phone with it off
@@ -409,7 +421,8 @@ export default class VibeosExtension extends Extension {
         const nav = this._service.navigation;
         this._modalWatch = new ModalWatch(() => this._power.interactive && !this._power.covered &&
             !this._keyguard.showing && !nav.recentsShown && !this._shade?.isOpen && !this._powerMenu?.showing &&
-            !this._pairing?.showing && !this._micPrompts?.showing && !this._authPrompts?.showing && nav._atHome());
+            !this._pairing?.showing && !this._micPrompts?.showing && !this._locationPrompts?.showing &&
+            !this._authPrompts?.showing && nav._atHome());
         // ... and over them all, the end of uiGroup
         this._endMark = new EndMark();
         // GNOME's on-screen keyboard's keys tick under the finger (paused while VibeOS's keyboard is in use)
@@ -578,6 +591,9 @@ export default class VibeosExtension extends Extension {
         this._destroyBluetooth();
         this._micPrompts?.destroy();
         this._micPrompts = null;
+        this._service?.setLocationPrompts(null);
+        this._locationPrompts?.destroy();
+        this._locationPrompts = null;
         this._powerMenu?.destroy();
         this._powerMenu = null;
         this._volume?.destroy();
