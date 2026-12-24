@@ -39,6 +39,10 @@
 #define PIECE_TILE 16       /* texels: a layer is drawn as the tiles of it that are not clear (pieces.h) */
 /* a tablet's layers for the turned screen are decoded this long after its first (parallax_keep_turned) */
 #define KEEP_DELAY_S 5
+/* no reading for this long while the parallax runs: the accelerometer is looked for again (refind_accel), up to
+ * REFINDS times a run */
+#define REFIND_US 2000000
+#define REFINDS 15
 
 typedef struct {
   char   *file;
@@ -66,6 +70,9 @@ struct Parallax {
   bool        tv;           /* a TV's (parallax_for_tv): every decode in a thread, nothing kept */
   guint       keep_id;      /* the decode for the turned shape, waiting to start */
   bool        running;
+  bool        follows;      /* a set's: it follows an accelerometer once it has one (a still picture never does) */
+  gint64      read_t;       /* monotonic µs of the last reading, or of the start of the wait for one */
+  int         refinds;      /* the accelerometer looked for again in this run */
   char       *accel[3];
   char       *rate;
   AccelIio   *iio;         /* the IIO accelerometer's reader, while the parallax runs */
@@ -385,29 +392,56 @@ find_iio_mount (Parallax *p, const char *dev)
   }
 }
 
+/* the IIO devices' directory, or VIBEOS_ACCEL_DIR in its place: one of a test's, which writes the readings itself */
+static const char *
+accel_base (void)
+{
+  const char *env = g_getenv ("VIBEOS_ACCEL_DIR");
+  return env ? env : ACCEL_DIR;
+}
+
+/* the first IIO device with an accelerometer's raw readings (its directory), or NULL */
+static char *
+find_iio_accel (void)
+{
+  const char *base = accel_base ();
+  g_autoptr (GDir) dir = g_dir_open (base, 0, NULL);
+  const char *name;
+  while (dir && (name = g_dir_read_name (dir))) {
+    g_autofree char *x = g_build_filename (base, name, "in_accel_x_raw", NULL);
+    if (g_file_test (x, G_FILE_TEST_EXISTS))
+      return g_build_filename (base, name, NULL);
+  }
+  return NULL;
+}
+
+/* the IIO accelerometer of the device directory dev from now on: its readings' files and its mount matrix */
+static void
+use_iio (Parallax *p, const char *dev)
+{
+  static const double id[9] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+  memcpy (p->mount, id, sizeof id);
+  const char *axes[] = { "x", "y", "z" };
+  for (int i = 0; i < 3; i++) {
+    g_autofree char *f = g_strdup_printf ("in_accel_%s_raw", axes[i]);
+    g_free (p->accel[i]);
+    p->accel[i] = g_build_filename (dev, f, NULL);
+  }
+  g_free (p->rate);
+  p->rate = g_build_filename (dev, "in_accel_sampling_frequency", NULL);
+  if (!g_getenv ("VIBEOS_ACCEL_DIR"))
+    find_iio_mount (p, dev);
+}
+
 static void
 find_accel (Parallax *p)
 {
   static const double id[9] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
   memcpy (p->mount, id, sizeof id);
-  /* VIBEOS_ACCEL_DIR: a directory in place of the IIO devices', for a test that writes the readings itself */
-  const char *base = g_getenv ("VIBEOS_ACCEL_DIR") ? g_getenv ("VIBEOS_ACCEL_DIR") : ACCEL_DIR;
-  g_autoptr (GDir) dir = g_dir_open (base, 0, NULL);
-  const char *name;
-  while (dir && (name = g_dir_read_name (dir))) {
-    g_autofree char *x = g_build_filename (base, name, "in_accel_x_raw", NULL);
-    if (!g_file_test (x, G_FILE_TEST_EXISTS))
-      continue;
-    const char *axes[] = { "x", "y", "z" };
-    for (int i = 0; i < 3; i++) {
-      g_autofree char *f = g_strdup_printf ("in_accel_%s_raw", axes[i]);
-      p->accel[i] = g_build_filename (base, name, f, NULL);
-    }
-    p->rate = g_build_filename (base, name, "in_accel_sampling_frequency", NULL);
-    if (!g_getenv ("VIBEOS_ACCEL_DIR")) {
-      g_autofree char *dev = g_build_filename (base, name, NULL);
-      find_iio_mount (p, dev);
-    }
+  p->follows = true;
+  g_autofree char *dev = find_iio_accel ();
+  if (dev) {
+    use_iio (p, dev);
     return;
   }
   if (ssc_load ()) {
@@ -416,7 +450,14 @@ find_accel (Parallax *p)
     find_ssc_mount (p);
     return;
   }
-  g_message ("parallax: no accelerometer, the wallpaper stays still");
+  g_message ("parallax: no accelerometer for now, looked for again each time the home shows");
+}
+
+/* a sensor to follow: an IIO accelerometer's files, or the sensor hub's through libssc */
+static bool
+has_accel (const Parallax *p)
+{
+  return p->accel[0] || p->use_ssc;
 }
 
 static void
@@ -434,8 +475,36 @@ set_rate (Parallax *p, int hz)
   close (fd);
 }
 
+/* An accelerometer looked for again while none reads: an IIO one that came after the launcher started (a driver
+ * loaded late: the Galaxy S9's sensor hub, brought up while the session ran, went unfollowed until the launcher
+ * started again, as it had found none and fallen back to libssc), or the one read come back under another device
+ * number. The one read stays while its files are there (its readings fail for now: a sensor hub booting its
+ * firmware). Running, the new one is read from now on. */
+static void
+refind_accel (Parallax *p)
+{
+  if (p->accel[0] && g_file_test (p->accel[0], G_FILE_TEST_EXISTS))
+    return;
+  g_autofree char *dev = find_iio_accel ();
+  if (!dev)
+    return;
+  g_message ("parallax: the accelerometer at %s%s", dev, p->use_ssc ? ", in place of the sensor hub's" : "");
+  if (p->running) {
+    ssc_stop (p);
+    accel_iio_stop (p->iio);
+    p->iio = NULL;
+  }
+  p->use_ssc = false;
+  use_iio (p, dev);
+  p->have_g = false;        /* the filter starts again from the new one's first reading */
+  if (p->running) {
+    p->iio = accel_iio_start (p->accel, p->held ? 0 : G_USEC_PER_SEC / RATE_RUN);
+    set_rate (p, p->follow ? RATE_RUN : RATE_IDLE);
+  }
+}
+
 static bool
-read_raw (Parallax *p, double g[3])
+read_source (Parallax *p, double g[3])
 {
   if (p->use_ssc) {
     if (p->ssc_opened && !p->ssc_retry && g_get_monotonic_time () - p->ssc_last > SSC_QUIET_US) {
@@ -448,6 +517,24 @@ read_raw (Parallax *p, double g[3])
     return true;
   }
   return p->iio && accel_iio_latest (p->iio, g);
+}
+
+/* the latest reading. None for REFIND_US while the parallax runs (no reading is asked for while it is held, and the
+ * wait starts again as it is let go), the accelerometer is looked for again, at most REFINDS times a run: a time
+ * compared at each reading, and a look into the IIO devices' directory every REFIND_US at most. */
+static bool
+read_raw (Parallax *p, double g[3])
+{
+  bool ok = read_source (p, g);
+  gint64 now = g_get_monotonic_time ();
+  if (ok) {
+    p->read_t = now;
+  } else if (now - p->read_t >= REFIND_US && p->refinds < REFINDS) {
+    p->read_t = now;
+    p->refinds++;
+    refind_accel (p);
+  }
+  return ok;
 }
 
 /* a reading on the screen's axes as it shows: the sensor's through the mount matrix onto the panel's, then turned
@@ -592,8 +679,8 @@ follow (gpointer data)
 static void
 follow_start (Parallax *p)
 {
-  if (p->follow || !p->running || p->held || p->release_t)
-    return;
+  if (p->follow || !p->running || p->held || p->release_t || !has_accel (p))
+    return;                 /* with no accelerometer, nothing is polled */
   if (p->idle) {
     g_source_remove (p->idle);
     p->idle = 0;
@@ -669,9 +756,10 @@ parallax_hold (Parallax *p, bool hold)
       set_rate (p, RATE_IDLE);      /* held: the reader's thread pauses, and the hold's end wakes it */
     return;
   }
-  if (!p->running)
+  if (!p->running || !has_accel (p))
     return;
   set_rate (p, RATE_RUN);
+  p->read_t = g_get_monotonic_time ();   /* no readings were asked for while held */
   p->from_ox = p->qx;               /* from the picture as it was held */
   p->from_oy = p->qy;
   p->release_t = g_get_monotonic_time ();
@@ -1088,10 +1176,14 @@ parallax_set_transform (Parallax *p, int transform)
 void
 parallax_run (Parallax *p, bool run)
 {
-  if (!p || p->running == run || (!p->accel[0] && !p->use_ssc))
+  if (!p || p->running == run || !p->follows)
     return;                 /* a still picture has no sensor to follow */
+  if (run)
+    refind_accel (p);       /* shown with no IIO accelerometer (or its device gone): one may have come since */
   p->running = run;
   p->still = 0;
+  p->refinds = 0;
+  p->read_t = g_get_monotonic_time ();
   set_rate (p, run ? RATE_RUN : RATE_IDLE);
   if (run) {
     if (p->accel[0])

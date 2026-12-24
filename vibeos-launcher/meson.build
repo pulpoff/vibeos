@@ -167,6 +167,16 @@ test('accel-iio', executable('test-accel-iio', 'tests/test-accel-iio.c', 'src/ac
                              include_directories: include_directories('src'),
                              dependencies: [dependency('glib-2.0'), dependency('threads')]))
 
+# the parallax's accelerometer when it comes after the launcher started, or comes back as another IIO device: followed
+# from the next showing of the home, or 2 s after its readings stop; parallax.c without the GPU and the pictures
+test('parallax-accel', executable('test-parallax-accel', 'tests/test-parallax-accel.c', 'src/parallax.c',
+                                  'src/accel-iio.c',
+                                  include_directories: include_directories('src'),
+                                  dependencies: [dependency('glib-2.0'), dependency('gio-2.0'),
+                                                 dependency('json-glib-1.0'), dependency('gdk-pixbuf-2.0'),
+                                                 dependency('threads'), libm]),
+     timeout: 60)
+
 # an app installed while the launcher runs has its own icon: the icon theme's folders are listed again after a reset
 test('icon-theme', executable('test-icon-theme', 'tests/test-icon-theme.c', 'src/image.c',
                               include_directories: include_directories('src'),
