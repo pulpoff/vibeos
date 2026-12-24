@@ -16,6 +16,8 @@
 //   I  the app leaving the bus takes the dialog away: false, nothing remembered; one of two leaving does not
 //   J  destroyed with the dialog up: false, the dialog gone
 //   K  buttons too wide for one line stack at the end, Turn on on top
+//   L  in a sculpted look of the Top shade (Business, Space): the look's plate under the words, the
+//      words in its colours, the buttons in its accent
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -118,7 +120,7 @@ const button = (root, label) => root &&
     [...actors(root)].find(a => a instanceof St.Button && a.accessible_name === label);
 const texts = root => root ? [...actors(root)].filter(a => a instanceof Clutter.Text).map(a => a.text) : [];
 const dialogs = () => Main.layoutManager.modalDialogGroup.get_children().filter(a => a.visible &&
-    a.get_n_children() === 1 && a.get_first_child().constructor.name.includes('BoxLayout'));
+    a.name === 'vibeosDialog');
 const dialogLayer = () => dialogs()[0] ?? null;
 
 // the dialog up and laid out, its enter animation over (a tap before the first layout lands nowhere)
@@ -364,6 +366,49 @@ export async function run() {
     }
     await shot('location-prompt-stacked');
     narrow.close();
+    await until(() => !dialogLayer(), 2000);
+
+    // L: the sculpted looks
+    const {SKINS, SkinSurface} = await import(`file://${DIR}/ext/skin.js`);
+    const rgb = c => [c.red, c.green, c.blue].join(',');
+    const textOf = (root, str) => [...actors(root)].find(a => a instanceof Clutter.Text && a.text === str);
+    for (const look of ['vibeos-business', 'vibeos-space']) {
+        shellSettings.set_string('shade-notification-theme', look);
+        const skin = SKINS[look];
+        const d = new Dialog({kind: 'location', name: 'Navi'}, () => {});
+        d.show();
+        // (its plate's picture is made on its first frame, which under qemu takes long: the enter animation over,
+        // and a frame drawn after it)
+        await until(() => !d._anim, 20000);
+        await sleep(1500);
+        layer = dialogLayer();
+        const plates = layer ? [...actors(layer)].filter(a => a instanceof SkinSurface) : [];
+        check(`L ${look}: the look's plate`, plates.length === 1 && plates[0].visible && plates[0].skin === skin,
+            `${plates.length}`);
+        const sheet = layer?.get_first_child();
+        if (plates.length && sheet) {
+            const [pw, ph] = plates[0].get_size(), m = plates[0].margin;
+            check(`L ${look}: ... as large as the dialog`, Math.abs(pw - 2 * m - sheet.width) < 2 &&
+                Math.abs(ph - 2 * m - sheet.height) < 2, `${pw} ${ph} ${m} ${sheet.width} ${sheet.height}`);
+        }
+        const t = layer && textOf(layer, 'Turn on Location?');
+        const body = layer && textOf(layer, 'Navi needs your location, and Location is off.');
+        const on = layer && textOf(layer, 'Turn on');
+        check(`L ${look}: the words in its colours`, !!t && !!body && rgb(t.color) === skin.text.label.join(',') &&
+            rgb(body.color) === skin.text.secondary.join(','), t && body ? `${rgb(t.color)} ${rgb(body.color)}` : '');
+        check(`L ${look}: the buttons in its accent`, !!on && rgb(on.color) === skin.accent.join(','),
+            on ? rgb(on.color) : '');
+        await shot(`location-prompt-${look}`);
+        d.close();
+        await until(() => !dialogLayer(), 2000);
+    }
+    shellSettings.set_string('shade-notification-theme', 'vibeos');
+    const plain = new Dialog({kind: 'location', name: 'Navi'}, () => {});
+    plain.show();
+    await sleep(500);
+    layer = dialogLayer();
+    check('L: the VibeOS look again: no plate', layer && ![...actors(layer)].some(a => a instanceof SkinSurface));
+    plain.close();
     await until(() => !dialogLayer(), 2000);
 
     say(failures ? `FAILED ${failures}` : 'ALL PASSED');

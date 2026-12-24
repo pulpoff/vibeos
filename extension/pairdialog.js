@@ -11,7 +11,10 @@
 // gave up on it).
 //
 // The dialog sits in modalDialogGroup, under the on-screen keyboard (the input panel group, which takes input through
-// the dialog's grab), and moves up out of the keyboard's way.
+// the dialog's grab), and moves up out of the keyboard's way. In a sculpted look of the Top shade (Settings: Business,
+// Space) it is that look's: its plate the look's card (Business's leather, Space's gunmetal), its
+// words the look's, its buttons in the look's accent; every dialog of the shell's that is this one (Bluetooth, the
+// microphone, Location, an admin's prompt).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -26,7 +29,10 @@ import {REMOVE} from './bluetooth.js';
 import {_} from './l10n.js';
 import {animate, bezier} from './motion.js';
 import {Color, cogl, font, pickedFont, rgba} from './palette.js';
+import {PlateSkin} from './qsskin.js';
 import {openSettings} from './settings.js';
+import {shadeLook} from './shellthemes.js';
+import {PART, skinOf} from './skin.js';
 import {TABLET, WIDTH, dp, sp} from './units.js';
 
 // Material 3's alert dialog: 24 dp padding, 28 dp corners, 280-560 dp wide, the headline 24 sp, the text 14 sp,
@@ -85,6 +91,15 @@ function text(str, sizeSp, wght, colour, width, params = {}) {
     return t;
 }
 
+// the dialog's colours: Material's, or the sculpted look's (@skin, skin.js's) on its plate
+function colours(skin) {
+    return skin
+        ? {plate: null, title: skin.text.label, body: skin.text.secondary, primary: skin.accent,
+            onPrimary: skin.card.glyphOn}
+        : {plate: Color.surfaceContainerHigh, title: Color.onSurface, body: Color.onSurfaceVariant,
+            primary: Color.primary, onPrimary: Color.onPrimary};
+}
+
 // One question on the screen. done(answer) once, from a button or close(). The microphone's (micprompt.js) answers
 // 'yes' or 'no', and null when it is dismissed; Location's (locationprompt.js) 'yes', 'no' or 'settings'
 export class Dialog {
@@ -97,14 +112,30 @@ export class Dialog {
         this._entry = null;
         this._alphanumeric = false;
 
-        this.layer = new St.Widget({reactive: true, visible: false});
+        // (named for the tests, which find it by that)
+        this.layer = new St.Widget({name: 'vibeosDialog', reactive: true, visible: false});
+        // the sheet: the plate (a sculpted look's, under the rest) and the panel of words and buttons over it, shown
+        // and scaled together
+        this._skin = skinOf(shadeLook());
+        this._c = colours(this._skin);
+        this._sheet = new St.Widget();
+        this._back = new St.Widget({
+            style: this._c.plate ? `background-color: ${rgba(this._c.plate)}; border-radius: ${dp(CORNER_DP)}px;`
+                : null,
+        });
+        this._sheet.add_child(this._back);
+        if (this._skin) {
+            const card = this._skin.card;
+            this._plate = new PlateSkin(this._back, this._skin, PART.CARD, {bakeH: card.bake, cap: card.cap,
+                blend: card.blend, radius: card.radius});
+        }
         this._panel = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             reactive: true,
-            style: `background-color: ${rgba(Color.surfaceContainerHigh)}; border-radius: ${dp(CORNER_DP)}px; ` +
-                `padding: ${dp(PAD_DP)}px;`,
+            style: `padding: ${dp(PAD_DP)}px;`,
         });
-        this.layer.add_child(this._panel);
+        this._sheet.add_child(this._panel);
+        this.layer.add_child(this._sheet);
         this.layer.connect('key-press-event', (_a, event) => {
             if (event.get_key_symbol() === Clutter.KEY_Escape) {
                 this.answer(null);
@@ -132,32 +163,32 @@ export class Dialog {
                 actor.margin_top = dp(gapDp);
             this._panel.add_child(actor);
         };
-        add(text(title(q), 24, 400, Color.onSurface, w));
+        add(text(title(q), 24, 400, this._c.title, w));
 
         switch (q.kind) {
         case 'pin':
             add(this._field(PIN_MAX));
-            add(text(_('Usually 0000 or 1234'), 12, 400, Color.onSurfaceVariant, w), 4);
+            add(text(_('Usually 0000 or 1234'), 12, 400, this._c.body, w), 4);
             add(this._checkbox(_('PIN contains letters or symbols')));
             add(text(_('You may also need to type this PIN on the other device.'), 14, 400,
-                Color.onSurfaceVariant, w));
+                this._c.body, w));
             this._buttons([[_('Cancel'), null], [_('Pair'), () => this._typed(), true]]);
             break;
         case 'passkey':
             /* TRANSLATORS: the passkey (six digits) to type here, as the other device shows it */
-            add(text(_('Type the passkey shown on the other device.'), 14, 400, Color.onSurfaceVariant, w));
+            add(text(_('Type the passkey shown on the other device.'), 14, 400, this._c.body, w));
             add(this._field(PASSKEY_LEN));
             this._buttons([[_('Cancel'), null], [_('Pair'), () => this._typed(), true]]);
             break;
         case 'confirm':
-            add(text(_('Bluetooth pairing code'), 14, 400, Color.onSurfaceVariant, w));
+            add(text(_('Bluetooth pairing code'), 14, 400, this._c.body, w));
             add(this._code(q.code), 8);
             this._buttons([[_('Cancel'), null], [_('Pair'), () => true]]);
             break;
         case 'display':
             /* TRANSLATORS: over the code shown here, for a keyboard (the other device) to type */
             add(text(_('Type this code on the other device, then press Return or Enter.'), 14, 400,
-                Color.onSurfaceVariant, w));
+                this._c.body, w));
             add(this._code(q.code), 8);
             this._buttons([[_('Cancel'), null]]);
             break;
@@ -167,7 +198,7 @@ export class Dialog {
         case 'connect':
             /* TRANSLATORS: under "<device> wants to connect", for a device paired with no question on the phone */
             add(text(_('It was paired without asking you. Allow it to connect from now on, or remove it.'), 14, 400,
-                Color.onSurfaceVariant, w));
+                this._c.body, w));
             this._buttons([[_('Remove'), () => REMOVE], [_('Allow'), () => true]]);
             break;
         case 'microphone':
@@ -176,7 +207,7 @@ export class Dialog {
         case 'location':
             /* TRANSLATORS: under "Turn on Location?"; %s is the app's name */
             add(text(_('%s needs your location, and Location is off.').replace('%s', q.name), 14, 400,
-                Color.onSurfaceVariant, w));
+                this._c.body, w));
             this._buttons([
                 [_('Settings'), () => 'settings', false, true],
                 /* TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
@@ -187,11 +218,11 @@ export class Dialog {
             ]);
             break;
         case 'admin':
-            add(text(q.message, 14, 400, Color.onSurfaceVariant, w));
+            add(text(q.message, 14, 400, this._c.body, w));
             add(text(TABLET
                 ? _('It needs the password of another account, which the tablet cannot ask for here.')
                 : _('It needs the password of another account, which the phone cannot ask for here.'),
-            14, 400, Color.onSurfaceVariant, w));
+            14, 400, this._c.body, w));
             this._buttons([[_('OK'), null]]);
             break;
         default:        // authorize: a device pairing without a code
@@ -200,7 +231,7 @@ export class Dialog {
     }
 
     _code(code) {
-        const t = text(code, 36, 500, Color.onSurface, this._innerW, {line_alignment: Pango.Alignment.CENTER});
+        const t = text(code, 36, 500, this._c.title, this._innerW, {line_alignment: Pango.Alignment.CENTER});
         t.x_align = Clutter.ActorAlign.CENTER;
         return t;
     }
@@ -210,9 +241,9 @@ export class Dialog {
             can_focus: true,
             x_expand: true,
             height: dp(FIELD_H_DP),
-            style: `border: ${dp(2)}px solid ${rgba(Color.primary)}; border-radius: ${dp(4)}px; ` +
-                `padding: 0 ${dp(16)}px; background-color: transparent; color: ${rgba(Color.onSurface)}; ` +
-                `caret-color: ${rgba(Color.primary)}; font-size: ${sp(16)}px; ` +
+            style: `border: ${dp(2)}px solid ${rgba(this._c.primary)}; border-radius: ${dp(4)}px; ` +
+                `padding: 0 ${dp(16)}px; background-color: transparent; color: ${rgba(this._c.title)}; ` +
+                `caret-color: ${rgba(this._c.primary)}; font-size: ${sp(16)}px; ` +
                 `font-family: ${pickedFont() ? `"${pickedFont()}", ` : ''}"Google Sans Flex";`,
         });
         const ct = entry.clutter_text;
@@ -241,19 +272,19 @@ export class Dialog {
         const row = new St.BoxLayout({style: `spacing: ${dp(16)}px;`});
         const box = new St.Widget({width: dp(CHECK_DP), height: dp(CHECK_DP), y_align: Clutter.ActorAlign.CENTER,
             layout_manager: new Clutter.BinLayout()});
-        const tick = text('\u2713', CHECK_DP - 4, 700, Color.onPrimary, 0, {line_wrap: false,
+        const tick = text('\u2713', CHECK_DP - 4, 700, this._c.onPrimary, 0, {line_wrap: false,
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
         box.add_child(tick);
         const button = new St.Button({can_focus: true, button_mask: St.ButtonMask.PRIMARY, accessible_name: label,
             toggle_mode: true, child: row});
         row.add_child(box);
-        row.add_child(text(label, 14, 400, Color.onSurface, this._innerW - dp(CHECK_DP + 16)));
+        row.add_child(text(label, 14, 400, this._c.title, this._innerW - dp(CHECK_DP + 16)));
         const sync = () => {
             const on = button.checked;
             tick.visible = on;
             box.style = on
-                ? `background-color: ${rgba(Color.primary)}; border-radius: ${dp(2)}px;`
-                : `border: ${dp(2)}px solid ${rgba(Color.onSurfaceVariant)}; border-radius: ${dp(2)}px;`;
+                ? `background-color: ${rgba(this._c.primary)}; border-radius: ${dp(2)}px;`
+                : `border: ${dp(2)}px solid ${rgba(this._c.body)}; border-radius: ${dp(2)}px;`;
         };
         button.connect('notify::checked', () => {
             sync();
@@ -278,7 +309,7 @@ export class Dialog {
         const starts = [];
         for (const [label, value, isDefault, atStart] of list) {
             // (in a bin: St.Button sets a Clutter.Text child's font and colour from its own style)
-            const t = new St.Bin({child: text(label, 14, 500, Color.primary, 0, {line_wrap: false}),
+            const t = new St.Bin({child: text(label, 14, 500, this._c.primary, 0, {line_wrap: false}),
                 y_align: Clutter.ActorAlign.CENTER});
             const button = new St.Button({
                 can_focus: true, button_mask: St.ButtonMask.PRIMARY, accessible_name: label, child: t,
@@ -342,10 +373,12 @@ export class Dialog {
         const w = this._innerW + 2 * dp(PAD_DP);
         this._panel.width = w;
         const [, h] = this._panel.get_preferred_height(w);
+        this._back.set_size(w, h);
+        this._sheet.set_size(w, h);
         const kb = Main.layoutManager.keyboardBox;
         const free = kb.visible && kb.height > 0 ? Math.max(monitor.height - kb.height, h + 2 * dp(MARGIN_DP))
             : monitor.height;
-        this._panel.set_position(Math.round((monitor.width - w) / 2),
+        this._sheet.set_position(Math.round((monitor.width - w) / 2),
             Math.max(dp(MARGIN_DP), Math.round((free - h) / 2)));
     }
 
@@ -404,10 +437,10 @@ export class Dialog {
             interpolator: enter ? STANDARD : STANDARD_ACCELERATE,
             onUpdate: p => {
                 const alpha = enter ? p : 1 - p;
-                this._panel.opacity = Math.round(alpha * 255);
+                this._sheet.opacity = Math.round(alpha * 255);
                 const s = enter ? 0.9 + 0.1 * p : 1;
-                this._panel.set_pivot_point(0.5, 0.5);
-                this._panel.set_scale(s, s);
+                this._sheet.set_pivot_point(0.5, 0.5);
+                this._sheet.set_scale(s, s);
                 this.layer.background_color = cogl(Color.black, DIM * alpha);
             },
             onDone: () => {
@@ -421,6 +454,8 @@ export class Dialog {
         this.hide();
         Main.layoutManager.keyboardBox.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
+        this._plate?.destroy();
+        this._plate = null;
         this.layer.destroy();
         const done = this._done;
         this._done = null;

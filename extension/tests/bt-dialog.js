@@ -130,8 +130,8 @@ const buttons = root => [...actors(root)].filter(a => a instanceof St.Button);
 const button = (root, label) => buttons(root).find(b => b.accessible_name === label);
 
 function dialogLayer() {
-    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.get_n_children() === 1 &&
-        a.get_first_child().constructor.name.includes('BoxLayout')) ?? null;
+    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.name === 'vibeosDialog') ??
+        null;
 }
 
 function ourNotifications() {

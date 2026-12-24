@@ -88,8 +88,8 @@ const button = (root, label) => [...actors(root)].find(a => a instanceof St.Butt
 const texts = root => [...actors(root)].filter(a => a instanceof Clutter.Text).map(a => a.text);
 
 function dialogLayer() {
-    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.get_n_children() === 1 &&
-        a.get_first_child().constructor.name.includes('BoxLayout')) ?? null;
+    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.name === 'vibeosDialog') ??
+        null;
 }
 
 // the permission store: what is written and taken away, in order
@@ -252,7 +252,7 @@ export async function run() {
         Gio.BusNameOwnerFlags.NONE, null, null, null);
     await sleep(500);
     const layers = Main.layoutManager.modalDialogGroup.get_children().filter(a => a.visible &&
-        a.get_n_children() === 1 && a.get_first_child().constructor.name.includes('BoxLayout'));
+        a.name === 'vibeosDialog');
     check('G: one dialog', layers.length === 1, `${layers.length}`);
     check('G: other names left alone', writes.slice(asks).every(w => w[3] === 'org.example.Voice'));
     Gio.bus_unown_name(second);
