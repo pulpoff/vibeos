@@ -282,7 +282,57 @@ nb_tab_apply_reach (NbTab *t)
 typedef struct {
   WebKitPermissionRequest *req;
   char                    *origin;
+  gboolean                 gesture;  /* a location request that followed the user's tap or key in the page */
 } Ask;
+
+/* a site's location request follows the user's tap or key when it comes this soon after it (as HTML's transient
+ * activation) */
+#define GESTURE_US (5 * G_USEC_PER_SEC)
+
+static gboolean
+on_page_input (GtkEventControllerLegacy *c, GdkEvent *event, NbTab *t)
+{
+  GdkEventType type = gdk_event_get_event_type (event);
+  if (type == GDK_BUTTON_PRESS || type == GDK_TOUCH_END || type == GDK_KEY_PRESS)
+    t->last_input = g_get_monotonic_time ();
+  return GDK_EVENT_PROPAGATE;
+}
+
+static gboolean
+location_settled (gpointer data)
+{
+  webkit_permission_request_allow (data);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+location_answered (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (WebKitPermissionRequest) req = data;
+  g_autoptr (GError) error = NULL;
+  gboolean on = vibeos_location_ask_finish (res, &error);
+  if (error)
+    g_message ("location: the shell cannot ask: %s", error->message);
+  /* the site keeps the user's yes either way: with Location still off WebKit tells the page there is no position. On,
+   * GeoClue is asked once the shell's location agent has told it (vibeos-location.h) */
+  if (on)
+    g_timeout_add_full (G_PRIORITY_DEFAULT, VIBEOS_LOCATION_SETTLE_MS, location_settled, g_object_ref (req),
+                        g_object_unref);
+  else
+    webkit_permission_request_allow (req);
+}
+
+/* the site may have the location. With Location off, a request that followed the user's tap (a "locate me") gets the
+ * shell's "Turn on Location?" first; a page that asks by itself (a watchPosition as it loads) gets no system question */
+static void
+allow_location (WebKitPermissionRequest *req, gboolean gesture)
+{
+  if (!gesture || vibeos_location_enabled ()) {
+    webkit_permission_request_allow (req);
+    return;
+  }
+  vibeos_location_ask (NB_APP_ID, TRUE, NULL, location_answered, g_object_ref (req));
+}
 
 static void
 ask_free (Ask *ask)
@@ -304,7 +354,7 @@ on_location_response (NbDialog *d, int response, Ask *ask)
   /* Allow and Block are kept for the origin; Deny for now is not */
   if (response == NB_RESPONSE_OK) {
     remember_location (ask->origin, TRUE);
-    webkit_permission_request_allow (ask->req);
+    allow_location (ask->req, ask->gesture);
   } else {
     if (response == NB_RESPONSE_OTHER)
       remember_location (ask->origin, FALSE);
@@ -344,10 +394,11 @@ on_permission (WebKitWebView *v, WebKitPermissionRequest *req, NbTab *t)
       webkit_permission_request_deny (req);
       return TRUE;
     }
+    gboolean gesture = t->last_input && g_get_monotonic_time () - t->last_input <= GESTURE_US;
     int kept = nb_store_get_origin (nb->store, "locationOrigins", origin);
     if (kept >= 0) {
       if (kept)
-        webkit_permission_request_allow (req);
+        allow_location (req, gesture);
       else
         webkit_permission_request_deny (req);
       return TRUE;
@@ -363,6 +414,7 @@ on_permission (WebKitWebView *v, WebKitPermissionRequest *req, NbTab *t)
     Ask *ask = g_new0 (Ask, 1);
     ask->req = g_object_ref (req);
     ask->origin = g_strdup (origin);
+    ask->gesture = gesture;
     g_object_set_data_full (G_OBJECT (d), "nb-data", ask, (GDestroyNotify) ask_free);
 g_signal_connect (d, "response", G_CALLBACK (on_location_response), ask);
     nb_dialog_present (d, t->win);
@@ -1046,6 +1098,12 @@ make_view (NbTab *t)
   g_signal_connect (v, "decide-policy", G_CALLBACK (on_decide), t);
   g_signal_connect (v, "context-menu", G_CALLBACK (on_context_menu), t);
   g_signal_connect (v, "permission-request", G_CALLBACK (on_permission), t);
+  /* the user's taps and keys in the page, before WebKit has them (and left to it): a site's location request may
+   * follow one */
+  GtkEventController *input = gtk_event_controller_legacy_new ();
+  gtk_event_controller_set_propagation_phase (input, GTK_PHASE_CAPTURE);
+  g_signal_connect (input, "event", G_CALLBACK (on_page_input), t);
+  gtk_widget_add_controller (GTK_WIDGET (v), input);
   g_signal_connect (v, "authenticate", G_CALLBACK (on_authenticate), t);
   g_signal_connect (v, "enter-fullscreen", G_CALLBACK (on_enter_fullscreen), t);
   g_signal_connect (v, "leave-fullscreen", G_CALLBACK (on_leave_fullscreen), t);

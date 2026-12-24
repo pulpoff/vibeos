@@ -88,6 +88,8 @@ struct _NbTab {
   gboolean       incognito, desktop, fullscreen, pwa_fullscreen;
   char          *shortcut_id;
   gboolean       closing;
+  gint64         last_input;      /* monotonic: the user's last tap or key in the page, which a site's location request
+                                     may follow (as a browser's transient activation) */
   /* the URL bar (nb-urlbar.c) */
   GtkWidget     *bar, *bar_stack, *incog_icon, *lock, *entry, *count, *count_label, *more, *progress;
   GtkWidget     *find_entry, *find_count, *find_clear, *find_prev, *find_next;
