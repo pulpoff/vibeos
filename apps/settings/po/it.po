@@ -345,6 +345,15 @@ msgstr "Preferenze di connessione"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth condivisione stampa"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc tag etichetta etichette adesivo adesivi campo vicino contactless"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Condivisione"
@@ -3322,6 +3331,14 @@ msgstr "VPN, rete cablata, proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "Visibile come «%s» agli altri dispositivi"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, condivisione, stampa"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, condivisione"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3353,6 +3370,19 @@ msgstr "Bluetooth, condivisione"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Nome del dispositivo, visibilità"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Usa NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Finché l’NFC è attivo e il telefono è sbloccato, legge i tag e gli adesivi NFC avvicinati: un link si apre nella sua app, un testo si può copiare e un contatto aggiungere a Contatti. I pagamenti contactless non sono supportati."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Finché l’NFC è attivo e il tablet è sbloccato, legge i tag e gli adesivi NFC avvicinati: un link si apre nella sua app, un testo si può copiare e un contatto aggiungere a Contatti. I pagamenti contactless non sono supportati."
 
 #: src/ns-pages.c
 msgctxt "Night Light schedule"

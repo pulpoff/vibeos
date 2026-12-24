@@ -162,6 +162,9 @@ test('fpmodel', executable('test-fpmodel', 'tests/test-fpmodel.c', link_with: fp
 i18n.merge_file(input: 'data/vibeos.Settings.desktop.in', output: 'vibeos.Settings.desktop', type: 'desktop',
                 po_dir: 'po', install: true, install_dir: get_option('datadir') / 'applications')
 install_data('data/vibeos.Settings.svg', install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps')
+# NFC's (Connection preferences, and the shell's notifications of NFC tags), from Android's tile
+install_data('data/vibeos-nfc-symbolic.svg',
+             install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'status')
 install_data('data/vibeos-keyring-rekey', install_dir: get_option('libexecdir'), install_mode: 'rwxr-xr-x')
 # Set PIN / Set pattern: the helper that changes the user's own password after checking the current one, run through
 # pkexec without a prompt for the active local session only (see src/vibeos-set-own-password.c), and its PAM service

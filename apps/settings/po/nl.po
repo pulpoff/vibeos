@@ -340,6 +340,15 @@ msgstr "Verbindings­voorkeuren"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth delen printen afdrukken"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc tag tags sticker stickers nabij veld contactloos"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Delen"
@@ -3314,6 +3323,14 @@ msgstr "VPN, bekabeld, proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "Zichtbaar als “%s” voor andere apparaten"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, delen, afdrukken"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, delen"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3345,6 +3362,19 @@ msgstr "Bluetooth, delen"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Apparaatnaam, zichtbaarheid"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "NFC gebruiken"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Zolang NFC aan staat en de telefoon ontgrendeld is, leest hij de NFC-tags en -stickers die je ertegen houdt: een link opent in de bijbehorende app, een tekst kun je kopiëren en een contact toevoegen aan Contacten. Contactloos betalen wordt niet ondersteund."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Zolang NFC aan staat en de tablet ontgrendeld is, leest hij de NFC-tags en -stickers die je ertegen houdt: een link opent in de bijbehorende app, een tekst kun je kopiëren en een contact toevoegen aan Contacten. Contactloos betalen wordt niet ondersteund."
 
 #: src/ns-pages.c
 msgctxt "Night Light schedule"

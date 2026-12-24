@@ -1,11 +1,11 @@
 /* What the device has, for the rows that only make sense with it: a modem (SIMs, the ring volume, the ringtone, the
- * dial pad tones), a battery (Battery), a side button (Gestures), and whether it is a phone or a tablet (About phone,
- * About tablet). Nothing here asks for a device by name: a modem is one ModemManager has, a battery one UPower
- * reports, a side button a key an input device reports as KEY_APPSELECT, a tablet a screen whose smallest side is
- * 600 dp or more.
+ * dial pad tones), a battery (Battery), a side button (Gestures), an NFC reader (NFC), and whether it is a phone or a
+ * tablet (About phone, About tablet). Nothing here asks for a device by name: a modem is one ModemManager has, a
+ * battery one UPower reports, a side button a key an input device reports as KEY_APPSELECT, an NFC reader an adapter
+ * the kernel has (/sys/class/nfc/nfc*), a tablet a screen whose smallest side is 600 dp or more.
  *
- * For screenshots on a machine without them: NS_CAPABILITIES=modem,battery,side-key (or "none") says what the device
- * has and asks no service. */
+ * For screenshots on a machine without them: NS_CAPABILITIES=modem,battery,side-key,nfc (or "none") says what the
+ * device has and asks no service. */
 #pragma once
 
 #include <gtk/gtk.h>
@@ -15,6 +15,8 @@ typedef enum {
   NS_CAP_BATTERY = 1 << 1,
   /* a key of its own that opens an app or recents (keys.js AppSwitchKey in the shell); looked for once, at start */
   NS_CAP_SIDE_KEY = 1 << 2,
+  /* an NFC reader the kernel drives (the shell's nfc.js reads tags with it through neard); looked for once, at start */
+  NS_CAP_NFC = 1 << 3,
 } NsCap;
 
 /* starts following ModemManager and UPower; once, at startup */

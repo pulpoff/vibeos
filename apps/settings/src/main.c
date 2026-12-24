@@ -210,6 +210,8 @@ static const Inner inner[] = {
     ns_page_connected_devices },
   { N_("Connection preferences"), N_("bluetooth sharing printing"), "connection-preferences",
     ns_page_connected_devices },
+  { N_("NFC"), N_("nfc tag tags sticker stickers near field contactless"), "nfc", ns_page_connected_devices,
+    NS_CAP_NFC },
   { N_("Sharing"), N_("device name visible visibility"), "sharing", ns_page_connected_devices },
   { N_("Printers"), N_("print printing printer"), "printers", ns_page_connected_devices },
   { N_("Default apps"), N_("browser email music photos video open with"), "default-apps", ns_page_apps },
@@ -577,6 +579,8 @@ static const struct {
   { "ethernet", ns_page_ethernet, ns_page_connections, TRUE },
   { "bluetooth", ns_page_bluetooth, ns_page_connected_devices },
   { "connection-preferences", ns_page_connection_preferences, ns_page_connected_devices },
+  /* the quick settings' NFC tile, held */
+  { "nfc", ns_page_nfc, ns_page_connected_devices, TRUE },
   { "sharing", ns_page_sharing, ns_page_connected_devices },
   { "printers", ns_page_printers, ns_page_connected_devices },
   { "sound", ns_page_sound }, { "feedback", ns_page_sound },

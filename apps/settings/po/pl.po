@@ -349,6 +349,15 @@ msgstr "Ustawienia połączeń"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth udostępnianie drukowanie"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "Komunikacja NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc tag tagi naklejka naklejki zbliżeniowe bliskie pole"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Udostępnianie"
@@ -3324,6 +3333,14 @@ msgstr "VPN, sieć przewodowa, proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "Widoczne dla innych urządzeń jako „%s”"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, udostępnianie, drukowanie"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, udostępnianie"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3355,6 +3372,19 @@ msgstr "Bluetooth, udostępnianie"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Nazwa urządzenia, widoczność"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Używaj NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Gdy NFC jest włączone, a telefon odblokowany, odczytuje on przyłożone do niego tagi i naklejki NFC: link otwiera się w swojej aplikacji, tekst można skopiować, a kontakt dodać do Kontaktów. Płatności zbliżeniowe nie są obsługiwane."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Gdy NFC jest włączone, a tablet odblokowany, odczytuje on przyłożone do niego tagi i naklejki NFC: link otwiera się w swojej aplikacji, tekst można skopiować, a kontakt dodać do Kontaktów. Płatności zbliżeniowe nie są obsługiwane."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c

@@ -333,6 +333,15 @@ msgstr "העדפות חיבור"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth שיתוף הדפסה"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc תג תגים מדבקה מדבקות ללא מגע שדה קרוב"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "שיתוף"
@@ -3256,6 +3265,14 @@ msgstr "VPN, רשת קווית, שרת Proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "גלוי למכשירים אחרים בשם \"%s\""
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, שיתוף, הדפסה"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, שיתוף"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3287,6 +3304,19 @@ msgstr "Bluetooth, שיתוף"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "שם המכשיר, חשיפה"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "‏שימוש ב-NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "כל עוד NFC מופעל והטלפון לא נעול, הוא קורא תגים ומדבקות NFC שמקרבים אליו: קישור נפתח באפליקציה שלו, אפשר להעתיק טקסט ולהוסיף איש קשר לאנשי קשר. אין תמיכה בתשלומים ללא מגע."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "כל עוד NFC מופעל והטאבלט לא נעול, הוא קורא תגים ומדבקות NFC שמקרבים אליו: קישור נפתח באפליקציה שלו, אפשר להעתיק טקסט ולהוסיף איש קשר לאנשי קשר. אין תמיכה בתשלומים ללא מגע."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c

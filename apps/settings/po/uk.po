@@ -347,6 +347,15 @@ msgstr "Параметри підключень"
 msgid "bluetooth sharing printing"
 msgstr "блютуз спільний доступ надсилання друк"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc мітка мітки наліпка наліпки безконтактний ближнє поле"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Спільний доступ"
@@ -3310,6 +3319,14 @@ msgstr "VPN, дротова мережа, проксі"
 msgid "Visible as “%s” to other devices"
 msgstr "Видимий для інших пристроїв як «%s»"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, спільний доступ, друк"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, спільний доступ"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3340,6 +3357,19 @@ msgstr "Bluetooth, спільний доступ"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Назва пристрою, видимість"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Використовувати NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Поки NFC увімкнено й телефон розблоковано, він зчитує піднесені до нього NFC-мітки й наліпки: посилання відкривається у своєму додатку, текст можна скопіювати, а контакт — додати в Контакти. Безконтактна оплата не підтримується."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Поки NFC увімкнено й планшет розблоковано, він зчитує піднесені до нього NFC-мітки й наліпки: посилання відкривається у своєму додатку, текст можна скопіювати, а контакт — додати в Контакти. Безконтактна оплата не підтримується."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c

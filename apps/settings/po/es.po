@@ -340,6 +340,15 @@ msgstr "Preferencias de conexión"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth compartir imprimir"
 
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc etiqueta etiquetas pegatina pegatinas campo cercano sin contacto"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Compartir"
@@ -3327,6 +3336,14 @@ msgstr "VPN, cable, proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "Visible como «%s» para otros dispositivos"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, compartir, impresión"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, compartir"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3358,6 +3375,19 @@ msgstr "Bluetooth, compartir"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Nombre del dispositivo, visibilidad"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Usar NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Mientras NFC esté activado y el teléfono desbloqueado, lee las etiquetas y pegatinas NFC que se le acerquen: un enlace se abre en su aplicación, un texto se puede copiar y un contacto añadir a Contactos. No se admiten los pagos sin contacto."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Mientras NFC esté activado y la tablet desbloqueada, lee las etiquetas y pegatinas NFC que se le acerquen: un enlace se abre en su aplicación, un texto se puede copiar y un contacto añadir a Contactos. No se admiten los pagos sin contacto."
 
 #: src/ns-pages.c
 msgctxt "Night Light schedule"

@@ -344,6 +344,15 @@ msgstr "Настройки подключения"
 msgid "bluetooth sharing printing"
 msgstr "bluetooth общий доступ печать"
 
+# android: Settings nfc_quick_toggle_title (several translations, short)
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc метка метки наклейка наклейки бесконтактный ближнее поле"
+
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
 msgstr "Общий доступ"
@@ -3306,6 +3315,14 @@ msgstr "VPN, проводная сеть, прокси"
 msgid "Visible as “%s” to other devices"
 msgstr "Видно другим устройствам как «%s»"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, общий доступ, печать"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, общий доступ"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3337,6 +3354,19 @@ msgstr "Bluetooth, общий доступ"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Название устройства, видимость"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Использовать NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Пока NFC включён и телефон разблокирован, он считывает поднесённые к нему NFC-метки и наклейки: ссылка открывается в своём приложении, текст можно скопировать, а контакт — добавить в Контакты. Бесконтактная оплата не поддерживается."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Пока NFC включён и планшет разблокирован, он считывает поднесённые к нему NFC-метки и наклейки: ссылка открывается в своём приложении, текст можно скопировать, а контакт — добавить в Контакты. Бесконтактная оплата не поддерживается."
 
 #: src/ns-pages.c
 msgctxt "Night Light schedule"
