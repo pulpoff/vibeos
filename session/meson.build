@@ -99,6 +99,7 @@ install_data('wireplumber/60-vibeos-bluetooth.conf', 'wireplumber/60-vibeos-no-v
              install_dir: datadir / 'wireplumber' / 'wireplumber.conf.d')
 install_data('wireplumber/scripts/vibeos/call-routing.lua', 'wireplumber/scripts/vibeos/ducking.lua',
              install_dir: datadir / 'wireplumber' / 'scripts' / 'vibeos')
+test('sim-apn', find_program('tests/sim-apn.sh'), args: [meson.current_source_dir()])
 test('call-routing', find_program('tests/call-routing.sh'), args: [meson.current_source_dir()],
      timeout: 300)  # 72-81 s in an emulated (qemu) arm64 build, over 120 s on a loaded host
 # the car's sound as on Android, with pipewire-pulse and GStreamer apps (the assistant, the directions, the browser,

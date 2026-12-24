@@ -12,9 +12,14 @@
 #  2. a provider whose name is the SIM's own name for its operator (the SPN). That is how Android matches a virtual
 #     operator: the database lists those under their own network code only, and a Lycamobile SIM numbered on o2's
 #     26203 is in no list under that code;
-#  3. a provider with the name the network gives itself, when the SIM has none;
-#  4. the APN most providers under the SIM's network code agree on;
-#  5. "internet".
+# For a SIM that has no name (a Lycamobile SIM on o2's 26203 can come without one, 2026-12-24):
+#  3. the APN of the LTE attach (ModemManager's initial EPS bearer, as the network set it up). It works for this
+#     SIM on this network whatever the database says;
+#  4. a correction measured on this phone for a network code and the SIM's group identifier (GID1, MEASURED_GID1);
+#  5. a provider with the name the network gives itself;
+# and for every SIM:
+#  6. the APN most providers under the SIM's network code agree on;
+#  7. "internet".
 # It waits for the modem to register, so the network's name is known.
 import re
 import xml.etree.ElementTree as ET
@@ -28,6 +33,7 @@ MM = 'org.freedesktop.ModemManager1'
 MODEM = MM + '.Modem'
 SIM = MM + '.Sim'
 MODEM_3GPP = MODEM + '.Modem3gpp'
+BEARER = MM + '.Bearer'
 PROVIDERS = '/usr/share/mobile-broadband-provider-info/serviceproviders.xml'
 REGISTERED = 8          # MMModemState: registered, then connecting/connected above it
 
@@ -35,6 +41,13 @@ REGISTERED = 8          # MMModemState: registered, then connecting/connected ab
 OVERRIDES = {
     '26223': 'internet',    # 1&1 / PremiumSIM, roaming on Vodafone: web.vodafone.de is refused (2026-10-29)
 }
+
+# (network code, the start of the SIM's GID1 in hex) -> APN, for SIMs without a name, only as measured on a phone
+MEASURED_GID1 = {
+}
+
+# APNs of the network's own services, never a data profile's
+SERVICE_APNS = {'ims', 'sos', 'xcap', 'hos', 'mms'}
 
 
 def log(message):
@@ -74,8 +87,25 @@ def by_name(providers, mcc, wanted):
     return None
 
 
-def pick_apn(operator_id, spn, network=''):
-    """(name, apn, user, password) for a SIM: its network code (MCC + MNC), its SPN, the network's own name."""
+def attach_apn(apn):
+    """The APN of the network's LTE attach as a profile's APN, or '': without the operator part the network may
+    add (\"data.example.mnc003.mcc262.gprs\"), never one of the network's service APNs."""
+    apn = re.sub(r'\.mnc\d{3}\.mcc\d{3}\.gprs$', '', (apn or '').strip().lower())
+    return '' if not apn or apn in SERVICE_APNS else apn
+
+
+def by_gid1(operator_id, gid1):
+    """The measured APN for a network code and a SIM's GID1 (hex), or None."""
+    gid1 = (gid1 or '').upper()
+    for (code, prefix), apn in MEASURED_GID1.items():
+        if code == operator_id and prefix and gid1.startswith(prefix.upper()):
+            return apn
+    return None
+
+
+def pick_apn(operator_id, spn, network='', initial_apn='', gid1=''):
+    """(name, apn, user, password) for a SIM: its network code (MCC + MNC), its SPN, the network's own name, the
+    APN of the network's LTE attach and the SIM's GID1 (hex)."""
     name = spn or (network if not network.isdigit() else '') or 'Mobile data'
     if operator_id in OVERRIDES:
         return name, OVERRIDES[operator_id], '', ''
@@ -87,12 +117,21 @@ def pick_apn(operator_id, spn, network=''):
     except (OSError, ET.ParseError) as e:
         log(f'no provider database: {e}')
 
-    # the SIM's own operator; else, a SIM without a name, the network's (a code like "26203" is no name)
+    # the SIM's own operator
     apn = by_name(providers, mcc, normalized(spn))
-    if not apn and not spn and not network.isdigit():
-        apn = by_name(providers, mcc, normalized(network))
     if apn:
         return (name, *apn)
+    if not spn:
+        # a SIM without a name: what the network attached it with, a measured correction, then the network's name
+        # (a code like "26203" is no name)
+        if attach_apn(initial_apn):
+            return name, attach_apn(initial_apn), '', ''
+        if by_gid1(operator_id, gid1):
+            return name, by_gid1(operator_id, gid1), '', ''
+        if not network.isdigit():
+            apn = by_name(providers, mcc, normalized(network))
+            if apn:
+                return (name, *apn)
 
     # the network code: what most of the providers under it use
     candidates = [internet_apn(p) for p, codes in providers if operator_id in codes]
@@ -114,8 +153,8 @@ def applies(connection, sim_id, operator_id):
     return not gsm.get_sim_operator_id() or gsm.get_sim_operator_id() == operator_id
 
 
-def add_profile(client, sim_id, operator_id, spn, network):
-    name, apn, user, password = pick_apn(operator_id, spn, network)
+def add_profile(client, sim_id, operator_id, spn, network, initial_apn='', gid1=''):
+    name, apn, user, password = pick_apn(operator_id, spn, network, initial_apn, gid1)
     taken = {c.get_id() for c in client.get_connections()}
     label, n = name, 2
     while label in taken:
@@ -180,6 +219,26 @@ class Provisioner:
         modem.connect('g-properties-changed', lambda proxy, *_: self.check(obj, proxy))
         self.check(obj, modem)
 
+    @staticmethod
+    def initial_apn(modem3gpp):
+        """The APN of the LTE attach: the initial EPS bearer's, as the network set it up, else the one the modem asks
+        for at attach (ModemManager 1.10 on)."""
+        if not modem3gpp:
+            return ''
+        path = modem3gpp.get_cached_property('InitialEpsBearer')
+        if path and path.unpack() not in ('', '/'):
+            try:
+                bearer = Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, None, MM,
+                                                        path.unpack(), BEARER, None)
+                props = bearer.get_cached_property('Properties')
+                apn = (props.unpack() if props else {}).get('apn', '')
+                if apn:
+                    return apn
+            except GLib.Error:
+                pass
+        settings = modem3gpp.get_cached_property('InitialEpsBearerSettings')
+        return (settings.unpack() if settings else {}).get('apn', '')
+
     def check(self, obj, modem):
         state = modem.get_cached_property('State')
         if not state or state.unpack() < REGISTERED:
@@ -195,15 +254,17 @@ class Provisioner:
             return value.unpack() if value else ''
 
         sim_id, operator_id, spn = prop('SimIdentifier'), prop('OperatorIdentifier'), prop('OperatorName')
-        network = obj.get_interface(MODEM_3GPP)
-        network = network.get_cached_property('OperatorName') if network else None
+        gid1 = bytes(prop('Gid1') or b'').hex().upper()     # ModemManager 1.22 on; ay
+        modem3gpp = obj.get_interface(MODEM_3GPP)
+        network = modem3gpp.get_cached_property('OperatorName') if modem3gpp else None
         network = network.unpack() if network else ''
+        initial_apn = self.initial_apn(modem3gpp)
         if not sim_id or not operator_id or sim_id in self.done:
             return
         self.done.add(sim_id)
         if any(applies(c, sim_id, operator_id) for c in self.client.get_connections()):
             return
-        add_profile(self.client, sim_id, operator_id, spn, network)
+        add_profile(self.client, sim_id, operator_id, spn, network, initial_apn, gid1)
 
 
 if __name__ == '__main__':
