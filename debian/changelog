@@ -1,3 +1,38 @@
+vibeos (1:0.3.0+1) unstable; urgency=medium
+
+  * Business and Space scroll smoothly: Settings and every VibeOS app's
+    lists scroll in them as smoothly as in the VibeOS look, at 58 to 59
+    frames a second on a Galaxy S10e (in Business 26 before, in Space 6).
+    The parts of their cards and rows that look the same each time, the
+    frames, rims, dividers and sheens and the shade under a row's text,
+    are drawn once and kept, and the leather and the plates are laid as
+    tiles.
+  * The Business and Space looks are called just that, with no VibeOS in
+    front of their names, in Settings and in Software.
+  * In the Space look, the home screen's dock icons stand on a glass
+    tray instead of a grey box.
+  * Three new VibeOS wallpapers; Dark Waves is the default when no
+    parallax wallpaper is chosen.
+  * In a call held to the ear, the screen turns off and takes no
+    touches, as on Android, and comes back as the phone leaves the ear;
+    not on the loudspeaker, a headset or Bluetooth. The power key brings
+    it back at once.
+  * The Browser's engine, WebKitGTK, is built for the processors of all
+    phones, older ones such as the Galaxy S9's among them, with the same
+    changes as before.
+  * The PSP emulator runs on older phones' processors too.
+  * On the Galaxy S10 family the big cores reach their full speed again
+    under load, and still slow right down when idle: the speed caps that
+    came with the 0.2.5 install images and with 0.3.0 are gone.
+  * On the Galaxy S10 family, deep sleep is guarded against the rare hang
+    found on 12-23, and it writes far less to the journal around each
+    sleep.
+  * On the Galaxy S10 family the proximity sensor now tells when the
+    phone is at the ear: iio-sensor-proxy 3.9-1+vibeos3 reads its level
+    as a decimal.
+
+ -- pulpoff <pashkovsky@gmail.com>  Thu, 24 Dec 2026 03:48:08 +0100
+
 vibeos (1:0.3.0) unstable; urgency=medium
 
   * Themes: VibeOS Business, in leather, walnut and rose gold, and VibeOS
