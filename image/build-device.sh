@@ -152,6 +152,23 @@ boost() {
 	POSTINST_BOOST=$(boost_handover)
 	log "input-boost: its drop-in device.conf ($(sha256sum < "$P/etc/systemd/system/input-boost.service.d/device.conf" | cut -c1-16)), enabled by the postinst; Depends: vibeos-daemons (>= $VIBEOS_DAEMONS_MIN)"
 }
+# wifi_idle [LINE...]: vibeos-wifi-idle (vibeos-daemons: a Broadcom Wi-Fi chip's power save while the phone is not in
+# use), enabled by the postinst from the next boot, with LINE... as its drop-in if any. Only for brcmfmac: on other
+# drivers it ends at once. The package depends on VIBEOS_DAEMONS_WIFI_MIN, the first vibeos-daemons that has it
+wifi_idle() {
+	: "${VIBEOS_DAEMONS_WIFI_MIN:?set VIBEOS_DAEMONS_WIFI_MIN (image/local.conf): the first vibeos-daemons with vibeos-wifi-idle}"
+	dpkg --validate-version "$VIBEOS_DAEMONS_WIFI_MIN" 2>/dev/null ||
+		{ echo "VIBEOS_DAEMONS_WIFI_MIN=$VIBEOS_DAEMONS_WIFI_MIN: not a version" >&2; exit 1; }
+	if [ $# -gt 0 ]; then
+		install -d "$P/etc/systemd/system/vibeos-wifi-idle.service.d"
+		printf '%s\n' "# $DEV's settings for vibeos-wifi-idle (see /usr/sbin/vibeos-wifi-idle)" "$@" \
+			> "$P/etc/systemd/system/vibeos-wifi-idle.service.d/device.conf"
+		chmod 644 "$P/etc/systemd/system/vibeos-wifi-idle.service.d/device.conf"
+	fi
+	POSTINST_EXTRA="$POSTINST_EXTRA vibeos-wifi-idle.service"
+	WIFI_IDLE_DEP="vibeos-daemons (>= $VIBEOS_DAEMONS_WIFI_MIN)"
+	log "vibeos-wifi-idle: enabled by the postinst${1:+, with a drop-in}; Depends: $WIFI_IDLE_DEP"
+}
 # boost_handover: the postinst's part, at configure. A touchboost.py running (0.1.5's POCO and Tab S5e: the upgrade
 # has removed its files, not stopped it) gives way to input-boost now, not at the next boot; never are both
 # writing min_freq. The POCO's touchboost.py leaves its floors where they are on a stop (no SIGTERM handler):
@@ -276,7 +293,7 @@ regdb_append() {
 	log "initramfs $(basename "$1"): regulatory.db and .p7s appended (at byte $n, padded to $(((n + 3) / 4 * 4)))"
 	REGDB_RD=done
 }
-DEPS= DESC= KVER= POSTINST_EXTRA= POSTINST_SH= REGDB_KERNEL= REGDB_RD= POSTINST_BOOST=
+DEPS= DESC= KVER= POSTINST_EXTRA= POSTINST_SH= REGDB_KERNEL= REGDB_RD= POSTINST_BOOST= WIFI_IDLE_DEP=
 POSTINST_LATE= POSTINST_TRIGGERED= TRIGGERS=
 
 case $DEV in
@@ -590,6 +607,10 @@ s10e)
 	# 156-572 MHz curve, inside the 16.7 ms of a 60 Hz frame (an estimate: the GPU's voltages are not exposed). The
 	# hold stays 1000 ms; panfrost is loaded by s10e-gpu-load
 	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=433000000"
+	# the BCM4375's radio back to sleep 200 ms after the last frame (brcmfmac asks for 2 s), and while the screen is off
+	# with Wi-Fi still up (music or a download keeping the phone awake, gateway mode: s10e-minimal unloads Wi-Fi only
+	# before a sleep) every third beacon and the LAN's broadcast and multicast kept in the chip (2026-12-24)
+	wifi_idle
 	# boot: U-Boot (recovery, and boot for a whole-phone install): the first 4 MiB of v51-pinsleep (the S10e
 	# kit's default since 11-1x, r7's zip); the kernel, initramfs and arguments are in /boot/s10e above
 	head -c 4194304 "${S10E_UBOOT:?set S10E_UBOOT}" > "$W/boot/uboot.img"
@@ -1475,8 +1496,10 @@ for f in "$W"/debs/firmware-*.deb; do
 	done || exit 1
 	rm -rf "${FX:?}"
 done
-# the package; input-boost's device floors need the vibeos-daemons that reads them (boost)
+# the package; input-boost's device floors need the vibeos-daemons that reads them (boost), vibeos-wifi-idle the one
+# that has it (wifi_idle)
 [ -z "$POSTINST_BOOST" ] || DEPS="${DEPS:+$DEPS, }vibeos-daemons (>= $VIBEOS_DAEMONS_MIN)"
+[ -z "$WIFI_IDLE_DEP" ] || DEPS="${DEPS:+$DEPS, }$WIFI_IDLE_DEP"
 cat > "$P/DEBIAN/control" <<EOF
 Package: vibeos-device-$DEV
 Version: $V
