@@ -77,9 +77,10 @@ function phoneMonitor() {
 const SLEEP_MS = 500;
 const WAKE_FROM_AOD_MS = 500;
 const WAKE_FROM_OFF_MS = 667;
-// at the ear (cover): black at once, as Android turns the screen off for the proximity sensor without its fade; the
-// screen back from it quickly
-const COVER_MS = 80;
+// at the ear (cover): black at once, and the panel's low power mode or its outputs off with it, as Android turns the
+// screen off for the proximity sensor without its fade (an 80 ms fade put the panel into its low power mode 274 ms
+// after near on the S10e, 12-24); the screen back from it quickly, visible from the first frame of the fade
+const COVER_MS = 0;
 const UNCOVER_MS = 150;
 const DECELERATE = t => 1 - (1 - t) * (1 - t);
 // the lock screen's and the bouncer's own screen timeout: shorter than the session's, nobody is using the phone
