@@ -1,5 +1,6 @@
 /* The local history (vg-history.c): messages noted as TDLib tells of them, kept when deleted for good, their earlier
- * texts kept when edited; read back, counted, cleared; nothing kept while keeping is off; the file the user's alone. */
+ * texts kept when edited; read back, counted, cleared; nothing kept while keeping is off, nor of what is meant to go
+ * (self-destructing, auto-deleted); the file the user's alone. */
 #include "vg-history.h"
 
 #include <glib/gstdio.h>
@@ -32,6 +33,20 @@ text_message (gint64 chat, gint64 id, const char *text)
                           G_GINT64_FORMAT ",\"date\":%" G_GINT64_FORMAT ",\"content\":{\"@type\":\"messageText\","
                           "\"text\":{\"@type\":\"formattedText\",\"text\":\"%s\",\"entities\":[]}}}}",
                           id, chat, g_get_real_time () / G_USEC_PER_SEC, text);
+}
+
+/* a message meant to go: `ttl` "self_destruct_type" (a timer or once viewed) or "auto_delete_in" (the chat's timer) */
+static char *
+ephemeral_message (gint64 chat, gint64 id, const char *ttl)
+{
+  const char *what = g_str_equal (ttl, "self_destruct_type")
+                     ? "\"self_destruct_type\":{\"@type\":\"messageSelfDestructTypeImmediately\"}"
+                     : "\"auto_delete_in\":86400.0";
+  return g_strdup_printf ("{\"@type\":\"updateNewMessage\",\"message\":{\"@type\":\"message\",\"id\":%" G_GINT64_FORMAT
+                          ",\"sender_id\":{\"@type\":\"messageSenderUser\",\"user_id\":42},\"chat_id\":%"
+                          G_GINT64_FORMAT ",\"date\":%" G_GINT64_FORMAT ",%s,\"content\":{\"@type\":\"messageText\","
+                          "\"text\":{\"@type\":\"formattedText\",\"text\":\"gone soon\",\"entities\":[]}}}}",
+                          id, chat, g_get_real_time () / G_USEC_PER_SEC, what);
 }
 
 static char *
@@ -104,6 +119,22 @@ test_keep (void)
   g_assert_false (g_hash_table_contains (counts, &b));
   g_hash_table_unref (counts);
   g_assert_cmpuint (vg_history_count_deleted (history), ==, 1);
+
+  /* what is meant to go is never kept: neither its earlier text nor itself once deleted */
+  {
+    gint64 d = 4 << 20, e = 5 << 20;
+    GArray *none;
+
+    FEED (history, ephemeral_message (-1005, d, "self_destruct_type"));
+    FEED (history, ephemeral_message (-1005, e, "auto_delete_in"));
+    FEED (history, edit (-1005, e, "gone soon, edited"));
+    FEED (history, delete (-1005, d, TRUE));
+    FEED (history, delete (-1005, e, TRUE));
+    g_assert_cmpuint (vg_history_count_deleted (history), ==, 1);
+    none = vg_history_edits (history, -1005, e);
+    g_assert_cmpuint (none->len, ==, 0);
+    g_array_unref (none);
+  }
 
   /* keeping off: a deletion keeps nothing */
   vg_history_set_keep (history, FALSE, FALSE);

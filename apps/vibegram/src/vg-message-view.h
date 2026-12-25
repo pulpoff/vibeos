@@ -23,6 +23,15 @@ GtkWidget *vg_message_view_new       (VgMessageList *messages, VgBubbleHost *hos
 /* shows message `index`: its top (its day's pill, if it has one) at the view's top (`top`), or its bottom at the
  * view's bottom; kept so while rows are put in or measured, until the list is scrolled */
 void       vg_message_view_scroll_to (VgMessageView *self, guint index, gboolean top);
+/* room kept over the oldest message and under the newest, past the view's own few dp: what floats over the list
+ * there (the chat's glass header and input island, which it scrolls under) */
+void       vg_message_view_set_insets (VgMessageView *self, double top, double bottom);
+/* a widget under the newest message, scrolled with the rows (a channel's sponsored message), taken; NULL: none. It
+ * shows once the newest message is loaded only as the rows do: the page sets it when it has the newest */
+void       vg_message_view_set_footer (VgMessageView *self, GtkWidget *footer);
+GtkWidget *vg_message_view_get_footer (VgMessageView *self);
+/* the footer's top on screen as last laid out, from the view's top; G_MAXDOUBLE while it is not on screen */
+double     vg_message_view_get_footer_top (VgMessageView *self);
 /* the text's size or font changed (VgApp's text_layouts): every view's rows measured again, as they show */
 void       vg_message_view_text_changed (void);
 

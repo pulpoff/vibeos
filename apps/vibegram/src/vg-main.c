@@ -7,6 +7,8 @@
  * VIBEGRAM_FAKE=1 runs it on the fake backend (no account, a made-up world, for tests and speed measurements);
  * VIBEGRAM_START walks the window through screens (vg-window.c). */
 #include "vg-app.h"
+#include "call/vg-call-media.h"
+#include "call/vg-call-ui.h"
 #include "vg-config.h"
 #include "vg-window.h"
 
@@ -67,6 +69,7 @@ on_startup (GApplication *application, gpointer data)
                                     "/vibeos/VibeGram/icons");
   g_action_map_add_action_entries (G_ACTION_MAP (application), actions, G_N_ELEMENTS (actions), NULL);
   vg_app_setup (GTK_APPLICATION (application));
+  vg_call_ui_init (GTK_APPLICATION (application));
 }
 
 static void
@@ -83,6 +86,13 @@ on_local_options (GApplication *application, GVariantDict *options, gpointer dat
       g_print ("VibeGram %s (TDLib %s)\n", VG_VERSION, VG_TDLIB_VERSION);
       return 0;
     }
+  if (g_variant_dict_contains (options, "show-call"))
+    {
+      /* the running VibeGram shows its call; without one, nothing to show */
+      if (g_application_register (application, NULL, NULL) && g_application_get_is_remote (application))
+        g_action_group_activate_action (G_ACTION_GROUP (application), "show-call", NULL);
+      return 0;
+    }
   background_start = g_variant_dict_contains (options, "background");
   /* already running: --background has nothing to do */
   if (background_start && g_application_register (application, NULL, NULL) &&
@@ -96,6 +106,8 @@ main (int argc, char **argv)
 {
   g_autoptr (GtkApplication) application = NULL;
 
+  /* the calls' DTLS cap, before anything (TDLib) has started OpenSSL */
+  vg_call_media_early_init ();
   setlocale (LC_ALL, "");
   bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
@@ -107,6 +119,10 @@ main (int argc, char **argv)
                                  _("Start with no window, to notify new messages"), NULL);
   g_application_add_main_option (G_APPLICATION (application), "version", 0, 0, G_OPTION_ARG_NONE,
                                  _("Show the version"), NULL);
+  /* the call screen's desktop file (vibeos.VibeGram.Call): the shell starts it for a call that comes while the phone
+   * is asleep or locked */
+  g_application_add_main_option (G_APPLICATION (application), "show-call", 0, 0, G_OPTION_ARG_NONE,
+                                 _("Show the call under way"), NULL);
   g_signal_connect (application, "handle-local-options", G_CALLBACK (on_local_options), NULL);
   g_signal_connect (application, "startup", G_CALLBACK (on_startup), NULL);
   g_signal_connect (application, "activate", G_CALLBACK (on_activate), NULL);

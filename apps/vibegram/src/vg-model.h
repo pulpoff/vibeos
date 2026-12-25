@@ -22,6 +22,14 @@ typedef struct {
   char    *path;              /* local path, "" until downloading started */
   gboolean complete;
   gint64   downloaded;
+  /* a download that streams (a video played as it comes): where TDLib downloads from now, and how much of the file
+   * from there it has, in one piece; whether it is downloading */
+  gint64   download_offset;
+  gint64   prefix;
+  gboolean active;
+  /* a file sent from the device: how much of it TDLib has uploaded, whether it is uploading, and whether all is */
+  gint64   uploaded;
+  gboolean uploading, upload_done;
 } VgFileInfo;
 
 void vg_file_info_init_from_json (VgFileInfo *file, JsonObject *object);
@@ -44,6 +52,9 @@ typedef enum {
   VG_CONTENT_CALL,
   VG_CONTENT_SERVICE,         /* a line in the middle of the chat: someone joined, the title changed */
   VG_CONTENT_UNSUPPORTED,
+  /* after the others: vg-history keeps the kinds by number */
+  VG_CONTENT_EMOJI,           /* an emoji alone that Telegram animates (messageAnimatedEmoji): text the emoji, file
+                               * its sticker (none when TDLib has no animation for it) */
 } VgContentKind;
 
 typedef enum {
@@ -79,6 +90,10 @@ struct _VgMessage {
   gboolean      sender_is_chat;
   gint64        date, edit_date;
   gboolean      outgoing, channel_post, pending, failed;
+  /* meant to go: self-destructing (a timer, or once viewed) or deleted by the chat's auto-delete timer. The device
+   * never keeps it (vg-history.c): not when it is deleted, nor its earlier texts */
+  gboolean      ephemeral;
+  char         *send_error;         /* a failed message's reason, as TDLib gives it (NULL: none) */
   char         *author_signature;
 
   gint64        reply_to_id;        /* the message replied to, in this chat or reply_chat_id; 0: none */
@@ -92,15 +107,19 @@ struct _VgMessage {
   VgText        text;               /* the text, or the media's caption */
   VgFileInfo    file;               /* the photo of the size to show, the sticker, the voice note, the document */
   VgFileInfo    thumb;              /* a video's, an animation's, a document's or an animated sticker's still */
+  VgFileInfo    full;               /* a photo's largest size, for the full-screen viewer */
+  VgFileInfo    preview;            /* a photo's small size (320 px at most), shown when it does not download by itself */
   GBytes       *minithumb;          /* a tiny JPEG, shown blurred until the picture is there */
   int           width, height;      /* the media's size (a photo's largest) */
   int           duration;           /* seconds */
   guint8       *waveform;           /* a voice note's: 0..31 each */
   guint         n_waveform;
   char         *file_name, *mime_type;
-  char         *emoji;              /* a sticker's */
-  gboolean      sticker_animated;   /* TGS or WebM: the still for now */
-  gboolean      listened;           /* a voice note heard (or a video note seen) */
+  char         *emoji;              /* a sticker's, an animated emoji's */
+  gboolean      sticker_animated;   /* TGS or WebM: the still for now (an animated emoji's TGS plays) */
+  gboolean      listened;           /* a voice note heard (or a video note seen); a call's is_video */
+  gboolean      streamable;         /* a video TDLib says can be played as it downloads (supports_streaming) */
+  gint64        album_id;           /* the album (media_album_id) it is one of, or 0 */
 
   VgServiceKind service;
   char         *service_text;
@@ -198,6 +217,8 @@ typedef struct {
   VgStatusKind status;
   gint64       status_time;   /* online: until; offline: when last seen */
   gboolean     bot, deleted;
+  gboolean     premium;       /* Telegram Premium: larger files */
+  gboolean     contact;       /* is_contact: in the account's contacts */
 } VgUserData;
 
 void vg_user_data_free (VgUserData *user);
@@ -228,13 +249,17 @@ typedef enum {
                                * 0, or -1 as the chat's permissions say) */
   VG_EVENT_CHAT_PERMISSIONS,  /* chat_id, flag (members may write) */
   VG_EVENT_NEW_MESSAGE,       /* message */
-  VG_EVENT_MESSAGE_SENT,      /* message, id (the old id), flag (failed) */
+  VG_EVENT_MESSAGE_SENT,      /* message, id (the old id), flag (failed), text (the failure's reason) */
   VG_EVENT_MESSAGE_CONTENT,   /* chat_id, id, message (a new one with the content in it) */
   VG_EVENT_MESSAGE_EDITED,    /* chat_id, id, time (edit_date) */
   VG_EVENT_MESSAGES_DELETED,  /* chat_id, ids, flag (permanent: not just out of the cache) */
   VG_EVENT_FILE,              /* file */
-  VG_EVENT_FOLDERS,           /* folders (ids), folder_names */
+  VG_EVENT_FOLDERS,           /* folders (ids), folder_names, count (the main list's place among them) */
+  VG_EVENT_DOWNLOAD,          /* a file in TDLib's list of downloads: id (the file), count (1 in the list, 0 taken out
+                               * of it), flag (paused), time (when it was done, 0 not yet) */
   VG_EVENT_CONNECTION,        /* text: the state's type */
+  VG_EVENT_UNREAD,            /* a list's unread count: chat_id (the list), flag (chats, else messages), count (in
+                                 chats not muted), time (all) */
   VG_EVENT_ANSWER,            /* an answer to a request: extra; messages for "messages"/"foundMessages", ids for
                                  "chats", error_code/text for "error", json the whole */
 } VgEventKind;

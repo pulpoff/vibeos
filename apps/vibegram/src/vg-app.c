@@ -1,12 +1,16 @@
 /* vg-app: what VibeGram's windows share (vg-app.h), made once at startup. */
 #include "vg-app.h"
+#include "call/vg-calls.h"
 #include "vg-bubble.h"
 #include "vg-draw.h"
 #include "vg-message-view.h"
 #include "vg-text-size.h"
+#include "vg-tg-theme.h"
 
 #include "vg-config.h"
+#include "vg-files.h"
 #include "vg-notify.h"
+#include "vg-storage.h"
 #include "vg-voice.h"
 
 #include <glib/gi18n.h>
@@ -21,31 +25,6 @@ vg_app (void)
   return &app;
 }
 
-static gboolean
-ghost (const char *part)
-{
-  return app.settings && g_settings_get_boolean (app.settings, "ghost-mode") &&
-         g_settings_get_boolean (app.settings, part);
-}
-
-gboolean
-vg_ghost_read (void)
-{
-  return ghost ("ghost-read");
-}
-
-gboolean
-vg_ghost_typing (void)
-{
-  return ghost ("ghost-typing");
-}
-
-gboolean
-vg_ghost_online (void)
-{
-  return ghost ("ghost-online");
-}
-
 /* ---- online ---- */
 
 static int online_sent = -1;
@@ -53,7 +32,7 @@ static int online_sent = -1;
 void
 vg_app_update_online (gboolean active)
 {
-  gboolean online = active && !vg_ghost_online ();
+  gboolean online = active;
   JsonObject *req, *value;
 
   if (!app.td || !g_str_equal (vg_store_get_auth (app.store), "authorizationStateReady") || online == online_sent)
@@ -66,8 +45,9 @@ vg_app_update_online (gboolean active)
   vg_td_send (app.td, req, NULL, NULL);
 }
 
+/* online as a window of VibeGram's is active: told again once signed in */
 static void
-on_ghost_changed (GSettings *settings, const char *key, gpointer data)
+update_online_now (void)
 {
   GList *windows = gtk_application_get_windows (app.app);
   gboolean active = FALSE;
@@ -131,8 +111,10 @@ on_auth (VgStore *store, gpointer data)
     }
   else if (g_str_equal (auth, "authorizationStateReady"))
     {
-      on_ghost_changed (NULL, NULL, NULL);
+      update_online_now ();
       vg_app_update_autostart ();
+      /* the downloads TDLib keeps: which are paused */
+      vg_files_restore ();
     }
   else if (g_str_equal (auth, "authorizationStateClosed") && !quitting)
     {
@@ -188,12 +170,13 @@ vg_app_update_autostart (void)
     g_warning ("Could not write %s", path);
 }
 
-/* ---- the text: Settings > Text size, the system's Font size, Bold text and font ---- */
+/* ---- the text: Settings > Message text size and corners, the system's Font size, Bold text and font ---- */
 
 static void
 on_text_changed (void)
 {
-  app.text_scale = vg_text_size_scale (vg_text_size_step (g_settings_get_double (app.settings, "text-scale")));
+  app.text_scale = vg_text_size_scale (vg_text_size_from_scale (g_settings_get_double (app.settings, "text-scale")));
+  app.corners = g_settings_get_int (app.settings, "message-corners");
   app.text_layouts++;
   /* the chats' messages laid out again where they show, and the rest when they next do */
   vg_message_view_text_changed ();
@@ -233,6 +216,9 @@ vg_app_setup (GtkApplication *application)
   const char *tdjson = g_getenv ("VIBEGRAM_TDJSON");
 
   app.app = application;
+  /* Telegram's colours (@tg_* in the stylesheets) and its metrics (tg.css), under VibeGram's own sheet */
+  if (gdk_display_get_default ())
+    vg_tg_theme_init ();
   app.settings = g_settings_new ("vibeos.VibeGram");
   app.fake = g_strcmp0 (g_getenv ("VIBEGRAM_FAKE"), "1") == 0;
   if (vg_draw_set_flags (g_getenv ("VIBEGRAM_DRAW")))
@@ -269,6 +255,9 @@ vg_app_setup (GtkApplication *application)
       g_clear_error (&error);
     }
   app.store = app.td ? vg_store_new (app.td) : g_object_new (VG_TYPE_STORE, NULL);
+  /* calls: their updates come through the store, before TDLib starts */
+  if (app.td)
+    vg_calls_init (app.td, app.store);
   app.media = vg_media_new (app.store);
   history = g_build_filename (app.data_dir, "history.sqlite", NULL);
   app.history = vg_history_open (history, &error);
@@ -286,14 +275,17 @@ vg_app_setup (GtkApplication *application)
   lock = g_build_filename (app.data_dir, "lock.ini", NULL);
   app.lock = vg_lock_new (lock);
   app.voice = vg_voice_new (app.store);
+  /* Settings > Storage's runs: at the start once signed in, daily, and past the limit (vg_storage_get_default) */
+  if (app.td)
+    vg_storage_new (app.store, app.settings);
   vg_notify_init (&app);
   g_signal_connect (app.store, "auth-changed", G_CALLBACK (on_auth), NULL);
-  g_signal_connect (app.settings, "changed::ghost-mode", G_CALLBACK (on_ghost_changed), NULL);
-  g_signal_connect (app.settings, "changed::ghost-online", G_CALLBACK (on_ghost_changed), NULL);
   g_signal_connect (app.settings, "changed::background", G_CALLBACK (on_background_changed), NULL);
-  app.text_scale = vg_text_size_scale (vg_text_size_step (g_settings_get_double (app.settings, "text-scale")));
+  app.text_scale = vg_text_size_scale (vg_text_size_from_scale (g_settings_get_double (app.settings, "text-scale")));
+  app.corners = g_settings_get_int (app.settings, "message-corners");
   app.text_layouts = 1;
   g_signal_connect_swapped (app.settings, "changed::text-scale", G_CALLBACK (on_text_changed), NULL);
+  g_signal_connect_swapped (app.settings, "changed::message-corners", G_CALLBACK (on_text_changed), NULL);
   g_signal_connect_swapped (vibeos_text_get_default (), "changed", G_CALLBACK (on_text_changed), NULL);
   g_signal_connect (app.settings, "changed::keep-deleted", G_CALLBACK (on_keep_changed), NULL);
   g_signal_connect (app.settings, "changed::keep-edits", G_CALLBACK (on_keep_changed), NULL);
@@ -310,6 +302,7 @@ vg_app_shutdown (void)
   quitting = TRUE;
   if (app.voice)
     vg_voice_stop (app.voice);
+  vg_calls_shutdown ();
   if (app.td)
     vg_td_close (app.td);
   if (app.history)

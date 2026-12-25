@@ -35,6 +35,11 @@ VgMedia    *vg_media_new        (VgStore *store);
  * when NULL is returned) must be cancelled when the texture is no longer wanted, and is freed after `ready` */
 GdkTexture *vg_media_get        (VgMedia *self, const VgFileInfo *file, int size, int priority, VgMediaReady ready,
                                  gpointer data, VgMediaHandle **handle);
+/* a picture on the device (the attach gallery's tiles): `path`'s at most `size` px on its longer side, or a frame of
+ * it when `video` (vg-probe.h), cached by its path, its modification time and the size, as vg_media_get's. Videos are
+ * decoded one at a time; a video's texture has its length in seconds as its object data "vg-duration" */
+GdkTexture *vg_media_get_local  (VgMedia *self, const char *path, gint64 mtime, gboolean video, int size,
+                                 VgMediaReady ready, gpointer data, VgMediaHandle **handle);
 /* the request dropped, and *handle set to NULL; nothing when it is NULL */
 void        vg_media_cancel     (VgMediaHandle **handle);
 /* starts a download that something else waits for (a voice note) */

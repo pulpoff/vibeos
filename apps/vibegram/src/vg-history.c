@@ -76,7 +76,9 @@ name_of (VgMessage *m)
 static void
 note (sqlite3_stmt *st, VgMessage *m)
 {
-  if (!m->id || m->pending)
+  /* what is meant to go (self-destructing, auto-deleted) is never kept: not noted, so neither kept when deleted nor
+   * its earlier texts when edited */
+  if (!m->id || m->pending || m->failed || m->ephemeral)
     return;
   sqlite3_reset (st);
   sqlite3_bind_int64 (st, 1, m->chat_id);

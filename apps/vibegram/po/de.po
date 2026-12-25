@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-vibegram\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 02:45+0100\n"
+"POT-Creation-Date: 2026-12-25 17:06+0100\n"
 "PO-Revision-Date: 2026-12-19 17:33+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -15,23 +15,645 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: data/vibeos.VibeGram.desktop.in src/vg-chat-list-page.c src/vg-login.c
+#: data/vibeos.VibeGram.Call.desktop.in data/vibeos.VibeGram.desktop.in
+#: src/call/vg-call-ui.c src/vg-about.c src/vg-chat-list-page.c src/vg-login.c
 #: src/vg-main.c src/vg-notify.c src/vg-window.c
 msgid "VibeGram"
 msgstr "VibeGram"
 
-#: data/vibeos.VibeGram.desktop.in
-msgid "Chat with your contacts and groups"
-msgstr "Chatte mit deinen Kontakten und Gruppen"
+#: data/vibeos.VibeGram.Call.desktop.in src/call/vg-call-window.c
+msgid "VibeGram call"
+msgstr "VibeGram-Anruf"
 
 #: data/vibeos.VibeGram.desktop.in
-msgid "Messages;Chat;Messenger;Groups;Channels;"
-msgstr "Nachrichten;Chat;Messenger;Gruppen;Kanäle;Chatten;"
+msgid "Unofficial Telegram client"
+msgstr "Inoffizieller Telegram-Client"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Telegram;Messages;Chat;Messenger;Groups;Channels;"
+msgstr "Telegram;Nachrichten;Chat;Messenger;Gruppen;Kanäle;Chatten;"
+
+#: src/call/vg-call-manager.c
+msgid "This person does not take calls from you."
+msgstr "Diese Person nimmt keine Anrufe von dir an."
+
+#: src/call/vg-call-manager.c
+msgid "This person's Telegram app is too old for calls."
+msgstr "Die Telegram-App dieser Person ist zu alt für Anrufe."
+
+#: src/call/vg-call-manager.c
+msgid "You cannot call this person."
+msgstr "Du kannst diese Person nicht anrufen."
+
+#: src/call/vg-call-manager.c
+msgid "The call could not reach this person."
+msgstr "Der Anruf hat diese Person nicht erreicht."
+
+#: src/call/vg-call-manager.c src/call/vg-call-window.c
+msgid "The call could not be made."
+msgstr "Der Anruf konnte nicht hergestellt werden."
+
+#: src/call/vg-call-manager.c
+msgid "This person's Telegram app cannot take a call from VibeGram."
+msgstr ""
+"Die Telegram-App dieser Person kann keinen Anruf von VibeGram annehmen."
+
+#: src/call/vg-call-manager.c
+msgid "This call needs a newer VibeGram."
+msgstr "Für diesen Anruf ist eine neuere VibeGram-Version nötig."
+
+#: src/call/vg-call-manager.c src/call/vg-call-media.c
+msgid ""
+"Calls cannot be made on this device: its sound or its WebRTC parts are "
+"missing."
+msgstr ""
+"Auf diesem Gerät sind keine Anrufe möglich: Ton oder WebRTC-Komponenten "
+"fehlen."
+
+#: src/call/vg-call-manager.c
+msgid "You are in a call already."
+msgstr "Du telefonierst bereits."
+
+#: src/call/vg-call-manager.c
+msgid "Not while there is a phone call."
+msgstr "Nicht während eines Telefonanrufs."
+
+#: src/call/vg-call-manager.c
+msgid "The call is over."
+msgstr "Der Anruf ist beendet."
+
+#: src/call/vg-call-media.c
+msgid "Calls need gstreamer1.0-plugins-bad"
+msgstr "Anrufe brauchen gstreamer1.0-plugins-bad"
+
+#: src/call/vg-call-ui.c
+msgid "Someone"
+msgstr "Jemand"
+
+#. TRANSLATORS: tg:VoipInVideoCallBranding and tg:VoipInCallBranding: the network's service, by its name
+#: src/call/vg-call-ui.c src/call/vg-call-window.c src/vg-chat-info.c
+msgid "Telegram Video Call"
+msgstr "Telegram-Videoanruf"
+
+#: src/call/vg-call-ui.c src/call/vg-call-window.c src/vg-chat-info.c
+msgid "Telegram Call"
+msgstr "Telegram-Anruf"
+
+#. TRANSLATORS: tg:DeclineCall
+#: src/call/vg-call-ui.c src/call/vg-call-window.c
+msgid "Decline"
+msgstr "Ablehnen"
+
+#. TRANSLATORS: tg:AnswerCall
+#: src/call/vg-call-ui.c
+msgid "Answer"
+msgstr "Annehmen"
+
+#: src/call/vg-call-ui.c
+msgid "VibeGram call: tap to return to it"
+msgstr "VibeGram-Anruf: Tippe, um zurückzukehren"
+
+#. TRANSLATORS: tg:VoipEndCall2
+#: src/call/vg-call-ui.c src/call/vg-call-window.c
+msgid "End Call"
+msgstr "Auflegen"
+
+#. Telegram's call icon (R.drawable.call), before the ⋮, in private chats once calls can start (update_header)
+#: src/call/vg-call-ui.c src/vg-chat-page.c
+msgid "Call"
+msgstr "Anrufen"
+
+#. TRANSLATORS: tg:VoipRequesting
+#: src/call/vg-call-window.c
+msgid "Requesting…"
+msgstr "Anfrage…"
+
+#. TRANSLATORS: tg:VoipRinging and tg:VoipWaiting
+#: src/call/vg-call-window.c
+msgid "Ringing…"
+msgstr "Klingelt…"
+
+#: src/call/vg-call-window.c
+msgid "Waiting…"
+msgstr "Warten…"
+
+#. TRANSLATORS: tg:VoipExchangingKeys
+#: src/call/vg-call-window.c
+msgid "Exchanging encryption keys…"
+msgstr "Schlüssel werden ausgetauscht…"
+
+#. TRANSLATORS: tg:VoipConnecting
+#: src/call/vg-call-window.c
+msgid "Connecting…"
+msgstr "Verbinden…"
+
+#. TRANSLATORS: "Missed Call" is tg:CallMessageIncomingMissed
+#: src/call/vg-call-window.c
+msgid "No answer"
+msgstr "Keine Antwort"
+
+#: src/call/vg-call-window.c src/vg-notify.c
+msgid "Missed Call"
+msgstr "Verpasster Anruf"
+
+#: src/call/vg-call-window.c
+msgid "Call declined"
+msgstr "Anruf abgelehnt"
+
+#. TRANSLATORS: tg:VoipBusy
+#: src/call/vg-call-window.c
+msgid "Line busy"
+msgstr "Besetzt"
+
+#. TRANSLATORS: tg:VoipFailed
+#: src/call/vg-call-window.c
+msgid "Failed to connect"
+msgstr "Verbindung fehlgeschlagen"
+
+#. TRANSLATORS: tg:VoipCallEnded
+#: src/call/vg-call-window.c
+msgid "Call ended"
+msgstr "Anruf beendet"
+
+#. TRANSLATORS: tg:VoipStopVideo and tg:VoipStartVideo
+#: src/call/vg-call-window.c
+msgid "Stop Video"
+msgstr "Video beenden"
+
+#: src/call/vg-call-window.c
+msgid "Start Video"
+msgstr "Video starten"
+
+#. TRANSLATORS: tg:VoipUnmute and tg:VoipMute
+#. muted: "Unmute" with msg_mute; else "Mute" with msg_unmute (the sound on)
+#: src/call/vg-call-window.c src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+#: src/call/vg-call-window.c src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-settings.c
+msgid "Mute"
+msgstr "Stummschalten"
+
+#. TRANSLATORS: tg:VoipReconnecting
+#: src/call/vg-call-window.c
+msgid "Reconnecting…"
+msgstr "Verbindung wird wiederhergestellt…"
+
+#. TRANSLATORS: tg:VoipCallEncryptionEndToEnd
+#: src/call/vg-call-window.c
+msgid "This call is end to end encrypted"
+msgstr "Dieser Anruf ist Ende-zu-Ende-verschlüsselt"
+
+#. TRANSLATORS: tg:CallEmojiKeyTooltip; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "If emoji on %s's screen are the same, this call is 100%% secure."
+msgstr "Wenn %s dieselben Emojis sieht, ist dieser Anruf zu 100 %% sicher."
+
+#: src/call/vg-call-window.c
+#, c-format
+msgid ""
+"If emoji on the other person's screen are the same, this call is 100%% "
+"secure."
+msgstr ""
+"Wenn dein Gegenüber dieselben Emojis sieht, ist dieser Anruf zu 100 %% "
+"sicher."
+
+#. TRANSLATORS: tg:VoipHintEncryptionKey
+#: src/call/vg-call-window.c
+msgid "Encryption key of this call"
+msgstr "Verschlüsselungsschlüssel dieses Anrufs"
+
+#. TRANSLATORS: tg:VoipHideEmoji
+#: src/call/vg-call-window.c
+msgid "Hide Emoji"
+msgstr "Emojis ausblenden"
+
+#. TRANSLATORS: tg:Back
+#: src/call/vg-call-window.c
+msgid "Back"
+msgstr "Zurück"
+
+#. TRANSLATORS: tg:VoipSpeaker
+#: src/call/vg-call-window.c
+msgid "Speaker"
+msgstr "Lautsprecher"
+
+#. TRANSLATORS: tg:VoipUserMicrophoneIsOff; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's microphone is off"
+msgstr "Das Mikrofon von %s ist aus"
+
+#: src/call/vg-call-window.c
+msgid "Their microphone is off"
+msgstr "Das Mikrofon deines Gegenübers ist aus"
+
+#. TRANSLATORS: tg:VoipUserCameraIsOff; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's camera is off"
+msgstr "Die Kamera von %s ist aus"
+
+#: src/call/vg-call-window.c
+msgid "Their camera is off"
+msgstr "Die Kamera deines Gegenübers ist aus"
+
+#. TRANSLATORS: %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's battery is low"
+msgstr "Der Akku von %s ist fast leer"
+
+#: src/call/vg-call-window.c
+msgid "Their battery is low"
+msgstr "Der Akku deines Gegenübers ist fast leer"
+
+#: src/call/vg-call-window.c
+msgid "On hold during a phone call"
+msgstr "Gehalten während eines Telefonanrufs"
+
+#. TRANSLATORS: tg:VoipMyMicrophoneState
+#: src/call/vg-call-window.c
+msgid "Your microphone is turned off"
+msgstr "Dein Mikrofon ist ausgeschaltet"
+
+#. TRANSLATORS: tg:AcceptCall; Accept is at the left, Decline at the right
+#: src/call/vg-call-window.c
+msgid "Accept"
+msgstr "Annehmen"
+
+#. TRANSLATORS: tg:VoipFlip
+#: src/call/vg-call-window.c
+msgid "Flip"
+msgstr "Wechseln"
+
+#. "more" at the third line's end on the right, the text going out under the fade before it
+#: src/tg/vg-tg-cells.c
+msgid "more"
+msgstr "mehr"
+
+#: src/tg/vg-tg-cells.c src/vg-chat-info.c src/vg-chat-page.c src/vg-folders.c
+#: src/vg-ui.c
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/vg-about.c
+msgid "TDLib"
+msgstr "TDLib"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram reaches Telegram through TDLib, the Telegram Database Library, © "
+"Aliaksei Levin and Arseny Smirnov, under the Boost Software License 1.0 "
+"(github.com/tdlib/td)."
+msgstr ""
+"VibeGram verbindet sich mit Telegram über TDLib, die Telegram Database "
+"Library, © Aliaksei Levin und Arseny Smirnov, unter der Boost Software "
+"License 1.0 (github.com/tdlib/td)."
+
+#: src/vg-about.c
+msgid "QR Code generator"
+msgstr "QR Code generator"
+
+#: src/vg-about.c
+msgid ""
+"QR codes by Project Nayuki's QR Code generator library, under the MIT "
+"licence (nayuki.io)."
+msgstr ""
+"QR-Codes mit der Bibliothek „QR Code generator“ von Project Nayuki, unter "
+"der MIT-Lizenz (nayuki.io)."
+
+#: src/vg-about.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/vg-about.c
+msgid ""
+"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0 "
+"(fontawesome.com)."
+msgstr ""
+"Symbole aus Font Awesome Free von Fonticons, Inc., unter CC BY 4.0 "
+"(fontawesome.com)."
+
+#: src/vg-about.c
+msgid "VibeOS"
+msgstr "VibeOS"
+
+#: src/vg-about.c
+msgid ""
+"Made for VibeOS by the VibeOS Project, with GTK and GStreamer (github.com/"
+"pulpoff/vibeos)."
+msgstr ""
+"Vom VibeOS-Projekt für VibeOS entwickelt, mit GTK und GStreamer (github.com/"
+"pulpoff/vibeos)."
+
+#: src/vg-about.c
+msgid "Credits"
+msgstr "Mitwirkende"
+
+#: src/vg-about.c
+msgid "Unofficial"
+msgstr "Inoffiziell"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram is an unofficial Telegram client. It uses the Telegram API and your "
+"Telegram account, and it is not made, checked or endorsed by Telegram. "
+"Telegram is a trademark of Telegram FZ-LLC."
+msgstr ""
+"VibeGram ist ein inoffizieller Telegram-Client. Er nutzt die Telegram-API "
+"und dein Telegram-Konto und wird von Telegram weder entwickelt noch geprüft "
+"oder befürwortet. Telegram ist eine Marke von Telegram FZ-LLC."
+
+#: src/vg-about.c
+msgid "Licence"
+msgstr "Lizenz"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram is free software: you can share and change it under the GNU General "
+"Public License, version 3 or (at your option) any later version. It comes "
+"with no warranty. Its source code is at vibeos.top/apt/sources/vibegram."
+msgstr ""
+"VibeGram ist freie Software: Du kannst sie unter den Bedingungen der GNU "
+"General Public License, Version 3 oder (nach deiner Wahl) jeder späteren "
+"Version, weitergeben und verändern. Sie wird ohne jede Gewährleistung "
+"bereitgestellt. Ihr Quellcode liegt unter vibeos.top/apt/sources/vibegram."
+
+#: src/vg-about.c
+msgid "Your data"
+msgstr "Deine Daten"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram talks only to Telegram's own servers. It sends nothing anywhere "
+"else: no statistics, no crash reports, no update checks. What it keeps of "
+"deleted and edited messages stays on this device."
+msgstr ""
+"VibeGram kommuniziert nur mit den eigenen Servern von Telegram. Es sendet "
+"nichts anderswohin: keine Statistiken, keine Absturzberichte, keine Update-"
+"Prüfungen. Was es von gelöschten und bearbeiteten Nachrichten aufbewahrt, "
+"bleibt auf diesem Gerät."
+
+#: src/vg-about.c
+msgid "Legal"
+msgstr "Rechtliches"
+
+#: src/vg-about.c
+msgid "An unofficial Telegram client for VibeOS"
+msgstr "Ein inoffizieller Telegram-Client für VibeOS"
+
+#: src/vg-about.c
+#, c-format
+msgid "Version %s"
+msgstr "Version %s"
+
+#: src/vg-about.c
+msgid "Source code"
+msgstr "Quellcode"
+
+#: src/vg-about.c
+msgid "GPL-3.0-or-later"
+msgstr "GPL-3.0-or-later"
+
+#: src/vg-about.c
+msgid "GNU General Public License, version 3 or later"
+msgstr "GNU General Public License, Version 3 oder neuer"
+
+#: src/vg-about.c
+msgid "Report an Issue"
+msgstr "Problem melden"
+
+#: src/vg-about.c
+msgid "TDLib and the rest VibeGram is made with"
+msgstr "TDLib und alles andere, womit VibeGram gebaut ist"
+
+#: src/vg-about.c
+#, c-format
+msgid "About %s"
+msgstr "Info zu %s"
+
+#: src/vg-about.c src/vg-chat-list-page.c src/vg-chat-page.c src/vg-main-tabs.c
+#: src/vg-profile.c src/vg-settings.c
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/vg-about.c src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "About"
+msgstr "Info"
 
 #: src/vg-app.c
 #, c-format
 msgid "Its messaging library could not be loaded: %s"
 msgstr "Die Nachrichtenbibliothek konnte nicht geladen werden: %s"
+
+#: src/vg-archive.c
+msgid "The archive's settings could not be changed."
+msgstr "Die Archiveinstellungen konnten nicht geändert werden."
+
+#: src/vg-archive.c
+msgid "Subscribe to Telegram Premium to unlock this and many other features."
+msgstr ""
+"Abonniere Telegram Premium, um diese und viele weitere Funktionen "
+"freizuschalten."
+
+#. the archive's own two (DialogsActivity 13587-13593), and nothing after them
+#: src/vg-archive.c src/vg-chat-list-page.c
+msgid "Archive Settings"
+msgstr "Archiveinstellungen"
+
+#: src/vg-archive.c
+msgid "Unmuted chats"
+msgstr "Nicht stummgeschaltete Chats"
+
+#: src/vg-archive.c
+msgid "Always keep archived"
+msgstr "Immer archiviert lassen"
+
+#: src/vg-archive.c
+msgid ""
+"Keep archived chats in the Archive even if they are unmuted and get a new "
+"message."
+msgstr ""
+"Archivierte Chats bleiben im Archiv, auch wenn sie nicht stummgeschaltet "
+"sind und eine neue Nachricht bekommen."
+
+#: src/vg-archive.c
+msgid "Chats from folders"
+msgstr "Chats aus Ordnern"
+
+#: src/vg-archive.c
+msgid ""
+"Keep archived chats from folders in the Archive even if they are unmuted and "
+"get a new message."
+msgstr ""
+"Archivierte Chats aus Ordnern bleiben im Archiv, auch wenn sie nicht "
+"stummgeschaltet sind und eine neue Nachricht bekommen."
+
+#: src/vg-archive.c
+msgid "New chats from unknown users"
+msgstr "Neue Chats von Unbekannten"
+
+#: src/vg-archive.c
+msgid "Automatically archive"
+msgstr "Automatisch archivieren"
+
+#: src/vg-archive.c
+msgid ""
+"Automatically archive and mute new chats, groups and channels from non-"
+"contacts."
+msgstr ""
+"Neue Chats, Gruppen und Kanäle von Nicht-Kontakten automatisch archivieren "
+"und stummschalten."
+
+#: src/vg-archive.c
+msgid ""
+"Archived chats will remain in the Archive when you receive a new message."
+msgstr ""
+"Archivierte Chats bleiben im Archiv, wenn du eine neue Nachricht bekommst."
+
+#: src/vg-archive.c
+msgid ""
+"When you receive a new message, muted chats will remain in the Archive, "
+"while unmuted chats will be moved to Chats."
+msgstr ""
+"Wenn du eine neue Nachricht bekommst, bleiben stummgeschaltete Chats im "
+"Archiv, nicht stummgeschaltete werden zu den Chats verschoben."
+
+#: src/vg-archive.c
+msgid "Tap to change"
+msgstr "Zum Ändern tippen"
+
+#: src/vg-archive.c
+msgid "This is your Archive"
+msgstr "Das ist dein Archiv"
+
+#: src/vg-archive.c src/vg-chat-list-page.c src/vg-chat-row.c
+msgid "Archived Chats"
+msgstr "Archivierte Chats"
+
+#: src/vg-archive.c
+msgid "Move any chat into your Archive and back by swiping on it."
+msgstr ""
+"Verschiebe jeden Chat ins Archiv und zurück, indem du über ihn wischst."
+
+#: src/vg-archive.c
+msgid "Hiding Archive"
+msgstr "Archiv ausblenden"
+
+#: src/vg-archive.c
+msgid "Hide the Archive from your Main screen by swiping on it."
+msgstr ""
+"Blende das Archiv auf dem Hauptbildschirm aus, indem du darüber wischst."
+
+#: src/vg-archive.c
+msgid "Got it"
+msgstr "Verstanden"
+
+#: src/vg-archive.c src/vg-chat-list-page.c
+msgid "How does it work?"
+msgstr "Wie funktioniert das?"
+
+#. TRANSLATORS: %s is Telegram's largest file, "2.1 GB"
+#: src/vg-attach.c
+#, c-format
+msgid "Too large to send: Telegram takes files up to %s"
+msgstr "Zu groß zum Senden: Telegram nimmt Dateien bis %s"
+
+#: src/vg-attach.c src/vg-chat-page.c
+msgid "The message was not sent"
+msgstr "Die Nachricht wurde nicht gesendet"
+
+#: src/vg-attach.c src/vg-chat-info.c src/vg-format.c src/vg-viewer.c
+msgid "Video"
+msgstr "Video"
+
+#: src/vg-attach.c src/vg-chat-info.c src/vg-format.c src/vg-viewer.c
+msgid "Photo"
+msgstr "Foto"
+
+#: src/vg-attach.c
+msgid "This file cannot be read"
+msgstr "Diese Datei kann nicht gelesen werden"
+
+#: src/vg-attach.c
+msgid "Preparing…"
+msgstr "Wird vorbereitet…"
+
+#. TRANSLATORS: what is about to be sent: "3 items, 4.2 MB"
+#: src/vg-attach.c
+#, c-format
+msgid "%u item, %s"
+msgid_plural "%u items, %s"
+msgstr[0] "%u Element, %s"
+msgstr[1] "%u Elemente, %s"
+
+#: src/vg-attach.c
+msgid "Large files upload while VibeGram is open"
+msgstr "Große Dateien werden hochgeladen, solange VibeGram geöffnet ist"
+
+#: src/vg-attach.c
+msgid "Add a caption"
+msgstr "Bildunterschrift hinzufügen"
+
+#: src/vg-attach.c src/vg-chat-page.c
+msgid "Send"
+msgstr "Senden"
+
+#: src/vg-attach.c
+msgid "Up to 20 at a time"
+msgstr "Bis zu 20 auf einmal"
+
+#: src/vg-attach.c
+msgid "Photos and videos"
+msgstr "Fotos und Videos"
+
+#: src/vg-attach.c
+msgid "Gallery"
+msgstr "Galerie"
+
+#: src/vg-attach.c
+msgid "Browse files…"
+msgstr "Dateien durchsuchen…"
+
+#: src/vg-attach.c
+msgid "No photos or videos"
+msgstr "Keine Fotos oder Videos"
+
+#: src/vg-attach.c
+msgid ""
+"Photos and videos from the camera, screenshots and your Pictures and Videos "
+"folders show here"
+msgstr ""
+"Fotos und Videos der Kamera, Bildschirmfotos und deine Ordner „Bilder“ und "
+"„Videos“ erscheinen hier"
+
+#: src/vg-attach.c
+msgid "sent as a file"
+msgstr "wird als Datei gesendet"
+
+#: src/vg-attach.c
+msgid "Send a file"
+msgstr "Datei senden"
+
+#: src/vg-attach.c
+msgid "Send audio"
+msgstr "Audio senden"
+
+#: src/vg-attach.c
+msgid "Send photos and videos"
+msgstr "Fotos und Videos senden"
+
+#: src/vg-attach.c
+msgid "Audio"
+msgstr "Audio"
+
+#. any file, with no filter
+#: src/vg-attach.c src/vg-bubble.c src/vg-chat-info.c src/vg-format.c
+msgid "File"
+msgstr "Datei"
 
 #: src/vg-bubble.c src/vg-chat-page.c
 msgid "Reply"
@@ -51,9 +673,11 @@ msgstr "gelöscht"
 msgid "edited"
 msgstr "bearbeitet"
 
-#: src/vg-bubble.c src/vg-format.c
-msgid "File"
-msgstr "Datei"
+#. TRANSLATORS: a file that did not go, and its size: "Not sent · 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "Not sent · %s"
+msgstr "Nicht gesendet · %s"
 
 #. TRANSLATORS: a download's progress: "1.2 MB of 4.8 MB"
 #: src/vg-bubble.c
@@ -61,9 +685,193 @@ msgstr "Datei"
 msgid "%s of %s"
 msgstr "%s von %s"
 
-#: src/vg-bubble.c src/vg-format.c
+#. TRANSLATORS: a download paused, and how far it came: "Paused · 1.2 MB of 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "Paused · %s"
+msgstr "Angehalten · %s"
+
+#: src/vg-bubble.c src/vg-chat-info.c src/vg-format.c
 msgid "GIF"
 msgstr "GIF"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Message"
+msgstr "Nachricht"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Unmute"
+msgstr "Ton an"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Mute"
+msgstr "Stumm"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Call"
+msgstr "Anrufen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Video"
+msgstr "Video"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Join"
+msgstr "Beitreten"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Discuss"
+msgstr "Diskutieren"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Share"
+msgstr "Teilen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Leave"
+msgstr "Verlassen"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Link copied to clipboard"
+msgstr "Link in die Zwischenablage kopiert"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Username copied to clipboard."
+msgstr "Benutzername in die Zwischenablage kopiert."
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Phone copied to clipboard"
+msgstr "Telefonnummer in die Zwischenablage kopiert"
+
+#: src/vg-chat-info.c
+msgid "Text copied to clipboard"
+msgstr "Text in die Zwischenablage kopiert"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/vg-chat-info.c
+msgid "Could not leave"
+msgstr "Verlassen nicht möglich"
+
+#: src/vg-chat-info.c
+msgid "Could not join"
+msgstr "Beitreten nicht möglich"
+
+#: src/vg-chat-info.c
+msgid "Leave Channel"
+msgstr "Kanal verlassen"
+
+#: src/vg-chat-info.c
+msgid "Leave Group"
+msgstr "Gruppe verlassen"
+
+#: src/vg-chat-info.c
+#, c-format
+msgid "Are you sure you want to leave %s?"
+msgstr "Möchtest du %s wirklich verlassen?"
+
+#: src/vg-chat-info.c
+msgid "Leave channel"
+msgstr "Kanal verlassen"
+
+#: src/vg-chat-info.c
+msgid "Notifications muted"
+msgstr "Benachrichtigungen stumm"
+
+#: src/vg-chat-info.c
+msgid "Notifications unmuted"
+msgstr "Benachrichtigungen an"
+
+#: src/vg-chat-info.c
+msgid "No photos or videos here yet"
+msgstr "Hier gibt es noch keine Fotos oder Videos"
+
+#: src/vg-chat-info.c
+msgid "No files here yet"
+msgstr "Hier gibt es noch keine Dateien"
+
+#: src/vg-chat-info.c
+msgid "No links here yet"
+msgstr "Hier gibt es noch keine Links"
+
+#: src/vg-chat-info.c
+msgid "Description"
+msgstr "Beschreibung"
+
+#: src/vg-chat-info.c
+msgid "Invite Link"
+msgstr "Einladungslink"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Mobile"
+msgstr "Mobil"
+
+#: src/vg-chat-info.c src/vg-profile.c src/vg-settings.c
+msgid "Bio"
+msgstr "Bio"
+
+#: src/vg-chat-info.c src/vg-profile.c src/vg-settings.c
+msgid "Username"
+msgstr "Benutzername"
+
+#: src/vg-chat-info.c
+msgid "Media"
+msgstr "Medien"
+
+#: src/vg-chat-info.c src/vg-storage-page.c
+msgid "Files"
+msgstr "Dateien"
+
+#: src/vg-chat-info.c
+msgid "Links"
+msgstr "Links"
+
+#: src/vg-chat-list-page.c
+msgid "Archive hidden."
+msgstr "Archiv ausgeblendet."
+
+#: src/vg-chat-list-page.c
+msgid "Swipe down to see the archive."
+msgstr "Wische nach unten, um das Archiv zu sehen."
+
+#: src/vg-chat-list-page.c
+msgid "Archive pinned."
+msgstr "Archiv angeheftet."
+
+#: src/vg-chat-list-page.c
+msgid "Swipe left on the archive to hide it."
+msgstr "Wische auf dem Archiv nach links, um es auszublenden."
+
+#: src/vg-chat-list-page.c
+msgid "Mark all as read"
+msgstr "Alle als gelesen markieren"
+
+#: src/vg-chat-list-page.c
+msgid "Pin in the list"
+msgstr "In der Liste anheften"
+
+#: src/vg-chat-list-page.c
+msgid "Hide above the list"
+msgstr "Über der Liste ausblenden"
+
+#: src/vg-chat-list-page.c
+msgid "No chats yet"
+msgstr "Noch keine Chats"
 
 #: src/vg-chat-list-page.c
 msgid "That did not work"
@@ -81,27 +889,19 @@ msgstr "PIN wählen"
 msgid "Unpin"
 msgstr "Nicht mehr anheften"
 
-#: src/vg-chat-list-page.c
+#: src/vg-chat-list-page.c src/vg-settings.c
 msgid "Pin"
 msgstr "Anheften"
-
-#: src/vg-chat-list-page.c src/vg-chat-page.c
-msgid "Unmute"
-msgstr "Stummschaltung aufheben"
-
-#: src/vg-chat-list-page.c src/vg-chat-page.c
-msgid "Mute"
-msgstr "Stummschalten"
 
 #: src/vg-chat-list-page.c
 msgid "Unarchive"
 msgstr "Aus Archiv entfernen"
 
-#: src/vg-chat-list-page.c
+#: src/vg-chat-list-page.c src/vg-settings.c
 msgid "Archive"
 msgstr "Archivieren"
 
-#: src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-chat-list-page.c
 msgid "Mark as read"
 msgstr "Als gelesen markieren"
 
@@ -113,11 +913,57 @@ msgstr "Als ungelesen markieren"
 msgid "Lock chat"
 msgstr "Chat sperren"
 
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-settings.c
+msgid "Read"
+msgstr "Gelesen"
+
+#: src/vg-chat-list-page.c src/vg-folders.c
+msgid "Unread"
+msgstr "Ungelesen"
+
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-lock-page.c
+#: src/vg-settings.c
+msgid "Delete"
+msgstr "Löschen"
+
 #: src/vg-chat-list-page.c
-msgid "All chats"
+msgid "Hide"
+msgstr "Ausblenden"
+
+#: src/vg-chat-list-page.c
+msgid "Delete chat"
+msgstr "Chat löschen"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to leave this channel?"
+msgstr "Möchtest du diesen Kanal wirklich verlassen?"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to leave and delete this group?"
+msgstr "Möchtest du diese Gruppe wirklich verlassen und löschen?"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to delete this chat?"
+msgstr "Möchtest du diesen Chat wirklich löschen?"
+
+#: src/vg-chat-list-page.c
+msgid "Chat archived."
+msgstr "Chat archiviert."
+
+#: src/vg-chat-list-page.c
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: src/vg-chat-list-page.c src/vg-folders.c
+msgid "All Chats"
 msgstr "Alle Chats"
 
 #: src/vg-chat-list-page.c
+msgid "All"
+msgstr "Alle"
+
+#. Telegram's labels (MainTabsChats, MainTabsContacts, Settings, MainTabsProfile)
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-main-tabs.c
 msgid "Chats"
 msgstr "Chats"
 
@@ -129,33 +975,77 @@ msgstr "Nachrichten"
 msgid "Search chats and messages"
 msgstr "Chats und Nachrichten durchsuchen"
 
-#: src/vg-chat-list-page.c src/vg-chat-row.c
-msgid "Archived chats"
-msgstr "Archivierte Chats"
-
-#: src/vg-chat-list-page.c src/vg-settings.c
-msgid "Settings"
-msgstr "Einstellungen"
+#: src/vg-chat-list-page.c
+msgid "Waiting for network..."
+msgstr "Warte auf Netzwerk..."
 
 #: src/vg-chat-list-page.c
+msgid "Connecting to proxy..."
+msgstr "Verbinde mit Proxy..."
+
+#: src/vg-chat-list-page.c
+msgid "Connecting..."
+msgstr "Verbinde..."
+
+#: src/vg-chat-list-page.c
+msgid "Updating..."
+msgstr "Aktualisiere..."
+
+#: src/vg-chat-list-page.c
+msgid "Locked chats are locked again"
+msgstr "Gesperrte Chats sind wieder gesperrt"
+
+#: src/vg-chat-list-page.c
+msgid "Day Mode"
+msgstr "Tagmodus"
+
+#: src/vg-chat-list-page.c src/vg-settings.c
+msgid "Night Mode"
+msgstr "Nachtmodus"
+
+#. Contacts, then (with a call list, which VibeGram does not have yet) Calls; a gap; New Group, Saved Messages
+#: src/vg-chat-list-page.c src/vg-contacts.c src/vg-folders.c
+#: src/vg-main-tabs.c
+msgid "Contacts"
+msgstr "Kontakte"
+
+#: src/vg-chat-list-page.c src/vg-contacts.c
+msgid "New Group"
+msgstr "Neue Gruppe"
+
+#: src/vg-chat-list-page.c src/vg-chat-row.c src/vg-contact-row.c
+#: src/vg-folders.c
+msgid "Saved Messages"
+msgstr "Gespeicherte Nachrichten"
+
+#. Telegram's items, left to right: search (once the field has scrolled away), the passcode lock, ⋮
+#: src/vg-chat-list-page.c src/vg-forward.c
 msgid "Search"
 msgstr "Suchen"
 
-#: src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-chat-list-page.c
+msgid "Lock chats"
+msgstr "Chats sperren"
+
+#. ⋮
+#: src/vg-chat-list-page.c src/vg-chat-page.c src/vg-folders.c src/vg-login.c
+#: src/vg-profile.c src/vg-settings.c
 msgid "More options"
 msgstr "Weitere Optionen"
 
 #: src/vg-chat-list-page.c
-msgid "No archived chats"
-msgstr "Keine archivierten Chats"
+msgid "Search Chats"
+msgstr "Chats durchsuchen"
 
-#: src/vg-chat-list-page.c
-msgid "No chats yet"
-msgstr "Noch keine Chats"
+#. New Message: filled_fab_compose_32 at its own size (DialogsActivity 4670-4690, 8905-8911)
+#: src/vg-chat-list-page.c src/vg-contacts.c
+msgid "New Message"
+msgstr "Neue Nachricht"
 
 #: src/vg-chat-page.c
-msgid "Downloading…"
-msgstr "Wird heruntergeladen…"
+#, c-format
+msgid "Not sent: %s"
+msgstr "Nicht gesendet: %s"
 
 #: src/vg-chat-page.c
 msgid "Copied"
@@ -178,24 +1068,245 @@ msgid "Copy text"
 msgstr "Text kopieren"
 
 #: src/vg-chat-page.c
-msgid "The message was not sent"
-msgstr "Die Nachricht wurde nicht gesendet"
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/vg-chat-page.c
+msgid "Pause download"
+msgstr "Download anhalten"
+
+#: src/vg-chat-page.c
+msgid "Resume download"
+msgstr "Download fortsetzen"
+
+#: src/vg-chat-page.c
+msgid "Download"
+msgstr "Herunterladen"
+
+#: src/vg-chat-page.c
+msgid "Cancel download"
+msgstr "Download abbrechen"
+
+#: src/vg-chat-page.c
+msgid "Save to Downloads"
+msgstr "In Downloads speichern"
+
+#: src/vg-chat-page.c
+msgid "Save as…"
+msgstr "Speichern unter…"
+
+#: src/vg-chat-page.c
+msgid "Forward"
+msgstr "Weiterleiten"
+
+#: src/vg-chat-page.c
+msgid "The link could not be opened."
+msgstr "Der Link konnte nicht geöffnet werden."
+
+#: src/vg-chat-page.c
+msgid "Understood"
+msgstr "Verstanden"
+
+#: src/vg-chat-page.c
+msgid "Unlike other apps, Telegram never uses your private data to target ads."
+msgstr ""
+"Anders als andere Apps nutzt Telegram nie deine privaten Daten, um Werbung "
+"gezielt auszuspielen."
+
+#: src/vg-chat-page.c
+msgid "Learn more in the Privacy Policy"
+msgstr "Mehr dazu in der Datenschutzerklärung"
+
+#: src/vg-chat-page.c
+msgid ""
+"Unlike other apps, Telegram doesn't track whether you tapped on a sponsored "
+"message and doesn't profile you based on your activity. We also prevent "
+"external links in sponsored messages to ensure that third parties can't spy "
+"on our users. We believe that everyone has the right to privacy, and "
+"technological platforms should respect that."
+msgstr ""
+"Anders als andere Apps verfolgt Telegram nicht, ob du auf eine gesponserte "
+"Nachricht getippt hast, und erstellt kein Profil aus deinen Aktivitäten. "
+"Außerdem verhindern wir externe Links in gesponserten Nachrichten, damit "
+"Dritte unsere Nutzer nicht ausspähen können. Wir glauben, dass jeder ein "
+"Recht auf Privatsphäre hat und dass technische Plattformen das respektieren "
+"sollten."
+
+#: src/vg-chat-page.c
+msgid ""
+"Telegram offers free and unlimited service to hundreds of millions of users, "
+"which involves significant server and traffic costs. In order to remain "
+"independent and stay true to its values, Telegram developed a paid tool to "
+"promote messages with user privacy in mind. We welcome responsible "
+"advertisers at:"
+msgstr ""
+"Telegram bietet Hunderten Millionen Nutzern einen kostenlosen und "
+"unbegrenzten Dienst, der erhebliche Server- und Datenkosten verursacht. Um "
+"unabhängig und seinen Werten treu zu bleiben, hat Telegram ein "
+"kostenpflichtiges Werkzeug entwickelt, mit dem sich Nachrichten unter "
+"Wahrung der Privatsphäre bewerben lassen. Verantwortungsvolle Werbetreibende "
+"sind willkommen unter:"
+
+#: src/vg-chat-page.c
+msgid ""
+"Ads should no longer be synonymous with abuse of user privacy. Let us "
+"redefine how a tech company should operate – together."
+msgstr ""
+"Werbung sollte nicht länger gleichbedeutend mit dem Missbrauch der "
+"Privatsphäre sein. Lasst uns gemeinsam neu bestimmen, wie ein "
+"Technologieunternehmen arbeiten sollte."
+
+#: src/vg-chat-page.c
+msgid "What are sponsored messages?"
+msgstr "Was sind gesponserte Nachrichten?"
+
+#: src/vg-chat-page.c
+msgid "Respect Your Privacy"
+msgstr "Achtet deine Privatsphäre"
+
+#: src/vg-chat-page.c
+msgid ""
+"Ads on Telegram do not use your personal information and are based on the "
+"channel in which you see them."
+msgstr ""
+"Werbung auf Telegram nutzt keine persönlichen Daten und richtet sich nach "
+"dem Kanal, in dem du sie siehst."
+
+#: src/vg-chat-page.c
+msgid "Help the Channel Creator"
+msgstr "Hilft dem Kanalinhaber"
+
+#: src/vg-chat-page.c
+#, no-c-format
+msgid ""
+"50% of the revenue from Telegram Ads goes to the owner of the channel where "
+"they are displayed."
+msgstr ""
+"50 % der Einnahmen aus Telegram Ads gehen an den Inhaber des Kanals, in dem "
+"sie angezeigt werden."
+
+#: src/vg-chat-page.c
+msgid "Can Be Removed"
+msgstr "Lässt sich entfernen"
+
+#: src/vg-chat-page.c
+msgid ""
+"You can turn off ads by subscribing to Telegram Premium, and channels of a "
+"high enough level can remove them for their subscribers."
+msgstr ""
+"Mit einem Abo von Telegram Premium kannst du Werbung abschalten, und Kanäle "
+"mit ausreichend hohem Level können sie für ihre Abonnenten entfernen."
+
+#: src/vg-chat-page.c
+msgid "Can I Launch an Ad?"
+msgstr "Kann ich eine Anzeige schalten?"
+
+#: src/vg-chat-page.c
+msgid ""
+"Anyone can create an ad to display in this channel — with minimal budgets. "
+"Check out the Telegram Ad Platform for details."
+msgstr ""
+"Jeder kann eine Anzeige in diesem Kanal schalten – schon mit kleinem Budget. "
+"Details findest du auf der Werbeplattform von Telegram."
+
+#: src/vg-chat-page.c
+msgid ""
+"Telegram Ads are very different from ads on other platforms. Ads such as "
+"this one:"
+msgstr ""
+"Telegram Ads unterscheiden sich stark von Werbung auf anderen Plattformen. "
+"Anzeigen wie diese:"
+
+#: src/vg-chat-page.c
+msgid "Learn More"
+msgstr "Mehr erfahren"
+
+#: src/vg-chat-page.c
+msgid "About These Ads"
+msgstr "Über diese Anzeigen"
+
+#: src/vg-chat-page.c
+msgid "Sponsor Info"
+msgstr "Sponsor-Info"
+
+#: src/vg-chat-page.c
+msgid "Advertiser Info"
+msgstr "Infos zum Werbetreibenden"
+
+#: src/vg-chat-page.c
+msgid ""
+"We will review this ad to ensure it matches our Ad Policies and Guidelines."
+msgstr "Wir prüfen, ob diese Anzeige unseren Werberichtlinien entspricht."
+
+#: src/vg-chat-page.c
+msgid "You will no longer see ads from Telegram."
+msgstr "Du siehst keine Werbung von Telegram mehr."
+
+#: src/vg-chat-page.c
+msgid "Hiding ads needs Telegram Premium."
+msgstr "Zum Ausblenden von Werbung ist Telegram Premium nötig."
+
+#: src/vg-chat-page.c
+msgid "The ad could not be reported."
+msgstr "Die Anzeige konnte nicht gemeldet werden."
+
+#: src/vg-chat-page.c
+msgid "Report Ad"
+msgstr "Anzeige melden"
+
+#: src/vg-chat-page.c
+msgid "Remove Ads"
+msgstr "Werbung entfernen"
+
+#: src/vg-chat-page.c src/vg-recorder.c
+msgid "The recording could not be made."
+msgstr "Die Aufnahme konnte nicht gemacht werden."
+
+#: src/vg-chat-page.c
+msgid "Hold to record audio."
+msgstr "Gedrückt halten, um Audio aufzunehmen."
+
+#: src/vg-chat-page.c
+msgid "Hold to record video."
+msgstr "Gedrückt halten, um Video aufzunehmen."
+
+#: src/vg-chat-page.c
+msgid "Hold to record video. Tap to switch to audio."
+msgstr ""
+"Gedrückt halten, um Video aufzunehmen. Tippen, um zu Audio zu wechseln."
+
+#: src/vg-chat-page.c
+msgid "Hold to record audio. Tap to switch to video."
+msgstr ""
+"Gedrückt halten, um Audio aufzunehmen. Tippen, um zu Video zu wechseln."
+
+#: src/vg-chat-page.c
+msgid "Slide to cancel"
+msgstr "Zum Abbrechen wischen"
+
+#: src/vg-chat-page.c src/vg-emoji-panel.c
+msgid "Emoji"
+msgstr "Emoji"
 
 #: src/vg-chat-page.c
 msgid "Cancel reply"
 msgstr "Antwort abbrechen"
 
 #: src/vg-chat-page.c
+msgid "Attach"
+msgstr "Anhängen"
+
+#: src/vg-chat-page.c
 msgid "Message"
 msgstr "Nachricht"
 
 #: src/vg-chat-page.c
-msgid "Send"
-msgstr "Senden"
+msgid "Video Call"
+msgstr "Videoanruf"
 
 #: src/vg-chat-page.c
-msgid "Back"
-msgstr "Zurück"
+msgid "Chat info"
+msgstr "Chat-Info"
 
 #: src/vg-chat-page.c
 msgid "Navigate up"
@@ -206,6 +1317,14 @@ msgid "Go to the newest message"
 msgstr "Zur neuesten Nachricht"
 
 #: src/vg-chat-row.c
+msgid "Replies"
+msgstr "Antworten"
+
+#: src/vg-chat-row.c
+msgid "Deleted Account"
+msgstr "Gelöschtes Konto"
+
+#: src/vg-chat-row.c
 msgid "Locked chat"
 msgstr "Gesperrter Chat"
 
@@ -213,21 +1332,410 @@ msgstr "Gesperrter Chat"
 msgid "You"
 msgstr "Du"
 
-#: src/vg-format.c
-msgid "Today"
-msgstr "Heute"
+#: src/vg-chat-row.c
+msgid "Swipe down for archive"
+msgstr "Für das Archiv nach unten wischen"
 
-#: src/vg-format.c
-msgid "Yesterday"
-msgstr "Gestern"
+#: src/vg-chat-row.c
+msgid "Release for archive"
+msgstr "Loslassen für das Archiv"
 
-#: src/vg-format.c
-msgid "Photo"
-msgstr "Foto"
+#: src/vg-contacts.c
+msgid "New Channel"
+msgstr "Neuer Kanal"
 
-#: src/vg-format.c
-msgid "Video"
-msgstr "Video"
+#: src/vg-contacts.c
+msgid "Sorted by name"
+msgstr "Nach Name sortiert"
+
+#: src/vg-contacts.c
+msgid "Sorted by last seen time"
+msgstr "Nach „Zuletzt online“ sortiert"
+
+#. "Search Contacts", or "Search people by username" with no contacts (ContactsActivity:1379)
+#: src/vg-contacts.c
+msgid "Search Contacts"
+msgstr "Kontakte durchsuchen"
+
+#: src/vg-contacts.c
+msgid "Search people by username"
+msgstr "Personen nach Benutzername suchen"
+
+#: src/vg-contacts.c src/vg-folders.c
+msgid "No results"
+msgstr "Keine Ergebnisse"
+
+#: src/vg-contacts.c
+msgid "Try a new search."
+msgstr "Versuche es mit einer anderen Suche."
+
+#: src/vg-contacts.c
+msgid "No contacts yet"
+msgstr "Noch keine Kontakte"
+
+#: src/vg-contacts.c
+msgid "Change sorting"
+msgstr "Sortierung ändern"
+
+#. Create New Contact: write_contacts_fab_icon (44) at its last frame
+#: src/vg-contacts.c
+msgid "Create New Contact"
+msgstr "Neuen Kontakt erstellen"
+
+#: src/vg-contacts.c src/vg-folders.c src/vg-format.c
+#, c-format
+msgid "%d member"
+msgid_plural "%d members"
+msgstr[0] "%d Mitglied"
+msgstr[1] "%d Mitglieder"
+
+#: src/vg-contacts.c src/vg-folders.c
+#, c-format
+msgid "up to %s"
+msgstr "bis zu %s"
+
+#. MembersCountSelected: the same in every form Telegram's languages have
+#: src/vg-contacts.c src/vg-folders.c
+#, c-format
+msgid "%d of %d selected"
+msgstr "%d von %d ausgewählt"
+
+#: src/vg-contacts.c
+msgid "Search for people..."
+msgstr "Personen suchen …"
+
+#. Next: BackDrawable turned to point on
+#: src/vg-contacts.c src/vg-folders.c src/vg-login.c
+msgid "Next"
+msgstr "Weiter"
+
+#: src/vg-contacts.c
+msgid "Enter group name"
+msgstr "Gruppenname eingeben"
+
+#. ChannelCreateActivity's Done is the bar's (ic_ab_done, 56 dp wide)
+#: src/vg-contacts.c
+msgid "Done"
+msgstr "Fertig"
+
+#: src/vg-contacts.c
+msgid "Channel name"
+msgstr "Kanalname"
+
+#: src/vg-contacts.c
+msgid "Description (optional)"
+msgstr "Beschreibung (optional)"
+
+#: src/vg-contacts.c
+msgid "You can provide an optional description for your channel."
+msgstr "Du kannst deinem Kanal eine Beschreibung geben, wenn du möchtest."
+
+#: src/vg-contacts.c
+msgid "This phone number is not on Telegram."
+msgstr "Diese Telefonnummer ist nicht bei Telegram."
+
+#: src/vg-contacts.c
+msgid "First name (required)"
+msgstr "Vorname (erforderlich)"
+
+#: src/vg-contacts.c src/vg-login.c
+msgid "Last name (optional)"
+msgstr "Nachname (optional)"
+
+#: src/vg-contacts.c src/vg-login.c src/vg-settings.c
+msgid "Phone number"
+msgstr "Telefonnummer"
+
+#: src/vg-contacts.c
+msgid "Create Contact"
+msgstr "Kontakt erstellen"
+
+#: src/vg-contacts.c
+msgid "New Contact"
+msgstr "Neuer Kontakt"
+
+#: src/vg-emoji-panel.c
+msgid "Smileys and people"
+msgstr "Smileys und Personen"
+
+#: src/vg-emoji-panel.c
+msgid "Animals and nature"
+msgstr "Tiere und Natur"
+
+#: src/vg-emoji-panel.c
+msgid "Food and drink"
+msgstr "Essen und Trinken"
+
+#: src/vg-emoji-panel.c
+msgid "Activity"
+msgstr "Aktivitäten"
+
+#: src/vg-emoji-panel.c
+msgid "Travel and places"
+msgstr "Reisen und Orte"
+
+#: src/vg-emoji-panel.c
+msgid "Objects"
+msgstr "Objekte"
+
+#: src/vg-emoji-panel.c
+msgid "Symbols"
+msgstr "Symbole"
+
+#: src/vg-emoji-panel.c
+msgid "Flags"
+msgstr "Flaggen"
+
+#: src/vg-emoji-panel.c
+msgid "Backspace"
+msgstr "Rücktaste"
+
+#: src/vg-files.c
+msgid ""
+"Larger than the storage limit in Settings: save it to Downloads to keep it"
+msgstr ""
+"Größer als das Speicherlimit in den Einstellungen: Speichere die Datei in "
+"Downloads, um sie zu behalten"
+
+#: src/vg-files.c
+msgid "Could not save the file"
+msgstr "Die Datei konnte nicht gespeichert werden"
+
+#. TRANSLATORS: %s is the file's name, as it is in the Downloads folder
+#: src/vg-files.c
+#, c-format
+msgid "Saved to Downloads as %s"
+msgstr "In Downloads gespeichert als %s"
+
+#: src/vg-files.c
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: src/vg-files.c
+msgid "Saving once it has downloaded"
+msgstr "Wird gespeichert, sobald sie heruntergeladen ist"
+
+#: src/vg-files.c
+msgid "Save as"
+msgstr "Speichern unter"
+
+#: src/vg-folders.c
+msgid "Non Contacts"
+msgstr "Keine Kontakte"
+
+#: src/vg-folders.c
+msgid "Groups"
+msgstr "Gruppen"
+
+#: src/vg-folders.c
+msgid "Channels"
+msgstr "Kanäle"
+
+#: src/vg-folders.c
+msgid "Bots"
+msgstr "Bots"
+
+#: src/vg-folders.c
+msgid "Muted"
+msgstr "Stumm"
+
+#: src/vg-folders.c
+msgid "Archived"
+msgstr "Archiviert"
+
+#: src/vg-folders.c
+msgid "Delete Folder"
+msgstr "Ordner entfernen"
+
+#: src/vg-folders.c
+msgid "Are you sure you want to delete this folder?"
+msgstr "Wirklich diesen Ordner entfernen? Deine Chats werden nicht gelöscht."
+
+#: src/vg-folders.c
+msgctxt "folder"
+msgid "Edit"
+msgstr "Ordner bearbeiten"
+
+#: src/vg-folders.c
+msgctxt "folder"
+msgid "Delete"
+msgstr "Ordner löschen"
+
+#: src/vg-folders.c
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/vg-folders.c
+msgid "Recommended Folders"
+msgstr "Empfohlene Ordner"
+
+#: src/vg-folders.c
+msgid "Folders"
+msgstr "Ordner"
+
+#: src/vg-folders.c
+msgid "Create New Folder"
+msgstr "Neuen Ordner erstellen"
+
+#: src/vg-folders.c
+msgid ""
+"Create folders for different groups of chats and quickly switch between them."
+msgstr ""
+"Erstelle Ordner für verschiedene Gruppen von Chats, um schnell zwischen "
+"ihnen zu wechseln."
+
+#: src/vg-folders.c
+msgid "New Folder"
+msgstr "Neuer Ordner"
+
+#: src/vg-folders.c
+msgid "Not Muted"
+msgstr "Nicht stumm"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Are you sure you want to remove \"%s\" from always included chats?"
+msgstr "Wirklich \"%s\" aus der 'immer enthalten' Liste entfernen?"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Are you sure you want to remove \"%s\" from always excluded chats?"
+msgstr "Wirklich \"%s\" aus der 'immer ausgeschlossen' Liste entfernen?"
+
+#: src/vg-folders.c
+msgid "Remove exception"
+msgstr "Ausnahme entfernen"
+
+#: src/vg-folders.c
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/vg-folders.c src/vg-format.c
+msgid "bot"
+msgstr "Bot"
+
+#: src/vg-folders.c src/vg-format.c
+msgid "Contact"
+msgstr "Kontakt"
+
+#: src/vg-folders.c
+msgid "Non-Contact"
+msgstr "Nicht-Kontakt"
+
+#: src/vg-folders.c src/vg-format.c
+#, c-format
+msgid "%d subscriber"
+msgid_plural "%d subscribers"
+msgstr[0] "%d Abonnent"
+msgstr[1] "%d Abonnenten"
+
+#: src/vg-folders.c
+msgid "Private Channel"
+msgstr "Privater Kanal"
+
+#: src/vg-folders.c
+msgid "Private Group"
+msgstr "Private Gruppe"
+
+#: src/vg-folders.c
+msgid "Included Chats"
+msgstr "Enthaltene Chats"
+
+#: src/vg-folders.c
+msgid "Excluded Chats"
+msgstr "Ausgeschlossene Chats"
+
+#: src/vg-folders.c
+msgid "Add Chats"
+msgstr "Chats hinzufügen"
+
+#: src/vg-folders.c
+msgid "Remove Chats"
+msgstr "Chats entfernen"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Show %d More Chat"
+msgid_plural "Show %d More Chats"
+msgstr[0] "%d weiteren Chat zeigen"
+msgstr[1] "%d weitere Chats zeigen"
+
+#: src/vg-folders.c
+msgid "Choose chats and types of chats that will appear in this folder."
+msgstr "Einzelne Chats oder Chatarten, die in diesem Ordner erscheinen sollen."
+
+#: src/vg-folders.c
+msgid "Choose chats and types of chats that will not appear in this folder."
+msgstr ""
+"Einzelne Chats oder Chatarten, die in diesem Ordner nicht erscheinen sollen."
+
+#: src/vg-folders.c
+msgid "Create Folder?"
+msgstr "Ordner erstellen"
+
+#: src/vg-folders.c
+msgid "You have not finished creating the folder yet. Create now?"
+msgstr "Der Ordner wurde noch nicht erstellt. Jetzt erstellen?"
+
+#: src/vg-folders.c
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: src/vg-folders.c
+msgid "Create"
+msgstr "Erstellen"
+
+#: src/vg-folders.c
+msgid "Apply Changes?"
+msgstr "Änderungen anwenden?"
+
+#: src/vg-folders.c
+msgid "You have edited this folder. Apply changes?"
+msgstr "Der Ordner wurde bearbeitet. Änderungen speichern?"
+
+#: src/vg-folders.c
+msgid "Apply"
+msgstr "Anwenden"
+
+#: src/vg-folders.c
+msgid "Save"
+msgstr "Speichern"
+
+#: src/vg-folders.c
+msgid "Folder name"
+msgstr "Ordnername"
+
+#: src/vg-folders.c
+#, c-format
+msgid "%d chat"
+msgid_plural "%d chats"
+msgstr[0] "%d Chat"
+msgstr[1] "%d Chats"
+
+#: src/vg-folders.c
+msgid "Chat types"
+msgstr "Chatarten"
+
+#. the hint only while there is no span
+#: src/vg-folders.c
+msgid "Search for users and groups..."
+msgstr "Nach Nutzern und Gruppen suchen…"
+
+#: src/vg-folders.c
+#, c-format
+msgid ""
+"Sorry, you can't add more than %d chats to a folder. Please create a new one."
+msgstr ""
+"Du kannst einem Ordner nicht mehr als %d Chats hinzufügen. Bitte erstelle "
+"einen neuen."
+
+#: src/vg-folders.c
+msgid "Include Chats"
+msgstr "Chats einbeziehen"
+
+#: src/vg-folders.c
+msgid "Exclude Chats"
+msgstr "Chats ausschließen"
 
 #: src/vg-format.c
 msgid "Sticker"
@@ -250,19 +1758,23 @@ msgid "Location"
 msgstr "Standort"
 
 #: src/vg-format.c
-msgid "Contact"
-msgstr "Kontakt"
-
-#: src/vg-format.c
 msgid "Poll"
 msgstr "Umfrage"
 
 #: src/vg-format.c
-msgid "Outgoing call"
+msgid "Outgoing Video Call"
+msgstr "Ausgehender Videoanruf"
+
+#: src/vg-format.c
+msgid "Incoming Video Call"
+msgstr "Eingehender Videoanruf"
+
+#: src/vg-format.c
+msgid "Outgoing Call"
 msgstr "Ausgehender Anruf"
 
 #: src/vg-format.c
-msgid "Incoming call"
+msgid "Incoming Call"
 msgstr "Eingehender Anruf"
 
 #: src/vg-format.c
@@ -375,11 +1887,8 @@ msgstr "schreibt…"
 msgid "%s is typing…"
 msgstr "%s schreibt…"
 
-#: src/vg-format.c
-msgid "bot"
-msgstr "Bot"
-
-#: src/vg-format.c
+#. one's own status is always "online" (updateProfileData)
+#: src/vg-format.c src/vg-profile.c src/vg-sessions.c
 msgid "online"
 msgstr "online"
 
@@ -428,19 +1937,23 @@ msgstr "Kanal"
 msgid "group"
 msgstr "Gruppe"
 
-#: src/vg-format.c
-#, c-format
-msgid "%d subscriber"
-msgid_plural "%d subscribers"
-msgstr[0] "%d Abonnent"
-msgstr[1] "%d Abonnenten"
+#. TRANSLATORS: %s is the chat's name
+#: src/vg-forward.c
+msgid "Could not forward the message"
+msgstr "Die Nachricht konnte nicht weitergeleitet werden"
 
-#: src/vg-format.c
+#: src/vg-forward.c
 #, c-format
-msgid "%d member"
-msgid_plural "%d members"
-msgstr[0] "%d Mitglied"
-msgstr[1] "%d Mitglieder"
+msgid "Forwarded to %s"
+msgstr "Weitergeleitet an %s"
+
+#: src/vg-forward.c
+msgid "Forward to"
+msgstr "Weiterleiten an"
+
+#: src/vg-forward.c
+msgid "No chats found"
+msgstr "Keine Chats gefunden"
 
 #: src/vg-lock-page.c
 #, c-format
@@ -468,10 +1981,6 @@ msgstr "Die beiden PINs stimmen nicht überein. Fang noch einmal an."
 #: src/vg-lock-page.c
 msgid "Give your PIN"
 msgstr "Gib deine PIN ein"
-
-#: src/vg-lock-page.c src/vg-settings.c
-msgid "Delete"
-msgstr "Löschen"
 
 #: src/vg-login.c
 msgid "That code is not right. Check it and try again."
@@ -563,14 +2072,6 @@ msgstr ""
 "gesendet."
 
 #: src/vg-login.c
-msgid "Phone number"
-msgstr "Telefonnummer"
-
-#: src/vg-login.c
-msgid "Next"
-msgstr "Weiter"
-
-#: src/vg-login.c
 msgid "Sign in with a QR code"
 msgstr "Mit QR-Code anmelden"
 
@@ -624,7 +2125,7 @@ msgstr ""
 msgid "Use the phone number"
 msgstr "Telefonnummer verwenden"
 
-#: src/vg-login.c
+#: src/vg-login.c src/vg-settings.c
 msgid "Your name"
 msgstr "Dein Name"
 
@@ -635,7 +2136,7 @@ msgstr ""
 "Für diese Nummer gibt es noch kein Konto. Den Namen, den du angibst, sehen "
 "die anderen."
 
-#: src/vg-login.c
+#: src/vg-login.c src/vg-settings.c
 msgid "First name"
 msgstr "Vorname"
 
@@ -657,16 +2158,31 @@ msgstr ""
 "hinzu und melde dich dann hier erneut an."
 
 #: src/vg-login.c
+msgid "An unofficial Telegram client"
+msgstr "Ein inoffizieller Telegram-Client"
+
+#: src/vg-login.c
+msgid ""
+"VibeGram uses the Telegram API: you sign in with your Telegram account, and "
+"your chats come from the Telegram network. It is made for VibeOS, not by "
+"Telegram."
+msgstr ""
+"VibeGram nutzt die Telegram-API: Du meldest dich mit deinem Telegram-Konto "
+"an, und deine Chats kommen aus dem Telegram-Netzwerk. Es ist für VibeOS "
+"gemacht, nicht von Telegram."
+
+#: src/vg-login.c
 msgid "QR code to sign in"
 msgstr "QR-Code zum Anmelden"
 
 #: src/vg-login.c
-msgid "Last name (optional)"
-msgstr "Nachname (optional)"
-
-#: src/vg-login.c
 msgid "Send the code again"
 msgstr "Code erneut senden"
+
+#. the user's picture, the contacts icon until it is known
+#: src/vg-main-tabs.c
+msgid "Profile"
+msgstr "Profil"
 
 #: src/vg-main.c
 msgid "Start with no window, to notify new messages"
@@ -676,12 +2192,230 @@ msgstr "Ohne Fenster starten, um neue Nachrichten zu melden"
 msgid "Show the version"
 msgstr "Version anzeigen"
 
+#: src/vg-main.c
+msgid "Show the call under way"
+msgstr "Den laufenden Anruf zeigen"
+
 #: src/vg-notify.c
 #, c-format
 msgid "%d new message"
 msgid_plural "%d new messages"
 msgstr[0] "%d neue Nachricht"
 msgstr[1] "%d neue Nachrichten"
+
+#: src/vg-notify.c
+#, c-format
+msgid "%d missed call"
+msgid_plural "%d missed calls"
+msgstr[0] "%d verpasster Anruf"
+msgstr[1] "%d verpasste Anrufe"
+
+#. TRANSLATORS: tg:CallMessageVideoIncomingMissed and tg:CallMessageIncomingMissed
+#: src/vg-notify.c
+msgid "Missed Video Call"
+msgstr "Verpasster Videoanruf"
+
+#: src/vg-player.c
+msgid ""
+"This video cannot be played: there is no decoder for its format on this "
+"device."
+msgstr ""
+"Dieses Video kann nicht abgespielt werden: Auf diesem Gerät gibt es keinen "
+"Decoder für sein Format."
+
+#: src/vg-player.c
+msgid "This video cannot be played."
+msgstr "Dieses Video kann nicht abgespielt werden."
+
+#: src/vg-player.c
+msgid "This video cannot be played: GStreamer is missing."
+msgstr "Dieses Video kann nicht abgespielt werden: GStreamer fehlt."
+
+#: src/vg-player.c
+msgid ""
+"This video cannot be played: GStreamer's GTK 4 video sink (gstreamer1.0-"
+"gtk4) is missing."
+msgstr ""
+"Dieses Video kann nicht abgespielt werden: Die GTK-4-Videoausgabe von "
+"GStreamer (gstreamer1.0-gtk4) fehlt."
+
+#: src/vg-record-ui.c
+msgid "Record voice message"
+msgstr "Sprachnachricht aufnehmen"
+
+#: src/vg-record-ui.c
+msgid "Record video message"
+msgstr "Videonachricht aufnehmen"
+
+#: src/vg-recorder.c
+msgid "The recording could not be saved."
+msgstr "Die Aufnahme konnte nicht gespeichert werden."
+
+#: src/vg-profile.c
+msgid "Bio copied to clipboard."
+msgstr "Bio in die Zwischenablage kopiert."
+
+#: src/vg-profile.c
+msgid "Copy Username"
+msgstr "Benutzernamen kopieren"
+
+#: src/vg-profile.c
+msgid "Edit bio"
+msgstr "Bio bearbeiten"
+
+#: src/vg-profile.c
+msgid "Copy link to profile"
+msgstr "Link zum Profil kopieren"
+
+#: src/vg-profile.c
+msgid "Set Photo"
+msgstr "Foto festlegen"
+
+#: src/vg-profile.c
+msgid "Edit Info"
+msgstr "Info bearbeiten"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "1 week"
+msgstr "1 Woche"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "1 month"
+msgstr "1 Monat"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "3 months"
+msgstr "3 Monate"
+
+#: src/vg-sessions.c
+msgid "6 months"
+msgstr "6 Monate"
+
+#: src/vg-sessions.c
+msgid "1 year"
+msgstr "1 Jahr"
+
+#: src/vg-sessions.c
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#: src/vg-sessions.c
+msgid "All other sessions terminated."
+msgstr "Alle anderen Sitzungen wurden beendet."
+
+#: src/vg-sessions.c
+msgid "Terminate sessions"
+msgstr "Sitzungen beenden"
+
+#: src/vg-sessions.c
+msgid "Are you sure you want to terminate all other sessions?"
+msgstr "Möchtest du wirklich alle anderen Sitzungen beenden?"
+
+#: src/vg-sessions.c
+msgid "Terminate"
+msgstr "Beenden"
+
+#: src/vg-sessions.c
+msgid "Terminate session"
+msgstr "Sitzung beenden"
+
+#: src/vg-sessions.c
+msgid "Are you sure you want to terminate this session?"
+msgstr "Möchtest du diese Sitzung wirklich beenden?"
+
+#: src/vg-sessions.c
+msgid "Sessions self-destruct"
+msgstr "Sitzungen selbst beenden"
+
+#: src/vg-sessions.c
+msgid "Current session"
+msgstr "Aktuelle Sitzung"
+
+#: src/vg-sessions.c
+msgid "Terminate All Other Sessions"
+msgstr "Alle anderen Sitzungen beenden"
+
+#: src/vg-sessions.c
+msgid "Logs out all devices except for this one."
+msgstr "Meldet alle Geräte außer diesem ab."
+
+#: src/vg-sessions.c
+msgid "Active sessions"
+msgstr "Aktive Sitzungen"
+
+#: src/vg-sessions.c
+msgid "Tap on a session to terminate it."
+msgstr "Tippe auf eine Sitzung, um sie zu beenden."
+
+#: src/vg-sessions.c
+msgid "Automatically terminate old sessions"
+msgstr "Alte Sitzungen automatisch beenden"
+
+#: src/vg-sessions.c
+msgid "If inactive for"
+msgstr "Wenn inaktiv seit"
+
+#: src/vg-sessions.c src/vg-settings.c
+msgid "Devices"
+msgstr "Geräte"
+
+#: src/vg-settings.c
+msgid "At once"
+msgstr "Sofort"
+
+#: src/vg-settings.c
+msgid "After a minute"
+msgstr "Nach einer Minute"
+
+#: src/vg-settings.c
+msgid "After 5 minutes"
+msgstr "Nach 5 Minuten"
+
+#: src/vg-settings.c
+msgid "After an hour"
+msgstr "Nach einer Stunde"
+
+#: src/vg-settings.c
+msgid "Change PIN"
+msgstr "PIN ändern"
+
+#: src/vg-settings.c
+msgid "Set a PIN"
+msgstr "PIN festlegen"
+
+#: src/vg-settings.c
+msgid "Your PIN"
+msgstr "Deine PIN"
+
+#: src/vg-settings.c
+msgid "Lock again"
+msgstr "Erneut sperren"
+
+#: src/vg-settings.c
+msgid "Passcode Lock"
+msgstr "Code-Sperre"
+
+#: src/vg-settings.c
+msgid "Remove the PIN"
+msgstr "PIN entfernen"
+
+#: src/vg-settings.c
+msgid ""
+"Locked chats open with the PIN; their messages are hidden in the list and in "
+"notifications. Lock a chat from its ⋮ menu, or by a long press on it in the "
+"list."
+msgstr ""
+"Gesperrte Chats öffnen sich mit der PIN; ihre Nachrichten sind in der Liste "
+"und in Benachrichtigungen verborgen. Sperre einen Chat über sein ⋮-Menü oder "
+"durch langes Drücken in der Liste."
+
+#: src/vg-settings.c
+msgid "On"
+msgstr "An"
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Off"
+msgstr "Aus"
 
 #: src/vg-settings.c
 #, c-format
@@ -708,129 +2442,12 @@ msgstr ""
 "endgültig weg."
 
 #: src/vg-settings.c
-msgid "Change PIN"
-msgstr "PIN ändern"
+msgid "Privacy and Security"
+msgstr "Datenschutz und Sicherheit"
 
 #: src/vg-settings.c
-msgid "Set a PIN"
-msgstr "PIN festlegen"
-
-#: src/vg-settings.c
-msgid "Your PIN"
-msgstr "Deine PIN"
-
-#: src/vg-settings.c
-msgid "At once"
-msgstr "Sofort"
-
-#: src/vg-settings.c
-msgid "After a minute"
-msgstr "Nach einer Minute"
-
-#: src/vg-settings.c
-msgid "After 5 minutes"
-msgstr "Nach 5 Minuten"
-
-#: src/vg-settings.c
-msgid "After an hour"
-msgstr "Nach einer Stunde"
-
-#: src/vg-settings.c
-msgid "Lock again"
-msgstr "Erneut sperren"
-
-#: src/vg-settings.c
-msgid "System default"
-msgstr "Systemstandard"
-
-#: src/vg-settings.c
-msgid "Light"
-msgstr "Hell"
-
-#: src/vg-settings.c
-msgid "Dark"
-msgstr "Dunkel"
-
-#: src/vg-settings.c
-msgid "Theme"
-msgstr "Design"
-
-#: src/vg-settings.c
-msgid "Text size"
-msgstr "Textgröße"
-
-#: src/vg-settings.c
-msgid "Smaller text"
-msgstr "Text verkleinern"
-
-#: src/vg-settings.c
-msgid "Larger text"
-msgstr "Text vergrößern"
-
-#: src/vg-settings.c
-msgid "Are we still on for lunch tomorrow?"
-msgstr "Bleibt es beim Mittagessen morgen?"
-
-#: src/vg-settings.c
-msgid "Yes! See you at noon by the river."
-msgstr "Ja! Wir sehen uns um zwölf am Fluss."
-
-#: src/vg-settings.c
-msgid "Log out?"
-msgstr "Abmelden?"
-
-#: src/vg-settings.c
-msgid ""
-"VibeGram forgets this account on this device: its chats, its files, and what "
-"was kept of deleted messages stay until you clear them."
-msgstr ""
-"VibeGram vergisst dieses Konto auf diesem Gerät. Seine Chats, seine Dateien "
-"und die aufbewahrten gelöschten Nachrichten bleiben, bis du sie löschst."
-
-#: src/vg-settings.c
-msgid "Log out"
-msgstr "Abmelden"
-
-#: src/vg-settings.c
-msgid "Ghost mode"
-msgstr "Geistermodus"
-
-#: src/vg-settings.c
-msgid "Read, write and be here without others being told"
-msgstr "Lesen, schreiben und da sein, ohne dass andere es erfahren"
-
-#: src/vg-settings.c
-msgid "No read receipts"
-msgstr "Keine Lesebestätigungen"
-
-#: src/vg-settings.c
-msgid "Messages you read stay unread for their senders"
-msgstr "Nachrichten, die du liest, bleiben für ihre Absender ungelesen"
-
-#: src/vg-settings.c
-msgid "No typing status"
-msgstr "Kein Tippstatus"
-
-#: src/vg-settings.c
-msgid "Others do not see you typing"
-msgstr "Andere sehen nicht, dass du schreibst"
-
-#: src/vg-settings.c
-msgid "Stay offline"
-msgstr "Offline bleiben"
-
-#: src/vg-settings.c
-msgid "You do not show as online"
-msgstr "Du wirst nicht als online angezeigt"
-
-#: src/vg-settings.c
-msgid ""
-"A chat's ⋮ menu has Mark as read, for when you want a sender to know. "
-"VibeGram does not open stories, so it never marks one as seen."
-msgstr ""
-"Im ⋮-Menü eines Chats gibt es „Als gelesen markieren“, wenn ein Absender es "
-"wissen soll. VibeGram öffnet keine Storys und markiert daher nie eine als "
-"gesehen."
+msgid "Security"
+msgstr "Sicherheit"
 
 #: src/vg-settings.c
 msgid "Kept on this device"
@@ -863,52 +2480,36 @@ msgstr "Aufbewahrtes löschen"
 #: src/vg-settings.c
 msgid ""
 "What VibeGram keeps stays in its own folder on this device, and is never "
-"sent anywhere."
+"sent anywhere. Messages set to disappear (self-destructing, or deleted by a "
+"timer) are never kept."
 msgstr ""
 "Was VibeGram aufbewahrt, bleibt in einem eigenen Ordner auf diesem Gerät und "
-"wird nirgendwohin gesendet."
-
-#: src/vg-settings.c
-msgid "Chat lock"
-msgstr "Chatsperre"
-
-#: src/vg-settings.c
-msgid ""
-"Locked chats open with it; their messages are hidden in the list and in "
-"notifications"
-msgstr ""
-"Gesperrte Chats öffnen sich damit; ihre Nachrichten sind in der Liste und in "
-"Benachrichtigungen verborgen"
-
-#: src/vg-settings.c
-msgid "Remove the PIN"
-msgstr "PIN entfernen"
-
-#: src/vg-settings.c
-msgid "Every locked chat opens without it again"
-msgstr "Alle gesperrten Chats öffnen sich wieder ohne PIN"
-
-#: src/vg-settings.c
-msgid "Lock a chat from its ⋮ menu, or by a long press on it in the list."
-msgstr ""
-"Sperre einen Chat über sein ⋮-Menü oder indem du ihn in der Liste gedrückt "
-"hältst."
+"wird nirgendwohin gesendet. Nachrichten, die verschwinden sollen "
+"(selbstzerstörend oder per Timer gelöscht), werden nie aufbewahrt."
 
 #: src/vg-settings.c
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
 #: src/vg-settings.c
+msgid "Message notifications"
+msgstr "Benachrichtigungen für Nachrichten"
+
+#: src/vg-settings.c
 msgid "For new messages in chats that are not muted"
 msgstr "Für neue Nachrichten in Chats, die nicht stummgeschaltet sind"
 
 #: src/vg-settings.c
-msgid "Show the message"
-msgstr "Nachricht anzeigen"
+msgid "Message Preview"
+msgstr "Nachrichtenvorschau"
 
 #: src/vg-settings.c
 msgid "The sender and the text in the notification"
 msgstr "Absender und Text in der Benachrichtigung"
+
+#: src/vg-settings.c
+msgid "Other"
+msgstr "Sonstiges"
 
 #: src/vg-settings.c
 msgid "Run in the background"
@@ -923,129 +2524,467 @@ msgstr ""
 "dem Smartphone, damit neue Nachrichten gemeldet werden"
 
 #: src/vg-settings.c
-msgid "Appearance"
-msgstr "Darstellung"
+msgid "System default"
+msgstr "Systemstandard"
+
+#: src/vg-settings.c
+msgid "Change Folder"
+msgstr "Ordner wechseln"
+
+#: src/vg-settings.c
+msgid "Chat list swipe gesture"
+msgstr "Wischgeste in der Chatliste"
+
+#: src/vg-settings.c
+msgid "Chat Settings"
+msgstr "Chat-Einstellungen"
+
+#: src/vg-settings.c
+msgid "Message text size"
+msgstr "Textgröße der Nachrichten"
+
+#: src/vg-settings.c
+msgid "Good morning! 👋"
+msgstr "Guten Morgen! 👋"
+
+#: src/vg-settings.c
+msgid "Do you know what time it is?"
+msgstr "Weißt du, wie spät es ist?"
+
+#: src/vg-settings.c
+msgid "It's morning in Tokyo 😎"
+msgstr "In Tokio ist es Morgen 😎"
 
 #: src/vg-settings.c
 msgid ""
-"Text size changes the messages in chats. All of VibeGram's text also follows "
-"the system's font size."
+"The message text size changes the messages in chats. All of VibeGram's text "
+"also follows the system's font size."
 msgstr ""
-"Die Textgröße gilt für die Nachrichten in Chats. Aller Text in VibeGram "
-"folgt außerdem der Schriftgröße des Systems."
+"Die Textgröße der Nachrichten ändert die Nachrichten in Chats. Alle Texte "
+"von VibeGram folgen außerdem der Schriftgröße des Systems."
+
+#: src/vg-settings.c
+msgid "Message corners"
+msgstr "Ecken der Nachrichten"
+
+#: src/vg-settings.c
+msgid "Swipe to the left"
+msgstr "Nach links wischen"
+
+#: src/vg-settings.c
+msgid ""
+"Set up which action you want to perform each time you swipe to left in the "
+"chat list."
+msgstr ""
+"Lege fest, was beim Wischen nach links in der Chatliste geschehen soll."
+
+#: src/vg-settings.c
+msgid "Log out"
+msgstr "Abmelden"
+
+#: src/vg-settings.c
+msgid ""
+"Are you sure you want to log out?\n"
+"\n"
+"VibeGram forgets this account on this device: its chats and its files. What "
+"was kept of deleted messages stays until you clear it."
+msgstr ""
+"Möchtest du dich wirklich abmelden?\n"
+"\n"
+"VibeGram vergisst dieses Konto auf diesem Gerät: seine Chats und seine "
+"Dateien. Was von gelöschten Nachrichten aufbewahrt wurde, bleibt, bis du es "
+"löschst."
+
+#: src/vg-settings.c
+msgid "Log Out"
+msgstr "Abmelden"
+
+#: src/vg-settings.c
+msgid "Alternative options"
+msgstr "Alternative Optionen"
+
+#: src/vg-settings.c
+msgid "Set a Passcode"
+msgstr "Code festlegen"
+
+#: src/vg-settings.c
+msgid "Lock chats with a PIN so that others can't open them."
+msgstr "Sperre Chats mit einer PIN, damit andere sie nicht öffnen können."
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Clear Cache"
+msgstr "Cache leeren"
+
+#: src/vg-settings.c
+msgid "Free up disk space on your device; your media will stay in the cloud."
+msgstr ""
+"Gib Speicherplatz auf deinem Gerät frei; deine Medien bleiben in der Cloud."
+
+#: src/vg-settings.c
+msgid ""
+"Logging out removes this account from VibeGram on this device. You stay "
+"signed in on your other devices."
+msgstr ""
+"Die Abmeldung entfernt dieses Konto aus VibeGram auf diesem Gerät. Auf "
+"deinen anderen Geräten bleibst du angemeldet."
+
+#: src/vg-settings.c
+msgid "Copied to clipboard"
+msgstr "In die Zwischenablage kopiert"
 
 #: src/vg-settings.c
 msgid "Account"
 msgstr "Konto"
 
+#: src/vg-settings.c
+msgid "Last name"
+msgstr "Nachname"
+
+#: src/vg-settings.c
+msgid ""
+"You can add a few lines about yourself. Anyone who opens your profile will "
+"see this text."
+msgstr ""
+"Du kannst ein paar Zeilen über dich schreiben. Jeder, der dein Profil "
+"öffnet, sieht diesen Text."
+
+#: src/vg-settings.c
+msgid "Your Info"
+msgstr "Deine Infos"
+
+#: src/vg-settings.c
+msgid "Pictures"
+msgstr "Bilder"
+
+#: src/vg-settings.c
+msgid "Set Profile Photo"
+msgstr "Profilbild festlegen"
+
+#: src/vg-settings.c
+#, c-format
+msgid ""
+"VibeGram for VibeOS v%s\n"
+"TDLib %s"
+msgstr ""
+"VibeGram für VibeOS v%s\n"
+"TDLib %s"
+
+#: src/vg-settings.c
+msgid "Number, Username, Bio"
+msgstr "Nummer, Benutzername, Bio"
+
+#: src/vg-settings.c
+msgid "Text Size, Night Mode, Swipe Gesture"
+msgstr "Textgröße, Nachtmodus, Wischgeste"
+
+#: src/vg-settings.c
+msgid "Passcode Lock, Kept Messages"
+msgstr "Code-Sperre, aufbewahrte Nachrichten"
+
+#: src/vg-settings.c
+msgid "Message Preview, Background"
+msgstr "Nachrichtenvorschau, Hintergrund"
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Data and Storage"
+msgstr "Daten und Speicher"
+
+#: src/vg-settings.c
+msgid "Media download settings"
+msgstr "Einstellungen für Mediendownloads"
+
+#: src/vg-settings.c
+msgid "Chat Folders"
+msgstr "Chatordner"
+
+#: src/vg-settings.c
+msgid "Sort chats into folders"
+msgstr "Chats in Ordnern sortieren"
+
+#: src/vg-settings.c
+msgid "Manage connected devices"
+msgstr "Verbundene Geräte verwalten"
+
+#: src/vg-settings.c
+msgid "Help"
+msgstr "Hilfe"
+
+#: src/vg-settings.c
+msgid "Telegram FAQ"
+msgstr "Telegram-FAQ"
+
+#: src/vg-settings.c
+msgid "Privacy Policy"
+msgstr "Datenschutzerklärung"
+
+#: src/vg-sponsored.c
+msgid "what's this?"
+msgstr "was ist das?"
+
+#: src/vg-sponsored.c
+msgid "Ad"
+msgstr "Anzeige"
+
+#: src/vg-sponsored.c
+msgid "Recommended"
+msgstr "Empfohlen"
+
+#: src/vg-sponsored.c
+msgid "Sponsored"
+msgstr "Gesponsert"
+
+#: src/vg-storage-page.c
+#, c-format
+msgid "%d GB"
+msgstr "%d GB"
+
+#: src/vg-storage-page.c
+msgid "Counting…"
+msgstr "Wird berechnet…"
+
+#: src/vg-storage-page.c
+msgid "Not known"
+msgstr "Unbekannt"
+
+#. TRANSLATORS: what VibeGram's downloaded files take, and the limit: "Using 1.2 GB of 2 GB"
+#: src/vg-storage-page.c
+#, c-format
+msgid "Using %s of %s"
+msgstr "%s von %s belegt"
+
+#: src/vg-storage-page.c
+msgid "Photos"
+msgstr "Fotos"
+
+#: src/vg-storage-page.c
+msgid "Videos"
+msgstr "Videos"
+
+#: src/vg-storage-page.c
+msgid "Voice and music"
+msgstr "Sprachnachrichten und Musik"
+
+#. TRANSLATORS: thumbnails, avatars and stickers, in Settings > Storage's list of what the files take
+#: src/vg-storage-page.c
+msgid "Previews and stickers"
+msgstr "Vorschauen und Sticker"
+
+#. TRANSLATORS: a kind of file and what it takes: "Photos 120 MB"
+#: src/vg-storage-page.c
+#, c-format
+msgctxt "storage kind and size"
+msgid "%s %s"
+msgstr "%s %s"
+
+#: src/vg-storage-page.c
+msgid "Nothing downloaded"
+msgstr "Nichts heruntergeladen"
+
+#: src/vg-storage-page.c
+msgid "Maximum cache size"
+msgstr "Maximale Cachegröße"
+
+#: src/vg-storage-page.c
+msgid "3 days"
+msgstr "3 Tage"
+
+#: src/vg-storage-page.c
+msgid "Forever"
+msgstr "Für immer"
+
+#: src/vg-storage-page.c
+msgid "Keep Media"
+msgstr "Medien behalten"
+
+#: src/vg-storage-page.c
+msgid "The cache could not be cleared"
+msgstr "Der Cache konnte nicht geleert werden"
+
+#: src/vg-storage-page.c
+msgid "There was nothing to clear"
+msgstr "Es gab nichts zu leeren"
+
+#. TRANSLATORS: after Clear cache: "120 MB freed"
+#: src/vg-storage-page.c
+#, c-format
+msgid "%s freed"
+msgstr "%s freigegeben"
+
+#: src/vg-storage-page.c
+msgid "Clear the cache?"
+msgstr "Cache leeren?"
+
+#: src/vg-storage-page.c
+msgid ""
+"Downloaded photos, videos, voice messages and files are deleted from this "
+"device. They stay in Telegram, and download again when you open them."
+msgstr ""
+"Heruntergeladene Fotos, Videos, Sprachnachrichten und Dateien werden von "
+"diesem Gerät gelöscht. Sie bleiben in Telegram und werden erneut "
+"heruntergeladen, wenn du sie öffnest."
+
+#: src/vg-storage-page.c
+msgid "Clear"
+msgstr "Leeren"
+
+#: src/vg-storage-page.c
+msgid "Storage Usage"
+msgstr "Speichernutzung"
+
+#: src/vg-storage-page.c
+msgid "On this device"
+msgstr "Auf diesem Gerät"
+
+#: src/vg-storage-page.c
+msgid ""
+"All media will stay in the Telegram cloud and can be re-downloaded if you "
+"need it again."
+msgstr ""
+"Alle Medien bleiben in der Telegram-Cloud und können erneut heruntergeladen "
+"werden, wenn du sie wieder brauchst."
+
+#: src/vg-storage-page.c
+msgid "All chats"
+msgstr "Alle Chats"
+
+#: src/vg-storage-page.c
+msgid ""
+"Media not opened for longer than this is deleted from this device. It stays "
+"in Telegram, and downloads again when you open it."
+msgstr ""
+"Medien, die länger nicht geöffnet wurden, werden von diesem Gerät gelöscht. "
+"Sie bleiben in Telegram und werden erneut heruntergeladen, wenn du sie "
+"öffnest."
+
+#: src/vg-storage-page.c
+msgid ""
+"When the cache passes this size, the media opened longest ago is deleted. "
+"What you saved elsewhere is never deleted."
+msgstr ""
+"Wenn der Cache diese Größe überschreitet, werden die am längsten nicht "
+"geöffneten Medien gelöscht. Was du anderswo gespeichert hast, wird nie "
+"gelöscht."
+
+#: src/vg-storage-page.c
+msgid "Never"
+msgstr "Nie"
+
+#: src/vg-storage-page.c
+msgid "In private chats"
+msgstr "In privaten Chats"
+
+#: src/vg-storage-page.c
+msgid "In private chats and groups"
+msgstr "In privaten Chats und Gruppen"
+
+#: src/vg-storage-page.c
+msgid "In all chats, channels too"
+msgstr "In allen Chats, auch in Kanälen"
+
+#: src/vg-storage-page.c
+msgid "When using mobile data"
+msgstr "Bei Nutzung mobiler Daten"
+
+#: src/vg-storage-page.c
+msgid "When connected on Wi-Fi"
+msgstr "Bei Verbindung über WLAN"
+
+#: src/vg-storage-page.c
+msgid "Types of media"
+msgstr "Medientypen"
+
+#: src/vg-storage-page.c
+#, c-format
+msgid ""
+"Where they do not download by themselves, photos show as small previews and "
+"videos as their first picture: a tap downloads one. Videos download by "
+"themselves up to %d MB, files up to %d MB."
+msgstr ""
+"Wo sie nicht von selbst heruntergeladen werden, erscheinen Fotos als kleine "
+"Vorschau und Videos als ihr erstes Bild: Ein Tippen lädt sie herunter. "
+"Videos werden bis %d MB von selbst heruntergeladen, Dateien bis %d MB."
+
+#: src/vg-storage-page.c
+msgid "Reset settings"
+msgstr "Einstellungen zurücksetzen"
+
+#: src/vg-storage-page.c
+msgid "Are you sure you want to reset auto-download settings?"
+msgstr ""
+"Möchtest du die Einstellungen für automatische Downloads wirklich "
+"zurücksetzen?"
+
+#: src/vg-storage-page.c
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/vg-storage-page.c
+msgid "Disk and network usage"
+msgstr "Speicher- und Netzwerknutzung"
+
+#: src/vg-storage-page.c
+msgid "Automatic media download"
+msgstr "Automatischer Mediendownload"
+
+#: src/vg-storage-page.c
+msgid "Reset Auto-Download Settings"
+msgstr "Einstellungen für automatische Downloads zurücksetzen"
+
 #: src/vg-store.c
 msgid "Deleted account"
 msgstr "Gelöschtes Konto"
 
-#: src/vg-text-size.c
-msgid "Small"
-msgstr "Klein"
+#: src/vg-viewer.c
+msgid "Pause"
+msgstr "Pausieren"
 
-#: src/vg-text-size.c
-msgid "Default"
-msgstr "Standard"
+#: src/vg-viewer.c
+msgid "Play"
+msgstr "Abspielen"
 
-#: src/vg-text-size.c
-msgid "Large"
-msgstr "Groß"
+#: src/vg-viewer.c
+msgid "This photo cannot be shown."
+msgstr "Dieses Foto kann nicht angezeigt werden."
 
-#: src/vg-text-size.c
-msgid "Larger"
-msgstr "Größer"
+#. TRANSLATORS: the photo or video shown, of the chat's: "3 of 12"
+#: src/vg-viewer.c
+#, c-format
+msgid "%u of %u"
+msgstr "%u von %u"
 
-#: src/vg-text-size.c
-msgid "Largest"
-msgstr "Maximale Größe"
+#: src/vg-viewer.c
+msgid "Position"
+msgstr "Position"
 
-#: src/vg-ui.c
-msgid "Cancel"
-msgstr "Abbrechen"
+#: src/vg-viewer.c
+msgid "Full screen"
+msgstr "Vollbild"
 
-#: src/vg-window.c
-msgid "TDLib"
-msgstr "TDLib"
-
-#: src/vg-window.c
+#: src/vg-voice.c
 msgid ""
-"The messaging library TDLib, © Aliaksei Levin and Arseny Smirnov, under the "
-"Boost Software Licence 1.0: <a href=\"https://github.com/tdlib/"
-"td\">github.com/tdlib/td</a>"
+"This voice message cannot be played: there is no decoder for its format on "
+"this device."
 msgstr ""
-"Die Nachrichtenbibliothek TDLib, © Aliaksei Levin und Arseny Smirnov, unter "
-"der Boost Software License 1.0: <a href=\"https://github.com/tdlib/"
-"td\">github.com/tdlib/td</a>"
+"Diese Sprachnachricht kann nicht abgespielt werden: Auf diesem Gerät gibt es "
+"keinen Decoder für ihr Format."
 
-#: src/vg-window.c
-msgid "QR Code generator"
-msgstr "QR Code generator"
-
-#: src/vg-window.c
-msgid ""
-"QR codes by Project Nayuki's QR Code generator library, under the MIT "
-"licence: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
-"library\">nayuki.io</a>"
+#: src/vg-voice.c
+msgid "This voice message cannot be played: the sound output is not available."
 msgstr ""
-"QR-Codes mit der Bibliothek QR Code generator von Project Nayuki, unter der "
-"MIT-Lizenz: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
-"library\">nayuki.io</a>"
+"Diese Sprachnachricht kann nicht abgespielt werden: Die Audioausgabe ist "
+"nicht verfügbar."
 
-#: src/vg-window.c
-msgid "Font Awesome"
-msgstr "Font Awesome"
+#: src/vg-voice.c
+msgid "This voice message cannot be played."
+msgstr "Diese Sprachnachricht kann nicht abgespielt werden."
 
-#: src/vg-window.c
-msgid ""
-"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a "
-"href=\"https://fontawesome.com\">fontawesome.com</a>"
-msgstr ""
-"Symbole aus Font Awesome Free von Fonticons, Inc., unter CC BY 4.0: <a "
-"href=\"https://fontawesome.com\">fontawesome.com</a>"
+#: src/vg-voice.c
+msgid "This voice message cannot be played: GStreamer is missing."
+msgstr "Diese Sprachnachricht kann nicht abgespielt werden: GStreamer fehlt."
 
-#: src/vg-window.c
-msgid "Licence"
-msgstr "Lizenz"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram is free software under the GNU General Public License, version 3 or "
-"(at your option) any later version: <a href=\"https://www.gnu.org/licenses/"
-"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. It comes with no warranty."
-msgstr ""
-"VibeGram ist freie Software unter der GNU General Public License, Version 3 "
-"oder (nach deiner Wahl) jeder späteren Version: <a href=\"https://"
-"www.gnu.org/licenses/gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. Es gibt "
-"keine Garantie."
-
-#: src/vg-window.c
-msgid "Unofficial"
-msgstr "Inoffiziell"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram is an unofficial Telegram client, not affiliated with Telegram."
-msgstr ""
-"VibeGram ist ein inoffizieller Telegram-Client und steht in keiner "
-"Verbindung zu Telegram."
-
-#: src/vg-window.c
-msgid "Your data"
-msgstr "Deine Daten"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram talks only to the messaging service's own servers. It sends nothing "
-"anywhere else: no statistics, no crash reports. What it keeps of deleted and "
-"edited messages stays on this device."
-msgstr ""
-"VibeGram kommuniziert nur mit den eigenen Servern des Nachrichtendienstes. "
-"Es sendet nichts anderswohin: keine Statistiken, keine Absturzberichte. Was "
-"es von gelöschten und bearbeiteten Nachrichten aufbewahrt, bleibt auf diesem "
-"Gerät."
+#: src/vg-voice.c
+msgid "This voice message could not be downloaded."
+msgstr "Diese Sprachnachricht konnte nicht heruntergeladen werden."
 
 #: src/vg-window.c
 msgid "No chat chosen"

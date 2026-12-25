@@ -94,6 +94,10 @@ VgChatList  *vg_store_get_list         (VgStore *self, int list);
 void         vg_store_load_more        (VgStore *self, int list);
 /* the folders, in order (VgFolder) */
 GArray      *vg_store_get_folders      (VgStore *self);
+/* where All Chats goes among them (main_chat_list_position: 0, first, but for Premium accounts that moved it) */
+int          vg_store_get_main_position (VgStore *self);
+/* a list's unread count, as TDLib keeps it: of messages or of chats, in chats not muted only or in all */
+guint        vg_store_get_unread       (VgStore *self, int list, gboolean chats, gboolean unmuted);
 
 const VgUserData *vg_store_get_user    (VgStore *self, gint64 id);
 /* a user's name to show: first and last name, or "Deleted account" */
@@ -107,6 +111,10 @@ const VgFileInfo *vg_store_get_file    (VgStore *self, int id);
 /* a file of a message or a chat as it is now: the store's newer copy if it has one */
 void         vg_store_update_file      (VgStore *self, VgFileInfo *file);
 
+/* TDLib's list of downloads (vg-files.h): whether the file is in it, and `paused` whether it is paused there */
+gboolean     vg_store_get_download     (VgStore *self, int file_id, gboolean *paused);
+/* the list as searchFileDownloads tells it: the file in it (`listed`) or not, paused or not */
+void         vg_store_set_download     (VgStore *self, int file_id, gboolean listed, gboolean paused);
 /* the scope's mute time for a chat of this kind */
 int          vg_store_scope_mute       (VgStore *self, VgChatKind kind);
 
@@ -116,7 +124,7 @@ int          vg_store_scope_mute       (VgStore *self, VgChatKind kind);
  *   "folders-changed" ()
  *   "chat-changed" (VgChat *)                        anything of a chat's (its own "changed" too)
  *   "user-changed" (gint64 id)
- *   "file-changed" (int id)                          downloaded more, or done
+ *   "file-changed" (int id)                          downloaded more, or done; or its place in the list of downloads
  *   "new-message" (VgMessage *)                      sent or received
  *   "message-sent" (VgMessage *, gint64 old_id)      a message sent has its server id (or failed)
  *   "message-content" (gint64 chat, gint64 id, VgMessage *with_new_content)

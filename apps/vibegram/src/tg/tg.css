@@ -1,0 +1,353 @@
+/* Telegram Android's design in VibeGram (tg/README): the metrics of the widgets GTK draws, in Telegram's dp (and
+ * its text dp as sp: SPEC §1.2). The colours are @tg_<key>, Telegram's colour keys: tg-day.css, tg-night.css or
+ * tg-business.css, whichever is in effect (vg-tg-theme.c). Loaded through libvibeos, which turns dp and sp into px.
+ *
+ * The glass: Telegram's static source (its look with blur off): the tint over the screen's colour at 0.76, a 1 dp
+ * rim at the top and a 0.667 dp one at the bottom (the shape less its copy moved down or up: an inset shadow without
+ * blur is exactly that), and a 1 dp shadow 0.333 dp down in a light theme. .vibeos-card with it is for the UI
+ * themes: they restyle .tg-glass.vibeos-card as they restyle cards. */
+
+.tg-glass.vibeos-card {
+  background-color: mix(@tg_windowBackgroundWhite, @tg_glass_targetMainTopPanel, 0.76);
+  border-radius: 20dp;
+  box-shadow: 0 0.333dp 1dp @tg_glass_shadow,
+              inset 0 1dp 0 0 @tg_glass_rimTop,
+              inset 0 -0.667dp 0 0 @tg_glass_rimBottom;
+}
+
+/* the bottom tab bar's pill (MainTabsLayout's mainTabs glass: radius 28, 7.666 inside the 72 dp box) */
+.tg-glass.vibeos-card.tg-main-tabs {
+  background-color: mix(@tg_windowBackgroundWhite, @tg_glass_targetMainTabs, 0.76);
+  border-radius: 28dp;
+}
+
+/* ActionBar (vg-tg-action-bar.c): the bar, its title and subtitle, its icons. The main list's draws no fill: the
+ * list's header does, in windowBackgroundWhite */
+.tg-action-bar {
+  background-color: @tg_actionBarDefault;
+}
+.tg-action-bar .tg-ab-title {
+  color: @tg_actionBarDefaultTitle;
+}
+.tg-action-bar .tg-ab-subtitle {
+  color: @tg_actionBarDefaultSubtitle;
+}
+.tg-action-bar .tg-ab-item,
+.tg-action-bar .tg-ab-back {
+  color: @tg_actionBarDefaultIcon;
+}
+.tg-action-bar.tg-main {
+  background: none;
+}
+.tg-action-bar.tg-main .tg-ab-title {
+  color: @tg_telegram_color_dialogsLogo;
+}
+/* the chat lists' bars: their header draws the fill */
+.tg-action-bar.tg-list-bar {
+  background: none;
+}
+
+/* the folder tabs' glass (DialogsActivity: topPanelTabs, radius 18, 6.666 dp inside the 50 dp strip) */
+.tg-glass.vibeos-card.tg-filter-tabs {
+  border-radius: 18dp;
+}
+
+/* the chat's header in glass (ActionBar.setupGlass, vg_tg_action_bar_set_glass): no fill; its pills the static glass
+ * (no blur) of chat_messagePanelBackground, radius 23 */
+.tg-action-bar.tg-glass-mode {
+  background: none;
+}
+.tg-glass.vibeos-card.tg-header-pill {
+  background-color: @tg_chat_messagePanelBackground;
+  border-radius: 23dp;
+}
+.tg-avatar-title .tg-ab-subtitle.tg-accent {
+  color: @tg_chat_status;
+}
+
+/* ---- Contacts, New Message, New Group, New Channel, New Contact (vg-contacts.c; A1 §6b) ---- */
+
+/* their lists on windowBackgroundWhite; the rows draw themselves (vg-contact-row.c) */
+listview.vg-contact-list {
+  background-color: @tg_windowBackgroundWhite;
+  color: @tg_windowBackgroundWhiteBlackText;
+}
+listview.vg-contact-list > row {
+  padding: 0;
+  margin: 0;
+  background: none;
+  outline: none;
+  box-shadow: none;
+  border: none;
+  min-height: 0;
+}
+listview.vg-contact-list > row:hover,
+listview.vg-contact-list > row:selected {
+  background: none;
+}
+
+/* GroupCreateActivity's FragmentSearchField: the 40 dp pill r 20 in a 48 dp row, 7 dp from the sides, filled with
+ * windowBackgroundWhiteBlackText at 5 %; the icon 12 dp in at 60 %, the text 48 dp in, 15 sp */
+.vg-tg-search-pill {
+  min-height: 40dp;
+  margin: 4dp 7dp;
+  border-radius: 20dp;
+  background-color: alpha(@tg_windowBackgroundWhiteBlackText, 0.05);
+}
+.vg-tg-search-pill-icon {
+  margin-left: 12dp;
+  margin-right: 12dp;
+  color: alpha(@tg_windowBackgroundWhiteBlackText, 0.6);
+}
+.vg-tg-search-pill text {
+  font-size: 15sp;
+  color: @tg_windowBackgroundWhiteBlackText;
+  caret-color: @tg_windowBackgroundWhiteBlackText;
+}
+.vg-tg-search-pill text placeholder {
+  color: alpha(@tg_windowBackgroundWhiteBlackText, 0.5);
+}
+
+/* the chosen people (FragmentSpansContainer, GroupCreateSpan): pills 32 dp tall, r 16, windowBackgroundWhiteBlackText
+ * at 5 %, the name 14 sp 9 dp after the 32 dp avatar and 16 dp before the end */
+.vg-chips {
+  padding: 4dp 12dp 8dp 12dp;
+}
+.vg-chip {
+  min-height: 32dp;
+  border-radius: 16dp;
+  padding-right: 16dp;
+  background-color: alpha(@tg_windowBackgroundWhiteBlackText, 0.05);
+}
+.vg-chip-name {
+  font-size: 14sp;
+  color: @tg_groupcreate_spanText;
+}
+
+/* the name fields (EditTextBoldCursor with line colours): 18 sp on a 1 dp line, windowBackgroundWhiteInputField, 2 dp
+ * of windowBackgroundWhiteInputFieldActivated while typing; the hint windowBackgroundWhiteHintText */
+.vg-tg-line-field {
+  font-size: 18sp;
+  color: @tg_windowBackgroundWhiteBlackText;
+  caret-color: @tg_windowBackgroundWhiteBlackText;
+  padding: 6dp 0 8dp 0;
+  border-bottom: 1dp solid @tg_windowBackgroundWhiteInputField;
+}
+.vg-tg-line-field:focus-within {
+  border-bottom: 2dp solid @tg_windowBackgroundWhiteInputFieldActivated;
+  padding-bottom: 7dp;
+}
+.vg-tg-line-field placeholder {
+  color: @tg_windowBackgroundWhiteHintText;
+}
+/* the avatar 64 at 16 from the side and the top, the name at x 96 (5 dp from the end) */
+.vg-new-chat-head {
+  margin: 16dp 5dp 16dp 16dp;
+}
+.vg-tg-description-field {
+  margin: 18dp 24dp 0 24dp;
+}
+/* DescriptionInfo: 15 sp windowBackgroundWhiteGrayText8, 10 dp under the field, 24 from the sides */
+.vg-new-channel-help {
+  margin: 10dp 24dp 20dp 24dp;
+  font-size: 15sp;
+  color: @tg_windowBackgroundWhiteGrayText;
+}
+
+/* NewContactBottomSheet: the fields 58 dp tall, 10 dp apart; the line under the phone 12 sp; Create Contact 48 dp */
+.vg-new-contact {
+  padding: 8dp 16dp 4dp 16dp;
+}
+.vg-tg-outline-field {
+  min-height: 58dp;
+}
+.vg-new-contact-under {
+  font-size: 12sp;
+  color: @tg_windowBackgroundWhiteGrayText;
+  margin: 0 12dp;
+}
+.vg-new-contact-under.vg-error {
+  color: @vibeos_error;
+}
+.vg-tg-wide-button {
+  min-height: 48dp;
+  margin-top: 8dp;
+}
+
+/* ---- Telegram's sectioned lists (vg-tg-cells.c: RecyclerListView.setSections, BitmapSectionsItemDecoration): the
+ * windowBackgroundGray list, sections of windowBackgroundWhite 12 dp in from the sides with 16 dp corners, the first
+ * 4 dp down and the last 12 dp over the end; the 12 dp gaps (ShadowSectionCell) and the notes under a section
+ * (TextInfoPrivacyCell: 14 sp windowBackgroundWhiteGrayText4, 24 dp from the sides, 10 dp over and 17 under), the
+ * headers (HeaderCell: 14 sp Medium windowBackgroundWhiteBlueHeader, 20 dp in, 7 dp down, 40 dp in all) ---- */
+.tg-list-view {
+  background-color: @tg_windowBackgroundGray;
+}
+.tg-section {
+  background-color: @tg_windowBackgroundWhite;
+  border-radius: 16dp;
+  margin: 0 12dp;
+}
+.tg-list > .tg-section:first-child {
+  margin-top: 4dp;
+}
+.tg-list > .tg-section:last-child {
+  margin-bottom: 12dp;
+}
+.tg-shadow {
+  min-height: 12dp;
+}
+.tg-info-cell {
+  font-size: 14sp;
+  color: @tg_windowBackgroundWhiteGrayText4;
+  padding: 10dp 24dp 17dp 24dp;
+}
+.tg-header-cell {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @tg_windowBackgroundWhiteBlueHeader;
+  margin: 7dp 20dp 0 20dp;
+  min-height: 33dp;
+}
+/* EditTextCell (Account's name and bio): 17 sp windowBackgroundWhiteBlackText, 21 dp in, 15 dp over and under, the
+ * hint in windowBackgroundWhiteHintText */
+.tg-edit-cell {
+  font-size: 17sp;
+  color: @tg_windowBackgroundWhiteBlackText;
+  padding: 15dp 21dp;
+  min-height: 20dp;
+}
+.tg-edit-cell placeholder {
+  color: @tg_windowBackgroundWhiteHintText;
+}
+.tg-section > .tg-edit-cell + .tg-edit-cell {
+  border-top: 1px solid @tg_divider;
+}
+/* the bio's: 42 dp kept at the end for what is left of its limit, 15.33 sp in dialogSearchHint, its end 21 dp in,
+ * in the cell's last 52 dp */
+.tg-edit-row > .tg-edit-cell {
+  padding-right: 0;
+}
+.tg-limit {
+  font-size: 15.33sp;
+  color: @tg_dialogSearchHint;
+  min-width: 42dp;
+  min-height: 52dp;
+  margin-right: 21dp;
+}
+.tg-limit.tg-limit-none {
+  color: @tg_text_RedRegular;
+}
+
+/* the single choice alert (AlertDialog with RadioColorCells): 20 sp Medium title 24 dp in, 19 dp down, the rows
+ * under it, Cancel at the end */
+.tg-choice .vibeos-dialog {
+  padding: 0 0 8dp 0;
+  background-color: @tg_dialogBackground;
+}
+.tg-choice .vibeos-dialog-title {
+  font-size: 20sp;
+  font-weight: 500;
+  color: @tg_dialogTextBlack;
+  margin: 19dp 24dp 10dp 24dp;
+}
+.tg-choice .vibeos-dialog-buttons {
+  margin: 8dp 16dp 0 16dp;
+}
+
+/* Settings (SettingsActivity): the list 12 dp down under the bar, which draws no fill of its own; once the account's
+ * block is under it, its title shows over a fade of the list's colour (createActionBarFadeDrawable without blur: the
+ * colour at 210/255 fading out over 48 dp, the bar's height in all) */
+.tg-settings-list {
+  padding-top: 12dp;
+}
+.tg-action-bar.tg-settings-bar {
+  background: none;
+}
+.tg-settings-fade {
+  min-height: 56dp;
+  background-image: linear-gradient(to bottom, alpha(@tg_windowBackgroundGray, 0.824), alpha(@tg_windowBackgroundGray, 0) 48dp);
+}
+.tg-settings-name {
+  font-size: 22sp;
+  font-weight: 500;
+  color: @tg_windowBackgroundWhiteBlackText;
+}
+.tg-settings-phone {
+  font-size: 13sp;
+  color: @tg_windowBackgroundWhiteGrayText;
+}
+.tg-settings-version {
+  font-size: 14sp;
+  color: @tg_windowBackgroundWhiteGrayText4;
+  padding: 10dp 21dp;
+}
+
+/* SimpleActionBarDoneButton (vg_tg_action_bar_add_done): its text 15 sp bold in the bar's icon colour */
+.tg-action-bar .tg-ab-done-text {
+  font-size: 15sp;
+  font-weight: 500;
+  color: @tg_actionBarDefaultIcon;
+}
+
+/* Chat Folders (vg-folders.c). FiltersSetupActivity's hint (HintInnerCell): the 90 dp Lottie 14 dp down, the text
+ * 14 sp windowBackgroundWhiteGrayText4 centred, 40 dp in from the sides, at 121 dp, 24 dp under it */
+.tg-folders-hint-image {
+  margin-top: 14dp;
+}
+.tg-folders-hint-text {
+  font-size: 14sp;
+  color: @tg_windowBackgroundWhiteGrayText4;
+  margin: 17dp 40dp 24dp 40dp;
+}
+/* FilterCell's ⋮ (msg_actions in stickers_menu, 40 dp) */
+.tg-folder-menu {
+  color: @tg_stickers_menu;
+  min-width: 40dp;
+  min-height: 40dp;
+}
+/* SuggestedFilterCell's Add (ProgressButton): 28 dp, at least 60 wide, 8 dp in, r 14, 14 sp bold
+ * featuredStickers_buttonText on featuredStickers_addButton */
+.tg-folder-add {
+  min-height: 28dp;
+  min-width: 44dp;
+  padding: 0 8dp;
+  border-radius: 14dp;
+  background-color: @tg_featuredStickers_addButton;
+}
+.tg-folder-add label {
+  font-size: 14sp;
+  font-weight: 500;
+  color: @tg_featuredStickers_buttonText;
+}
+/* EditEmojiTextCell (the folder's name): 17 sp, 48 dp, 21 dp in, 42 + 21 dp kept at the end for the count; the count
+ * 15.33 sp in dialogSearchHint (text_RedRegular at none), its end 56 dp in, a dp above the middle */
+.tg-edit-cell.tg-folder-name {
+  padding: 14dp 63dp 14dp 21dp;
+}
+.tg-limit.tg-folder-name-left {
+  min-height: 0;
+  margin: 0 56dp 2dp 0;
+}
+/* the alerts' red button (text_RedBold) */
+.vibeos-text-button.tg-alert-red {
+  color: @tg_text_RedBold;
+}
+/* UsersSelectActivity's SpansContainer: on windowBackgroundWhite; its field 16 sp, the hint in groupcreate_hintText */
+.tg-folder-spans {
+  background-color: @tg_windowBackgroundWhite;
+}
+.tg-folder-spans text {
+  font-size: 16sp;
+  color: @tg_windowBackgroundWhiteBlackText;
+  caret-color: @tg_groupcreate_cursor;
+}
+.tg-folder-spans text placeholder {
+  color: @tg_groupcreate_hintText;
+}
+.tg-folder-picker {
+  background-color: @tg_windowBackgroundWhite;
+}
+.tg-folder-empty {
+  font-size: 16sp;
+  color: @tg_windowBackgroundWhiteGrayText;
+}

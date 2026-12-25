@@ -30,6 +30,9 @@ void         vg_draw_picture      (GtkSnapshot *snapshot, GdkTexture *texture, d
 /* a symbolic icon of the app's or the theme's */
 void         vg_draw_icon         (GtkSnapshot *snapshot, GtkWidget *widget, const char *name, double x, double y,
                                    double size, const GdkRGBA *color);
+/* a progress ring around (cx, cy): `fraction` (0..1) of it, clockwise from the top, `width` px thick */
+void         vg_draw_ring         (GtkSnapshot *snapshot, double cx, double cy, double radius, double width,
+                                   double fraction, const GdkRGBA *color);
 /* the avatar colours: a theme container colour and the colour on it, by the id */
 void         vg_draw_id_colors    (gint64 id, GdkRGBA *fill, GdkRGBA *on);
 /* a layout's size in px (logical) */

@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=VibeGram
-Comment=Chat with your contacts and groups
+Comment=Unofficial Telegram client
 Exec=vibeos-vibegram
 Icon=vibeos.VibeGram
 Terminal=false
 StartupNotify=false
 DBusActivatable=true
 Categories=Network;InstantMessaging;Chat;GTK;
-Keywords=Messages;Chat;Messenger;Groups;Channels;
+Keywords=Telegram;Messages;Chat;Messenger;Groups;Channels;
 X-Purism-FormFactor=Workstation;Mobile;
 # what the sandbox would give it (vs-registry.c); a vibeos-* package is the system's own and is not sandboxed
 X-VibeOS-Permissions=network;files;background;

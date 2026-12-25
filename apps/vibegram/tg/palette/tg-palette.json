@@ -1,0 +1,5228 @@
+{
+"actionBarActionModeDefault": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF263240",
+"night_src": "theme"
+},
+"actionBarActionModeDefaultIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarActionModeDefaultSelector": {
+"day": "#FFE2E2E2",
+"day_src": "default",
+"night": "#19DAF7FF",
+"night_src": "theme"
+},
+"actionBarActionModeDefaultTop": {
+"day": "#10000000",
+"day_src": "default",
+"night": "#FF22303D",
+"night_src": "theme"
+},
+"actionBarActionModeReaction": {
+"day": "#FFF0F0F0",
+"day_src": "default",
+"night": "#12FFFFFF",
+"night_src": "theme"
+},
+"actionBarActionModeReactionDot": {
+"day": "#FFC0C0C0",
+"day_src": "default",
+"night": "#FF353E47",
+"night_src": "theme"
+},
+"actionBarActionModeReactionText": {
+"day": "#FF82868A",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarBrowser": {
+"day": "#FFFFFFFF",
+"day_src": "fallback:actionBarDefault",
+"night": "#FF242D39",
+"night_src": "fallback:actionBarDefault"
+},
+"actionBarDefault": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FF242D39",
+"night_src": "theme"
+},
+"actionBarDefaultArchived": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FF2E384B",
+"night_src": "theme"
+},
+"actionBarDefaultArchivedIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultArchivedSearch": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultArchivedSearchPlaceholder": {
+"day": "#FF838C96",
+"day_src": "default",
+"night": "#78DCF4FF",
+"night_src": "fallback:actionBarDefaultSearchPlaceholder"
+},
+"actionBarDefaultArchivedSelector": {
+"day": "#FF5A6870",
+"day_src": "theme",
+"night": "#FF3E3E3F",
+"night_src": "theme"
+},
+"actionBarDefaultArchivedTitle": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultSearch": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultSearchPlaceholder": {
+"day": "#FF79817E",
+"day_src": "default",
+"night": "#78DCF4FF",
+"night_src": "theme"
+},
+"actionBarDefaultSelector": {
+"day": "#FFF2F2F2",
+"day_src": "theme",
+"night": "#1ECFE8FF",
+"night_src": "theme"
+},
+"actionBarDefaultSubmenuBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF283848",
+"night_src": "theme"
+},
+"actionBarDefaultSubmenuItem": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultSubmenuItemIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarDefaultSubmenuSeparator": {
+"day": "#FFF5F5F5",
+"day_src": "default",
+"night": "#FF1F2E3F",
+"night_src": "theme"
+},
+"actionBarDefaultSubtitle": {
+"day": "#FF838C96",
+"day_src": "theme",
+"night": "#7DDBF2FF",
+"night_src": "theme"
+},
+"actionBarDefaultTitle": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"actionBarTabActiveText": {
+"day": "#FF298ACF",
+"day_src": "default",
+"night": "#FF6ABFFF",
+"night_src": "theme"
+},
+"actionBarTabLine": {
+"day": "#FF298ACF",
+"day_src": "default",
+"night": "#FF64ADFF",
+"night_src": "theme"
+},
+"actionBarTabSelector": {
+"day": "#FFF2F2F2",
+"day_src": "theme",
+"night": "#3736546A",
+"night_src": "theme"
+},
+"actionBarTabUnactiveText": {
+"day": "#FF838C96",
+"day_src": "fallback:actionBarDefaultSubtitle",
+"night": "#FF8B97A2",
+"night_src": "theme"
+},
+"actionBarWhiteSelector": {
+"day": "#FFF2F2F2",
+"day_src": "theme",
+"night": "#10FFFFFF",
+"night_src": "theme"
+},
+"avatar_actionBarIconBlue": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"avatar_actionBarSelectorBlue": {
+"day": "#FFF2F2F2",
+"day_src": "theme",
+"night": "#1EE6F5FF",
+"night_src": "theme"
+},
+"avatar_actionBarSelectorGreen": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF3D536C",
+"night_src": "theme"
+},
+"avatar_background2Blue": {
+"day": "#FF408ACF",
+"day_src": "default",
+"night": "#FF408ACF",
+"night_src": "default"
+},
+"avatar_background2Cyan": {
+"day": "#FF359AD4",
+"day_src": "default",
+"night": "#FF359AD4",
+"night_src": "default"
+},
+"avatar_background2Green": {
+"day": "#FF46BA43",
+"day_src": "default",
+"night": "#FF46BA43",
+"night_src": "default"
+},
+"avatar_background2Orange": {
+"day": "#FFF68136",
+"day_src": "default",
+"night": "#FFE58943",
+"night_src": "theme"
+},
+"avatar_background2Pink": {
+"day": "#FFD95574",
+"day_src": "default",
+"night": "#FFD95574",
+"night_src": "default"
+},
+"avatar_background2Red": {
+"day": "#FFD45246",
+"day_src": "default",
+"night": "#FFE14747",
+"night_src": "theme"
+},
+"avatar_background2Saved": {
+"day": "#FF69BDF9",
+"day_src": "fallback:avatar_backgroundSaved",
+"night": "#FF409FE1",
+"night_src": "default"
+},
+"avatar_background2Violet": {
+"day": "#FF6C61DF",
+"day_src": "default",
+"night": "#FF6C61DF",
+"night_src": "default"
+},
+"avatar_backgroundActionBarBlue": {
+"day": "#FFF5F5F5",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"avatar_backgroundArchived": {
+"day": "#FFB3BBC1",
+"day_src": "theme",
+"night": "#FF384B5A",
+"night_src": "theme"
+},
+"avatar_backgroundArchivedHidden": {
+"day": "#FF5AB5F4",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"avatar_backgroundBlue": {
+"day": "#FF5CAFFA",
+"day_src": "default",
+"night": "#FF5CAFFA",
+"night_src": "default"
+},
+"avatar_backgroundCyan": {
+"day": "#FF5BCBE3",
+"day_src": "default",
+"night": "#FF5BCBE3",
+"night_src": "default"
+},
+"avatar_backgroundGray": {
+"day": "#FFA1ABB5",
+"day_src": "default",
+"night": "#FFA1ABB5",
+"night_src": "default"
+},
+"avatar_backgroundGreen": {
+"day": "#FF9AD164",
+"day_src": "default",
+"night": "#FF9AD164",
+"night_src": "default"
+},
+"avatar_backgroundInProfileBlue": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF549CDD",
+"night_src": "theme"
+},
+"avatar_backgroundOrange": {
+"day": "#FFFEBB5B",
+"day_src": "default",
+"night": "#FFF2BC64",
+"night_src": "theme"
+},
+"avatar_backgroundPink": {
+"day": "#FFFF8AAC",
+"day_src": "default",
+"night": "#FFFF8AAC",
+"night_src": "default"
+},
+"avatar_backgroundRed": {
+"day": "#FFFF845E",
+"day_src": "default",
+"night": "#FFE86C6A",
+"night_src": "theme"
+},
+"avatar_backgroundSaved": {
+"day": "#FF69BDF9",
+"day_src": "theme",
+"night": "#FF69BDF9",
+"night_src": "default"
+},
+"avatar_backgroundViolet": {
+"day": "#FFB694F9",
+"day_src": "default",
+"night": "#FFB694F9",
+"night_src": "default"
+},
+"avatar_nameInMessageBlue": {
+"day": "#FF208DD6",
+"day_src": "theme",
+"night": "#FF5CADEA",
+"night_src": "theme"
+},
+"avatar_nameInMessageCyan": {
+"day": "#FF2FA3C9",
+"day_src": "theme",
+"night": "#FF53CCC6",
+"night_src": "theme"
+},
+"avatar_nameInMessageGreen": {
+"day": "#FF40A920",
+"day_src": "default",
+"night": "#FF7DD071",
+"night_src": "theme"
+},
+"avatar_nameInMessageOrange": {
+"day": "#FFD67722",
+"day_src": "default",
+"night": "#FFE8AB5A",
+"night_src": "theme"
+},
+"avatar_nameInMessagePink": {
+"day": "#FFD26895",
+"day_src": "theme",
+"night": "#FFE8749A",
+"night_src": "theme"
+},
+"avatar_nameInMessageRed": {
+"day": "#FFCC5049",
+"day_src": "default",
+"night": "#FFE88878",
+"night_src": "theme"
+},
+"avatar_nameInMessageViolet": {
+"day": "#FF806DCF",
+"day_src": "theme",
+"night": "#FF8C8DEA",
+"night_src": "theme"
+},
+"avatar_subtitleInProfileBlue": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FF8B97A2",
+"night_src": "theme"
+},
+"avatar_text": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"botKeyboard_button_danger": {
+"day": "#FFDB4646",
+"day_src": "default",
+"night": "#FFDB4646",
+"night_src": "default"
+},
+"botKeyboard_button_primary": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"botKeyboard_button_success": {
+"day": "#FF40B135",
+"day_src": "default",
+"night": "#FF40B135",
+"night_src": "default"
+},
+"bot_loadingIcon": {
+"day": "#FFF2F2F2",
+"day_src": "default",
+"night": "#1EFFFFFF",
+"night_src": "theme"
+},
+"buttonNeutral": {
+"day": "#FFE4E4E4",
+"day_src": "default",
+"night": "#5E171A1D",
+"night_src": "fallback:chat_replyPanelLine"
+},
+"buttonNeutralText": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "fallback:windowBackgroundWhiteBlackText"
+},
+"calls_callReceivedGreenIcon": {
+"day": "#FF41A2EF",
+"day_src": "theme",
+"night": "#FF48DD76",
+"night_src": "theme"
+},
+"calls_callReceivedRedIcon": {
+"day": "#FFFF4848",
+"day_src": "default",
+"night": "#FFFF4848",
+"night_src": "default"
+},
+"changephoneinfo_image2": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"chat_TextSelectionCursor": {
+"day": "#FF419FE8",
+"day_src": "default",
+"night": "#FF419FE8",
+"night_src": "default"
+},
+"chat_addContact": {
+"day": "#FF2D96DF",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_adminSelectedText": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_adminText": {
+"day": "#E6A1AAB3",
+"day_src": "theme",
+"night": null,
+"night_src": "expr:?"
+},
+"chat_attachActiveTab": {
+"day": "#FF33A7F5",
+"day_src": "default",
+"night": "#FF6ABFFF",
+"night_src": "theme"
+},
+"chat_attachAudioBackground": {
+"day": "#FFEB6060",
+"day_src": "default",
+"night": "#FFF66F6B",
+"night_src": "theme"
+},
+"chat_attachCheckBoxBackground": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF1A9CFF",
+"night_src": "fallback:dialogRoundCheckBox"
+},
+"chat_attachCheckBoxCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_attachContactBackground": {
+"day": "#FFF2C04B",
+"day_src": "default",
+"night": "#FFDEB045",
+"night_src": "theme"
+},
+"chat_attachContactText": {
+"day": "#FFDFA000",
+"day_src": "theme",
+"night": "#FFDEB045",
+"night_src": "fallback:chat_attachContactBackground"
+},
+"chat_attachEmptyImage": {
+"day": "#FF8C8F91",
+"day_src": "fallback:emptyListPlaceholder",
+"night": "#FF7D8B99",
+"night_src": "fallback:emptyListPlaceholder"
+},
+"chat_attachGalleryBackground": {
+"day": "#FF459DF5",
+"day_src": "default",
+"night": "#FF4D96F5",
+"night_src": "theme"
+},
+"chat_attachIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_attachLocationBackground": {
+"day": "#FF60C255",
+"day_src": "default",
+"night": "#FF60C255",
+"night_src": "default"
+},
+"chat_attachLocationText": {
+"day": "#FF3CAB2F",
+"day_src": "theme",
+"night": null,
+"night_src": "expr:?"
+},
+"chat_attachPermissionImage": {
+"day": "#FF333333",
+"day_src": "default",
+"night": "#FFF6F6F6",
+"night_src": "fallback:dialogTextBlack"
+},
+"chat_attachPermissionMark": {
+"day": "#FFE25050",
+"day_src": "default",
+"night": "#FFF6574E",
+"night_src": "fallback:chat_sentError"
+},
+"chat_attachPermissionText": {
+"day": "#FF6F777A",
+"day_src": "default",
+"night": "#FFF6F6F6",
+"night_src": "fallback:dialogTextBlack"
+},
+"chat_attachPhotoBackground": {
+"day": "#0C000000",
+"day_src": "default",
+"night": "#0C000000",
+"night_src": "default"
+},
+"chat_attachPollBackground": {
+"day": "#FFF2C04B",
+"day_src": "default",
+"night": "#FFDEB045",
+"night_src": "theme"
+},
+"chat_attachUnactiveTab": {
+"day": "#FF92999E",
+"day_src": "default",
+"night": "#FF6D91A6",
+"night_src": "theme"
+},
+"chat_botButtonText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_botKeyboardButtonBackground": {
+"day": "#66BCC3C8",
+"day_src": "default",
+"night": "#FF293645",
+"night_src": "theme"
+},
+"chat_botKeyboardButtonBackgroundPressed": {
+"day": "#66808C94",
+"day_src": "default",
+"night": "#FF3A4C62",
+"night_src": "theme"
+},
+"chat_botKeyboardButtonText": {
+"day": "#F0444444",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_botSwitchToInlineText": {
+"day": "#FF4391CC",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_compact_actionBackground": {
+"day": "#0D000000",
+"day_src": "default",
+"night": "#1AFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_actionIcon": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_actionText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_background": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "fallback:windowBackgroundWhite"
+},
+"chat_compact_backgroundGradient": {
+"day": "#08000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_botButtonText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_buttonGlassOutline": {
+"day": "#24000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_fadeEdge": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "theme"
+},
+"chat_compact_fadeMiddle": {
+"day": "#A3FFFFFF",
+"day_src": "default",
+"night": "#A31D2733",
+"night_src": "theme"
+},
+"chat_compact_glassHairline": {
+"day": "#0D000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_glassOutline": {
+"day": "#24000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_glassShadow": {
+"day": "#14000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_inAudioDuration": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_inTimeText": {
+"day": "#80A1AAB3",
+"day_src": "default",
+"night": "#6C8091A0",
+"night_src": "theme"
+},
+"chat_compact_inTranscribeButton": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_inWaveform": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_inWaveformBackground": {
+"day": "#4D1A1D21",
+"day_src": "default",
+"night": "#4DFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_inputGlassOutline": {
+"day": "#24000000",
+"day_src": "default",
+"night": "#00000000",
+"night_src": "theme"
+},
+"chat_compact_outAccent": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outAccentBorder": {
+"day": "#261A1D21",
+"day_src": "default",
+"night": "#33FFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outAccentFill": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outAccentIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1A1D21",
+"night_src": "theme"
+},
+"chat_compact_outAccentLight": {
+"day": "#1A1A1D21",
+"day_src": "default",
+"night": "#1FFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outBackground": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#1AFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outCheck": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outReplyBackground": {
+"day": "#0D000000",
+"day_src": "default",
+"night": "#0DFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outReplyLine": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outReplyText": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outSecondaryText": {
+"day": "#FF808384",
+"day_src": "default",
+"night": "#80FFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outTimeText": {
+"day": "#FF808384",
+"day_src": "default",
+"night": "#80FFFFFF",
+"night_src": "theme"
+},
+"chat_compact_outTranscribeButton": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_progress": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_pullingDownText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_reactionBackground": {
+"day": "#0D000000",
+"day_src": "default",
+"night": "#1AFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_reactionBackgroundSelected": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_reactionText": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_reactionTextSelected": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1A1D21",
+"night_src": "theme"
+},
+"chat_compact_replyText": {
+"day": "#FF808384",
+"day_src": "default",
+"night": "#80FFFFFF",
+"night_src": "theme"
+},
+"chat_compact_sideButtonIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_spokenWord": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_topicEmptyText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_compact_topicSeparatorText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_editMediaButton": {
+"day": "#FF1A9CFF",
+"day_src": "default",
+"night": "#FF1A9CFF",
+"night_src": "default"
+},
+"chat_emojiBottomPanelIcon": {
+"day": "#FF8C9197",
+"day_src": "default",
+"night": "#FF677687",
+"night_src": "fallback:chat_emojiPanelIcon"
+},
+"chat_emojiPanelBackground": {
+"day": "#FFF0F2F5",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "theme"
+},
+"chat_emojiPanelBackspace": {
+"day": "#FF8C9197",
+"day_src": "default",
+"night": "#FF677687",
+"night_src": "theme"
+},
+"chat_emojiPanelBadgeBackground": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF53B4F5",
+"night_src": "theme"
+},
+"chat_emojiPanelEmptyText": {
+"day": "#FF949BA1",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"chat_emojiPanelIcon": {
+"day": "#FF9DA4AB",
+"day_src": "default",
+"night": "#FF677687",
+"night_src": "theme"
+},
+"chat_emojiPanelIconSelected": {
+"day": "#FF5E6976",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chat_emojiPanelNewTrending": {
+"day": "#FF4DA6EA",
+"day_src": "default",
+"night": "#FF4DA6EA",
+"night_src": "default"
+},
+"chat_emojiPanelShadowLine": {
+"day": "#12000000",
+"day_src": "default",
+"night": "#32000000",
+"night_src": "theme"
+},
+"chat_emojiPanelStickerPackSelector": {
+"day": "#FFE2E5E7",
+"day_src": "default",
+"night": "#0ACDEAFF",
+"night_src": "theme"
+},
+"chat_emojiPanelStickerPackSelectorLine": {
+"day": "#FF56ABF0",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "fallback:chat_emojiPanelIconSelected"
+},
+"chat_emojiPanelStickerSetName": {
+"day": "#FF828B94",
+"day_src": "default",
+"night": "#FF828B94",
+"night_src": "default"
+},
+"chat_emojiPanelStickerSetNameHighlight": {
+"day": "#FF278DDB",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "fallback:windowBackgroundWhiteBlueText4"
+},
+"chat_emojiPanelStickerSetNameIcon": {
+"day": "#FFB1B6BC",
+"day_src": "default",
+"night": "#FFB1B6BC",
+"night_src": "default"
+},
+"chat_emojiPanelTrendingDescription": {
+"day": "#FF8A8A8A",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"chat_emojiPanelTrendingTitle": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_emojiSearchBackground": {
+"day": "#FFE5E9EE",
+"day_src": "default",
+"night": "#0ACDEAFF",
+"night_src": "fallback:chat_emojiPanelStickerPackSelector"
+},
+"chat_emojiSearchIcon": {
+"day": "#FF94A1AF",
+"day_src": "default",
+"night": "#FF677687",
+"night_src": "fallback:chat_emojiPanelIcon"
+},
+"chat_fieldOverlayText": {
+"day": "#FF298ACF",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chat_gifSaveHintBackground": {
+"day": "#E21F2B38",
+"day_src": "default",
+"night": "#E21F2B38",
+"night_src": "default"
+},
+"chat_gifSaveHintText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_goDownButton": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"chat_goDownButtonCounter": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_goDownButtonCounterBackground": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF51AAEE",
+"night_src": "theme"
+},
+"chat_inAdminSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "fallback:chat_inTimeSelectedText"
+},
+"chat_inAdminText": {
+"day": "#FFC0C6CB",
+"day_src": "default",
+"night": "#D98091A0",
+"night_src": "fallback:chat_inTimeText"
+},
+"chat_inArticleCodeBackground": {
+"day": "#FFF1F5F9",
+"day_src": "default",
+"night": "#FFF1F5F9",
+"night_src": "default"
+},
+"chat_inArticleCodeScrollbar": {
+"day": "#FFC5CDD5",
+"day_src": "default",
+"night": "#FFC5CDD5",
+"night_src": "default"
+},
+"chat_inArticleCodeScrollbarBackground": {
+"day": "#FFE1E6EB",
+"day_src": "default",
+"night": "#FFE1E6EB",
+"night_src": "default"
+},
+"chat_inArticleDetailsArrow": {
+"day": "#FF9EA4A8",
+"day_src": "default",
+"night": "#FF9EA4A8",
+"night_src": "default"
+},
+"chat_inArticleDetailsLine": {
+"day": "#FFD8D8D8",
+"day_src": "default",
+"night": "#FFD8D8D8",
+"night_src": "default"
+},
+"chat_inAudioCacheSeekbar": {
+"day": "#3FE4EAF0",
+"day_src": "default",
+"night": "#FF516170",
+"night_src": "theme"
+},
+"chat_inAudioDurationSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inAudioDurationText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF7A8897",
+"night_src": "theme"
+},
+"chat_inAudioPerfomerSelectedText": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inAudioPerfomerText": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF798897",
+"night_src": "theme"
+},
+"chat_inAudioPerformerSelectedText": {
+"day": "#FF2F3438",
+"day_src": "default",
+"night": "#FF2F3438",
+"night_src": "default"
+},
+"chat_inAudioPerformerText": {
+"day": "#FF2F3438",
+"day_src": "default",
+"night": "#FF2F3438",
+"night_src": "default"
+},
+"chat_inAudioProgress": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inAudioSeekbar": {
+"day": "#FFE4EAF0",
+"day_src": "default",
+"night": "#FF516170",
+"night_src": "theme"
+},
+"chat_inAudioSeekbarFill": {
+"day": "#FF5EABE8",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"chat_inAudioSeekbarSelected": {
+"day": "#FFBCDEE8",
+"day_src": "default",
+"night": "#FF7391AB",
+"night_src": "theme"
+},
+"chat_inAudioSelectedProgress": {
+"day": "#FFEFF8FE",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inAudioTitleText": {
+"day": "#FF1A2E3B",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inBubble": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF232E3B",
+"night_src": "theme"
+},
+"chat_inBubbleLocationPlaceholder": {
+"day": "#1E506373",
+"day_src": "default",
+"night": "#1E506373",
+"night_src": "default"
+},
+"chat_inBubbleSelected": {
+"day": "#FFE8F5FC",
+"day_src": "theme",
+"night": "#FF314A61",
+"night_src": "theme"
+},
+"chat_inBubbleShadow": {
+"day": "#FF1D3753",
+"day_src": "default",
+"night": "#32000000",
+"night_src": "theme"
+},
+"chat_inCodeBackground": {
+"day": "#FF6F889E",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inContactBackground": {
+"day": "#E644A9F2",
+"day_src": "theme",
+"night": "#FF609DD2",
+"night_src": "theme"
+},
+"chat_inContactIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inContactNameText": {
+"day": "#FF112335",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inContactPhoneSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "theme",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inContactPhoneText": {
+"day": "#FFA1AAB3",
+"day_src": "theme",
+"night": "#FF798897",
+"night_src": "theme"
+},
+"chat_inDivider": {
+"day": "#FFE5E5E5",
+"day_src": "default",
+"night": "#FFE5E5E5",
+"night_src": "default"
+},
+"chat_inFileBackground": {
+"day": "#FFEBF0F5",
+"day_src": "default",
+"night": "#FF2F3C4A",
+"night_src": "theme"
+},
+"chat_inFileBackgroundSelected": {
+"day": "#FFCBEAF6",
+"day_src": "default",
+"night": "#FF3D5778",
+"night_src": "theme"
+},
+"chat_inFileInfoSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inFileInfoText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF798997",
+"night_src": "theme"
+},
+"chat_inFileNameText": {
+"day": "#FF298ACF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inFileProgress": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inFileProgressSelected": {
+"day": "#FFCBEAF6",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inForwardedNameText": {
+"day": "#FF087ECA",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inGreenCall": {
+"day": "#FF41A2EF",
+"day_src": "fallback:calls_callReceivedGreenIcon",
+"night": "#FF48DD76",
+"night_src": "fallback:calls_callReceivedGreenIcon"
+},
+"chat_inInstant": {
+"day": "#FF1F95E2",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inInstantSelected": {
+"day": "#FF1F95E2",
+"day_src": "theme",
+"night": "#FFA9CFEE",
+"night_src": "theme"
+},
+"chat_inLoader": {
+"day": "#E644A9F2",
+"day_src": "theme",
+"night": "#FF609DD2",
+"night_src": "theme"
+},
+"chat_inLoaderPhoto": {
+"day": "#FFA2B8C8",
+"day_src": "default",
+"night": "#FF243442",
+"night_src": "theme"
+},
+"chat_inLoaderSelected": {
+"day": "#FF44A9F2",
+"day_src": "theme",
+"night": "#FF609DD2",
+"night_src": "theme"
+},
+"chat_inLocationBackground": {
+"day": "#FFEBF0F5",
+"day_src": "default",
+"night": "#FF334251",
+"night_src": "theme"
+},
+"chat_inLocationIcon": {
+"day": "#FFA2B5C7",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inMediaIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inMediaIconSelected": {
+"day": "#FFE8F5FC",
+"day_src": "fallback:chat_inBubbleSelected",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inMenu": {
+"day": "#FFB6BDC5",
+"day_src": "default",
+"night": "#7993B1CD",
+"night_src": "theme"
+},
+"chat_inMenuSelected": {
+"day": "#FF98C1CE",
+"day_src": "default",
+"night": "#A58DB2D3",
+"night_src": "theme"
+},
+"chat_inPollCorrectAnswer": {
+"day": "#FF60C255",
+"day_src": "default",
+"night": "#FF60C255",
+"night_src": "default"
+},
+"chat_inPollWrongAnswer": {
+"day": "#FFEB6060",
+"day_src": "default",
+"night": "#FFF66F6B",
+"night_src": "fallback:chat_attachAudioBackground"
+},
+"chat_inPreviewInstantText": {
+"day": "#FF2391DF",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inPreviewLine": {
+"day": "#EB37A3EF",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inPsaNameText": {
+"day": "#FF5A9C39",
+"day_src": "default",
+"night": "#FF7DD071",
+"night_src": "fallback:avatar_nameInMessageGreen"
+},
+"chat_inQuote": {
+"day": "#EB359DE6",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inReactionButtonBackground": {
+"day": "#E644A9F2",
+"day_src": "fallback:chat_inLoader",
+"night": "#FF609DD2",
+"night_src": "fallback:chat_inLoader"
+},
+"chat_inReactionButtonText": {
+"day": "#FF2391DF",
+"day_src": "fallback:chat_inPreviewInstantText",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inReactionButtonTextSelected": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inReplyLine": {
+"day": "#EB359DE6",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inReplyMediaMessageSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inReplyMediaMessageText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF798897",
+"night_src": "theme"
+},
+"chat_inReplyMessageText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_inReplyNameText": {
+"day": "#FF208DD6",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inSentClock": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF5D6F80",
+"night_src": "theme"
+},
+"chat_inSentClockSelected": {
+"day": "#FF89B4C1",
+"day_src": "theme",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inSiteNameText": {
+"day": "#FF1585D0",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inTableBackground": {
+"day": "#FFF7F7F7",
+"day_src": "fallback:table_background",
+"night": "#0A92C4FF",
+"night_src": "fallback:table_background"
+},
+"chat_inTableBorder": {
+"day": "#FFE0E0E0",
+"day_src": "fallback:table_border",
+"night": "#19FFFFFF",
+"night_src": "fallback:table_border"
+},
+"chat_inTextSelectionHighlight": {
+"day": "#5062A9E3",
+"day_src": "default",
+"night": "#5A62A9E3",
+"night_src": "fallback:chat_textSelectBackground"
+},
+"chat_inTimeSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inTimeText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#D98091A0",
+"night_src": "theme"
+},
+"chat_inVenueInfoSelectedText": {
+"day": "#FF89B4C1",
+"day_src": "default",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inVenueInfoText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF798997",
+"night_src": "theme"
+},
+"chat_inViaBotNameText": {
+"day": "#FF328ACF",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_inViews": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF798997",
+"night_src": "theme"
+},
+"chat_inViewsSelected": {
+"day": "#FF89B4C1",
+"day_src": "theme",
+"night": "#FF8DB2D3",
+"night_src": "theme"
+},
+"chat_inVoiceSeekbar": {
+"day": "#FFDEE5EB",
+"day_src": "default",
+"night": "#FF5D6F80",
+"night_src": "theme"
+},
+"chat_inVoiceSeekbarFill": {
+"day": "#FF50AFE8",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chat_inVoiceSeekbarSelected": {
+"day": "#FFBCDEE8",
+"day_src": "default",
+"night": "#FF7391AB",
+"night_src": "theme"
+},
+"chat_inlineResultIcon": {
+"day": "#FF5795CC",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_linkSelectBackground": {
+"day": "#3362A9E3",
+"day_src": "default",
+"night": "#5A62A9E3",
+"night_src": "theme"
+},
+"chat_lockIcon": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_mediaInfoText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_mediaLoaderPhoto": {
+"day": "#66000000",
+"day_src": "default",
+"night": "#66000000",
+"night_src": "default"
+},
+"chat_mediaLoaderPhotoIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_mediaLoaderPhotoIconSelected": {
+"day": "#FFD9D9D9",
+"day_src": "default",
+"night": "#FFD9D9D9",
+"night_src": "default"
+},
+"chat_mediaLoaderPhotoSelected": {
+"day": "#7F000000",
+"day_src": "default",
+"night": "#7F000000",
+"night_src": "default"
+},
+"chat_mediaMenu": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_mediaProgress": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_mediaSentCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_mediaSentClock": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#B2FFFFFF",
+"night_src": "theme"
+},
+"chat_mediaTimeBackground": {
+"day": "#66000000",
+"day_src": "default",
+"night": "#66000000",
+"night_src": "default"
+},
+"chat_mediaTimeText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_mediaViews": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_messageLinkIn": {
+"day": "#FF0A79BD",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_messageLinkOut": {
+"day": "#FF097BC3",
+"day_src": "theme",
+"night": "#FF9ACDFF",
+"night_src": "theme"
+},
+"chat_messagePanelBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"chat_messagePanelCancelInlineBot": {
+"day": "#FFADADAD",
+"day_src": "default",
+"night": "#64E1F0FF",
+"night_src": "theme"
+},
+"chat_messagePanelCursor": {
+"day": "#FF54A1DB",
+"day_src": "default",
+"night": "#FF54A1DB",
+"night_src": "default"
+},
+"chat_messagePanelHint": {
+"day": "#FF858A84",
+"day_src": "default",
+"night": "#6EDBEFFF",
+"night_src": "theme"
+},
+"chat_messagePanelIcons": {
+"day": "#FF8E959B",
+"day_src": "default",
+"night": "#6EE0F0FF",
+"night_src": "theme"
+},
+"chat_messagePanelSend": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "theme"
+},
+"chat_messagePanelShadow": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#43000000",
+"night_src": "theme"
+},
+"chat_messagePanelText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_messagePanelVoiceBackground": {
+"day": "#FF61B0EA",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"chat_messagePanelVoiceDelete": {
+"day": "#FF737373",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_messagePanelVoiceDuration": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_messagePanelVoiceLock": {
+"day": "#FFA4A4A4",
+"day_src": "default",
+"night": "#FFA4A4A4",
+"night_src": "default"
+},
+"chat_messagePanelVoiceLockBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_messagePanelVoiceLockShadow": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FF000000",
+"night_src": "default"
+},
+"chat_messagePanelVoicePressed": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_messageTextIn": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFAFAFA",
+"night_src": "theme"
+},
+"chat_messageTextOut": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFAFAFA",
+"night_src": "theme"
+},
+"chat_msgIvButtonDangerIn": {
+"day": "#FFF8EAE9",
+"day_src": "default",
+"night": "#FFF8EAE9",
+"night_src": "default"
+},
+"chat_msgIvButtonDangerInPressed": {
+"day": "#FFF8EAE9",
+"day_src": "default",
+"night": "#FFF8EAE9",
+"night_src": "default"
+},
+"chat_msgIvButtonDangerInText": {
+"day": "#FFCC5049",
+"day_src": "default",
+"night": "#FFFF6D6D",
+"night_src": "theme"
+},
+"chat_msgIvButtonDangerOut": {
+"day": "#FFEAE9CB",
+"day_src": "default",
+"night": "#FFEAE9CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDangerOutPressed": {
+"day": "#FFEAE9CB",
+"day_src": "default",
+"night": "#FFEAE9CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDangerOutText": {
+"day": "#FFCC5049",
+"day_src": "default",
+"night": "#FFCC5049",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultIn": {
+"day": "#FFEDEDED",
+"day_src": "default",
+"night": "#FF2A3745",
+"night_src": "theme"
+},
+"chat_msgIvButtonDefaultInPressed": {
+"day": "#FFEDEDED",
+"day_src": "default",
+"night": "#FFEDEDED",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultInText": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFAFAFA",
+"night_src": "fallback:chat_messageTextIn"
+},
+"chat_msgIvButtonDefaultInlineIn": {
+"day": "#FFE9F3FA",
+"day_src": "default",
+"night": "#19298ACF",
+"night_src": "theme"
+},
+"chat_msgIvButtonDefaultInlineInPressed": {
+"day": "#FFE9F3FA",
+"day_src": "default",
+"night": "#28298ACF",
+"night_src": "theme"
+},
+"chat_msgIvButtonDefaultInlineInText": {
+"day": "#FF298ACF",
+"day_src": "default",
+"night": "#FF298ACF",
+"night_src": "theme"
+},
+"chat_msgIvButtonDefaultInlineOut": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultInlineOutPressed": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultInlineOutText": {
+"day": "#FF53AB49",
+"day_src": "default",
+"night": "#FF53AB49",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultOut": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultOutPressed": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonDefaultOutText": {
+"day": "#FF53AB49",
+"day_src": "default",
+"night": "#FFFAFAFA",
+"night_src": "fallback:chat_messageTextOut"
+},
+"chat_msgIvButtonPrimaryIn": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "theme"
+},
+"chat_msgIvButtonPrimaryInPressed": {
+"day": "#FF4299DB",
+"day_src": "theme",
+"night": "#FF4299DB",
+"night_src": "theme"
+},
+"chat_msgIvButtonPrimaryInText": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_msgIvButtonPrimaryOut": {
+"day": "#FF53AB49",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "theme"
+},
+"chat_msgIvButtonPrimaryOutPressed": {
+"day": "#FF4299DB",
+"day_src": "fallback:featuredStickers_addButtonPressed",
+"night": "#FF4299DB",
+"night_src": "theme"
+},
+"chat_msgIvButtonPrimaryOutText": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_msgIvButtonSuccessIn": {
+"day": "#FFE8F4E4",
+"day_src": "default",
+"night": "#FFE8F4E4",
+"night_src": "default"
+},
+"chat_msgIvButtonSuccessInPressed": {
+"day": "#FFE8F4E4",
+"day_src": "default",
+"night": "#FFE8F4E4",
+"night_src": "default"
+},
+"chat_msgIvButtonSuccessInText": {
+"day": "#FF40A920",
+"day_src": "default",
+"night": "#FF78FF7B",
+"night_src": "theme"
+},
+"chat_msgIvButtonSuccessOut": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonSuccessOutPressed": {
+"day": "#FFDCF4CB",
+"day_src": "default",
+"night": "#FFDCF4CB",
+"night_src": "default"
+},
+"chat_msgIvButtonSuccessOutText": {
+"day": "#FF40A920",
+"day_src": "default",
+"night": "#FF40A920",
+"night_src": "default"
+},
+"chat_muteIcon": {
+"day": "#FF79817E",
+"day_src": "default",
+"night": "#3CBCE5FF",
+"night_src": "theme"
+},
+"chat_outAdminSelectedText": {
+"day": "#FF7BA3CA",
+"day_src": "fallback:chat_outTimeSelectedText",
+"night": "#FFBEDFFA",
+"night_src": "fallback:chat_outTimeSelectedText"
+},
+"chat_outAdminText": {
+"day": "#F78CAABD",
+"day_src": "fallback:chat_outTimeText",
+"night": "#FF8FBCDF",
+"night_src": "fallback:chat_outTimeText"
+},
+"chat_outArticleCodeScrollbar": {
+"day": "#FFCCD5C2",
+"day_src": "default",
+"night": "#FFCCD5C2",
+"night_src": "default"
+},
+"chat_outArticleCodeScrollbarBackground": {
+"day": "#FFE4EBDC",
+"day_src": "default",
+"night": "#FFE4EBDC",
+"night_src": "default"
+},
+"chat_outArticleDetailsArrow": {
+"day": "#FF84A37B",
+"day_src": "default",
+"night": "#FF84A37B",
+"night_src": "default"
+},
+"chat_outArticleDetailsLine": {
+"day": "#FFCBD8C5",
+"day_src": "default",
+"night": "#FFCBD8C5",
+"night_src": "default"
+},
+"chat_outAudioCacheSeekbar": {
+"day": "#C2A7CCE7",
+"day_src": "theme",
+"night": "#FF6591C3",
+"night_src": "theme"
+},
+"chat_outAudioDurationSelectedText": {
+"day": "#FF7BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outAudioDurationText": {
+"day": "#FF8CAABD",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outAudioPerfomerSelectedText": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outAudioPerfomerText": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outAudioPerformerSelectedText": {
+"day": "#FF354234",
+"day_src": "default",
+"night": "#FF354234",
+"night_src": "default"
+},
+"chat_outAudioPerformerText": {
+"day": "#FF354234",
+"day_src": "default",
+"night": "#FF354234",
+"night_src": "default"
+},
+"chat_outAudioProgress": {
+"day": "#FFA0CAEF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outAudioSeekbar": {
+"day": "#89A7CCE7",
+"day_src": "theme",
+"night": "#E66591C3",
+"night_src": "theme"
+},
+"chat_outAudioSeekbarFill": {
+"day": "#FF45A9F2",
+"day_src": "theme",
+"night": "#FF86C4FB",
+"night_src": "theme"
+},
+"chat_outAudioSeekbarSelected": {
+"day": "#4753ABDD",
+"day_src": "theme",
+"night": "#FF6F9FD6",
+"night_src": "theme"
+},
+"chat_outAudioSelectedProgress": {
+"day": "#FF8DC9F5",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outAudioTitleText": {
+"day": "#FF182C38",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outBubble": {
+"day": "#FFE6F2FC",
+"day_src": "theme",
+"night": "#FF3E618A",
+"night_src": "theme"
+},
+"chat_outBubbleGradientSelectedOverlay": {
+"day": "#14000000",
+"day_src": "default",
+"night": "#14FFFFFF",
+"night_src": "theme"
+},
+"chat_outBubbleLocationPlaceholder": {
+"day": "#1E307311",
+"day_src": "default",
+"night": "#1E307311",
+"night_src": "default"
+},
+"chat_outBubbleSelected": {
+"day": "#FFD6F2FF",
+"day_src": "theme",
+"night": "#FF4B7DAF",
+"night_src": "theme"
+},
+"chat_outBubbleShadow": {
+"day": "#FF01304A",
+"day_src": "theme",
+"night": "#32000000",
+"night_src": "theme"
+},
+"chat_outCodeBackground": {
+"day": "#123C7503",
+"day_src": "default",
+"night": "#331C395C",
+"night_src": "theme"
+},
+"chat_outContactBackground": {
+"day": "#FF44A9F2",
+"day_src": "theme",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"chat_outContactIcon": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outContactNameText": {
+"day": "#FF1E2F3E",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outContactPhoneSelectedText": {
+"day": "#FF6B98BC",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outContactPhoneText": {
+"day": "#FF7C96A7",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outDivider": {
+"day": "#336EB969",
+"day_src": "default",
+"night": "#336EB969",
+"night_src": "default"
+},
+"chat_outFileBackground": {
+"day": "#B2C7E2F7",
+"day_src": "theme",
+"night": "#FF47709A",
+"night_src": "theme"
+},
+"chat_outFileBackgroundSelected": {
+"day": "#FFBBE5FC",
+"day_src": "theme",
+"night": "#FF5289BE",
+"night_src": "theme"
+},
+"chat_outFileInfoSelectedText": {
+"day": "#FF7BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outFileInfoText": {
+"day": "#FF86A2B4",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outFileNameText": {
+"day": "#FF1E2F3E",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outFileProgress": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outFileProgressSelected": {
+"day": "#FFD1F1FF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outForwardedNameText": {
+"day": "#FF2284CA",
+"day_src": "theme",
+"night": "#FF8CC6FF",
+"night_src": "theme"
+},
+"chat_outGreenCall": {
+"day": "#FF41A2EF",
+"day_src": "fallback:calls_callReceivedGreenIcon",
+"night": "#FF48DD76",
+"night_src": "fallback:calls_callReceivedGreenIcon"
+},
+"chat_outInstant": {
+"day": "#FF0892D6",
+"day_src": "theme",
+"night": "#FF8CC6FF",
+"night_src": "theme"
+},
+"chat_outInstantSelected": {
+"day": "#FF1E9CDF",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outLinkSelectBackground": {
+"day": "#3362A9E3",
+"day_src": "default",
+"night": "#5A62A9E3",
+"night_src": "fallback:chat_linkSelectBackground"
+},
+"chat_outLoader": {
+"day": "#F044A9F2",
+"day_src": "theme",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"chat_outLoaderSelected": {
+"day": "#FF44A9F2",
+"day_src": "theme",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"chat_outLocationIcon": {
+"day": "#827CA0C1",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outMediaIcon": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outMediaIconSelected": {
+"day": "#FFD6F2FF",
+"day_src": "fallback:chat_outBubbleSelected",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outMenu": {
+"day": "#FFA8C4D6",
+"day_src": "theme",
+"night": "#FF6D9ACE",
+"night_src": "theme"
+},
+"chat_outMenuSelected": {
+"day": "#FF94C6F1",
+"day_src": "theme",
+"night": "#DFBEDFFA",
+"night_src": "theme"
+},
+"chat_outPollCorrectAnswer": {
+"day": "#FF60C255",
+"day_src": "default",
+"night": "#FF60C255",
+"night_src": "default"
+},
+"chat_outPollWrongAnswer": {
+"day": "#FFEB6060",
+"day_src": "default",
+"night": "#FFF66F6B",
+"night_src": "fallback:chat_attachAudioBackground"
+},
+"chat_outPreviewInstantText": {
+"day": "#FF2284CA",
+"day_src": "theme",
+"night": "#FF9ACDFF",
+"night_src": "theme"
+},
+"chat_outPreviewLine": {
+"day": "#FF43A6E7",
+"day_src": "theme",
+"night": "#FF9ACDFF",
+"night_src": "theme"
+},
+"chat_outPsaNameText": {
+"day": "#FF5A9C39",
+"day_src": "default",
+"night": "#FF7DD071",
+"night_src": "fallback:avatar_nameInMessageGreen"
+},
+"chat_outQuote": {
+"day": "#FF379AE3",
+"day_src": "fallback:chat_outReplyLine",
+"night": "#FF9ACDFF",
+"night_src": "fallback:chat_outReplyLine"
+},
+"chat_outReactionButtonBackground": {
+"day": "#F044A9F2",
+"day_src": "fallback:chat_outLoader",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outReactionButtonText": {
+"day": "#FF2284CA",
+"day_src": "fallback:chat_outPreviewInstantText",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outReactionButtonTextSelected": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "fallback:windowBackgroundWhite"
+},
+"chat_outReplyLine": {
+"day": "#FF379AE3",
+"day_src": "theme",
+"night": "#FF9ACDFF",
+"night_src": "theme"
+},
+"chat_outReplyLine2": {
+"day": "#FF379AE3",
+"day_src": "fallback:chat_outReplyLine",
+"night": "#FF9ACDFF",
+"night_src": "fallback:chat_outReplyLine"
+},
+"chat_outReplyMediaMessageSelectedText": {
+"day": "#FF7BA3CB",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outReplyMediaMessageText": {
+"day": "#FF8CAABD",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outReplyMessageText": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outReplyNameText": {
+"day": "#FF2489CE",
+"day_src": "theme",
+"night": "#FF9ACDFF",
+"night_src": "theme"
+},
+"chat_outSentCheck": {
+"day": "#FF1B9BE6",
+"day_src": "theme",
+"night": "#FF87C7FF",
+"night_src": "theme"
+},
+"chat_outSentCheckRead": {
+"day": "#FF1B9BE6",
+"day_src": "theme",
+"night": "#FF87C7FF",
+"night_src": "fallback:chat_outSentCheck"
+},
+"chat_outSentCheckReadSelected": {
+"day": "#FF1B99E2",
+"day_src": "fallback:chat_outSentCheckSelected",
+"night": "#FFBEDFFA",
+"night_src": "fallback:chat_outSentCheckSelected"
+},
+"chat_outSentCheckSelected": {
+"day": "#FF1B99E2",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outSentClock": {
+"day": "#DC8CAABD",
+"day_src": "theme",
+"night": "#FF82ABCB",
+"night_src": "theme"
+},
+"chat_outSentClockSelected": {
+"day": "#F07BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outSiteNameText": {
+"day": "#FF2282C9",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_outSpokenWord": {
+"day": "#FF45A9F2",
+"day_src": "fallback:chat_outVoiceSeekbarFill",
+"night": "#FF86C4FB",
+"night_src": "fallback:chat_outVoiceSeekbarFill"
+},
+"chat_outTableBackground": {
+"day": "#FFDEF0CC",
+"day_src": "default",
+"night": "#331C395C",
+"night_src": "fallback:chat_outCodeBackground"
+},
+"chat_outTableBorder": {
+"day": "#FFE0E0E0",
+"day_src": "fallback:table_border",
+"night": "#19FFFFFF",
+"night_src": "fallback:table_border"
+},
+"chat_outTextSelectionCursor": {
+"day": "#FF419FE8",
+"day_src": "default",
+"night": "#FF419FE8",
+"night_src": "default"
+},
+"chat_outTextSelectionHighlight": {
+"day": "#2E3F9923",
+"day_src": "default",
+"night": "#5A62A9E3",
+"night_src": "fallback:chat_textSelectBackground"
+},
+"chat_outTimeSelectedText": {
+"day": "#FF7BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outTimeText": {
+"day": "#F78CAABD",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outVenueInfoSelectedText": {
+"day": "#FF7BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outVenueInfoText": {
+"day": "#FF829EAF",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outViaBotNameText": {
+"day": "#FF2284CA",
+"day_src": "theme",
+"night": "#FF8CC6FF",
+"night_src": "theme"
+},
+"chat_outViews": {
+"day": "#F08CAABD",
+"day_src": "theme",
+"night": "#FF8FBCDF",
+"night_src": "theme"
+},
+"chat_outViewsSelected": {
+"day": "#F07BA3CA",
+"day_src": "theme",
+"night": "#FFBEDFFA",
+"night_src": "theme"
+},
+"chat_outVoiceSeekbar": {
+"day": "#BDA4C4DF",
+"day_src": "theme",
+"night": "#E66591C3",
+"night_src": "theme"
+},
+"chat_outVoiceSeekbarFill": {
+"day": "#FF45A9F2",
+"day_src": "theme",
+"night": "#FF86C4FB",
+"night_src": "theme"
+},
+"chat_outVoiceSeekbarSelected": {
+"day": "#796AABD3",
+"day_src": "theme",
+"night": "#FF72A4DC",
+"night_src": "theme"
+},
+"chat_previewDurationText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_previewGameText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_reactionServiceButtonBackgroundSelected": {
+"day": "#FFE6F2FC",
+"day_src": "fallback:chat_outBubble",
+"night": "#FF3E618A",
+"night_src": "fallback:chat_outBubble"
+},
+"chat_reactionServiceButtonTextSelected": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FFFAFAFA",
+"night_src": "fallback:chat_messageTextOut"
+},
+"chat_recordTime": {
+"day": "#FF8E959B",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_recordVoiceCancel": {
+"day": "#FF3A95D4",
+"day_src": "default",
+"night": "#FF73B9EE",
+"night_src": "theme"
+},
+"chat_recordedVoiceBackground": {
+"day": "#FF5DADE8",
+"day_src": "default",
+"night": "#FF5DADE8",
+"night_src": "default"
+},
+"chat_recordedVoiceDarkerBackground": {
+"day": "#FF1F89DB",
+"day_src": "default",
+"night": "#FF1F89DB",
+"night_src": "default"
+},
+"chat_recordedVoiceDot": {
+"day": "#FFDA564D",
+"day_src": "default",
+"night": "#FFED5D54",
+"night_src": "theme"
+},
+"chat_recordedVoicePlayPause": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_recordedVoiceProgress": {
+"day": "#FFB1DEFF",
+"day_src": "default",
+"night": "#FFB1DEFF",
+"night_src": "default"
+},
+"chat_recordedVoiceProgressInner": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_replyPanelClose": {
+"day": "#FF8E959B",
+"day_src": "default",
+"night": "#6EDCF4FF",
+"night_src": "theme"
+},
+"chat_replyPanelIcons": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "theme"
+},
+"chat_replyPanelLine": {
+"day": "#FFE8E8E8",
+"day_src": "default",
+"night": "#5E171A1D",
+"night_src": "theme"
+},
+"chat_replyPanelName": {
+"day": "#FF298ACF",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_searchPanelIcons": {
+"day": "#FF3A97E4",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"chat_searchPanelText": {
+"day": "#FF3F99E0",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"chat_secretChatStatusText": {
+"day": "#FF7F7F7F",
+"day_src": "default",
+"night": "#FF798997",
+"night_src": "theme"
+},
+"chat_secretTimeText": {
+"day": "#FFE4E2E0",
+"day_src": "default",
+"night": "#FFC7D9EB",
+"night_src": "theme"
+},
+"chat_selectedBackground": {
+"day": "#32077AC4",
+"day_src": "theme",
+"night": "#2A5F9DE3",
+"night_src": "theme"
+},
+"chat_sentError": {
+"day": "#FFDB3535",
+"day_src": "default",
+"night": "#FFF6574E",
+"night_src": "theme"
+},
+"chat_sentErrorIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_serviceBackground": {
+"day": null,
+"day_src": "expr:?",
+"night": "#82354251",
+"night_src": "theme"
+},
+"chat_serviceBackgroundSelected": {
+"day": null,
+"day_src": "expr:?",
+"night": "#96477BAE",
+"night_src": "theme"
+},
+"chat_serviceBackgroundSelector": {
+"day": "#20FFFFFF",
+"day_src": "default",
+"night": "#20FFFFFF",
+"night_src": "default"
+},
+"chat_serviceIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_serviceLink": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_serviceText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_status": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF73BBF7",
+"night_src": "theme"
+},
+"chat_stickerNameText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_stickerReplyLine": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_stickerReplyMessageText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_stickerReplyNameText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_stickerViaBotNameText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chat_stickersHintPanel": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF323D4F",
+"night_src": "theme"
+},
+"chat_tagAdmin": {
+"day": "#FF40A920",
+"day_src": "default",
+"night": "#FF40A920",
+"night_src": "default"
+},
+"chat_tagCreator": {
+"day": "#FF955CDB",
+"day_src": "default",
+"night": "#FF955CDB",
+"night_src": "default"
+},
+"chat_textSelectBackground": {
+"day": "#6662A9E3",
+"day_src": "default",
+"night": "#5A62A9E3",
+"night_src": "theme"
+},
+"chat_topPanelBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"chat_topPanelClose": {
+"day": "#FF818786",
+"day_src": "default",
+"night": "#6EDCF4FF",
+"night_src": "theme"
+},
+"chat_topPanelLine": {
+"day": "#FF49A8E4",
+"day_src": "theme",
+"night": "#FF5E9DD4",
+"night_src": "theme"
+},
+"chat_topPanelMessage": {
+"day": "#FF767E7C",
+"day_src": "default",
+"night": "#6EDCF4FF",
+"night_src": "theme"
+},
+"chat_topPanelTitle": {
+"day": "#FF3696E0",
+"day_src": "theme",
+"night": "#FF6BB2E6",
+"night_src": "theme"
+},
+"chat_unreadMessagesStartArrowIcon": {
+"day": "#FFA2B5C7",
+"day_src": "default",
+"night": "#FF5A6B7A",
+"night_src": "theme"
+},
+"chat_unreadMessagesStartBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF253442",
+"night_src": "theme"
+},
+"chat_unreadMessagesStartText": {
+"day": "#FF4393DD",
+"day_src": "theme",
+"night": "#DAFFFFFF",
+"night_src": "theme"
+},
+"chat_wallpaper": {
+"day": "#FF5390D1",
+"day_src": "theme",
+"night": "#FF151E27",
+"night_src": "theme"
+},
+"chat_wallpaper_gradient_to": {
+"day": "#FFABC8E0",
+"day_src": "theme",
+"night": null,
+"night_src": "expr:?"
+},
+"chats_actionBackground": {
+"day": "#FF61AADF",
+"day_src": "theme",
+"night": "#FF5FA3DE",
+"night_src": "theme"
+},
+"chats_actionIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_actionMessage": {
+"day": "#FF1D7FBF",
+"day_src": "theme",
+"night": "#FF64AFE9",
+"night_src": "theme"
+},
+"chats_actionPressedBackground": {
+"day": "#FF559BD4",
+"day_src": "theme",
+"night": "#FF569DD6",
+"night_src": "default"
+},
+"chats_archiveBackground": {
+"day": "#FF61AADF",
+"day_src": "fallback:chats_actionBackground",
+"night": "#FF5796CC",
+"night_src": "theme"
+},
+"chats_archiveIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_archivePinBackground": {
+"day": "#FF9FAAB3",
+"day_src": "default",
+"night": "#FF2E3E4B",
+"night_src": "theme"
+},
+"chats_archivePullDownBackground": {
+"day": "#FFC6C9CC",
+"day_src": "default",
+"night": "#FF3E5263",
+"night_src": "fallback:chats_unreadCounterMuted"
+},
+"chats_archivePullDownBackgroundActive": {
+"day": "#FF61AADF",
+"day_src": "fallback:chats_actionBackground",
+"night": "#FF5FA3DE",
+"night_src": "fallback:chats_actionBackground"
+},
+"chats_archiveText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_attachMessage": {
+"day": "#FF1D80C2",
+"day_src": "theme",
+"night": "#FF7D8E98",
+"night_src": "theme"
+},
+"chats_date": {
+"day": "#FF848688",
+"day_src": "default",
+"night": "#FF737F8B",
+"night_src": "theme"
+},
+"chats_date_bold": {
+"day": "#FF919395",
+"day_src": "default",
+"night": "#FF737F8B",
+"night_src": "fallback:chats_date"
+},
+"chats_draft": {
+"day": "#FFDD4B39",
+"day_src": "default",
+"night": "#D9FC474A",
+"night_src": "theme"
+},
+"chats_mentionIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_menuBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1B242F",
+"night_src": "theme"
+},
+"chats_menuItemCheck": {
+"day": "#FF598FBA",
+"day_src": "default",
+"night": "#FF598FBA",
+"night_src": "default"
+},
+"chats_menuItemIcon": {
+"day": "#FF8E9499",
+"day_src": "theme",
+"night": "#FF7E8D9A",
+"night_src": "theme"
+},
+"chats_menuItemText": {
+"day": "#FF3F3F3F",
+"day_src": "theme",
+"night": "#F4FFFFFF",
+"night_src": "theme"
+},
+"chats_menuName": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_menuPhone": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#93C0D0DD",
+"night_src": "theme"
+},
+"chats_menuPhoneCats": {
+"day": "#FFD7ECF9",
+"day_src": "theme",
+"night": "#FF7C90A4",
+"night_src": "theme"
+},
+"chats_menuTopBackgroundCats": {
+"day": "#FF5994C2",
+"day_src": "theme",
+"night": "#FF23303F",
+"night_src": "theme"
+},
+"chats_menuTopShadow": {
+"day": "#4D194971",
+"day_src": "theme",
+"night": "#A4141D26",
+"night_src": "theme"
+},
+"chats_message": {
+"day": "#FF75787A",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"chats_messageArchived": {
+"day": "#FF919191",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "fallback:chats_message"
+},
+"chats_message_threeLines": {
+"day": "#FF8E9091",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"chats_muteIcon": {
+"day": "#FFBDC1C4",
+"day_src": "default",
+"night": "#FF4E5F6A",
+"night_src": "theme"
+},
+"chats_name": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFE9EEF4",
+"night_src": "theme"
+},
+"chats_nameArchived": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFE9EEF4",
+"night_src": "fallback:chats_name"
+},
+"chats_nameMessage": {
+"day": "#FF1D80C2",
+"day_src": "theme",
+"night": "#FFE9EEF4",
+"night_src": "theme"
+},
+"chats_nameMessageArchived": {
+"day": "#FF919191",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"chats_nameMessageArchived_threeLines": {
+"day": "#FF1D80C2",
+"day_src": "fallback:chats_nameMessage",
+"night": "#FFE9EEF4",
+"night_src": "fallback:chats_nameMessage"
+},
+"chats_nameMessage_threeLines": {
+"day": "#FF1D80C1",
+"day_src": "theme",
+"night": "#FFE9EEF4",
+"night_src": "theme"
+},
+"chats_onlineCircle": {
+"day": "#FF36B0F4",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "fallback:windowBackgroundWhiteBlueText"
+},
+"chats_pinnedIcon": {
+"day": "#FF919294",
+"day_src": "default",
+"night": "#FF586D80",
+"night_src": "theme"
+},
+"chats_pinnedOverlay": {
+"day": "#08000000",
+"day_src": "default",
+"night": "#08FFFFFF",
+"night_src": "theme"
+},
+"chats_secretIcon": {
+"day": "#FF19B126",
+"day_src": "default",
+"night": "#FF71D756",
+"night_src": "theme"
+},
+"chats_secretName": {
+"day": "#FF00A60E",
+"day_src": "default",
+"night": "#FF71D756",
+"night_src": "theme"
+},
+"chats_sentCheck": {
+"day": "#FF0F9DE6",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chats_sentClock": {
+"day": "#FFB8BCBF",
+"day_src": "theme",
+"night": "#FF4C5F6A",
+"night_src": "theme"
+},
+"chats_sentError": {
+"day": "#FFD55252",
+"day_src": "default",
+"night": "#FFD55252",
+"night_src": "default"
+},
+"chats_sentErrorIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_sentReadCheck": {
+"day": "#FF0F9CE6",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "fallback:chats_sentCheck"
+},
+"chats_tabUnreadActiveBackground": {
+"day": "#FF66ADE1",
+"day_src": "default",
+"night": "#FF66ADE1",
+"night_src": "default"
+},
+"chats_tabUnreadUnactiveBackground": {
+"day": "#FFC5C9CC",
+"day_src": "default",
+"night": "#FFC5C9CC",
+"night_src": "default"
+},
+"chats_tabletSelectedOverlay": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#0FFFFFFF",
+"night_src": "theme"
+},
+"chats_unreadCounter": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chats_unreadCounterMuted": {
+"day": "#FFBEC3C7",
+"day_src": "default",
+"night": "#FF3E5263",
+"night_src": "theme"
+},
+"chats_unreadCounterText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"chats_verifiedBackground": {
+"day": "#FF32A1E5",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"chats_verifiedCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"checkbox": {
+"day": "#FF5EC245",
+"day_src": "default",
+"night": "#FF5EC245",
+"night_src": "default"
+},
+"checkboxCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"checkboxDisabled": {
+"day": "#FFB0B9C2",
+"day_src": "default",
+"night": "#FF3E5263",
+"night_src": "fallback:chats_unreadCounterMuted"
+},
+"checkboxSquareBackground": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF64B5E5",
+"night_src": "theme"
+},
+"checkboxSquareCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"checkboxSquareDisabled": {
+"day": "#FFB0B0B0",
+"day_src": "default",
+"night": "#64445362",
+"night_src": "theme"
+},
+"checkboxSquareUnchecked": {
+"day": "#FF737373",
+"day_src": "default",
+"night": "#FF546679",
+"night_src": "theme"
+},
+"code_comment": {
+"day": "#80000000",
+"day_src": "default",
+"night": "#7FFFFFFF",
+"night_src": "theme"
+},
+"code_constant": {
+"day": "#FF7F79F3",
+"day_src": "default",
+"night": "#FFFF9380",
+"night_src": "theme"
+},
+"code_function": {
+"day": "#FFF28C39",
+"day_src": "default",
+"night": "#FFFF9380",
+"night_src": "theme"
+},
+"code_keyword": {
+"day": "#FFE05356",
+"day_src": "default",
+"night": "#FFFF9380",
+"night_src": "theme"
+},
+"code_number": {
+"day": "#FF327FE5",
+"day_src": "default",
+"night": "#FF59DED7",
+"night_src": "theme"
+},
+"code_operator": {
+"day": "#FF4DBBFF",
+"day_src": "default",
+"night": "#7FFFFFFF",
+"night_src": "theme"
+},
+"code_string": {
+"day": "#FF37C123",
+"day_src": "default",
+"night": "#FF88E378",
+"night_src": "theme"
+},
+"color_blue": {
+"day": "#FF327FE5",
+"day_src": "theme",
+"night": "#FF529FFF",
+"night_src": "theme"
+},
+"color_cyan": {
+"day": "#FF40D0CA",
+"day_src": "default",
+"night": "#FF40D0CA",
+"night_src": "default"
+},
+"color_green": {
+"day": "#FF61C752",
+"day_src": "theme",
+"night": "#FF3DC23F",
+"night_src": "theme"
+},
+"color_lightblue": {
+"day": "#FF58A8ED",
+"day_src": "theme",
+"night": "#FF3C78EC",
+"night_src": "theme"
+},
+"color_lightgreen": {
+"day": "#FF8FCF39",
+"day_src": "theme",
+"night": "#FF8FCF39",
+"night_src": "theme"
+},
+"color_orange": {
+"day": "#FFF28C39",
+"day_src": "theme",
+"night": "#FFF28C39",
+"night_src": "theme"
+},
+"color_purple": {
+"day": "#FF7F79F3",
+"day_src": "theme",
+"night": "#FF875CE2",
+"night_src": "theme"
+},
+"color_red": {
+"day": "#FFE05356",
+"day_src": "theme",
+"night": "#FFF34C44",
+"night_src": "theme"
+},
+"color_yellow": {
+"day": "#FFE3B727",
+"day_src": "theme",
+"night": "#FFDEAC1F",
+"night_src": "theme"
+},
+"contacts_inviteBackground": {
+"day": "#FF55BE61",
+"day_src": "default",
+"night": "#FF55BE61",
+"night_src": "default"
+},
+"contacts_inviteText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"contextProgressInner1": {
+"day": "#FFBFDFF6",
+"day_src": "default",
+"night": "#64818E9B",
+"night_src": "theme"
+},
+"contextProgressInner2": {
+"day": "#FFBFDFF6",
+"day_src": "default",
+"night": "#FFBFDFF6",
+"night_src": "default"
+},
+"contextProgressInner3": {
+"day": "#FFB3B3B3",
+"day_src": "default",
+"night": "#FFB3B3B3",
+"night_src": "default"
+},
+"contextProgressInner4": {
+"day": "#FFCACDD0",
+"day_src": "default",
+"night": "#64818E9B",
+"night_src": "fallback:contextProgressInner1"
+},
+"contextProgressOuter1": {
+"day": "#FF3D9FE7",
+"day_src": "theme",
+"night": "#FF68B6F8",
+"night_src": "theme"
+},
+"contextProgressOuter2": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"contextProgressOuter3": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"contextProgressOuter4": {
+"day": "#FF3D9FE7",
+"day_src": "fallback:contextProgressOuter1",
+"night": "#FF68B6F8",
+"night_src": "fallback:contextProgressOuter1"
+},
+"dialogBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"dialogBackgroundGray": {
+"day": "#FFF0F0F0",
+"day_src": "default",
+"night": "#FF1C2631",
+"night_src": "theme"
+},
+"dialogButton": {
+"day": "#FF3691D9",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"dialogButtonSelector": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#FF324156",
+"night_src": "theme"
+},
+"dialogCardShadow": {
+"day": "#17000000",
+"day_src": "default",
+"night": "#40000000",
+"night_src": "theme"
+},
+"dialogCheckboxSquareBackground": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"dialogCheckboxSquareCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"dialogCheckboxSquareDisabled": {
+"day": "#FFB0B0B0",
+"day_src": "default",
+"night": "#FF445362",
+"night_src": "theme"
+},
+"dialogCheckboxSquareUnchecked": {
+"day": "#FF737373",
+"day_src": "default",
+"night": "#FF546679",
+"night_src": "theme"
+},
+"dialogEmptyImage": {
+"day": "#FF9FA4A8",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "fallback:player_time"
+},
+"dialogEmptyText": {
+"day": "#FF8C9094",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "fallback:player_time"
+},
+"dialogFloatingButton": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF1A9CFF",
+"night_src": "fallback:dialogRoundCheckBox"
+},
+"dialogFloatingButtonPressed": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#FF1A9CFF",
+"night_src": "fallback:dialogRoundCheckBox"
+},
+"dialogFloatingIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"dialogGiftsBackground": {
+"day": "#FFF5F6F7",
+"day_src": "default",
+"night": "#FF151E27",
+"night_src": "fallback:windowBackgroundGray"
+},
+"dialogGiftsTabText": {
+"day": "#FF8C8F91",
+"day_src": "fallback:windowBackgroundWhiteGrayText2",
+"night": "#6FF1FDFF",
+"night_src": "fallback:windowBackgroundWhiteGrayText2"
+},
+"dialogGrayLine": {
+"day": "#FFD2D2D2",
+"day_src": "default",
+"night": "#FF0F1012",
+"night_src": "theme"
+},
+"dialogIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FF8B9BAA",
+"night_src": "theme"
+},
+"dialogInputField": {
+"day": "#FFDBDBDB",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogInputFieldActivated": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"dialogLineProgress": {
+"day": "#FF479DDF",
+"day_src": "theme",
+"night": "#FF5E9DD4",
+"night_src": "theme"
+},
+"dialogLineProgressBackground": {
+"day": "#FFE0EFF5",
+"day_src": "theme",
+"night": "#FF314352",
+"night_src": "theme"
+},
+"dialogLinkSelection": {
+"day": "#3362A9E3",
+"day_src": "default",
+"night": "#3362A9E3",
+"night_src": "default"
+},
+"dialogRadioBackground": {
+"day": "#FFB3B3B3",
+"day_src": "default",
+"night": "#FF546679",
+"night_src": "theme"
+},
+"dialogRadioBackgroundChecked": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"dialogReactionMentionBackground": {
+"day": "#FFEB5E5E",
+"day_src": "default",
+"night": "#FFEB5E5E",
+"night_src": "default"
+},
+"dialogRoundCheckBox": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF1A9CFF",
+"night_src": "theme"
+},
+"dialogRoundCheckBoxCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"dialogScrollGlow": {
+"day": "#FFF5F6F7",
+"day_src": "default",
+"night": "#FFF5F6F7",
+"night_src": "default"
+},
+"dialogSearchBackground": {
+"day": "#FFF2F4F5",
+"day_src": "default",
+"night": "#FF2A394B",
+"night_src": "theme"
+},
+"dialogSearchHint": {
+"day": "#FF98A0A7",
+"day_src": "default",
+"night": "#FF7F8892",
+"night_src": "theme"
+},
+"dialogSearchIcon": {
+"day": "#FFA1A8AF",
+"day_src": "default",
+"night": "#FF77808F",
+"night_src": "theme"
+},
+"dialogSearchText": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"dialogShadowLine": {
+"day": "#12000000",
+"day_src": "default",
+"night": "#14000000",
+"night_src": "theme"
+},
+"dialogSwipeRemove": {
+"day": "#FFE56555",
+"day_src": "default",
+"night": "#FFE86C6A",
+"night_src": "fallback:avatar_backgroundRed"
+},
+"dialogTextBlack": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFF6F6F6",
+"night_src": "theme"
+},
+"dialogTextBlue": {
+"day": "#FF2294D9",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"dialogTextBlue2": {
+"day": "#FF2294D9",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"dialogTextBlue4": {
+"day": "#FF169FE8",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"dialogTextGray": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogTextGray2": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogTextGray3": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogTextGray4": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogTextHint": {
+"day": "#FF979797",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"dialogTextLink": {
+"day": "#FF2981C4",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"dialogTopBackground": {
+"day": "#FF326A98",
+"day_src": "theme",
+"night": "#FF326A98",
+"night_src": "theme"
+},
+"dialog_inlineProgress": {
+"day": "#FF8E9499",
+"day_src": "fallback:chats_menuItemIcon",
+"night": "#FF7E8D9A",
+"night_src": "fallback:chats_menuItemIcon"
+},
+"dialog_inlineProgressBackground": {
+"day": "#F6F0F2F5",
+"day_src": "default",
+"night": "#FF151E27",
+"night_src": "theme"
+},
+"dialog_liveLocationProgress": {
+"day": "#FF359FE5",
+"day_src": "default",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"divider": {
+"day": "#FFD9D9D9",
+"day_src": "default",
+"night": "#95000000",
+"night_src": "theme"
+},
+"emptyListPlaceholder": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"fastScrollActive": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"fastScrollInactive": {
+"day": "#FFC9CDD1",
+"day_src": "default",
+"night": "#FF3D4A59",
+"night_src": "theme"
+},
+"fastScrollText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"featuredStickers_addButton": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"featuredStickers_addButton2": {
+"day": "#FF56BAF0",
+"day_src": "default",
+"night": "#FF56BAF0",
+"night_src": "default"
+},
+"featuredStickers_addButtonPressed": {
+"day": "#FF4299DB",
+"day_src": "theme",
+"night": "#FF2288D1",
+"night_src": "default"
+},
+"featuredStickers_addedIcon": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"featuredStickers_buttonProgress": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"featuredStickers_buttonText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"featuredStickers_removeButtonText": {
+"day": "#FF4299DB",
+"day_src": "fallback:featuredStickers_addButtonPressed",
+"night": "#FF5093D3",
+"night_src": "default"
+},
+"featuredStickers_unread": {
+"day": "#FF4DA6EA",
+"day_src": "default",
+"night": "#FF4DA6EA",
+"night_src": "default"
+},
+"files_folderIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"files_folderIconBackground": {
+"day": "#FF5DAFEB",
+"day_src": "default",
+"night": "#FF5DAFEB",
+"night_src": "theme"
+},
+"files_iconText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"fill_RedNormal": {
+"day": "#FFEB5E5E",
+"day_src": "default",
+"night": "#FFEB5E5E",
+"night_src": "default"
+},
+"gift_ribbon": {
+"day": "#FF46A4F2",
+"day_src": "default",
+"night": "#FF41607F",
+"night_src": "theme"
+},
+"gift_ribbon_soldout": {
+"day": "#FFCC4747",
+"day_src": "default",
+"night": "#FF7E4B41",
+"night_src": "theme"
+},
+"glass_defaultIcon": {
+"day": "#991B2227",
+"day_src": "default",
+"night": "#A0FFFFFF",
+"night_src": "theme"
+},
+"glass_defaultText": {
+"day": "#991B2227",
+"day_src": "default",
+"night": "#A0FFFFFF",
+"night_src": "theme"
+},
+"glass_tabSelected": {
+"day": "#FF1A91E6",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "fallback:chat_messagePanelSend"
+},
+"glass_tabSelectedText": {
+"day": "#FF0D7FCF",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "fallback:chat_messagePanelSend"
+},
+"glass_tabUnselected": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "fallback:windowBackgroundWhiteBlackText"
+},
+"glass_targetMainTabs": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF202E3E",
+"night_src": "theme"
+},
+"glass_targetMainTopPanel": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF233141",
+"night_src": "theme"
+},
+"graySection": {
+"day": "#FFF6F6F6",
+"day_src": "theme",
+"night": "#FF141D27",
+"night_src": "theme"
+},
+"graySectionText": {
+"day": "#FF8C8F91",
+"day_src": "fallback:windowBackgroundWhiteGrayText2",
+"night": "#6FF1FDFF",
+"night_src": "fallback:windowBackgroundWhiteGrayText2"
+},
+"groupcreate_cursor": {
+"day": "#FF52A3DB",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"groupcreate_hintText": {
+"day": "#FFA1AAB3",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"groupcreate_sectionShadow": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FF000000",
+"night_src": "default"
+},
+"groupcreate_sectionText": {
+"day": "#FF7C8288",
+"day_src": "default",
+"night": "#99FFFFFF",
+"night_src": "theme"
+},
+"groupcreate_spanBackground": {
+"day": "#FFF2F2F2",
+"day_src": "default",
+"night": "#FF2C3C4E",
+"night_src": "theme"
+},
+"groupcreate_spanDelete": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"groupcreate_spanText": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FFF5F5F5",
+"night_src": "theme"
+},
+"inappPlayerBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "theme"
+},
+"inappPlayerClose": {
+"day": "#FF898B86",
+"day_src": "default",
+"night": "#6EDCF4FF",
+"night_src": "theme"
+},
+"inappPlayerPerformer": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"inappPlayerPlayPause": {
+"day": "#FF43AAEB",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"inappPlayerTitle": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#6EDCF4FF",
+"night_src": "theme"
+},
+"iv_ab_progress": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"iv_background": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF000000",
+"night_src": "theme"
+},
+"iv_backgroundGray": {
+"day": "#FFF0F0F0",
+"day_src": "default",
+"night": "#FF1F1F1F",
+"night_src": "theme"
+},
+"iv_navigationBackground": {
+"day": "#FFF0F0F0",
+"day_src": "default",
+"night": "#FF000000",
+"night_src": "theme"
+},
+"key_chat_messagePanelVoiceLock": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"key_chat_messagePanelVoiceLockBackground": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF314358",
+"night_src": "theme"
+},
+"key_graySectionText": {
+"day": "#FF898C8E",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"key_player_progressCachedBackground": {
+"day": null,
+"day_src": "expr:?",
+"night": "#FF546982",
+"night_src": "theme"
+},
+"key_sheet_other": {
+"day": null,
+"day_src": "expr:?",
+"night": "#43FFFFFF",
+"night_src": "theme"
+},
+"key_sheet_scrollUp": {
+"day": null,
+"day_src": "expr:?",
+"night": "#25FFFFFF",
+"night_src": "theme"
+},
+"key_telegram_color_text": {
+"day": "#FF298ACF",
+"day_src": "theme",
+"night": null,
+"night_src": "expr:?"
+},
+"listSelector": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#0F000000",
+"night_src": "default"
+},
+"listSelectorSDK21": {
+"day": "#0D000000",
+"day_src": "theme",
+"night": "#14E6F7FF",
+"night_src": "theme"
+},
+"location_actionActiveIcon": {
+"day": "#FF4290E6",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "fallback:windowBackgroundWhiteBlueText7"
+},
+"location_actionBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF212D3B",
+"night_src": "fallback:dialogBackground"
+},
+"location_actionIcon": {
+"day": "#FF3A4045",
+"day_src": "default",
+"night": "#FFF6F6F6",
+"night_src": "fallback:dialogTextBlack"
+},
+"location_actionPressedBackground": {
+"day": "#FFF2F2F2",
+"day_src": "default",
+"night": "#FF1C2631",
+"night_src": "fallback:dialogBackgroundGray"
+},
+"location_liveLocationProgress": {
+"day": "#FF359FE5",
+"day_src": "default",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"location_placeLocationBackground": {
+"day": "#FF4CA8EA",
+"day_src": "default",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"location_sendLiveLocationBackground": {
+"day": "#FF4FC244",
+"day_src": "default",
+"night": "#FF4FC244",
+"night_src": "default"
+},
+"location_sendLiveLocationIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"location_sendLiveLocationText": {
+"day": "#FF36AB24",
+"day_src": "default",
+"night": "#FF61BD67",
+"night_src": "fallback:windowBackgroundWhiteGreenText"
+},
+"location_sendLocationBackground": {
+"day": "#FF469DF6",
+"day_src": "default",
+"night": "#FF68A3D7",
+"night_src": "theme"
+},
+"location_sendLocationIcon": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"location_sendLocationText": {
+"day": "#FF1C8AD8",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "fallback:windowBackgroundWhiteBlueText7"
+},
+"login_progressInner": {
+"day": "#FFE1EAF2",
+"day_src": "default",
+"night": "#FFE1EAF2",
+"night_src": "default"
+},
+"login_progressOuter": {
+"day": "#FF62A0D0",
+"day_src": "default",
+"night": "#FF62A0D0",
+"night_src": "default"
+},
+"passport_authorizeBackground": {
+"day": "#FF45ABEF",
+"day_src": "default",
+"night": "#FF4383BA",
+"night_src": "theme"
+},
+"passport_authorizeBackgroundSelected": {
+"day": "#FF409DDB",
+"day_src": "default",
+"night": "#FF4E93D7",
+"night_src": "theme"
+},
+"passport_authorizeText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"picker_badge": {
+"day": "#FF29B6F7",
+"day_src": "default",
+"night": "#FF56ABF7",
+"night_src": "theme"
+},
+"picker_badgeText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"picker_disabledButton": {
+"day": "#FF999999",
+"day_src": "default",
+"night": "#FF576D80",
+"night_src": "theme"
+},
+"picker_enabledButton": {
+"day": "#FF19A7E8",
+"day_src": "default",
+"night": "#FF6ABFFF",
+"night_src": "theme"
+},
+"player_actionBarItems": {
+"day": "#FF8A8A8A",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"player_actionBarSelector": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#FF324153",
+"night_src": "theme"
+},
+"player_actionBarSubtitle": {
+"day": "#FF8A8A8A",
+"day_src": "default",
+"night": "#78DCF4FF",
+"night_src": "theme"
+},
+"player_actionBarTitle": {
+"day": "#FF2F3438",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"player_background": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1F2A36",
+"night_src": "theme"
+},
+"player_button": {
+"day": "#FF333333",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"player_buttonActive": {
+"day": "#FF4CA8EA",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"player_progress": {
+"day": "#FF54AAEB",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"player_progressBackground": {
+"day": "#FFEBEDF0",
+"day_src": "default",
+"night": "#FF394758",
+"night_src": "theme"
+},
+"player_progressCachedBackground": {
+"day": "#FFC5DCF0",
+"day_src": "default",
+"night": "#FF394758",
+"night_src": "fallback:player_progressBackground"
+},
+"player_time": {
+"day": "#FF8C9296",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"pollCreateIcons": {
+"day": "#FF909599",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "fallback:windowBackgroundWhiteGrayIcon"
+},
+"premiumCoinGradient1": {
+"day": null,
+"day_src": "expr:-15436801",
+"night": null,
+"night_src": "expr:-15436801"
+},
+"premiumCoinGradient2": {
+"day": null,
+"day_src": "expr:-4167942",
+"night": null,
+"night_src": "expr:-4167942"
+},
+"premiumGradient0": {
+"day": "#FF4ACD43",
+"day_src": "default",
+"night": "#FF4ACD43",
+"night_src": "default"
+},
+"premiumGradient1": {
+"day": "#FF55A5FF",
+"day_src": "default",
+"night": "#FF55A5FF",
+"night_src": "default"
+},
+"premiumGradient2": {
+"day": "#FFA767FF",
+"day_src": "default",
+"night": "#FFA767FF",
+"night_src": "default"
+},
+"premiumGradient3": {
+"day": "#FFDB5C9D",
+"day_src": "default",
+"night": "#FFDB5C9D",
+"night_src": "default"
+},
+"premiumGradient4": {
+"day": "#FFF38926",
+"day_src": "default",
+"night": "#FFF38926",
+"night_src": "default"
+},
+"premiumGradientBackground1": {
+"day": "#FF55A5FF",
+"day_src": "default",
+"night": "#FF212635",
+"night_src": "theme"
+},
+"premiumGradientBackground2": {
+"day": "#FFA767FF",
+"day_src": "default",
+"night": "#FF151A21",
+"night_src": "theme"
+},
+"premiumGradientBackground3": {
+"day": "#FFDB5C9D",
+"day_src": "default",
+"night": "#FF131A21",
+"night_src": "theme"
+},
+"premiumGradientBackground4": {
+"day": "#FFF38926",
+"day_src": "default",
+"night": "#FF161922",
+"night_src": "theme"
+},
+"premiumGradientBackgroundOverlay": {
+"day": null,
+"day_src": "expr:Color.WHITE",
+"night": null,
+"night_src": "expr:Color.WHITE"
+},
+"premiumGradientBottomSheet1": {
+"day": "#FF5B9DE7",
+"day_src": "default",
+"night": "#FF5B9DE7",
+"night_src": "default"
+},
+"premiumGradientBottomSheet2": {
+"day": "#FFAB87DD",
+"day_src": "default",
+"night": "#FFAB87DD",
+"night_src": "default"
+},
+"premiumGradientBottomSheet3": {
+"day": "#FFE794BE",
+"day_src": "default",
+"night": "#FFE794BE",
+"night_src": "default"
+},
+"premiumStarGradient1": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1473FF",
+"night_src": "theme"
+},
+"premiumStarGradient2": {
+"day": "#FFE3ECFA",
+"day_src": "default",
+"night": "#FFC066FA",
+"night_src": "theme"
+},
+"premiumStartSmallStarsColor": {
+"day": null,
+"day_src": "expr:ColorUtils.setAlphaComponent(Color.WHITE, 90)",
+"night": "#718362FF",
+"night_src": "theme"
+},
+"premiumStartSmallStarsColor2": {
+"day": null,
+"day_src": "expr:ColorUtils.setAlphaComponent(Color.WHITE, 90)",
+"night": null,
+"night_src": "expr:ColorUtils.setAlphaComponent(Color.WHITE, 90)"
+},
+"profile_actionBackground": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF61AAE1",
+"night_src": "theme"
+},
+"profile_actionIcon": {
+"day": "#FF81868A",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"profile_actionPressedBackground": {
+"day": "#FFE5E5E5",
+"day_src": "theme",
+"night": "#FF4C9AD4",
+"night_src": "theme"
+},
+"profile_creatorIcon": {
+"day": "#FF3A95D5",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"profile_status": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FF73BBF7",
+"night_src": "theme"
+},
+"profile_tabSelectedLine": {
+"day": "#FF2492D6",
+"day_src": "fallback:windowBackgroundWhiteBlueHeader",
+"night": "#FF79C4FC",
+"night_src": "fallback:windowBackgroundWhiteBlueHeader"
+},
+"profile_tabSelectedText": {
+"day": "#FF2492D6",
+"day_src": "fallback:windowBackgroundWhiteBlueHeader",
+"night": "#FF79C4FC",
+"night_src": "fallback:windowBackgroundWhiteBlueHeader"
+},
+"profile_tabSelector": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#14E6F7FF",
+"night_src": "theme"
+},
+"profile_tabText": {
+"day": "#FF8C8F91",
+"day_src": "fallback:windowBackgroundWhiteGrayText",
+"night": "#78DCF4FF",
+"night_src": "theme"
+},
+"profile_title": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"profile_verifiedBackground": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF64B5FD",
+"night_src": "theme"
+},
+"profile_verifiedCheck": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"progressCircle": {
+"day": "#FF24A6EC",
+"day_src": "theme",
+"night": "#FF64B5FD",
+"night_src": "theme"
+},
+"radioBackground": {
+"day": "#FFB3B3B3",
+"day_src": "default",
+"night": "#9E7D8B99",
+"night_src": "theme"
+},
+"radioBackgroundChecked": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"reactionStarSelector": {
+"day": "#40F0AB1F",
+"day_src": "default",
+"night": "#40F0AB1F",
+"night_src": "default"
+},
+"returnToCallBackground": {
+"day": "#FF44A1E3",
+"day_src": "default",
+"night": "#FF5DA5E7",
+"night_src": "theme"
+},
+"returnToCallMutedBackground": {
+"day": "#FF9DA7B1",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "fallback:windowBackgroundWhite"
+},
+"returnToCallText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"sessions_devicesImage": {
+"day": "#FF969696",
+"day_src": "default",
+"night": "#FF969696",
+"night_src": "default"
+},
+"settings_listSelector": {
+"day": "#1D000010",
+"day_src": "default",
+"night": "#1D000010",
+"night_src": "default"
+},
+"share_icon": {
+"day": "#FF6E7275",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"share_linkBackground": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#14FFFFFF",
+"night_src": "theme"
+},
+"share_linkText": {
+"day": "#FF222222",
+"day_src": "default",
+"night": "#B7FFFFFF",
+"night_src": "theme"
+},
+"sharedMedia_linkPlaceholder": {
+"day": "#FFF0F3F5",
+"day_src": "default",
+"night": "#FF273745",
+"night_src": "theme"
+},
+"sharedMedia_linkPlaceholderText": {
+"day": "#FFB7BEC3",
+"day_src": "default",
+"night": "#FFB7BEC3",
+"night_src": "default"
+},
+"sharedMedia_photoPlaceholder": {
+"day": "#FFEDF3F7",
+"day_src": "default",
+"night": "#FF151E27",
+"night_src": "fallback:windowBackgroundGray"
+},
+"sharedMedia_startStopLoadIcon": {
+"day": "#FF36A2EE",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"sheet_other": {
+"day": "#FFC9CDD3",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "fallback:player_actionBarItems"
+},
+"sheet_scrollUp": {
+"day": "#FFE1E4E8",
+"day_src": "default",
+"night": "#0ACDEAFF",
+"night_src": "fallback:chat_emojiPanelStickerPackSelector"
+},
+"starsGradient1": {
+"day": "#FFFEC846",
+"day_src": "default",
+"night": "#FFFEC846",
+"night_src": "default"
+},
+"starsGradient2": {
+"day": "#FFEC920A",
+"day_src": "default",
+"night": "#FFEC920A",
+"night_src": "default"
+},
+"statisticChartActiveLine": {
+"day": "#14000000",
+"day_src": "theme",
+"night": "#32FFFFFF",
+"night_src": "theme"
+},
+"statisticChartActivePickerChart": {
+"day": "#D8BACCD9",
+"day_src": "default",
+"night": "#D8526679",
+"night_src": "theme"
+},
+"statisticChartBackZoomColor": {
+"day": "#FF108BE3",
+"day_src": "default",
+"night": "#FF46AAEE",
+"night_src": "theme"
+},
+"statisticChartChevronColor": {
+"day": "#FFD2D5D7",
+"day_src": "default",
+"night": "#FF767C85",
+"night_src": "theme"
+},
+"statisticChartHintLine": {
+"day": "#1A182D3B",
+"day_src": "default",
+"night": "#1AFFFFFF",
+"night_src": "theme"
+},
+"statisticChartInactivePickerChart": {
+"day": "#99E2EEF9",
+"day_src": "default",
+"night": "#C8313D4C",
+"night_src": "theme"
+},
+"statisticChartLineEmpty": {
+"day": "#FFEEEEEE",
+"day_src": "default",
+"night": "#FFEEEEEE",
+"night_src": "default"
+},
+"statisticChartLine_blue": {
+"day": "#FF327FE5",
+"day_src": "theme",
+"night": "#FF529FFF",
+"night_src": "theme"
+},
+"statisticChartLine_cyan": {
+"day": "#FF40D0CA",
+"day_src": "default",
+"night": "#FF40D0CA",
+"night_src": "default"
+},
+"statisticChartLine_golden": {
+"day": "#FFE3B727",
+"day_src": "theme",
+"night": "#FFDEAC1F",
+"night_src": "theme"
+},
+"statisticChartLine_green": {
+"day": "#FF61C752",
+"day_src": "theme",
+"night": "#FF3DC23F",
+"night_src": "theme"
+},
+"statisticChartLine_indigo": {
+"day": "#FF7F79F3",
+"day_src": "theme",
+"night": "#FF875CE2",
+"night_src": "theme"
+},
+"statisticChartLine_lightblue": {
+"day": "#FF58A8ED",
+"day_src": "theme",
+"night": "#FF3C78EC",
+"night_src": "theme"
+},
+"statisticChartLine_lightgreen": {
+"day": "#FF8FCF39",
+"day_src": "theme",
+"night": "#FF8FCF39",
+"night_src": "theme"
+},
+"statisticChartLine_orange": {
+"day": "#FFF28C39",
+"day_src": "theme",
+"night": "#FFF28C39",
+"night_src": "theme"
+},
+"statisticChartLine_purple": {
+"day": "#FF7F79F3",
+"day_src": "fallback:color_purple",
+"night": "#FF875CE2",
+"night_src": "fallback:color_purple"
+},
+"statisticChartLine_red": {
+"day": "#FFE05356",
+"day_src": "theme",
+"night": "#FFF34C44",
+"night_src": "theme"
+},
+"statisticChartRipple": {
+"day": "#2C7E9DB7",
+"day_src": "default",
+"night": "#2CA4BDD2",
+"night_src": "theme"
+},
+"statisticChartSignature": {
+"day": "#7F252529",
+"day_src": "default",
+"night": "#B7A3B1C2",
+"night_src": "theme"
+},
+"statisticChartSignatureAlpha": {
+"day": "#7F252529",
+"day_src": "default",
+"night": "#8BFFFFFF",
+"night_src": "theme"
+},
+"stickers_menu": {
+"day": "#FFB6BDC5",
+"day_src": "default",
+"night": "#FF5C707F",
+"night_src": "theme"
+},
+"stickers_menuSelector": {
+"day": "#0F000000",
+"day_src": "default",
+"night": "#0F000000",
+"night_src": "default"
+},
+"stories_circle1": {
+"day": "#FF2C9EFC",
+"day_src": "default",
+"night": "#FF39DF3C",
+"night_src": "theme"
+},
+"stories_circle2": {
+"day": "#FF2FC183",
+"day_src": "default",
+"night": "#FF4DBBFF",
+"night_src": "theme"
+},
+"stories_circle_closeFriends1": {
+"day": "#FF81CE2D",
+"day_src": "default",
+"night": "#FFC9EB38",
+"night_src": "theme"
+},
+"stories_circle_closeFriends2": {
+"day": "#FF18BD36",
+"day_src": "default",
+"night": "#FF09C167",
+"night_src": "theme"
+},
+"stories_circle_dialog1": {
+"day": "#FF2C9EFC",
+"day_src": "default",
+"night": "#FF4AED55",
+"night_src": "theme"
+},
+"stories_circle_dialog2": {
+"day": "#FF2FC183",
+"day_src": "default",
+"night": "#FF4DC3FF",
+"night_src": "theme"
+},
+"stories_circle_live1": {
+"day": "#FFFF6B5B",
+"day_src": "default",
+"night": "#FFFF6B5B",
+"night_src": "default"
+},
+"stories_circle_live2": {
+"day": "#FFFA4874",
+"day_src": "default",
+"night": "#FFFA4874",
+"night_src": "default"
+},
+"switch2Track": {
+"day": "#FFF57E7E",
+"day_src": "default",
+"night": "#FFF57E7E",
+"night_src": "default"
+},
+"switch2TrackChecked": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"switchTrack": {
+"day": "#FFA6ADB3",
+"day_src": "default",
+"night": "#FF5D7484",
+"night_src": "theme"
+},
+"switchTrackBlue": {
+"day": "#FF78828A",
+"day_src": "default",
+"night": "#FF58626E",
+"night_src": "theme"
+},
+"switchTrackBlueChecked": {
+"day": "#FF229AF0",
+"day_src": "fallback:switchTrackChecked",
+"night": "#FF80D5FF",
+"night_src": "theme"
+},
+"switchTrackBlueSelector": {
+"day": "#17404A53",
+"day_src": "default",
+"night": "#19B9DDFA",
+"night_src": "theme"
+},
+"switchTrackBlueSelectorChecked": {
+"day": "#21024781",
+"day_src": "default",
+"night": "#328CD7FF",
+"night_src": "theme"
+},
+"switchTrackBlueThumb": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "theme"
+},
+"switchTrackBlueThumbChecked": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF4E81AB",
+"night_src": "theme"
+},
+"switchTrackChecked": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF61A3D7",
+"night_src": "theme"
+},
+"table_background": {
+"day": "#FFF7F7F7",
+"day_src": "theme",
+"night": "#0A92C4FF",
+"night_src": "theme"
+},
+"table_border": {
+"day": "#FFE0E0E0",
+"day_src": "theme",
+"night": "#19FFFFFF",
+"night_src": "theme"
+},
+"telegram_color": {
+"day": "#FF229AF0",
+"day_src": "theme",
+"night": "#FF229AF0",
+"night_src": "fallback:chat_messagePanelSend"
+},
+"telegram_color_dialogsLogo": {
+"day": "#FF168BDB",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "fallback:windowBackgroundWhiteBlackText"
+},
+"telegram_color_text": {
+"day": "#FF298ACF",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "fallback:windowBackgroundWhiteBlueText4"
+},
+"text_RedBold": {
+"day": "#FFCC4747",
+"day_src": "default",
+"night": "#FFEE686F",
+"night_src": "theme"
+},
+"text_RedRegular": {
+"day": "#FFCC2929",
+"day_src": "default",
+"night": "#FFEE686F",
+"night_src": "theme"
+},
+"topics_unreadCounter": {
+"day": "#FF229AF0",
+"day_src": "fallback:chats_unreadCounter",
+"night": "#FF64B5EF",
+"night_src": "fallback:chats_unreadCounter"
+},
+"topics_unreadCounterMuted": {
+"day": "#FF8B8D8F",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "fallback:chats_message"
+},
+"undo_background": {
+"day": "#EA272F38",
+"day_src": "default",
+"night": "#F22C3B4D",
+"night_src": "theme"
+},
+"undo_cancelColor": {
+"day": "#FF85CAFF",
+"day_src": "default",
+"night": "#FF85CAFF",
+"night_src": "default"
+},
+"undo_infoColor": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"voipgroup_actionBar": {
+"day": "#FF0F1317",
+"day_src": "default",
+"night": "#FF0F1317",
+"night_src": "default"
+},
+"voipgroup_actionBarItems": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"voipgroup_actionBarItemsSelector": {
+"day": "#1EBADBFF",
+"day_src": "default",
+"night": "#1EBADBFF",
+"night_src": "default"
+},
+"voipgroup_actionBarUnscrolled": {
+"day": "#FF191F26",
+"day_src": "default",
+"night": "#FF191F26",
+"night_src": "default"
+},
+"voipgroup_checkMenu": {
+"day": "#FF6BB6F9",
+"day_src": "default",
+"night": "#FF6BB6F9",
+"night_src": "default"
+},
+"voipgroup_connectingProgress": {
+"day": "#FF28BAFF",
+"day_src": "default",
+"night": "#FF28BAFF",
+"night_src": "default"
+},
+"voipgroup_dialogBackground": {
+"day": "#FF1C2229",
+"day_src": "default",
+"night": "#FF1C2229",
+"night_src": "default"
+},
+"voipgroup_disabledButton": {
+"day": "#FF1C2229",
+"day_src": "default",
+"night": "#FF1C2229",
+"night_src": "default"
+},
+"voipgroup_disabledButtonActive": {
+"day": "#FF2C3A45",
+"day_src": "default",
+"night": "#FF2C3A45",
+"night_src": "default"
+},
+"voipgroup_disabledButtonActiveScrolled": {
+"day": "#8277A1FC",
+"day_src": "default",
+"night": "#8277A1FC",
+"night_src": "default"
+},
+"voipgroup_inviteMembersBackground": {
+"day": "#FF222A33",
+"day_src": "default",
+"night": "#FF222A33",
+"night_src": "default"
+},
+"voipgroup_lastSeenText": {
+"day": "#FF79838A",
+"day_src": "default",
+"night": "#FF79838A",
+"night_src": "default"
+},
+"voipgroup_lastSeenTextUnscrolled": {
+"day": "#FF858D94",
+"day_src": "default",
+"night": "#FF858D94",
+"night_src": "default"
+},
+"voipgroup_leaveButton": {
+"day": "#7DF75C5C",
+"day_src": "default",
+"night": "#7DF75C5C",
+"night_src": "default"
+},
+"voipgroup_leaveButtonScrolled": {
+"day": "#82D14D54",
+"day_src": "default",
+"night": "#82D14D54",
+"night_src": "default"
+},
+"voipgroup_leaveCallMenu": {
+"day": "#FFFF7575",
+"day_src": "default",
+"night": "#FFFF7575",
+"night_src": "default"
+},
+"voipgroup_listSelector": {
+"day": "#0EFFFFFF",
+"day_src": "default",
+"night": "#0EFFFFFF",
+"night_src": "default"
+},
+"voipgroup_listViewBackground": {
+"day": "#FF1C2229",
+"day_src": "default",
+"night": "#FF1C2229",
+"night_src": "default"
+},
+"voipgroup_listViewBackgroundUnscrolled": {
+"day": "#FF222A33",
+"day_src": "default",
+"night": "#FF222A33",
+"night_src": "default"
+},
+"voipgroup_listeningText": {
+"day": "#FF4DB8FF",
+"day_src": "default",
+"night": "#FF4DB8FF",
+"night_src": "default"
+},
+"voipgroup_muteButton": {
+"day": "#FF77E55C",
+"day_src": "default",
+"night": "#FF77E55C",
+"night_src": "default"
+},
+"voipgroup_muteButton2": {
+"day": "#FF7DDCAA",
+"day_src": "default",
+"night": "#FF7DDCAA",
+"night_src": "default"
+},
+"voipgroup_muteButton3": {
+"day": "#FF56C7FE",
+"day_src": "default",
+"night": "#FF56C7FE",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminGradient": {
+"day": "#FF57A4FE",
+"day_src": "default",
+"night": "#FF57A4FE",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminGradient2": {
+"day": "#FFF05459",
+"day_src": "default",
+"night": "#FFF05459",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminGradient3": {
+"day": "#FF766EE9",
+"day_src": "default",
+"night": "#FF766EE9",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminIcon": {
+"day": "#FFFF7070",
+"day_src": "default",
+"night": "#FFFF7070",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminMuteButton": {
+"day": "#7F78A3FF",
+"day_src": "default",
+"night": "#7F78A3FF",
+"night_src": "default"
+},
+"voipgroup_mutedByAdminMuteButtonDisabled": {
+"day": "#3378A3FF",
+"day_src": "default",
+"night": "#3378A3FF",
+"night_src": "default"
+},
+"voipgroup_mutedIcon": {
+"day": "#FF6F7980",
+"day_src": "default",
+"night": "#FF6F7980",
+"night_src": "default"
+},
+"voipgroup_mutedIconUnscrolled": {
+"day": "#FF7E868C",
+"day_src": "default",
+"night": "#FF7E868C",
+"night_src": "default"
+},
+"voipgroup_nameText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"voipgroup_overlayAlertGradientMuted": {
+"day": "#FF236D92",
+"day_src": "default",
+"night": "#FF236D92",
+"night_src": "default"
+},
+"voipgroup_overlayAlertGradientMuted2": {
+"day": "#FF2C4D6B",
+"day_src": "default",
+"night": "#FF2C4D6B",
+"night_src": "default"
+},
+"voipgroup_overlayAlertGradientUnmuted": {
+"day": "#FF0C8A8C",
+"day_src": "default",
+"night": "#FF0C8A8C",
+"night_src": "default"
+},
+"voipgroup_overlayAlertGradientUnmuted2": {
+"day": "#FF284C75",
+"day_src": "default",
+"night": "#FF284C75",
+"night_src": "default"
+},
+"voipgroup_overlayAlertMutedByAdmin": {
+"day": "#FF67709E",
+"day_src": "default",
+"night": "#FF67709E",
+"night_src": "default"
+},
+"voipgroup_overlayAlertMutedByAdmin2": {
+"day": "#FF2F5078",
+"day_src": "default",
+"night": "#FF2F5078",
+"night_src": "default"
+},
+"voipgroup_overlayBlue1": {
+"day": "#FF2BCEFF",
+"day_src": "default",
+"night": "#FF2BCEFF",
+"night_src": "default"
+},
+"voipgroup_overlayBlue2": {
+"day": "#FF0976E3",
+"day_src": "default",
+"night": "#FF0976E3",
+"night_src": "default"
+},
+"voipgroup_overlayGreen1": {
+"day": "#FF12B522",
+"day_src": "default",
+"night": "#FF12B522",
+"night_src": "default"
+},
+"voipgroup_overlayGreen2": {
+"day": "#FF00D6C1",
+"day_src": "default",
+"night": "#FF00D6C1",
+"night_src": "default"
+},
+"voipgroup_rtmpButton": {
+"day": "#FF2A3853",
+"day_src": "default",
+"night": "#FF2A3853",
+"night_src": "default"
+},
+"voipgroup_scrollUp": {
+"day": "#FF394654",
+"day_src": "default",
+"night": "#FF394654",
+"night_src": "default"
+},
+"voipgroup_searchBackground": {
+"day": "#FF303B47",
+"day_src": "default",
+"night": "#FF303B47",
+"night_src": "default"
+},
+"voipgroup_searchPlaceholder": {
+"day": "#FF858D94",
+"day_src": "default",
+"night": "#FF858D94",
+"night_src": "default"
+},
+"voipgroup_searchText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "default"
+},
+"voipgroup_soundButton": {
+"day": "#7D2C414D",
+"day_src": "default",
+"night": "#7D2C414D",
+"night_src": "default"
+},
+"voipgroup_soundButton2": {
+"day": "#7D28593A",
+"day_src": "default",
+"night": "#7D28593A",
+"night_src": "default"
+},
+"voipgroup_soundButtonActive": {
+"day": "#7D22A4EB",
+"day_src": "default",
+"night": "#7D22A4EB",
+"night_src": "default"
+},
+"voipgroup_soundButtonActive2": {
+"day": "#7D18B751",
+"day_src": "default",
+"night": "#7D18B751",
+"night_src": "default"
+},
+"voipgroup_soundButtonActive2Scrolled": {
+"day": "#8224BF46",
+"day_src": "default",
+"night": "#8224BF46",
+"night_src": "default"
+},
+"voipgroup_soundButtonActiveScrolled": {
+"day": "#8233B4FF",
+"day_src": "default",
+"night": "#8233B4FF",
+"night_src": "default"
+},
+"voipgroup_speakingText": {
+"day": "#FF77EE7D",
+"day_src": "default",
+"night": "#FF77EE7D",
+"night_src": "default"
+},
+"voipgroup_topPanelBlue1": {
+"day": "#FF60C7FB",
+"day_src": "default",
+"night": "#FF60C7FB",
+"night_src": "default"
+},
+"voipgroup_topPanelBlue2": {
+"day": "#FF519FF9",
+"day_src": "default",
+"night": "#FF519FF9",
+"night_src": "default"
+},
+"voipgroup_topPanelGray": {
+"day": "#FF8599AA",
+"day_src": "default",
+"night": "#FF5F7381",
+"night_src": "theme"
+},
+"voipgroup_topPanelGreen1": {
+"day": "#FF52CE5D",
+"day_src": "default",
+"night": "#FF52CE5D",
+"night_src": "default"
+},
+"voipgroup_topPanelGreen2": {
+"day": "#FF00B1C0",
+"day_src": "default",
+"night": "#FF00B1C0",
+"night_src": "default"
+},
+"voipgroup_unmuteButton": {
+"day": "#FF539EF8",
+"day_src": "default",
+"night": "#FF539EF8",
+"night_src": "default"
+},
+"voipgroup_unmuteButton2": {
+"day": "#FF66D4FB",
+"day_src": "default",
+"night": "#FF66D4FB",
+"night_src": "default"
+},
+"voipgroup_windowBackgroundWhiteInputField": {
+"day": "#FFDBDBDB",
+"day_src": "default",
+"night": "#FFDBDBDB",
+"night_src": "default"
+},
+"voipgroup_windowBackgroundWhiteInputFieldActivated": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF229AF0",
+"night_src": "default"
+},
+"wallet_comment": {
+"day": "#FFF5F5F5",
+"day_src": "default",
+"night": "#FF1C2631",
+"night_src": "fallback:dialogBackgroundGray"
+},
+"wallet_inputCurrency": {
+"day": "#FF61C752",
+"day_src": "fallback:color_green",
+"night": "#FF3DC23F",
+"night_src": "fallback:color_green"
+},
+"wallet_out_commentBorder": {
+"day": "#FFD9D9D9",
+"day_src": "default",
+"night": "#FF495461",
+"night_src": "theme"
+},
+"wallpaperFileOffset": {
+"day": "#FFFFFFFF",
+"day_src": "theme",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"windowBackgroundCheckText": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"windowBackgroundChecked": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF4E81AB",
+"night_src": "theme"
+},
+"windowBackgroundGray": {
+"day": "#FFF1F1F3",
+"day_src": "default",
+"night": "#FF151E27",
+"night_src": "theme"
+},
+"windowBackgroundGrayShadow": {
+"day": "#FF000000",
+"day_src": "default",
+"night": "#FF000000",
+"night_src": "default"
+},
+"windowBackgroundUnchecked": {
+"day": "#FF96A2AD",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "theme"
+},
+"windowBackgroundWhite": {
+"day": "#FFFFFFFF",
+"day_src": "default",
+"night": "#FF1D2733",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlackText": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FFFFFFFF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueButton": {
+"day": "#FF3994D3",
+"day_src": "fallback:windowBackgroundWhiteValueText",
+"night": "#E079C4FC",
+"night_src": "fallback:windowBackgroundWhiteValueText"
+},
+"windowBackgroundWhiteBlueHeader": {
+"day": "#FF2492D6",
+"day_src": "theme",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueIcon": {
+"day": "#FF3994D3",
+"day_src": "fallback:windowBackgroundWhiteValueText",
+"night": "#E079C4FC",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText": {
+"day": "#FF077FC8",
+"day_src": "theme",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText2": {
+"day": "#FF3A95D5",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText3": {
+"day": "#FF2678B6",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText4": {
+"day": "#FF1C93E3",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText5": {
+"day": "#FF4C8ECA",
+"day_src": "default",
+"night": "#FF64B5EF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteBlueText6": {
+"day": "#FF3A8CCF",
+"day_src": "default",
+"night": "#FF3A8CCF",
+"night_src": "default"
+},
+"windowBackgroundWhiteBlueText7": {
+"day": "#FF377AAE",
+"day_src": "default",
+"night": "#FF79C4FC",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayIcon": {
+"day": "#FF1A1D21",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText2": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#6FF1FDFF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText3": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText4": {
+"day": "#FF8C8F91",
+"day_src": "theme",
+"night": "#C87D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText5": {
+"day": "#FFA3A3A3",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText6": {
+"day": "#FF7B7E80",
+"day_src": "theme",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGrayText7": {
+"day": "#FFC6C6C6",
+"day_src": "default",
+"night": "#FFC6C6C6",
+"night_src": "default"
+},
+"windowBackgroundWhiteGrayText8": {
+"day": "#FF6D6D72",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGreenText": {
+"day": "#FF26972C",
+"day_src": "default",
+"night": "#FF61BD67",
+"night_src": "theme"
+},
+"windowBackgroundWhiteGreenText2": {
+"day": "#FF37A818",
+"day_src": "default",
+"night": "#FF61D36B",
+"night_src": "theme"
+},
+"windowBackgroundWhiteHintText": {
+"day": "#FFA8A8A8",
+"day_src": "default",
+"night": "#FF7D8B99",
+"night_src": "theme"
+},
+"windowBackgroundWhiteInputField": {
+"day": "#FFDBDBDB",
+"day_src": "default",
+"night": "#FF485B6F",
+"night_src": "theme"
+},
+"windowBackgroundWhiteInputFieldActivated": {
+"day": "#FF229AF0",
+"day_src": "default",
+"night": "#FF6EB2EF",
+"night_src": "theme"
+},
+"windowBackgroundWhiteLinkSelection": {
+"day": "#3362A9E3",
+"day_src": "default",
+"night": "#3364B5FD",
+"night_src": "theme"
+},
+"windowBackgroundWhiteLinkText": {
+"day": "#FF298ACF",
+"day_src": "theme",
+"night": "#FF5EABE1",
+"night_src": "theme"
+},
+"windowBackgroundWhiteValueText": {
+"day": "#FF3994D3",
+"day_src": "theme",
+"night": "#E079C4FC",
+"night_src": "theme"
+}
+}

@@ -8,14 +8,19 @@
 #include "vg-message-view.h"
 
 #include "vg-frames.h"
+#include "tg/vg-tg-motion.h"
 
 #include <math.h>
 
-#define PAD_TOP     8      /* over the oldest message loaded, dp */
+#define PAD_TOP     8      /* over the oldest message loaded, dp (vg_message_view_set_insets adds to these) */
 #define PAD_BOTTOM  12     /* under the newest */
 #define ESTIMATE    72     /* a row's height while none has been measured */
 #define NEW_A_FRAME 4      /* bubbles bound in a layout for rows off screen (those on screen are bound at once) */
 #define PASSES      4      /* layouts again while measuring moved rows into the window */
+/* the floating date (ChatActivity's floatingDateView, CA:14373-14427): in over 150 ms as the list scrolls, out over
+ * 150 ms once it has been still for 500 ms */
+#define FLOAT_FADE  150
+#define FLOAT_STILL 500
 
 typedef struct {
   double   y;              /* from the content's top, as last laid out */
@@ -28,6 +33,7 @@ typedef struct {
   VgMessage *message;      /* what it shows (a pill: its day's first message), held; or NULL */
   guint      wanted;       /* the layout it was last wanted in */
   guint      placed;       /* the layout it was last put on screen in */
+  double     y;            /* where, as last put */
 } Slot;
 
 typedef struct {
@@ -46,6 +52,7 @@ struct _VgMessageView {
   GArray        *bubbles, *days;     /* Slot */
   GHashTable    *bubble_of, *day_of; /* VgMessage → its slot's index + 1 */
   int            width;              /* the width rows are measured at */
+  int            height;             /* the view's, as last laid out */
   int            day_h;              /* a day's pill's height at it */
   double         measured_sum;
   guint          measured_n;
@@ -54,6 +61,17 @@ struct _VgMessageView {
   double         value;              /* the adjustment's value, as last laid out or scrolled to */
   gboolean       configuring, anchor_moved;
   guint          layout;
+  double         pad_top, pad_bottom;
+  GtkWidget     *footer;             /* under the newest message (a channel's sponsored message), or NULL */
+  int            footer_h;           /* its height at `width`, as last laid out */
+  double         footer_y;           /* its top from the content's top */
+  double         footer_top;         /* and on screen, as last laid out (G_MAXDOUBLE: none, or not laid out) */
+  GtkWidget     *floating;           /* the day at the top while scrolling: a day's pill of its own */
+  gint           floating_day;       /* vg_message_day's of what it shows; 0 none yet */
+  double         floating_f;         /* its showing, 0..1 */
+  VgTgAnim      *floating_anim;
+  guint          floating_still;     /* the timeout that hides it */
+  gboolean       floating_pinned;    /* in the top day's pill's place, as last laid out: not hidden then */
 };
 
 enum { PROP_0, PROP_HADJUSTMENT, PROP_VADJUSTMENT, PROP_HSCROLL_POLICY, PROP_VSCROLL_POLICY };
@@ -146,7 +164,8 @@ add_slot (VgMessageView *self, GArray *slots, gboolean bubble)
 {
   Slot s = { bubble ? vg_bubble_new (self->host) : vg_day_header_new (), NULL, 0, 0 };
 
-  gtk_widget_set_parent (s.widget, GTK_WIDGET (self));
+  /* under the floating date */
+  gtk_widget_insert_before (s.widget, GTK_WIDGET (self), self->floating);
   gtk_widget_set_child_visible (s.widget, FALSE);
   g_array_append_val (slots, s);
   return slot_at (slots, slots->len - 1);
@@ -252,6 +271,8 @@ day_height (VgMessageView *self, int width)
 
 /* ---- the layout ---- */
 
+static void place_floating (VgMessageView *self, int width, double value, double scale);
+
 /* the first row whose bottom is below `y` (or the last) */
 static guint
 row_below (VgMessageView *self, double y)
@@ -277,7 +298,7 @@ place_rows (VgMessageView *self, int height, double *total)
 {
   guint n = self->rows->len;
   Anchor *a = &self->anchor;
-  double y = PAD_TOP, value;
+  double y = self->pad_top, value;
   Row *r;
 
   for (guint i = 0; i < n; i++)
@@ -286,10 +307,13 @@ place_rows (VgMessageView *self, int height, double *total)
       r->y = y;
       y += row_height (self, r);
     }
-  *total = y + PAD_BOTTOM;
+  self->footer_y = y;
+  y += self->footer ? self->footer_h : 0;
+  *total = y + self->pad_bottom;
   r = row_at (self, a->index);
   if (a->bottom)
-    value = r->y + row_height (self, r) + (a->index == n - 1 ? PAD_BOTTOM : 0) + a->off - height;
+    value = r->y + row_height (self, r) + (a->index == n - 1 ? (self->footer ? self->footer_h : 0) + self->pad_bottom
+                                                              : 0) + a->off - height;
   else
     value = r->y - a->off;
   return CLAMP (value, 0, MAX (0, *total - height));
@@ -347,15 +371,32 @@ lay_out (VgMessageView *self, int width, int height)
   double total, value = 0, margin = height / 2.0, scale = device_scale (GTK_WIDGET (self));
 
   self->layout++;
+  /* another height: the night gradient's parts all change */
+  if (height != self->height)
+    {
+      self->height = height;
+      for (guint i = 0; i < self->bubbles->len; i++)
+        slot_at (self->bubbles, i)->y = G_MAXDOUBLE;
+    }
   if (width != self->width || self->day_h <= 0)
     {
       self->width = width;
       self->day_h = day_height (self, width);
     }
+  self->footer_top = G_MAXDOUBLE;
+  if (self->footer)
+    {
+      int min = 0;
+
+      gtk_widget_measure (self->footer, GTK_ORIENTATION_VERTICAL, width, &min, &self->footer_h, NULL, NULL);
+      self->footer_h = MAX (min, self->footer_h);
+    }
   if (!n)
     {
       hide_unplaced (self, self->bubbles);
       hide_unplaced (self, self->days);
+      if (self->footer)
+        gtk_widget_set_child_visible (self->footer, FALSE);
       configure (self, 0, height, height);
       return;
     }
@@ -410,9 +451,26 @@ lay_out (VgMessageView *self, int width, int height)
         }
       put (s->widget, width, r->h, y);
       s->placed = self->layout;
+      /* the night gradient: its part of it changes as it moves */
+      if (s->y != y && vg_bubble_follows_view (s->widget))
+        gtk_widget_queue_draw (s->widget);
+      s->y = y;
     }
   hide_unplaced (self, self->bubbles);
   hide_unplaced (self, self->days);
+  place_floating (self, width, value, scale);
+  if (self->footer)
+    {
+      double y = round ((self->footer_y - value) * scale) / scale;
+
+      if (y < height + margin && y + self->footer_h > -margin)
+        {
+          put (self->footer, width, self->footer_h, y);
+          self->footer_top = y;
+        }
+      else
+        gtk_widget_set_child_visible (self->footer, FALSE);
+    }
   /* the row at the top, to scroll from; the anchor itself, unless it holds a row at the bottom */
   {
     guint i = row_below (self, value);
@@ -422,6 +480,112 @@ lay_out (VgMessageView *self, int width, int height)
       self->anchor = self->top;
   }
   configure (self, value, total, height);
+}
+
+/* ---- the floating date ---- */
+
+/* ChatActivity's updateMessagesVisiblePart: the day of the message at the top, under the header; pushed up by the next
+ * day's pill as it comes. While the top day's own pill crosses the top the floating one takes its place, shown however
+ * still the list is; at the oldest message loaded the own pill stays and the floating one goes. */
+static void
+place_floating (VgMessageView *self, int width, double value, double scale)
+{
+  double top = self->pad_top - PAD_TOP, y = top, own;
+  guint n = self->rows->len, i, first, index;
+  VgMessage *m;
+  Slot *own_pill = NULL;
+
+  self->floating_pinned = FALSE;
+  if (!self->floating)
+    return;
+  if (!n)
+    {
+      gtk_widget_set_child_visible (self->floating, FALSE);
+      return;
+    }
+  i = row_below (self, value + top);
+  for (first = i; first > 0 && !row_at (self, first)->day; first--)
+    ;
+  own = row_at (self, first)->y - value;
+  if ((index = GPOINTER_TO_UINT (g_hash_table_lookup (self->day_of, vg_message_list_get (self->messages, first)))) &&
+      slot_at (self->days, index - 1)->placed == self->layout)
+    own_pill = slot_at (self->days, index - 1);
+  if (first == 0 && own + self->day_h > top)
+    {
+      vg_tg_anim_stop (self->floating_anim);
+      g_clear_handle_id (&self->floating_still, g_source_remove);
+      self->floating_f = 0;
+    }
+  else if (own + self->day_h > top)
+    {
+      /* crossing the top: pinned there */
+      vg_tg_anim_stop (self->floating_anim);
+      self->floating_f = 1;
+      self->floating_pinned = TRUE;
+    }
+  if (self->floating_f <= 0)
+    {
+      gtk_widget_set_child_visible (self->floating, FALSE);
+      return;
+    }
+  if (own_pill && own < top + 1)
+    gtk_widget_set_child_visible (own_pill->widget, FALSE);
+  m = vg_message_list_get (self->messages, i);
+  if (vg_message_day (m) != self->floating_day)
+    {
+      self->floating_day = vg_message_day (m);
+      vg_day_header_set (self->floating, m->date);
+    }
+  for (guint j = i + 1; j < n && row_at (self, j)->y - value < top + self->day_h; j++)
+    if (row_at (self, j)->day)
+      {
+        y = row_at (self, j)->y - value - self->day_h;
+        break;
+      }
+  measure_height (self->floating, width);
+  put (self->floating, width, self->day_h, round (y * scale) / scale);
+  gtk_widget_set_opacity (self->floating, self->floating_f);
+}
+
+static void
+on_floating (VgTgAnim *anim, double value, gpointer data)
+{
+  VgMessageView *self = data;
+
+  self->floating_f = value;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+static gboolean
+floating_still (gpointer data)
+{
+  VgMessageView *self = data;
+
+  self->floating_still = 0;
+  if (!self->floating_pinned)
+    vg_tg_anim_start (self->floating_anim, self->floating_f, 0, (guint) (FLOAT_FADE * self->floating_f), 0,
+                      VG_TG_DEFAULT);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+show_floating (VgMessageView *self)
+{
+  if (!self->floating)
+    {
+      self->floating = vg_day_header_new ();
+      gtk_widget_add_css_class (self->floating, "vg-day-floating");
+      gtk_widget_set_can_target (self->floating, FALSE);
+      gtk_widget_set_parent (self->floating, GTK_WIDGET (self));
+      gtk_widget_set_child_visible (self->floating, FALSE);
+      self->floating_anim = vg_tg_anim_new (GTK_WIDGET (self), on_floating, self);
+    }
+  if (self->floating_f < 1 && !(vg_tg_anim_is_running (self->floating_anim) &&
+                                vg_tg_anim_get_to (self->floating_anim) == 1))
+    vg_tg_anim_start (self->floating_anim, self->floating_f, 1, (guint) (FLOAT_FADE * (1 - self->floating_f)), 0,
+                      VG_TG_DEFAULT);
+  g_clear_handle_id (&self->floating_still, g_source_remove);
+  self->floating_still = g_timeout_add (FLOAT_STILL, floating_still, self);
 }
 
 static void
@@ -464,6 +628,8 @@ on_value_changed (GtkAdjustment *adj, VgMessageView *self)
     return;
   /* scrolled (a drag, a fling, the page): the row that was at the top moves with it, and is kept so */
   value = gtk_adjustment_get_value (adj);
+  if (fabs (value - self->value) >= 1 && self->rows->len)
+    show_floating (self);
   self->top.off -= value - self->value;
   self->value = value;
   self->anchor = self->top;
@@ -552,6 +718,10 @@ vg_message_view_dispose (GObject *object)
   GtkWidget *child;
 
   all_views = g_slist_remove (all_views, self);
+  self->footer = NULL;     /* unparented with the other children */
+  self->floating = NULL;
+  g_clear_handle_id (&self->floating_still, g_source_remove);
+  g_clear_pointer (&self->floating_anim, vg_tg_anim_free);
   set_adjustment (self, &self->vadjustment, NULL);
   set_adjustment (self, &self->hadjustment, NULL);
   if (self->messages)
@@ -610,6 +780,9 @@ vg_message_view_init (VgMessageView *self)
   self->days = g_array_new (FALSE, TRUE, sizeof (Slot));
   self->bubble_of = g_hash_table_new (NULL, NULL);
   self->day_of = g_hash_table_new (NULL, NULL);
+  self->pad_top = PAD_TOP;
+  self->pad_bottom = PAD_BOTTOM;
+  self->footer_top = G_MAXDOUBLE;
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
   all_views = g_slist_prepend (all_views, self);
 }
@@ -643,4 +816,49 @@ vg_message_view_text_changed (void)
       self->day_h = 0;
       gtk_widget_queue_allocate (GTK_WIDGET (self));
     }
+}
+
+void
+vg_message_view_set_insets (VgMessageView *self, double top, double bottom)
+{
+  g_return_if_fail (VG_IS_MESSAGE_VIEW (self));
+  if (self->pad_top == PAD_TOP + top && self->pad_bottom == PAD_BOTTOM + bottom)
+    return;
+  self->pad_top = PAD_TOP + top;
+  self->pad_bottom = PAD_BOTTOM + bottom;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+void
+vg_message_view_set_footer (VgMessageView *self, GtkWidget *footer)
+{
+  g_return_if_fail (VG_IS_MESSAGE_VIEW (self));
+  g_return_if_fail (footer == NULL || GTK_IS_WIDGET (footer));
+  if (self->footer == footer)
+    return;
+  if (self->footer)
+    gtk_widget_unparent (self->footer);
+  self->footer = footer;
+  self->footer_h = 0;
+  self->footer_top = G_MAXDOUBLE;
+  if (footer)
+    {
+      gtk_widget_insert_before (footer, GTK_WIDGET (self), self->floating);
+      gtk_widget_set_child_visible (footer, FALSE);
+    }
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+GtkWidget *
+vg_message_view_get_footer (VgMessageView *self)
+{
+  g_return_val_if_fail (VG_IS_MESSAGE_VIEW (self), NULL);
+  return self->footer;
+}
+
+double
+vg_message_view_get_footer_top (VgMessageView *self)
+{
+  g_return_val_if_fail (VG_IS_MESSAGE_VIEW (self), G_MAXDOUBLE);
+  return self->footer ? self->footer_top : G_MAXDOUBLE;
 }

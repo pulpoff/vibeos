@@ -7,6 +7,11 @@ window.vg-window,
   background-color: @vibeos_surface;
 }
 
+/* Telegram's chat list (DialogsActivity) on windowBackgroundWhite, under its header and over its tab bar */
+.vg-page.vg-chat-list-page {
+  background-color: @tg_windowBackgroundWhite;
+}
+
 /* ---- the lists: no look of GTK's own, the rows draw theirs ---- */
 
 listview.vg-chat-list {
@@ -62,36 +67,26 @@ listview.vg-chat-list > row:selected {
 
 /* ---- a chat: its header, the day pills, the arrow to the newest, the composer ---- */
 
-.vg-chat-header {
-  background-color: @vibeos_surface;
-  padding: 0 4dp 0 0;
-}
+/* the header: Telegram's ActionBar in glass over the list (vg-tg-action-bar.c, tg.css) */
 
-.vg-chat-title {
-  color: @vibeos_on_surface;
-  font-size: 18sp;
-  font-weight: 500;
-}
-
-.vg-chat-status {
-  color: @vibeos_on_surface_variant;
-  font-size: 13sp;
-}
-
-.vg-chat-status.vg-status-action {
-  color: @vibeos_primary;
-}
-
+/* Telegram's date chip: 14 sp Medium in chat_serviceText on chat_serviceBackground, the line + 6 tall, the text
+ * + 16 wide, radius 11, 4 dp over and under it */
 .vg-day {
-  margin: 8dp 0 4dp 0;
-  padding: 3dp 10dp;
-  border-radius: 12dp;
-  background-color: alpha(@vibeos_surface_container_highest, 0.92);
-  color: @vibeos_on_surface_variant;
-  font-size: 13sp;
+  margin: 4dp 0 4dp 0;
+  padding: 3dp 8dp;
+  border-radius: 11dp;
+  background-color: @tg_chat_serviceBackground;
+  color: @tg_chat_serviceText;
+  font-size: 14sp;
   font-weight: 500;
 }
 
+/* the day at the top while scrolling: its background at 75 % (ChatActionCell's isFloating) */
+.vg-day.vg-day-floating {
+  background-color: alpha(@tg_chat_serviceBackground, 0.75);
+}
+
+/* over the input island (placed by the chat page as the island grows) */
 .vg-jump-box {
   margin: 0 16dp 16dp 0;
 }
@@ -117,45 +112,264 @@ listview.vg-chat-list > row:selected {
   font-weight: 500;
 }
 
-.vg-composer {
-  background-color: @vibeos_surface;
-  border-top: 1dp solid @vibeos_outline_variant;
+/* Telegram's input island (SPEC §4.4): one glass pill of chat_messagePanelBackground, radius 22, 7 dp from the
+ * sides and 9 over the bottom, 44 tall; the emoji button at its start, the text 18 sp from 52 dp in, the attach
+ * button and Send in one 44 dp place at its end */
+.vg-composer.tg-glass.vibeos-card.tg-input-island {
+  margin: 0 7dp 9dp 7dp;
+  border-radius: 22dp;
+  background-color: @tg_chat_messagePanelBackground;
 }
 
 .vg-composer-row {
-  padding: 6dp 4dp 6dp 12dp;
+  padding: 0;
+  min-height: 44dp;
+}
+
+.tg-island-button {
+  min-width: 44dp;
+  min-height: 44dp;
+  color: @tg_glass_defaultIcon;
 }
 
 .vg-field {
-  border-radius: 22dp;
-  background-color: @vibeos_surface_container_high;
   min-height: 44dp;
-  padding: 0 16dp;
+  padding: 0 0 0 2dp;
+}
+
+/* the emoji button: 44 dp, 2 in from the island's start, Telegram's 7.5 dp padding round its 29 dp icon; the field's
+ * text 52 dp in (the row's 4 dp spacing and the field's 2) */
+.vg-emoji-button {
+  margin-left: 2dp;
+}
+
+/* the emoji panel's backspace: a 48 dp circle of the panel's colour (EmojiView without stickers) */
+.vg-emoji-backspace {
+  min-width: 48dp;
+  min-height: 48dp;
+  border-radius: 24dp;
+  padding-right: 2dp;
+  background-color: @tg_chat_emojiPanelBackground;
+  color: @tg_chat_emojiPanelBackspace;
 }
 
 .vg-entry,
 .vg-entry > text {
   background: none;
-  color: @vibeos_on_surface;
-  caret-color: @vibeos_primary;
-  font-size: 16sp;
+  color: @tg_chat_messagePanelText;
+  caret-color: @tg_chat_messagePanelCursor;
+  font-size: 18sp;
 }
 
 .vg-entry {
-  margin: 11dp 0;
+  margin: 10dp 0;
 }
 
 .vg-placeholder {
-  color: @vibeos_on_surface_variant;
+  color: @tg_chat_messagePanelHint;
+  font-size: 18sp;
+}
+
+/* Send: a 38 dp circle, a white plane */
+.tg-send-circle {
+  min-width: 38dp;
+  min-height: 38dp;
+  border-radius: 19dp;
+  background-color: @tg_chat_messagePanelSend;
+  color: white;
+  -gtk-icon-size: 24dp;
+}
+
+/* recording (ChatActivityEnterView's recordPanel): RecordDot, the time, "Slide to cancel" or Cancel, in the field's
+ * place; the mic and the camera in Send's */
+vg-record-button {
+  color: @tg_chat_messagePanelIcons;
+}
+
+.tg-record-strip {
+  min-height: 44dp;
+  padding-left: 16dp;
+}
+
+.tg-record-dot {
+  min-width: 10dp;
+  min-height: 10dp;
+  border-radius: 5dp;
+  background-color: @tg_chat_recordedVoiceDot;
+  margin-right: 8dp;
+}
+
+.tg-record-time {
+  font-size: 15sp;
+  color: @tg_chat_recordTime;
+  font-feature-settings: "tnum";
+}
+
+.tg-record-slide {
+  font-size: 15sp;
+  color: @tg_chat_recordTime;
+}
+
+.tg-record-arrow {
+  font-size: 18sp;
+}
+
+/* a channel's sponsored message's sheets (vg-chat-page.c: What are sponsored messages?, About These Ads, Sponsor
+ * Info) and its report's reasons */
+.vg-sponsored-info {
+  font-size: 15sp;
+}
+
+.vg-sponsored-info .vg-info-title {
+  font-weight: bold;
+}
+
+.vg-sponsored-info button.flat.vg-info-link {
+  color: @tg_windowBackgroundWhiteBlueText4;
+  padding: 0;
+  min-height: 0;
+}
+
+button.flat.vg-report-option {
+  min-height: 48dp;
+  padding: 0 4dp;
   font-size: 16sp;
 }
 
-.vg-send {
-  color: @vibeos_primary;
+button.flat.tg-record-cancel {
+  font-size: 15sp;
+  font-weight: bold;
+  color: @tg_chat_recordVoiceCancel;
+  padding: 0 12dp;
+  min-height: 36dp;
 }
 
-.vg-send:disabled {
-  color: alpha(@vibeos_on_surface, 0.38);
+/* the gallery and the picked files' sheet (vg-attach.c) */
+.vg-attach-top {
+  padding: 0 8dp 8dp 16dp;
+}
+
+.vg-attach-heading {
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.vg-attach-browse {
+  color: @vibeos_primary;
+  font-size: 14sp;
+  font-weight: 500;
+  min-height: 40dp;
+  padding: 0 12dp;
+}
+
+.vg-attach-grid > child {
+  padding: 1dp;
+}
+
+.vg-attach-rows {
+  padding: 4dp 16dp;
+}
+
+.vg-attach-row {
+  padding: 6dp 0;
+}
+
+.vg-attach-icon {
+  border-radius: 28dp;
+  background-color: @vibeos_secondary_container;
+  color: @vibeos_on_secondary_container;
+}
+
+.vg-attach-name {
+  color: @vibeos_on_surface;
+  font-size: 16sp;
+}
+
+.vg-attach-details {
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+}
+
+.vg-attach-bar {
+  padding: 8dp 4dp 8dp 12dp;
+  border-top: 1dp solid @vibeos_outline_variant;
+}
+
+.vg-attach-note {
+  color: @vibeos_on_surface_variant;
+  font-size: 14sp;
+  padding: 0 4dp 4dp 4dp;
+}
+
+.vg-attach-note.vg-attach-error {
+  color: @vibeos_error;
+}
+
+.vg-attach-caption {
+  border-radius: 22dp;
+  background-color: @vibeos_surface_container_high;
+  color: @vibeos_on_surface;
+  min-height: 44dp;
+  padding: 0 16dp;
+  font-size: 16sp;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+/* the header's avatar and name, a button to the chat's info, its pill's shape */
+.vg-chat-header-who {
+  border-radius: 23dp;
+}
+
+/* a chat's info: the shared media, files and links under its rows */
+.vg-info-shared {
+  margin-top: 8dp;
+}
+
+.vg-info-media {
+  padding: 2dp 0;
+}
+
+.vg-info-media > flowboxchild {
+  padding: 0;
+}
+
+/* the forward sheet: its search, and a chat a row (the sheet's surface under them, not GTK's list colour) */
+.vg-forward-search {
+  margin: 0 16dp;
+}
+
+listview.vg-forward-list {
+  background: none;
+  color: inherit;
+  margin-top: 8dp;
+}
+
+listview.vg-forward-list > row {
+  padding: 0;
+  background: none;
+  outline: none;
+}
+
+listview.vg-forward-list > row:hover {
+  background-color: alpha(@vibeos_on_surface, 0.06);
+}
+
+listview.vg-forward-list > row:selected {
+  background: none;
+}
+
+.vg-forward-row {
+  padding: 8dp 24dp;
+  min-height: 40dp;
+}
+
+.vg-info-empty {
+  color: @vibeos_on_surface_variant;
+  padding: 32dp 24dp;
+  font-size: 14sp;
 }
 
 .vg-reply-strip {
@@ -172,14 +386,17 @@ listview.vg-chat-list > row:selected {
   font-weight: 500;
 }
 
-.vg-channel-bar {
-  background-color: @vibeos_surface;
-  border-top: 1dp solid @vibeos_outline_variant;
+/* a channel's Mute / Unmute, on the island's pill (chat_fieldOverlayText) */
+.vg-channel-bar.tg-glass.vibeos-card {
+  margin: 0 7dp 9dp 7dp;
+  border-radius: 22dp;
+  background-color: @tg_chat_messagePanelBackground;
 }
 
 .vg-channel-bar button {
-  min-height: 48dp;
-  color: @vibeos_primary;
+  min-height: 44dp;
+  border-radius: 22dp;
+  color: @tg_chat_fieldOverlayText;
   font-size: 15sp;
   font-weight: 500;
 }
@@ -189,14 +406,100 @@ listview.vg-chat-list > row:selected {
   font-size: 13sp;
 }
 
-.vg-photo-page {
+/* ---- the photos and videos, full screen (vg-viewer.c) ---- */
+
+.vg-viewer {
   background-color: black;
+}
+
+.vg-viewer-top {
+  background-image: linear-gradient(to bottom, alpha(black, 0.6), alpha(black, 0));
+  background-color: transparent;
+  color: white;
+}
+
+.vg-viewer-top * {
+  color: white;
+}
+
+/* its bar: Telegram's ActionBar on the picture, white */
+.vg-viewer-top .tg-action-bar {
+  background: none;
+}
+.vg-viewer-top .tg-action-bar .tg-ab-title,
+.vg-viewer-top .tg-action-bar .tg-ab-subtitle,
+.vg-viewer-top .tg-action-bar .tg-ab-item,
+.vg-viewer-top .tg-action-bar .tg-ab-back {
+  color: white;
+}
+
+.vg-viewer-bottom {
+  background-image: linear-gradient(to top, alpha(black, 0.7), alpha(black, 0));
+  padding: 32dp 16dp 16dp 16dp;
+  color: white;
+}
+
+.vg-viewer-caption {
+  color: white;
+  font-size: 15sp;
+}
+
+.vg-viewer-counter,
+.vg-viewer-time {
+  color: alpha(white, 0.8);
+  font-size: 13sp;
+  font-feature-settings: "tnum";
+}
+
+.vg-viewer-button {
+  color: white;
+}
+
+.vg-viewer-scale trough {
+  background-color: alpha(white, 0.25);
+}
+
+.vg-viewer-scale trough fill {
+  background-color: alpha(white, 0.45);
+}
+
+.vg-viewer-scale trough highlight {
+  background-color: white;
+}
+
+.vg-viewer-scale slider {
+  background-color: white;
+}
+
+.vg-viewer-spinner {
+  color: white;
+}
+
+.vg-viewer-error {
+  color: white;
+  font-size: 15sp;
+  background-color: alpha(black, 0.6);
+  border-radius: 12dp;
+  padding: 12dp 16dp;
 }
 
 /* ---- signing in ---- */
 
 .vg-login-form {
   padding: 24dp;
+}
+
+/* what VibeGram is, over the form */
+.vg-login-intro {
+  margin-bottom: 16dp;
+}
+
+.vg-login-what {
+  color: @vibeos_on_surface;
+}
+
+.vg-login-about {
+  color: @vibeos_on_surface_variant;
 }
 
 .vg-login-title {
@@ -242,44 +545,116 @@ listview.vg-chat-list > row:selected {
   font-size: 26sp;
 }
 
-/* Settings: ghost mode's parts while it is off */
-.vg-ghost-part:disabled {
-  opacity: 0.38;
+/* Telegram's SeekBarView (Message text size, Message corners, Maximum cache size): 38 dp tall, 5 dp in, its value
+ * 39 dp from the end in windowBackgroundWhiteValueText; the line 3 dp from 16 dp in, the thumb a 12 dp circle, both
+ * player_progress */
+.tg-slider-row {
+  padding: 5dp 0 5dp 5dp;
 }
 
-/* Settings: Text size, a card of Settings' Font size control, and its sample messages on the chats' background */
-.vg-card-item {
-  background-color: @vibeos_surface_bright;
-  border-radius: 4dp;
-  padding: 16dp;
+.tg-slider-row scale {
+  min-height: 38dp;
+  padding: 0 16dp;
 }
 
-.vg-card-item.vibeos-card-first {
-  border-top-left-radius: 20dp;
-  border-top-right-radius: 20dp;
+.tg-slider-row scale trough {
+  min-height: 3dp;
+  border-radius: 2dp;
+  background-color: @tg_player_progressBackground;
 }
 
-.vg-card-item.vibeos-card-last {
-  border-bottom-left-radius: 20dp;
-  border-bottom-right-radius: 20dp;
+.tg-slider-row scale highlight {
+  border-radius: 2dp;
+  background-color: @tg_player_progress;
 }
 
-.vg-text-size .vg-step {
-  color: @vibeos_on_surface_variant;
+.tg-slider-row scale slider {
+  min-width: 12dp;
+  min-height: 12dp;
+  margin: -5dp;
+  border: none;
+  border-radius: 6dp;
+  box-shadow: none;
+  background-color: @tg_player_progress;
 }
 
-.vg-text-size .vg-step:disabled {
-  color: alpha(@vibeos_on_surface, 0.38);
+.tg-slider-value {
+  min-width: 39dp;
+  font-size: 16sp;
+  color: @tg_windowBackgroundWhiteValueText;
 }
 
-.vg-card-item.vg-text-preview {
-  background-color: @vibeos_surface;
-  box-shadow: inset 0 0 0 1dp @vibeos_outline_variant;
-  padding: 12dp 0;
+/* the sample messages on the chat's wallpaper, 11 dp over and under them (ThemePreviewMessagesCell), under the
+ * slider in the same section */
+.vg-text-preview {
+  padding: 11dp 0;
 }
 
-@media (prefers-contrast: more) {
-  .vg-card-item {
-    box-shadow: inset 0 0 0 1dp @vibeos_outline;
-  }
+/* ---- the archive's How does it work? (vg-archive.c: Telegram's ArchiveHelp, A1 §9), a sheet or an empty archive's
+ * list ---- */
+.tg-archive-help {
+  padding-bottom: 8dp;
+}
+
+.tg-archive-help-circle {
+  min-width: 80dp;
+  min-height: 80dp;
+  border-radius: 40dp;
+  background-color: @tg_avatar_backgroundSaved;
+  color: white;
+  margin: 14dp 0 14dp 0;
+}
+
+.tg-archive-help.embedded .tg-archive-help-circle {
+  margin-top: 0;
+}
+
+.tg-archive-help-title {
+  font-size: 20sp;
+  font-weight: bold;
+  color: @tg_dialogTextBlack;
+  margin: 0 32dp 9dp 32dp;
+}
+
+.tg-archive-help-subtitle {
+  font-size: 14sp;
+  color: @tg_windowBackgroundWhiteGrayText2;
+  margin: 0 32dp 25dp 32dp;
+}
+
+.tg-archive-help-subtitle link {
+  color: @tg_chat_messageLinkIn;
+}
+
+.tg-archive-section {
+  margin: 0 32dp 16dp 32dp;
+}
+
+.tg-archive-section-icon {
+  color: @tg_dialogTextBlack;
+  margin: 8dp 17dp 0 0;
+}
+
+.tg-archive-section-title {
+  font-size: 14sp;
+  font-weight: bold;
+  color: @tg_dialogTextBlack;
+  margin-top: 2.6dp;
+}
+
+.tg-archive-section-text {
+  font-size: 14sp;
+  color: @tg_windowBackgroundWhiteGrayText2;
+  margin-top: 2.6dp;
+}
+
+/* ButtonWithCounterView: 48 dp, round, 14 dp in from the sides, 18 dp under the last row */
+button.suggested-action.tg-archive-help-button {
+  min-height: 48dp;
+  margin: 18dp 14dp 0 14dp;
+  border-radius: 8dp;
+  background-color: @tg_featuredStickers_addButton;
+  color: @tg_featuredStickers_buttonText;
+  font-size: 14sp;
+  font-weight: bold;
 }

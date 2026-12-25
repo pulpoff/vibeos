@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-vibegram\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-21 02:45+0100\n"
+"POT-Creation-Date: 2026-12-25 17:06+0100\n"
 "PO-Revision-Date: 2026-12-19 17:33+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -15,23 +15,643 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: data/vibeos.VibeGram.desktop.in src/vg-chat-list-page.c src/vg-login.c
+#: data/vibeos.VibeGram.Call.desktop.in data/vibeos.VibeGram.desktop.in
+#: src/call/vg-call-ui.c src/vg-about.c src/vg-chat-list-page.c src/vg-login.c
 #: src/vg-main.c src/vg-notify.c src/vg-window.c
 msgid "VibeGram"
 msgstr "VibeGram"
 
-#: data/vibeos.VibeGram.desktop.in
-msgid "Chat with your contacts and groups"
-msgstr "Chat met je contacten en groepen"
+#: data/vibeos.VibeGram.Call.desktop.in src/call/vg-call-window.c
+msgid "VibeGram call"
+msgstr "VibeGram-gesprek"
 
 #: data/vibeos.VibeGram.desktop.in
-msgid "Messages;Chat;Messenger;Groups;Channels;"
-msgstr "Berichten;Chat;Messenger;Groepen;Kanalen;Chatten;"
+msgid "Unofficial Telegram client"
+msgstr "Onofficiële Telegram-client"
+
+#: data/vibeos.VibeGram.desktop.in
+msgid "Telegram;Messages;Chat;Messenger;Groups;Channels;"
+msgstr "Telegram;Berichten;Chat;Messenger;Groepen;Kanalen;Chatten;"
+
+#: src/call/vg-call-manager.c
+msgid "This person does not take calls from you."
+msgstr "Deze persoon neemt geen gesprekken van je aan."
+
+#: src/call/vg-call-manager.c
+msgid "This person's Telegram app is too old for calls."
+msgstr "De Telegram-app van deze persoon is te oud voor gesprekken."
+
+#: src/call/vg-call-manager.c
+msgid "You cannot call this person."
+msgstr "Je kunt deze persoon niet bellen."
+
+#: src/call/vg-call-manager.c
+msgid "The call could not reach this person."
+msgstr "Het gesprek heeft deze persoon niet bereikt."
+
+#: src/call/vg-call-manager.c src/call/vg-call-window.c
+msgid "The call could not be made."
+msgstr "Het gesprek kon niet worden gestart."
+
+#: src/call/vg-call-manager.c
+msgid "This person's Telegram app cannot take a call from VibeGram."
+msgstr ""
+"De Telegram-app van deze persoon kan geen gesprek van VibeGram aannemen."
+
+#: src/call/vg-call-manager.c
+msgid "This call needs a newer VibeGram."
+msgstr "Voor dit gesprek is een nieuwere versie van VibeGram nodig."
+
+#: src/call/vg-call-manager.c src/call/vg-call-media.c
+msgid ""
+"Calls cannot be made on this device: its sound or its WebRTC parts are "
+"missing."
+msgstr ""
+"Op dit apparaat kunnen geen gesprekken worden gevoerd: het geluid of de "
+"WebRTC-onderdelen ontbreken."
+
+#: src/call/vg-call-manager.c
+msgid "You are in a call already."
+msgstr "Je bent al in gesprek."
+
+#: src/call/vg-call-manager.c
+msgid "Not while there is a phone call."
+msgstr "Niet tijdens een telefoongesprek."
+
+#: src/call/vg-call-manager.c
+msgid "The call is over."
+msgstr "Het gesprek is beëindigd."
+
+#: src/call/vg-call-media.c
+msgid "Calls need gstreamer1.0-plugins-bad"
+msgstr "Voor gesprekken is gstreamer1.0-plugins-bad nodig"
+
+#: src/call/vg-call-ui.c
+msgid "Someone"
+msgstr "Iemand"
+
+#. TRANSLATORS: tg:VoipInVideoCallBranding and tg:VoipInCallBranding: the network's service, by its name
+#: src/call/vg-call-ui.c src/call/vg-call-window.c src/vg-chat-info.c
+msgid "Telegram Video Call"
+msgstr "Telegram-videogesprek"
+
+#: src/call/vg-call-ui.c src/call/vg-call-window.c src/vg-chat-info.c
+msgid "Telegram Call"
+msgstr "Telegram-gesprek"
+
+#. TRANSLATORS: tg:DeclineCall
+#: src/call/vg-call-ui.c src/call/vg-call-window.c
+msgid "Decline"
+msgstr "Weigeren"
+
+#. TRANSLATORS: tg:AnswerCall
+#: src/call/vg-call-ui.c
+msgid "Answer"
+msgstr "Opnemen"
+
+#: src/call/vg-call-ui.c
+msgid "VibeGram call: tap to return to it"
+msgstr "VibeGram-gesprek: tik om terug te gaan"
+
+#. TRANSLATORS: tg:VoipEndCall2
+#: src/call/vg-call-ui.c src/call/vg-call-window.c
+msgid "End Call"
+msgstr "Ophangen"
+
+#. Telegram's call icon (R.drawable.call), before the ⋮, in private chats once calls can start (update_header)
+#: src/call/vg-call-ui.c src/vg-chat-page.c
+msgid "Call"
+msgstr "Bellen"
+
+#. TRANSLATORS: tg:VoipRequesting
+#: src/call/vg-call-window.c
+msgid "Requesting…"
+msgstr "Aanvragen…"
+
+#. TRANSLATORS: tg:VoipRinging and tg:VoipWaiting
+#: src/call/vg-call-window.c
+msgid "Ringing…"
+msgstr "Gaat over…"
+
+#: src/call/vg-call-window.c
+msgid "Waiting…"
+msgstr "Wachten…"
+
+#. TRANSLATORS: tg:VoipExchangingKeys
+#: src/call/vg-call-window.c
+msgid "Exchanging encryption keys…"
+msgstr "Versleutelingssleutels uitwisselen…"
+
+#. TRANSLATORS: tg:VoipConnecting
+#: src/call/vg-call-window.c
+msgid "Connecting…"
+msgstr "Verbinden…"
+
+#. TRANSLATORS: "Missed Call" is tg:CallMessageIncomingMissed
+#: src/call/vg-call-window.c
+msgid "No answer"
+msgstr "Niet opgenomen"
+
+#: src/call/vg-call-window.c src/vg-notify.c
+msgid "Missed Call"
+msgstr "Gemist gesprek"
+
+#: src/call/vg-call-window.c
+msgid "Call declined"
+msgstr "Gesprek geweigerd"
+
+#. TRANSLATORS: tg:VoipBusy
+#: src/call/vg-call-window.c
+msgid "Line busy"
+msgstr "In gesprek"
+
+#. TRANSLATORS: tg:VoipFailed
+#: src/call/vg-call-window.c
+msgid "Failed to connect"
+msgstr "Verbinden mislukt"
+
+#. TRANSLATORS: tg:VoipCallEnded
+#: src/call/vg-call-window.c
+msgid "Call ended"
+msgstr "Gesprek beëindigd"
+
+#. TRANSLATORS: tg:VoipStopVideo and tg:VoipStartVideo
+#: src/call/vg-call-window.c
+msgid "Stop Video"
+msgstr "Video stoppen"
+
+#: src/call/vg-call-window.c
+msgid "Start Video"
+msgstr "Video starten"
+
+#. TRANSLATORS: tg:VoipUnmute and tg:VoipMute
+#. muted: "Unmute" with msg_mute; else "Mute" with msg_unmute (the sound on)
+#: src/call/vg-call-window.c src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "Unmute"
+msgstr "Dempen opheffen"
+
+#: src/call/vg-call-window.c src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-settings.c
+msgid "Mute"
+msgstr "Dempen"
+
+#. TRANSLATORS: tg:VoipReconnecting
+#: src/call/vg-call-window.c
+msgid "Reconnecting…"
+msgstr "Opnieuw verbinden…"
+
+#. TRANSLATORS: tg:VoipCallEncryptionEndToEnd
+#: src/call/vg-call-window.c
+msgid "This call is end to end encrypted"
+msgstr "Dit gesprek is end-to-end versleuteld"
+
+#. TRANSLATORS: tg:CallEmojiKeyTooltip; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "If emoji on %s's screen are the same, this call is 100%% secure."
+msgstr ""
+"Als de emoji op het scherm van %s hetzelfde zijn, is dit gesprek 100%% "
+"veilig."
+
+#: src/call/vg-call-window.c
+#, c-format
+msgid ""
+"If emoji on the other person's screen are the same, this call is 100%% "
+"secure."
+msgstr ""
+"Als de emoji op het scherm van de ander hetzelfde zijn, is dit gesprek 100%% "
+"veilig."
+
+#. TRANSLATORS: tg:VoipHintEncryptionKey
+#: src/call/vg-call-window.c
+msgid "Encryption key of this call"
+msgstr "Versleutelingssleutel van dit gesprek"
+
+#. TRANSLATORS: tg:VoipHideEmoji
+#: src/call/vg-call-window.c
+msgid "Hide Emoji"
+msgstr "Emoji verbergen"
+
+#. TRANSLATORS: tg:Back
+#: src/call/vg-call-window.c
+msgid "Back"
+msgstr "Terug"
+
+#. TRANSLATORS: tg:VoipSpeaker
+#: src/call/vg-call-window.c
+msgid "Speaker"
+msgstr "Luidspreker"
+
+#. TRANSLATORS: tg:VoipUserMicrophoneIsOff; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's microphone is off"
+msgstr "De microfoon van %s staat uit"
+
+#: src/call/vg-call-window.c
+msgid "Their microphone is off"
+msgstr "De microfoon van de ander staat uit"
+
+#. TRANSLATORS: tg:VoipUserCameraIsOff; %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's camera is off"
+msgstr "De camera van %s staat uit"
+
+#: src/call/vg-call-window.c
+msgid "Their camera is off"
+msgstr "De camera van de ander staat uit"
+
+#. TRANSLATORS: %s is the other person's first name
+#: src/call/vg-call-window.c
+#, c-format
+msgid "%s's battery is low"
+msgstr "De batterij van %s is bijna leeg"
+
+#: src/call/vg-call-window.c
+msgid "Their battery is low"
+msgstr "De batterij van de ander is bijna leeg"
+
+#: src/call/vg-call-window.c
+msgid "On hold during a phone call"
+msgstr "In de wacht tijdens een telefoongesprek"
+
+#. TRANSLATORS: tg:VoipMyMicrophoneState
+#: src/call/vg-call-window.c
+msgid "Your microphone is turned off"
+msgstr "Je microfoon staat uit"
+
+#. TRANSLATORS: tg:AcceptCall; Accept is at the left, Decline at the right
+#: src/call/vg-call-window.c
+msgid "Accept"
+msgstr "Opnemen"
+
+#. TRANSLATORS: tg:VoipFlip
+#: src/call/vg-call-window.c
+msgid "Flip"
+msgstr "Wisselen"
+
+#. "more" at the third line's end on the right, the text going out under the fade before it
+#: src/tg/vg-tg-cells.c
+msgid "more"
+msgstr "meer"
+
+#: src/tg/vg-tg-cells.c src/vg-chat-info.c src/vg-chat-page.c src/vg-folders.c
+#: src/vg-ui.c
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: src/vg-about.c
+msgid "TDLib"
+msgstr "TDLib"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram reaches Telegram through TDLib, the Telegram Database Library, © "
+"Aliaksei Levin and Arseny Smirnov, under the Boost Software License 1.0 "
+"(github.com/tdlib/td)."
+msgstr ""
+"VibeGram maakt verbinding met Telegram via TDLib, de Telegram Database "
+"Library, © Aliaksei Levin en Arseny Smirnov, onder de Boost Software License "
+"1.0 (github.com/tdlib/td)."
+
+#: src/vg-about.c
+msgid "QR Code generator"
+msgstr "QR Code generator"
+
+#: src/vg-about.c
+msgid ""
+"QR codes by Project Nayuki's QR Code generator library, under the MIT "
+"licence (nayuki.io)."
+msgstr ""
+"QR-codes gemaakt met de bibliotheek QR Code generator van Project Nayuki, "
+"onder de MIT-licentie (nayuki.io)."
+
+#: src/vg-about.c
+msgid "Font Awesome"
+msgstr "Font Awesome"
+
+#: src/vg-about.c
+msgid ""
+"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0 "
+"(fontawesome.com)."
+msgstr ""
+"Pictogrammen uit Font Awesome Free van Fonticons, Inc., onder CC BY 4.0 "
+"(fontawesome.com)."
+
+#: src/vg-about.c
+msgid "VibeOS"
+msgstr "VibeOS"
+
+#: src/vg-about.c
+msgid ""
+"Made for VibeOS by the VibeOS Project, with GTK and GStreamer (github.com/"
+"pulpoff/vibeos)."
+msgstr ""
+"Gemaakt voor VibeOS door het VibeOS-project, met GTK en GStreamer "
+"(github.com/pulpoff/vibeos)."
+
+#: src/vg-about.c
+msgid "Credits"
+msgstr "Met dank aan"
+
+#: src/vg-about.c
+msgid "Unofficial"
+msgstr "Onofficieel"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram is an unofficial Telegram client. It uses the Telegram API and your "
+"Telegram account, and it is not made, checked or endorsed by Telegram. "
+"Telegram is a trademark of Telegram FZ-LLC."
+msgstr ""
+"VibeGram is een onofficiële Telegram-client. Het gebruikt de Telegram-API en "
+"je Telegram-account, en is niet gemaakt, gecontroleerd of goedgekeurd door "
+"Telegram. Telegram is een handelsmerk van Telegram FZ-LLC."
+
+#: src/vg-about.c
+msgid "Licence"
+msgstr "Licentie"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram is free software: you can share and change it under the GNU General "
+"Public License, version 3 or (at your option) any later version. It comes "
+"with no warranty. Its source code is at vibeos.top/apt/sources/vibegram."
+msgstr ""
+"VibeGram is vrije software: je mag het delen en wijzigen onder de "
+"voorwaarden van de GNU General Public License, versie 3 of (naar keuze) een "
+"latere versie. Het wordt geleverd zonder enige garantie. De broncode staat "
+"op vibeos.top/apt/sources/vibegram."
+
+#: src/vg-about.c
+msgid "Your data"
+msgstr "Je gegevens"
+
+#: src/vg-about.c
+msgid ""
+"VibeGram talks only to Telegram's own servers. It sends nothing anywhere "
+"else: no statistics, no crash reports, no update checks. What it keeps of "
+"deleted and edited messages stays on this device."
+msgstr ""
+"VibeGram communiceert alleen met de eigen servers van Telegram. Het stuurt "
+"niets ergens anders naartoe: geen statistieken, geen crashrapporten, geen "
+"controles op updates. Wat het van verwijderde en bewerkte berichten bewaart, "
+"blijft op dit apparaat."
+
+#: src/vg-about.c
+msgid "Legal"
+msgstr "Juridisch"
+
+#: src/vg-about.c
+msgid "An unofficial Telegram client for VibeOS"
+msgstr "Een onofficiële Telegram-client voor VibeOS"
+
+#: src/vg-about.c
+#, c-format
+msgid "Version %s"
+msgstr "Versie %s"
+
+#: src/vg-about.c
+msgid "Source code"
+msgstr "Broncode"
+
+#: src/vg-about.c
+msgid "GPL-3.0-or-later"
+msgstr "GPL-3.0-or-later"
+
+#: src/vg-about.c
+msgid "GNU General Public License, version 3 or later"
+msgstr "GNU General Public License, versie 3 of later"
+
+#: src/vg-about.c
+msgid "Report an Issue"
+msgstr "Probleem melden"
+
+#: src/vg-about.c
+msgid "TDLib and the rest VibeGram is made with"
+msgstr "TDLib en de rest waarmee VibeGram is gemaakt"
+
+#: src/vg-about.c
+#, c-format
+msgid "About %s"
+msgstr "Over %s"
+
+#: src/vg-about.c src/vg-chat-list-page.c src/vg-chat-page.c src/vg-main-tabs.c
+#: src/vg-profile.c src/vg-settings.c
+msgid "Settings"
+msgstr "Instellingen"
+
+#: src/vg-about.c src/vg-chat-list-page.c src/vg-chat-page.c
+msgid "About"
+msgstr "Over"
 
 #: src/vg-app.c
 #, c-format
 msgid "Its messaging library could not be loaded: %s"
 msgstr "De berichtenbibliotheek kan niet worden geladen: %s"
+
+#: src/vg-archive.c
+msgid "The archive's settings could not be changed."
+msgstr "De archiefinstellingen konden niet worden gewijzigd."
+
+#: src/vg-archive.c
+msgid "Subscribe to Telegram Premium to unlock this and many other features."
+msgstr "Neem Telegram Premium om dit en vele andere functies te ontgrendelen."
+
+#. the archive's own two (DialogsActivity 13587-13593), and nothing after them
+#: src/vg-archive.c src/vg-chat-list-page.c
+msgid "Archive Settings"
+msgstr "Archiefinstellingen"
+
+#: src/vg-archive.c
+msgid "Unmuted chats"
+msgstr "Niet-gedempte chats"
+
+#: src/vg-archive.c
+msgid "Always keep archived"
+msgstr "Altijd gearchiveerd houden"
+
+#: src/vg-archive.c
+msgid ""
+"Keep archived chats in the Archive even if they are unmuted and get a new "
+"message."
+msgstr ""
+"Houd gearchiveerde chats in het archief, ook als ze niet gedempt zijn en een "
+"nieuw bericht krijgen."
+
+#: src/vg-archive.c
+msgid "Chats from folders"
+msgstr "Chats uit mappen"
+
+#: src/vg-archive.c
+msgid ""
+"Keep archived chats from folders in the Archive even if they are unmuted and "
+"get a new message."
+msgstr ""
+"Houd gearchiveerde chats uit mappen in het archief, ook als ze niet gedempt "
+"zijn en een nieuw bericht krijgen."
+
+#: src/vg-archive.c
+msgid "New chats from unknown users"
+msgstr "Nieuwe chats van onbekenden"
+
+#: src/vg-archive.c
+msgid "Automatically archive"
+msgstr "Automatisch archiveren"
+
+#: src/vg-archive.c
+msgid ""
+"Automatically archive and mute new chats, groups and channels from non-"
+"contacts."
+msgstr ""
+"Nieuwe chats, groepen en kanalen van niet-contacten automatisch archiveren "
+"en dempen."
+
+#: src/vg-archive.c
+msgid ""
+"Archived chats will remain in the Archive when you receive a new message."
+msgstr ""
+"Gearchiveerde chats blijven in het archief als je een nieuw bericht krijgt."
+
+#: src/vg-archive.c
+msgid ""
+"When you receive a new message, muted chats will remain in the Archive, "
+"while unmuted chats will be moved to Chats."
+msgstr ""
+"Als je een nieuw bericht krijgt, blijven gedempte chats in het archief en "
+"gaan niet-gedempte chats naar Chats."
+
+#: src/vg-archive.c
+msgid "Tap to change"
+msgstr "Tik om te wijzigen"
+
+#: src/vg-archive.c
+msgid "This is your Archive"
+msgstr "Dit is je archief"
+
+#: src/vg-archive.c src/vg-chat-list-page.c src/vg-chat-row.c
+msgid "Archived Chats"
+msgstr "Gearchiveerde chats"
+
+#: src/vg-archive.c
+msgid "Move any chat into your Archive and back by swiping on it."
+msgstr "Verplaats elke chat naar je archief en terug door erover te vegen."
+
+#: src/vg-archive.c
+msgid "Hiding Archive"
+msgstr "Archief verbergen"
+
+#: src/vg-archive.c
+msgid "Hide the Archive from your Main screen by swiping on it."
+msgstr "Verberg het archief op je hoofdscherm door erover te vegen."
+
+#: src/vg-archive.c
+msgid "Got it"
+msgstr "Begrepen"
+
+#: src/vg-archive.c src/vg-chat-list-page.c
+msgid "How does it work?"
+msgstr "Hoe werkt het?"
+
+#. TRANSLATORS: %s is Telegram's largest file, "2.1 GB"
+#: src/vg-attach.c
+#, c-format
+msgid "Too large to send: Telegram takes files up to %s"
+msgstr "Te groot om te verzenden: Telegram neemt bestanden tot %s aan"
+
+#: src/vg-attach.c src/vg-chat-page.c
+msgid "The message was not sent"
+msgstr "Het bericht is niet verzonden"
+
+#: src/vg-attach.c src/vg-chat-info.c src/vg-format.c src/vg-viewer.c
+msgid "Video"
+msgstr "Video"
+
+#: src/vg-attach.c src/vg-chat-info.c src/vg-format.c src/vg-viewer.c
+msgid "Photo"
+msgstr "Foto"
+
+#: src/vg-attach.c
+msgid "This file cannot be read"
+msgstr "Dit bestand kan niet worden gelezen"
+
+#: src/vg-attach.c
+msgid "Preparing…"
+msgstr "Voorbereiden…"
+
+#. TRANSLATORS: what is about to be sent: "3 items, 4.2 MB"
+#: src/vg-attach.c
+#, c-format
+msgid "%u item, %s"
+msgid_plural "%u items, %s"
+msgstr[0] "%u item, %s"
+msgstr[1] "%u items, %s"
+
+#: src/vg-attach.c
+msgid "Large files upload while VibeGram is open"
+msgstr "Grote bestanden worden geüpload zolang VibeGram open is"
+
+#: src/vg-attach.c
+msgid "Add a caption"
+msgstr "Bijschrift toevoegen"
+
+#: src/vg-attach.c src/vg-chat-page.c
+msgid "Send"
+msgstr "Verzenden"
+
+#: src/vg-attach.c
+msgid "Up to 20 at a time"
+msgstr "Maximaal 20 tegelijk"
+
+#: src/vg-attach.c
+msgid "Photos and videos"
+msgstr "Foto's en video's"
+
+#: src/vg-attach.c
+msgid "Gallery"
+msgstr "Galerij"
+
+#: src/vg-attach.c
+msgid "Browse files…"
+msgstr "Bestanden doorzoeken…"
+
+#: src/vg-attach.c
+msgid "No photos or videos"
+msgstr "Geen foto's of video's"
+
+#: src/vg-attach.c
+msgid ""
+"Photos and videos from the camera, screenshots and your Pictures and Videos "
+"folders show here"
+msgstr ""
+"Foto's en video's van de camera, schermafbeeldingen en je mappen "
+"Afbeeldingen en Video's verschijnen hier"
+
+#: src/vg-attach.c
+msgid "sent as a file"
+msgstr "wordt als bestand verzonden"
+
+#: src/vg-attach.c
+msgid "Send a file"
+msgstr "Bestand verzenden"
+
+#: src/vg-attach.c
+msgid "Send audio"
+msgstr "Audio verzenden"
+
+#: src/vg-attach.c
+msgid "Send photos and videos"
+msgstr "Foto's en video's verzenden"
+
+#: src/vg-attach.c
+msgid "Audio"
+msgstr "Audio"
+
+#. any file, with no filter
+#: src/vg-attach.c src/vg-bubble.c src/vg-chat-info.c src/vg-format.c
+msgid "File"
+msgstr "Bestand"
 
 #: src/vg-bubble.c src/vg-chat-page.c
 msgid "Reply"
@@ -51,9 +671,11 @@ msgstr "verwijderd"
 msgid "edited"
 msgstr "bewerkt"
 
-#: src/vg-bubble.c src/vg-format.c
-msgid "File"
-msgstr "Bestand"
+#. TRANSLATORS: a file that did not go, and its size: "Not sent · 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "Not sent · %s"
+msgstr "Niet verzonden · %s"
 
 #. TRANSLATORS: a download's progress: "1.2 MB of 4.8 MB"
 #: src/vg-bubble.c
@@ -61,9 +683,193 @@ msgstr "Bestand"
 msgid "%s of %s"
 msgstr "%s van %s"
 
-#: src/vg-bubble.c src/vg-format.c
+#. TRANSLATORS: a download paused, and how far it came: "Paused · 1.2 MB of 4.8 MB"
+#: src/vg-bubble.c
+#, c-format
+msgid "Paused · %s"
+msgstr "Gepauzeerd · %s"
+
+#: src/vg-bubble.c src/vg-chat-info.c src/vg-format.c
 msgid "GIF"
 msgstr "GIF"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Message"
+msgstr "Bericht"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Unmute"
+msgstr "Ontdempen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Mute"
+msgstr "Dempen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Call"
+msgstr "Bellen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Video"
+msgstr "Video"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Join"
+msgstr "Deelnemen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Discuss"
+msgstr "Bespreken"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Share"
+msgstr "Delen"
+
+#: src/vg-chat-info.c
+msgctxt "profile action"
+msgid "Leave"
+msgstr "Verlaten"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Unknown"
+msgstr "Onbekend"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Link copied to clipboard"
+msgstr "Link gekopieerd naar klembord"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Username copied to clipboard."
+msgstr "Gebruikersnaam gekopieerd naar klembord."
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Phone copied to clipboard"
+msgstr "Nummer gekopieerd naar klembord"
+
+#: src/vg-chat-info.c
+msgid "Text copied to clipboard"
+msgstr "Tekst gekopieerd naar klembord"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Copy"
+msgstr "Kopiëren"
+
+#: src/vg-chat-info.c
+msgid "Could not leave"
+msgstr "Verlaten mislukt"
+
+#: src/vg-chat-info.c
+msgid "Could not join"
+msgstr "Lid worden mislukt"
+
+#: src/vg-chat-info.c
+msgid "Leave Channel"
+msgstr "Kanaal verlaten"
+
+#: src/vg-chat-info.c
+msgid "Leave Group"
+msgstr "Groep verlaten"
+
+#: src/vg-chat-info.c
+#, c-format
+msgid "Are you sure you want to leave %s?"
+msgstr "Weet je zeker dat je %s wilt verlaten?"
+
+#: src/vg-chat-info.c
+msgid "Leave channel"
+msgstr "Kanaal verlaten"
+
+#: src/vg-chat-info.c
+msgid "Notifications muted"
+msgstr "Meldingen gedempt"
+
+#: src/vg-chat-info.c
+msgid "Notifications unmuted"
+msgstr "Meldingen aan"
+
+#: src/vg-chat-info.c
+msgid "No photos or videos here yet"
+msgstr "Nog geen foto's of video's"
+
+#: src/vg-chat-info.c
+msgid "No files here yet"
+msgstr "Nog geen bestanden"
+
+#: src/vg-chat-info.c
+msgid "No links here yet"
+msgstr "Nog geen links"
+
+#: src/vg-chat-info.c
+msgid "Description"
+msgstr "Beschrijving"
+
+#: src/vg-chat-info.c
+msgid "Invite Link"
+msgstr "Uitnodigingslink"
+
+#: src/vg-chat-info.c src/vg-profile.c
+msgid "Mobile"
+msgstr "Mobiel"
+
+#: src/vg-chat-info.c src/vg-profile.c src/vg-settings.c
+msgid "Bio"
+msgstr "Bio"
+
+#: src/vg-chat-info.c src/vg-profile.c src/vg-settings.c
+msgid "Username"
+msgstr "Gebruikersnaam"
+
+#: src/vg-chat-info.c
+msgid "Media"
+msgstr "Media"
+
+#: src/vg-chat-info.c src/vg-storage-page.c
+msgid "Files"
+msgstr "Bestanden"
+
+#: src/vg-chat-info.c
+msgid "Links"
+msgstr "Links"
+
+#: src/vg-chat-list-page.c
+msgid "Archive hidden."
+msgstr "Archief verborgen."
+
+#: src/vg-chat-list-page.c
+msgid "Swipe down to see the archive."
+msgstr "Veeg omlaag om het archief te zien."
+
+#: src/vg-chat-list-page.c
+msgid "Archive pinned."
+msgstr "Archief vastgezet."
+
+#: src/vg-chat-list-page.c
+msgid "Swipe left on the archive to hide it."
+msgstr "Veeg het archief naar links om het te verbergen."
+
+#: src/vg-chat-list-page.c
+msgid "Mark all as read"
+msgstr "Alles als gelezen markeren"
+
+#: src/vg-chat-list-page.c
+msgid "Pin in the list"
+msgstr "Vastzetten in de lijst"
+
+#: src/vg-chat-list-page.c
+msgid "Hide above the list"
+msgstr "Boven de lijst verbergen"
+
+#: src/vg-chat-list-page.c
+msgid "No chats yet"
+msgstr "Nog geen chats"
 
 #: src/vg-chat-list-page.c
 msgid "That did not work"
@@ -81,27 +887,19 @@ msgstr "Kies een pincode"
 msgid "Unpin"
 msgstr "Losmaken"
 
-#: src/vg-chat-list-page.c
+#: src/vg-chat-list-page.c src/vg-settings.c
 msgid "Pin"
 msgstr "Vastzetten"
-
-#: src/vg-chat-list-page.c src/vg-chat-page.c
-msgid "Unmute"
-msgstr "Dempen opheffen"
-
-#: src/vg-chat-list-page.c src/vg-chat-page.c
-msgid "Mute"
-msgstr "Dempen"
 
 #: src/vg-chat-list-page.c
 msgid "Unarchive"
 msgstr "Terugzetten uit archief"
 
-#: src/vg-chat-list-page.c
+#: src/vg-chat-list-page.c src/vg-settings.c
 msgid "Archive"
 msgstr "Archiveren"
 
-#: src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-chat-list-page.c
 msgid "Mark as read"
 msgstr "Markeren als gelezen"
 
@@ -113,11 +911,57 @@ msgstr "Markeren als ongelezen"
 msgid "Lock chat"
 msgstr "Chat vergrendelen"
 
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-settings.c
+msgid "Read"
+msgstr "Gelezen"
+
+#: src/vg-chat-list-page.c src/vg-folders.c
+msgid "Unread"
+msgstr "Ongelezen"
+
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-lock-page.c
+#: src/vg-settings.c
+msgid "Delete"
+msgstr "Verwijderen"
+
 #: src/vg-chat-list-page.c
-msgid "All chats"
+msgid "Hide"
+msgstr "Verbergen"
+
+#: src/vg-chat-list-page.c
+msgid "Delete chat"
+msgstr "Chat verwijderen"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to leave this channel?"
+msgstr "Weet je zeker dat je dit kanaal wilt verlaten?"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to leave and delete this group?"
+msgstr "Weet je zeker dat je deze groep wilt verlaten en verwijderen?"
+
+#: src/vg-chat-list-page.c
+msgid "Are you sure you want to delete this chat?"
+msgstr "Weet je zeker dat je deze chat wilt verwijderen?"
+
+#: src/vg-chat-list-page.c
+msgid "Chat archived."
+msgstr "Chat gearchiveerd."
+
+#: src/vg-chat-list-page.c
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+#: src/vg-chat-list-page.c src/vg-folders.c
+msgid "All Chats"
 msgstr "Alle chats"
 
 #: src/vg-chat-list-page.c
+msgid "All"
+msgstr "Alle"
+
+#. Telegram's labels (MainTabsChats, MainTabsContacts, Settings, MainTabsProfile)
+#: src/vg-chat-list-page.c src/vg-folders.c src/vg-main-tabs.c
 msgid "Chats"
 msgstr "Chats"
 
@@ -129,33 +973,77 @@ msgstr "Berichten"
 msgid "Search chats and messages"
 msgstr "Chats en berichten zoeken"
 
-#: src/vg-chat-list-page.c src/vg-chat-row.c
-msgid "Archived chats"
-msgstr "Gearchiveerde chats"
-
-#: src/vg-chat-list-page.c src/vg-settings.c
-msgid "Settings"
-msgstr "Instellingen"
+#: src/vg-chat-list-page.c
+msgid "Waiting for network..."
+msgstr "Wachten op netwerk..."
 
 #: src/vg-chat-list-page.c
+msgid "Connecting to proxy..."
+msgstr "Verbinden met proxy..."
+
+#: src/vg-chat-list-page.c
+msgid "Connecting..."
+msgstr "Verbinden..."
+
+#: src/vg-chat-list-page.c
+msgid "Updating..."
+msgstr "Bijwerken..."
+
+#: src/vg-chat-list-page.c
+msgid "Locked chats are locked again"
+msgstr "Vergrendelde chats zijn weer vergrendeld"
+
+#: src/vg-chat-list-page.c
+msgid "Day Mode"
+msgstr "Dagmodus"
+
+#: src/vg-chat-list-page.c src/vg-settings.c
+msgid "Night Mode"
+msgstr "Nachtmodus"
+
+#. Contacts, then (with a call list, which VibeGram does not have yet) Calls; a gap; New Group, Saved Messages
+#: src/vg-chat-list-page.c src/vg-contacts.c src/vg-folders.c
+#: src/vg-main-tabs.c
+msgid "Contacts"
+msgstr "Contacten"
+
+#: src/vg-chat-list-page.c src/vg-contacts.c
+msgid "New Group"
+msgstr "Nieuwe groep"
+
+#: src/vg-chat-list-page.c src/vg-chat-row.c src/vg-contact-row.c
+#: src/vg-folders.c
+msgid "Saved Messages"
+msgstr "Bewaarde berichten"
+
+#. Telegram's items, left to right: search (once the field has scrolled away), the passcode lock, ⋮
+#: src/vg-chat-list-page.c src/vg-forward.c
 msgid "Search"
 msgstr "Zoeken"
 
-#: src/vg-chat-list-page.c src/vg-chat-page.c
+#: src/vg-chat-list-page.c
+msgid "Lock chats"
+msgstr "Chats vergrendelen"
+
+#. ⋮
+#: src/vg-chat-list-page.c src/vg-chat-page.c src/vg-folders.c src/vg-login.c
+#: src/vg-profile.c src/vg-settings.c
 msgid "More options"
 msgstr "Meer opties"
 
 #: src/vg-chat-list-page.c
-msgid "No archived chats"
-msgstr "Geen gearchiveerde chats"
+msgid "Search Chats"
+msgstr "Chats zoeken"
 
-#: src/vg-chat-list-page.c
-msgid "No chats yet"
-msgstr "Nog geen chats"
+#. New Message: filled_fab_compose_32 at its own size (DialogsActivity 4670-4690, 8905-8911)
+#: src/vg-chat-list-page.c src/vg-contacts.c
+msgid "New Message"
+msgstr "Nieuw bericht"
 
 #: src/vg-chat-page.c
-msgid "Downloading…"
-msgstr "Downloaden…"
+#, c-format
+msgid "Not sent: %s"
+msgstr "Niet verzonden: %s"
 
 #: src/vg-chat-page.c
 msgid "Copied"
@@ -178,24 +1066,243 @@ msgid "Copy text"
 msgstr "Tekst kopiëren"
 
 #: src/vg-chat-page.c
-msgid "The message was not sent"
-msgstr "Het bericht is niet verzonden"
+msgid "Open"
+msgstr "Openen"
+
+#: src/vg-chat-page.c
+msgid "Pause download"
+msgstr "Download pauzeren"
+
+#: src/vg-chat-page.c
+msgid "Resume download"
+msgstr "Download hervatten"
+
+#: src/vg-chat-page.c
+msgid "Download"
+msgstr "Downloaden"
+
+#: src/vg-chat-page.c
+msgid "Cancel download"
+msgstr "Download annuleren"
+
+#: src/vg-chat-page.c
+msgid "Save to Downloads"
+msgstr "Opslaan in Downloads"
+
+#: src/vg-chat-page.c
+msgid "Save as…"
+msgstr "Opslaan als…"
+
+#: src/vg-chat-page.c
+msgid "Forward"
+msgstr "Doorsturen"
+
+#: src/vg-chat-page.c
+msgid "The link could not be opened."
+msgstr "De link kon niet worden geopend."
+
+#: src/vg-chat-page.c
+msgid "Understood"
+msgstr "Begrepen"
+
+#: src/vg-chat-page.c
+msgid "Unlike other apps, Telegram never uses your private data to target ads."
+msgstr ""
+"Anders dan andere apps gebruikt Telegram nooit je privégegevens om "
+"advertenties te richten."
+
+#: src/vg-chat-page.c
+msgid "Learn more in the Privacy Policy"
+msgstr "Meer informatie in het privacybeleid"
+
+#: src/vg-chat-page.c
+msgid ""
+"Unlike other apps, Telegram doesn't track whether you tapped on a sponsored "
+"message and doesn't profile you based on your activity. We also prevent "
+"external links in sponsored messages to ensure that third parties can't spy "
+"on our users. We believe that everyone has the right to privacy, and "
+"technological platforms should respect that."
+msgstr ""
+"Anders dan andere apps houdt Telegram niet bij of je op een gesponsord "
+"bericht hebt getikt en maakt het geen profiel op basis van je activiteit. We "
+"voorkomen ook externe links in gesponsorde berichten, zodat derden onze "
+"gebruikers niet kunnen bespioneren. Wij vinden dat iedereen recht heeft op "
+"privacy en dat technologieplatforms dat moeten respecteren."
+
+#: src/vg-chat-page.c
+msgid ""
+"Telegram offers free and unlimited service to hundreds of millions of users, "
+"which involves significant server and traffic costs. In order to remain "
+"independent and stay true to its values, Telegram developed a paid tool to "
+"promote messages with user privacy in mind. We welcome responsible "
+"advertisers at:"
+msgstr ""
+"Telegram biedt honderden miljoenen gebruikers een gratis en onbeperkte "
+"dienst, wat aanzienlijke server- en verkeerskosten met zich meebrengt. Om "
+"onafhankelijk en trouw aan zijn waarden te blijven, heeft Telegram een "
+"betaald hulpmiddel ontwikkeld om berichten te promoten met respect voor de "
+"privacy van gebruikers. Verantwoordelijke adverteerders zijn welkom op:"
+
+#: src/vg-chat-page.c
+msgid ""
+"Ads should no longer be synonymous with abuse of user privacy. Let us "
+"redefine how a tech company should operate – together."
+msgstr ""
+"Advertenties zouden niet langer synoniem moeten zijn met misbruik van "
+"privacy. Laten we samen opnieuw bepalen hoe een techbedrijf zou moeten "
+"werken."
+
+#: src/vg-chat-page.c
+msgid "What are sponsored messages?"
+msgstr "Wat zijn gesponsorde berichten?"
+
+#: src/vg-chat-page.c
+msgid "Respect Your Privacy"
+msgstr "Respecteren je privacy"
+
+#: src/vg-chat-page.c
+msgid ""
+"Ads on Telegram do not use your personal information and are based on the "
+"channel in which you see them."
+msgstr ""
+"Advertenties op Telegram gebruiken je persoonlijke gegevens niet en zijn "
+"gebaseerd op het kanaal waarin je ze ziet."
+
+#: src/vg-chat-page.c
+msgid "Help the Channel Creator"
+msgstr "Helpen de maker van het kanaal"
+
+#: src/vg-chat-page.c
+#, no-c-format
+msgid ""
+"50% of the revenue from Telegram Ads goes to the owner of the channel where "
+"they are displayed."
+msgstr ""
+"50% van de opbrengst van Telegram Ads gaat naar de eigenaar van het kanaal "
+"waarin ze worden getoond."
+
+#: src/vg-chat-page.c
+msgid "Can Be Removed"
+msgstr "Kunnen worden verwijderd"
+
+#: src/vg-chat-page.c
+msgid ""
+"You can turn off ads by subscribing to Telegram Premium, and channels of a "
+"high enough level can remove them for their subscribers."
+msgstr ""
+"Je kunt advertenties uitzetten met een abonnement op Telegram Premium, en "
+"kanalen met een hoog genoeg niveau kunnen ze voor hun abonnees verwijderen."
+
+#: src/vg-chat-page.c
+msgid "Can I Launch an Ad?"
+msgstr "Kan ik een advertentie plaatsen?"
+
+#: src/vg-chat-page.c
+msgid ""
+"Anyone can create an ad to display in this channel — with minimal budgets. "
+"Check out the Telegram Ad Platform for details."
+msgstr ""
+"Iedereen kan een advertentie maken voor dit kanaal, al met een klein budget. "
+"Bekijk het advertentieplatform van Telegram voor de details."
+
+#: src/vg-chat-page.c
+msgid ""
+"Telegram Ads are very different from ads on other platforms. Ads such as "
+"this one:"
+msgstr ""
+"Advertenties op Telegram verschillen sterk van die op andere platforms. "
+"Advertenties zoals deze:"
+
+#: src/vg-chat-page.c
+msgid "Learn More"
+msgstr "Meer informatie"
+
+#: src/vg-chat-page.c
+msgid "About These Ads"
+msgstr "Over deze advertenties"
+
+#: src/vg-chat-page.c
+msgid "Sponsor Info"
+msgstr "Sponsorinfo"
+
+#: src/vg-chat-page.c
+msgid "Advertiser Info"
+msgstr "Adverteerderinfo"
+
+#: src/vg-chat-page.c
+msgid ""
+"We will review this ad to ensure it matches our Ad Policies and Guidelines."
+msgstr ""
+"We controleren of deze advertentie voldoet aan ons advertentiebeleid en onze "
+"richtlijnen."
+
+#: src/vg-chat-page.c
+msgid "You will no longer see ads from Telegram."
+msgstr "Je ziet geen advertenties van Telegram meer."
+
+#: src/vg-chat-page.c
+msgid "Hiding ads needs Telegram Premium."
+msgstr "Voor het verbergen van advertenties is Telegram Premium nodig."
+
+#: src/vg-chat-page.c
+msgid "The ad could not be reported."
+msgstr "De advertentie kon niet worden gemeld."
+
+#: src/vg-chat-page.c
+msgid "Report Ad"
+msgstr "Advertentie melden"
+
+#: src/vg-chat-page.c
+msgid "Remove Ads"
+msgstr "Advertenties verwijderen"
+
+#: src/vg-chat-page.c src/vg-recorder.c
+msgid "The recording could not be made."
+msgstr "De opname kon niet worden gemaakt."
+
+#: src/vg-chat-page.c
+msgid "Hold to record audio."
+msgstr "Houd ingedrukt om audio op te nemen."
+
+#: src/vg-chat-page.c
+msgid "Hold to record video."
+msgstr "Houd ingedrukt om video op te nemen."
+
+#: src/vg-chat-page.c
+msgid "Hold to record video. Tap to switch to audio."
+msgstr "Houd ingedrukt om video op te nemen. Tik om naar audio te wisselen."
+
+#: src/vg-chat-page.c
+msgid "Hold to record audio. Tap to switch to video."
+msgstr "Houd ingedrukt om audio op te nemen. Tik om naar video te wisselen."
+
+#: src/vg-chat-page.c
+msgid "Slide to cancel"
+msgstr "Veeg om te annuleren"
+
+#: src/vg-chat-page.c src/vg-emoji-panel.c
+msgid "Emoji"
+msgstr "Emoji"
 
 #: src/vg-chat-page.c
 msgid "Cancel reply"
 msgstr "Antwoord annuleren"
 
 #: src/vg-chat-page.c
+msgid "Attach"
+msgstr "Bijvoegen"
+
+#: src/vg-chat-page.c
 msgid "Message"
 msgstr "Bericht"
 
 #: src/vg-chat-page.c
-msgid "Send"
-msgstr "Verzenden"
+msgid "Video Call"
+msgstr "Videogesprek"
 
 #: src/vg-chat-page.c
-msgid "Back"
-msgstr "Terug"
+msgid "Chat info"
+msgstr "Chatinfo"
 
 #: src/vg-chat-page.c
 msgid "Navigate up"
@@ -206,6 +1313,14 @@ msgid "Go to the newest message"
 msgstr "Naar het nieuwste bericht"
 
 #: src/vg-chat-row.c
+msgid "Replies"
+msgstr "Antwoorden"
+
+#: src/vg-chat-row.c
+msgid "Deleted Account"
+msgstr "Verwijderd account"
+
+#: src/vg-chat-row.c
 msgid "Locked chat"
 msgstr "Vergrendelde chat"
 
@@ -213,21 +1328,408 @@ msgstr "Vergrendelde chat"
 msgid "You"
 msgstr "Jij"
 
-#: src/vg-format.c
-msgid "Today"
-msgstr "Vandaag"
+#: src/vg-chat-row.c
+msgid "Swipe down for archive"
+msgstr "Veeg omlaag voor het archief"
 
-#: src/vg-format.c
-msgid "Yesterday"
-msgstr "Gisteren"
+#: src/vg-chat-row.c
+msgid "Release for archive"
+msgstr "Loslaten voor het archief"
 
-#: src/vg-format.c
-msgid "Photo"
-msgstr "Foto"
+#: src/vg-contacts.c
+msgid "New Channel"
+msgstr "Nieuw kanaal"
 
-#: src/vg-format.c
-msgid "Video"
-msgstr "Video"
+#: src/vg-contacts.c
+msgid "Sorted by name"
+msgstr "Gesorteerd op naam"
+
+#: src/vg-contacts.c
+msgid "Sorted by last seen time"
+msgstr "Gesorteerd op laatst gezien"
+
+#. "Search Contacts", or "Search people by username" with no contacts (ContactsActivity:1379)
+#: src/vg-contacts.c
+msgid "Search Contacts"
+msgstr "Contacten zoeken"
+
+#: src/vg-contacts.c
+msgid "Search people by username"
+msgstr "Mensen zoeken op gebruikersnaam"
+
+#: src/vg-contacts.c src/vg-folders.c
+msgid "No results"
+msgstr "Geen resultaten"
+
+#: src/vg-contacts.c
+msgid "Try a new search."
+msgstr "Probeer een andere zoekopdracht."
+
+#: src/vg-contacts.c
+msgid "No contacts yet"
+msgstr "Nog geen contacten"
+
+#: src/vg-contacts.c
+msgid "Change sorting"
+msgstr "Sortering wijzigen"
+
+#. Create New Contact: write_contacts_fab_icon (44) at its last frame
+#: src/vg-contacts.c
+msgid "Create New Contact"
+msgstr "Nieuw contact maken"
+
+#: src/vg-contacts.c src/vg-folders.c src/vg-format.c
+#, c-format
+msgid "%d member"
+msgid_plural "%d members"
+msgstr[0] "%d lid"
+msgstr[1] "%d leden"
+
+#: src/vg-contacts.c src/vg-folders.c
+#, c-format
+msgid "up to %s"
+msgstr "tot %s"
+
+#. MembersCountSelected: the same in every form Telegram's languages have
+#: src/vg-contacts.c src/vg-folders.c
+#, c-format
+msgid "%d of %d selected"
+msgstr "%d van %d geselecteerd"
+
+#: src/vg-contacts.c
+msgid "Search for people..."
+msgstr "Mensen zoeken..."
+
+#. Next: BackDrawable turned to point on
+#: src/vg-contacts.c src/vg-folders.c src/vg-login.c
+msgid "Next"
+msgstr "Volgende"
+
+#: src/vg-contacts.c
+msgid "Enter group name"
+msgstr "Groepsnaam invoeren"
+
+#. ChannelCreateActivity's Done is the bar's (ic_ab_done, 56 dp wide)
+#: src/vg-contacts.c
+msgid "Done"
+msgstr "Gereed"
+
+#: src/vg-contacts.c
+msgid "Channel name"
+msgstr "Kanaalnaam"
+
+#: src/vg-contacts.c
+msgid "Description (optional)"
+msgstr "Beschrijving (optioneel)"
+
+#: src/vg-contacts.c
+msgid "You can provide an optional description for your channel."
+msgstr "Je kunt je kanaal een beschrijving geven als je wilt."
+
+#: src/vg-contacts.c
+msgid "This phone number is not on Telegram."
+msgstr "Dit telefoonnummer zit niet op Telegram."
+
+#: src/vg-contacts.c
+msgid "First name (required)"
+msgstr "Voornaam (verplicht)"
+
+#: src/vg-contacts.c src/vg-login.c
+msgid "Last name (optional)"
+msgstr "Achternaam (optioneel)"
+
+#: src/vg-contacts.c src/vg-login.c src/vg-settings.c
+msgid "Phone number"
+msgstr "Telefoonnummer"
+
+#: src/vg-contacts.c
+msgid "Create Contact"
+msgstr "Contact maken"
+
+#: src/vg-contacts.c
+msgid "New Contact"
+msgstr "Nieuw contact"
+
+#: src/vg-emoji-panel.c
+msgid "Smileys and people"
+msgstr "Smileys en mensen"
+
+#: src/vg-emoji-panel.c
+msgid "Animals and nature"
+msgstr "Dieren en natuur"
+
+#: src/vg-emoji-panel.c
+msgid "Food and drink"
+msgstr "Eten en drinken"
+
+#: src/vg-emoji-panel.c
+msgid "Activity"
+msgstr "Activiteiten"
+
+#: src/vg-emoji-panel.c
+msgid "Travel and places"
+msgstr "Reizen en plaatsen"
+
+#: src/vg-emoji-panel.c
+msgid "Objects"
+msgstr "Objecten"
+
+#: src/vg-emoji-panel.c
+msgid "Symbols"
+msgstr "Symbolen"
+
+#: src/vg-emoji-panel.c
+msgid "Flags"
+msgstr "Vlaggen"
+
+#: src/vg-emoji-panel.c
+msgid "Backspace"
+msgstr "Backspace"
+
+#: src/vg-files.c
+msgid ""
+"Larger than the storage limit in Settings: save it to Downloads to keep it"
+msgstr ""
+"Groter dan de opslaglimiet in Instellingen: sla het op in Downloads om het "
+"te bewaren"
+
+#: src/vg-files.c
+msgid "Could not save the file"
+msgstr "Kan het bestand niet opslaan"
+
+#. TRANSLATORS: %s is the file's name, as it is in the Downloads folder
+#: src/vg-files.c
+#, c-format
+msgid "Saved to Downloads as %s"
+msgstr "Opgeslagen in Downloads als %s"
+
+#: src/vg-files.c
+msgid "Saved"
+msgstr "Opgeslagen"
+
+#: src/vg-files.c
+msgid "Saving once it has downloaded"
+msgstr "Wordt opgeslagen zodra het is gedownload"
+
+#: src/vg-files.c
+msgid "Save as"
+msgstr "Opslaan als"
+
+#: src/vg-folders.c
+msgid "Non Contacts"
+msgstr "Geen contacten"
+
+#: src/vg-folders.c
+msgid "Groups"
+msgstr "Groepen"
+
+#: src/vg-folders.c
+msgid "Channels"
+msgstr "Kanalen"
+
+#: src/vg-folders.c
+msgid "Bots"
+msgstr "Bots"
+
+#: src/vg-folders.c
+msgid "Muted"
+msgstr "Gedempt"
+
+#: src/vg-folders.c
+msgid "Archived"
+msgstr "Gearchiveerd"
+
+#: src/vg-folders.c
+msgid "Delete Folder"
+msgstr "Map verwijderen"
+
+#: src/vg-folders.c
+msgid "Are you sure you want to delete this folder?"
+msgstr "Weet je zeker dat je deze map wilt verwijderen?"
+
+#: src/vg-folders.c
+msgctxt "folder"
+msgid "Edit"
+msgstr "Map bewerken"
+
+#: src/vg-folders.c
+msgctxt "folder"
+msgid "Delete"
+msgstr "Map verwijderen"
+
+#: src/vg-folders.c
+msgid "Add"
+msgstr "Toevoegen"
+
+#: src/vg-folders.c
+msgid "Recommended Folders"
+msgstr "Aanbevolen mappen"
+
+#: src/vg-folders.c
+msgid "Folders"
+msgstr "Mappen"
+
+#: src/vg-folders.c
+msgid "Create New Folder"
+msgstr "Nieuwe map maken"
+
+#: src/vg-folders.c
+msgid ""
+"Create folders for different groups of chats and quickly switch between them."
+msgstr "Maak mappen voor verschillende groepen chats en wissel er snel tussen."
+
+#: src/vg-folders.c
+msgid "New Folder"
+msgstr "Nieuwe map"
+
+#: src/vg-folders.c
+msgid "Not Muted"
+msgstr "Niet gedempt"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Are you sure you want to remove \"%s\" from always included chats?"
+msgstr ""
+"Weet je zeker dat je \"%s\" wilt verwijderen uit de altijd opgenomen chats?"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Are you sure you want to remove \"%s\" from always excluded chats?"
+msgstr ""
+"Weet je zeker dat je \"%s\" wilt verwijderen uit de altijd uitgesloten chats?"
+
+#: src/vg-folders.c
+msgid "Remove exception"
+msgstr "Uitzondering verwijderen"
+
+#: src/vg-folders.c
+msgid "Remove"
+msgstr "Verwijderen"
+
+#: src/vg-folders.c src/vg-format.c
+msgid "bot"
+msgstr "bot"
+
+#: src/vg-folders.c src/vg-format.c
+msgid "Contact"
+msgstr "Contact"
+
+#: src/vg-folders.c
+msgid "Non-Contact"
+msgstr "Geen contact"
+
+#: src/vg-folders.c src/vg-format.c
+#, c-format
+msgid "%d subscriber"
+msgid_plural "%d subscribers"
+msgstr[0] "%d abonnee"
+msgstr[1] "%d abonnees"
+
+#: src/vg-folders.c
+msgid "Private Channel"
+msgstr "Privékanaal"
+
+#: src/vg-folders.c
+msgid "Private Group"
+msgstr "Privégroep"
+
+#: src/vg-folders.c
+msgid "Included Chats"
+msgstr "Opgenomen chats"
+
+#: src/vg-folders.c
+msgid "Excluded Chats"
+msgstr "Uitgesloten chats"
+
+#: src/vg-folders.c
+msgid "Add Chats"
+msgstr "Chats toevoegen"
+
+#: src/vg-folders.c
+msgid "Remove Chats"
+msgstr "Chats uitsluiten"
+
+#: src/vg-folders.c
+#, c-format
+msgid "Show %d More Chat"
+msgid_plural "Show %d More Chats"
+msgstr[0] "Nog %d chat tonen"
+msgstr[1] "Nog %d chats tonen"
+
+#: src/vg-folders.c
+msgid "Choose chats and types of chats that will appear in this folder."
+msgstr "Kies chats en soorten chats die in deze map verschijnen."
+
+#: src/vg-folders.c
+msgid "Choose chats and types of chats that will not appear in this folder."
+msgstr "Kies chats en soorten chats die niet in deze map verschijnen."
+
+#: src/vg-folders.c
+msgid "Create Folder?"
+msgstr "Map maken?"
+
+#: src/vg-folders.c
+msgid "You have not finished creating the folder yet. Create now?"
+msgstr "Je bent nog niet klaar met het maken van de map. Nu maken?"
+
+#: src/vg-folders.c
+msgid "Discard"
+msgstr "Weggooien"
+
+#: src/vg-folders.c
+msgid "Create"
+msgstr "Maken"
+
+#: src/vg-folders.c
+msgid "Apply Changes?"
+msgstr "Wijzigingen toepassen?"
+
+#: src/vg-folders.c
+msgid "You have edited this folder. Apply changes?"
+msgstr "Je hebt deze map bewerkt. Wijzigingen toepassen?"
+
+#: src/vg-folders.c
+msgid "Apply"
+msgstr "Toepassen"
+
+#: src/vg-folders.c
+msgid "Save"
+msgstr "Opslaan"
+
+#: src/vg-folders.c
+msgid "Folder name"
+msgstr "Mapnaam"
+
+#: src/vg-folders.c
+#, c-format
+msgid "%d chat"
+msgid_plural "%d chats"
+msgstr[0] "%d chat"
+msgstr[1] "%d chats"
+
+#: src/vg-folders.c
+msgid "Chat types"
+msgstr "Soorten chats"
+
+#. the hint only while there is no span
+#: src/vg-folders.c
+msgid "Search for users and groups..."
+msgstr "Zoek naar gebruikers en groepen..."
+
+#: src/vg-folders.c
+#, c-format
+msgid ""
+"Sorry, you can't add more than %d chats to a folder. Please create a new one."
+msgstr ""
+"Je kunt niet meer dan %d chats aan een map toevoegen. Maak een nieuwe aan."
+
+#: src/vg-folders.c
+msgid "Include Chats"
+msgstr "Chats opnemen"
+
+#: src/vg-folders.c
+msgid "Exclude Chats"
+msgstr "Chats uitsluiten"
 
 #: src/vg-format.c
 msgid "Sticker"
@@ -250,19 +1752,23 @@ msgid "Location"
 msgstr "Locatie"
 
 #: src/vg-format.c
-msgid "Contact"
-msgstr "Contact"
-
-#: src/vg-format.c
 msgid "Poll"
 msgstr "Peiling"
 
 #: src/vg-format.c
-msgid "Outgoing call"
+msgid "Outgoing Video Call"
+msgstr "Uitgaand videogesprek"
+
+#: src/vg-format.c
+msgid "Incoming Video Call"
+msgstr "Inkomend videogesprek"
+
+#: src/vg-format.c
+msgid "Outgoing Call"
 msgstr "Uitgaand gesprek"
 
 #: src/vg-format.c
-msgid "Incoming call"
+msgid "Incoming Call"
 msgstr "Inkomend gesprek"
 
 #: src/vg-format.c
@@ -375,11 +1881,8 @@ msgstr "typt…"
 msgid "%s is typing…"
 msgstr "%s typt…"
 
-#: src/vg-format.c
-msgid "bot"
-msgstr "bot"
-
-#: src/vg-format.c
+#. one's own status is always "online" (updateProfileData)
+#: src/vg-format.c src/vg-profile.c src/vg-sessions.c
 msgid "online"
 msgstr "online"
 
@@ -428,19 +1931,23 @@ msgstr "kanaal"
 msgid "group"
 msgstr "groep"
 
-#: src/vg-format.c
-#, c-format
-msgid "%d subscriber"
-msgid_plural "%d subscribers"
-msgstr[0] "%d abonnee"
-msgstr[1] "%d abonnees"
+#. TRANSLATORS: %s is the chat's name
+#: src/vg-forward.c
+msgid "Could not forward the message"
+msgstr "Kan het bericht niet doorsturen"
 
-#: src/vg-format.c
+#: src/vg-forward.c
 #, c-format
-msgid "%d member"
-msgid_plural "%d members"
-msgstr[0] "%d lid"
-msgstr[1] "%d leden"
+msgid "Forwarded to %s"
+msgstr "Doorgestuurd naar %s"
+
+#: src/vg-forward.c
+msgid "Forward to"
+msgstr "Doorsturen naar"
+
+#: src/vg-forward.c
+msgid "No chats found"
+msgstr "Geen chats gevonden"
 
 #: src/vg-lock-page.c
 #, c-format
@@ -468,10 +1975,6 @@ msgstr "De twee pincodes kwamen niet overeen. Begin opnieuw."
 #: src/vg-lock-page.c
 msgid "Give your PIN"
 msgstr "Voer je pincode in"
-
-#: src/vg-lock-page.c src/vg-settings.c
-msgid "Delete"
-msgstr "Verwijderen"
 
 #: src/vg-login.c
 msgid "That code is not right. Check it and try again."
@@ -562,14 +2065,6 @@ msgstr ""
 "Typ het met de landcode. Er wordt een inlogcode naar dit nummer gestuurd."
 
 #: src/vg-login.c
-msgid "Phone number"
-msgstr "Telefoonnummer"
-
-#: src/vg-login.c
-msgid "Next"
-msgstr "Volgende"
-
-#: src/vg-login.c
 msgid "Sign in with a QR code"
 msgstr "Inloggen met een QR-code"
 
@@ -622,7 +2117,7 @@ msgstr ""
 msgid "Use the phone number"
 msgstr "Telefoonnummer gebruiken"
 
-#: src/vg-login.c
+#: src/vg-login.c src/vg-settings.c
 msgid "Your name"
 msgstr "Je naam"
 
@@ -633,7 +2128,7 @@ msgstr ""
 "Dit nummer heeft nog geen account. De naam die je opgeeft, is de naam die "
 "anderen zien."
 
-#: src/vg-login.c
+#: src/vg-login.c src/vg-settings.c
 msgid "First name"
 msgstr "Voornaam"
 
@@ -655,16 +2150,31 @@ msgstr ""
 "log daarna hier opnieuw in."
 
 #: src/vg-login.c
+msgid "An unofficial Telegram client"
+msgstr "Een onofficiële Telegram-client"
+
+#: src/vg-login.c
+msgid ""
+"VibeGram uses the Telegram API: you sign in with your Telegram account, and "
+"your chats come from the Telegram network. It is made for VibeOS, not by "
+"Telegram."
+msgstr ""
+"VibeGram gebruikt de Telegram-API: je logt in met je Telegram-account en je "
+"chats komen van het Telegram-netwerk. Het is gemaakt voor VibeOS, niet door "
+"Telegram."
+
+#: src/vg-login.c
 msgid "QR code to sign in"
 msgstr "QR-code om in te loggen"
 
 #: src/vg-login.c
-msgid "Last name (optional)"
-msgstr "Achternaam (optioneel)"
-
-#: src/vg-login.c
 msgid "Send the code again"
 msgstr "Code opnieuw sturen"
+
+#. the user's picture, the contacts icon until it is known
+#: src/vg-main-tabs.c
+msgid "Profile"
+msgstr "Profiel"
 
 #: src/vg-main.c
 msgid "Start with no window, to notify new messages"
@@ -674,12 +2184,230 @@ msgstr "Starten zonder venster, om nieuwe berichten te melden"
 msgid "Show the version"
 msgstr "Versie tonen"
 
+#: src/vg-main.c
+msgid "Show the call under way"
+msgstr "Het lopende gesprek tonen"
+
 #: src/vg-notify.c
 #, c-format
 msgid "%d new message"
 msgid_plural "%d new messages"
 msgstr[0] "%d nieuw bericht"
 msgstr[1] "%d nieuwe berichten"
+
+#: src/vg-notify.c
+#, c-format
+msgid "%d missed call"
+msgid_plural "%d missed calls"
+msgstr[0] "%d gemist gesprek"
+msgstr[1] "%d gemiste gesprekken"
+
+#. TRANSLATORS: tg:CallMessageVideoIncomingMissed and tg:CallMessageIncomingMissed
+#: src/vg-notify.c
+msgid "Missed Video Call"
+msgstr "Gemist videogesprek"
+
+#: src/vg-player.c
+msgid ""
+"This video cannot be played: there is no decoder for its format on this "
+"device."
+msgstr ""
+"Deze video kan niet worden afgespeeld: er is op dit apparaat geen decoder "
+"voor de indeling ervan."
+
+#: src/vg-player.c
+msgid "This video cannot be played."
+msgstr "Deze video kan niet worden afgespeeld."
+
+#: src/vg-player.c
+msgid "This video cannot be played: GStreamer is missing."
+msgstr "Deze video kan niet worden afgespeeld: GStreamer ontbreekt."
+
+#: src/vg-player.c
+msgid ""
+"This video cannot be played: GStreamer's GTK 4 video sink (gstreamer1.0-"
+"gtk4) is missing."
+msgstr ""
+"Deze video kan niet worden afgespeeld: de GTK 4-videosink van GStreamer "
+"(gstreamer1.0-gtk4) ontbreekt."
+
+#: src/vg-record-ui.c
+msgid "Record voice message"
+msgstr "Spraakbericht opnemen"
+
+#: src/vg-record-ui.c
+msgid "Record video message"
+msgstr "Videobericht opnemen"
+
+#: src/vg-recorder.c
+msgid "The recording could not be saved."
+msgstr "De opname kon niet worden opgeslagen."
+
+#: src/vg-profile.c
+msgid "Bio copied to clipboard."
+msgstr "Bio gekopieerd naar klembord."
+
+#: src/vg-profile.c
+msgid "Copy Username"
+msgstr "Gebruikersnaam kopiëren"
+
+#: src/vg-profile.c
+msgid "Edit bio"
+msgstr "Bio bewerken"
+
+#: src/vg-profile.c
+msgid "Copy link to profile"
+msgstr "Link naar profiel kopiëren"
+
+#: src/vg-profile.c
+msgid "Set Photo"
+msgstr "Foto instellen"
+
+#: src/vg-profile.c
+msgid "Edit Info"
+msgstr "Info bewerken"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "1 week"
+msgstr "1 week"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "1 month"
+msgstr "1 maand"
+
+#: src/vg-sessions.c src/vg-storage-page.c
+msgid "3 months"
+msgstr "3 maanden"
+
+#: src/vg-sessions.c
+msgid "6 months"
+msgstr "6 maanden"
+
+#: src/vg-sessions.c
+msgid "1 year"
+msgstr "1 jaar"
+
+#: src/vg-sessions.c
+msgid "Unknown error"
+msgstr "Onbekende fout"
+
+#: src/vg-sessions.c
+msgid "All other sessions terminated."
+msgstr "Alle andere sessies zijn beëindigd."
+
+#: src/vg-sessions.c
+msgid "Terminate sessions"
+msgstr "Sessies beëindigen"
+
+#: src/vg-sessions.c
+msgid "Are you sure you want to terminate all other sessions?"
+msgstr "Weet je zeker dat je alle andere sessies wilt beëindigen?"
+
+#: src/vg-sessions.c
+msgid "Terminate"
+msgstr "Beëindigen"
+
+#: src/vg-sessions.c
+msgid "Terminate session"
+msgstr "Sessie beëindigen"
+
+#: src/vg-sessions.c
+msgid "Are you sure you want to terminate this session?"
+msgstr "Weet je zeker dat je deze sessie wilt beëindigen?"
+
+#: src/vg-sessions.c
+msgid "Sessions self-destruct"
+msgstr "Sessies automatisch beëindigen"
+
+#: src/vg-sessions.c
+msgid "Current session"
+msgstr "Huidige sessie"
+
+#: src/vg-sessions.c
+msgid "Terminate All Other Sessions"
+msgstr "Alle andere sessies beëindigen"
+
+#: src/vg-sessions.c
+msgid "Logs out all devices except for this one."
+msgstr "Meldt alle apparaten af behalve dit."
+
+#: src/vg-sessions.c
+msgid "Active sessions"
+msgstr "Actieve sessies"
+
+#: src/vg-sessions.c
+msgid "Tap on a session to terminate it."
+msgstr "Tik op een sessie om die te beëindigen."
+
+#: src/vg-sessions.c
+msgid "Automatically terminate old sessions"
+msgstr "Oude sessies automatisch beëindigen"
+
+#: src/vg-sessions.c
+msgid "If inactive for"
+msgstr "Bij inactiviteit gedurende"
+
+#: src/vg-sessions.c src/vg-settings.c
+msgid "Devices"
+msgstr "Apparaten"
+
+#: src/vg-settings.c
+msgid "At once"
+msgstr "Meteen"
+
+#: src/vg-settings.c
+msgid "After a minute"
+msgstr "Na een minuut"
+
+#: src/vg-settings.c
+msgid "After 5 minutes"
+msgstr "Na 5 minuten"
+
+#: src/vg-settings.c
+msgid "After an hour"
+msgstr "Na een uur"
+
+#: src/vg-settings.c
+msgid "Change PIN"
+msgstr "Pincode wijzigen"
+
+#: src/vg-settings.c
+msgid "Set a PIN"
+msgstr "Pincode instellen"
+
+#: src/vg-settings.c
+msgid "Your PIN"
+msgstr "Je pincode"
+
+#: src/vg-settings.c
+msgid "Lock again"
+msgstr "Opnieuw vergrendelen"
+
+#: src/vg-settings.c
+msgid "Passcode Lock"
+msgstr "Toegangscode"
+
+#: src/vg-settings.c
+msgid "Remove the PIN"
+msgstr "Pincode verwijderen"
+
+#: src/vg-settings.c
+msgid ""
+"Locked chats open with the PIN; their messages are hidden in the list and in "
+"notifications. Lock a chat from its ⋮ menu, or by a long press on it in the "
+"list."
+msgstr ""
+"Vergrendelde chats openen met de pincode; hun berichten zijn verborgen in de "
+"lijst en in meldingen. Vergrendel een chat via zijn ⋮-menu of door hem in de "
+"lijst lang ingedrukt te houden."
+
+#: src/vg-settings.c
+msgid "On"
+msgstr "Aan"
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Off"
+msgstr "Uit"
 
 #: src/vg-settings.c
 #, c-format
@@ -705,129 +2433,12 @@ msgstr ""
 "VibeGram op dit apparaat heeft bewaard, zijn dan voorgoed weg."
 
 #: src/vg-settings.c
-msgid "Change PIN"
-msgstr "Pincode wijzigen"
+msgid "Privacy and Security"
+msgstr "Privacy en beveiliging"
 
 #: src/vg-settings.c
-msgid "Set a PIN"
-msgstr "Pincode instellen"
-
-#: src/vg-settings.c
-msgid "Your PIN"
-msgstr "Je pincode"
-
-#: src/vg-settings.c
-msgid "At once"
-msgstr "Meteen"
-
-#: src/vg-settings.c
-msgid "After a minute"
-msgstr "Na een minuut"
-
-#: src/vg-settings.c
-msgid "After 5 minutes"
-msgstr "Na 5 minuten"
-
-#: src/vg-settings.c
-msgid "After an hour"
-msgstr "Na een uur"
-
-#: src/vg-settings.c
-msgid "Lock again"
-msgstr "Opnieuw vergrendelen"
-
-#: src/vg-settings.c
-msgid "System default"
-msgstr "Systeemstandaard"
-
-#: src/vg-settings.c
-msgid "Light"
-msgstr "Licht"
-
-#: src/vg-settings.c
-msgid "Dark"
-msgstr "Donker"
-
-#: src/vg-settings.c
-msgid "Theme"
-msgstr "Thema"
-
-#: src/vg-settings.c
-msgid "Text size"
-msgstr "Tekstgrootte"
-
-#: src/vg-settings.c
-msgid "Smaller text"
-msgstr "Kleinere tekst"
-
-#: src/vg-settings.c
-msgid "Larger text"
-msgstr "Grotere tekst"
-
-#: src/vg-settings.c
-msgid "Are we still on for lunch tomorrow?"
-msgstr "Gaan we morgen nog samen lunchen?"
-
-#: src/vg-settings.c
-msgid "Yes! See you at noon by the river."
-msgstr "Ja! Tot twaalf uur bij de rivier."
-
-#: src/vg-settings.c
-msgid "Log out?"
-msgstr "Uitloggen?"
-
-#: src/vg-settings.c
-msgid ""
-"VibeGram forgets this account on this device: its chats, its files, and what "
-"was kept of deleted messages stay until you clear them."
-msgstr ""
-"VibeGram vergeet dit account op dit apparaat: de chats, de bestanden en wat "
-"er van verwijderde berichten is bewaard, blijven staan tot je ze wist."
-
-#: src/vg-settings.c
-msgid "Log out"
-msgstr "Uitloggen"
-
-#: src/vg-settings.c
-msgid "Ghost mode"
-msgstr "Spookmodus"
-
-#: src/vg-settings.c
-msgid "Read, write and be here without others being told"
-msgstr "Lezen, schrijven en er zijn zonder dat anderen het weten"
-
-#: src/vg-settings.c
-msgid "No read receipts"
-msgstr "Geen leesbevestigingen"
-
-#: src/vg-settings.c
-msgid "Messages you read stay unread for their senders"
-msgstr "Berichten die je leest, blijven ongelezen voor de afzender"
-
-#: src/vg-settings.c
-msgid "No typing status"
-msgstr "Geen typstatus"
-
-#: src/vg-settings.c
-msgid "Others do not see you typing"
-msgstr "Anderen zien niet dat je typt"
-
-#: src/vg-settings.c
-msgid "Stay offline"
-msgstr "Offline blijven"
-
-#: src/vg-settings.c
-msgid "You do not show as online"
-msgstr "Je wordt niet als online getoond"
-
-#: src/vg-settings.c
-msgid ""
-"A chat's ⋮ menu has Mark as read, for when you want a sender to know. "
-"VibeGram does not open stories, so it never marks one as seen."
-msgstr ""
-"Het ⋮-menu van een chat heeft Markeren als gelezen, voor als je wilt dat een "
-"afzender het weet. VibeGram opent geen verhalen en markeert er dus nooit een "
-"als gezien."
+msgid "Security"
+msgstr "Beveiliging"
 
 #: src/vg-settings.c
 msgid "Kept on this device"
@@ -858,52 +2469,36 @@ msgstr "Bewaarde berichten verwijderen"
 #: src/vg-settings.c
 msgid ""
 "What VibeGram keeps stays in its own folder on this device, and is never "
-"sent anywhere."
+"sent anywhere. Messages set to disappear (self-destructing, or deleted by a "
+"timer) are never kept."
 msgstr ""
 "Wat VibeGram bewaart, blijft in een eigen map op dit apparaat en wordt nooit "
-"ergens naartoe gestuurd."
-
-#: src/vg-settings.c
-msgid "Chat lock"
-msgstr "Chatvergrendeling"
-
-#: src/vg-settings.c
-msgid ""
-"Locked chats open with it; their messages are hidden in the list and in "
-"notifications"
-msgstr ""
-"Vergrendelde chats gaan ermee open; hun berichten zijn verborgen in de lijst "
-"en in meldingen"
-
-#: src/vg-settings.c
-msgid "Remove the PIN"
-msgstr "Pincode verwijderen"
-
-#: src/vg-settings.c
-msgid "Every locked chat opens without it again"
-msgstr "Alle vergrendelde chats gaan weer open zonder pincode"
-
-#: src/vg-settings.c
-msgid "Lock a chat from its ⋮ menu, or by a long press on it in the list."
-msgstr ""
-"Vergrendel een chat via het ⋮-menu of door hem in de lijst ingedrukt te "
-"houden."
+"ergens naartoe gestuurd. Berichten die moeten verdwijnen (zelfvernietigend "
+"of door een timer verwijderd) worden nooit bewaard."
 
 #: src/vg-settings.c
 msgid "Notifications"
 msgstr "Meldingen"
 
 #: src/vg-settings.c
+msgid "Message notifications"
+msgstr "Berichtmeldingen"
+
+#: src/vg-settings.c
 msgid "For new messages in chats that are not muted"
 msgstr "Voor nieuwe berichten in chats die niet gedempt zijn"
 
 #: src/vg-settings.c
-msgid "Show the message"
-msgstr "Bericht tonen"
+msgid "Message Preview"
+msgstr "Berichtvoorbeeld"
 
 #: src/vg-settings.c
 msgid "The sender and the text in the notification"
 msgstr "De afzender en de tekst in de melding"
+
+#: src/vg-settings.c
+msgid "Other"
+msgstr "Overig"
 
 #: src/vg-settings.c
 msgid "Run in the background"
@@ -918,126 +2513,462 @@ msgstr ""
 "telefoon, zodat nieuwe berichten worden gemeld"
 
 #: src/vg-settings.c
-msgid "Appearance"
-msgstr "Weergave"
+msgid "System default"
+msgstr "Systeemstandaard"
+
+#: src/vg-settings.c
+msgid "Change Folder"
+msgstr "Andere map"
+
+#: src/vg-settings.c
+msgid "Chat list swipe gesture"
+msgstr "Veegbeweging in de chatlijst"
+
+#: src/vg-settings.c
+msgid "Chat Settings"
+msgstr "Chatinstellingen"
+
+#: src/vg-settings.c
+msgid "Message text size"
+msgstr "Tekstgrootte van berichten"
+
+#: src/vg-settings.c
+msgid "Good morning! 👋"
+msgstr "Goedemorgen! 👋"
+
+#: src/vg-settings.c
+msgid "Do you know what time it is?"
+msgstr "Weet je hoe laat het is?"
+
+#: src/vg-settings.c
+msgid "It's morning in Tokyo 😎"
+msgstr "Het is ochtend in Tokio 😎"
 
 #: src/vg-settings.c
 msgid ""
-"Text size changes the messages in chats. All of VibeGram's text also follows "
-"the system's font size."
+"The message text size changes the messages in chats. All of VibeGram's text "
+"also follows the system's font size."
 msgstr ""
-"De tekstgrootte geldt voor de berichten in chats. Alle tekst van VibeGram "
-"volgt ook de lettergrootte van het systeem."
+"De tekstgrootte van berichten verandert de berichten in chats. Alle tekst "
+"van VibeGram volgt ook de lettergrootte van het systeem."
+
+#: src/vg-settings.c
+msgid "Message corners"
+msgstr "Hoeken van berichten"
+
+#: src/vg-settings.c
+msgid "Swipe to the left"
+msgstr "Naar links vegen"
+
+#: src/vg-settings.c
+msgid ""
+"Set up which action you want to perform each time you swipe to left in the "
+"chat list."
+msgstr "Kies wat er gebeurt als je in de chatlijst naar links veegt."
+
+#: src/vg-settings.c
+msgid "Log out"
+msgstr "Uitloggen"
+
+#: src/vg-settings.c
+msgid ""
+"Are you sure you want to log out?\n"
+"\n"
+"VibeGram forgets this account on this device: its chats and its files. What "
+"was kept of deleted messages stays until you clear it."
+msgstr ""
+"Weet je zeker dat je wilt afmelden?\n"
+"\n"
+"VibeGram vergeet dit account op dit apparaat: de chats en de bestanden. Wat "
+"van verwijderde berichten bewaard is, blijft tot je het wist."
+
+#: src/vg-settings.c
+msgid "Log Out"
+msgstr "Afmelden"
+
+#: src/vg-settings.c
+msgid "Alternative options"
+msgstr "Andere opties"
+
+#: src/vg-settings.c
+msgid "Set a Passcode"
+msgstr "Een toegangscode instellen"
+
+#: src/vg-settings.c
+msgid "Lock chats with a PIN so that others can't open them."
+msgstr "Vergrendel chats met een pincode zodat anderen ze niet kunnen openen."
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Clear Cache"
+msgstr "Cache wissen"
+
+#: src/vg-settings.c
+msgid "Free up disk space on your device; your media will stay in the cloud."
+msgstr "Maak ruimte vrij op je apparaat; je media blijven in de cloud."
+
+#: src/vg-settings.c
+msgid ""
+"Logging out removes this account from VibeGram on this device. You stay "
+"signed in on your other devices."
+msgstr ""
+"Afmelden verwijdert dit account uit VibeGram op dit apparaat. Op je andere "
+"apparaten blijf je aangemeld."
+
+#: src/vg-settings.c
+msgid "Copied to clipboard"
+msgstr "Gekopieerd naar klembord"
 
 #: src/vg-settings.c
 msgid "Account"
 msgstr "Account"
 
+#: src/vg-settings.c
+msgid "Last name"
+msgstr "Achternaam"
+
+#: src/vg-settings.c
+msgid ""
+"You can add a few lines about yourself. Anyone who opens your profile will "
+"see this text."
+msgstr ""
+"Je kunt een paar regels over jezelf toevoegen. Iedereen die je profiel "
+"opent, ziet deze tekst."
+
+#: src/vg-settings.c
+msgid "Your Info"
+msgstr "Jouw info"
+
+#: src/vg-settings.c
+msgid "Pictures"
+msgstr "Afbeeldingen"
+
+#: src/vg-settings.c
+msgid "Set Profile Photo"
+msgstr "Profielfoto instellen"
+
+#: src/vg-settings.c
+#, c-format
+msgid ""
+"VibeGram for VibeOS v%s\n"
+"TDLib %s"
+msgstr ""
+"VibeGram voor VibeOS v%s\n"
+"TDLib %s"
+
+#: src/vg-settings.c
+msgid "Number, Username, Bio"
+msgstr "Nummer, gebruikersnaam, bio"
+
+#: src/vg-settings.c
+msgid "Text Size, Night Mode, Swipe Gesture"
+msgstr "Tekstgrootte, nachtmodus, veeggebaar"
+
+#: src/vg-settings.c
+msgid "Passcode Lock, Kept Messages"
+msgstr "Toegangscode, bewaarde berichten"
+
+#: src/vg-settings.c
+msgid "Message Preview, Background"
+msgstr "Berichtvoorbeeld, achtergrond"
+
+#: src/vg-settings.c src/vg-storage-page.c
+msgid "Data and Storage"
+msgstr "Data en opslag"
+
+#: src/vg-settings.c
+msgid "Media download settings"
+msgstr "Instellingen voor media downloaden"
+
+#: src/vg-settings.c
+msgid "Chat Folders"
+msgstr "Chatmappen"
+
+#: src/vg-settings.c
+msgid "Sort chats into folders"
+msgstr "Chats in mappen sorteren"
+
+#: src/vg-settings.c
+msgid "Manage connected devices"
+msgstr "Verbonden apparaten beheren"
+
+#: src/vg-settings.c
+msgid "Help"
+msgstr "Hulp"
+
+#: src/vg-settings.c
+msgid "Telegram FAQ"
+msgstr "Telegram-FAQ"
+
+#: src/vg-settings.c
+msgid "Privacy Policy"
+msgstr "Privacybeleid"
+
+#: src/vg-sponsored.c
+msgid "what's this?"
+msgstr "wat is dit?"
+
+#: src/vg-sponsored.c
+msgid "Ad"
+msgstr "Advertentie"
+
+#: src/vg-sponsored.c
+msgid "Recommended"
+msgstr "Aanbevolen"
+
+#: src/vg-sponsored.c
+msgid "Sponsored"
+msgstr "Gesponsord"
+
+#: src/vg-storage-page.c
+#, c-format
+msgid "%d GB"
+msgstr "%d GB"
+
+#: src/vg-storage-page.c
+msgid "Counting…"
+msgstr "Berekenen…"
+
+#: src/vg-storage-page.c
+msgid "Not known"
+msgstr "Onbekend"
+
+#. TRANSLATORS: what VibeGram's downloaded files take, and the limit: "Using 1.2 GB of 2 GB"
+#: src/vg-storage-page.c
+#, c-format
+msgid "Using %s of %s"
+msgstr "%s van %s gebruikt"
+
+#: src/vg-storage-page.c
+msgid "Photos"
+msgstr "Foto's"
+
+#: src/vg-storage-page.c
+msgid "Videos"
+msgstr "Video's"
+
+#: src/vg-storage-page.c
+msgid "Voice and music"
+msgstr "Spraak en muziek"
+
+#. TRANSLATORS: thumbnails, avatars and stickers, in Settings > Storage's list of what the files take
+#: src/vg-storage-page.c
+msgid "Previews and stickers"
+msgstr "Voorbeelden en stickers"
+
+#. TRANSLATORS: a kind of file and what it takes: "Photos 120 MB"
+#: src/vg-storage-page.c
+#, c-format
+msgctxt "storage kind and size"
+msgid "%s %s"
+msgstr "%s %s"
+
+#: src/vg-storage-page.c
+msgid "Nothing downloaded"
+msgstr "Niets gedownload"
+
+#: src/vg-storage-page.c
+msgid "Maximum cache size"
+msgstr "Maximale cachegrootte"
+
+#: src/vg-storage-page.c
+msgid "3 days"
+msgstr "3 dagen"
+
+#: src/vg-storage-page.c
+msgid "Forever"
+msgstr "Voor altijd"
+
+#: src/vg-storage-page.c
+msgid "Keep Media"
+msgstr "Media bewaren"
+
+#: src/vg-storage-page.c
+msgid "The cache could not be cleared"
+msgstr "De cache kon niet worden gewist"
+
+#: src/vg-storage-page.c
+msgid "There was nothing to clear"
+msgstr "Er was niets om te wissen"
+
+#. TRANSLATORS: after Clear cache: "120 MB freed"
+#: src/vg-storage-page.c
+#, c-format
+msgid "%s freed"
+msgstr "%s vrijgemaakt"
+
+#: src/vg-storage-page.c
+msgid "Clear the cache?"
+msgstr "Cache wissen?"
+
+#: src/vg-storage-page.c
+msgid ""
+"Downloaded photos, videos, voice messages and files are deleted from this "
+"device. They stay in Telegram, and download again when you open them."
+msgstr ""
+"Gedownloade foto's, video's, spraakberichten en bestanden worden van dit "
+"apparaat verwijderd. Ze blijven in Telegram en worden opnieuw gedownload als "
+"je ze opent."
+
+#: src/vg-storage-page.c
+msgid "Clear"
+msgstr "Wissen"
+
+#: src/vg-storage-page.c
+msgid "Storage Usage"
+msgstr "Opslaggebruik"
+
+#: src/vg-storage-page.c
+msgid "On this device"
+msgstr "Op dit apparaat"
+
+#: src/vg-storage-page.c
+msgid ""
+"All media will stay in the Telegram cloud and can be re-downloaded if you "
+"need it again."
+msgstr ""
+"Alle media blijven in de Telegram-cloud en kunnen opnieuw worden gedownload "
+"als je ze weer nodig hebt."
+
+#: src/vg-storage-page.c
+msgid "All chats"
+msgstr "Alle chats"
+
+#: src/vg-storage-page.c
+msgid ""
+"Media not opened for longer than this is deleted from this device. It stays "
+"in Telegram, and downloads again when you open it."
+msgstr ""
+"Media die langer niet geopend zijn, worden van dit apparaat verwijderd. Ze "
+"blijven in Telegram en worden opnieuw gedownload als je ze opent."
+
+#: src/vg-storage-page.c
+msgid ""
+"When the cache passes this size, the media opened longest ago is deleted. "
+"What you saved elsewhere is never deleted."
+msgstr ""
+"Als de cache groter wordt dan dit, worden de media die het langst geleden "
+"geopend zijn verwijderd. Wat je elders hebt bewaard, wordt nooit verwijderd."
+
+#: src/vg-storage-page.c
+msgid "Never"
+msgstr "Nooit"
+
+#: src/vg-storage-page.c
+msgid "In private chats"
+msgstr "In privéchats"
+
+#: src/vg-storage-page.c
+msgid "In private chats and groups"
+msgstr "In privéchats en groepen"
+
+#: src/vg-storage-page.c
+msgid "In all chats, channels too"
+msgstr "In alle chats, ook kanalen"
+
+#: src/vg-storage-page.c
+msgid "When using mobile data"
+msgstr "Bij mobiele data"
+
+#: src/vg-storage-page.c
+msgid "When connected on Wi-Fi"
+msgstr "Bij verbinding via wifi"
+
+#: src/vg-storage-page.c
+msgid "Types of media"
+msgstr "Soorten media"
+
+#: src/vg-storage-page.c
+#, c-format
+msgid ""
+"Where they do not download by themselves, photos show as small previews and "
+"videos as their first picture: a tap downloads one. Videos download by "
+"themselves up to %d MB, files up to %d MB."
+msgstr ""
+"Waar ze niet vanzelf downloaden, verschijnen foto’s als kleine voorbeelden "
+"en video’s als hun eerste beeld: een tik downloadt ze. Video’s downloaden "
+"vanzelf tot %d MB, bestanden tot %d MB."
+
+#: src/vg-storage-page.c
+msgid "Reset settings"
+msgstr "Instellingen herstellen"
+
+#: src/vg-storage-page.c
+msgid "Are you sure you want to reset auto-download settings?"
+msgstr ""
+"Weet je zeker dat je de instellingen voor automatisch downloaden wilt "
+"herstellen?"
+
+#: src/vg-storage-page.c
+msgid "Reset"
+msgstr "Herstellen"
+
+#: src/vg-storage-page.c
+msgid "Disk and network usage"
+msgstr "Schijf- en netwerkgebruik"
+
+#: src/vg-storage-page.c
+msgid "Automatic media download"
+msgstr "Media automatisch downloaden"
+
+#: src/vg-storage-page.c
+msgid "Reset Auto-Download Settings"
+msgstr "Automatisch downloaden herstellen"
+
 #: src/vg-store.c
 msgid "Deleted account"
 msgstr "Verwijderd account"
 
-#: src/vg-text-size.c
-msgid "Small"
-msgstr "Klein"
+#: src/vg-viewer.c
+msgid "Pause"
+msgstr "Pauzeren"
 
-#: src/vg-text-size.c
-msgid "Default"
-msgstr "Standaard"
+#: src/vg-viewer.c
+msgid "Play"
+msgstr "Afspelen"
 
-#: src/vg-text-size.c
-msgid "Large"
-msgstr "Groot"
+#: src/vg-viewer.c
+msgid "This photo cannot be shown."
+msgstr "Deze foto kan niet worden weergegeven."
 
-#: src/vg-text-size.c
-msgid "Larger"
-msgstr "Groter"
+#. TRANSLATORS: the photo or video shown, of the chat's: "3 of 12"
+#: src/vg-viewer.c
+#, c-format
+msgid "%u of %u"
+msgstr "%u van %u"
 
-#: src/vg-text-size.c
-msgid "Largest"
-msgstr "Grootst"
+#: src/vg-viewer.c
+msgid "Position"
+msgstr "Positie"
 
-#: src/vg-ui.c
-msgid "Cancel"
-msgstr "Annuleren"
+#: src/vg-viewer.c
+msgid "Full screen"
+msgstr "Volledig scherm"
 
-#: src/vg-window.c
-msgid "TDLib"
-msgstr "TDLib"
-
-#: src/vg-window.c
+#: src/vg-voice.c
 msgid ""
-"The messaging library TDLib, © Aliaksei Levin and Arseny Smirnov, under the "
-"Boost Software Licence 1.0: <a href=\"https://github.com/tdlib/"
-"td\">github.com/tdlib/td</a>"
+"This voice message cannot be played: there is no decoder for its format on "
+"this device."
 msgstr ""
-"De berichtenbibliotheek TDLib, © Aliaksei Levin en Arseny Smirnov, onder de "
-"Boost Software License 1.0: <a href=\"https://github.com/tdlib/"
-"td\">github.com/tdlib/td</a>"
+"Dit spraakbericht kan niet worden afgespeeld: er is op dit apparaat geen "
+"decoder voor de indeling ervan."
 
-#: src/vg-window.c
-msgid "QR Code generator"
-msgstr "QR Code generator"
-
-#: src/vg-window.c
-msgid ""
-"QR codes by Project Nayuki's QR Code generator library, under the MIT "
-"licence: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
-"library\">nayuki.io</a>"
+#: src/vg-voice.c
+msgid "This voice message cannot be played: the sound output is not available."
 msgstr ""
-"QR-codes via de bibliotheek QR Code generator van Project Nayuki, onder de "
-"MIT-licentie: <a href=\"https://www.nayuki.io/page/qr-code-generator-"
-"library\">nayuki.io</a>"
+"Dit spraakbericht kan niet worden afgespeeld: de geluidsuitvoer is niet "
+"beschikbaar."
 
-#: src/vg-window.c
-msgid "Font Awesome"
-msgstr "Font Awesome"
+#: src/vg-voice.c
+msgid "This voice message cannot be played."
+msgstr "Dit spraakbericht kan niet worden afgespeeld."
 
-#: src/vg-window.c
-msgid ""
-"Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: <a "
-"href=\"https://fontawesome.com\">fontawesome.com</a>"
-msgstr ""
-"Pictogrammen uit Font Awesome Free van Fonticons, Inc., onder CC BY 4.0: <a "
-"href=\"https://fontawesome.com\">fontawesome.com</a>"
+#: src/vg-voice.c
+msgid "This voice message cannot be played: GStreamer is missing."
+msgstr "Dit spraakbericht kan niet worden afgespeeld: GStreamer ontbreekt."
 
-#: src/vg-window.c
-msgid "Licence"
-msgstr "Licentie"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram is free software under the GNU General Public License, version 3 or "
-"(at your option) any later version: <a href=\"https://www.gnu.org/licenses/"
-"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. It comes with no warranty."
-msgstr ""
-"VibeGram is vrije software onder de GNU General Public License, versie 3 of "
-"(naar keuze) een latere versie: <a href=\"https://www.gnu.org/licenses/"
-"gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. Er wordt geen garantie gegeven."
-
-#: src/vg-window.c
-msgid "Unofficial"
-msgstr "Onofficieel"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram is an unofficial Telegram client, not affiliated with Telegram."
-msgstr ""
-"VibeGram is een onofficiële Telegram-client, niet verbonden aan Telegram."
-
-#: src/vg-window.c
-msgid "Your data"
-msgstr "Je gegevens"
-
-#: src/vg-window.c
-msgid ""
-"VibeGram talks only to the messaging service's own servers. It sends nothing "
-"anywhere else: no statistics, no crash reports. What it keeps of deleted and "
-"edited messages stays on this device."
-msgstr ""
-"VibeGram praat alleen met de eigen servers van de berichtendienst. Het "
-"stuurt niets ergens anders heen: geen statistieken, geen crashrapporten. Wat "
-"het van verwijderde en bewerkte berichten bewaart, blijft op dit apparaat."
+#: src/vg-voice.c
+msgid "This voice message could not be downloaded."
+msgstr "Dit spraakbericht kon niet worden gedownload."
 
 #: src/vg-window.c
 msgid "No chat chosen"

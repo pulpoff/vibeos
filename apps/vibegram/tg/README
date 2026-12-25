@@ -1,0 +1,80 @@
+Telegram Android's design in VibeGram
+======================================
+
+VibeGram is an unofficial app that uses the Telegram API. From 0.2.5+7 on it looks and behaves as Telegram for
+Android 13.4.6 does, 1:1: its screens, menus, buttons, sizes and motion, with VibeGram's own name and without
+Telegram's logo or the features VibeGram lacks. The design spec, with the values read from Telegram's source, is
+kept outside the tree (the work folder's SPEC.md and extract/); this folder is what the app is built from.
+
+What is here
+------------
+
+  palette/tg-palette.json   every Telegram colour key, day ("Blue": ThemeColors defaults + bluebubbles.attheme)
+                            and night ("Dark Blue": darkblue.attheme), with Telegram's fallbacks applied
+  palette/tg-roles.ini      the keys VibeGram uses, in order, and what each is under the Business UI theme (a
+                            libvibeos role); also the values Telegram computes as it runs (day=, night=)
+  icons/manifest.tsv        Telegram's icons, Lotties and pattern that VibeGram uses, and where each comes from
+  icons/vector/             its vector drawables as symbolic SVGs: icon theme names tg-NAME-symbolic
+  icons/mask/               its xxhdpi bitmaps as white alpha masks, 3 px per dp (src/tg/vg-tg-icon.h)
+  lottie/                   its Lottie icons (the tab icons, the swipe actions, the archive, Chat Folders'), as
+                            they are
+  wallpaper/                its default wallpaper pattern
+  vibegram-tg.gresource.xml all of these and the stylesheets, as resources under /vibeos/VibeGram
+  tools/                    gen-palette.py (run by meson); make-palette.py, make-icons.py, vd2svg.py and
+                            lottie2svg.py (run by hand, for a new Telegram version or a manifest change);
+                            ref-render.py and compare.py (the comparison)
+  tests/                    test-tg (no display) and tg-demo (the tab bar on weston; the comparison's program)
+
+The C side is src/tg/: vg-tg-theme (the colours by mode, the stylesheets), vg-tg-motion (Telegram's curves),
+vg-tg-icon (the masks), vg-tg-lottie (rlottie), vg-tg-tabs (the bottom tab bar), vg-tg-dump (VG_LAYOUT_DUMP) and
+tg.css (the metrics of the widgets GTK draws). Units: 1 Telegram dp is 1 GTK px (phones run at scale 3, as xxhdpi);
+Telegram's text sizes, which it gives in dp, are the same numbers in sp, so VibeOS's font size still scales them.
+
+Colours
+-------
+
+Code asks vg_tg_color (VG_TG_<KEY>) as it draws; stylesheets use @tg_<key>, Telegram's own key names
+(@tg_chats_name, @tg_chat_outBubble). Day or night follows VibeOS's light or dark (and VibeGram's Theme setting,
+which sets that scheme for VibeGram). Under the Business UI theme each key is its libvibeos role instead
+(tg-roles.ini), so Business restyles VibeGram as it restyles the other apps; the glass, the menus and the dialogs
+also carry libvibeos's classes (.vibeos-card, ...) for it. VIBEGRAM_TG_MODE=day|night|business decides over all of
+this, for tests and the comparison.
+
+To add a key: add it to tg-roles.ini with its Business role (meson regenerates the rest). tg-palette.json itself is
+made from a checkout of Telegram by tools/make-palette.py; it changes only with a new Telegram version.
+
+Icons
+-----
+
+Add a line to icons/manifest.tsv and run
+
+    python3 -I tg/tools/make-icons.py TELEGRAM_CHECKOUT
+
+with a checkout of https://github.com/DrKLO/Telegram (13.4.6, commit 4a0740dc). It converts what the manifest
+lists, removes what it no longer lists and writes vibegram-tg.gresource.xml. Needs ImageMagick 7.
+
+Lottie
+------
+
+Animated icons, stickers and emoji go through rlottie (Debian's librlottie: Build-Depends librlottie-dev). Telegram
+plays its UI Lotties forward as a thing is chosen and back as it is left; vg_tg_lottie_play () does the same.
+
+The comparison
+--------------
+
+    python3 -I tg/tools/compare.py BUILD_DIR OUTDIR [--theme day|night|both] [--select N]
+
+draws the tab bar as Telegram's numbers say (ref-render.py, an independent drawing with pycairo, its Lottie frames
+from lottie2svg.py rather than rlottie) and as VibeGram draws it (tg-demo on a headless weston, VIBEOS_SHOT at scale
+3, 360x760 dp like the S10e), and prints how far apart they are, with a picture of the difference. Widgets that
+draw themselves also report each piece they draw with VG_LAYOUT_DUMP=FILE (src/tg/vg-tg-dump.h), next to
+VIBEOS_DUMP's widget tree. ref-render.py draws the chat list and the chat too (--scene chatlist,chat): the screens
+of 0.2.5+7 are compared against those.
+
+Licences
+--------
+
+Telegram for Android is GPL-2.0-or-later. Its icons, Lotties, pattern and colours here are its own, unchanged but
+for the format (debian/copyright). VibeGram is GPL-3.0-or-later, which GPL-2.0-or-later allows them into. They are
+published only once the tree's GPL licence is live (the owner's decision D12, 2026-12-23); until then this folder
+stays on its branch. Telegram's API terms: no Telegram logo, and the app is never presented as official.

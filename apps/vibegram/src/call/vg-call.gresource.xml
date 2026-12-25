@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the calls' stylesheet and glyphs, beside the app's own (vibegram.gresource.xml): Font Awesome Free 7.0.0 solid
+     glyphs (Fonticons, Inc., CC BY 4.0, data/fontawesome/LICENSE.txt), unchanged, named as symbolic icons -->
+<gresources>
+  <gresource prefix="/vibeos/VibeGram">
+    <file alias="call.css">call/vg-call.css</file>
+    <file alias="icons/scalable/actions/vg-call-symbolic.svg">fontawesome/phone.svg</file>
+    <file alias="icons/scalable/actions/vg-call-mic-symbolic.svg">fontawesome/microphone.svg</file>
+    <file alias="icons/scalable/actions/vg-call-mic-off-symbolic.svg">fontawesome/microphone-slash.svg</file>
+    <file alias="icons/scalable/actions/vg-call-video-symbolic.svg">fontawesome/video.svg</file>
+    <file alias="icons/scalable/actions/vg-call-video-off-symbolic.svg">fontawesome/video-slash.svg</file>
+    <file alias="icons/scalable/actions/vg-call-speaker-symbolic.svg">fontawesome/volume-high.svg</file>
+    <file alias="icons/scalable/actions/vg-call-earpiece-symbolic.svg">fontawesome/ear-listen.svg</file>
+    <file alias="icons/scalable/actions/vg-call-flip-symbolic.svg">fontawesome/camera-rotate.svg</file>
+    <file alias="icons/scalable/actions/vg-call-minimize-symbolic.svg">fontawesome/down-left-and-up-right-to-center.svg</file>
+  </gresource>
+</gresources>

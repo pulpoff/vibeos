@@ -12,7 +12,7 @@ int vg_model_photo_target = 960;
 void
 vg_file_info_init_from_json (VgFileInfo *file, JsonObject *object)
 {
-  JsonObject *local = vg_json_object (object, "local");
+  JsonObject *local = vg_json_object (object, "local"), *remote = vg_json_object (object, "remote");
 
   memset (file, 0, sizeof *file);
   file->path = g_strdup ("");
@@ -28,6 +28,15 @@ vg_file_info_init_from_json (VgFileInfo *file, JsonObject *object)
       file->path = g_strdup (vg_json_string (local, "path"));
       file->complete = vg_json_bool (local, "is_downloading_completed");
       file->downloaded = vg_json_int (local, "downloaded_size");
+      file->download_offset = vg_json_int (local, "download_offset");
+      file->prefix = vg_json_int (local, "downloaded_prefix_size");
+      file->active = vg_json_bool (local, "is_downloading_active");
+    }
+  if (remote)
+    {
+      file->uploaded = vg_json_int (remote, "uploaded_size");
+      file->uploading = vg_json_bool (remote, "is_uploading_active");
+      file->upload_done = vg_json_bool (remote, "is_uploading_completed");
     }
 }
 
@@ -55,6 +64,8 @@ clear_content (VgMessage *self)
   vg_text_clear (&self->text);
   vg_file_info_clear (&self->file);
   vg_file_info_clear (&self->thumb);
+  vg_file_info_clear (&self->full);
+  vg_file_info_clear (&self->preview);
   g_clear_pointer (&self->minithumb, g_bytes_unref);
   g_clear_pointer (&self->waveform, g_free);
   g_clear_pointer (&self->file_name, g_free);
@@ -64,7 +75,7 @@ clear_content (VgMessage *self)
   g_clear_pointer (&self->service_users, g_free);
   self->n_waveform = self->n_service_users = 0;
   self->width = self->height = self->duration = 0;
-  self->sticker_animated = self->listened = FALSE;
+  self->sticker_animated = self->listened = self->streamable = FALSE;
   self->service = VG_SERVICE_NONE;
 }
 
@@ -79,6 +90,10 @@ vg_message_take_content (VgMessage *self, VgMessage *from)
   memset (&from->file, 0, sizeof from->file);
   self->thumb = from->thumb;
   memset (&from->thumb, 0, sizeof from->thumb);
+  self->full = from->full;
+  memset (&from->full, 0, sizeof from->full);
+  self->preview = from->preview;
+  memset (&from->preview, 0, sizeof from->preview);
   self->minithumb = g_steal_pointer (&from->minithumb);
   self->waveform = g_steal_pointer (&from->waveform);
   self->file_name = g_steal_pointer (&from->file_name);
@@ -93,6 +108,7 @@ vg_message_take_content (VgMessage *self, VgMessage *from)
   TAKE (duration);
   TAKE (sticker_animated);
   TAKE (listened);
+  TAKE (streamable);
   self->kind = from->kind;
   self->service = from->service;
 #undef TAKE
@@ -106,6 +122,7 @@ vg_message_finalize (GObject *object)
   clear_content (self);
   vg_message_invalidate (self);
   g_free (self->author_signature);
+  g_free (self->send_error);
   g_free (self->origin_name);
   G_OBJECT_CLASS (vg_message_parent_class)->finalize (object);
 }
@@ -177,8 +194,8 @@ photo (VgMessage *self, JsonObject *photo)
 {
   JsonArray *sizes = vg_json_array (photo, "sizes");
   guint n = sizes ? json_array_get_length (sizes) : 0;
-  JsonObject *best = NULL, *largest = NULL;
-  int best_side = G_MAXINT, largest_side = 0;
+  JsonObject *best = NULL, *largest = NULL, *preview = NULL;
+  int best_side = G_MAXINT, largest_side = 0, preview_side = 0;
 
   minithumb (self, photo);
   for (guint i = 0; i < n; i++)
@@ -190,6 +207,12 @@ photo (VgMessage *self, JsonObject *photo)
         {
           largest = size;
           largest_side = side;
+        }
+      /* the preview: the largest up to 320 px (Telegram's "m"); none without one (the minithumbnail then) */
+      if (side <= 320 && side > preview_side)
+        {
+          preview = size;
+          preview_side = side;
         }
       if (side >= vg_model_photo_target && side < best_side)
         {
@@ -206,6 +229,10 @@ photo (VgMessage *self, JsonObject *photo)
     }
   vg_file_info_clear (&self->file);
   vg_file_info_init_from_json (&self->file, best ? vg_json_object (best, "photo") : NULL);
+  vg_file_info_clear (&self->full);
+  vg_file_info_init_from_json (&self->full, largest ? vg_json_object (largest, "photo") : NULL);
+  vg_file_info_clear (&self->preview);
+  vg_file_info_init_from_json (&self->preview, preview ? vg_json_object (preview, "photo") : NULL);
 }
 
 static void
@@ -257,6 +284,8 @@ vg_message_set_content (VgMessage *self, JsonObject *content)
   clear_content (self);
   vg_file_info_init_from_json (&self->file, NULL);
   vg_file_info_init_from_json (&self->thumb, NULL);
+  vg_file_info_init_from_json (&self->full, NULL);
+  vg_file_info_init_from_json (&self->preview, NULL);
   self->kind = VG_CONTENT_UNSUPPORTED;
   if (g_str_equal (type, "messageText"))
     {
@@ -281,6 +310,7 @@ vg_message_set_content (VgMessage *self, JsonObject *content)
       self->duration = vg_json_int (o, "duration");
       self->file_name = g_strdup (vg_json_string (o, "file_name"));
       self->mime_type = g_strdup (vg_json_string (o, "mime_type"));
+      self->streamable = video ? vg_json_bool (o, "supports_streaming") : TRUE;
       minithumb (self, o);
       thumbnail (self, o);
       vg_file_info_clear (&self->file);
@@ -351,7 +381,58 @@ vg_message_set_content (VgMessage *self, JsonObject *content)
       vg_file_info_clear (&self->file);
       vg_file_info_init_from_json (&self->file, vg_json_object (o, "document"));
     }
-  else if (g_str_equal (type, "messageLocation") || g_str_equal (type, "messageVenue"))
+  else if (g_str_equal (type, "messageAnimatedEmoji"))
+    {
+      /* an emoji alone, with the sticker Telegram animates it with (Telegram's emojiAnimatedSticker) */
+      JsonObject *animated = vg_json_object (content, "animated_emoji");
+      JsonObject *sticker = vg_json_object (animated, "sticker");
+
+      self->kind = VG_CONTENT_EMOJI;
+      vg_text_clear (&self->text);
+      self->text.text = g_strdup (vg_json_string (content, "emoji"));
+      self->emoji = g_strdup (self->text.text);
+      self->width = vg_json_int (animated, "sticker_width");
+      self->height = vg_json_int (animated, "sticker_height");
+      if (sticker)
+        {
+          self->sticker_animated = g_str_equal (vg_json_member_type (sticker, "format"), "stickerFormatTgs");
+          thumbnail (self, sticker);
+          vg_file_info_clear (&self->file);
+          vg_file_info_init_from_json (&self->file, vg_json_object (sticker, "sticker"));
+        }
+    }
+  else if (g_str_equal (type, "messageDice"))
+    {
+      /* for now as text: the dice's emoji and what it rolled (0 while it rolls) */
+      int value = vg_json_int (content, "value");
+
+      self->kind = VG_CONTENT_TEXT;
+      vg_text_clear (&self->text);
+      self->text.text = value > 0 ? g_strdup_printf ("%s %d", vg_json_string (content, "emoji"), value)
+                                  : g_strdup (vg_json_string (content, "emoji"));
+    }
+  else if (g_str_equal (type, "messageGame"))
+    {
+      /* for now as text: the game's title in bold, and its text or description under it */
+      JsonObject *game = vg_json_object (content, "game");
+      JsonObject *about = vg_json_object (game, "text");
+      const char *title = vg_json_string (game, "title");
+      const char *text = about && *vg_json_string (about, "text") ? vg_json_string (about, "text")
+                                                                   : vg_json_string (game, "description");
+
+      self->kind = VG_CONTENT_TEXT;
+      vg_text_clear (&self->text);
+      self->text.text = *text ? g_strdup_printf ("%s\n%s", title, text) : g_strdup (title);
+      if (*title)
+        {
+          self->text.entities = g_new0 (VgEntity, 1);
+          self->text.entities[0].kind = VG_ENTITY_BOLD;
+          self->text.entities[0].end = strlen (title);
+          self->text.n_entities = 1;
+        }
+    }
+  else if (g_str_equal (type, "messageLocation") || g_str_equal (type, "messageVenue") ||
+           g_str_equal (type, "messageLiveLocation"))
     {
       self->kind = VG_CONTENT_LOCATION;
       o = vg_json_object (content, "venue");
@@ -434,8 +515,17 @@ vg_message_new_from_json (JsonObject *object)
   self->edit_date = vg_json_int (object, "edit_date");
   self->outgoing = vg_json_bool (object, "is_outgoing");
   self->channel_post = vg_json_bool (object, "is_channel_post");
+  self->album_id = vg_json_int (object, "media_album_id");
   self->pending = g_str_equal (sending, "messageSendingStatePending");
   self->failed = g_str_equal (sending, "messageSendingStateFailed");
+  self->ephemeral = vg_json_object (object, "self_destruct_type") != NULL ||
+                    vg_json_double (object, "self_destruct_in") > 0 || vg_json_double (object, "auto_delete_in") > 0;
+  if (self->failed)
+    {
+      const char *why = vg_json_string (vg_json_object (vg_json_object (object, "sending_state"), "error"), "message");
+
+      self->send_error = *why ? g_strdup (why) : NULL;
+    }
   self->author_signature = g_strdup (vg_json_string (object, "author_signature"));
   if (g_str_equal (vg_json_type (reply), "messageReplyToMessage"))
     {
@@ -664,6 +754,8 @@ user_from_json (JsonObject *object)
   vg_user_status_from_json (vg_json_object (object, "status"), &user->status, &user->status_time);
   user->bot = g_str_equal (type, "userTypeBot");
   user->deleted = g_str_equal (type, "userTypeDeleted");
+  user->premium = vg_json_bool (object, "is_premium");
+  user->contact = vg_json_bool (object, "is_contact");
   return user;
 }
 
@@ -755,6 +847,10 @@ vg_event_new_from_json (JsonNode *node)
         event->message = vg_message_new_from_json (o);
       else if (g_str_equal (type, "chats"))
         event->ids = ids_from_json (vg_json_array (o, "chat_ids"));
+      else if (g_str_equal (type, "users") || g_str_equal (type, "importedContacts"))
+        event->ids = ids_from_json (vg_json_array (o, "user_ids"));
+      else if (g_str_equal (type, "createdBasicGroupChat"))
+        event->chat_id = vg_json_int (o, "chat_id");
       else if (g_str_equal (type, "chat"))
         event->chat = chat_from_json (o);
       else if (g_str_equal (type, "user"))
@@ -912,6 +1008,8 @@ vg_event_new_from_json (JsonNode *node)
       event->chat_id = event->message->chat_id;
       event->id = vg_json_int (o, "old_message_id");
       event->flag = g_str_equal (type, "updateMessageSendFailed");
+      if (event->flag)
+        event->text = g_strdup (vg_json_string (vg_json_object (o, "error"), "message"));
     }
   else if (g_str_equal (type, "updateMessageContent"))
     {
@@ -940,10 +1038,30 @@ vg_event_new_from_json (JsonNode *node)
       event->kind = VG_EVENT_FILE;
       vg_file_info_init_from_json (&event->file, vg_json_object (o, "file"));
     }
+  else if (g_str_equal (type, "updateFileAddedToDownloads") || g_str_equal (type, "updateFileDownload") ||
+           g_str_equal (type, "updateFileRemovedFromDownloads"))
+    {
+      JsonObject *download = g_str_equal (type, "updateFileAddedToDownloads") ? vg_json_object (o, "file_download") : o;
+
+      event->kind = VG_EVENT_DOWNLOAD;
+      event->id = vg_json_int (download, "file_id");
+      event->count = !g_str_equal (type, "updateFileRemovedFromDownloads");
+      event->flag = vg_json_bool (download, "is_paused");
+      event->time = vg_json_int (download, "complete_date");
+    }
   else if (g_str_equal (type, "updateChatFolders"))
     {
       event->kind = VG_EVENT_FOLDERS;
       folders (event, vg_json_array (o, "chat_folders"));
+      event->count = (int) vg_json_int (o, "main_chat_list_position");
+    }
+  else if (g_str_equal (type, "updateUnreadMessageCount") || g_str_equal (type, "updateUnreadChatCount"))
+    {
+      event->kind = VG_EVENT_UNREAD;
+      event->chat_id = vg_list_from_json (vg_json_object (o, "chat_list"));
+      event->flag = g_str_equal (type, "updateUnreadChatCount");
+      event->count = (int) vg_json_int (o, "unread_unmuted_count");
+      event->time = vg_json_int (o, "unread_count");
     }
   else if (g_str_equal (type, "updateConnectionState"))
     {

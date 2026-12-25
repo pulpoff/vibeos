@@ -1,5 +1,6 @@
 /* VgMedia: pictures decoded on workers, cached as textures (vg-media.h). */
 #include "vg-media.h"
+#include "vg-probe.h"
 
 #include <cairo.h>
 #include <setjmp.h>
@@ -31,6 +32,7 @@ struct _Job {
   double      ms;
   gboolean    downloading;
   gboolean    skipped;        /* no one wanted it when its turn came */
+  gboolean    video;          /* a frame of a video on the device (vg_media_get_local) */
 };
 
 typedef struct {
@@ -44,6 +46,7 @@ struct _VgMedia {
   GObject      parent;
   VgStore     *store;
   GThreadPool *pool;
+  GThreadPool *video_pool;    /* the videos' frames, one at a time: a GStreamer pipeline each */
   GHashTable  *cache;         /* key -> Entry */
   GQueue       lru;           /* Entry links, most recent first */
   gsize        bytes;
@@ -343,7 +346,16 @@ decode_job (gpointer data, gpointer user_data)
       g_autoptr (GError) error = NULL;
       gint64 start = g_get_monotonic_time ();
 
-      job->texture = vg_media_decode (job->path, job->size, &error);
+      if (job->video)
+        {
+          int w, h, duration;
+
+          job->texture = vg_probe_video (job->path, job->size, &w, &h, &duration, &error);
+          if (job->texture)
+            g_object_set_data (G_OBJECT (job->texture), "vg-duration", GINT_TO_POINTER (duration));
+        }
+      else
+        job->texture = vg_media_decode (job->path, job->size, &error);
       job->ms = (g_get_monotonic_time () - start) / 1000.0;
       /* not the path, nor the error's text (it may have the path in it): a document's file keeps its own name */
       if (!job->texture)
@@ -363,7 +375,7 @@ start_decode (VgMedia *self, Job *job)
   job->downloading = FALSE;
   job->skipped = FALSE;
   job->seq = ++self->seq;
-  g_thread_pool_push (self->pool, job, NULL);
+  g_thread_pool_push (job->video ? self->video_pool : self->pool, job, NULL);
 }
 
 static gboolean
@@ -519,6 +531,47 @@ vg_media_get (VgMedia *self, const VgFileInfo *file, int size, int priority, VgM
   return NULL;
 }
 
+GdkTexture *
+vg_media_get_local (VgMedia *self, const char *path, gint64 mtime, gboolean video, int size, VgMediaReady ready,
+                    gpointer data, VgMediaHandle **handle_out)
+{
+  g_autofree char *key = g_strdup_printf ("local:%" G_GINT64_FORMAT ":%d:%s", mtime, size, path);
+  GdkTexture *texture;
+  VgMediaHandle *handle;
+  Job *job;
+
+  *handle_out = NULL;
+  texture = cache_get (self, key);
+  if (texture)
+    return texture;
+  handle = g_new0 (VgMediaHandle, 1);
+  handle->ready = ready;
+  handle->data = data;
+  *handle_out = handle;
+  job = g_hash_table_lookup (self->jobs, key);
+  if (job)
+    {
+      handle->job = job;
+      g_ptr_array_add (job->handles, handle);
+      g_atomic_int_inc (&job->wanted);
+      job->seq = ++self->seq;
+      return NULL;
+    }
+  job = g_new0 (Job, 1);
+  job->media = self;
+  job->key = g_steal_pointer (&key);
+  job->size = size;
+  job->path = g_strdup (path);
+  job->video = video;
+  job->handles = g_ptr_array_new ();
+  g_ptr_array_add (job->handles, handle);
+  job->wanted = 1;
+  handle->job = job;
+  g_hash_table_insert (self->jobs, job->key, job);
+  start_decode (self, job);
+  return NULL;
+}
+
 void
 vg_media_cancel (VgMediaHandle **handle_ptr)
 {
@@ -572,6 +625,11 @@ vg_media_dispose (GObject *object)
       g_thread_pool_free (self->pool, TRUE, TRUE);
       self->pool = NULL;
     }
+  if (self->video_pool)
+    {
+      g_thread_pool_free (self->video_pool, TRUE, TRUE);
+      self->video_pool = NULL;
+    }
   if (self->store)
     g_signal_handlers_disconnect_by_data (self->store, self);
   g_clear_object (&self->store);
@@ -616,6 +674,8 @@ vg_media_init (VgMedia *self)
   self->done = g_async_queue_new ();
   self->pool = g_thread_pool_new (decode_job, self, WORKERS, FALSE, NULL);
   g_thread_pool_set_sort_function (self->pool, by_seq, NULL);
+  self->video_pool = g_thread_pool_new (decode_job, self, 1, FALSE, NULL);
+  g_thread_pool_set_sort_function (self->video_pool, by_seq, NULL);
 }
 
 VgMedia *

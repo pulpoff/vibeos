@@ -11,7 +11,10 @@
 
 G_BEGIN_DECLS
 
+#ifndef VG_VOICE_TYPEDEF
+#define VG_VOICE_TYPEDEF
 typedef struct _VgVoice VgVoice;
+#endif
 
 typedef struct {
   GtkApplication *app;
@@ -29,18 +32,15 @@ typedef struct {
   char           *td_error;     /* why TDLib could not be loaded, or NULL */
   gint64          shown_chat;   /* the chat on screen, in a window that has the focus (no notification for it) */
   gboolean        held;         /* the app holds itself to run with no window */
-  double          text_scale;   /* Settings > Text size: a chat's messages at this many times the system's size */
+  double          text_scale;   /* Settings > Message text size / 16: a chat's messages at this many times the system's */
+  int             corners;      /* Settings > Message corners: the bubbles' radius, 0..17 dp */
   guint           text_layouts; /* counts the changes of the text (its size, the system's Font size, Bold text or
                                  * font): a layout made before the last one is made again */
 } VgApp;
 
 VgApp   *vg_app             (void);
 
-/* ghost mode's parts: each is the mode on and that part of it on */
-gboolean vg_ghost_read      (void);
-gboolean vg_ghost_typing    (void);
-gboolean vg_ghost_online    (void);
-/* the online status as the windows' focus and ghost mode say */
+/* the online status as the windows' focus says */
 void     vg_app_update_online (gboolean active);
 
 /* everything made, and TDLib started (vg-main.c, the UI test) */

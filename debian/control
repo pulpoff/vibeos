@@ -33,6 +33,7 @@ Build-Depends: debhelper-compat (= 13),
                libharfbuzz-dev,
                libfontconfig-dev,
                libjson-glib-dev,
+               librlottie-dev,
                libpam0g-dev,
                libpolkit-agent-1-dev,
                libpolkit-gobject-1-dev,
@@ -47,6 +48,8 @@ Build-Depends: debhelper-compat (= 13),
                libebook1.2-dev (>= 3.62),
                libgstreamer1.0-dev,
                libgstreamer-plugins-base1.0-dev,
+               libgstreamer-plugins-bad1.0-dev,
+               libnice-dev (>= 0.1.18),
                libsecret-1-dev,
                libarchive-dev,
                libtiff-dev,
@@ -76,6 +79,9 @@ Build-Depends: debhelper-compat (= 13),
                gir1.2-gsound-1.0 <!nocheck>,
                gstreamer1.0-plugins-base <!nocheck>,
                gstreamer1.0-plugins-bad <!nocheck>,
+               gstreamer1.0-plugins-good <!nocheck>,
+               gstreamer1.0-nice <!nocheck>,
+               gstreamer1.0-gtk4 <!nocheck>,
                sound-theme-freedesktop <!nocheck>,
                tzdata <!nocheck>,
 Standards-Version: 4.7.2
@@ -1051,10 +1057,20 @@ Description: the phone on a car's screen, for VibeOS
 
 Package: vibeos-vibegram
 Architecture: any
-Depends: gstreamer1.0-plugins-base,
+# calls: webrtcbin, DTLS, SRTP, SCTP and webrtcdsp (bad), ICE (nice), Opus (base), VP8 and the sound server (good);
+# round video messages: H.264 (x264, ugly) and AAC (libav); the emoji panel: the colour emoji font. plugins-bad is
+# only recommended, as Debian can hold it back: without it VibeGram's calls are off, with a note (src/call)
+Depends: fonts-noto-color-emoji,
+         gstreamer1.0-gl,
+         gstreamer1.0-gtk4,
+         gstreamer1.0-libav,
+         gstreamer1.0-nice,
+         gstreamer1.0-plugins-base,
          gstreamer1.0-plugins-good,
+         gstreamer1.0-plugins-ugly,
          ${shlibs:Depends},
          ${misc:Depends},
+Recommends: gstreamer1.0-plugins-bad
 Description: messenger for VibeOS
  VibeGram is a messenger for VibeOS's phones and tablets, written for them in
  C and GTK 4, that reaches its accounts through TDLib. It is an unofficial
@@ -1065,9 +1081,8 @@ Description: messenger for VibeOS
  messages (played in the app) and files, loads older messages as it scrolls,
  and sends and replies.
  .
- VibeGram's own features: ghost mode (no read receipts, no typing status, no
- online status, no story views), the messages others delete and the earlier
- versions of edited ones kept on the device only, and a PIN on chosen chats.
+ VibeGram's own features: the messages others delete and the earlier versions
+ of edited ones kept on the device only, and a PIN on chosen chats.
  Notifications come from the app itself, which can keep running in the
  background; it has no statistics, crash reports or update checks, and talks
  only to the network's servers.

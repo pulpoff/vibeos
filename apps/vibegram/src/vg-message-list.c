@@ -2,7 +2,7 @@
 #include "vg-message-list.h"
 
 /* a run from one sender breaks after this long between two messages */
-#define SERIES_GAP (10 * 60)
+#define SERIES_GAP (5 * 60)     /* ChatActivity: a run goes on within 300 s */
 
 struct _VgMessageList {
   GObject    parent;
@@ -186,7 +186,7 @@ static gboolean
 same_series (VgMessage *a, VgMessage *b)
 {
   return a->sender_id == b->sender_id && a->sender_is_chat == b->sender_is_chat &&
-         a->kind != VG_CONTENT_SERVICE && b->kind != VG_CONTENT_SERVICE && b->date - a->date < SERIES_GAP &&
+         a->kind != VG_CONTENT_SERVICE && b->kind != VG_CONTENT_SERVICE && b->date - a->date <= SERIES_GAP &&
          vg_message_day (a) == vg_message_day (b);
 }
 

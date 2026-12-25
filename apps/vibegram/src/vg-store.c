@@ -225,6 +225,11 @@ chat_list_moved (VgChatList *self, VgChat *chat, gint64 old_order)
 
 /* ---- VgStore ---- */
 
+/* a list's unread counts: messages (unmuted, all), chats (unmuted, all) */
+typedef struct {
+  guint counts[4];
+} Unread;
+
 struct _VgStore {
   GObject     parent;
 
@@ -242,14 +247,17 @@ struct _VgStore {
   GHashTable *group_sends;    /* gint64 basic group id -> the user's status: may write (1), not (0), as members (-1); + 2 */
   GHashTable *supergroup_sends;
   GHashTable *files;          /* int -> VgFileInfo */
+  GHashTable *downloads;      /* int file id -> in TDLib's list of downloads: 1, or 2 when paused there */
   GArray     *folders;        /* VgFolder */
+  int         main_position;  /* updateChatFolders' main_chat_list_position */
+  GHashTable *unread;         /* int list -> Unread */
   int         scope_mute[3];  /* private, groups, channels */
   guint       action_timer;
 };
 
 enum {
   SIG_AUTH, SIG_CONNECTION, SIG_FOLDERS, SIG_CHAT, SIG_USER, SIG_FILE, SIG_NEW_MESSAGE, SIG_SENT, SIG_CONTENT,
-  SIG_EDITED, SIG_DELETED, SIG_READ, N_SIGNALS
+  SIG_EDITED, SIG_DELETED, SIG_READ, SIG_UNREAD, SIG_UPDATE, N_SIGNALS
 };
 static guint signals[N_SIGNALS];
 
@@ -282,7 +290,9 @@ vg_store_finalize (GObject *object)
   g_hash_table_unref (self->group_sends);
   g_hash_table_unref (self->supergroup_sends);
   g_hash_table_unref (self->files);
+  g_hash_table_unref (self->downloads);
   g_array_unref (self->folders);
+  g_hash_table_unref (self->unread);
   g_clear_pointer (&self->auth_json, json_node_unref);
   g_free (self->auth);
   g_free (self->connection);
@@ -319,6 +329,12 @@ vg_store_class_init (VgStoreClass *klass)
                                        G_TYPE_NONE, 3, G_TYPE_INT64, G_TYPE_ARRAY, G_TYPE_BOOLEAN);
   signals[SIG_READ] = g_signal_new ("chat-read", type, G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 1,
                                     VG_TYPE_CHAT);
+  signals[SIG_UNREAD] = g_signal_new ("unread-changed", type, G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE,
+                                      1, G_TYPE_INT);
+  /* an update the store keeps nothing of (updateCall, updateNewCallSignalingData: the calls, src/call): its type
+   * and its JSON object */
+  signals[SIG_UPDATE] = g_signal_new ("update", type, G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 2,
+                                      G_TYPE_STRING, G_TYPE_POINTER);
 }
 
 static void
@@ -332,7 +348,9 @@ vg_store_init (VgStore *self)
   self->group_sends = g_hash_table_new_full (g_int64_hash, g_int64_equal, g_free, NULL);
   self->supergroup_sends = g_hash_table_new_full (g_int64_hash, g_int64_equal, g_free, NULL);
   self->files = g_hash_table_new_full (g_direct_hash, g_direct_equal, NULL, file_free);
+  self->downloads = g_hash_table_new (g_direct_hash, g_direct_equal);
   self->folders = g_array_new (FALSE, TRUE, sizeof (VgFolder));
+  self->unread = g_hash_table_new_full (g_direct_hash, g_direct_equal, NULL, g_free);
   g_array_set_clear_func (self->folders, folder_clear);
   self->auth = g_strdup ("");
   self->connection = g_strdup ("");
@@ -349,7 +367,10 @@ vg_store_reset (VgStore *self)
   g_hash_table_remove_all (self->group_sends);
   g_hash_table_remove_all (self->supergroup_sends);
   g_hash_table_remove_all (self->files);
+  g_hash_table_remove_all (self->downloads);
   g_array_set_size (self->folders, 0);
+  self->main_position = 0;
+  g_hash_table_remove_all (self->unread);
   self->my_id = 0;
   g_signal_emit (self, signals[SIG_FOLDERS], 0);
 }
@@ -394,6 +415,20 @@ GArray *
 vg_store_get_folders (VgStore *self)
 {
   return self->folders;
+}
+
+int
+vg_store_get_main_position (VgStore *self)
+{
+  return MIN (self->main_position, (int) self->folders->len);
+}
+
+guint
+vg_store_get_unread (VgStore *self, int list, gboolean chats, gboolean unmuted)
+{
+  Unread *u = g_hash_table_lookup (self->unread, GINT_TO_POINTER (list));
+
+  return u ? u->counts[(chats ? 2 : 0) + (unmuted ? 0 : 1)] : 0;
 }
 
 const VgUserData *
@@ -769,6 +804,7 @@ static void
 set_folders (VgStore *self, VgEvent *event)
 {
   g_array_set_size (self->folders, 0);
+  self->main_position = CLAMP (event->count, 0, (int) event->folders->len);
   for (guint i = 0; i < event->folders->len; i++)
     {
       VgFolder folder = { g_array_index (event->folders, int, i), g_strdup (event->folder_names->pdata[i]) };
@@ -789,6 +825,30 @@ set_file (VgStore *self, const VgFileInfo *file)
   vg_file_info_copy (copy, file);
   g_hash_table_replace (self->files, GINT_TO_POINTER (file->id), copy);
   g_signal_emit (self, signals[SIG_FILE], 0, file->id);
+}
+
+gboolean
+vg_store_get_download (VgStore *self, int file_id, gboolean *paused)
+{
+  int state = GPOINTER_TO_INT (g_hash_table_lookup (self->downloads, GINT_TO_POINTER (file_id)));
+
+  if (paused)
+    *paused = state == 2;
+  return state != 0;
+}
+
+void
+vg_store_set_download (VgStore *self, int file_id, gboolean listed, gboolean paused)
+{
+  int state = listed ? (paused ? 2 : 1) : 0;
+
+  if (!file_id || GPOINTER_TO_INT (g_hash_table_lookup (self->downloads, GINT_TO_POINTER (file_id))) == state)
+    return;
+  if (state)
+    g_hash_table_replace (self->downloads, GINT_TO_POINTER (file_id), GINT_TO_POINTER (state));
+  else
+    g_hash_table_remove (self->downloads, GINT_TO_POINTER (file_id));
+  g_signal_emit (self, signals[SIG_FILE], 0, file_id);
 }
 
 static void
@@ -826,6 +886,20 @@ vg_store_handle_event (VgStore *self, VgEvent *event)
     case VG_EVENT_OPTION:
       if (g_str_equal (event->text, "my_id"))
         self->my_id = event->id;
+      break;
+    case VG_EVENT_UNREAD:
+      {
+        Unread *u = g_hash_table_lookup (self->unread, GINT_TO_POINTER ((int) event->chat_id));
+
+        if (!u)
+          {
+            u = g_new0 (Unread, 1);
+            g_hash_table_insert (self->unread, GINT_TO_POINTER ((int) event->chat_id), u);
+          }
+        u->counts[event->flag ? 2 : 0] = MAX (0, event->count);
+        u->counts[event->flag ? 3 : 1] = (guint) MAX (0, event->time);
+        g_signal_emit (self, signals[SIG_UNREAD], 0, (int) event->chat_id);
+      }
       break;
     case VG_EVENT_CONNECTION:
       g_free (self->connection);
@@ -1011,8 +1085,14 @@ vg_store_handle_event (VgStore *self, VgEvent *event)
     case VG_EVENT_FOLDERS:
       set_folders (self, event);
       break;
-    case VG_EVENT_ANSWER:
+    case VG_EVENT_DOWNLOAD:
+      vg_store_set_download (self, event->id, event->count, event->flag);
+      break;
     case VG_EVENT_OTHER:
+      if (event->type && event->json && JSON_NODE_HOLDS_OBJECT (event->json))
+        g_signal_emit (self, signals[SIG_UPDATE], 0, event->type, json_node_get_object (event->json));
+      break;
+    case VG_EVENT_ANSWER:
       break;
     }
 }

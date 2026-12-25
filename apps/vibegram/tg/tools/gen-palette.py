@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Telegram's colours for VibeGram: tg-palette.json (every Telegram key, day = "Blue", night = "Dark Blue", made from
+Telegram Android's ThemeColors.java, Theme.java's fallbacks and its bluebubbles/darkblue .attheme files) and
+tg-roles.ini (the keys VibeGram uses, in order, with what each is under the Business UI theme) become:
+
+  vg-tg-keys.h      the enum VgTgKey: VG_TG_<KEY> for each key, in the ini's order
+  vg-tg-palette.c   the table vg-tg-theme.c reads: day and night ARGB, the Business role or literal
+  tg-day.css        @define-color tg_<key> for the day colours
+  tg-night.css      the same for night
+  tg-business.css   the same over libvibeos's @vibeos_<role> colours (Business sets those)
+
+Usage: gen-palette.py PALETTE.json ROLES.ini OUTDIR
+"""
+import json, os, re, sys
+
+ROLES = {
+    'surface', 'surface_dim', 'surface_bright', 'surface_container_lowest', 'surface_container_low', 'surface_container',
+    'surface_container_high', 'surface_container_highest', 'surface_variant', 'on_surface', 'on_surface_variant',
+    'inverse_surface', 'inverse_on_surface', 'inverse_primary', 'primary', 'on_primary', 'primary_container',
+    'on_primary_container', 'secondary', 'on_secondary', 'secondary_container', 'on_secondary_container', 'tertiary',
+    'on_tertiary', 'tertiary_container', 'on_tertiary_container', 'error', 'on_error', 'error_container',
+    'on_error_container', 'outline', 'outline_variant',
+}
+
+def enum_name(key):
+    snake = re.sub(r'(?<=[a-z0-9])([A-Z])', r'_\1', key).replace('__', '_')
+    return 'VG_TG_' + snake.upper()
+
+def argb(text):
+    h = text.lstrip('#')
+    if len(h) == 6:
+        h = 'FF' + h
+    if not re.fullmatch(r'[0-9A-Fa-f]{8}', h):
+        raise ValueError('not #AARRGGBB: ' + text)
+    return int(h, 16)
+
+def css_rgba(v):
+    a, r, g, b = (v >> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255
+    if a == 255:
+        return '#%02x%02x%02x' % (r, g, b)
+    return 'rgba(%d,%d,%d,%.4g)' % (r, g, b, a / 255.0)
+
+def glass_rims(mode, values):
+    """The glass's rims and shadow (Telegram's BlurredBackgroundColorProviderThemed): light under a light tint, white
+    at 16 % and 8 % with no shadow under a dark one (perceived brightness under 0.721). Business: libvibeos's own
+    colours (the Business theme's agent styles .tg-glass.vibeos-card as it likes)."""
+    if mode == 'business':
+        rims = ('alpha(@vibeos_on_surface, 0.157)', 'alpha(@vibeos_on_surface, 0.078)', 'transparent')
+    else:
+        v = values['glass_targetMainTabs'][0 if mode == 'day' else 1]
+        r, g, b = ((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255
+        light = (0.2126 * r + 0.7152 * g + 0.0722 * b) >= 0.721   # AndroidUtilities.computePerceivedBrightness
+        rims = ('#ffffff', '#ffffff', 'rgba(0,0,0,0.125)') if light else \
+               ('rgba(255,255,255,0.157)', 'rgba(255,255,255,0.078)', 'transparent')
+    return ('/* the glass (not Telegram keys) */\n@define-color tg_glass_rimTop %s;\n'
+            '@define-color tg_glass_rimBottom %s;\n@define-color tg_glass_shadow %s;\n' % rims)
+
+
+def main():
+    if len(sys.argv) != 4:
+        sys.exit(__doc__)
+    palette = json.load(open(sys.argv[1], encoding='utf-8'))
+    out = sys.argv[3]
+    entries = []
+    for n, line in enumerate(open(sys.argv[2], encoding='utf-8'), 1):
+        line = line.strip()
+        if not line or line.startswith('#'):   # comments are whole lines: colours start with # too
+            continue
+        key, _, rest = (s.strip() for s in line.partition('='))
+        if key not in palette:
+            sys.exit('%s:%d: %s is not a Telegram colour key' % (sys.argv[2], n, key))
+        words = rest.split()
+        over = dict(w.split('=', 1) for w in words if '=' in w)
+        words = [w for w in words if '=' not in w]
+        day = argb(over['day']) if 'day' in over else palette[key]['day'] and argb(palette[key]['day'])
+        night = argb(over['night']) if 'night' in over else palette[key]['night'] and argb(palette[key]['night'])
+        if day is None or night is None:
+            sys.exit('%s:%d: %s has no %s value in the palette: give one with day=/night=' %
+                     (sys.argv[2], n, key, 'day' if day is None else 'night'))
+        what = words[0] if words else 'night'
+        alpha = float(words[1]) if len(words) > 1 else 1.0
+        if what == 'night':
+            business = ('literal', night)
+        elif what.startswith('#'):
+            business = ('literal', argb(what))
+        elif what in ROLES:
+            business = ('role', what)
+        else:
+            sys.exit('%s:%d: %s: "%s" is no libvibeos role, "night" or #AARRGGBB' % (sys.argv[2], n, key, what))
+        entries.append((key, day, night, business, alpha))
+
+    names = [enum_name(k) for k, *_ in entries]
+    if len(set(names)) != len(names):
+        sys.exit('two keys make the same enum name')
+    head = '/* generated by tg/tools/gen-palette.py from tg/palette/tg-palette.json and tg-roles.ini: do not edit */\n'
+    with open(os.path.join(out, 'vg-tg-keys.h'), 'w') as f:
+        f.write(head + '#pragma once\n\n/* Telegram Android\'s colour keys, by their names there (key_chats_name is VG_TG_CHATS_NAME) */\n'
+                'typedef enum {\n')
+        for (key, *_), name in zip(entries, names):
+            f.write('  %s, /* %s */\n' % (name, key))
+        f.write('  VG_TG_N_KEYS\n} VgTgKey;\n')
+    with open(os.path.join(out, 'vg-tg-palette.c'), 'w') as f:
+        f.write(head + '#include "vg-tg-palette.h"\n\nconst VgTgEntry vg_tg_palette[VG_TG_N_KEYS] = {\n')
+        for (key, day, night, (kind, val), alpha), name in zip(entries, names):
+            if kind == 'role':
+                f.write('  [%s] = { "%s", 0x%08X, 0x%08X, VIBEOS_%s, 0, %.4ff },\n' % (name, key, day, night, val.upper(), alpha))
+            else:
+                f.write('  [%s] = { "%s", 0x%08X, 0x%08X, -1, 0x%08X, %.4ff },\n' % (name, key, day, night, val, alpha))
+        f.write('};\n')
+    for mode in ('day', 'night', 'business'):
+        with open(os.path.join(out, 'tg-%s.css' % mode), 'w') as f:
+            f.write(head)
+            for key, day, night, (kind, val), alpha in entries:
+                if mode == 'day':
+                    c = css_rgba(day)
+                elif mode == 'night':
+                    c = css_rgba(night)
+                elif kind == 'role':
+                    c = '@vibeos_%s' % val if alpha == 1.0 else 'alpha(@vibeos_%s, %.4g)' % (val, alpha)
+                else:
+                    c = css_rgba(val) if alpha == 1.0 else 'alpha(%s, %.4g)' % (css_rgba(val), alpha)
+                f.write('@define-color tg_%s %s;\n' % (key, c))
+            f.write(glass_rims(mode, {k: (d, n) for k, d, n, *_ in entries}))
+
+if __name__ == '__main__':
+    main()

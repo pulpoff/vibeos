@@ -2,9 +2,11 @@ VibeGram for VibeOS
 ===================
 
 A messenger for VibeOS's phones and tablets: a native C and GTK 4 app on libvibeos, like the other apps in apps/,
-that reaches its accounts through TDLib, the network's own client library. It has features of its own on top: ghost
-mode, the deleted messages and the edits it saw kept on the device, and a PIN on chosen chats. It is VibeOS's own C
-on TDLib; no other client's code is copied or translated.
+that reaches its accounts through TDLib, the network's own client library. It has features of its own on top: the
+deleted messages and the edits it saw kept on the device, and a PIN on chosen chats. It makes and takes voice and video
+calls with the network's own apps. It is VibeOS's own C on TDLib, made to look and behave as Telegram for Android does:
+its layout follows that app's source (GPL-2.0-or-later), and it uses that app's icons, animated icons and colours
+(tg/README).
 
 VibeGram is an unofficial Telegram client, not affiliated with Telegram.
 
@@ -29,8 +31,8 @@ What it ships of others', each under a licence the GPL 3 can take in:
   Font Awesome Free 7.0.0's solid glyphs (data/fontawesome/), unchanged, as symbolic icons; CC BY 4.0
     (data/fontawesome/LICENSE.txt). The send button is an arrow, not a paper plane.
 
-It uses libvibeos and libspongy (VibeOS's app libraries), GTK 4, GLib, json-glib, GStreamer, SQLite, libjpeg and
-libwebp from the system, each under its own licence.
+It uses libvibeos and libspongy (VibeOS's app libraries), GTK 4, GLib, json-glib, GStreamer (for calls its WebRTC
+and libnice too), OpenSSL, SQLite, libjpeg and libwebp from the system, each under its own licence.
 
 The app icon (data/vibeos.VibeGram.svg, and the VibeOS icon pack's vibegram.png) is the pack's tile, made by
 tools/iconpack-vibeos/make-vibeos-pack.py: Font Awesome Free's "comments" glyph, two speech bubbles, in white on the
@@ -43,9 +45,34 @@ Nothing phones home
 
 VibeGram talks only to the network's servers, through TDLib. It has no statistics, no crash reports, no remote
 configuration, no update checks and no push service: notifications come from the app itself, which keeps running
-in the background (Settings > Run in the background) while it is signed in. What ghost mode and the kept messages
-keep stays in the app's own folder on the device (~/.local/share/vibeos-vibegram/history.sqlite) and is never sent
-anywhere; Settings > Delete what was kept empties it.
+in the background (Settings > Run in the background) while it is signed in. The messages it keeps stay in the app's
+own folder on the device (~/.local/share/vibeos-vibegram/history.sqlite) and are never sent anywhere; Settings > Delete
+what was kept empties it. A call's sound and pictures go to the other person directly when
+the account's privacy settings allow it (Peer-to-peer), and through the network's relays otherwise; they are
+encrypted end to end, which the four emojis on the call screen show when both sides see the same ones.
+
+
+Calls
+-----
+
+src/call/ speaks the network's call protocol 11.0.0, as its own apps do, on GStreamer's webrtcbin: TDLib hands over
+the key, the relays and the other side's messages (updateCall, updateNewCallSignalingData); the messages are gzipped
+JSON, encrypted with the call's key and carried in SCTP packets of VibeGram's own (vg-call-crypt.c, vg-sctp.c,
+vg-call-signaling.c); the media is VibeOS's YesMan's (the owner's app): Opus, and VP8 for video (vg-call-media.c);
+vg-call-session.c is one call's offers, answers, ICE restarts and media states, and vg-call-manager.c one call at a
+time on TDLib's call updates. A second caller, or any caller while the phone has a call of its own (the Phone's
+service, or ModemManager without it: vg-call-phone.c), is turned away as busy, and a phone call that rings during a
+VibeGram call puts it on hold. The call screen (vg-call-window.c) is laid out as Telegram Android's, to its sizes and
+places: the picture in the middle, the four emojis of the key at the top (a tap opens their panel), Accept at the
+left and Decline at the right, then Speaker (Flip in a video call), Video, Mute and End Call in a row; over a voice
+call Telegram's moving gradient, drawn by VibeGram's own code (vg-call-background.c, 30 frames a second; once the
+call is up it comes to rest 10 s after the last touch), and white round buttons that are filled when on
+(vg-call-button.c). Its glyphs are Font Awesome's. It has its own app id, vibeos.VibeGram.Call, the only one of
+VibeGram's that may show over the lock screen; it has no chat in it, and a call from a chat behind a PIN shows
+"VibeGram" and the app's picture there and in its notifications. A call rings only while the app runs and the phone
+is awake: VibeGram has no push service.
+
+What the calls write to the log has their ids and states only: no number, name, key, emoji or address.
 
 
 The API key
@@ -108,7 +135,10 @@ Tests and speed
     Unit tests of the JSON layer (test-json), the chat lists and the history against the fake backend
     (test-stores), the kept messages (test-history), the PIN (test-lock) and the picture decoders (test-media); the
     translations (po); and the UI on a phone, a tablet, and each held sideways (ui-*, in a headless weston:
-    VIBEGRAM_TEST_SHOTS=DIR keeps a picture of every screen).
+    VIBEGRAM_TEST_SHOTS=DIR keeps a picture of every screen). The calls: their SCTP and encryption against tgcalls'
+    own bytes (call-sctp, call-signaling), two calls in one process on test media (call-media), the phone's calls
+    (call-phone), and the manager and the call screen against a made-up TDLib (call-manager, call-window; the call
+    screen's pictures with VIBEGRAM_TEST_SHOTS too).
 
   tests/run-frames.sh build [WIDTH HEIGHT [SECONDS [SPEED]]]
     The speed test: the chat list and the long chat scrolled at 3000 px a second, on the fake backend with a new

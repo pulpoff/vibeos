@@ -1,0 +1,13 @@
+[Desktop Entry]
+# The call screen: a VibeGram call coming in, or under way. Not in the app list: VibeGram has the shell start it for
+# a call that comes while the phone is asleep or locked (LaunchFullScreen), and this file says that its window may
+# show over the lock screen. The window shows the call alone, nothing of the chats.
+Type=Application
+Name=VibeGram
+Comment=VibeGram call
+Exec=vibeos-vibegram --show-call
+Icon=vibeos.VibeGram
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+X-Vibeos-ShowWhenLocked=true

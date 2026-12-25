@@ -1,10 +1,14 @@
 /* vg-login: signing in (vg-pages.h).
  *
- * One page whose form follows TDLib's authorization state: the phone number, then the code (or a QR code to scan with
- * the account's phone instead), then the cloud password when the account has one, or a name for a new account. The
- * app's API key is built in (meson's credentials option): without one the page says so, and signs in to nothing. */
+ * The first page a new user sees. It says first what VibeGram is: an unofficial Telegram client, which uses the
+ * Telegram API and the user's Telegram account and is not made by Telegram (as Telegram's API terms ask of an app,
+ * in its own words). Under that, one form that follows TDLib's authorization state: the phone number, then the code
+ * (or a QR code to scan with the account's phone instead), then the cloud password when the account has one, or a
+ * name for a new account. Its ⋮ menu has Settings and About, as every page's has. The app's API key is built in
+ * (meson's credentials option): without one the page says so, and signs in to nothing. */
 #include "vg-pages.h"
 
+#include "vg-about.h"
 #include "vg-ui.h"
 #include "qrcodegen/qrcodegen.h"
 
@@ -13,6 +17,7 @@
 
 typedef struct {
   GtkWidget *page, *stack, *title, *text, *entry, *entry2, *button, *error, *alt, *qr, *spinner, *form, *resend;
+  GtkWidget *more;
   char      *shown;           /* the state the form is for */
   char      *qr_link;
   gboolean   busy;
@@ -328,6 +333,45 @@ on_auth (VgStore *store, Login *l)
 /* ---- the page ---- */
 
 static void
+on_more (GtkWidget *button, Login *l)
+{
+  VibeosMenu *menu = vibeos_menu_new ();
+
+  vg_window_menu_common (l->page, menu);
+  vibeos_menu_present (menu, button);
+}
+
+/* what VibeGram is, first: the app's icon, "An unofficial Telegram client", and what that means */
+static GtkWidget *
+intro_new (void)
+{
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+  GtkWidget *icon = gtk_image_new_from_icon_name ("vibeos.VibeGram");
+  GtkWidget *what = gtk_label_new (_("An unofficial Telegram client"));
+  GtkWidget *text = gtk_label_new (_("VibeGram uses the Telegram API: you sign in with your Telegram account, and "
+                                     "your chats come from the Telegram network. It is made for VibeOS, not by "
+                                     "Telegram."));
+
+  gtk_widget_add_css_class (box, "vg-login-intro");
+  gtk_image_set_pixel_size (GTK_IMAGE (icon), 72);
+  gtk_widget_set_halign (icon, GTK_ALIGN_CENTER);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (icon), GTK_ACCESSIBLE_PROPERTY_LABEL, _("VibeGram"), -1);
+  gtk_box_append (GTK_BOX (box), icon);
+  gtk_widget_add_css_class (what, "vibeos-title-large");
+  gtk_widget_add_css_class (what, "vg-login-what");
+  gtk_label_set_wrap (GTK_LABEL (what), TRUE);
+  gtk_label_set_justify (GTK_LABEL (what), GTK_JUSTIFY_CENTER);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (what), GTK_ACCESSIBLE_PROPERTY_LEVEL, 1, -1);
+  gtk_box_append (GTK_BOX (box), what);
+  gtk_widget_add_css_class (text, "vibeos-body-medium");
+  gtk_widget_add_css_class (text, "vg-login-about");
+  gtk_label_set_wrap (GTK_LABEL (text), TRUE);
+  gtk_label_set_justify (GTK_LABEL (text), GTK_JUSTIFY_CENTER);
+  gtk_box_append (GTK_BOX (box), text);
+  return box;
+}
+
+static void
 login_free (gpointer data)
 {
   Login *l = data;
@@ -343,13 +387,15 @@ vg_login_new (void)
 {
   Login *l = g_new0 (Login, 1);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 16), *wait = gtk_spinner_new ();
-  GtkWidget *scroll = gtk_scrolled_window_new (), *clamp, *buttons, *resend;
+  GtkWidget *scroll = gtk_scrolled_window_new (), *clamp, *buttons, *resend, *bar;
   VgDrawn *qr;
 
   l->stack = gtk_stack_new ();
-  l->page = vg_ui_page_new (_("VibeGram"), FALSE, l->stack, NULL);
+  l->page = vg_ui_page_new (_("VibeGram"), FALSE, l->stack, &bar);
   gtk_widget_add_css_class (l->page, "vg-login");
   g_object_set_data_full (G_OBJECT (l->page), "vg-login", l, login_free);
+  l->more = vg_ui_bar_action (bar, "ic_ab_other", _("More options"));
+  g_signal_connect (l->more, "clicked", G_CALLBACK (on_more), l);
 
   gtk_spinner_set_spinning (GTK_SPINNER (wait), TRUE);
   gtk_widget_set_size_request (wait, 40, 40);
@@ -358,6 +404,7 @@ vg_login_new (void)
   gtk_stack_add_named (GTK_STACK (l->stack), wait, "wait");
 
   gtk_widget_add_css_class (box, "vg-login-form");
+  gtk_box_append (GTK_BOX (box), intro_new ());
   l->title = gtk_label_new (NULL);
   gtk_widget_add_css_class (l->title, "vibeos-headline-small");
   gtk_widget_add_css_class (l->title, "vg-login-title");
@@ -394,6 +441,16 @@ vg_login_new (void)
   buttons = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
   l->alt = gtk_button_new_with_label ("");
   gtk_widget_add_css_class (l->alt, "vibeos-text-button");
+  /* its words wrap: with the spinner and the next button beside it, a wide font or a big text size made the row wider
+   * than the window (a phone's 360 dp), and a shell that keeps the window at the screen's size refused it */
+  if (GTK_IS_LABEL (gtk_button_get_child (GTK_BUTTON (l->alt))))
+    {
+      GtkLabel *label = GTK_LABEL (gtk_button_get_child (GTK_BUTTON (l->alt)));
+
+      gtk_label_set_wrap (label, TRUE);
+      gtk_label_set_wrap_mode (label, PANGO_WRAP_WORD_CHAR);
+      gtk_label_set_xalign (label, 0);
+    }
   g_signal_connect (l->alt, "clicked", G_CALLBACK (on_alt), l);
   gtk_box_append (GTK_BOX (buttons), l->alt);
   l->spinner = gtk_spinner_new ();
@@ -439,4 +496,6 @@ vg_login_start (GtkWidget *page, const char *what)
     }
   else if (g_str_equal (what, "qr"))
     on_alt (l->alt, l);
+  else if (g_str_equal (what, "menu"))
+    on_more (l->more, l);
 }

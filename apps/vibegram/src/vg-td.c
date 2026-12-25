@@ -19,6 +19,7 @@ typedef struct {
   VgTdReply reply;
   GWeakRef  owner;
   gboolean  has_owner;
+  char     *shape;      /* a send's objects' types (request_shape), told in the journal if it fails */
 } Pending;
 
 struct _VgTd {
@@ -56,6 +57,7 @@ pending_free (gpointer data)
   Pending *p = data;
 
   g_weak_ref_clear (&p->owner);
+  g_free (p->shape);
   g_free (p);
 }
 
@@ -105,6 +107,11 @@ deliver (VgTd *self, VgEvent *event)
       if (p)
         {
           g_autoptr (GObject) owner = p->has_owner ? g_weak_ref_get (&p->owner) : NULL;
+
+          /* the error as TDLib words it and the request's types: what a report from the field needs, without the
+           * message, its files' paths or its chat */
+          if (p->shape && g_strcmp0 (event->type, "error") == 0)
+            g_message ("[td] %s: error %d: %s", p->shape, event->error_code, event->text ? event->text : "");
 
           if (p->reply && (!p->has_owner || owner))
             p->reply (event, owner);
@@ -283,17 +290,82 @@ vg_td_set_thread_hook (VgTd *self, VgTdHandler hook, gpointer data)
   self->hook_data = data;
 }
 
+/* an object's "@type" and those of the objects in it, by member, nothing else: sendMessage{input_message_content:
+ * inputMessagePhoto{photo:inputPhoto{photo:inputFileLocal},caption:formattedText}} */
+static void
+shape_of (GString *s, JsonNode *node)
+{
+  if (JSON_NODE_HOLDS_ARRAY (node))
+    {
+      JsonArray *array = json_node_get_array (node);
+
+      g_string_append_c (s, '[');
+      for (guint i = 0; i < json_array_get_length (array); i++)
+        {
+          if (i)
+            g_string_append_c (s, ',');
+          shape_of (s, json_array_get_element (array, i));
+        }
+      g_string_append_c (s, ']');
+    }
+  else if (JSON_NODE_HOLDS_OBJECT (node))
+    {
+      JsonObject *object = json_node_get_object (node);
+      g_autoptr (GList) members = json_object_get_members (object);
+      gboolean inner = FALSE;
+
+      g_string_append (s, vg_json_type (object));
+      for (GList *m = members; m; m = m->next)
+        {
+          JsonNode *child = json_object_get_member (object, m->data);
+
+          if (!JSON_NODE_HOLDS_OBJECT (child) && !JSON_NODE_HOLDS_ARRAY (child))
+            continue;
+          if (JSON_NODE_HOLDS_ARRAY (child) && json_array_get_length (json_node_get_array (child)) == 0)
+            continue;
+          g_string_append_printf (s, "%s%s:", inner ? "," : "{", (const char *) m->data);
+          shape_of (s, child);
+          inner = TRUE;
+        }
+      if (inner)
+        g_string_append_c (s, '}');
+    }
+}
+
+/* the shape of a request that sends a message or a file, NULL for the others */
+static char *
+request_shape (JsonObject *req)
+{
+  static const char *const sends[] = { "sendMessage", "sendMessageAlbum", "resendMessages", "forwardMessages",
+                                       "editMessageText", "setProfilePhoto", NULL };
+  GString *s;
+
+  if (!g_strv_contains (sends, vg_json_type (req)))
+    return NULL;
+  s = g_string_new (NULL);
+  {
+    g_autoptr (JsonNode) node = json_node_init_object (json_node_alloc (), req);
+
+    shape_of (s, node);
+  }
+  if (s->len > 600)
+    g_string_truncate (s, 600);
+  return g_string_free (s, FALSE);
+}
+
 void
 vg_td_send (VgTd *self, JsonObject *request, VgTdReply reply, gpointer owner)
 {
   g_autoptr (JsonObject) req = request;
   g_autofree char *text = NULL;
+  g_autofree char *shape = request_shape (req);
   gint64 extra = self->next_extra++;
 
-  if (reply || owner)
+  if (reply || owner || shape)
     {
       Pending *p = g_new0 (Pending, 1);
 
+      p->shape = g_steal_pointer (&shape);
       p->reply = reply;
       p->has_owner = owner != NULL;
       g_weak_ref_init (&p->owner, owner);

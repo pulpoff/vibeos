@@ -793,8 +793,35 @@ Comment:
  VibeGram's icons (the archive, pins, ticks, the PIN pad's delete key, the
  send arrow and the rest, apps/vibegram/data/fontawesome/) are Font Awesome
  Free 7.0.0's solid glyphs, unchanged (https://fontawesome.com), named as
- symbolic icons in apps/vibegram/src/vibegram.gresource.xml. Font Awesome's
+ symbolic icons in apps/vibegram/src/vibegram.gresource.xml (the call
+ screen's in apps/vibegram/src/call/vg-call.gresource.xml). Font Awesome's
  licence text: apps/vibegram/data/fontawesome/LICENSE.txt.
+
+Files: apps/vibegram/tg/icons/*
+       apps/vibegram/tg/lottie/*
+       apps/vibegram/tg/wallpaper/*
+       apps/vibegram/tg/palette/tg-palette.json
+Copyright: Nikolai Kudashov (Telegram for Android, https://github.com/DrKLO/Telegram)
+License: GPL-2+
+Comment:
+ VibeGram's Telegram Android look (apps/vibegram/tg/README): Telegram for
+ Android's icons (its vector drawables as symbolic SVGs, its xxhdpi bitmaps as
+ white alpha masks), its animated Lottie icons, its default wallpaper pattern,
+ unchanged but for the format, and its two default themes' colours (Blue, Dark
+ Blue) gathered into tg-palette.json, from DrKLO/Telegram at commit
+ 4a0740dc (13.4.6). Where each one comes from: tg/icons/manifest.tsv. The
+ tools that convert them are VibeGram's own (GPL-3+). VibeGram's screens follow
+ Telegram for Android's layouts, sizes and behaviour from the same sources;
+ GPL-2+ lets both be part of VibeGram, which is under the GPL-3+.
+
+Files: apps/vibegram/data/emoji.txt
+Copyright: 1991-2023 Unicode, Inc.
+License: Unicode-data
+Comment:
+ The emoji panel's list of emoji: Unicode's emoji-test.txt 15.1 (Debian's
+ unicode-data), modified: only its fully-qualified emoji, without the
+ skin-tone variants, regrouped into Telegram's 8 categories, by
+ apps/vibegram/tg/tools/gen-emoji.py (GPL-3+).
 
 Files: apps/vibegram/src/qrcodegen/*
 Copyright: Project Nayuki
@@ -1079,3 +1106,57 @@ License: 0BSD
  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
  OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
  PERFORMANCE OF THIS SOFTWARE.
+
+
+License: Unicode-data
+ The terms Debian's unicode-data package gives for the Unicode data files
+ (http://www.unicode.org/copyright.html):
+ .
+ UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
+ .
+ Unicode Data Files include all data files under the directories
+ http://www.unicode.org/Public/ and http://www.unicode.org/reports/.
+ Unicode Software includes any source code published in the Unicode Standard or
+ under the directories http://www.unicode.org/Public/ and
+ http://www.unicode.org/reports/.
+ .
+ NOTICE TO USER: Carefully read the following legal agreement. BY DOWNLOADING,
+ INSTALLING, COPYING OR OTHERWISE USING UNICODE INC.'S DATA FILES ("DATA FILES"),
+ AND/OR SOFTWARE ("SOFTWARE"), YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY,
+ ALL OF THE TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE,
+ DO NOT DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+ .
+ COPYRIGHT AND PERMISSION NOTICE
+ .
+ Copyrigh © 1991-2005 Unicode, Inc. All rights reserved.
+ Distributed under the Terms of Use in http://www.unicode.org/copyright.html.
+ .
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of the Unicode data files and any associated documentation (the "Data Files")
+ or Unicode software and any associated documentation (the "Software") to deal
+ in the Data Files or Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, and/or sell copies
+ of the Data Files or Software, and to permit persons to whom the Data Files
+ or Software are furnished to do so, provided that (a) the above copyright notice(s)
+ and this permission notice appear with all copies of the Data Files or Software,
+ (b) both the above copyright notice(s) and this permission notice appear
+ in associated documentation, and (c) there is clear notice in each modified
+ Data File or in the Software as well as in the documentation associated with
+ the Data File(s) or Software that the data or software has been modified.
+ .
+ THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+ IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE BE LIABLE
+ FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES
+ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF
+ CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION
+ WITH THE USE OR PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+ .
+ Except as contained in this notice, the name of a copyright holder shall not be used
+ in advertising or otherwise to promote the sale, use or other dealings in these
+ Data Files or Software without prior written authorization of the copyright holder.
+ .
+ Unicode and the Unicode logo are trademarks of Unicode, Inc., and may be registered
+ in some jurisdictions. All other trademarks and registered trademarks mentioned
+ herein are the property of their respective owners.

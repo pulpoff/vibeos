@@ -1,3 +1,172 @@
+vibeos (1:0.2.5+7) unstable; urgency=medium
+
+  * VibeGram looks and works as Telegram's Android app: Telegram's colours,
+    icons, animated icons and motion, and its bottom tabs for Chats,
+    Contacts, Settings and Profile.
+  * The chat list as Telegram's: the header with the search field and the
+    folder tabs, two-line rows, the menus, swipe actions on a chat, and the
+    archive above the list (pinned, or hidden with a pull-down) with its own
+    screens.
+  * Chat Folders as Telegram's: the folder list, a folder's page and the
+    chat picker.
+  * The chat screen as Telegram's: the glass header, the wallpaper and its
+    pattern, the bubbles, the input island, the date pills and the floating
+    date, the emoji panel, the message text size and corner sliders, and
+    voice and round video messages recorded in the app. Channels show
+    Telegram's official sponsored messages.
+  * Contacts as Telegram's: the Contacts tab, New Message, New Group, New
+    Channel and New Contact.
+  * Settings as Telegram's: Account, Chat Settings, Privacy and Security,
+    Notifications, Data and Storage with the storage limit, Devices with the
+    sessions, and Log Out. The Profile tab is Telegram's own profile, and a
+    chat's info page is Telegram's, with its header, action row and folding
+    bar.
+  * Phone numbers are written as the Phone app writes them, the bio counts
+    the characters left, and the screens are mirrored in right-to-left
+    languages.
+  * The calls of 1:0.2.5+6 in Telegram's design and names: Video Call,
+    Missed Call, Incoming and Outgoing Call.
+  * Ghost mode is gone, and what is meant to disappear is never kept.
+  * An emoji sent on its own is drawn big, as Telegram Android draws it,
+    animated emoji play, and dice and games show as text.
+  * Telegram for Android's icons, animated icons, wallpaper pattern and
+    colours come from its sources under the GPL-2.0-or-later
+    (debian/copyright).
+  * VibeGram is an unofficial app that uses the Telegram API.
+  * Depends on librlottie0-1 (the animated icons), gstreamer1.0-plugins-ugly
+    (round video messages), fonts-noto-color-emoji (the emoji panel) and
+    libebook-contacts-1.2-5 (phone numbers).
+  * gstreamer1.0-plugins-bad is only recommended, as Debian can hold it
+    back: without its WebRTC parts calls are off, the Call buttons dimmed,
+    with the note "Calls need gstreamer1.0-plugins-bad", and a call that
+    comes is a missed call.
+  * Built against VibeOS 1:0.3.0+1's libraries.
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Fri, 25 Dec 2026 17:17:30 +0100
+
+vibeos (1:0.2.5+6) unstable; urgency=medium
+
+  * Voice and video calls with people on Telegram's own apps (the network's
+    call protocol 11.0.0, on GStreamer's WebRTC): Call at the top of a
+    private chat, Video call in its menu. The call screen is laid out as
+    Telegram Android's: the picture and name, the four emojis of the
+    call's key, Accept and Decline, Speaker or Flip, Video, Mute and End
+    Call; a video call shows the other person's picture with ours small in
+    the corner. Back minimises the call to a notification.
+  * An incoming call rings with the phone's ringtone and vibration and
+    shows over the lock screen (with no chat in it; a locked chat's caller
+    shows as VibeGram). A second caller, or any caller during a phone
+    call, gets busy, and a phone call that rings during a VibeGram call
+    puts it on hold. A missed call is a notification.
+  * Calls ring only while VibeGram runs and the device is awake (there is
+    no push service).
+  * Depends on gstreamer1.0-nice and libnice for the calls' connections.
+  * Everything of 1:0.2.5+5: files, chat info and the folder swipe.
+  * (from e3f02891)
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Wed, 23 Dec 2026 06:35:08 +0100
+
+vibeos (1:0.2.5+5) unstable; urgency=medium
+
+  * Files received in chats show their name, size and a type icon (PDF,
+    archive, document, sheet, slides, picture, video, sound, code, text).
+    A tap downloads one with its progress in a ring, a tap pauses it and a
+    tap goes on; downloads are TDLib's list of downloads, so they go on
+    after VibeGram is closed and opened again, the paused ones staying so.
+    A file over the storage limit in Settings says to save it to Downloads.
+  * A message's menu opens its file in the device's app for it, saves it
+    to Downloads (under a free name) or with Save as anywhere, pauses,
+    resumes or cancels its download, and forwards any message to another
+    chat picked in a list with a search. Save of a file not downloaded yet
+    downloads it first.
+  * File and Audio in the paperclip pick several files at once, each sent
+    as a message of its own.
+  * A tap on the chat's picture and name at the top opens its info: the
+    picture, the name, the @username or the link, the bio or the
+    description, the members or subscribers, a Notifications switch, the
+    chat's photos and videos (full screen with a tap), files and links in
+    tabs, and Leave or Join for groups and channels.
+  * On the chat list with folders, a swipe left or right goes to the next
+    or the previous folder: the list follows the finger with the next one
+    beside it, and the line under the tabs goes with it. A swipe from the
+    screen's edges stays the system's back gesture, one along the list
+    scrolls it, and with Reduce animations on the folder changes at once.
+  * (from 967d3f91)
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Wed, 23 Dec 2026 05:28:44 +0100
+
+vibeos (1:0.2.5+4) unstable; urgency=medium
+
+  * A paperclip beside the message field sends photos, videos, sounds and
+    files, wherever the account may write. Gallery shows the newest photos
+    and videos on the device (the camera's, the screenshots, the Pictures
+    and Videos folders) with a video's length on it: tap the ones to send,
+    add a caption, and two or more go as an album. "Browse files..." picks
+    others. File sends any file as a document, and Audio a sound with its
+    title and performer from its tags. Files go as they are, unconverted.
+  * A message being sent shows its upload with a ring, and a tap on its X
+    cancels it. One that failed says why, and a tap sends it again.
+  * A file over Telegram's limit (2 GB, or 4 GB with Telegram Premium) is
+    refused before anything is uploaded, and the limit is said.
+  * (from a46dd130)
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Tue, 22 Dec 2026 23:33:24 +0100
+
+vibeos (1:0.2.5+3) unstable; urgency=medium
+
+  * VibeGram's start screen says first what it is: an unofficial Telegram
+    client, which uses the Telegram API and your Telegram account and is not
+    made by Telegram. The same line is in About, in Software's listing and in
+    the launcher's description.
+  * Every screen's menu has Settings and About, the start screen's too:
+    Settings opens before signing in, without the account's part. About is
+    VibeGram's own: its version, the GPL 3 or later, the source code, TDLib
+    and the rest it is made with.
+  * A tap on a photo no longer closes VibeGram (it crashed when the photo's
+    page was closed): photos, videos, GIFs and round video messages open full
+    screen, with a swipe to the chat's next and previous ones, pinch and
+    double-tap zoom, and their caption.
+  * Videos play in the app, with play and pause, a seek bar, the time and full
+    screen, as they download (from where a seek goes to), on the phone's
+    hardware decoder where it has one and in software otherwise. A video that
+    catches up with its download waits for it and goes on to its end, and a
+    video closed before its end stops downloading. A video with no decoder
+    for its format on the device says so.
+  * Voice messages play again: from the waveform where it is tapped, marked
+    as heard, and the next one not heard yet played after; audio files play
+    in the app too, and VibeGram's sound goes out as media. A message that
+    cannot be played says so.
+  * Settings > Storage: a limit on the space VibeGram's files take (1 to
+    10 GB, 2 GB to start with), how long media is kept (a week to start
+    with), the space used, and Clear cache. Automatic download: what
+    downloads by itself in private chats, groups and channels, on Wi-Fi and on
+    mobile data; channels' photos are previews until tapped.
+  * The maintainer and copyright address is pulpoff's GitHub noreply one.
+  * (from 43489137)
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Tue, 22 Dec 2026 16:09:03 +0100
+
+vibeos (1:0.2.5+2) unstable; urgency=medium
+
+  * No Exit in VibeGram's menu: About is its last item. A closed window is let
+    go, so VibeGram ends with it unless it runs in the background.
+  * The text VibeGram draws is in the font picked in Settings, with VibeOS
+    Roboto for the letters that font lacks (Cyrillic, Greek), no longer DejaVu
+    Sans.
+  * Settings > Text size: five steps for the messages in chats, with an
+    incoming and an outgoing message to show the size picked.
+  * A voice note's unheard dot after its duration, no longer under the time.
+  * (from 9f144406)
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Mon, 21 Dec 2026 03:00:06 +0100
+
+vibeos (1:0.2.5+1) unstable; urgency=medium
+
+  * VibeGram, an unofficial Telegram client for VibeOS, in Software for the first
+    time (from 2bbd6c60).
+
+ -- pulpoff <40654959+pulpoff@users.noreply.github.com>  Mon, 21 Dec 2026 01:18:24 +0100
+
 vibeos (1:0.2.5) unstable; urgency=medium
 
   * Four new apps come with the update on every phone. The Gallery shows

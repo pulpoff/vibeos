@@ -1,13 +1,46 @@
 /* vg-ui: what VibeGram's pages share (vg-ui.h). */
 #include "vg-ui.h"
+#include "vg-tg-action-bar.h"
 
 #include <dlfcn.h>
+#include <math.h>
 #include <glib/gi18n.h>
 #include <vibeos.h>
+
+typedef struct {
+  VgUiBack back;
+  gpointer data;
+} PageBack;
+
+void
+vg_ui_page_set_back (GtkWidget *page, VgUiBack back, gpointer data)
+{
+  PageBack *b = g_new (PageBack, 1);
+
+  b->back = back;
+  b->data = data;
+  g_object_set_data_full (G_OBJECT (page), "vg-ui-back", b, g_free);
+}
+
+gboolean
+vg_ui_page_back (GtkWidget *page)
+{
+  PageBack *b = page ? g_object_get_data (G_OBJECT (page), "vg-ui-back") : NULL;
+
+  return b && b->back (page, b->data);
+}
 
 static void
 on_back (GtkWidget *bar, gpointer data)
 {
+  /* the page the bar is in asks first, if it does */
+  for (GtkWidget *w = bar; w; w = gtk_widget_get_parent (w))
+    if (g_object_get_data (G_OBJECT (w), "vg-ui-back"))
+      {
+        if (vg_ui_page_back (w))
+          return;
+        break;
+      }
   vg_ui_pop (bar);
 }
 
@@ -15,17 +48,22 @@ GtkWidget *
 vg_ui_page_new (const char *title, gboolean back, GtkWidget *body, GtkWidget **bar_out)
 {
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *bar = vibeos_top_bar_new (title);
+  GtkWidget *bar = vg_tg_action_bar_new (title);
 
   gtk_widget_add_css_class (page, "vg-page");
-  vibeos_top_bar_set_back (VIBEOS_TOP_BAR (bar), back);
+  vg_tg_action_bar_set_back (VG_TG_ACTION_BAR (bar), back);
   if (back)
     g_signal_connect (bar, "back", G_CALLBACK (on_back), NULL);
   gtk_box_append (GTK_BOX (page), bar);
   if (body)
     {
-      gtk_widget_set_vexpand (body, TRUE);
-      gtk_box_append (GTK_BOX (page), body);
+      /* the header's shadow over the top of the body (ActionBarLayout draws it under every cast-shadow bar) */
+      GtkWidget *overlay = gtk_overlay_new ();
+
+      gtk_overlay_set_child (GTK_OVERLAY (overlay), body);
+      gtk_overlay_add_overlay (GTK_OVERLAY (overlay), vg_tg_header_shadow_new ());
+      gtk_widget_set_vexpand (overlay, TRUE);
+      gtk_box_append (GTK_BOX (page), overlay);
     }
   if (bar_out)
     *bar_out = bar;
@@ -130,12 +168,11 @@ vg_ui_icon_button (const char *icon, const char *label)
 GtkWidget *
 vg_ui_bar_action (GtkWidget *bar, const char *icon, const char *label)
 {
-  GtkWidget *button = vibeos_top_bar_add_action (VIBEOS_TOP_BAR (bar), icon);
+  GtkWidget *button = vg_tg_action_bar_add_item (VG_TG_ACTION_BAR (bar), icon, label);
 
-  if (!g_str_has_prefix (icon, "vibeos-"))
+  /* VibeGram's own glyphs are Font Awesome's, a size smaller than Telegram's 24 dp icons */
+  if (g_str_has_prefix (icon, "vg-"))
     vg_ui_fa_glyph (button);
-  gtk_accessible_update_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
-  gtk_widget_set_tooltip_text (button, label);
   return button;
 }
 
@@ -174,9 +211,11 @@ vg_ui_confirm (GtkWidget *from, const char *title, const char *text, const char 
 /* ---- tabs ---- */
 
 typedef struct {
-  GtkWidget     *outer, *box;
+  GtkWidget     *outer, *overlay, *box, *line;
   GPtrArray     *tabs;
   int            selected;
+  double         position;    /* where the line is: `selected` at rest, between two tabs in a swipe */
+  guint          scroll_tick, scroll_tries;
   VgTabsSelected func;
   gpointer       data;
 } Tabs;
@@ -187,21 +226,102 @@ tabs_of (GtkWidget *widget)
   return g_object_get_data (G_OBJECT (widget), "vg-tabs");
 }
 
+/* tab `index`'s label, where the line goes under it, in the overlay's coordinates */
+static gboolean
+label_bounds (Tabs *t, int index, graphene_rect_t *bounds)
+{
+  GtkWidget *tab;
+
+  if (index < 0 || index >= (int) t->tabs->len)
+    return FALSE;
+  tab = t->tabs->pdata[index];
+  return gtk_widget_compute_bounds (vibeos_pressable_get_child (VIBEOS_PRESSABLE (tab)), t->overlay, bounds) &&
+         bounds->size.width > 0;
+}
+
+/* the line under `position`: from one tab's label to the next one's as it goes between them */
+static gboolean
+line_span (Tabs *t, double *x, double *width)
+{
+  int index = (int) floor (t->position);
+  double f = t->position - index;
+  graphene_rect_t a, b;
+
+  if (!label_bounds (t, CLAMP (index, 0, (int) t->tabs->len - 1), &a))
+    return FALSE;
+  if (f > 0 && label_bounds (t, index + 1, &b))
+    {
+      *x = a.origin.x + (b.origin.x - a.origin.x) * f;
+      *width = a.size.width + (b.size.width - a.size.width) * f;
+    }
+  else
+    {
+      *x = a.origin.x;
+      *width = a.size.width;
+    }
+  return TRUE;
+}
+
+static gboolean
+on_line_position (GtkOverlay *overlay, GtkWidget *widget, GdkRectangle *allocation, Tabs *t)
+{
+  double x, width;
+  int height;
+
+  if (widget != t->line || !line_span (t, &x, &width))
+    return FALSE;
+  gtk_widget_measure (widget, GTK_ORIENTATION_VERTICAL, -1, &height, NULL, NULL, NULL);
+  allocation->x = (int) round (x);
+  allocation->width = MAX ((int) round (width), 1);
+  allocation->height = height;
+  allocation->y = gtk_widget_get_height (GTK_WIDGET (overlay)) - height;
+  return TRUE;
+}
+
+/* the line's tab in view (with a little of the next): after the tabs are laid out */
+static gboolean
+scroll_into_view (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
+{
+  Tabs *t = data;
+  GtkAdjustment *adjustment = gtk_scrolled_window_get_hadjustment (GTK_SCROLLED_WINDOW (t->outer));
+  double x = 0, width = 0, value = gtk_adjustment_get_value (adjustment);
+  double page = gtk_adjustment_get_page_size (adjustment);
+  double margin = 48;
+
+  /* not laid out yet: the next frame, for a while */
+  if (!line_span (t, &x, &width) && ++t->scroll_tries < 30)
+    return G_SOURCE_CONTINUE;
+  t->scroll_tick = t->scroll_tries = 0;
+  if (width <= 0)
+    return G_SOURCE_REMOVE;
+  if (x - margin < value)
+    gtk_adjustment_set_value (adjustment, x - margin);
+  else if (x + width + margin > value + page)
+    gtk_adjustment_set_value (adjustment, x + width + margin - page);
+  return G_SOURCE_REMOVE;
+}
+
 static void
 show_selected (Tabs *t)
 {
+  /* the label coloured: the tab the line is nearest */
+  int near = (int) round (t->position);
+
   for (guint i = 0; i < t->tabs->len; i++)
     {
       GtkWidget *tab = t->tabs->pdata[i];
-      gboolean on = (int) i == t->selected;
+      gboolean on = (int) i == near;
 
       if (on)
         gtk_widget_add_css_class (tab, "selected");
       else
         gtk_widget_remove_css_class (tab, "selected");
-      gtk_widget_set_visible (g_object_get_data (G_OBJECT (tab), "vg-tab-indicator"), on);
-      gtk_accessible_update_state (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_STATE_SELECTED, on, -1);
+      gtk_accessible_update_state (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_STATE_SELECTED, (int) i == t->selected, -1);
     }
+  gtk_widget_set_visible (t->line, t->tabs->len > 0);
+  gtk_widget_queue_allocate (t->overlay);
+  if (!t->scroll_tick && t->tabs->len > 0)
+    t->scroll_tick = gtk_widget_add_tick_callback (t->outer, scroll_into_view, t, NULL);
 }
 
 static void
@@ -212,6 +332,7 @@ on_tab_clicked (GtkWidget *tab, Tabs *t)
   if (index == t->selected)
     return;
   t->selected = index;
+  t->position = index;
   show_selected (t);
   if (t->func)
     t->func (t->outer, index, t->data);
@@ -234,9 +355,18 @@ vg_tabs_new (VgTabsSelected selected, gpointer data)
   t->data = data;
   t->box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class (t->box, "vg-tabs");
+  /* one line under the tabs, that goes from one to the next as the pages are swiped */
+  t->line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class (t->line, "vibeos-tab-indicator");
+  gtk_widget_set_can_target (t->line, FALSE);
+  gtk_widget_set_visible (t->line, FALSE);
+  t->overlay = gtk_overlay_new ();
+  gtk_overlay_set_child (GTK_OVERLAY (t->overlay), t->box);
+  gtk_overlay_add_overlay (GTK_OVERLAY (t->overlay), t->line);
+  g_signal_connect (t->overlay, "get-child-position", G_CALLBACK (on_line_position), t);
   t->outer = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (t->outer), GTK_POLICY_EXTERNAL, GTK_POLICY_NEVER);
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (t->outer), t->box);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (t->outer), t->overlay);
   gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (t->outer), TRUE);
   gtk_widget_add_css_class (t->outer, "vg-tabs-scroll");
   g_object_set_data_full (G_OBJECT (t->outer), "vg-tabs", t, (GDestroyNotify) tabs_free);
@@ -247,18 +377,11 @@ int
 vg_tabs_append (GtkWidget *tabs, const char *label)
 {
   Tabs *t = tabs_of (tabs);
-  GtkWidget *text = gtk_label_new (label), *indicator = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  GtkWidget *content = gtk_overlay_new ();
-  GtkWidget *tab = vibeos_pressable_new (content);
+  GtkWidget *text = gtk_label_new (label);
+  GtkWidget *tab = vibeos_pressable_new (text);
   int index = t->tabs->len;
 
-  gtk_widget_set_halign (content, GTK_ALIGN_CENTER);
-  gtk_overlay_set_child (GTK_OVERLAY (content), text);
-  gtk_widget_add_css_class (indicator, "vibeos-tab-indicator");
-  gtk_widget_set_valign (indicator, GTK_ALIGN_END);
-  gtk_widget_set_visible (indicator, FALSE);
-  gtk_overlay_add_overlay (GTK_OVERLAY (content), indicator);
-  g_object_set_data (G_OBJECT (tab), "vg-tab-indicator", indicator);
+  gtk_widget_set_halign (text, GTK_ALIGN_CENTER);
   gtk_widget_add_css_class (tab, "vibeos-tab");
   vibeos_pressable_set_ripple (VIBEOS_PRESSABLE (tab), VIBEOS_RIPPLE_BOUNDED, 0);
   gtk_accessible_update_property (GTK_ACCESSIBLE (tab), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
@@ -278,6 +401,7 @@ vg_tabs_clear (GtkWidget *tabs)
   for (guint i = 0; i < t->tabs->len; i++)
     gtk_box_remove (GTK_BOX (t->box), t->tabs->pdata[i]);
   g_ptr_array_set_size (t->tabs, 0);
+  gtk_widget_set_visible (t->line, FALSE);
 }
 
 void
@@ -286,6 +410,7 @@ vg_tabs_set_selected (GtkWidget *tabs, int index)
   Tabs *t = tabs_of (tabs);
 
   t->selected = index;
+  t->position = index;
   show_selected (t);
 }
 
@@ -299,6 +424,29 @@ guint
 vg_tabs_get_count (GtkWidget *tabs)
 {
   return tabs_of (tabs)->tabs->len;
+}
+
+void
+vg_tabs_set_position (GtkWidget *tabs, double position)
+{
+  Tabs *t = tabs_of (tabs);
+
+  if (!t->tabs->len)
+    return;
+  t->position = CLAMP (position, 0, t->tabs->len - 1);
+  show_selected (t);
+}
+
+double
+vg_tabs_get_line (GtkWidget *tabs, double *width)
+{
+  Tabs *t = tabs_of (tabs);
+  double x = 0, w = 0;
+
+  line_span (t, &x, &w);
+  if (width)
+    *width = w;
+  return x;
 }
 
 /* ---- libvibeos's newer functions (vg-ui.h) ---- */
@@ -336,4 +484,35 @@ vg_ui_window_header (GtkWidget *header)
     }
   if (set_header)
     set_header (header);
+}
+
+const char *
+vg_ui_window_mode_label (GtkWindow *window)
+{
+  static const char *(*menu_label) (GtkWindow *);
+  static gsize looked;
+
+  if (g_once_init_enter (&looked))
+    {
+      menu_label = newer ("vibeos_window_mode_menu_label");
+      g_once_init_leave (&looked, 1);
+    }
+  return menu_label ? menu_label (window) : NULL;
+}
+
+void
+vg_ui_window_mode_toggle (GtkWindow *window)
+{
+  static gboolean (*is_floating) (GtkWindow *);
+  static void (*set_floating) (GtkWindow *, gboolean);
+  static gsize looked;
+
+  if (g_once_init_enter (&looked))
+    {
+      is_floating = newer ("vibeos_window_is_floating");
+      set_floating = newer ("vibeos_window_set_floating");
+      g_once_init_leave (&looked, 1);
+    }
+  if (is_floating && set_floating)
+    set_floating (window, !is_floating (window));
 }

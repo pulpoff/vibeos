@@ -6,15 +6,25 @@
  * VIBEGRAM_START in the environment walks it through screens, for the tests and the pictures (vg_window_step). */
 #include "vg-window.h"
 
+#include "vg-about.h"
+#include "vg-archive.h"
+#include "vg-emoji-panel.h"
+#include "vg-folders.h"
+#include "vg-attach.h"
 #include "vg-bubble.h"
 #include "vg-chat-row.h"
 #include "vg-draw.h"
 #include "vg-warm.h"
+#include "vg-forward.h"
 #include "vg-frames.h"
+#include "vg-main-tabs.h"
 #include "vg-notify.h"
 #include "vg-pages.h"
 #include "vg-text-size.h"
 #include "vg-ui.h"
+#include "vg-viewer.h"
+#include "vg-tg-item-options.h"
+#include "vg-tg-wallpaper.h"
 
 #include <glib/gi18n.h>
 #include <stdlib.h>
@@ -23,13 +33,19 @@
 #define SPLIT_WIDTH 840
 
 typedef struct {
-  GtkWidget  *window, *root_stack, *mode, *list_detail, *list_page, *login, *snackbar;
+  GtkWidget  *window, *root_stack, *mode, *list_detail, *main_tabs, *list_page, *login, *snackbar;
   gint64      open_chat;
   GtkWidget  *chat_page;
   char      **steps;
   guint       step;
   guint       step_id;
   guint       relock_id;
+  /* a picture asked for (the shot step) while the window's last frame is out of date: taken right after the next is
+   * drawn, when it is not (a video playing invalidates it between frames) */
+  char       *shot_path;
+  int         shot_result;   /* 0 while waiting, else save_shot's */
+  gulong      shot_id;
+  GdkFrameClock *shot_clock;  /* held weakly */
 } Win;
 
 static Win *
@@ -42,40 +58,15 @@ win_of (GtkWidget *widget)
 
 static void update_shown (Win *win);
 
-/* ---- the About sheet ---- */
+/* ---- the ⋮ menu's last items ---- */
 
-static const VibeosAboutSection about_credits[] = {
-  { N_("TDLib"), N_("The messaging library TDLib, © Aliaksei Levin and Arseny Smirnov, under the Boost Software "
-                    "Licence 1.0: <a href=\"https://github.com/tdlib/td\">github.com/tdlib/td</a>") },
-  { N_("QR Code generator"), N_("QR codes by Project Nayuki's QR Code generator library, under the MIT licence: "
-                                "<a href=\"https://www.nayuki.io/page/qr-code-generator-library\">nayuki.io</a>") },
-  { N_("Font Awesome"), N_("Icons from Font Awesome Free by Fonticons, Inc., under CC BY 4.0: "
-                           "<a href=\"https://fontawesome.com\">fontawesome.com</a>") },
-  { NULL, NULL },
-};
-
-static const VibeosAboutSection about_legal[] = {
-  { N_("Licence"), N_("VibeGram is free software under the GNU General Public License, version 3 or (at your option) "
-                      "any later version: "
-                      "<a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">gnu.org/licenses/gpl-3.0</a>. "
-                      "It comes with no warranty.") },
-  { N_("Unofficial"), N_("VibeGram is an unofficial Telegram client, not affiliated with Telegram.") },
-  { N_("Your data"), N_("VibeGram talks only to the messaging service's own servers. It sends nothing anywhere else: "
-                        "no statistics, no crash reports. What it keeps of deleted and edited messages stays on this "
-                        "device.") },
-  { NULL, NULL },
-};
-
-static const VibeosAboutInfo about = {
-  .name = N_("VibeGram"), .icon_name = "vibeos.VibeGram", .credits = about_credits, .legal = about_legal,
-};
-
-/* About is the menu's last item: there is no Exit. Running in the background, closing the window leaves the app
- * running for its notifications; with Settings > Run in the background off, closing the window ends it */
+/* Settings and About end every screen's menu (vg-about.c); there is no Exit. Running in the background, closing the
+ * window leaves the app running for its notifications; with Settings > Run in the background off, closing the window
+ * ends it */
 void
 vg_window_menu_common (GtkWidget *from, gpointer menu)
 {
-  vibeos_menu_append_about (menu, &about);
+  vg_about_menu_append (menu, from);
 }
 
 /* ---- the pages over everything ---- */
@@ -95,10 +86,13 @@ list_stack (Win *win)
                           : NULL;
 }
 
+/* the chat list on top of the list's side: the main one (under the main tabs) or the archive's */
 static GtkWidget *
 top_list_page (Win *win)
 {
-  return win->list_detail ? vibeos_page_stack_get_top (VIBEOS_PAGE_STACK (list_stack (win))) : NULL;
+  GtkWidget *top = win->list_detail ? vibeos_page_stack_get_top (VIBEOS_PAGE_STACK (list_stack (win))) : NULL;
+
+  return top && top == win->main_tabs ? win->list_page : top;
 }
 
 static void
@@ -122,12 +116,42 @@ static gboolean
 back (Win *win)
 {
   GtkWidget *list = top_list_page (win);
+  GtkOverlay *overlay = vibeos_window_get_overlay (win->window);
 
+  /* an alert or a sheet over everything goes first (Settings' choices, the archive's How does it work?); VibeGram's
+   * alerts can all be dismissed, as Escape dismisses them */
+  for (GtkWidget *child = overlay ? gtk_widget_get_last_child (GTK_WIDGET (overlay)) : NULL; child;
+       child = gtk_widget_get_prev_sibling (child))
+    if (VIBEOS_IS_DIALOG (child) && gtk_widget_get_mapped (child) && !g_object_get_data (G_OBJECT (child), "vg-backed"))
+      {
+        /* (marked: it stays a moment as it fades out, and the next back is for what is under it) */
+        g_object_set_data (G_OBJECT (child), "vg-backed", GINT_TO_POINTER (1));
+        vibeos_dialog_respond (VIBEOS_DIALOG (child), VIBEOS_RESPONSE_CANCEL);
+        return TRUE;
+      }
+    else if (VIBEOS_IS_SHEET (child) && gtk_widget_get_mapped (child))
+      {
+        vibeos_sheet_close (VIBEOS_SHEET (child));
+        return TRUE;
+      }
+  /* a chat's emoji panel, in the keyboard's place: back closes it, as Android's closes the keyboard */
+  if (vg_emoji_panel_back (GTK_WIDGET (win->window)))
+    return TRUE;
   if (list && vg_chat_list_page_back (list))
     return TRUE;
+  /* then a page's search (Contacts') */
+  for (GtkWidget *child = overlay ? gtk_widget_get_last_child (GTK_WIDGET (overlay)) : NULL; child;
+       child = gtk_widget_get_prev_sibling (child))
+    if (VIBEOS_IS_SEARCH_VIEW (child) && gtk_widget_get_mapped (child))
+      {
+        vibeos_search_view_close (VIBEOS_SEARCH_VIEW (child));
+        return TRUE;
+      }
   if (vibeos_page_stack_get_depth (VIBEOS_PAGE_STACK (win->root_stack)) > 1)
     {
-      vibeos_page_stack_pop (VIBEOS_PAGE_STACK (win->root_stack));
+      /* unless the page asks first (a folder's editor with changes: vg_ui_page_set_back) */
+      if (!vg_ui_page_back (vibeos_page_stack_get_top (VIBEOS_PAGE_STACK (win->root_stack))))
+        vibeos_page_stack_pop (VIBEOS_PAGE_STACK (win->root_stack));
       return TRUE;
     }
   if (win->list_detail)
@@ -139,6 +163,9 @@ back (Win *win)
           vibeos_page_stack_pop (VIBEOS_PAGE_STACK (list_stack (win)));
           return TRUE;
         }
+      /* Telegram's: from another tab back to Chats, then out */
+      if (win->main_tabs && vg_main_tabs_back (win->main_tabs))
+        return TRUE;
     }
   gtk_window_close (GTK_WINDOW (win->window));
   return TRUE;
@@ -254,12 +281,37 @@ vg_window_get_open_chat (GtkWidget *from)
   return win ? win->open_chat : 0;
 }
 
+/* signed in, Settings is a tab: everything over the main tabs closed, and the tab chosen */
+static GtkWidget *
+show_settings_tab (Win *win)
+{
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (win->root_stack));
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (list_stack (win)));
+  if (!is_split (win))
+    vibeos_list_detail_back (VIBEOS_LIST_DETAIL (win->list_detail));
+  vg_main_tabs_select (win->main_tabs, VG_MAIN_TAB_SETTINGS, TRUE);
+  return vg_main_tabs_get_page (win->main_tabs, VG_MAIN_TAB_SETTINGS);
+}
+
+void
+vg_window_open_chat_alone (GtkWidget *from, gint64 chat_id)
+{
+  Win *win = win_of (from);
+
+  if (!win)
+    return;
+  vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (win->root_stack));
+  open_chat (win, chat_id, 0, NULL);
+}
+
 void
 vg_window_open_settings (GtkWidget *from)
 {
   Win *win = win_of (from);
 
-  if (win)
+  if (win && win->main_tabs)
+    show_settings_tab (win);
+  else if (win)
     push_page (win->window, vg_settings_page_new ());
 }
 
@@ -268,8 +320,15 @@ vg_window_open_archive (GtkWidget *from)
 {
   Win *win = win_of (from);
 
-  if (win && win->list_detail)
-    vibeos_page_stack_push (VIBEOS_PAGE_STACK (list_stack (win)), vg_chat_list_page_new (VG_LIST_ARCHIVE));
+  GtkWidget *page;
+
+  if (!win || !win->list_detail)
+    return;
+  page = vg_chat_list_page_new (VG_LIST_ARCHIVE);
+  vibeos_page_stack_push (VIBEOS_PAGE_STACK (list_stack (win)), page);
+  /* How does it work? by itself the first time */
+  vg_archive_opened (page, g_list_model_get_n_items (G_LIST_MODEL (vg_store_get_list (vg_app ()->store,
+                                                                                       VG_LIST_ARCHIVE))) == 0);
 }
 
 static void
@@ -346,7 +405,8 @@ build_main (Win *win)
   win->list_detail = vibeos_list_detail_new ();
   vibeos_list_detail_set_min_split_width (VIBEOS_LIST_DETAIL (win->list_detail), SPLIT_WIDTH);
   win->list_page = vg_chat_list_page_new (VG_LIST_MAIN);
-  vibeos_list_detail_set_list (VIBEOS_LIST_DETAIL (win->list_detail), win->list_page);
+  win->main_tabs = vg_main_tabs_new (win->list_page);
+  vibeos_list_detail_set_list (VIBEOS_LIST_DETAIL (win->list_detail), win->main_tabs);
   /* in a scrolled window, which can be as narrow as anything: one pane lays the placeholder out at no width */
   placeholder = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (placeholder), GTK_POLICY_EXTERNAL, GTK_POLICY_EXTERNAL);
@@ -368,6 +428,7 @@ drop_main (Win *win)
   vg_chat_row_set_current (0);
   gtk_stack_remove (GTK_STACK (win->mode), win->list_detail);
   win->list_detail = NULL;
+  win->main_tabs = NULL;
   win->list_page = NULL;
 }
 
@@ -423,7 +484,8 @@ next_step (gpointer data)
     win->step_id = g_timeout_add (300, run_steps, win);
 }
 
-static gboolean
+/* 1: saved; 0: the window has no frame drawn to read yet (a moment after it changed), again later; -1: failed */
+static int
 save_shot (Win *win, const char *path)
 {
   int w = gtk_widget_get_width (win->window), h = gtk_widget_get_height (win->window);
@@ -432,16 +494,72 @@ save_shot (Win *win, const char *path)
   GtkSnapshot *snapshot = gtk_snapshot_new ();
   GskRenderNode *node;
   g_autoptr (GdkTexture) texture = NULL;
+  g_autoptr (GBytes) bytes = NULL;
+  g_autoptr (GError) error = NULL;
 
   gtk_snapshot_scale (snapshot, scale, scale);
   gdk_paintable_snapshot (paintable, snapshot, w, h);
   node = gtk_snapshot_free_to_node (snapshot);
   if (!node)
-    return FALSE;
+    return 0;
   texture = gsk_renderer_render_texture (gtk_native_get_renderer (GTK_NATIVE (win->window)), node,
                                          &GRAPHENE_RECT_INIT (0, 0, round (w * scale), round (h * scale)));
   gsk_render_node_unref (node);
-  return gdk_texture_save_to_png (texture, path);
+  if (!texture)
+    {
+      g_warning ("Could not draw the window (%dx%d) for a picture", w, h);
+      return -1;
+    }
+  bytes = gdk_texture_save_to_png_bytes (texture);
+  if (!bytes || !g_file_set_contents (path, g_bytes_get_data (bytes, NULL), g_bytes_get_size (bytes), &error))
+    {
+      g_warning ("Could not save the window's picture (%dx%d, %s): %s", gdk_texture_get_width (texture),
+                 gdk_texture_get_height (texture), bytes ? "encoded" : "not encoded",
+                 error ? error->message : "no PNG");
+      return -1;
+    }
+  return 1;
+}
+
+static void
+on_shot_painted (GdkFrameClock *clock, Win *win)
+{
+  win->shot_result = save_shot (win, win->shot_path);
+  if (win->shot_result != 0)
+    {
+      g_clear_signal_handler (&win->shot_id, clock);
+      g_clear_weak_pointer (&win->shot_clock);
+    }
+}
+
+/* save_shot, waiting for a drawn frame: 0 until it is taken */
+static int
+take_shot (Win *win, const char *path)
+{
+  GdkFrameClock *clock = gtk_widget_get_frame_clock (win->window);
+  int result;
+
+  if (win->shot_path && g_str_equal (win->shot_path, path))
+    {
+      if (win->shot_result == 0)
+        return 0;
+      result = win->shot_result;
+      g_clear_pointer (&win->shot_path, g_free);
+      return result;
+    }
+  result = save_shot (win, path);
+  if (result != 0 || !clock)
+    return result;
+  g_free (win->shot_path);
+  win->shot_path = g_strdup (path);
+  win->shot_result = 0;
+  if (!win->shot_id)
+    {
+      win->shot_id = g_signal_connect (clock, "after-paint", G_CALLBACK (on_shot_painted), win);
+      g_set_weak_pointer (&win->shot_clock, clock);
+    }
+  gtk_widget_queue_draw (win->window);
+  return 0;
 }
 
 /* the window's render nodes now, at the screen's scale (so a renderer given them draws as many pixels as the screen
@@ -474,6 +592,30 @@ close_window (gpointer window)
 {
   gtk_window_close (GTK_WINDOW (window));
   g_object_unref (window);
+}
+
+GtkWidget *
+vg_window_get_list_page (GtkWidget *window)
+{
+  Win *win = g_object_get_data (G_OBJECT (window), "vg-win");
+
+  return win ? top_list_page (win) : NULL;
+}
+
+GtkWidget *
+vg_window_get_top_page (GtkWidget *window)
+{
+  Win *win = g_object_get_data (G_OBJECT (window), "vg-win");
+
+  return win && win->root_stack ? vibeos_page_stack_get_top (VIBEOS_PAGE_STACK (win->root_stack)) : NULL;
+}
+
+GtkWidget *
+vg_window_get_chat_page (GtkWidget *window)
+{
+  Win *win = g_object_get_data (G_OBJECT (window), "vg-win");
+
+  return win ? win->chat_page : NULL;
 }
 
 int
@@ -523,21 +665,97 @@ vg_window_step (GtkWidget *window, const char *step, VgFramesDone done, gpointer
     vg_window_open_archive (win->list_page);
   else if (g_str_equal (what, "settings"))
     {
-      GtkWidget *page = vg_settings_page_new ();
+      GtkWidget *page = win->main_tabs ? show_settings_tab (win) : vg_settings_page_new ();
 
-      push_page (win->window, page);
+      if (!win->main_tabs)
+        push_page (win->window, page);
       if (*arg)
         vg_settings_page_open (page, arg);
     }
+  else if (g_str_equal (what, "profile") && win->main_tabs)
+    {
+      /* profile[:STEP]: the Profile tab over everything closed (vg_profile_page_start) */
+      GtkWidget *page;
+
+      vibeos_page_stack_pop_to_root (VIBEOS_PAGE_STACK (win->root_stack));
+      vg_main_tabs_select (win->main_tabs, VG_MAIN_TAB_PROFILE, FALSE);
+      page = vg_main_tabs_get_page (win->main_tabs, VG_MAIN_TAB_PROFILE);
+      if (*arg && !vg_profile_page_start (page, arg))
+        return 0;
+    }
   else if (g_str_equal (what, "back"))
     back (win);
+  else if (g_str_equal (what, "maintab") && win->main_tabs)   /* maintab:N, the bottom bar's */
+    vg_main_tabs_select (win->main_tabs, atoi (arg), FALSE);
+  else if (g_str_equal (what, "viewer"))
+    {
+      /* viewer:next|prev|zoom|play|pause|seek:S|fullscreen|chrome, on the viewer open */
+      if (!vg_viewer_step (win->window, arg))
+        return 0;
+    }
+  else if (g_str_equal (what, "attach"))
+    {
+      /* attach:select:N|caption:TEXT|send|close, on the gallery or the picked files' sheet open */
+      if (!vg_attach_step (win->window, arg))
+        return 0;
+    }
+  else if (g_str_equal (what, "info"))
+    {
+      /* info:STEP, on a chat's info page on top (vg_chat_info_page_start) */
+      if (!vg_chat_info_page_start (vg_window_get_top_page (win->window), arg))
+        return 0;
+    }
+  else if (g_str_equal (what, "folders"))
+    {
+      /* folders:STEP, on Chat Folders' page on top, its editor or its picker (vg_folders_step) */
+      if (!vg_folders_step (win->window, arg))
+        return 0;
+    }
+  else if (g_str_equal (what, "forward"))
+    {
+      /* forward:search:TEXT|chat:ID, on the forward sheet open */
+      if (!vg_forward_step (win->window, arg))
+        return 0;
+    }
+  else if (g_str_equal (what, "loginmenu"))
+    {
+      if (!win->login || gtk_stack_get_visible_child (GTK_STACK (win->mode)) != win->login)
+        return 0;
+      vg_login_start (win->login, "menu");
+    }
+  else if (g_str_equal (what, "dismiss"))
+    {
+      /* the menu or the sheet over the window, closed as a tap outside it closes it */
+      GtkOverlay *overlay = vibeos_window_get_overlay (win->window);
+      GtkWidget *child = overlay ? gtk_widget_get_last_child (GTK_WIDGET (overlay)) : NULL;
+
+      for (; child; child = gtk_widget_get_prev_sibling (child))
+        if (VIBEOS_IS_MENU (child) || VG_IS_TG_ITEM_OPTIONS (child))
+          {
+            gtk_overlay_remove_overlay (overlay, child);
+            break;
+          }
+        else if (VIBEOS_IS_SHEET (child))
+          {
+            vibeos_sheet_close (VIBEOS_SHEET (child));
+            break;
+          }
+    }
+  else if (g_str_equal (what, "about"))
+    vg_about_present (win->window);
   else if (g_str_equal (what, "theme"))
     g_settings_set_string (vg_app ()->settings, "theme", arg);
-  else if (g_str_equal (what, "text-size"))
+  else if (g_str_equal (what, "text-size"))     /* text-size:SIZE, Telegram's 12..30 */
     g_settings_set_double (vg_app ()->settings, "text-scale", vg_text_size_scale (atoi (arg)));
+  else if (g_str_equal (what, "corners"))       /* corners:RADIUS, 0..17 */
+    g_settings_set_int (vg_app ()->settings, "message-corners", CLAMP (atoi (arg), 0, VG_CORNERS_MAX));
   else if (g_str_equal (what, "shot"))
     {
-      if (!save_shot (win, arg))
+      int saved = take_shot (win, arg);
+
+      if (saved == 0)
+        return 0;
+      if (saved < 0)
         g_warning ("Could not save a picture to %s", arg);
     }
   else if (g_str_equal (what, "nodes"))
@@ -631,6 +849,10 @@ win_free (gpointer data)
   g_signal_handlers_disconnect_by_data (vg_app ()->lock, win);
   g_signal_handlers_disconnect_by_data (vg_app ()->settings, win);
   g_clear_weak_pointer (&win->chat_page);
+  if (win->shot_clock)
+    g_clear_signal_handler (&win->shot_id, win->shot_clock);
+  g_clear_weak_pointer (&win->shot_clock);
+  g_free (win->shot_path);
   g_strfreev (win->steps);
   g_free (win);
 }
@@ -661,7 +883,7 @@ on_close_request (GtkWindow *window, Win *win)
   if (win->list_detail)
     g_signal_handlers_disconnect_by_data (win->list_detail, win);
   g_clear_weak_pointer (&win->chat_page);
-  win->root_stack = win->mode = win->list_detail = win->list_page = win->login = win->snackbar = NULL;
+  win->root_stack = win->mode = win->list_detail = win->main_tabs = win->list_page = win->login = win->snackbar = NULL;
   gtk_window_set_child (window, NULL);
   return FALSE;
 }
@@ -698,6 +920,7 @@ vg_window_new (void)
   g_object_set_data (G_OBJECT (window), "vg-snackbar", win->snackbar);
   vibeos_window_set_content (GTK_WINDOW (window), content);
   vg_warm_up (window, content);
+  vg_tg_wallpaper_warm (window);
 
   action = gtk_callback_action_new (on_back_key, win, NULL);
   gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (shortcuts),

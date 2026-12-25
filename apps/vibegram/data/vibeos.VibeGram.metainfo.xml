@@ -5,13 +5,21 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>VibeGram</name>
-  <summary>Chat with your contacts and groups</summary>
+  <summary>Unofficial Telegram client for VibeOS</summary>
   <description>
-    <p>VibeGram is a messenger for VibeOS's phones and tablets, made for them in GTK 4 on TDLib. It is an unofficial Telegram client, not affiliated with Telegram.</p>
-    <p>Sign in with your phone number and the code, a two-step password, or a QR code from the app on another device. The chat list has your folders as tabs, the archive and a search; a chat shows text with its links and formatting, replies, forwards, photos, videos, stickers, voice messages and files, and you write and reply in it. On a tablet the list and the chat are side by side.</p>
-    <p>VibeGram's own features: ghost mode (no read receipts, no typing status, not shown online), the messages others delete and the earlier texts of edited ones kept on the device, and chats locked with a PIN.</p>
-    <p>It talks only to the messaging service's servers: no statistics, no crash reports, no push service. Notifications come from the app itself, which can keep running in the background.</p>
+    <p>VibeGram is an unofficial Telegram client for VibeOS: it uses the Telegram API and your Telegram account, and it is not made, checked or endorsed by Telegram. It is a messenger for VibeOS's phones and tablets, made for them in GTK 4 on TDLib, Telegram's open library.</p>
+    <p>Sign in with your phone number and the code, a two-step password, or a QR code from the app on another device. The chat list has your folders as tabs, the archive and a search; a chat shows text with its links and formatting, replies, forwards, photos, videos, stickers, voice messages and files, and you write and reply in it. Photos and videos open full screen, and videos play as they download. On a tablet the list and the chat are side by side.</p>
+    <p>VibeGram's own features: the messages others delete and the earlier texts of edited ones kept on the device, and chats locked with a PIN.</p>
+    <p>It talks only to Telegram's servers: no statistics, no crash reports, no push service. Notifications come from the app itself, which can keep running in the background. Settings > Storage keeps the space its files take within a limit you set.</p>
+    <p>Telegram is a trademark of Telegram FZ-LLC. VibeGram is free software under the GPL 3 or later.</p>
   </description>
+  <keywords>
+    <keyword>Telegram</keyword>
+    <keyword>messenger</keyword>
+    <keyword>chat</keyword>
+    <keyword>messages</keyword>
+    <keyword>TDLib</keyword>
+  </keywords>
   <developer id="top.vibeos">
     <name>VibeOS Project</name>
   </developer>
@@ -23,6 +31,31 @@
     <content_attribute id="social-contacts">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="0.2.5+7" date="2026-12-23">
+      <description>
+        <p>VibeGram looks and works as Telegram's Android app does: its chat list with the archive, folders and swipe actions, its chats with their date headers and emoji panel, its menus, buttons and sizes, and its Settings, Devices and Profile. Phone numbers are written as the Phone app writes them, the bio shows how many characters are left, and in right-to-left languages the screens are mirrored. VibeGram is an unofficial app that uses the Telegram API.</p>
+      </description>
+    </release>
+    <release version="0.2.5+6" date="2026-12-23">
+      <description>
+        <p>Voice and video calls with people on Telegram's own apps: Call at the top of a private chat, and Video call in its menu. The call screen is laid out as Telegram's, with the four emojis of the call's key, Speaker, Video, Mute and End Call, and in a video call the other person's picture with yours small in the corner. An incoming call rings with the phone's ringtone and can be answered over the lock screen. A second caller, or one during a phone call, hears busy, and a phone call that rings during a VibeGram call puts it on hold. A missed call is a notification. Calls ring while VibeGram runs and the device is awake.</p>
+      </description>
+    </release>
+    <release version="0.2.5+5" date="2026-12-23">
+      <description>
+        <p>Files received in chats show their name, size and type, download with their progress, pause and go on (also after VibeGram is closed and opened again) and are cancelled with a tap or from the message's menu, which also opens them in their app, saves them to Downloads or anywhere with Save as, and forwards any message to another chat. Several files are sent at once. A tap on a chat's name at the top opens its info: its picture, name, username or link, bio or description, members or subscribers, notifications, its shared photos and videos, files and links, and Leave or Join. On the chat list, a swipe left or right goes to the next or the previous folder.</p>
+      </description>
+    </release>
+    <release version="0.2.5+4" date="2026-12-22">
+      <description>
+        <p>A paperclip beside the message field sends photos, videos, sounds and files. Gallery shows the newest photos and videos on the device, from the camera, the screenshots and the Pictures and Videos folders, with a video's length on it: tap the ones to send, add a caption, and they go as an album. File sends any file, and Audio a sound with its title and performer. A message being sent shows its upload, which a tap cancels, and one that failed is sent again with a tap. A file over Telegram's limit (2 GB, or 4 GB with Telegram Premium) is refused before anything is uploaded.</p>
+      </description>
+    </release>
+    <release version="0.2.5+3" date="2026-12-22">
+      <description>
+        <p>The start screen says that VibeGram is an unofficial Telegram client, and every screen's ⋮ menu has Settings and About, also before signing in. Photos open full screen, with zoom and swipe, and no longer close the app. Videos, GIFs and round video messages play in the app as they download, on the phone's hardware decoder where it has one. Voice messages play again: a tap on the waveform plays from there, and the next one not heard yet plays after. Audio files play in the app too. Settings > Storage keeps VibeGram's files within a limit (2 GB to start with) and for a time (a week), and Automatic download says what downloads by itself in private chats, groups and channels, on Wi-Fi and on mobile data.</p>
+      </description>
+    </release>
     <release version="0.2.5+2" date="2026-12-21">
       <description>
         <p>Settings has a Text size for the messages in chats, with a preview. Text in Cyrillic and Greek is in VibeOS Roboto beside the font picked in Settings. The menu has no Exit: closing the window ends VibeGram unless it runs in the background.</p>

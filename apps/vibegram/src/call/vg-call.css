@@ -1,0 +1,142 @@
+/* The call screen (vg-call-window.c), as Telegram Android's (the design spec's A5 §C): white text over the moving
+ * gradient (vg-call-background.c), or over a video on Telegram's dark grey. Text sizes are sp (Telegram's dp, which
+ * ignore Android's font size), every other size dp. The round buttons and the row draw themselves
+ * (vg-call-button.c). */
+
+window.vg-call,
+.vg-call-stage {
+  background-color: #1B1F23;
+  color: white;
+}
+
+/* over a video: black 40 % to nothing at the top, nothing to black 50 % at the bottom, 160 dp each */
+.vg-call-shadow-top {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
+}
+
+.vg-call-shadow-bottom {
+  background-image: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+}
+
+.vg-call-avatar {
+  border-radius: 9999px;
+}
+
+.vg-call-initials {
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 48sp;
+  font-weight: 500;
+}
+
+.vg-call-name {
+  margin: 0 8dp 6dp 8dp;
+  font-size: 28sp;
+  font-weight: 400;
+}
+
+.vg-call-status {
+  margin-bottom: 6dp;
+  font-size: 15sp;
+  font-weight: 400;
+}
+
+/* the key: four emojis of 25 dp, 43 dp in the open panel */
+button.vg-call-emoji {
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: white;
+}
+
+.vg-call-emoji-glyph {
+  min-width: 25dp;
+  min-height: 25dp;
+  font-size: 20dp;
+}
+
+.vg-call-emoji.open .vg-call-emoji-glyph {
+  min-width: 43dp;
+  min-height: 43dp;
+  font-size: 34dp;
+}
+
+/* the dark paint of the pills and the panel: Telegram's darker copy of the gradient at 70 %; black at 40 % over a
+ * video */
+.vg-call-panel,
+.vg-call-pill,
+button.vg-call-hide-emoji {
+  background: rgba(0, 0, 0, 0.18);
+  color: white;
+}
+
+window.vg-call.video .vg-call-panel,
+window.vg-call.video .vg-call-pill,
+window.vg-call.video button.vg-call-hide-emoji {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.vg-call-panel {
+  border-radius: 20dp;
+  padding: 80dp 18dp 18dp 18dp;
+}
+
+.vg-call-panel-title {
+  font-size: 15sp;
+  font-weight: 500;
+}
+
+.vg-call-panel-text {
+  font-size: 15sp;
+}
+
+button.vg-call-hide-emoji {
+  border: none;
+  box-shadow: none;
+  border-radius: 16dp;
+  min-height: 0;
+  padding: 4dp 14dp;
+  font-size: 14sp;
+  font-weight: 500;
+}
+
+.vg-call-pill {
+  border-radius: 16dp;
+  min-height: 24dp;
+  padding: 2dp 14dp 2dp 8dp;
+  font-size: 14sp;
+}
+
+.vg-call-pill.text-only {
+  padding: 2dp 14dp;
+}
+
+/* Back at the top left, the speaker at the top right in a video call: 56 dp, a white ripple at 30 % */
+button.vg-call-corner {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 9999px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16dp;
+  color: white;
+  -gtk-icon-size: 24dp;
+}
+
+button.vg-call-corner.route {
+  padding: 12dp;
+  -gtk-icon-size: 32dp;
+}
+
+button.vg-call-corner:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.vg-call-local {
+  border: none;
+  border-radius: 4dp;
+  background: black;
+}

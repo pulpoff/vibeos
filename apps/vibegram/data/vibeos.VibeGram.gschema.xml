@@ -1,24 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- VibeGram's settings: its Settings page writes them. Ghost mode's parts each count only while ghost-mode is on. -->
+<!-- VibeGram's settings: its Settings page writes them. -->
 <schemalist gettext-domain="vibeos-vibegram">
   <schema id="vibeos.VibeGram" path="/vibeos/VibeGram/">
-    <!-- Ghost mode -->
-    <key name="ghost-mode" type="b">
-      <default>false</default>
-      <summary>Ghost mode: the parts below are on</summary>
-    </key>
-    <key name="ghost-read" type="b">
-      <default>true</default>
-      <summary>In ghost mode, no read receipts: messages read are not marked read</summary>
-    </key>
-    <key name="ghost-typing" type="b">
-      <default>true</default>
-      <summary>In ghost mode, others are not told you are typing</summary>
-    </key>
-    <key name="ghost-online" type="b">
-      <default>true</default>
-      <summary>In ghost mode, you are not shown online</summary>
-    </key>
     <!-- Kept on the device -->
     <key name="keep-deleted" type="b">
       <default>true</default>
@@ -56,11 +39,133 @@
       <default>'system'</default>
       <summary>The theme: the system's, light or dark</summary>
     </key>
+    <key name="contacts-sort-by-name" type="b">
+      <default>false</default>
+      <summary>Contacts sorted by name</summary>
+      <description>The contact lists' order, as Telegram's sort button sets it: by name (with letters), or by last seen time (the default).</description>
+    </key>
+    <key name="chat-swipe-action" type="s">
+      <choices>
+        <choice value="default"/>
+        <choice value="pin"/>
+        <choice value="read"/>
+        <choice value="archive"/>
+        <choice value="mute"/>
+        <choice value="delete"/>
+        <choice value="folders"/>
+      </choices>
+      <default>'default'</default>
+      <summary>Chat list swipe gesture</summary>
+      <description>What a swipe to the left on a chat does, as Telegram's Chat Settings say: default is Change Folder with folders, Archive without them. With Change Folder the list swipes between folders; with Archive the rows of All Chats swipe and the other folders' list swipes between them; with the others the rows swipe everywhere. In the archive a swipe unarchives.</description>
+    </key>
+    <key name="archive-hidden" type="b">
+      <default>false</default>
+      <summary>The archive's row is hidden above the chat list</summary>
+      <description>Telegram's SharedConfig.archiveHidden: Hide above the list (the row's long press or swipe) keeps the Archived Chats row out of the list until it is pulled down; Pin in the list shows it again. The first chat archived into an empty archive pins it again.</description>
+    </key>
+    <key name="recent-emoji" type="a(su)">
+      <default>[]</default>
+      <summary>The emoji panel's recently used emoji</summary>
+      <description>Telegram's emojiUseHistory: each emoji picked in the panel with how often it was, at most 48; the panel's first rows show them most used first. Empty until the first is picked: Telegram's 34 defaults are shown then.</description>
+    </key>
+    <key name="archive-hint-shown" type="b">
+      <default>false</default>
+      <summary>The archive's How does it work? has been shown</summary>
+      <description>Telegram's "archivehint": the sheet opens by itself the first time a non-empty archive opens.</description>
+    </key>
     <key name="text-scale" type="d">
-      <range min="0.85" max="1.5"/>
+      <range min="0.75" max="1.875"/>
       <default>1.0</default>
-      <summary>Text size: a chat's messages at this many times the system's font size</summary>
-      <description>Settings > Text size has five steps: 0.85, 1.0, 1.15, 1.3 and 1.5. The chat list, the bars and the composer keep the system's size.</description>
+      <summary>Message text size, as a factor: Telegram's size (12 to 30) / 16</summary>
+      <description>Settings > Message text size, 12 to 30 as Telegram's, kept as the size / 16. A chat's messages follow it at the system's font size, and the names and replies over them as Telegram's do. The chat list, the bars and the input field keep the system's size.</description>
+    </key>
+    <key name="message-corners" type="i">
+      <range min="0" max="17"/>
+      <default>17</default>
+      <summary>Message corners: the bubbles' radius in dp</summary>
+      <description>Settings > Message corners, 0 to 17 as Telegram's. The corners where a run of messages goes on are 6 dp, or this if it is less.</description>
+    </key>
+    <!-- Storage: what TDLib's optimizeStorage keeps of the files downloaded (vg-storage.h) -->
+    <key name="storage-limit-gb" type="i">
+      <range min="1" max="10"/>
+      <default>2</default>
+      <summary>The most the downloaded photos, videos, voice messages and files take, in GB (1 GB = 1000000000 bytes)</summary>
+      <description>Past it, the files opened longest ago are deleted from the device; they stay in Telegram. Thumbnails, avatars and stickers have a tenth of it besides.</description>
+    </key>
+    <key name="keep-media" type="s">
+      <choices>
+        <choice value="3-days"/>
+        <choice value="1-week"/>
+        <choice value="1-month"/>
+        <choice value="3-months"/>
+        <choice value="forever"/>
+      </choices>
+      <default>'1-week'</default>
+      <summary>Downloaded files not opened for this long are deleted from the device</summary>
+    </key>
+    <!-- Automatic download: in which chats each kind of media downloads by itself, on Wi-Fi and on mobile data.
+         never; private (private chats); groups (private chats and groups); all (and channels). The rest shows as
+         its preview, and downloads on a tap. Videos download by themselves up to 20 MB on Wi-Fi and 5 MB on mobile
+         data, files up to 10 MB and 2 MB -->
+    <key name="download-photos-wifi" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'groups'</default>
+      <summary>On Wi-Fi, photos download by themselves in these chats</summary>
+    </key>
+    <key name="download-photos-mobile" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'private'</default>
+      <summary>On mobile data, photos download by themselves in these chats</summary>
+    </key>
+    <key name="download-videos-wifi" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'never'</default>
+      <summary>On Wi-Fi, videos download by themselves in these chats</summary>
+    </key>
+    <key name="download-videos-mobile" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'never'</default>
+      <summary>On mobile data, videos download by themselves in these chats</summary>
+    </key>
+    <key name="download-files-wifi" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'never'</default>
+      <summary>On Wi-Fi, files download by themselves in these chats</summary>
+    </key>
+    <key name="download-files-mobile" type="s">
+      <choices>
+        <choice value="never"/>
+        <choice value="private"/>
+        <choice value="groups"/>
+        <choice value="all"/>
+      </choices>
+      <default>'never'</default>
+      <summary>On mobile data, files download by themselves in these chats</summary>
     </key>
   </schema>
 </schemalist>

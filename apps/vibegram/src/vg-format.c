@@ -1,8 +1,14 @@
 /* vg-format: VibeGram's words for times, previews and service messages (vg-format.h). */
 #include "vg-format.h"
 
+#include "vg-config.h"
+
 #include <glib/gi18n.h>
+#include <string.h>
 #include <vibeos.h>
+#if VG_HAVE_EPHONE
+#include <libebook-contacts/libebook-contacts.h>
+#endif
 
 static GDateTime *
 local (gint64 unix_time)
@@ -55,14 +61,11 @@ char *
 vg_format_day (gint64 unix_time)
 {
   g_autoptr (GDateTime) t = local (unix_time);
-  g_autoptr (GDateTime) now = g_date_time_new_now_local ();
-  int ago = days_ago (t);
+  gint64 now = g_get_real_time () / G_USEC_PER_SEC;
 
-  if (ago == 0)
-    return g_strdup (_("Today"));
-  if (ago == 1)
-    return g_strdup (_("Yesterday"));
-  if (g_date_time_get_year (t) == g_date_time_get_year (now))
+  /* LocaleController.formatDateChat: the day and month within a year (31536000 s) of now, with the year past it;
+   * today's too ("December 23", not "Today") */
+  if (ABS (now - unix_time) < 31536000)
     return vibeos_format_date (t, "MMMMd");
   return vibeos_format_date (t, "yMMMMd");
 }
@@ -165,9 +168,14 @@ vg_format_preview (VgStore *store, VgMessage *m)
     case VG_CONTENT_POLL:
       return g_strdup_printf ("%s: %s", _("Poll"), m->text.text ? m->text.text : "");
     case VG_CONTENT_CALL:
-      return g_strdup (m->outgoing ? _("Outgoing call") : _("Incoming call"));
+      /* Telegram's names (tg:CallMessageVideoOutgoing and the rest); a call's is_video is kept in `listened` */
+      if (m->listened)
+        return g_strdup (m->outgoing ? _("Outgoing Video Call") : _("Incoming Video Call"));
+      return g_strdup (m->outgoing ? _("Outgoing Call") : _("Incoming Call"));
     case VG_CONTENT_SERVICE:
       return vg_format_service (store, m);
+    case VG_CONTENT_EMOJI:
+      return g_strdup (m->emoji ? m->emoji : "");
     case VG_CONTENT_UNSUPPORTED:
     default:
       return g_strdup (_("Message not supported yet"));
@@ -262,6 +270,46 @@ vg_format_action (VgStore *store, VgChat *chat)
 }
 
 char *
+vg_format_user_status (VgStore *store, const VgUserData *user)
+{
+  if (!user)
+    return g_strdup ("");
+  if (user->bot)
+    return g_strdup (_("bot"));
+  if (user->id == vg_store_get_my_id (store))
+    return g_strdup ("");
+  switch (user->status)
+    {
+    case VG_STATUS_ONLINE:
+      return g_strdup (_("online"));
+    case VG_STATUS_OFFLINE:
+      {
+        g_autoptr (GDateTime) t = g_date_time_new_from_unix_local (user->status_time);
+        g_autofree char *when = NULL;
+        gint64 ago = g_get_real_time () / G_USEC_PER_SEC - user->status_time;
+
+        if (ago < 60)
+          return g_strdup (_("last seen just now"));
+        if (ago < 3600)
+          return g_strdup_printf (ngettext ("last seen %d minute ago", "last seen %d minutes ago",
+                                            (int) (ago / 60)), (int) (ago / 60));
+        when = vg_format_list_time (user->status_time);
+        if (days_ago (t) == 0)
+          return g_strdup_printf (_("last seen at %s"), when);
+        return g_strdup_printf (_("last seen %s"), when);
+      }
+    case VG_STATUS_RECENTLY:
+      return g_strdup (_("last seen recently"));
+    case VG_STATUS_LAST_WEEK:
+      return g_strdup (_("last seen within a week"));
+    case VG_STATUS_LAST_MONTH:
+      return g_strdup (_("last seen within a month"));
+    default:
+      return g_strdup (_("last seen a long time ago"));
+    }
+}
+
+char *
 vg_format_chat_status (VgStore *store, VgChat *chat)
 {
   char *action = vg_format_action (store, chat);
@@ -271,43 +319,7 @@ vg_format_chat_status (VgStore *store, VgChat *chat)
     return action;
   if (chat->kind == VG_CHAT_PRIVATE || chat->kind == VG_CHAT_SECRET)
     {
-      const VgUserData *user = vg_store_get_user (store, chat->type_id);
-
-      if (!user)
-        return g_strdup ("");
-      if (user->bot)
-        return g_strdup (_("bot"));
-      if (chat->type_id == vg_store_get_my_id (store))
-        return g_strdup ("");
-      switch (user->status)
-        {
-        case VG_STATUS_ONLINE:
-          return g_strdup (_("online"));
-        case VG_STATUS_OFFLINE:
-          {
-            g_autoptr (GDateTime) t = g_date_time_new_from_unix_local (user->status_time);
-            g_autofree char *when = NULL;
-            gint64 ago = g_get_real_time () / G_USEC_PER_SEC - user->status_time;
-
-            if (ago < 60)
-              return g_strdup (_("last seen just now"));
-            if (ago < 3600)
-              return g_strdup_printf (ngettext ("last seen %d minute ago", "last seen %d minutes ago",
-                                                (int) (ago / 60)), (int) (ago / 60));
-            when = vg_format_list_time (user->status_time);
-            if (days_ago (t) == 0)
-              return g_strdup_printf (_("last seen at %s"), when);
-            return g_strdup_printf (_("last seen %s"), when);
-          }
-        case VG_STATUS_RECENTLY:
-          return g_strdup (_("last seen recently"));
-        case VG_STATUS_LAST_WEEK:
-          return g_strdup (_("last seen within a week"));
-        case VG_STATUS_LAST_MONTH:
-          return g_strdup (_("last seen within a month"));
-        default:
-          return g_strdup (_("last seen a long time ago"));
-        }
+      return vg_format_user_status (store, vg_store_get_user (store, chat->type_id));
     }
   members = vg_store_member_count (store, chat);
   if (members < 0)
@@ -315,4 +327,139 @@ vg_format_chat_status (VgStore *store, VgChat *chat)
   if (chat->kind == VG_CHAT_CHANNEL)
     return g_strdup_printf (ngettext ("%d subscriber", "%d subscribers", members), members);
   return g_strdup_printf (ngettext ("%d member", "%d members", members), members);
+}
+
+char *
+vg_format_phone (const char *digits)
+{
+  g_autofree char *plus = NULL;
+
+  if (!digits || !*digits)
+    return g_strdup ("");
+  plus = g_str_has_prefix (digits, "+") ? g_strdup (digits) : g_strconcat ("+", digits, NULL);
+#if VG_HAVE_EPHONE
+  /* libphonenumber's international format, as the Phone app shows a number from abroad; one it cannot read, or one
+   * that fits none of its country's patterns (it comes back bare), as it came */
+  if (e_phone_number_is_supported ())
+    {
+      g_autoptr (EPhoneNumber) parsed = e_phone_number_from_string (plus, NULL, NULL);
+      g_autofree char *formatted = parsed ? e_phone_number_to_string (parsed, E_PHONE_NUMBER_FORMAT_INTERNATIONAL)
+                                          : NULL;
+
+      if (formatted && formatted[0] == '+' && strchr (formatted, ' '))
+        return g_steal_pointer (&formatted);
+    }
+#endif
+  return g_steal_pointer (&plus);
+}
+
+/* ---- emoji alone ---- */
+
+/* the characters under U+10000 that begin one of the emoji panel's emoji (Telegram's EmojiData.dataCharsMap: "(c)"
+ * or an arrow alone is an emoji only as the panel has it) */
+static GHashTable *
+bmp_emoji (void)
+{
+  static GHashTable *set;
+  g_autoptr (GBytes) bytes = NULL;
+  const char *p, *end;
+
+  if (set)
+    return set;
+  set = g_hash_table_new (NULL, NULL);
+  bytes = g_resources_lookup_data ("/vibeos/VibeGram/emoji.txt", 0, NULL);
+  if (!bytes)
+    return set;
+  p = g_bytes_get_data (bytes, NULL);
+  end = p + g_bytes_get_size (bytes);
+  while (p < end)
+    {
+      const char *line = p, *eol = memchr (p, '\n', end - p);
+
+      p = eol ? eol + 1 : end;
+      if (*line == '#')
+        continue;
+      /* each word's first character */
+      for (const char *w = line; w < p; )
+        {
+          gunichar c = g_utf8_get_char_validated (w, p - w);
+
+          if (c == (gunichar) -1 || c == (gunichar) -2)
+            break;
+          if (c > ' ' && c < 0x10000 && (w == line || w[-1] == ' '))
+            g_hash_table_add (set, GUINT_TO_POINTER (c));
+          w = g_utf8_next_char (w);
+        }
+    }
+  return set;
+}
+
+static gboolean
+pictographic (gunichar c)
+{
+  if (c >= 0x1F000 && c <= 0x1FAFF)
+    return !(c >= 0x1F3FB && c <= 0x1F3FF);    /* a skin tone goes after one, not alone */
+  return c >= 0x80 && c < 0x10000 && g_hash_table_contains (bmp_emoji (), GUINT_TO_POINTER (c));
+}
+
+static gboolean
+regional (gunichar c)
+{
+  return c >= 0x1F1E6 && c <= 0x1F1FF;
+}
+
+guint
+vg_format_emoji_count (const char *text)
+{
+  const char *p = text;
+  guint n = 0;
+
+  if (!text || !g_utf8_validate (text, -1, NULL))
+    return 0;
+  while (*p)
+    {
+      gunichar c = g_utf8_get_char (p);
+
+      p = g_utf8_next_char (p);
+      if (c == ' ' || c == '\n' || c == '\t' || c == 0xFE0F)
+        continue;
+      if ((c >= '0' && c <= '9') || c == '#' || c == '*')
+        {
+          /* a keycap: the digit, its variation selector, U+20E3 */
+          if (g_utf8_get_char (p) == 0xFE0F)
+            p = g_utf8_next_char (p);
+          if (g_utf8_get_char (p) != 0x20E3)
+            return 0;
+          p = g_utf8_next_char (p);
+          n++;
+          continue;
+        }
+      if (regional (c))
+        {
+          /* a flag: two of the regional letters */
+          if (!regional (g_utf8_get_char (p)))
+            return 0;
+          p = g_utf8_next_char (p);
+          n++;
+          continue;
+        }
+      if (!pictographic (c))
+        return 0;
+      /* what goes with it: variation selectors, a skin tone, a subdivision flag's tags, and what a zero-width joiner
+       * joins to it (a family, a profession) */
+      for (;;)
+        {
+          gunichar d = g_utf8_get_char (p);
+
+          if (d == 0xFE0F || d == 0xFE0E || (d >= 0x1F3FB && d <= 0x1F3FF) || (d >= 0xE0020 && d <= 0xE007F) ||
+              d == 0x20E3)
+            p = g_utf8_next_char (p);
+          else if (d == 0x200D && pictographic (g_utf8_get_char (g_utf8_next_char (p))))
+            p = g_utf8_next_char (g_utf8_next_char (p));
+          else
+            break;
+        }
+      n++;
+    }
+  return n;
 }

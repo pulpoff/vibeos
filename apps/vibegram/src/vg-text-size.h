@@ -1,23 +1,31 @@
-/* vg-text-size: Settings > Text size, the size of a chat's messages: their text, and with it the names over them,
- * the messages they reply to, a file's name and size and their times. It multiplies the system's Font size (Display
- * size and text), which every text of the app follows already; the chat list, the bars and the composer keep the
- * system's. Five steps, as Telegram's message text size has them: the vibeos.VibeGram key text-scale. */
+/* vg-text-size: Settings' "Message text size" and "Message corners", Telegram's two sliders (ThemeActivity's
+ * TextSizeCell and BubbleRadiusCell).
+ *
+ * The message text size is 12 to 30, 16 by default, kept in the vibeos.VibeGram key text-scale as size / 16 (so 1.0
+ * is Telegram's 16 and a key from the five steps VibeGram had keeps its meaning). The sizes over a message follow
+ * Telegram's (Theme.createChatResources): its text the size; the sender's name, a forward's and a reply's lines
+ * (2 size + 10) / 3; a service line max (16, size) - 2; the time, a file's name and size fixed. All of it on top of
+ * the system's Font size, which every text of the app follows already. The corners are message-corners, 0 to 17
+ * (MessageDrawable's bubbleRadius; the joined corners min (6, it)). */
 #pragma once
 
 #include <glib.h>
 
 G_BEGIN_DECLS
 
-#define VG_TEXT_SIZE_STEPS   5
-#define VG_TEXT_SIZE_DEFAULT 1        /* the step of 1, the system's size */
+#define VG_TEXT_SIZE_MIN     12
+#define VG_TEXT_SIZE_MAX     30
+#define VG_TEXT_SIZE_DEFAULT 16
+#define VG_CORNERS_MAX       17
 
-/* a step's factor: 0.85, 1, 1.15, 1.3, 1.5 */
-double      vg_text_size_scale (guint step);
-/* the step nearest to `scale` (a key changed by hand can hold any factor in the range) */
-guint       vg_text_size_step  (double scale);
-/* a step's name: Small, Default, Large, Larger, Largest (translated) */
-const char *vg_text_size_name  (guint step);
-/* `px` (a size at the system's Font size) at `scale`, held to the steps' range */
-double      vg_text_size_px    (double px, double scale);
+/* the key's factor for a size, held to 12..30 */
+double      vg_text_size_scale      (int size);
+/* the size nearest to a factor (a key written by hand, or by the steps of old), held to 12..30 */
+int         vg_text_size_from_scale (double scale);
+/* `px` (a size at the system's Font size) at `scale`, held to 12/16..30/16 */
+double      vg_text_size_px         (double px, double scale);
+/* Telegram's sizes derived from a message size (sp): the names and replies' lines, a service line's */
+double      vg_text_size_smaller    (double size);
+double      vg_text_size_action     (double size);
 
 G_END_DECLS
