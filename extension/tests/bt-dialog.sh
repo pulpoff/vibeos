@@ -21,6 +21,7 @@ mkdir "$t/schemas" "$t/home" "$t/data" "$t/config" "$t/cache" "$t/shots"
 mkdir -m 700 "$t/run"
 cp -a "$src" "$t/ext"
 cp "$here/bt-dialog.js" "$t/"
+cp "$here/keyboard-standin.js" "$t/"
 cp "$src/../vibeos-launcher/data/vibeos.Shell.gschema.xml" "$t/schemas/"
 glib-compile-schemas "$t/schemas"
 dbus-daemon --session --address="unix:path=$t/run/system_bus" --nofork --nopidfile >/dev/null 2>&1 &

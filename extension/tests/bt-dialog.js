@@ -145,6 +145,10 @@ export async function run() {
     await sleep(300);
     const units = await import(`file://${DIR}/ext/units.js`);
     units.geometry.start();
+    // the stock shell this runs on lacks what the VibeOS shell's keyboard has (its bottom panel box, its map of
+    // popovers): the keyboard tests' stand-in for them, or the extension's keyboard cannot go in
+    const {standInForTheMobileShell} = await import(`file://${DIR}/keyboard-standin.js`);
+    standInForTheMobileShell();
     const kb = await import(`file://${DIR}/ext/keyboard/keyboard.js`);
     const swap = new kb.KeyboardSwap();
     check('the extension\'s keyboard is in', swap.active);
