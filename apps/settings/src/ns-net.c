@@ -1279,8 +1279,8 @@ apn_tapped (GtkWidget *row, gpointer conn)
 typedef struct {
   NMRemoteConnection *conn;           /* NULL: a new one, which Save adds */
   NsApn              *apn;
-  NsApnAuth           auth_own;       /* the profile's own type and protocol, picked again when they are not */
-  NsApnIp             ip_own;         /* Android's (the pickers' last choice) */
+  NsApnAuth           auth_own;       /* the profile's own type and protocol: the pickers' last choice where they */
+  NsApnIp             ip_own;         /* are none of Android's (Not set, MSCHAPv2; neither family) */
   char               *sim_id, *sim_operator;
   GtkWidget          *save, *remove;
 } ApnEdit;
