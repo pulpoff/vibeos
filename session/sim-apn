@@ -36,6 +36,7 @@ MODEM_3GPP = MODEM + '.Modem3gpp'
 BEARER = MM + '.Bearer'
 PROVIDERS = '/usr/share/mobile-broadband-provider-info/serviceproviders.xml'
 REGISTERED = 8          # MMModemState: registered, then connecting/connected above it
+NO_MODEM_EXIT = 300     # s: how long a device may show no modem before this ends (no_modem)
 
 # network code -> APN, where the database's is refused on this phone
 OVERRIDES = {
@@ -204,20 +205,30 @@ def add_profile(client, sim_id, operator_id, spn, network, initial_apn='', gid1=
 # --- ModemManager
 
 class Provisioner:
-    def __init__(self):
-        self.client = NM.Client.new(None)
+    def __init__(self, loop):
         self.done = set()       # SIMs seen in this run, by their ICCID
+        self.modems = 0         # modems seen in this run
         self.manager = Gio.DBusObjectManagerClient.new_for_bus_sync(
             Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.DO_NOT_AUTO_START, MM,
             '/org/freedesktop/ModemManager1', None, None, None)
         self.manager.connect('object-added', lambda _m, obj: self.watch(obj))
         for obj in self.manager.get_objects():
             self.watch(obj)
+        # a device with no modem (a tablet) has no SIM to provision: once ModemManager has shown none in this long,
+        # this ends instead of waiting for good (a clean exit: the unit does not restart it)
+        GLib.timeout_add_seconds(NO_MODEM_EXIT, lambda: self.no_modem(loop))
+
+    def no_modem(self, loop):
+        if not self.modems:
+            log(f'no modem in {NO_MODEM_EXIT // 60} minutes: nothing to provision')
+            loop.quit()
+        return GLib.SOURCE_REMOVE
 
     def watch(self, obj):
         modem = obj.get_interface(MODEM)
         if not modem:
             return
+        self.modems += 1
         # the SIM is read some time after the modem shows up; its state changes say when to look again
         modem.connect('g-properties-changed', lambda proxy, *_: self.check(obj, proxy))
         self.check(obj, modem)
@@ -265,11 +276,16 @@ class Provisioner:
         if not sim_id or not operator_id or sim_id in self.done:
             return
         self.done.add(sim_id)
-        if any(applies(c, sim_id, operator_id) for c in self.client.get_connections()):
+        # NetworkManager's client only while a SIM is looked at: one kept for good held a copy of all of
+        # NetworkManager's objects (every Wi-Fi network in range among them) and woke for each change to any of them.
+        # add_profile's callback holds it until the profile is added.
+        client = NM.Client.new(None)
+        if any(applies(c, sim_id, operator_id) for c in client.get_connections()):
             return
-        add_profile(self.client, sim_id, operator_id, spn, network, initial_apn, gid1)
+        add_profile(client, sim_id, operator_id, spn, network, initial_apn, gid1)
 
 
 if __name__ == '__main__':
-    Provisioner()
-    GLib.MainLoop().run()
+    main_loop = GLib.MainLoop()
+    Provisioner(main_loop)
+    main_loop.run()
