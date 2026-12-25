@@ -2,8 +2,9 @@
 # standin.py ADDRESS SERVICE...: stand-ins for the system services Settings' tests talk to, on the D-Bus at
 # ADDRESS (a test's own bus, never the system's): SERVICE is
 #   nm                 NetworkManager (org.freedesktop.NetworkManager): the object manager libnm reads, the settings
-#                      and their connections (GetSettings, Update2, AddConnection*, Delete), devices with their IPv4
-#                      and IPv6 settings, and activation (ActivateConnection, AddAndActivateConnection*,
+#                      and their connections (GetSettings, Update2, AddConnection*, Delete), their secrets kept apart
+#                      as NetworkManager keeps them (GetSecrets, ClearSecrets), devices with their IPv4 and IPv6
+#                      settings, and activation (ActivateConnection, AddAndActivateConnection*,
 #                      DeactivateConnection), each with the signals NetworkManager sends
 #   systemd[:OPTION]   systemd's manager (org.freedesktop.systemd1): LoadUnit, StartUnit and StopUnit with their jobs
 #                      (JobNew, JobRemoved after the answer), Enable/DisableUnitFiles, Reload, Subscribe, and the units'
@@ -27,6 +28,12 @@
 #                    fits it
 #   enx020000000003  a third adapter without a cable
 #   usb0             the USB port to a computer (g_ether), "USB" (shared, 203.0.113.1/24, IPv6 link-local only)
+#   cdc-wdm0         a modem (GSM/UMTS and LTE), connected with "Carrier" (APN internet.example, a username, a
+#                    password and a SIM PIN stored as secrets, pinned to a SIM of the test network 001 01, at home
+#                    only, PAP, IPv4 only: 203.0.113.70/32)
+# The secrets: GetSettings leaves them out and GetSecrets gives them; an update without any keeps the stored ones,
+# one with some replaces them all; a secret that is agent-owned or not saved (its flags) is not stored. Test secrets
+# only, and nothing of them is ever printed or put in the calls the test reads.
 import os
 import shutil
 import socket
@@ -73,7 +80,8 @@ IFACES = {
                                   {'GetSettings': ([], ['a{sa{sv}}']), 'Update': (['a{sa{sv}}'], []),
                                    'UpdateUnsaved': (['a{sa{sv}}'], []),
                                    'Update2': (['a{sa{sv}}', 'u', 'a{sv}'], ['a{sv}']), 'Delete': ([], []),
-                                   'GetSecrets': (['s'], ['a{sa{sv}}']), 'Save': ([], [])},
+                                   'GetSecrets': (['s'], ['a{sa{sv}}']), 'ClearSecrets': ([], []),
+                                   'Save': ([], [])},
                                   {'Updated': [], 'Removed': []}),
     NM + '.Device': ({'Udi': 's', 'Path': 's', 'Interface': 's', 'IpInterface': 's', 'Driver': 's',
                       'DriverVersion': 's', 'FirmwareVersion': 's', 'Capabilities': 'u', 'State': 'u',
@@ -85,6 +93,8 @@ IFACES = {
                      {'Disconnect': ([], [])}, {'StateChanged': ['u', 'u', 'u']}),
     NM + '.Device.Wired': ({'HwAddress': 's', 'PermHwAddress': 's', 'Speed': 'u', 'S390Subchannels': 'as',
                             'Carrier': 'b'}, {}, {}),
+    NM + '.Device.Modem': ({'ModemCapabilities': 'u', 'CurrentCapabilities': 'u', 'DeviceId': 's',
+                            'OperatorCode': 's', 'Apn': 's'}, {}, {}),
     NM + '.Device.Wireless': ({'HwAddress': 's', 'PermHwAddress': 's', 'Mode': 'u', 'Bitrate': 'u',
                                'AccessPoints': 'ao', 'ActiveAccessPoint': 'o', 'WirelessCapabilities': 'u',
                                'LastScan': 'x'}, {'GetAccessPoints': ([], ['ao']), 'GetAllAccessPoints': ([], ['ao']),
@@ -225,7 +235,8 @@ def address_data(addr, prefix):
     return V('aa{sv}', [{'address': V('s', addr), 'prefix': V('u', prefix)}])
 
 
-settings = {}    # connection path -> Variant a{sa{sv}}
+settings = {}    # connection path -> Variant a{sa{sv}}, without its secrets
+secrets = {}     # connection path -> {setting: {property: Variant}}
 leases = {}      # device path -> (v4 (address, prefix, gateway, [dns]), v6 (...)) what DHCP and RA would give
 
 
@@ -234,9 +245,47 @@ def conn_props(conn):
     return s['id'], s['uuid'], s['type']
 
 
+# NetworkManager's secret properties, of the settings the tests' profiles have
+SECRET_KEYS = {'gsm': ('password', 'pin', 'initial-eps-bearer-password'),
+               '802-11-wireless-security': ('psk', 'wep-key0', 'wep-key1', 'wep-key2', 'wep-key3', 'leap-password'),
+               '802-1x': ('password', 'pin', 'private-key-password', 'phase2-private-key-password')}
+AGENT_OWNED, NOT_SAVED = 1, 2
+
+
+def parts(value):
+    """a{sa{sv}} as {setting: {property: Variant}}, the values' types kept"""
+    out = {}
+    for i in range(value.n_children()):
+        entry = value.get_child_value(i)
+        props = entry.get_child_value(1)
+        out[entry.get_child_value(0).get_string()] = {
+            props.get_child_value(j).get_child_value(0).get_string():
+                props.get_child_value(j).get_child_value(1).get_variant() for j in range(props.n_children())}
+    return out
+
+
+def store(path, value, update=False):
+    """the profile `value` at `path`, its secrets apart; an update without secrets keeps the stored ones"""
+    plain, kept, given = {}, {}, False
+    for name, props in parts(value).items():
+        keys = SECRET_KEYS.get(name, ())
+        plain[name] = {k: v for k, v in props.items() if k not in keys}
+        for k, v in props.items():
+            if k not in keys:
+                continue
+            given = True
+            flags = props.get(k + '-flags')
+            if not (flags.unpack() if flags else 0) & (AGENT_OWNED | NOT_SAVED):
+                kept.setdefault(name, {})[k] = v
+    settings[path] = V('a{sa{sv}}', plain)
+    if given or not update:
+        secrets[path] = kept
+
+
 def add_connection(value, announce=True):
-    path = f'{NMP}/Settings/{len(settings) + 1}'
-    settings[path] = value
+    # numbered on, never again the number of one deleted
+    path = f'{NMP}/{new_path("Settings")}'
+    store(path, value)
     add(path, {NM + '.Settings.Connection': {'Unsaved': False, 'Flags': 0, 'Filename': ''}}, announce)
     if announce:
         put(f'{NMP}/Settings', NM + '.Settings', Connections=list(settings))
@@ -300,7 +349,8 @@ def deactivate(ac):
             if cfg != '/':
                 remove(cfg)
         put(dev, NM + '.Device', ActiveConnection='/')
-        set_device_state(dev, 30 if get(dev, NM + '.Device.Wired', 'Carrier') else 20)
+        wired = NM + '.Device.Wired' in objects[dev]
+        set_device_state(dev, 20 if wired and not get(dev, NM + '.Device.Wired', 'Carrier') else 30)
     put(ac, NM + '.Connection.Active', State=4)
     emit(ac, NM + '.Connection.Active', 'StateChanged', '(uu)', (4, 0))
     put(NMP, NM, ActiveConnections=[a for a in get(NMP, NM, 'ActiveConnections') if a != ac])
@@ -328,15 +378,20 @@ def activate(conn, dev):
 
 def device(name, kind, driver, mac, perm, state, carrier=True, speed=0):
     path = f'{NMP}/{new_path("Devices")}'
+    udi = '/org/freedesktop/ModemManager1/Modem/0' if kind == 'modem' else f'/sys/devices/virtual/net/{name}'
     ifaces = {NM + '.Device': {
-        'Udi': f'/sys/devices/virtual/net/{name}', 'Path': '', 'Interface': name, 'IpInterface': name,
+        'Udi': udi, 'Path': '', 'Interface': name, 'IpInterface': name,
         'Driver': driver, 'DriverVersion': '', 'FirmwareVersion': '', 'Capabilities': 3, 'State': state,
         'StateReason': (state, 0), 'ActiveConnection': '/', 'Ip4Config': '/', 'Dhcp4Config': '/', 'Ip6Config': '/',
         'Dhcp6Config': '/', 'Managed': True, 'Autoconnect': True, 'FirmwareMissing': False, 'NmPluginMissing': False,
-        'DeviceType': 2 if kind == 'wifi' else 1, 'AvailableConnections': [], 'PhysicalPortId': '', 'Mtu': 1500,
+        'DeviceType': {'wifi': 2, 'modem': 8}.get(kind, 1), 'AvailableConnections': [], 'PhysicalPortId': '', 'Mtu': 1500,
         'Metered': 0, 'Real': True, 'Ip4Connectivity': 4, 'Ip6Connectivity': 4, 'InterfaceFlags': 0x10003,
         'HwAddress': mac, 'Ports': []}}
-    if kind == 'wifi':
+    if kind == 'modem':
+        # GSM/UMTS and LTE (NMDeviceModemCapabilities)
+        ifaces[NM + '.Device.Modem'] = {'ModemCapabilities': 12, 'CurrentCapabilities': 12, 'DeviceId': '',
+                                        'OperatorCode': '00101', 'Apn': ''}
+    elif kind == 'wifi':
         ifaces[NM + '.Device.Wireless'] = {'HwAddress': mac, 'PermHwAddress': perm, 'Mode': 2, 'Bitrate': 300000,
                                            'AccessPoints': [], 'ActiveAccessPoint': '/', 'WirelessCapabilities': 0,
                                            'LastScan': -1}
@@ -364,12 +419,14 @@ def start_nm():
     enx3 = device('enx020000000003', 'wired', 'cdc_ncm', '02:00:00:00:00:03', '02:00:00:00:00:03', 20,
                   carrier=False)
     usb = device('usb0', 'wired', 'g_ether', '02:00:00:00:00:a0', '', 30)
-    devs = [wlan, enx1, enx2, enx3, usb]
+    modem = device('cdc-wdm0', 'modem', 'qmi_wwan', '', '', 30)
+    devs = [wlan, enx1, enx2, enx3, usb, modem]
     put(NMP, NM, Devices=devs, AllDevices=devs)
     leases[wlan] = (('198.51.100.20', 24, '198.51.100.1', ['198.51.100.53']), ('2001:db8:1::20', 64, 'fe80::1', []))
     leases[enx1] = (('192.0.2.10', 24, '192.0.2.1', ['192.0.2.53']), ('2001:db8::10', 64, 'fe80::1', []))
     leases[enx2] = (('192.0.2.11', 24, '192.0.2.1', ['192.0.2.53']), ('2001:db8::11', 64, 'fe80::1', []))
     leases[enx3] = leases[enx2]
+    leases[modem] = (('203.0.113.70', 32, '203.0.113.69', ['203.0.113.53']), ('2001:db8:2::70', 64, 'fe80::1', []))
     home = add_connection(V('a{sa{sv}}', {
         'connection': {'id': V('s', 'Home'), 'uuid': V('s', '00000000-0000-4000-8000-000000000010'),
                        'type': V('s', '802-11-wireless')},
@@ -388,10 +445,22 @@ def start_nm():
         'USB', '00000000-0000-4000-8000-0000000000a0', ifname='usb0',
         ipv4={'method': V('s', 'shared'), 'address-data': address_data('203.0.113.1', 24)},
         ipv6={'method': V('s', 'link-local')})), announce=False)
+    carrier = add_connection(V('a{sa{sv}}', {
+        'connection': {'id': V('s', 'Carrier'), 'uuid': V('s', '00000000-0000-4000-8000-000000000020'),
+                       'type': V('s', 'gsm'), 'autoconnect-priority': V('i', 5)},
+        'gsm': {'apn': V('s', 'internet.example'), 'username': V('s', 'carrier'),
+                'password': V('s', 'carrier-test-password'), 'pin': V('s', '0000'),
+                'sim-id': V('s', '8900100000000000017'), 'sim-operator-id': V('s', '00101'),
+                'home-only': V('b', True)},
+        'ppp': {'refuse-chap': V('b', True), 'refuse-mschap': V('b', True), 'refuse-mschapv2': V('b', True),
+                'refuse-eap': V('b', True), 'mru': V('u', 1500)},
+        'ipv4': {'method': V('s', 'auto'), 'route-metric': V('x', 50)}, 'ipv6': {'method': V('s', 'ignore')}}),
+        announce=False)
     put(NMP + '/Settings', NM + '.Settings', Connections=list(settings))
     activate(home, wlan)
     activate(wired1, enx1)
     activate(usb_conn, usb)
+    activate(carrier, modem)
 
 
 def ok_settings(value):
@@ -413,7 +482,7 @@ def by_uuid(uuid):
 
 def h_update(path, args, inv, params):
     ok_settings(params.get_child_value(0))
-    settings[path] = params.get_child_value(0)
+    store(path, params.get_child_value(0), update=True)
     calls.append(f'Update2 {conn_props(path)[0]}')
     emit(path, NM + '.Settings.Connection', 'Updated', None, None)
     reply(inv, '(a{sv})', {})
@@ -452,12 +521,25 @@ def h_add_activate(path, args, inv, params):
         reply(inv, '(oo)', conn, ac)
 
 
+def h_get_secrets(path, args, inv, params):
+    calls.append(f'GetSecrets {conn_props(path)[0]} {args[0]}')
+    reply(inv, '(a{sa{sv}})', {args[0]: secrets.get(path, {}).get(args[0], {})})
+
+
+def h_clear_secrets(path, args, inv, params):
+    calls.append(f'ClearSecrets {conn_props(path)[0]}')
+    secrets[path] = {}
+    emit(path, NM + '.Settings.Connection', 'Updated', None, None)
+    reply(inv)
+
+
 def h_delete(path, args, inv, params):
     calls.append(f'Delete {conn_props(path)[0]}')
     for ac in get(NMP, NM, 'ActiveConnections'):
         if get(ac, NM + '.Connection.Active', 'Connection') == path:
             deactivate(ac)
     del settings[path]
+    secrets.pop(path, None)
     put(NMP + '/Settings', NM + '.Settings', Connections=list(settings))
     emit(path, NM + '.Settings.Connection', 'Removed', None, None)
     emit(NMP + '/Settings', NM + '.Settings', 'ConnectionRemoved', '(o)', (path,))
@@ -656,7 +738,8 @@ HANDLERS = {
     (NM + '.Settings.Connection', 'UpdateUnsaved'): h_update,
     (NM + '.Settings.Connection', 'Update2'): h_update,
     (NM + '.Settings.Connection', 'Delete'): h_delete,
-    (NM + '.Settings.Connection', 'GetSecrets'): lambda p, a, inv, x: reply(inv, '(a{sa{sv}})', {}),
+    (NM + '.Settings.Connection', 'GetSecrets'): h_get_secrets,
+    (NM + '.Settings.Connection', 'ClearSecrets'): h_clear_secrets,
     (SD + '.Manager', 'LoadUnit'): h_load,
     (SD + '.Manager', 'GetUnit'): h_load,
     (SD + '.Manager', 'StartUnit'): h_start,

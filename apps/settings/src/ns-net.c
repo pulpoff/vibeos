@@ -5,6 +5,7 @@
  * Without NetworkManager (not running, no system bus to reach it on, or not answering for 3 s) each page opens all
  * the same and says so at its top, and fills itself once NetworkManager is there: the client is tried again every
  * 5 s while there is none, and one that is follows NetworkManager starting. */
+#include "ns-apn.h"
 #include "ns-caps.h"
 #include "ns-datausage.h"
 #include "ns-ip.h"
@@ -1232,6 +1233,7 @@ typedef struct {
   GDBusConnection  *bus;
   char             *modem_path;
   NsMobileModes    *mode_list;
+  char             *sim_id, *sim_operator;   /* the SIM's ICCID and operator code, for a new APN: NULL not known */
 } Mobile;
 
 static void
@@ -1240,6 +1242,8 @@ mobile_free (Mobile *m)
   g_clear_pointer (&m->mode_list, ns_mobile_modes_free);
   g_clear_object (&m->bus);
   g_free (m->modem_path);
+  g_free (m->sim_id);
+  g_free (m->sim_operator);
   g_free (m);
 }
 
@@ -1261,6 +1265,263 @@ apn_tapped (GtkWidget *row, gpointer conn)
   nm_client_activate_connection_async (client, conn, dev, NULL, NULL, activated, g_object_ref (row));
 }
 
+/* ---- an access point name: Android's APN editor ----
+ *
+ * Opened from an APN's gear, or from New APN, under Access point names: the name, the APN, the username, the password,
+ * the authentication type and the APN protocol (ns-apn.h says where each goes in the NetworkManager profile, and what
+ * NetworkManager makes of it for the modem's bearer). Save writes them all at once, only when the name and the APN
+ * are right (ns_apn_check; Save says what is wrong), then the editor closes; a profile in use is activated again, so
+ * that the change applies. Cancel and Back leave the profile as it was; Delete APN deletes it, after asking. A new
+ * one is pinned to the SIM in the phone, as session/sim-apn's are, and is not activated: a tap on its row does that,
+ * as on Android. The password is a secret: it is never read back or shown (an edit says Unchanged until a new one is
+ * typed), never logged, and stored system-owned, as the Wi-Fi passwords are. */
+
+typedef struct {
+  NMRemoteConnection *conn;           /* NULL: a new one, which Save adds */
+  NsApn              *apn;
+  NsApnAuth           auth_own;       /* the profile's own type and protocol, picked again when they are not */
+  NsApnIp             ip_own;         /* Android's (the pickers' last choice) */
+  char               *sim_id, *sim_operator;
+  GtkWidget          *save, *remove;
+} ApnEdit;
+
+static void
+apn_edit_free (ApnEdit *e)
+{
+  g_clear_object (&e->conn);
+  ns_apn_free (e->apn);
+  g_free (e->sim_id);
+  g_free (e->sim_operator);
+  g_free (e);
+}
+
+/* something was changed: Save can save it */
+static void
+apn_changed (ApnEdit *e)
+{
+  gtk_widget_set_sensitive (e->save, TRUE);
+  ns_row_set_subtitle (e->save, NULL);
+}
+
+/* a text field: which one of the form the row's text goes to */
+typedef struct {
+  ApnEdit  *e;
+  char    **slot;
+} ApnField;
+
+static void
+apn_field_changed (const char *text, gpointer data)
+{
+  ApnField *f = data;
+  g_free (*f->slot);
+  *f->slot = g_strdup (text);
+  apn_changed (f->e);
+}
+
+static GtkWidget *
+apn_field (GtkWidget *g, ApnEdit *e, const char *title, char **slot)
+{
+  ApnField *f = g_new0 (ApnField, 1);
+  f->e = e;
+  f->slot = slot;
+  GtkWidget *r = ns_row_value (g, title, *slot, FALSE, apn_field_changed, f);
+  g_object_set_data_full (G_OBJECT (r), "ns-field", f, g_free);
+  return r;
+}
+
+static void
+apn_password_changed (const char *text, gpointer data)
+{
+  ApnEdit *e = data;
+  ns_apn_set_password (e->apn, text);
+  apn_changed (e);
+}
+
+static void
+apn_auth_picked (GtkWidget *row, guint i, gpointer data)
+{
+  ApnEdit *e = data;
+  e->apn->auth = i < NS_APN_AUTH_CHOICES ? (NsApnAuth) i : e->auth_own;
+  apn_changed (e);
+}
+
+static void
+apn_ip_picked (GtkWidget *row, guint i, gpointer data)
+{
+  ApnEdit *e = data;
+  e->apn->ip = i < NS_APN_IP_CHOICES ? (NsApnIp) i : e->ip_own;
+  apn_changed (e);
+}
+
+static const char *
+apn_problem_text (NsApnProblem problem)
+{
+  switch (problem) {
+  case NS_APN_NO_NAME:
+    /* TRANSLATORS: Android's error_name_empty; "Name" is the field's title */
+    return _("The Name field can't be empty.");
+  case NS_APN_NO_APN:
+    /* TRANSLATORS: Android's error_apn_empty */
+    return _("The APN can't be empty.");
+  case NS_APN_APN_TOO_LONG:
+    return _("The APN can have at most 64 characters.");
+  case NS_APN_APN_BAD_CHARS:
+    /* TRANSLATORS: NetworkManager's rule for an APN: the Latin letters, the digits and these three marks */
+    return _("The APN can only have the letters A to Z, digits, dots (.), hyphens (-) and underscores (_).");
+  case NS_APN_OK:
+  default:
+    return NULL;
+  }
+}
+
+static void
+apn_saved (GObject *src, GAsyncResult *res, gpointer page)
+{
+  ApnEdit *e = g_object_get_data (page, "apn-edit");
+  g_autoptr (GError) err = NULL;
+  if (ns_apn_save_finish (res, &err)) {
+    ns_pop (page);
+  } else {
+    row_error (e->save, _("Could not save it"), err);
+    gtk_widget_set_sensitive (e->save, TRUE);
+  }
+  g_object_unref (page);
+}
+
+static void
+apn_save (GtkWidget *row, gpointer page)
+{
+  ApnEdit *e = g_object_get_data (page, "apn-edit");
+  NsApnProblem problem = ns_apn_check (e->apn);
+  g_autoptr (GError) err = NULL;
+  g_autoptr (NMConnection) made = NULL;
+  if (problem == NS_APN_OK && !e->conn)
+    made = ns_apn_new_profile (e->apn, e->sim_id, e->sim_operator, &problem, &err);
+  if (problem != NS_APN_OK) {
+    ns_row_set_subtitle (e->save, apn_problem_text (problem));
+    return;
+  }
+  if (err) {
+    row_error (e->save, _("Could not save it"), err);
+    return;
+  }
+  gtk_widget_set_sensitive (e->save, FALSE);
+  ns_row_set_subtitle (e->save, _("Saving…"));
+  if (made)
+    ns_apn_add_async (client, made, NULL, apn_saved, g_object_ref (page));
+  else
+    ns_apn_save_async (client, e->conn, e->apn, modem (), NULL, apn_saved, g_object_ref (page));
+}
+
+static void
+apn_cancel (GtkWidget *row, gpointer data)
+{
+  ns_pop (row);
+}
+
+static void
+apn_deleted (GObject *src, GAsyncResult *res, gpointer page)
+{
+  ApnEdit *e = g_object_get_data (page, "apn-edit");
+  g_autoptr (GError) err = NULL;
+  if (nm_remote_connection_delete_finish (NM_REMOTE_CONNECTION (src), res, &err)) {
+    ns_pop (page);
+  } else {
+    row_error (e->remove, _("Could not delete it"), err);
+    gtk_widget_set_sensitive (e->remove, TRUE);
+  }
+  g_object_unref (page);
+}
+
+static void
+apn_delete_answered (gboolean yes, gpointer page)
+{
+  ApnEdit *e = g_object_get_data (page, "apn-edit");
+  if (!yes || !e->conn)
+    return;
+  gtk_widget_set_sensitive (e->remove, FALSE);
+  nm_remote_connection_delete_async (e->conn, NULL, apn_deleted, g_object_ref (page));
+}
+
+static void
+apn_delete (GtkWidget *row, gpointer page)
+{
+  ns_confirm (row, _("Delete this APN?"), NULL, _("Delete"), TRUE, apn_delete_answered, page);
+}
+
+/* its profile deleted elsewhere (nmcli): nothing left to edit */
+static void
+apn_edit_fill (NsPage *page)
+{
+  ApnEdit *e = g_object_get_data (G_OBJECT (page), "apn-edit");
+  if (e->conn && !nm_client_get_connection_by_uuid (client, nm_connection_get_uuid (NM_CONNECTION (e->conn))))
+    ns_pop (GTK_WIDGET (page));
+}
+
+/* `conn` NULL: a new APN, for the SIM `sim_id` of the operator `sim_operator` where they are known */
+static void
+apn_edit (NMRemoteConnection *conn, const char *sim_id, const char *sim_operator)
+{
+  GtkWidget *c;
+  NsPage *page = ns_page_new (_("Edit access point"), &c);
+  net_note (c);
+  ApnEdit *e = g_new0 (ApnEdit, 1);
+  e->conn = conn ? g_object_ref (conn) : NULL;
+  e->apn = ns_apn_read (NM_CONNECTION (conn));
+  e->auth_own = e->apn->auth;
+  e->ip_own = e->apn->ip;
+  e->sim_id = g_strdup (sim_id);
+  e->sim_operator = g_strdup (sim_operator);
+  g_object_set_data_full (G_OBJECT (page), "apn-edit", e, (GDestroyNotify) apn_edit_free);
+  ns_later_init (page, apn_edit_fill);
+
+  GtkWidget *g = ns_group (c, NULL);
+  /* TRANSLATORS: an access point name's own name (Android's apn_name), not a person's */
+  apn_field (g, e, C_("APN", "Name"), &e->apn->name);
+  apn_field (g, e, "APN", &e->apn->apn);
+  apn_field (g, e, _("Username"), &e->apn->username);
+  GtkWidget *pass = ns_row_value (g, _("Password"), NULL, TRUE, apn_password_changed, e);
+  /* the stored one is never read back: kept, as the row says, until a new one is typed */
+  if (conn)
+    /* TRANSLATORS: a password row's state while editing: the stored password stays */
+    ns_row_set_subtitle (pass, _("Unchanged"));
+
+  /* Android's four authentication types and three protocols, then the profile's own where it has another */
+  g_autofree char *names = e->apn->auth == NS_APN_AUTH_OTHER ? ns_apn_auth_names (NM_CONNECTION (conn)) : NULL;
+  const char *auth_labels[] = { C_("APN authentication", "None"), "PAP", "CHAP", _("PAP or CHAP"),
+                                e->apn->auth == NS_APN_AUTH_NOT_SET ? _("Not set") : names, NULL };
+  ns_row_pick_names (g, _("Authentication type"), auth_labels, MIN ((guint) e->apn->auth, NS_APN_AUTH_CHOICES),
+                     apn_auth_picked, e);
+  const char *ip_labels[] = { "IPv4", "IPv6", "IPv4/IPv6", e->apn->ip == NS_APN_IP_NONE ? _("Off") : NULL, NULL };
+  ns_row_pick_names (g, _("APN protocol"), ip_labels, e->apn->ip, apn_ip_picked, e);
+
+  g = ns_group (c, NULL);
+  e->save = ns_row_button (g, _("Save"), FALSE, apn_save, page);
+  /* an edit once something changed; a new one at once (Save says what is missing) */
+  gtk_widget_set_sensitive (e->save, conn == NULL);
+  ns_row_button (g, _("Cancel"), FALSE, apn_cancel, NULL);
+  if (conn) {
+    e->remove = ns_row_button (g, _("Delete APN"), TRUE, apn_delete, page);
+    g_signal_connect_object (client, "connection-removed", G_CALLBACK (ns_later), page, G_CONNECT_SWAPPED);
+  }
+  ns_push (page);
+}
+
+static void
+apn_gear (GtkButton *button, gpointer conn)
+{
+  if (client)
+    apn_edit (conn, NULL, NULL);
+}
+
+static void
+apn_new (GtkWidget *row, gpointer page)
+{
+  Mobile *m = g_object_get_data (G_OBJECT (page), "mobile");
+  if (client)
+    apn_edit (NULL, m->sim_id, m->sim_operator);
+}
+
 static void
 mobile_fill (NsPage *page)
 {
@@ -1274,7 +1535,6 @@ mobile_fill (NsPage *page)
 
   ns_group_clear (m->apns);
   const GPtrArray *all = nm_client_get_connections (client);
-  guint n = 0;
   for (guint i = 0; i < all->len; i++) {
     NMConnection *conn = all->pdata[i];
     NMSettingGsm *gsm = nm_connection_get_setting_gsm (conn);
@@ -1283,13 +1543,22 @@ mobile_fill (NsPage *page)
     const char *apn = nm_setting_gsm_get_apn (gsm);
     GtkWidget *r = ns_row (m->apns, NULL, nm_connection_get_id (conn),
                            cur == all->pdata[i] ? _("In use") : apn && *apn ? apn : _("Automatic APN"));
-    ns_row_suffix (r, ns_mark_new (cur == all->pdata[i]));
+    /* a tap uses it, its gear edits it: Bluetooth's paired devices' way */
+    GtkWidget *gear = vibeos_icon_button_new ("emblem-system-symbolic");
+    gtk_accessible_update_property (GTK_ACCESSIBLE (gear), GTK_ACCESSIBLE_PROPERTY_LABEL, _("Edit access point"), -1);
+    g_signal_connect_data (gear, "clicked", G_CALLBACK (apn_gear), g_object_ref (conn),
+                           (GClosureNotify) (void (*) (void)) g_object_unref, 0);
+    ns_row_suffix (r, gear);
     g_object_set_data_full (G_OBJECT (r), "ns-conn", g_object_ref (conn), g_object_unref);
     if (dev)
       ns_row_on_activate (r, apn_tapped, conn);
-    n++;
+    /* its name or APN changed (the editor's Save, nmcli): the row says so once libnm has it */
+    g_signal_handlers_disconnect_by_func (conn, ns_later, page);
+    g_signal_connect_object (conn, "changed", G_CALLBACK (ns_later), page, G_CONNECT_SWAPPED);
   }
-  ns_group_set_visible (m->apns, n > 0);
+  /* Android's New APN */
+  ns_row_on_activate (ns_row (m->apns, NULL, _("New APN"), NULL), apn_new, page);
+  ns_group_set_visible (m->apns, TRUE);
 }
 
 static void
@@ -1357,6 +1626,25 @@ mode_picked (GtkWidget *row, guint index, gpointer data)
   g_dbus_connection_call (set->bus, "org.freedesktop.ModemManager1", set->path,
                           "org.freedesktop.ModemManager1.Modem", "SetCurrentModes", value,
                           G_VARIANT_TYPE ("()"), G_DBUS_CALL_FLAGS_NONE, 20000, NULL, mode_set, set);
+}
+
+/* the SIM's ICCID and operator code (MCC and MNC), which a new APN is pinned to, as session/sim-apn pins its own */
+static void
+sim_got (GObject *src, GAsyncResult *res, gpointer page)
+{
+  Mobile *m = g_object_get_data (page, "mobile");
+  g_autoptr (GVariant) v = g_dbus_connection_call_finish (G_DBUS_CONNECTION (src), res, NULL);
+  g_autoptr (GVariant) props = v ? g_variant_get_child_value (v, 0) : NULL;
+  const char *id = NULL, *op = NULL;
+  if (props) {
+    g_variant_lookup (props, "SimIdentifier", "&s", &id);
+    g_variant_lookup (props, "OperatorIdentifier", "&s", &op);
+  }
+  g_free (m->sim_id);
+  m->sim_id = id && *id ? g_strdup (id) : NULL;
+  g_free (m->sim_operator);
+  m->sim_operator = op && *op ? g_strdup (op) : NULL;
+  g_object_unref (page);
 }
 
 /* ModemManager's own answer: operator, signal, number */
@@ -1429,6 +1717,11 @@ modems_got (GObject *src, GAsyncResult *res, gpointer page)
       g_variant_lookup (mm, "SignalQuality", "(ub)", &q, &recent);
       g_variant_lookup (mm, "OwnNumbers", "^a&s", &nums);
       gboolean has_sim = sim && g_strcmp0 (sim, "/");
+      if (has_sim)
+        g_dbus_connection_call (G_DBUS_CONNECTION (src), "org.freedesktop.ModemManager1", sim,
+                                "org.freedesktop.DBus.Properties", "GetAll",
+                                g_variant_new ("(s)", "org.freedesktop.ModemManager1.Sim"), G_VARIANT_TYPE ("(a{sv})"),
+                                G_DBUS_CALL_FLAGS_NONE, 5000, NULL, sim_got, g_object_ref (page));
       ns_row_info (m->info, _("SIM"), has_sim ? _("Inserted") : _("No SIM card"));
       if (op && *op)
         ns_row_info (m->info, _("Network operator"), op);
