@@ -1,7 +1,7 @@
 #!/bin/sh
-# The services a phone has no use for (tests/idle-services.sh): each drop-in is a [Unit] condition alone, so the unit
-# is skipped, not failed, on a VibeOS system image and runs elsewhere, with systemd-analyze's own reading of it where
-# this machine has systemd-analyze; and the build and the package install each one.
+# The services a phone has no use for: each condition drop-in is a [Unit] condition alone, so the unit is skipped, not
+# failed, on a VibeOS system image and runs elsewhere (read by systemd-analyze where this machine has it); IBus's keeps
+# the start of ibus's own unit but for --emoji-extension disable; and the build and the package install each one.
 # $1: the session project's source directory, $2: its build directory.
 set -u
 src=$1 build=$2
@@ -20,7 +20,21 @@ for d in $(cd "$src" && ls -d systemd-user/*.service.d | grep -E 'SettingsDaemon
 		grep -qx "${dest#/}" "$src/../debian/vibeos-session.install" && ok "vibeos-session ships it" ||
 			bad "debian/vibeos-session.install does not list ${dest#/}"
 	fi
-	case $unit in *IBus*) continue ;; esac
+	case $unit in *IBus*)
+		starts=$(grep '^ExecStart=' "$f" | tr '\n' '|')
+		case $starts in
+		'ExecStart=|ExecStart=sh -c '*'/usr/bin/ibus-daemon --panel disable --emoji-extension disable '*) ok "$unit: no emoji extension" ;;
+		*) bad "$unit: $starts" ;;
+		esac
+		# the unit ibus ships, where there is one: the drop-in keeps its start but for the one option
+		u=/usr/lib/systemd/user/$unit
+		if [ -e "$u" ]; then
+			theirs=$(grep '^ExecStart=' "$u" | sed 's/--panel disable/--panel disable --emoji-extension disable/')
+			[ "$theirs" = "$(grep '^ExecStart=.' "$f")" ] && ok "$unit: ibus's own start but for the option" ||
+				bad "$unit: ibus's start is now: $(grep '^ExecStart=' "$u")"
+		fi
+		continue ;;
+	esac
 	body=$(grep -vE '^(#|$)' "$f" | tr '\n' '|')
 	[ "$body" = '[Unit]|ConditionPathExists=!/etc/vibeos/system-image|' ] && ok "$unit: skipped on a VibeOS image only" ||
 		bad "$unit: $body"
