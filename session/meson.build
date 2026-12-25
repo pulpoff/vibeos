@@ -78,6 +78,13 @@ install_data('logind.conf.d/vibeos-lid.conf', install_dir: prefix / 'lib' / 'sys
 # no transparent huge pages for programs' own memory (see the file), on every device
 install_data('tmpfiles.d/vibeos-hugepages.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')
 test('hugepages', find_program('tests/hugepages.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
+# the phone's and the docked desktop's shells without X11 (see systemd-user/org.gnome.Shell@vibeos.service.d)
+install_data('vibeos-shell', install_dir: libexecdir, install_mode: 'rwxr-xr-x')
+install_data('systemd-user/org.gnome.Shell@vibeos.service.d/60-vibeos-no-x11.conf',
+             install_dir: systemd_user / 'org.gnome.Shell@vibeos.service.d')
+install_data('systemd-user/org.gnome.Shell@user.service.d/60-vibeos-no-x11.conf',
+             install_dir: systemd_user / 'org.gnome.Shell@user.service.d')
+test('no-x11', find_program('tests/no-x11.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
 
 # bluetoothd without its autopair plugin (every pairing is the user's) and PAN, obexd with Object Push its only server
 # (see the files); check-bluetooth.py, the image's check of them, run on a made-up system with this machine's BlueZ
