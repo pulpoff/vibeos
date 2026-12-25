@@ -1,0 +1,202 @@
+Description: GTK: never let a DMA-BUF buffer wait forever for GTK to drop its texture
+ +neo5 (gtk-dmabuf-release-on-texture-destroy) gives a buffer back to the web
+ process only once every GdkTexture built on it is destroyed. Two things made
+ that wait endless:
+ .
+ 1. BufferDMABuf keeps one GdkDmabufTextureBuilder for the buffer's whole life,
+    and with damage it sets the previous frame's texture as the update texture.
+    The builder holds that texture strongly until it is set again, which for this
+    buffer happens only on its next update, after it is released. So every
+    buffer's texture is held by the next buffer's builder and none is ever
+    released.
+ 2. The web process's swap chain limit (s_maximumBuffers) is only an ASSERT: in a
+    release build nextTarget() allocates a new buffer whenever none is free.
+ .
+ On the phones that allocated one 1080x1971 buffer per frame until the GPU
+ allocator failed (DRM_IOCTL_PANFROST_CREATE_BO ENOSPC) and the view went black.
+ .
+ Fixed by: clearing the builder's update texture and region once the texture is
+ built (GDK keeps only a weak link from the new texture to the previous one);
+ giving a buffer back anyway once its release has waited two swaps and 50 ms, so
+ a texture GTK keeps after it stopped showing it can not hold the buffer (with
+ offload the compositor releases the wl_buffer within about 1.5 frames); and a
+ hard limit of 6 buffers in the web process, past which it reuses its oldest
+ buffer instead of allocating, logged at most once every 10 s with a count.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+Last-Update: 2026-11-30
+diff --git a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
+index 0f904c9..fb9087e 100644
+--- a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
++++ b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.cpp
+@@ -412,6 +412,10 @@ AcceleratedBackingStore::BufferDMABuf::BufferDMABuf(WebPageProxy& webPage, Rende
+ 
+ void AcceleratedBackingStore::BufferDMABuf::didUpdateContents(Buffer* previousBuffer, const Rects& damageRects)
+ {
++    // The web process may reuse a buffer whose release is still waiting (it never holds more than a few):
++    // it is being shown again now, so the textures that may still be alive must not give it back.
++    m_releaseRequested = false;
++
+     if (!damageRects.isEmpty() && previousBuffer && previousBuffer->texture()) {
+         gdk_dmabuf_texture_builder_set_update_texture(m_builder.get(), previousBuffer->texture());
+         RefPtr<cairo_region_t> region = adoptRef(cairo_region_create());
+@@ -430,6 +434,14 @@ void AcceleratedBackingStore::BufferDMABuf::didUpdateContents(Buffer* previousBu
+     m_liveTextures++;
+     GUniqueOutPtr<GError> error;
+     m_texture = adoptGRef(gdk_dmabuf_texture_builder_build(m_builder.get(), textureDestroyed, this, &error.outPtr()));
++
++    // The builder holds a strong reference on the update texture until it is set again, which for this buffer is
++    // only at its next update, and that comes only after this buffer is released. Kept, it holds the previous
++    // buffer's texture alive, so that buffer is never released, and so on along every buffer: the web process then
++    // allocates a new buffer for every frame. The new texture only keeps a weak link to the previous one.
++    gdk_dmabuf_texture_builder_set_update_texture(m_builder.get(), nullptr);
++    gdk_dmabuf_texture_builder_set_update_region(m_builder.get(), nullptr);
++
+     if (!m_texture) {
+         // GTK does not call the destroy notify for a texture it failed to create.
+         m_liveTextures--;
+@@ -470,10 +482,26 @@ RefPtr<NativeImage> AcceleratedBackingStore::BufferDMABuf::asNativeImageForTesti
+ void AcceleratedBackingStore::BufferDMABuf::release()
+ {
+     m_releaseRequested = true;
++    m_swapsSinceReleaseRequested = 0;
++    m_releaseRequestedTime = MonotonicTime::now();
+     // Dropping the last reference runs textureDestroyed() right here; otherwise it runs when GTK lets go.
+     m_texture = nullptr;
+     releaseIfUnused();
+ }
++
++void AcceleratedBackingStore::BufferDMABuf::releaseIfOverdue()
++{
++    static constexpr unsigned graceSwaps = 2;
++    static constexpr Seconds graceTime = 50_ms;
++    if (!m_releaseRequested)
++        return;
++
++    if (++m_swapsSinceReleaseRequested < graceSwaps || MonotonicTime::now() - m_releaseRequestedTime < graceTime)
++        return;
++
++    m_releaseRequested = false;
++    didRelease();
++}
+ #endif
+ 
+ RefPtr<AcceleratedBackingStore::Buffer> AcceleratedBackingStore::BufferEGLImage::create(WebPageProxy& webPage, RendererBufferIdentifier id, uint64_t surfaceID, const IntSize& size, RendererBufferFormat::Usage usage, DMABufBufferAttributes&& dmaBufAttributes)
+@@ -962,6 +990,11 @@ bool AcceleratedBackingStore::swapBuffersIfNeeded()
+     m_pendingBuffer->didUpdateContents(m_committedBuffer.get(), m_pendingDamageRects);
+     m_pendingDamageRects = { };
+ 
++    for (auto& buffer : m_buffers.values()) {
++        if (buffer && buffer != m_pendingBuffer && buffer != m_committedBuffer)
++            buffer->releaseIfOverdue();
++    }
++
+     if (m_committedBuffer)
+         m_committedBuffer->release();
+ 
+diff --git a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
+index 2e12847..715c212 100644
+--- a/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
++++ b/Source/WebKit/UIProcess/gtk/AcceleratedBackingStore.h
+@@ -35,6 +35,7 @@
+ #include <WebCore/RefPtrCairo.h>
+ #include <gtk/gtk.h>
+ #include <wtf/HashMap.h>
++#include <wtf/MonotonicTime.h>
+ #include <wtf/OptionSet.h>
+ #include <wtf/RefCounted.h>
+ #include <wtf/TZoneMalloc.h>
+@@ -129,6 +130,8 @@ private:
+         virtual RendererBufferDescription description() const = 0;
+         virtual RefPtr<WebCore::NativeImage> asNativeImageForTesting() const = 0;
+         virtual void release() = 0;
++        // Called on every other buffer at each swap: gives back a buffer whose release is overdue.
++        virtual void releaseIfOverdue() { }
+ 
+         RendererBufferIdentifier id() const { return m_id; }
+         float deviceScaleFactor() const;
+@@ -164,6 +167,7 @@ private:
+         RendererBufferDescription description() const override;
+         RefPtr<WebCore::NativeImage> asNativeImageForTesting() const override;
+         void release() override;
++        void releaseIfOverdue() override;
+ 
+         static void textureDestroyed(gpointer);
+         void releaseIfUnused();
+@@ -173,10 +177,14 @@ private:
+         GRefPtr<GdkTexture> m_texture;
+         // GTK keeps a texture after we drop it: until the next frame replaces its render node, and with
+         // GtkGraphicsOffload until the compositor releases the wl_buffer it was attached as. The web process
+-        // must not draw into the buffer before then, so the buffer goes back to it only once every texture
+-        // built on it is gone.
++        // must not draw into the buffer before then, so the buffer goes back to it once every texture built
++        // on it is gone. GTK may also keep a texture long after it stopped showing it (a cache, a diff chain),
++        // so a release still waiting two swaps and 50 ms after it was asked for is done then anyway: by then the
++        // compositor has long released the wl_buffer.
+         unsigned m_liveTextures { 0 };
+         bool m_releaseRequested { false };
++        unsigned m_swapsSinceReleaseRequested { 0 };
++        MonotonicTime m_releaseRequestedTime;
+     };
+ #endif
+ 
+diff --git a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.cpp b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.cpp
+index 9220be1..3ff9372 100644
+--- a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.cpp
++++ b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.cpp
+@@ -789,6 +789,22 @@ AcceleratedSurface::RenderTarget* AcceleratedSurface::SwapChain::nextTarget()
+         return m_lockedTargets[0].get();
+ #endif
+ 
++    if (m_freeTargets.isEmpty() && m_lockedTargets.size() >= s_hardLimitBuffers) {
++        // Nothing came back from the UI process. Reuse the buffer it got longest ago, frames ago, rather than
++        // allocating one more: the UI process stopped showing it long since.
++        m_hardLimitReuses++;
++        auto now = MonotonicTime::now();
++        if (!m_hardLimitLastLog || now - m_hardLimitLastLog >= 10_s) {
++            WTFLogAlways("AcceleratedSurface: no buffer given back by the UI process with %u in use: reused the oldest %u times in the last %.0f s (%u in all)",
++                static_cast<unsigned>(m_lockedTargets.size()), m_hardLimitReuses - m_hardLimitReusesLogged, m_hardLimitLastLog ? (now - m_hardLimitLastLog).seconds() : 0.0, m_hardLimitReuses);
++            m_hardLimitLastLog = now;
++            m_hardLimitReusesLogged = m_hardLimitReuses;
++        }
++        auto target = m_lockedTargets.takeLast();
++        m_lockedTargets.insert(0, WTF::move(target));
++        return m_lockedTargets[0].get();
++    }
++
+     if (m_freeTargets.isEmpty()) {
+         ASSERT(m_lockedTargets.size() < s_maximumBuffers);
+ 
+diff --git a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.h b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.h
+index 9d81f6b..41cb899 100644
+--- a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.h
++++ b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/AcceleratedSurface.h
+@@ -40,6 +40,7 @@ WTF_IGNORE_WARNINGS_IN_THIRD_PARTY_CODE_BEGIN
+ WTF_IGNORE_WARNINGS_IN_THIRD_PARTY_CODE_END
+ #include <wtf/CheckedRef.h>
+ #include <wtf/Lock.h>
++#include <wtf/MonotonicTime.h>
+ #include <wtf/RunLoop.h>
+ #include <wtf/TZoneMalloc.h>
+ #include <wtf/ThreadSafeRefCounted.h>
+@@ -410,6 +411,9 @@ private:
+         // FIXME: Allow configuring the initial buffer count, e.g. for triple buffering.
+         static constexpr unsigned s_initialBuffers = 2;
+         static constexpr unsigned s_maximumBuffers = 4;
++        // s_maximumBuffers is only asserted. Past this many, nextTarget() reuses the oldest buffer instead of
++        // allocating another one, so a UI process that stops giving buffers back cannot exhaust memory.
++        static constexpr unsigned s_hardLimitBuffers = 6;
+ 
+         std::unique_ptr<RenderTarget> createTarget() const;
+ 
+@@ -419,6 +423,10 @@ private:
+         Vector<std::unique_ptr<RenderTarget>, s_maximumBuffers> m_freeTargets;
+         Vector<std::unique_ptr<RenderTarget>, s_maximumBuffers> m_lockedTargets;
+         bool m_initialTargetsCreated { false };
++        // Reuses past s_hardLimitBuffers: logged at most once every 10 s, with the count since the last line.
++        unsigned m_hardLimitReuses { 0 };
++        unsigned m_hardLimitReusesLogged { 0 };
++        MonotonicTime m_hardLimitLastLog;
+ #if (PLATFORM(GTK) || ENABLE(WPE_PLATFORM)) && (USE(GBM) || OS(ANDROID))
+         mutable Lock m_bufferFormatLock;
+         BufferFormat m_bufferFormat WTF_GUARDED_BY_LOCK(m_bufferFormatLock);

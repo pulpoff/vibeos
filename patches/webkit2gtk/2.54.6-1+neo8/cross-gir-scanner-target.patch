@@ -1,0 +1,29 @@
+Description: Cross-building with clang: give the GObject-introspection scanner the target
+ The scanner compiles a dumper with $CC; CMAKE_C_COMPILER alone is the build machine's clang.
+ 2.54.3 passes the scanner its environment as a list (scanner_env, with the sanitizer flags when
+ they are on); the target goes into CC there, in both cases. 2.54.5 appends
+ GI_SCANNER_DISABLE_CACHE=1 to that list after the if: only the hunk's last context line changed.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+diff --git a/Source/cmake/FindGI.cmake b/Source/cmake/FindGI.cmake
+index d7f8cca..d8e8ed2 100644
+--- a/Source/cmake/FindGI.cmake
++++ b/Source/cmake/FindGI.cmake
+@@ -334,10 +334,15 @@ function(GI_INTROSPECT namespace nsversion header)
+     # Generate .gir
+     set(target_def "$<TARGET_PROPERTY:${opt_TARGET},COMPILE_DEFINITIONS>")
+     set(target_inc "$<TARGET_PROPERTY:${opt_TARGET},INTERFACE_INCLUDE_DIRECTORIES>")
+-    set(scanner_env "CC=${CMAKE_C_COMPILER}" "CFLAGS=${CMAKE_C_FLAGS}")
++    # cross-building with clang: the scanner compiles and runs a dumper, so its compiler needs the target too
++    set(gi_cc "${CMAKE_C_COMPILER}")
++    if (CMAKE_C_COMPILER_TARGET)
++        set(gi_cc "${CMAKE_C_COMPILER} --target=${CMAKE_C_COMPILER_TARGET}")
++    endif ()
++    set(scanner_env "CC=${gi_cc}" "CFLAGS=${CMAKE_C_FLAGS}")
+     if (ENABLED_COMPILER_SANITIZERS)
+         string(JOIN " " sanitizer_flags ${ENABLED_COMPILER_SANITIZERS})
+-        set(scanner_env "CC=${CMAKE_C_COMPILER}" "CFLAGS=${CMAKE_C_FLAGS} ${sanitizer_flags}" "LDFLAGS=${sanitizer_flags}")
++        set(scanner_env "CC=${gi_cc}" "CFLAGS=${CMAKE_C_FLAGS} ${sanitizer_flags}" "LDFLAGS=${sanitizer_flags}")
+     endif ()
+     list(APPEND scanner_env "GI_SCANNER_DISABLE_CACHE=1")
+     add_custom_command(
