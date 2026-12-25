@@ -13,6 +13,8 @@
 #   - the steps after the keyring: system without the device package and the keyring, device alone;
 #   - an app from Software (Navi, from 0.3.0) in the system component: moved where installed, never installed where
 #     it is not;
+#   - a library's new soname (6d): the old library removed as its source's newer build comes in; refused when the one
+#     removed is not of Section libs or the new one is of another source;
 #   - an install cut short: the named plan refuses; a half-installed package's removal is refused; the repair
 #     (--fix-broken alone, the half-installed package unpacked first) removes nothing; the plan after it moves the rest;
 #     a repair only a removal makes is refused;
@@ -326,6 +328,41 @@ has 'set vibeos-navi 1:0.1.6 1:0.1.7' "$t/p6" && grep -q '^inst vibeos-navi 1:0.
 	ok "an app from Software (Navi): moved with the release where installed, never installed where it is not" ||
 	{ no "an app from Software"; cat "$t/p6" "$t/p6c"; }
 cp "$t/status-6c" "$t/dpkg/status"
+
+# 6d. a library's new soname (onnxruntime 1.23.2's libonnxruntime1.23 for 1.32.0's libonnxruntime1.32, 0.3.1): the
+#     release's app needs the new library, whose unversioned companion moves on, and the old library (it needs that
+#     companion at its own version) goes: allowed, as its source's newer build comes in. Refused still when the one
+#     removed is not a library (Section libs) or the new one is of another source
+foo() {	# SECTION-OF-THE-OLD SOURCE-OF-THE-NEW: Debian's foo 1.0 and 2.0, the phone with 1.0, the app 1:0.1.7 needing libfoo2
+	rm -f "$D"/pool/main/libfoo* "$D"/pool/main/foo-data*
+	deb foo-data 1.0 "$D/pool/main" "Source: foo"; deb foo-data 2.0 "$D/pool/main" "Source: foo"
+	deb libfoo1 1.0 "$D/pool/main" "Source: foo" "Section: $1" "Depends: foo-data (= 1.0)"
+	deb libfoo2 2.0 "$D/pool/main" "Source: $2" "Section: libs" "Depends: foo-data (= 2.0)"
+	index "$D" sid main Debian; release "$D" sid Debian main
+	mksystem yes "" "libfoo2"
+	cp "$t/status-6d" "$t/dpkg/status"
+	printf 'Package: foo-data\nStatus: install ok installed\nPriority: optional\nSection: misc\nArchitecture: all\nSource: foo\nVersion: 1.0\nMaintainer: t <t@example.org>\nDescription: foo-data\n\n' >> "$t/dpkg/status"
+	printf 'Package: libfoo1\nStatus: install ok installed\nPriority: optional\nSection: %s\nArchitecture: all\nSource: foo\nVersion: 1.0\nDepends: foo-data (= 1.0)\nMaintainer: t <t@example.org>\nDescription: libfoo1\n\n' "$1" >> "$t/dpkg/status"
+	apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }
+}
+cp "$t/dpkg/status" "$t/status-6d"
+foo libs foo
+sh "$HELPER" plan "$t/p6d" system
+has 'remv libfoo1 1.0 libfoo2' "$t/p6d" && grep -q '^inst libfoo2 - 2.0$' "$t/p6d" && grep -q '^inst foo-data 1.0 2.0$' "$t/p6d" &&
+	lacks '^refuse' "$t/p6d" && has 'rc 0' "$t/p6d" &&
+	ok "a library's new soname: the old one goes as its source's newer build comes in" || { no "a library's new soname"; cat "$t/p6d"; }
+foo misc foo
+sh "$HELPER" plan "$t/p6d2" system
+has 'refuse removal libfoo1' "$t/p6d2" && ok "the same, the one removed not a library: refused" || { no "a non-library removal"; cat "$t/p6d2"; }
+foo libs bar
+sh "$HELPER" plan "$t/p6d3" system
+has 'refuse removal libfoo1' "$t/p6d3" && ok "the same, the new library of another source: refused" || { no "another source's library"; cat "$t/p6d3"; }
+# back as before: Debian without foo, 6's system component, the phone's status
+rm -f "$D"/pool/main/libfoo* "$D"/pool/main/foo-data*
+index "$D" sid main Debian; release "$D" sid Debian main
+mksystem yes "" ""
+cp "$t/status-6d" "$t/dpkg/status"
+apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }
 
 # 8. an install cut short (T3's kill): vibeos-app unpacked at 1:0.1.7 before its exact libv and Debian's libdeb 1.1,
 # vibeos-navi half installed (dpkg keeps the old version until an unpack ends). With packages named, apt's solver gives

@@ -45,7 +45,7 @@
 #   -  the plan: when the keyring moves, made under a temporary apt configuration with the NEW keyring's sources and
 #      pin (downloaded and unpacked aside) and the holds its vibeos-unhold-builds would lift, so that a refusal comes
 #      before anything changed. Refused: a removal no package of the transaction replaces (Replaces together with
-#      Conflicts or Breaks), a package of the set that would not reach its version, a held package that would change,
+#      Conflicts or Breaks; or, for a library, a newer library of its own source: a new soname), a package of the set that would not reach its version, a held package that would change,
 #      apt finding no solution. Then the free space.
 #   1  vibeos-archive-keyring alone, then its vibeos-unhold-builds at once (not from the transient unit its postinst
 #      starts otherwise: VIBEOS_SYSTEM_UPDATE=1 tells it so), then apt-get update: its sources may name new components.
@@ -273,6 +273,26 @@ plan() {
 # in 0.1.7+1 and before it went last, and every name but a field's first came out empty)
 field_names() { tr ',|' '\n\n' | sed -e 's/^[[:space:]]*//' -e 's/[ (].*//' -e 's/:.*//' | grep -v '^$' || true; }
 
+# same_source_newer NAME OLD LINES: a library (Section libs) of the dry run's LINES (inst) built from NAME's source at
+# a newer version than OLD, when NAME is installed in Section libs; "-" for none
+same_source_newer() {
+	info=$(dpkg-query --admindir="$ADMINDIR" -W -f '${Section}|${source:Package}\n' "$1" 2> /dev/null | head -n 1)
+	case ${info%%|*} in libs | */libs) ;; *) echo -; return 0 ;; esac
+	src=${info#*|}
+	[ -n "$src" ] || { echo -; return 0; }
+	for p in $(awk -v n="$1" '$1 == "inst" && $2 != n { print $2 "=" $4 }' "$3"); do
+		f=$(apt-cache show "$p" 2> /dev/null | awk '/^$/ { exit } { print }')
+		case $(printf '%s\n' "$f" | sed -n 's/^Section: //p') in libs | */libs) ;; *) continue ;; esac
+		s=$(printf '%s\n' "$f" | sed -n 's/^Source: \([^ ]*\).*/\1/p')
+		[ -n "$s" ] || s=${p%%=*}
+		if [ "$s" = "$src" ] && dpkg --compare-versions "${p#*=}" gt "$2"; then
+			echo "${p%%=*}"
+			return 0
+		fi
+	done
+	echo -
+}
+
 # check_sim OUT SIM NAMES: the dry run's lines into OUT, and the refusals
 check_sim() {
 	out=$1 sim=$2 names=$3
@@ -292,6 +312,11 @@ check_sim() {
 				break
 			fi
 		done
+		# or a library whose source's newer build comes in with the transaction: a library's new soname is a package
+		# of its own (onnxruntime 1.23.2's libonnxruntime1.23 for 1.32.0's libonnxruntime1.32, 0.3.1), and the old one
+		# goes as its unversioned companions move on (libonnxruntime-providers, which the old one needs at its own
+		# version). Only a package of Section libs, for a library (Section libs) of the same source at a newer version
+		[ "$by" != - ] || by=$(same_source_newer "$n" "$o" "$sim.lines")
 		echo "remv $n $o $by"
 	done < "$sim.lines" > "$sim.remv"
 	grep '^inst ' "$sim.lines" >> "$out"
