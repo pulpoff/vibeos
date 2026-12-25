@@ -75,6 +75,9 @@ test('neard-policy', find_program('tests/neard-policy.sh'), args: [meson.current
 install_data('logind.conf.d/vibeos-power-key.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
 # logind leaves a cover's lid switch to the shell (see the file)
 install_data('logind.conf.d/vibeos-lid.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
+# no transparent huge pages for programs' own memory (see the file), on every device
+install_data('tmpfiles.d/vibeos-hugepages.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')
+test('hugepages', find_program('tests/hugepages.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
 
 # bluetoothd without its autopair plugin (every pairing is the user's) and PAN, obexd with Object Push its only server
 # (see the files); check-bluetooth.py, the image's check of them, run on a made-up system with this machine's BlueZ

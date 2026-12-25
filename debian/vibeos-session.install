@@ -36,6 +36,7 @@ etc/xdg-desktop-portal/gnome-portals.conf
 usr/lib/systemd/system/bluetooth.service.d
 usr/lib/systemd/system/iio-sensor-proxy.service.d
 usr/lib/systemd/logind.conf.d/vibeos-lid.conf
+usr/lib/tmpfiles.d/vibeos-hugepages.conf
 usr/lib/systemd/logind.conf.d/vibeos-power-key.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-bluetooth.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-no-v4l2.conf
