@@ -48,7 +48,7 @@
 #      hidden; the home screen and the drawer list of the POCO ROM (Showtime's place: Video Player); user's
 #      session vibeos
 #   5. checks (SSH off, whatever the base had; a release image: no developer unit in it), cleans up, labels the file
-#      system vibeos (new UUID), shrinks it.
+#      system vibeos (new UUID), shrinks it, its free blocks made holes (zeros in the zip, not what the build deleted).
 # Logs: LOGS/system-<time>/.
 set -eu
 IMG=${1:?WORK.img}
@@ -629,5 +629,9 @@ tune2fs -L vibeos -U random "$IMG" > /dev/null
 resize2fs -M "$IMG" > /dev/null 2>&1; resize2fs -M "$IMG" > /dev/null 2>&1
 BC=$(dumpe2fs -h "$IMG" 2>/dev/null | sed -n 's/^Block count: *//p')
 truncate -s $((BC * 4096)) "$IMG"
+# the free blocks as holes (e2fsprogs punches them in an image file): they held what the build deleted, the debs it
+# copied in, apt's lists, the packages removed (in the 0.3.0 image 97 % of 632 MiB of free blocks, some 400 MiB of its
+# zip); zeros are next to nothing in the zip, and the phone's free blocks are free all the same
+e2fsck -fy -E discard "$IMG" > "$L/e2fsck-discard.txt" 2>&1 || [ $? -le 1 ]
 e2fsck -fn "$IMG" > "$L/e2fsck-final.txt" 2>&1
 log "done: $IMG, $((BC * 4096)) bytes; logs in $L"
