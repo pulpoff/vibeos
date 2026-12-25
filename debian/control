@@ -182,11 +182,18 @@ Description: GNOME Shell extension of VibeOS, the shell for touch devices
 
 Package: vibeos-session
 Architecture: all
+# Protected (dpkg, apt): apt's resolver treats it as essential and never removes it, nor what it depends on, to settle
+# an upgrade; it holds the upgrade back instead. On 2026-12-24, with Debian sid's gnupg and gpg a version apart, a hand
+# "apt full-upgrade" took gnupg, gdm3, gnome-session and this session off the phones it simulated (System update's
+# plan refuses any removal, so it never did). Removing it on purpose takes apt's "Yes, do as I say!"
+Protected: yes
 # /etc/xdg/gnome-mimeapps.list was vibeos-installer's
 Breaks: vibeos-installer (<< 1:0.1.3+audit3~)
 Replaces: vibeos-installer (<< 1:0.1.3+audit3~)
+# a display manager to start the session: GDM on every VibeOS image (its automatic login), any other elsewhere
 Depends: gnome-session (>= 51~),
          gnome-shell-extension-vibeos (= ${source:Version}),
+         gdm3 | x-display-manager,
          ${misc:Depends},
 # the phone's GNOME Shell mobile (/opt/gnome-mobile, image/build-mobile-deb.sh), which the session runs on a phone: a
 # Recommends, as it is built for arm64 alone and the session stays installable elsewhere. apt installs a Recommends
@@ -196,7 +203,6 @@ Recommends: vibeos-mobile-shell (>= 51.1.mobile.22-1+vibeos1),
 # NFC tags on a device whose kernel drives an NFC controller (the shell's extension/nfc.js); it runs only where there
 # is one (session/systemd-system/neard.service.d)
             neard,
-Suggests: gdm3,
 Description: VibeOS session
  A "VibeOS" session for display managers: GNOME's own session with GNOME
  Shell in the vibeos mode, which always runs the vibeos extension.
