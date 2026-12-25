@@ -70,10 +70,10 @@ install_subdir('widgets/space', install_dir: get_option('datadir') / 'vibeos-lau
 # override, and gnome-free (tools/iconpack-gnome-free; called Round before VibeOS), packaged as vibeos-iconpack-gnome-free
 install_subdir('iconpacks/vibeos', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
 install_subdir('iconpacks/gnome-free', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
-# and VibeOS Business (tools/iconpack-business makes it: leather in rose-gold rims), packaged as
+# and Business (tools/iconpack-business makes it: leather in rose-gold rims), packaged as
 # vibeos-iconpack-business
 install_subdir('iconpacks/business', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
-# and VibeOS Space (tools/iconpack-space makes it: gunmetal plates with screws and lit slots), packaged as
+# and Space (tools/iconpack-space makes it: gunmetal plates with screws and lit slots), packaged as
 # vibeos-iconpack-space
 install_subdir('iconpacks/space', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
 install_data('iconpacks/95_vibeos-iconpack-vibeos.gschema.override',

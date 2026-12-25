@@ -1,4 +1,4 @@
-/* VibeOS Business (vibeos.Theme ui-theme "business"): dark leather in polished rose-gold rims, near-white titles and
+/* Business (vibeos.Theme ui-theme "business"): dark leather in polished rose-gold rims, near-white titles and
  * bronze secondary text, rose-gold switches, sliders and bars. Laid over vibeos.css, and over the apps' own
  * stylesheets (vibeos-style.c loads it above them), only while Business is picked; its colours are Business's roles
  * (vibeos-style.c business_roles), matched to the Business top shade's (extension/skinbusiness.js) and to the

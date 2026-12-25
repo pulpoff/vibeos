@@ -386,7 +386,7 @@ class VolumeDialog extends St.Widget {
         this._takeVolumeKeys();
         this.connect('destroy', () => this._onDestroy());
 
-        // the Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space), taken while the dialog is hidden
+        // the Top shade's sculpted look (Settings: Business, Space), taken while the dialog is hidden
         this.skin = null;
         this._skinPending = false;
         this._unbake = null;

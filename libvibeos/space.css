@@ -1,4 +1,4 @@
-/* VibeOS Space (vibeos.Theme ui-theme "space"): plates of gunmetal in machined frames, white titles and blue-grey
+/* Space (vibeos.Theme ui-theme "space"): plates of gunmetal in machined frames, white titles and blue-grey
  * secondary text, lights of cyan glass. Laid over vibeos.css, and over the apps' own stylesheets (vibeos-style.c
  * loads it above them), only while Space is picked; its colours are Space's roles (vibeos-style.c space_roles),
  * matched to the Space top shade's (extension/skinspace.js) and to the mock-ups it was drawn from. The widgets that

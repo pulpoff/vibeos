@@ -12,7 +12,7 @@
 //
 // power.js plays it: MiuiCharge.play(percent, onDone) fills the layer's frame, stop() ends it at once.
 //
-// In a sculpted look of the Top shade (Settings: VibeOS Business, VibeOS Space) it is the look's: the ring a coin of its
+// In a sculpted look of the Top shade (Settings: Business, Space) it is the look's: the ring a coin of its
 // (Business: rose gold round spun steel; Space: a lens in its gunmetal lugs) on a plate of its (leather in a rose-gold
 // rim; gunmetal), over the look's own near black, the light warm (Business) or cyan (Space), the figure in the look's
 // colour and weight. Its pictures are baked when the look is chosen and as the screen turns, never at a plug-in: a

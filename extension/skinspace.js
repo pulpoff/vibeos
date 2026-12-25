@@ -1,4 +1,4 @@
-// VibeOS Space's look (Settings > Home screen > Top shade: VibeOS Space): sci-fi hardware. Heavy gunmetal plates
+// Space's look (Settings > Home screen > Top shade: Space): sci-fi hardware. Heavy gunmetal plates
 // with chamfered corners, screws, vents and cyan lights in their side rails; lens rings round dark glass with pale-blue
 // glyphs; the sliders lit tubes on a 0-100 scale; frames and brackets round the cards; a blueprint grid behind
 // (skin.js). The HUD's marks are decoration: no figures that could be read as the phone's state.
@@ -63,7 +63,7 @@ const lin = c => `vec3(${c.map(v => f(v)).join(', ')})`;
 const srgb = c => `vec3(${c.map(v => f((v / 255) ** 2.2)).join(', ')})`;
 
 export const SPACE_GLSL = `
-// --- VibeOS Space (skinspace.js: SPACE_MATERIALS)
+// --- Space (skinspace.js: SPACE_MATERIALS)
 const vec3 GUN = ${lin(M.frame.f0)};
 const float GUN_ROUGH = ${f(M.frame.rough)};
 const vec3 INNER = ${lin(M.panel.f0)};

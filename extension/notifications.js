@@ -52,7 +52,7 @@ const RADIUS_SMALL = 12;                // the corners between rows
 // The look is read when the shade lays out (setFrame).
 const MIUI_RADIUS = 66;
 const MIUI_GAP = 18;
-// A sculpted look (Settings: VibeOS Business, VibeOS Space; the shade's setSkin) has HyperOS's cards apart too, each
+// A sculpted look (Settings: Business, Space; the shade's setSkin) has HyperOS's cards apart too, each
 // a plate of its own (PART.CARD), the panel behind them its panel, the texts in its colours (makeText's roles).
 const look = {miui: false, skin: null};
 const apart = () => look.miui || !!look.skin;

@@ -80,7 +80,7 @@ cp "$UB" "$W/META-INF/com/google/android/update-binary"
 cp "$Z/vibeos-lib.sh" "$W/vibeos-lib.sh"
 sum() { set -- "$1" "$2" "$(stat -L -c %s "$2")" "$(sha256sum < "$2" | cut -d' ' -f1)"; echo "$1 $3 $4"; }
 # pkg_guard ROOTFS: the packages every zip carries (owner, 2026-12-06: the sounds, every icon pack, every parallax
-# wallpaper set and VibeOS's fonts; 2026-12-23: VibeOS Business's pack too, and VibeOS Space's with it), each
+# wallpaper set and VibeOS's fonts; 2026-12-23: Business's pack too, and Space's with it), each
 # "install ok installed" in the root's dpkg status, or no zip is built. OnePlus's icon pack stays out (owner,
 # 2026-11-12)
 MUST_PKGS="vibeos-sounds vibeos-iconpack-gnome-free vibeos-iconpack-h2o vibeos-iconpack-oneui vibeos-iconpack-vibeos
