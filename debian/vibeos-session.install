@@ -40,6 +40,9 @@ usr/lib/tmpfiles.d/vibeos-hugepages.conf
 usr/libexec/vibeos-shell
 usr/lib/systemd/user/org.gnome.Shell@vibeos.service.d
 usr/lib/systemd/user/org.gnome.Shell@user.service.d
+usr/lib/systemd/user/org.gnome.SettingsDaemon.Smartcard.service.d
+usr/lib/systemd/user/org.gnome.SettingsDaemon.UsbProtection.service.d
+usr/lib/systemd/user/org.gnome.SettingsDaemon.Sharing.service.d
 usr/lib/systemd/logind.conf.d/vibeos-power-key.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-bluetooth.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-no-v4l2.conf

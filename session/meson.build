@@ -85,6 +85,12 @@ install_data('systemd-user/org.gnome.Shell@vibeos.service.d/60-vibeos-no-x11.con
 install_data('systemd-user/org.gnome.Shell@user.service.d/60-vibeos-no-x11.conf',
              install_dir: systemd_user / 'org.gnome.Shell@user.service.d')
 test('no-x11', find_program('tests/no-x11.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
+# GNOME's smartcard, USB protection and sharing daemons skipped on a phone, which has nothing for them (see the files)
+foreach u : ['Smartcard', 'UsbProtection', 'Sharing']
+  install_data('systemd-user/org.gnome.SettingsDaemon.' + u + '.service.d/50-vibeos.conf',
+               install_dir: systemd_user / ('org.gnome.SettingsDaemon.' + u + '.service.d'))
+endforeach
+test('idle-services', find_program('tests/idle-services.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
 
 # bluetoothd without its autopair plugin (every pairing is the user's) and PAN, obexd with Object Push its only server
 # (see the files); check-bluetooth.py, the image's check of them, run on a made-up system with this machine's BlueZ
