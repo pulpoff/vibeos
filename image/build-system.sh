@@ -44,9 +44,12 @@
 #   4. VibeOS SYSTEM_VERSION (apt in an arm64 chroot, local .debs + Debian for new dependencies: libmpv2; never mpv): every
 #      package of the build except -dev and -dbgsym and the apps from Software (FROM_SOFTWARE below: Navi, OBD2, Car,
 #      Podcasts, Getit, Racer); mutter gp1 held; GNOME's own
-#      apps out (the ROM list), Showtime out, GNOME Settings out (vibeos-settings replaces it), Files and Vim
-#      hidden; the home screen and the drawer list of the POCO ROM (Showtime's place: Video Player); user's
-#      session vibeos
+#      apps out (the ROM list), Showtime out, GNOME Settings out (vibeos-settings replaces it), Files hidden; what a
+#      phone never uses out (kit/slim-remove: vim, printing, GNOME's wallpapers, unused services and libraries), and
+#      the files of the packages it never reads (rootfs/vibeos-slim.dpkg.cfg: other languages' translations and
+#      emoji names, the documentation but the licences, other GPUs' Vulkan drivers), as /etc/dpkg/dpkg.cfg.d/vibeos-slim
+#      for every package dpkg unpacks later; the home screen and the drawer list of the POCO ROM (Showtime's place:
+#      Video Player); user's session vibeos
 #   5. checks (SSH off, whatever the base had; a release image: no developer unit in it), cleans up, labels the file
 #      system vibeos (new UUID), shrinks it, its free blocks made holes (zeros in the zip, not what the build deleted).
 # Logs: LOGS/system-<time>/.
@@ -97,7 +100,8 @@ M=$O/work/mnt-rw
 log() { echo "build-system: $*" | tee -a "$L/build.txt"; }
 add() { echo "$*" >> "$L/added.txt"; }
 
-for f in ${MOBILE:+"$MOBILE"} ${MOBILE_DEB:+"$MOBILE_DEB"} "$KIT/home-layout.json" "$KIT/90-rom-home.gschema.override" "$KIT/50-mobile.conf" "$KIT/ourapps-remove"; do
+for f in ${MOBILE:+"$MOBILE"} ${MOBILE_DEB:+"$MOBILE_DEB"} "$KIT/home-layout.json" "$KIT/90-rom-home.gschema.override" "$KIT/50-mobile.conf" "$KIT/ourapps-remove" \
+	"$KIT/slim-remove" "$T/rootfs/vibeos-slim.dpkg.cfg" "$T/dpkg-slim.py"; do
 	[ -s "$f" ] || { echo "missing $f" >&2; exit 1; }
 done
 if losetup -a | grep -qF "($(readlink -f "$IMG"))"; then echo "a loop device already holds $IMG" >&2; exit 1; fi
@@ -421,6 +425,9 @@ echo "$UPG" > "$L/apt-upgrades.txt"; echo "$EXTRA" > "$L/apt-new.txt"
 log "apt: removes $RM; new from Debian: $(echo $EXTRA | wc -w); upgrades of installed packages not ours: $(echo $UPG | wc -w)"
 if [ -n "$UPG" ] && [ -z "${ALLOW_UPGRADES:-}" ]; then echo "apt would upgrade (ALLOW_UPGRADES=1 to accept, see $L/apt-upgrades.txt):" $UPG >&2; exit 1; fi
 [ -z "${PLAN_ONLY:-}" ] || { log "PLAN_ONLY: stopping before the install"; exit 0; }
+# dpkg's path filters (rootfs/vibeos-slim.dpkg.cfg): from here on every package dpkg unpacks leaves those files out;
+# the base's own copies of them go once the packages are in (dpkg-slim.py prune, below)
+install -D -m 644 "$T/rootfs/vibeos-slim.dpkg.cfg" "$M/etc/dpkg/dpkg.cfg.d/vibeos-slim"
 $CH apt-get -y -q --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
 	install $LOCAL $NEW showtime- > "$L/apt.txt" 2>&1 || { tail -30 "$L/apt.txt" >&2; exit 1; }
 $CH apt-get -y -q purge showtime > /dev/null 2>&1 || true
@@ -488,8 +495,29 @@ if [ "$($CH dpkg-query -W -f '${db:Status-Abbrev}' gnome-sushi 2>/dev/null)" = "
 	echo "GNOME's file previewer and what it alone kept:" $SR >> "$L/removed.txt"
 	add "gnome-sushi removed, with the $(($(echo $SR | wc -w) - 1)) packages only it kept (removed.txt)"
 fi
+# what a phone never uses (kit/slim-remove: vim, printing, GNOME's wallpapers, unused services and libraries): exactly
+# the installed part of the list, purged, or the build stops; what that leaves unneeded and is not listed is marked
+# manual and stays, named in removed.txt (a library Debian renamed: the list's next edit)
+SL=$(for p in $(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$KIT/slim-remove"); do
+	case "$($CH dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" in "ii "|"hi ") echo "$p" ;; esac; done | LC_ALL=C sort -u)
+if [ -n "$SL" ]; then
+	SB=$($CH apt-get -s -q autoremove 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u)
+	SP=$($CH apt-get -s -q purge $SL 2>/dev/null | sed -n -e 's/^Purg \([^ :]*\).*/\1/p' -e 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u)
+	[ "$SP" = "$SL" ] || { echo "kit/slim-remove: apt would remove more:" $(echo "$SP" | grep -vxF "$SL") >&2; exit 1; }
+	$CH apt-get -y -q purge $SL > "$L/apt-remove-slim.txt" 2>&1 || { tail -20 "$L/apt-remove-slim.txt" >&2; exit 1; }
+	echo "what a phone never uses (kit/slim-remove):" $SL >> "$L/removed.txt"
+	SA=$($CH apt-get -s -q autoremove 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | LC_ALL=C sort -u | grep -vxF "${SB:-none}" || true)
+	if [ -n "$SA" ]; then
+		$CH apt-mark manual $SA > /dev/null
+		echo "marked manual (kit/slim-remove's packages needed them, nothing else does, the list does not name them):" $SA >> "$L/removed.txt"
+	fi
+	add "what a phone never uses: $(echo $SL | wc -w) packages purged (kit/slim-remove; removed.txt)"
+fi
+# the base's copies of the files the path filters leave out (what dpkg would not have unpacked)
+python3 -I "$T/dpkg-slim.py" prune "$M" "$L/slim-pruned.txt" > "$L/slim-prune.txt"
+add "left out by dpkg's path filters (/etc/dpkg/dpkg.cfg.d/vibeos-slim): $(sed 's/^dpkg-slim: //' "$L/slim-prune.txt") of the base's (slim-pruned.txt)"
 mkdir -p "$M/usr/local/share/applications"
-for a in org.gnome.Nautilus vim; do
+for a in org.gnome.Nautilus; do
 	[ -f "$M/usr/share/applications/$a.desktop" ] || continue
 	sed '/^NoDisplay=/d; /^\[Desktop Entry\]/a NoDisplay=true' "$M/usr/share/applications/$a.desktop" \
 		> "$M/usr/local/share/applications/$a.desktop" && add "hidden from the launcher: $a"
@@ -500,7 +528,7 @@ $CH update-desktop-database -q /usr/local/share/applications 2>/dev/null || true
 if [ -n "$MSV" ]; then
 	o=$($CH dpkg-query -S /opt/gnome-mobile 2> /dev/null || true)
 	[ "$o" = "vibeos-mobile-shell: /opt/gnome-mobile" ] || { echo "/opt/gnome-mobile: owned by \"$o\"" >&2; exit 1; }
-	v=$($CH dpkg --verify vibeos-mobile-shell 2>&1 || true)
+	v=$($CH dpkg --verify vibeos-mobile-shell 2>&1 | python3 -I "$T/dpkg-slim.py" verify "$M" || true)	# (not the files the path filters leave out)
 	[ -z "$v" ] || { echo "vibeos-mobile-shell: dpkg --verify: $v" >&2; exit 1; }
 	(cd "$M" && find opt/gnome-mobile ! -type d | sed 's|^|/|' | LC_ALL=C sort) > "$L/opt-files.txt"
 	$CH dpkg-query -L vibeos-mobile-shell | LC_ALL=C sort | LC_ALL=C comm -23 "$L/opt-files.txt" - > "$L/opt-unowned.txt"
@@ -558,7 +586,7 @@ if [ -n "$SYSDIVERT" ]; then
 		mkdir -p "$M${to%/*}"
 		mv "$M$f" "$M$to"
 		install -m "$(stat -c %a "$M$to")" -o root -g root "$SYSDIVERT$f" "$M$f"
-		v=$($CH dpkg --verify "$pk" 2>&1 || true)
+		v=$($CH dpkg --verify "$pk" 2>&1 | python3 -I "$T/dpkg-slim.py" verify "$M" || true)
 		[ -z "$v" ] || { echo "SYSDIVERT: dpkg --verify $pk: $v" >&2; exit 1; }
 		add "diverted: $f ($pk's own copy in $to; this image's from SYSDIVERT, sha256 $(sha256sum < "$M$f" | cut -c1-16))"
 	done < "$L/sysdivert.txt"
@@ -572,8 +600,10 @@ cat "$M"/var/lib/dpkg/info/*.list | LC_ALL=C sort -u > "$L/packaged-final.txt"
 $CH apt-get -q check > "$L/apt-check.txt" 2>&1 || { cat "$L/apt-check.txt" >&2; exit 1; }
 $CH dpkg --audit > "$L/dpkg-audit.txt" 2>&1; [ ! -s "$L/dpkg-audit.txt" ] || { cat "$L/dpkg-audit.txt" >&2; exit 1; }
 # never in an image (GNOME's Image Viewer and Papers: the Gallery and Documents replace them, kit/ourapps-remove; GNOME's
-# file previewer and the LibreOffice core it brings: above)
-for p in showtime gnome-control-center loupe papers gnome-sushi libreoffice-core $FORBID; do
+# file previewer and the LibreOffice core it brings: above; vim, printing, GNOME's wallpapers and the services of
+# kit/slim-remove)
+for p in showtime gnome-control-center loupe papers gnome-sushi libreoffice-core vim-tiny vim-common cups-daemon cups-browsed \
+	ghostscript gnome-backgrounds fwupd exim4-daemon-light apache2-bin $FORBID; do
 	! grep -q "^$p " "$L/installed.txt" || { grep "^$p " "$L/installed.txt" | grep -q -E ' (un|rc|pn) *$' || { echo "$p is in the image" >&2; exit 1; }; }
 done
 # AppStream's catalog cache, from this build's apt update: links into the apt lists (removed below) and the icons

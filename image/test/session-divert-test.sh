@@ -72,7 +72,7 @@ phone() {
 		check "$kind $round: no diversion of the rule" "$(ch dpkg-divert --list "$F")" ""
 		check "$kind $round: nothing at the divert target" "$([ -e "$t/m$KEPT" ] && echo there || true)" ""
 		check "$kind $round: dpkg --verify quiet about the rule" \
-			"$(ch dpkg --verify vibeos-session 2>&1 | grep -F "$F" || true)" ""
+			"$(ch dpkg --verify vibeos-session 2>&1 | python3 -I "$here/../dpkg-slim.py" verify "$t/m" | grep -F "$F" || true)" ""
 		if [ "$kind" = one-zip ]; then
 			check "$kind $round: the list without the rule's line, with the other" \
 				"$(cat "$t/m/etc/vibeos/zip-divert.list")" "$OTHER /etc/vibeos/zip-divert$OTHER"

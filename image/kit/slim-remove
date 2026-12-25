@@ -1,0 +1,166 @@
+# build-system.sh: what a VibeOS phone never uses, out of the system image after GNOME's apps (ourapps-remove) and
+# the file previewer (2026-12-25, the owner: "remove vim if possible"; printing and GNOME's wallpapers out too, the
+# Orca screen reader kept). Every name is checked against what the image's packages depend on: apt-get remove must
+# take exactly the installed part of this list and nothing else; a package another one still needs stops the build.
+# Purged, so their settings in /etc go too. What the removal leaves unneeded and is not listed (a library Debian has
+# renamed since) is marked manual and stays, named in the build's removed.txt. The libraries named here are the ones
+# only these packages keep. Phones that already have them: vibeos-system-update's retire step, group by group.
+
+# vim (nano is the editor, busybox's vi applet stays); xxd only vim-common needs
+vim-tiny
+vim-common
+xxd
+# printing: CUPS and its network printer finder, the filters, Ghostscript, IPP over USB, SANE's tools (Settings shows
+# no printing without lpstat). colord and libsane1 stay: colord needs libsane1
+cups
+cups-daemon
+cups-client
+cups-browsed
+cups-common
+cups-server-common
+cups-core-drivers
+cups-filters
+cups-filters-core-drivers
+cups-ipp-utils
+cups-ppdc
+cups-pk-helper
+libcupsfilters1t64
+libfontembed1t64
+system-config-printer-common
+system-config-printer-udev
+python3-cups
+python3-cupshelpers
+python3-smbc
+ghostscript
+libgs10
+libgs10-common
+libgs-common
+libijs-0.35
+libpaper-utils
+libpaper2
+libqpdf30
+poppler-utils
+libpoppler-cpp3
+liblouisutdml9t64
+liblouisutdml-data
+liblouisutdml-bin
+lynx
+lynx-common
+ipp-usb
+sane-airscan
+sane-utils
+update-inetd
+# GNOME's wallpapers (Settings lists VibeOS's own and the parallax sets)
+gnome-backgrounds
+# the firmware updater: no VibeOS device gets firmware from LVFS (its daily refresh timer goes with it)
+fwupd
+fwupd-arm64-signed
+libfwupd3
+# a mail server (exim4 ran on every phone) and its mail reader
+exim4-base
+exim4-daemon-light
+exim4-config
+bsd-mailx
+libunbound8
+libgnutls-dane0t64
+libevent-2.1-7t64
+liblockfile-bin
+liblockfile1
+# Debian's desktop theme (VibeOS's wallpaper and face come first) and Epiphany's data (Epiphany is out)
+desktop-base
+epiphany-browser-data
+# GNOME's sharing: the Public folder over WebDAV (Apache), the media server (Rygel), the remote desktop (RDP)
+gnome-user-share
+apache2-bin
+libapache2-mod-dnssd
+libapr1t64
+libaprutil1t64
+libaprutil1-ldap
+libaprutil1-dbd-sqlite3
+rygel
+rygel-playbin
+rygel-localsearch
+librygel-core-2.8-0
+librygel-db-2.8-0
+librygel-renderer-2.8-0
+librygel-renderer-gst-2.8-0
+librygel-server-2.8-0
+libgupnp-av-1.0-3
+libgupnp-dlna-2.0-4
+libmediaart-2.0-0
+liblua5.4-0
+libges-1.0-0
+libshine3
+gnome-remote-desktop
+libfreerdp-server3-3
+# GNOME Connections' and Boxes' libraries (GTK 3), left when they went
+libhandy-1-0
+libspice-client-gtk-3.0-5
+libspice-client-glib-2.0-8
+spice-client-glib-usb-acl-helper
+libgtk-vnc-2.0-0
+libgvnc-1.0-0
+libphodav-3.0-0
+libphodav-3.0-common
+libcacard0
+libusbredirhost1t64
+libusbredirparser1t64
+libfreerdp-client3-3
+libnma0
+# Active Directory, parental controls, Flatpak's libraries
+realmd
+malcontent
+libmalcontent-ui-1-1
+libflatpak0
+libostree-1-1
+libcomposefs1
+# Zenity, X11's bitmap fonts, extra terminal descriptions, DocBook and Yelp's styles
+zenity
+zenity-common
+xfonts-base
+ncurses-term
+docbook-xml
+sgml-data
+yelp-xsl
+libyelp-1-0
+# ImageMagick (zbar only recommends it)
+libmagickcore-7.q16-10-extra
+libmagickwand-7.q16-10
+libmagickcore-7.q16-10
+imagemagick-7-common
+libraw25
+libdjvulibre21
+libdjvulibre-text
+libjxr0t64
+libjxr-tools
+libwmflite-0.2-7
+liblqr-1-0
+# Perl modules nothing uses (xdg-utils only recommends a few)
+libgtk3-perl
+libglib-perl
+libglib-object-introspection-perl
+libcairo-perl
+libcairo-gobject-perl
+libnet-dbus-perl
+libx11-protocol-perl
+libfile-mimeinfo-perl
+libxml-twig-perl
+libxml-parser-perl
+libxml-xpathengine-perl
+libwww-perl
+libwww-robotrules-perl
+liblwp-protocol-https-perl
+libhttp-cookies-perl
+libhttp-daemon-perl
+libhttp-negotiate-perl
+libhtml-form-perl
+libhtml-format-perl
+libhtml-parser-perl
+libhtml-tree-perl
+libnet-http-perl
+libfile-listing-perl
+libmailtools-perl
+libnet-smtp-ssl-perl
+libio-socket-ssl-perl
+libnet-ssleay-perl
+libauthen-sasl-perl

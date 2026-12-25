@@ -374,7 +374,10 @@ if [ -n "$ZD" ]; then
 		chroot "$M" dpkg-divert --list "$x" | grep -qF "local diversion of $x to $x.vibeos-deb" || { bad "$x: no local diversion"; n=1; }
 	done < "$W/zipremove.txt"
 	for k in $PK $VP; do
-		chroot "$M" dpkg --verify "$k" > "$W/verify.txt" 2>&1 && [ ! -s "$W/verify.txt" ] || { bad "dpkg --verify $k: $(head -n 3 "$W/verify.txt" | tr '\n' ' ')"; n=1; }
+		# (not the files the image's path filters leave out, /etc/dpkg/dpkg.cfg.d: dpkg lists them as missing)
+		chroot "$M" dpkg --verify "$k" > "$W/verify-all.txt" 2>&1 &&
+			python3 -I "$T/dpkg-slim.py" verify "$M" < "$W/verify-all.txt" > "$W/verify.txt" && [ ! -s "$W/verify.txt" ] ||
+			{ bad "dpkg --verify $k: $(head -n 3 "$W/verify.txt" "$W/verify-all.txt" 2>/dev/null | tr '\n' ' ')"; n=1; }
 	done
 	[ $n = 0 ] && ok "the zip's copies kept ($(cut -d' ' -f2 "$W/zipdivert-before.txt" | tr '\n' ' ')), left out ($(tr '\n' ' ' < "$W/zipremove.txt")); the packages' copies where the lists say, dpkg --verify$(for k in $PK $VP; do printf ' %s' $k; done) clean"
 fi

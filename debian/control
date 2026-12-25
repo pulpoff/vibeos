@@ -607,9 +607,10 @@ Recommends: accountsservice,
             vibeos-installer,
             sound-theme-freedesktop,
             vibeos-sounds,
-            cups-pk-helper,
-            cups-client,
-            cups-daemon,
+# printing: the printers page shows once CUPS is installed by hand (VibeOS's images leave it out, image/kit/slim-remove)
+Suggests: cups-pk-helper,
+          cups-client,
+          cups-daemon,
 Description: settings app for VibeOS
  VibeOS Settings is the settings app of VibeOS: connections (Wi-Fi, Bluetooth,
  mobile network, hotspot, wired networks, SSH), sounds, notifications,
