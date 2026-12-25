@@ -93,6 +93,8 @@ endforeach
 # IBus without its emoji and Unicode picker, a GTK 3 window at every login (see the file)
 install_data('systemd-user/org.freedesktop.IBus.session.GNOME.service.d/50-vibeos.conf',
              install_dir: systemd_user / 'org.freedesktop.IBus.session.GNOME.service.d')
+# no file indexer on a phone (see the file)
+install_data('systemd-user/localsearch-3.service.d/50-vibeos.conf', install_dir: systemd_user / 'localsearch-3.service.d')
 test('idle-services', find_program('tests/idle-services.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
 
 # bluetoothd without its autopair plugin (every pairing is the user's) and PAN, obexd with Object Push its only server

@@ -44,6 +44,7 @@ usr/lib/systemd/user/org.gnome.SettingsDaemon.Smartcard.service.d
 usr/lib/systemd/user/org.gnome.SettingsDaemon.UsbProtection.service.d
 usr/lib/systemd/user/org.gnome.SettingsDaemon.Sharing.service.d
 usr/lib/systemd/user/org.freedesktop.IBus.session.GNOME.service.d
+usr/lib/systemd/user/localsearch-3.service.d
 usr/lib/systemd/logind.conf.d/vibeos-power-key.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-bluetooth.conf
 usr/share/wireplumber/wireplumber.conf.d/60-vibeos-no-v4l2.conf
