@@ -411,14 +411,22 @@ if [ -n "$MSV" ]; then
 	! $CH dpkg-query -S /opt/gnome-mobile > /dev/null 2>&1 || { echo "/opt/gnome-mobile: a package of the base has it" >&2; exit 1; }
 	rmv /opt/gnome-mobile
 fi
-$CH apt-get -s -q --no-install-recommends install $LOCAL $NEW showtime- > "$L/apt-plan.txt" 2>&1 || { tail -30 "$L/apt-plan.txt" >&2; exit 1; }
+# GStreamer's bad plugins (VibeGram's calls: webrtcbin) stay where the base has them. Debian's 1.28.10-3+b1 Depends on
+# libonnxruntime1.32, which VibeOS's speech takes from 0.3.1, and the base's 1.28.9-1 Depends on libonnxruntime1.23,
+# which then goes: named here, apt upgrades it (and the GStreamer it needs) as a phone's System update does, instead
+# of removing it
+KEEP=$(for p in gstreamer1.0-plugins-bad; do [ "$($CH dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null)" = "ii " ] && echo "$p"; done | tr '\n' ' ')
+$CH apt-get -s -q --no-install-recommends install $LOCAL $NEW $KEEP showtime- > "$L/apt-plan.txt" 2>&1 || { tail -30 "$L/apt-plan.txt" >&2; exit 1; }
 # removals: exactly Showtime (the brief: out) and GNOME Settings (vibeos-settings Conflicts/Replaces/Provides it),
 # and with it the gnome-core metapackage (it Depends on gnome-control-center >= 1:51; what it pulled in is marked
 # manual after the install, so that no autoremove takes it)
+# and libonnxruntime1.23 where the plan installs its successor, libonnxruntime1.32 (VibeOS's speech from 0.3.1)
 RM=$(sed -n 's/^Remv \([^ :]*\).*/\1/p' "$L/apt-plan.txt" | LC_ALL=C sort -u | tr '\n' ' ')
+O23=; ! grep -q '^Inst libonnxruntime1\.32 ' "$L/apt-plan.txt" || O23="libonnxruntime1.23 "
 case "$RM" in
 "gnome-control-center showtime "|"gnome-control-center gnome-core showtime ") ;;
-*) echo "apt would remove: $RM (only gnome-control-center showtime, and the gnome-core metapackage, allowed)" >&2; exit 1 ;;
+"gnome-control-center ${O23}showtime "|"gnome-control-center gnome-core ${O23}showtime ") ;;
+*) echo "apt would remove: $RM (only gnome-control-center showtime, the gnome-core metapackage, and libonnxruntime1.23 with libonnxruntime1.32 installed, allowed)" >&2; exit 1 ;;
 esac
 REPL=$(sed -n 's/^Inst \([^ :]*\) \[.*/\1/p' "$L/apt-plan.txt")
 UPG=$(echo "$REPL" | sed '/^$/d' | grep -vxF "$OURS" || true)
@@ -431,9 +439,9 @@ if [ -n "$UPG" ] && [ -z "${ALLOW_UPGRADES:-}" ]; then echo "apt would upgrade (
 # the base's own copies of them go once the packages are in (dpkg-slim.py prune, below)
 install -D -m 644 "$T/rootfs/vibeos-slim.dpkg.cfg" "$M/etc/dpkg/dpkg.cfg.d/vibeos-slim"
 $CH apt-get -y -q --no-install-recommends -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
-	install $LOCAL $NEW showtime- > "$L/apt.txt" 2>&1 || { tail -30 "$L/apt.txt" >&2; exit 1; }
+	install $LOCAL $NEW $KEEP showtime- > "$L/apt.txt" 2>&1 || { tail -30 "$L/apt.txt" >&2; exit 1; }
 $CH apt-get -y -q purge showtime > /dev/null 2>&1 || true
-bad=; for p in $OURS $NEW gnome-control-center-data; do
+bad=; for p in $OURS $NEW $KEEP gnome-control-center-data; do
 	s=$($CH dpkg-query -W -f '${db:Status-Abbrev}' "$p" 2>/dev/null || true)
 	case "$s" in "ii "|"hi ") ;; *) bad="$bad $p" ;; esac
 done
@@ -446,6 +454,8 @@ $CH apt-mark manual $NEW > /dev/null
 AR=$($CH apt-get -s -q autoremove 2>/dev/null | sed -n 's/^Remv \([^ :]*\).*/\1/p' | tr '\n' ' ')
 [ -z "$AR" ] || { $CH apt-mark manual $AR > /dev/null; echo "marked manual (autoremove would have taken them with gnome-core gone): $AR" >> "$L/removed.txt"; }
 add "VibeOS $SV: $(echo $OURS | wc -w) packages (debs.sha256), plus $NEW from Debian; gnome-control-center, showtime (and the gnome-core metapackage) removed, gnome-control-center-data kept"
+[ -z "$KEEP" ] || add "kept, upgraded where the plan needed it: $(for p in $KEEP; do $CH dpkg-query -W -f '${Package} ${Version} ' "$p"; done)"
+[ -z "$O23" ] || add "libonnxruntime1.23 removed: libonnxruntime1.32 installed (VibeOS's speech from 0.3.1)"
 HOLD=$(echo "$OURS" | grep mutter | tr '\n' ' ')
 $CH apt-mark hold $HOLD > /dev/null; add "held: $HOLD(VibeOS's mutter build)"
 # WebKitGTK: WEBKIT's version, installed and not held, and the pin that keeps it there
