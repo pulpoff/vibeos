@@ -35,9 +35,7 @@ guint     parallax_generation (const Parallax *p);
 void      parallax_set_wake (Parallax *p, void (*wake) (void *data), void *data);
 /* Follow the tilt while shown: the filter steps 60 times a second on a timer of its own, and the layers are drawn at
  * offsets in whole px of the fastest one, so `wake` is called only when a step moves that a px; at rest the sensor is
- * polled slowly. Run with no IIO accelerometer (none, or the sensor hub's through libssc), or with its device gone,
- * the IIO devices are looked at again: one that came after the launcher started is followed from then on. Running,
- * the same after 2 s without a reading. Stopped, nothing is polled or looked for. */
+ * polled slowly. */
 void      parallax_run    (Parallax *p, bool run);
 /* how the screen is turned (a wl_output transform): the tilt is taken on the screen's axes as it shows */
 void      parallax_set_transform (Parallax *p, int transform);
