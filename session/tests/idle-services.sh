@@ -42,7 +42,9 @@ for d in $(cd "$src" && ls -d systemd-user/*.service.d | grep -E 'SettingsDaemon
 		mkdir -p "$t/$unit.d"
 		printf '[Unit]\nDescription=stand-in\n[Service]\nExecStart=/bin/true\n' > "$t/$unit"
 		cp "$f" "$t/$unit.d/"
-		SYSTEMD_UNIT_PATH="$t:" systemd-analyze --user verify "$t/$unit" > "$t/out" 2>&1 &&
+		# --user needs a runtime directory: the session tests' own one (a build machine's test run may have none)
+		mkdir -p -m 700 "$t/run"
+		XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-$t/run} SYSTEMD_UNIT_PATH="$t:" systemd-analyze --user verify "$t/$unit" > "$t/out" 2>&1 &&
 			ok "$unit: systemd-analyze reads it" || { bad "$unit: systemd-analyze:"; sed 's/^/    /' "$t/out"; }
 	fi
 done
