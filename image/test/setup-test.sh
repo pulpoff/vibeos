@@ -388,6 +388,13 @@ RL=$(readlink "$M/etc/alternatives/regulatory.db" || true)
 if [ -n "${OLD:-}" ]; then
 	[ ! -s "$W/audit.txt" ] && ok "dpkg --audit: nothing half-installed or unconfigured" || bad "dpkg --audit: $(head -n 5 "$W/audit.txt" | tr '\n' ' ')"
 	[ "$(cat "$M/run/setup-test-reboots" 2>/dev/null | wc -l)" = 1 ] && ok "restarts once" || bad "restarts: $(cat "$M/run/setup-test-reboots" 2>/dev/null | wc -l)"
+	# the tablets' /etc/machine-info: their device packages keep it over an upgrade (their maintainer scripts write it,
+	# the CHASSIS theirs): there after it, saying CHASSIS=tablet, though the old package had it as a file of its own
+	MI=; case $DEV in s5e|nabu) MI=/etc/machine-info ;; esac
+	if [ -n "$MI" ] && grep -qxF "$MI" "$W/old-only.txt"; then
+		grep -qx 'CHASSIS=tablet' "$M$MI" 2>/dev/null && ok "$MI kept over the upgrade, CHASSIS=tablet" || bad "$MI: no CHASSIS=tablet after the upgrade ($(tr '\n' ' ' < "$M$MI" 2>/dev/null))"
+		grep -vxF "$MI" "$W/old-only.txt" > "$W/old-only.txt.new" || true; mv "$W/old-only.txt.new" "$W/old-only.txt"
+	fi
 	n=0; while IFS= read -r x; do [ -e "$M$x" ] || [ -L "$M$x" ] && { bad "$x (only the old package had it) is still there"; n=$((n + 1)); }; done < "$W/old-only.txt"
 	[ $n = 0 ] && ok "the old package's own files gone ($(wc -l < "$W/old-only.txt"): $(head -n 4 "$W/old-only.txt" | tr '\n' ' '))"
 	rm -rf "$M/run/setup-test-bin" "$M/run/setup-test-reboots"
