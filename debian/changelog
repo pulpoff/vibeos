@@ -1,3 +1,45 @@
+vibeos (1:0.3.1) unstable; urgency=medium
+
+  * Location: an app that needs the phone's position while Location is off
+    asks "Turn on Location?" once, as on Android, and turns it on with your
+    yes. Navi says "Location is off. Tap to turn it on." instead of "No
+    GPS", and the Weather, the Camera's saved location, the Compass, Vibe's
+    "where am I?" and a site's "locate me" in the Browser offer the same.
+  * NFC on phones whose kernel drives an NFC reader: tags are read while NFC
+    is on and the phone unlocked, with Android's NFC tile in the shade and
+    a switch in Settings. Sandboxed apps get no NFC sockets.
+  * The Dark Glass icon pack, by catbomb: dark glass tiles with a glowing
+    coloured symbol, in Settings' Home screen.
+  * Access point names can be added, edited and deleted in Settings, as in
+    Android's APN editor, and a SIM without a name gets the APN its network
+    attached it with.
+  * The system's dialogs take the Business and Space looks too.
+  * The phone uses less memory: no transparent huge pages for apps, the
+    shell without X11, no file indexer, and GNOME's smartcard, USB
+    protection, sharing and emoji picker services are skipped on a phone.
+  * The install images leave out what a phone never uses (vim, printing,
+    GNOME's wallpapers, the translations of languages VibeOS does not ship,
+    the documentation but its licences), and System update takes the same
+    off phones installed from older images; a vim you installed yourself
+    stays.
+  * In a call held to the ear, the screen goes off and comes back sooner
+    on the Galaxy S10 family (iio-sensor-proxy 3.9-1+vibeos4).
+  * On the Galaxy S10 family, Wi-Fi sleeps more while the phone is not in
+    use; on the S10 and S10+, the phone turns its screen the right way.
+  * The S10e's cameras take truer colours: Samsung's own colour matrices.
+  * The Browser's engine, WebKitGTK, follows Debian's 2.54.6 (a security
+    update), with VibeOS's changes as before.
+  * Speech (Vibe, Dictate, the Phone's and Notes' voice) runs on Debian's
+    ONNX Runtime 1.32, so the archive no longer carries its own 1.23 and a
+    plain "apt install vibeos" works again; System update moves the
+    library with the release.
+  * apt in a terminal can no longer take the session off the phone: the
+    VibeOS session is protected, and an upgrade that would remove it, its
+    display manager or GNOME's session is held back instead.
+  * The session starts quicker on phones with many packages.
+
+ -- pulpoff <pashkovsky@gmail.com>  Sat, 26 Dec 2026 01:53:45 +0100
+
 vibeos (1:0.3.0+1) unstable; urgency=medium
 
   * Business and Space scroll smoothly: Settings and every VibeOS app's
