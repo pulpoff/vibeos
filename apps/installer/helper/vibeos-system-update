@@ -20,9 +20,10 @@
 #   selfplan  the App Installer version step 0 would install first (below), or nothing; no root, nothing changed.
 #   snapshot  dpkg's packages as the restart rule compares them (below); restart-check FILE: that rule for what
 #             changed since the snapshot FILE, "yes NAMES" or "no"; no root, nothing changed.
-#   retire-check FILE [mpv|loupe|papers|sushi]  what the end of a run would do with GNOME Software (or, with mpv,
+#   retire-check FILE [mpv|loupe|papers|sushi|GROUP]  what the end of a run would do with GNOME Software (or, with mpv,
 #             Debian's mpv; with loupe, GNOME's Image Viewer; with papers, GNOME's Papers; with sushi, GNOME's file
-#             previewer; below), into FILE: "remove NAMES" or "keep WHY [NAMES]"; no root, nothing changed.
+#             previewer; with a GROUP of RETIRE_GROUPS, such as vim or printing, what the images leave out; below), into
+#             FILE: "remove NAMES" or "keep WHY [NAMES]"; no root, nothing changed.
 #   status    prints the state below.
 #
 # The system set: every installed package whose version in the VibeOS archive's system component (Origin VibeOS,
@@ -44,7 +45,7 @@
 #   -  the plan: when the keyring moves, made under a temporary apt configuration with the NEW keyring's sources and
 #      pin (downloaded and unpacked aside) and the holds its vibeos-unhold-builds would lift, so that a refusal comes
 #      before anything changed. Refused: a removal no package of the transaction replaces (Replaces together with
-#      Conflicts or Breaks), a package of the set that would not reach its version, a held package that would change,
+#      Conflicts or Breaks; or, for a library, a newer library of its own source: a new soname), a package of the set that would not reach its version, a held package that would change,
 #      apt finding no solution. Then the free space.
 #   1  vibeos-archive-keyring alone, then its vibeos-unhold-builds at once (not from the transient unit its postinst
 #      starts otherwise: VIBEOS_SYSTEM_UPDATE=1 tells it so), then apt-get update: its sources may name new components.
@@ -94,6 +95,13 @@
 #      those, stamped in /var/lib/vibeos-system-update/retired-sushi; when removing it would remove another package
 #      (gnome-core needs it) it stays. Each of the five is its own removal: one kept (needed, held) never keeps
 #      another.
+#      What VibeOS's images leave out since 2026-12-25 (image/kit/slim-remove), the same way, on a phone only, group by
+#      group (RETIRE_GROUPS: vim, printing, GNOME's wallpapers, fwupd, exim4, GNOME's sharing and remote desktop,
+#      Debian's desktop theme, ImageMagick, libraries and Perl modules nothing uses...): each group with the automatic
+#      packages only it keeps, as the file previewer (never a typelib, nor ssl-cert), only when apt removes exactly
+#      those, stamped in /var/lib/vibeos-system-update/retired-GROUP; one another package needs stays, unstamped, and
+#      keeps no other group. vim goes only where no full vim (vim, vim-nox, vim-gtk3...) is installed; then the hidden
+#      copy of its desktop file the images made (/usr/local/share/applications/vim.desktop, NoDisplay=true) goes too.
 #
 # The restart: an update that is over asks for one only when what it changed needs it (restart_names below: the kernel
 # and device packages, firmware, the shell, the session, glibc/GLib/systemd/udev/D-Bus, WebKit while it is loaded).
@@ -265,6 +273,26 @@ plan() {
 # in 0.1.7+1 and before it went last, and every name but a field's first came out empty)
 field_names() { tr ',|' '\n\n' | sed -e 's/^[[:space:]]*//' -e 's/[ (].*//' -e 's/:.*//' | grep -v '^$' || true; }
 
+# same_source_newer NAME OLD LINES: a library (Section libs) of the dry run's LINES (inst) built from NAME's source at
+# a newer version than OLD, when NAME is installed in Section libs; "-" for none
+same_source_newer() {
+	info=$(dpkg-query --admindir="$ADMINDIR" -W -f '${Section}|${source:Package}\n' "$1" 2> /dev/null | head -n 1)
+	case ${info%%|*} in libs | */libs) ;; *) echo -; return 0 ;; esac
+	src=${info#*|}
+	[ -n "$src" ] || { echo -; return 0; }
+	for p in $(awk -v n="$1" '$1 == "inst" && $2 != n { print $2 "=" $4 }' "$3"); do
+		f=$(apt-cache show "$p" 2> /dev/null | awk '/^$/ { exit } { print }')
+		case $(printf '%s\n' "$f" | sed -n 's/^Section: //p') in libs | */libs) ;; *) continue ;; esac
+		s=$(printf '%s\n' "$f" | sed -n 's/^Source: \([^ ]*\).*/\1/p')
+		[ -n "$s" ] || s=${p%%=*}
+		if [ "$s" = "$src" ] && dpkg --compare-versions "${p#*=}" gt "$2"; then
+			echo "${p%%=*}"
+			return 0
+		fi
+	done
+	echo -
+}
+
 # check_sim OUT SIM NAMES: the dry run's lines into OUT, and the refusals
 check_sim() {
 	out=$1 sim=$2 names=$3
@@ -284,6 +312,11 @@ check_sim() {
 				break
 			fi
 		done
+		# or a library whose source's newer build comes in with the transaction: a library's new soname is a package
+		# of its own (onnxruntime 1.23.2's libonnxruntime1.23 for 1.32.0's libonnxruntime1.32, 0.3.1), and the old one
+		# goes as its unversioned companions move on (libonnxruntime-providers, which the old one needs at its own
+		# version). Only a package of Section libs, for a library (Section libs) of the same source at a newer version
+		[ "$by" != - ] || by=$(same_source_newer "$n" "$o" "$sim.lines")
 		echo "remv $n $o $by"
 	done < "$sim.lines" > "$sim.remv"
 	grep '^inst ' "$sim.lines" >> "$out"
@@ -561,19 +594,52 @@ RETIRE_MPV="mpv"
 RETIRE_LOUPE="loupe"
 RETIRE_PAPERS="papers papers-common libppsdocument-4.0-6 libppsview-4.0-5"
 RETIRE_SUSHI="gnome-sushi"	# and the automatic packages only it keeps (sushi_alone)
+# what VibeOS's images leave out since image/kit/slim-remove (2026-12-25), group by group, one a line: the name of the
+# group (its stamp is retired-NAME), its packages, its name in the log. On a phone only; each goes with the automatic
+# packages only its own keep (group_alone), and each is its own removal: one another package needs keeps that group
+# alone. The images up to 0.3.0 marked many of these libraries manual, so they are named here
+RETIRE_GROUPS="vim|vim-tiny vim-common|vim
+printing|cups cups-daemon cups-client cups-browsed cups-common cups-server-common cups-core-drivers cups-filters cups-filters-core-drivers cups-ipp-utils cups-ppdc cups-pk-helper system-config-printer-common system-config-printer-udev python3-cups python3-cupshelpers ghostscript libgs10 libgs10-common ipp-usb sane-airscan sane-utils|printing (CUPS, Ghostscript)
+wallpapers|gnome-backgrounds|GNOME's wallpapers
+fwupd|fwupd fwupd-arm64-signed libfwupd3|the firmware updater (fwupd)
+mail|exim4-base exim4-daemon-light exim4-config bsd-mailx|the mail server (exim4)
+webdav|gnome-user-share apache2-bin libapache2-mod-dnssd libapr1t64 libaprutil1t64 libaprutil1-ldap libaprutil1-dbd-sqlite3|GNOME's file sharing (Apache)
+rygel|rygel rygel-playbin rygel-localsearch librygel-core-2.8-0 librygel-db-2.8-0 librygel-renderer-2.8-0 librygel-renderer-gst-2.8-0 librygel-server-2.8-0 libgupnp-av-1.0-3 libgupnp-dlna-2.0-4 libmediaart-2.0-0|GNOME's media server (Rygel)
+remote-desktop|gnome-remote-desktop libfreerdp-server3-3|GNOME's remote desktop
+connections|libhandy-1-0 libspice-client-gtk-3.0-5 libspice-client-glib-2.0-8 spice-client-glib-usb-acl-helper libgtk-vnc-2.0-0 libgvnc-1.0-0 libphodav-3.0-0 libphodav-3.0-common libcacard0 libusbredirhost1t64 libusbredirparser1t64 libfreerdp-client3-3 libnma0|GNOME Connections' libraries
+desktop-base|desktop-base|Debian's desktop theme
+epiphany-data|epiphany-browser-data|Epiphany's data
+realmd|realmd|realmd (Active Directory)
+parental|malcontent libmalcontent-ui-1-1|GNOME's parental controls
+flatpak-libs|libflatpak0 libostree-1-1 libcomposefs1|Flatpak's libraries
+zenity|zenity zenity-common|Zenity
+x11-fonts|xfonts-base|X11's bitmap fonts
+terminfo|ncurses-term|the extra terminal descriptions
+doc-tools|docbook-xml sgml-data yelp-xsl libyelp-1-0|DocBook and Yelp's styles
+imagemagick|libmagickcore-7.q16-10-extra libmagickwand-7.q16-10 libmagickcore-7.q16-10 imagemagick-7-common|ImageMagick
+perl-modules|libgtk3-perl libglib-perl libglib-object-introspection-perl libcairo-perl libcairo-gobject-perl libnet-dbus-perl libx11-protocol-perl libfile-mimeinfo-perl libxml-twig-perl libxml-parser-perl libxml-xpathengine-perl libwww-perl libwww-robotrules-perl liblwp-protocol-https-perl libhttp-cookies-perl libhttp-daemon-perl libhttp-negotiate-perl libhtml-form-perl libhtml-format-perl libhtml-parser-perl libhtml-tree-perl libnet-http-perl libfile-listing-perl libmailtools-perl libnet-smtp-ssl-perl libio-socket-ssl-perl libnet-ssleay-perl libauthen-sasl-perl|Perl modules nothing uses"
+# vim goes only where no full vim is installed, which needs vim-common (the owner's own)
+FULL_VIM="vim vim-nox vim-gtk3 vim-gtk vim-motif vim-athena"
+# the copy of vim's desktop file the images up to 0.3.0 made to hide it from the launcher (image/build-system.sh)
+LOCALAPPS=${VIBEOS_SU_LOCALAPPS:-/usr/local/share/applications}
 RETIRE_OPTS="-o APT::Get::AutomaticRemove=false -o APT::Get::Purge=false"
 RETIRE_NOTE=
-# retire_set WHAT: the names WHAT (gnome-software, mpv, loupe, papers or sushi) retires; retire_stamp WHAT: its stamp
+# group_field GROUP N: field N of GROUP's line of RETIRE_GROUPS (2 its packages, 3 its name in the log), or nothing
+group_field() {
+	printf '%s\n' "$RETIRE_GROUPS" | awk -F'|' -v g="$1" -v n="$2" '$1 == g { print $n; exit }'
+}
+is_group() { [ -n "$1" ] && [ -n "$(group_field "$1" 2)" ]; }
+# retire_set WHAT: the names WHAT (gnome-software, mpv, loupe, papers, sushi or a group) retires; retire_stamp WHAT: its stamp
 retire_set() {
 	case $1 in
 	mpv) echo "$RETIRE_MPV" ;; loupe) echo "$RETIRE_LOUPE" ;; papers) echo "$RETIRE_PAPERS" ;; sushi) echo "$RETIRE_SUSHI" ;;
-	*) echo "$RETIRE" ;;
+	*) if is_group "$1"; then group_field "$1" 2; else echo "$RETIRE"; fi ;;
 	esac
 }
 retire_stamp() {
 	case $1 in
 	mpv|loupe|papers|sushi) echo "$LIB/retired-$1" ;;
-	*) echo "$LIB/retired-gnome-software" ;;
+	*) if is_group "$1"; then echo "$LIB/retired-$1"; else echo "$LIB/retired-gnome-software"; fi ;;
 	esac
 }
 # the installed part of WHAT's names, sorted, on one line
@@ -610,24 +676,49 @@ sushi_alone() {
 	before=$(removed_by autoremove)
 	removed_by --autoremove remove gnome-sushi | grep -vxF "${before:-gnome-sushi-none}" | tr '\n' ' ' | sed 's/ $//'
 }
-# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, mpv, loupe, papers or sushi): "remove NAMES"; "keep stamped"
-# (done before), "keep none" (nothing installed), "keep held NAMES" (held by someone), "keep needed NAMES" (apt would
-# also remove or install these), "keep apt MESSAGE" (apt cannot); for mpv, loupe, papers and sushi also "keep desktop" (no
-# device package: not a phone; nothing stamped), for loupe "keep nogallery" (the Gallery not installed yet; nothing
-# stamped), for papers "keep without vibeos-documents" (Documents not installed yet; nothing stamped). No root,
-# nothing changed.
+# group_alone NAMES...: NAMES and the automatic packages only they keep (what autoremove would take with them and does
+# not take now), sorted on one line; never a typelib (gir1.2-*: the shell loads them by name) nor ssl-cert (the first
+# boot's certificate). When removing NAMES alone would also remove another package: "needed NAMES" and status 1
+group_alone() {
+	want=$(printf '%s\n' "$@" | LC_ALL=C sort -u)
+	# shellcheck disable=SC2068
+	alone=$(removed_by -o APT::Get::AutomaticRemove=false remove $@)
+	[ -n "$alone" ] || { echo "$want" | tr '\n' ' ' | sed 's/ $//'; return 0; }	# apt cannot plan it: retire_check's simulation says why
+	more=$(echo "$alone" | grep -vxF "$want" || true)
+	[ -z "$more" ] || { echo "needed $(echo "$more" | tr '\n' ' ' | sed 's/ $//')"; return 1; }
+	before=$(removed_by autoremove)
+	# shellcheck disable=SC2068
+	{ echo "$want"; removed_by --autoremove remove $@ | grep -vxF "${before:-group-alone-none}" |
+		grep -v -E '^(gir1\.2-.*|ssl-cert)$'; } | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+# retire_check OUT [WHAT]: for WHAT (gnome-software, the default, mpv, loupe, papers, sushi or a group of RETIRE_GROUPS):
+# "remove NAMES"; "keep stamped" (done before), "keep none" (nothing installed), "keep held NAMES" (held by someone),
+# "keep needed NAMES" (apt would also remove or install these), "keep apt MESSAGE" (apt cannot); for all but
+# gnome-software also "keep desktop" (no device package: not a phone; nothing stamped), for loupe "keep nogallery" (the
+# Gallery not installed yet; nothing stamped), for papers "keep without vibeos-documents" (Documents not installed yet;
+# nothing stamped), for vim "keep fullvim NAMES" (a full vim is installed; nothing stamped). No root, nothing changed.
 retire_check() {
 	out=$1; what=${2:-gnome-software}
+	case $what in gnome-software|mpv|loupe|papers|sushi) ;; *) is_group "$what" || { echo "retire-check: no such group: $what" >&2; return 2; } ;; esac
 	if [ -e "$(retire_stamp "$what")" ]; then echo "keep stamped" > "$out"; return 0; fi
-	case $what in mpv|loupe|papers|sushi) is_phone || { echo "keep desktop" > "$out"; return 0; } ;; esac
+	[ "$what" = gnome-software ] || is_phone || { echo "keep desktop" > "$out"; return 0; }
+	if [ "$what" = vim ]; then
+		# shellcheck disable=SC2086
+		full=$(dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}|${Package}\n' $FULL_VIM 2> /dev/null |
+			awk -F'|' 'substr($1, 2, 1) == "i" { print $2 }' | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//')
+		if [ -n "$full" ]; then echo "keep fullvim $full" > "$out"; return 0; fi
+	fi
 	# GNOME's viewers go only where VibeOS's own app takes their place
 	if [ "$what" = loupe ] && ! has_package vibeos-gallery; then echo "keep nogallery" > "$out"; return 0; fi
 	if [ "$what" = papers ] && ! has_package vibeos-documents; then echo "keep without vibeos-documents" > "$out"; return 0; fi
 	names=$(retire_installed "$what")
 	if [ -z "$names" ]; then echo "keep none" > "$out"; return 0; fi
-	# GNOME's file previewer: with what only it keeps
+	# GNOME's file previewer, and each group: with what only they keep
 	if [ "$what" = sushi ]; then
 		names=$(sushi_alone) || { echo "keep $names" > "$out"; return 0; }
+	elif is_group "$what"; then
+		# shellcheck disable=SC2086
+		names=$(group_alone $names) || { echo "keep $names" > "$out"; return 0; }
 	fi
 	# shellcheck disable=SC2086
 	held=$(dpkg-query --admindir="$ADMINDIR" -W -f '${db:Status-Abbrev}|${Package}\n' $names 2> /dev/null |
@@ -656,6 +747,7 @@ retire_one() {
 	read -r verdict why < "$TMPD/retire" || return 0
 	case "$verdict $why" in
 	"keep stamped"|"keep desktop"|"keep nogallery"|"keep without "*) ;;
+	"keep fullvim "*) say "$label stays: a full vim is installed (${why#fullvim })" ;;
 	"keep none") : > "$(retire_stamp "$what")" ;;
 	"keep needed "*) say "$label stays: removing it would also change ${why#needed }" ;;
 	"keep held "*) say "$label stays: held (${why#held })" ;;
@@ -667,10 +759,19 @@ retire_one() {
 		if apt_run 99 100 retire $RETIRE_OPTS remove -y $why; then
 			: > "$(retire_stamp "$what")"
 			RETIRE_NOTE="$RETIRE_NOTE; removed $label"
+			[ "$what" != vim ] || retire_vim_desktop
 		else
 			say "$label stays: its removal failed (the update itself is done)"
 		fi ;;
 	esac
+}
+# after vim's removal: the hidden copy of its desktop file the images up to 0.3.0 made (NoDisplay=true, vim's own
+# entry), still claiming text files; never a file of that name someone else wrote
+retire_vim_desktop() {
+	f=$LOCALAPPS/vim.desktop
+	[ -f "$f" ] && grep -qx 'NoDisplay=true' "$f" && grep -q '^Exec=vim[ %]' "$f" && grep -qx 'Name=Vim' "$f" || return 0
+	rm -f "$f" && say "removed $f (vim's hidden launcher entry)"
+	! command -v update-desktop-database > /dev/null 2>&1 || update-desktop-database -q "$LOCALAPPS" 2> /dev/null || true
 }
 # step 4, under the run's lock and inhibitor; never stops the run: the update's own result stays done
 retire() {
@@ -679,6 +780,9 @@ retire() {
 	retire_one loupe "GNOME's Image Viewer"
 	retire_one papers "GNOME's Papers"
 	retire_one sushi "GNOME's file previewer"
+	for g in $(printf '%s\n' "$RETIRE_GROUPS" | cut -d'|' -f1); do
+		retire_one "$g" "$(group_field "$g" 3)"
+	done
 }
 
 # steps 2 and 3, installed (EXTRA: recover's --no-download); the mark goes when dpkg has nothing left unfinished
@@ -1075,10 +1179,10 @@ selfplan)
 	self_version ;;
 snapshot) snapshot ;;
 restart-check) [ -n "${2:-}" ] || { echo "restart-check FILE" >&2; exit 2; }; restart_check "$2" ;;
-retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv|loupe|papers|sushi]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
+retire-check) [ -n "${2:-}" ] || { echo "retire-check FILE [mpv|loupe|papers|sushi|GROUP]" >&2; exit 2; }; retire_check "$2" "${3:-gnome-software}" ;;
 alive) systemctl is-active --quiet "$UNIT.service" ;;
 status) cat "$RUN/status" 2> /dev/null || echo "state=" ;;
 *) echo "usage: vibeos-system-update start|run [--dry-run]|recover|complete|plan FILE [STEP]|fixplan FILE|\
-index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv|loupe|papers|sushi]|alive|status" >&2
+index|selfplan|snapshot|restart-check FILE|retire-check FILE [mpv|loupe|papers|sushi|GROUP]|alive|status" >&2
 	exit 2 ;;
 esac

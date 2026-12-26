@@ -70,12 +70,15 @@ install_subdir('widgets/space', install_dir: get_option('datadir') / 'vibeos-lau
 # override, and gnome-free (tools/iconpack-gnome-free; called Round before VibeOS), packaged as vibeos-iconpack-gnome-free
 install_subdir('iconpacks/vibeos', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
 install_subdir('iconpacks/gnome-free', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
-# and VibeOS Business (tools/iconpack-business makes it: leather in rose-gold rims), packaged as
+# and Business (tools/iconpack-business makes it: leather in rose-gold rims), packaged as
 # vibeos-iconpack-business
 install_subdir('iconpacks/business', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
-# and VibeOS Space (tools/iconpack-space makes it: gunmetal plates with screws and lit slots), packaged as
+# and Space (tools/iconpack-space makes it: gunmetal plates with screws and lit slots), packaged as
 # vibeos-iconpack-space
 install_subdir('iconpacks/space', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
+# and Dark Glass, by catbomb (tools/iconpack-dark-glass makes it: dark glass squircles with a glowing accent),
+# packaged as vibeos-iconpack-dark-glass
+install_subdir('iconpacks/dark-glass', install_dir: get_option('datadir') / 'vibeos-launcher' / 'iconpacks')
 install_data('iconpacks/95_vibeos-iconpack-vibeos.gschema.override',
              install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 # the NASA solar-system parallax set (tools/parallax-solar-system makes it), packaged apart as vibeos-parallax-solar-system

@@ -56,6 +56,9 @@ ip = static_library('ip', 'src/ns-ip.c', dependencies: gio)
 # a wired network's profile as its details page reads and saves it (libnm): the app's and the tests'
 libnm = dependency('libnm')
 wired = static_library('wired', 'src/ns-wired.c', link_with: ip, dependencies: [gio, libnm])
+# an access point name (a mobile data profile) as the SIMs page's editor reads and saves it (libnm): the app's and the
+# tests'
+apn = static_library('apn', 'src/ns-apn.c', dependencies: [gio, libnm])
 
 # the languages the Language page offers: English and those of po/LINGUAS, the list the translations are made and
 # checked by (update-po.py, check-po.py), read here so that there is no second copy of it; a change to it
@@ -106,7 +109,7 @@ executable('vibeos-settings',
   'src/ns-perms.c', 'src/ns-buttons.c', 'src/ns-ssh.c', 'src/ns-fingerprint.c', 'src/ns-fpauth.c',
   'src/ns-datausage.c', 'src/ns-datachart.c',
   resources,
-  link_with: [monitors, motor, mobile_modes, ip, wired, fonts, languages, power_hold, preview, lockstep, dots, touches,
+  link_with: [monitors, motor, mobile_modes, ip, wired, apn, fonts, languages, power_hold, preview, lockstep, dots, touches,
               sounds, avatar, fpmodel, fprint, datausage_model],
   include_directories: sounds_inc,
   dependencies: deps,
@@ -125,6 +128,15 @@ test('ip', executable('test-ip', 'tests/test-ip.c', link_with: ip, dependencies:
 standin = files('tests/standin.py')
 test('wired', find_program('sh'),
      args: [files('tests/wired.sh'), executable('test-wired', 'tests/test-wired.c', link_with: wired,
+                                                dependencies: [gio, libnm]), standin],
+     timeout: 600)
+# an access point name's fields, authentication type and APN protocol in and out of a profile, the form's checks, and
+# everything else of the profile kept
+test('apn', executable('test-apn', 'tests/test-apn.c', link_with: apn, dependencies: [gio, libnm]))
+# and saved, edited (its other secrets kept, activated again where it was in use) and deleted through libnm, against
+# the stand-in NetworkManager (wired.sh starts it; skipped without dbus-daemon or python3-gi)
+test('apn-nm', find_program('sh'),
+     args: [files('tests/wired.sh'), executable('test-apn-nm', 'tests/test-apn-nm.c', link_with: apn,
                                                 dependencies: [gio, libnm]), standin],
      timeout: 600)
 fonts_conf = configuration_data()
@@ -162,6 +174,9 @@ test('fpmodel', executable('test-fpmodel', 'tests/test-fpmodel.c', link_with: fp
 i18n.merge_file(input: 'data/vibeos.Settings.desktop.in', output: 'vibeos.Settings.desktop', type: 'desktop',
                 po_dir: 'po', install: true, install_dir: get_option('datadir') / 'applications')
 install_data('data/vibeos.Settings.svg', install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps')
+# NFC's (Connection preferences, and the shell's notifications of NFC tags), from Android's tile
+install_data('data/vibeos-nfc-symbolic.svg',
+             install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'status')
 install_data('data/vibeos-keyring-rekey', install_dir: get_option('libexecdir'), install_mode: 'rwxr-xr-x')
 # Set PIN / Set pattern: the helper that changes the user's own password after checking the current one, run through
 # pkexec without a prompt for the active local session only (see src/vibeos-set-own-password.c), and its PAM service

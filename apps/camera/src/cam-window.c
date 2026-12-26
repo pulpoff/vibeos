@@ -139,6 +139,11 @@ struct _CamView {
   gboolean   volume_keys, bright_hook, bright_on;
   GDBusNodeInfo *shell_node;            /* what the shell offers, NULL until it has said (or if it cannot) */
   GCancellable  *asking_shell;
+  /* Location off with Save location on (vibeos-location.h): the shell's "Turn on Location?", by itself once a run and
+   * whenever the user turns Save location on */
+  GCancellable  *asking_location;
+  gboolean       location_asked;
+  gboolean       location_saving;   /* save-location as last seen, to tell the user's turning it on */
   guint      inhibit;
   CamThermal thermal;
 };
@@ -1767,6 +1772,43 @@ on_location_refused (CamSensors *sensors, CamView *self)
 }
 
 static void
+location_answered (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gboolean on = vibeos_location_ask_finish (res, &error);
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return;   /* the camera is closing */
+  CamView *self = data;
+  g_clear_object (&self->asking_location);
+  if (error)
+    g_message ("location: the shell cannot ask: %s", error->message);
+  /* on: the sensors ask GeoClue by themselves; off (Not now, Settings, or no question): photos without it, as the
+   * user's no in the first-start dialog */
+  if (on || vibeos_location_enabled ())
+    return;
+  g_settings_set_string (self->settings, "save-location", "off");
+  /* TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off */
+  toast (self, _("Location is off. Photos are saved without it."));
+}
+
+static void
+ask_location (CamView *self, gboolean user_action)
+{
+  if (self->asking_location || self->closing || (!user_action && self->location_asked))
+    return;
+  self->location_asked = TRUE;
+  self->asking_location = g_cancellable_new ();
+  vibeos_location_ask ("vibeos.Camera", user_action, self->asking_location, location_answered, self);
+}
+
+/* Save location on, and Location off: GeoClue was not asked */
+static void
+on_location_off (CamSensors *sensors, CamView *self)
+{
+  ask_location (self, FALSE);
+}
+
+static void
 sync_sensors (CamView *self)
 {
   g_autofree char *location = g_settings_get_string (self->settings, "save-location");
@@ -1781,6 +1823,17 @@ sync_sensors (CamView *self)
 static void
 on_setting_changed (GSettings *settings, const char *key, CamView *self)
 {
+  if (g_str_equal (key, "save-location"))
+    {
+      g_autofree char *value = g_settings_get_string (settings, key);
+      gboolean saving = g_str_equal (value, "on");
+
+      /* the user turned Save location on (Settings, or Turn on in the first-start dialog) with Location off: the
+       * shell offers to turn Location on now */
+      if (saving && !self->location_saving && !vibeos_location_enabled ())
+        ask_location (self, TRUE);
+      self->location_saving = saving;
+    }
   if (g_str_equal (key, "save-location") || g_str_equal (key, "leveler"))
     sync_sensors (self);
   else if (g_str_equal (key, "bright-screen") || g_str_equal (key, "volume-buttons-action"))
@@ -2175,6 +2228,9 @@ cam_view_dispose (GObject *object)
   if (self->asking_shell)
     g_cancellable_cancel (self->asking_shell);
   g_clear_object (&self->asking_shell);
+  if (self->asking_location)
+    g_cancellable_cancel (self->asking_location);
+  g_clear_object (&self->asking_location);
   g_clear_pointer (&self->shell_node, g_dbus_node_info_unref);
   /* the window outlives this in its own dispose, and still notifies is-active */
   if (self->window)
@@ -2695,6 +2751,11 @@ cam_window_new (GtkApplication *app)
   g_signal_connect (self->sensors, "notify::battery", G_CALLBACK (on_battery), self);
   g_signal_connect (self->sensors, "notify::tilt", G_CALLBACK (on_tilt), self);
   g_signal_connect (self->sensors, "location-refused", G_CALLBACK (on_location_refused), self);
+  g_signal_connect (self->sensors, "location-off", G_CALLBACK (on_location_off), self);
+  {
+    g_autofree char *saving = g_settings_get_string (self->settings, "save-location");
+    self->location_saving = g_str_equal (saving, "on");
+  }
   g_signal_connect (self->storage, "changed", G_CALLBACK (on_storage_changed), self);
   g_signal_connect (self->settings, "changed", G_CALLBACK (on_setting_changed), self);
   g_signal_connect (window, "notify::suspended", G_CALLBACK (on_window_state), self);

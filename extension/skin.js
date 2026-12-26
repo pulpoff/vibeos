@@ -1,4 +1,4 @@
-// The shade's sculpted looks (Settings > Home screen > Top shade: VibeOS Business, VibeOS Space, ...): the quick
+// The shade's sculpted looks (Settings > Home screen > Top shade: Business, Space, ...): the quick
 // settings' tiles, toggles, sliders and buttons as objects of leather, metal, wood or stone, lit by a sun, over the
 // blurred screen as the VibeOS look's are (the layout is the VibeOS look's: shadelayout.js).
 //
@@ -449,7 +449,7 @@ class SkinSurface extends Clutter.Actor {
 
     // A tile that can be unavailable (Wi-Fi's, Bluetooth's, ...): baked ahead available and unavailable, both kept
     // while it is there, so that the change takes no bake (5.4 MiB for a phone's five such tiles; 8.1 MiB with
-    // VibeOS Business 2's shine pictures)
+    // Business 2's shine pictures)
     setBakeBothAvailable(both) {
         this._bothAvailable = both;
         this._holdVariants();
@@ -723,7 +723,7 @@ class SkinSurface extends Clutter.Actor {
     }
 });
 
-// A look's backdrop over the blurred screen, under the elements: VibeOS Space's blueprint grid, the HUD's lines at the
+// A look's backdrop over the blurred screen, under the elements: Space's blueprint grid, the HUD's lines at the
 // screen's edges, a radar and brackets in the corners and a few small labels, all decoration (backdrop: 'grid'). The
 // grid and the lines are thin rectangles (a full-screen layer would blend every pixel of the screen at every frame of
 // the shade); the radar and the brackets SkinSurfaces of their own, baked once. With setTint(true) it also lays the

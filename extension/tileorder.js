@@ -14,9 +14,10 @@ export const KEY = 'qs-tiles';
 export const LARGE = 4;
 
 // the phone's tiles in their default order: Wi-Fi, Bluetooth, Mobile data (Ethernet while an adapter is in) and Do Not
-// Disturb large, then the rest. vibeos.Shell.gschema.xml's qs-tiles default is this list.
+// Disturb large, then the rest (NFC on a phone with a reader). vibeos.Shell.gschema.xml's qs-tiles default is this
+// list.
 export const DEFAULT_ORDER = ['wifi', 'bluetooth', 'mobile', 'ethernet', 'dnd', 'airplane', 'rotation', 'flashlight',
-    'saver', 'location', 'dark', 'nightlight'];
+    'saver', 'location', 'dark', 'nightlight', 'nfc'];
 
 // The tiles shown, in order, and the ones available, from @saved (the setting's ids) and @known (every tile's id, in
 // the order the available ones are listed): unknown ids and repeats skipped.

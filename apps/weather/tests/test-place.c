@@ -117,7 +117,7 @@ test_city_at (void)
 }
 
 /* a GeoClue wait that ends with no fix is a message that says what to do, not a spinner: and a different one from
- * Location being off */
+ * a refusal, and from Location being off */
 static void
 test_nowhere (void)
 {
@@ -126,6 +126,12 @@ test_nowhere (void)
   g_assert_nonnull (strstr (no_fix, "Set a city"));
   g_assert_nonnull (strstr (off, "Turn on Location"));
   g_assert_cmpstr (no_fix, !=, off);
+  /* Location off: reload offers to turn it on (the shell's question), not Settings */
+  const char *location_off = wx_nowhere_message (WX_NOWHERE_LOCATION_OFF);
+  g_assert_true (g_str_has_prefix (location_off, "Location is off."));
+  g_assert_nonnull (strstr (location_off, "Tap reload to turn it on"));
+  g_assert_nonnull (strstr (location_off, "set a city"));
+  g_assert_cmpstr (location_off, !=, off);
   /* long enough for a warm GNSS start (about 40 s with fresh orbit data), short enough to give up indoors */
   g_assert_cmpint (WX_FIX_WAIT_S, >=, 60);
   g_assert_cmpint (WX_FIX_WAIT_S, <=, 300);

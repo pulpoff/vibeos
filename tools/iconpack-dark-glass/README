@@ -1,0 +1,17 @@
+The Dark Glass icon pack (vibeos-launcher/iconpacks/dark-glass), by catbomb (pulpoff/vibeos PR #78), generated:
+
+    python3 -I make-dark-glass-pack.py ../../vibeos-launcher/iconpacks/dark-glass ../iconpack-gnome-free/glyphs
+
+Dark graphite glass squircles with a rim light and a glowing accent. The script draws the tiles and most icons itself
+with Cairo; twelve (ICONS) are Material Symbols Rounded glyphs (Google, Apache-2.0), the gnome-free pack's copies in
+../iconpack-gnome-free/glyphs (glyphs/LICENSE), each glowing in its colour on the tile. The "android" glyph is the
+Android robot (Google, CC BY 3.0: the credit is in the pack's NOTICE). The clock's and the compass's letters are DejaVu
+Sans Bold (fonts-dejavu-core): with another font they come out different. The script needs python3-gi with Rsvg 2.0,
+python3-cairo and python3-pil.
+
+Its output matches the PNGs in the tree: byte for byte, except the clock's and the compass's, where FreeType and Cairo
+versions move a few hundred antialiased pixels by 1 or 2 of 255.
+
+Car and VibeGram have no icon in this pack: the first drawings were Apple CarPlay's mark and Telegram's paper plane.
+They keep their own icon on the pack's tile (iconback), as any other app does. To add an app: a drawing in CUSTOM or a
+glyph in ICONS, and its desktop id in MAP.

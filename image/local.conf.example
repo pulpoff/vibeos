@@ -84,6 +84,8 @@ SSC_IIO=				# iio-sensor-proxy_3.9-1+vibeos2_arm64.deb, the VibeOS archive's (S5
 # DEVICE_VERSION=			# a device package's version instead of the system image's (SYSIMG)
 VIBEOS_DAEMONS_MIN=			# the S10e's, POCO's and S5e's packages depend on vibeos-daemons (>= this): the first one whose
 					# input-boost reads their drop-ins' floors (1:0.1.6, set at release time; a test set names its own)
+VIBEOS_DAEMONS_WIFI_MIN=			# the S10e's package depends on vibeos-daemons (>= this) too: the first one with
+					# vibeos-wifi-idle (set at release time)
 NABU_STAGE=				# Xiaomi Pad 5: device stage (root/, debs/ with debs.sha256, firmware.txt)
 NABU_MODULES=				# its kernel build's modules_install tree (lib/modules)
 NABU_BOOT=				# its boot_b image (7.3.8-1, e6440222)

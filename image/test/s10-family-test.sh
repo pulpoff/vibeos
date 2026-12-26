@@ -7,7 +7,8 @@
 # with mount and umount in PATH), a fake root for the postinst's names, and exynos-cpd's model:
 #   - s10e-model: the key, the udev line and the name for each compatible, the S10e for anything else
 #   - 61-s10e-sensors.rules: udevadm verify, and the matrix each phone gets (the rule's lines applied as udev would,
-#     IMPORT{program} run with that phone's devicetree); both matrices rotations
+#     IMPORT{program} run with that phone's devicetree) on a kernel that sends every phone the S10e's sensor formation
+#     and on one that sends each its own and has the hub's sensor_formation attribute; both matrices rotations
 #   - s10e-firstboot: the S10e's ext4 vendor as before; the S10's EROFS; no "no audio" claim while the firmware is all
 #     there; what is missing named when it is not; a missing file copied; the S10's one-time comparison
 #   - the postinst: the S10's and S10+'s names on a new install and over an S10 test zip's S10e names; the S10e's and a
@@ -57,11 +58,14 @@ check "s10e-model: a wrong argument is refused" sh -c "! S10E_DT=$T/dt/s10 sh '$
 
 # the rule: syntax, then its accelerometer lines applied in order for each phone
 check "61-s10e-sensors.rules: udevadm verify" sh -c "udevadm verify '$RULES' > /dev/null 2>&1"
+# matrix PHONE [own]: own, a kernel that sends the phone its own sensor formation (the hub, the IIO device's parent,
+# has sensor_formation: 4 4 7 on the S10 and S10+, 7 7 7 on the S10e); without, an older one (no such attribute)
 matrix() {
-	python3 -I - "$RULES" "$MODEL" "$T/dt/$1" <<'EOF'
-import os, re, subprocess, sys
-rules, model, dt = sys.argv[1:]
+	python3 -I - "$RULES" "$MODEL" "$T/dt/$1" "${2:-}" <<'EOF'
+import fnmatch, os, re, subprocess, sys
+rules, model, dt, own = sys.argv[1:]
 env, attrs = {'SUBSYSTEM': 'iio'}, {'name': 'bcm4775-accel'}
+parent = {'sensor_formation': '4 4 7'} if own else {}
 for line in open(rules):
     line = line.strip()
     if not line or line.startswith('#'):
@@ -74,11 +78,14 @@ for line in open(rules):
             have = env['SUBSYSTEM']
         elif k.startswith('ATTR{'):
             have = attrs.get(k[5:-1], '')
+        elif k.startswith('ATTRS{'):
+            # the device or a parent: the IIO device has no such attribute, the hub may
+            have = parent.get(k[6:-1], attrs.get(k[6:-1], ''))
         elif k.startswith('ENV{'):
             have = env.get(k[4:-1], '')
         else:
             raise SystemExit('a match the test does not know: ' + k)
-        if have not in v.split('|'):
+        if not any(fnmatch.fnmatchcase(have, a) for a in v.split('|')):
             ok = False
     if not ok:
         continue
@@ -107,6 +114,11 @@ S10_MX=$(matrix s10)
 check "the S10's matrix is not the S10e's" test "$S10_MX" != "$S10E_MX" -a "$S10_MX" != none
 check "the S10+ gets the S10's matrix" test "$(matrix s10plus)" = "$S10_MX"
 check "one line sets the S10's and S10+'s matrix" test "$(grep -c 'ENV{S10E_MODEL}=="s10|s10plus", ENV{ACCEL_MOUNT_MATRIX}=' "$RULES")" = 1
+# a kernel that sends each phone its own formation: the hub gives all three the S10e's axes
+check "own formation: the S10e's matrix as before" test "$(matrix s10e own)" = "$S10E_MX"
+check "own formation: the S10 gets the S10e's matrix" test "$(matrix s10 own)" = "$S10E_MX"
+check "own formation: the S10+ gets the S10e's matrix" test "$(matrix s10plus own)" = "$S10E_MX"
+check "own formation: no devicetree, the S10e's matrix" test "$(matrix none own)" = "$S10E_MX"
 rot() {
 	python3 -I -c '
 import sys

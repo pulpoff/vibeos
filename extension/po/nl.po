@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-shell\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-24 04:17+0100\n"
 "PO-Revision-Date: 2026-11-24 19:46+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Dutch\n"
@@ -270,6 +270,29 @@ msgctxt "media"
 msgid "Pause"
 msgstr "Pauzeren"
 
+#. TRANSLATORS: an NFC tag was read; its body says what came of it
+#: nfc.js
+msgid "NFC tag"
+msgstr "NFC-tag"
+
+#. TRANSLATORS: an NFC tag holds something (a Wi-Fi network, an Android app) that no app here opens
+#: nfc.js
+msgid "No app can open this tag."
+msgstr "Geen enkele app kan deze tag openen."
+
+# android: SystemUI screenshot_copy_label
+#. TRANSLATORS: a button on an NFC tag's notification: its text to the clipboard
+#: nfc.js
+msgid "Copy"
+msgstr "Kopiëren"
+
+# android: SystemUI quick_settings_nfc_label
+#. TRANSLATORS: the name NFC tags' notifications show, as an app's
+#. Android's NFC tile, on a phone with a reader (nfc.js): tags are read while it is on and the phone unlocked
+#: nfc.js qs.js
+msgid "NFC"
+msgstr "NFC"
+
 #. TRANSLATORS: how long ago a notification came, shortest: under a minute
 #: notifications.js
 msgid "now"
@@ -333,6 +356,12 @@ msgstr "Geen meldingen"
 #: pairdialog.js
 msgid "Needs an administrator"
 msgstr "Beheerder nodig"
+
+#. TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+#. (Settings, Location)
+#: pairdialog.js
+msgid "Turn on Location?"
+msgstr "Locatie aanzetten?"
 
 #. TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name
 #: pairdialog.js
@@ -419,6 +448,27 @@ msgstr ""
 msgid "Remove"
 msgstr "Verwijderen"
 
+#. TRANSLATORS: under "Turn on Location?"; %s is the app's name
+#: pairdialog.js
+#, javascript-format
+msgid "%s needs your location, and Location is off."
+msgstr "%s heeft je locatie nodig, maar Locatie staat uit."
+
+#: pairdialog.js qs.js
+msgid "Settings"
+msgstr "Instellingen"
+
+#. TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+#. by itself
+#: pairdialog.js
+msgid "Not now"
+msgstr "Niet nu"
+
+#. TRANSLATORS: a button of "Turn on Location?": turns Location on for every app
+#: pairdialog.js
+msgid "Turn on"
+msgstr "Aanzetten"
+
 #: pairdialog.js
 msgid ""
 "It needs the password of another account, which the tablet cannot ask for "
@@ -472,13 +522,14 @@ msgstr "Ontgrendel de telefoon om te antwoorden."
 msgid "Tap to try again."
 msgstr "Tik om het opnieuw te proberen."
 
-#: powermenu.js
-msgid "Lockdown"
-msgstr "Lockdown"
-
+#. the panel at its tallest: two rows of buttons, their labels one line
 #: powermenu.js
 msgid "Power off"
 msgstr "Uitzetten"
+
+#: powermenu.js
+msgid "Lockdown"
+msgstr "Lockdown"
 
 #: powermenu.js
 msgid "Restart"
@@ -575,10 +626,6 @@ msgid "%d app is active"
 msgid_plural "%d apps are active"
 msgstr[0] "%d app is actief"
 msgstr[1] "%d apps zijn actief"
-
-#: qs.js
-msgid "Settings"
-msgstr "Instellingen"
 
 #: qs.js
 msgid "Power menu"

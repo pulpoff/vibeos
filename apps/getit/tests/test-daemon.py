@@ -26,6 +26,13 @@ BUILD = os.path.abspath(sys.argv[1])
 DAEMON = os.path.join(BUILD, 'vibeos-getit-daemon')
 SCHEMAS = BUILD                                        # gschemas.compiled, made by meson
 ROOT = tempfile.mkdtemp(prefix='getit-daemon-', dir=os.environ.get('MESON_BUILD_ROOT', BUILD))
+# the buses' sockets in a short directory of their own: dbus-daemon takes a socket path of 99 characters at most, and
+# one under a deep build directory is longer ("Failed to start message bus: Socket name too long")
+SOCKS = tempfile.mkdtemp(prefix='gd-', dir=os.environ.get('XDG_RUNTIME_DIR') or '/tmp')
+
+
+def bus_path(name):
+    return os.path.join(SOCKS, name)
 IFACE = 'vibeos.Getit.Daemon1'
 NAME = 'vibeos.Getit.Daemon'
 PATH = '/vibeos/Getit/Daemon'
@@ -73,7 +80,7 @@ procs = []
 def start_bus(name):
     d = os.path.join(ROOT, name)
     os.makedirs(os.path.join(d, 'services'), exist_ok=True)
-    sock = os.path.join(d, 'bus')
+    sock = bus_path(name)
     with open(os.path.join(d, 'bus.conf'), 'w') as f:
         f.write(BUS_CONF % (sock, os.path.join(d, 'services')))
     log = open(os.path.join(d, 'bus.log'), 'w')   # what the bus says, and the daemon it starts (debug on stdout)
@@ -101,8 +108,8 @@ def daemon_env(name):
         'HOME': h, 'XDG_CONFIG_HOME': os.path.join(h, '.config'), 'XDG_DATA_HOME': os.path.join(h, '.local/share'),
         'XDG_CACHE_HOME': os.path.join(h, '.cache'), 'GETIT_STATE_DIR': os.path.join(ROOT, name, 'state'),
         'GETIT_LISTEN_HOST': '127.0.0.1', 'GSETTINGS_BACKEND': 'keyfile', 'GSETTINGS_SCHEMA_DIR': SCHEMAS,
-        'DBUS_SESSION_BUS_ADDRESS': 'unix:path=' + os.path.join(ROOT, name, 'bus'),
-        'DBUS_SYSTEM_BUS_ADDRESS': 'unix:path=' + os.path.join(ROOT, 'system', 'bus'),
+        'DBUS_SESSION_BUS_ADDRESS': 'unix:path=' + bus_path(name),
+        'DBUS_SYSTEM_BUS_ADDRESS': 'unix:path=' + bus_path('system'),
         'G_MESSAGES_DEBUG': 'vibeos-getit', 'LANG': 'C.UTF-8', 'LANGUAGE': '',
     }
 
@@ -529,5 +536,7 @@ if __name__ == '__main__':
     print('1..%d' % count[0], flush=True)
     if failures:
         print('# kept for a look: %s' % ROOT, flush=True)
+        shutil.rmtree(SOCKS, ignore_errors=True)
         sys.exit(1)
     shutil.rmtree(ROOT, ignore_errors=True)
+    shutil.rmtree(SOCKS, ignore_errors=True)

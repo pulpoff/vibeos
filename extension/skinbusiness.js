@@ -1,4 +1,4 @@
-// VibeOS Business's look (Settings > Home screen > Top shade: VibeOS Business): leather, walnut and dark steel in
+// Business's look (Settings > Home screen > Top shade: Business): leather, walnut and dark steel in
 // polished rose gold. Its materials are here in one place, BUSINESS_MATERIALS, for everything drawn in the look (the
 // shade's bake below, and what matches it elsewhere: the icon pack, the apps' styling, the launcher's clock).
 //
@@ -86,7 +86,7 @@ const lin = c => `vec3(${c.map(v => f(v)).join(', ')})`;
 const srgb = c => `vec3(${c.map(v => f((v / 255) ** 2.2)).join(', ')})`;
 
 export const BUSINESS_GLSL = `
-// --- VibeOS Business (skinbusiness.js: BUSINESS_MATERIALS)
+// --- Business (skinbusiness.js: BUSINESS_MATERIALS)
 const vec3 ROSE = ${lin(M.roseGold.f0)};
 const float ROSE_ROUGH = ${f(M.roseGold.rough)};
 const vec3 BRONZE_ON = ${lin(M.bronze.on)};

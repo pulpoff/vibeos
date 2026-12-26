@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-23 06:02+0100\n"
+"POT-Creation-Date: 2026-12-25 16:46+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -312,8 +312,11 @@ msgid "Data usage"
 msgstr "Użycie danych"
 
 #: src/main.c
-msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
-msgstr "dane mobilne wifi transfer aplikacje użycie cykl ostrzeżenie limit megabajty gigabajty"
+msgid ""
+"mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr ""
+"dane mobilne wifi transfer aplikacje użycie cykl ostrzeżenie limit megabajty "
+"gigabajty"
 
 #: src/main.c src/ns-datausage.c src/ns-net.c
 msgid "Data warning"
@@ -348,6 +351,15 @@ msgstr "Ustawienia połączeń"
 #: src/main.c
 msgid "bluetooth sharing printing"
 msgstr "bluetooth udostępnianie drukowanie"
+
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "Komunikacja NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc tag tagi naklejka naklejki zbliżeniowe bliskie pole"
 
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
@@ -768,7 +780,7 @@ msgid "Status"
 msgstr "Stan"
 
 # android: Settings bluetooth_disable_hw_offload_dialog_cancel
-#: src/ns-accounts.c src/ns-pattern.c src/ns-ui.c
+#: src/ns-accounts.c src/ns-net.c src/ns-pattern.c src/ns-ui.c
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -1920,6 +1932,7 @@ msgstr "Wykorzystano %s"
 msgid "%s warning"
 msgstr "Ostrzeżenie: %s"
 
+#. a bezel while Space is the UI
 #: src/ns-datausage.c
 msgid "Data warning and cycle"
 msgstr "Ostrzeżenie i cykl"
@@ -1939,12 +1952,20 @@ msgid "Mobile data"
 msgstr "Dane mobilne"
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
-msgstr "Użycie danych jest mierzone przez telefon. Może się różnić od pomiarów operatora."
+msgid ""
+"Data usage is measured by your phone. It may be different from your "
+"carrier's measurements."
+msgstr ""
+"Użycie danych jest mierzone przez telefon. Może się różnić od pomiarów "
+"operatora."
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
-msgstr "Użycie danych jest mierzone przez tablet. Może się różnić od pomiarów operatora."
+msgid ""
+"Data usage is measured by your tablet. It may be different from your "
+"carrier's measurements."
+msgstr ""
+"Użycie danych jest mierzone przez tablet. Może się różnić od pomiarów "
+"operatora."
 
 #: src/ns-datausage.c
 msgid "No data used in this period"
@@ -1979,7 +2000,7 @@ msgid "App info"
 msgstr "O aplikacji"
 
 # android: Settings screen_timeout_summary_not_set
-#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+#: src/ns-datausage.c src/ns-net.c src/ns-system.c src/ns-ui.c
 msgid "Not set"
 msgstr "Nie ustawiono"
 
@@ -2012,12 +2033,20 @@ msgid "Set data warning"
 msgstr "Ustaw ostrzeżenie dotyczące danych"
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "Gdy dane zmierzone przez ten telefon osiągną próg ostrzeżenia, pojawi się powiadomienie. Mogą się różnić od pomiarów operatora."
+msgid ""
+"A notification says when the data this phone measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"Gdy dane zmierzone przez ten telefon osiągną próg ostrzeżenia, pojawi się "
+"powiadomienie. Mogą się różnić od pomiarów operatora."
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "Gdy dane zmierzone przez ten tablet osiągną próg ostrzeżenia, pojawi się powiadomienie. Mogą się różnić od pomiarów operatora."
+msgid ""
+"A notification says when the data this tablet measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"Gdy dane zmierzone przez ten tablet osiągną próg ostrzeżenia, pojawi się "
+"powiadomienie. Mogą się różnić od pomiarów operatora."
 
 #. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
 #. * dates (“Dec 1 – 31”)
@@ -2392,7 +2421,7 @@ msgstr ""
 # android: Settings security_settings_fingerprint_enroll_dialog_delete (several translations, short)
 #. android: Settings security_settings_fingerprint_enroll_dialog_delete
 #. android: Settings unlock_disable_frp_warning_ok
-#: src/ns-fingerprint.c src/ns-shell.c
+#: src/ns-fingerprint.c src/ns-net.c src/ns-shell.c
 msgid "Delete"
 msgstr "Usuń"
 
@@ -2868,6 +2897,92 @@ msgstr ""
 "Inne urządzenia korzystają z danych mobilnych tabletu. Gdy hotspot jest "
 "włączony, Wi-Fi jest wyłączone."
 
+# android: Settings error_name_empty
+#. TRANSLATORS: Android's error_name_empty; "Name" is the field's title
+#: src/ns-net.c
+msgid "The Name field can't be empty."
+msgstr "Nazwa nie może być pusta."
+
+# android: Settings error_apn_empty
+#. TRANSLATORS: Android's error_apn_empty
+#: src/ns-net.c
+msgid "The APN can't be empty."
+msgstr "Nazwa APN nie może być pusta."
+
+#: src/ns-net.c
+msgid "The APN can have at most 64 characters."
+msgstr "Nazwa APN może mieć maksymalnie 64 znaki."
+
+#. TRANSLATORS: NetworkManager's rule for an APN: the Latin letters, the digits and these three marks
+#: src/ns-net.c
+msgid ""
+"The APN can only have the letters A to Z, digits, dots (.), hyphens (-) and "
+"underscores (_)."
+msgstr ""
+"Nazwa APN może zawierać tylko litery od A do Z, cyfry, kropki (.), łączniki "
+"(-) i podkreślenia (_)."
+
+#: src/ns-net.c
+msgid "Could not delete it"
+msgstr "Nie udało się usunąć"
+
+#: src/ns-net.c
+msgid "Delete this APN?"
+msgstr "Usunąć ten APN?"
+
+# android: Settings apn_edit
+#: src/ns-net.c
+msgid "Edit access point"
+msgstr "Edytuj punkt dostępu"
+
+# android: Settings apn_name
+#. TRANSLATORS: an access point name's own name (Android's apn_name), not a person's
+#: src/ns-net.c
+msgctxt "APN"
+msgid "Name"
+msgstr "Nazwa"
+
+# android: Settings apn_user
+#: src/ns-net.c
+msgid "Username"
+msgstr "Nazwa użytkownika"
+
+#. TRANSLATORS: a password row's state while editing: the stored password stays
+#: src/ns-net.c
+msgid "Unchanged"
+msgstr "Bez zmian"
+
+# android: Settings apn_auth_entries[0]
+#: src/ns-net.c
+msgctxt "APN authentication"
+msgid "None"
+msgstr "Brak"
+
+# android: Settings apn_auth_entries[3]
+#: src/ns-net.c
+msgid "PAP or CHAP"
+msgstr "PAP lub CHAP"
+
+# android: Settings apn_auth_type
+#: src/ns-net.c
+msgid "Authentication type"
+msgstr "Typ uwierzytelniania"
+
+# android: Settings apn_protocol
+#: src/ns-net.c
+msgid "APN protocol"
+msgstr "Protokół APN"
+
+# android: Settings save
+#: src/ns-net.c src/ns-system.c src/ns-ui.c
+msgid "Save"
+msgstr "Zapisz"
+
+# android: Settings menu_delete
+#: src/ns-net.c
+msgid "Delete APN"
+msgstr "Usuń APN"
+
 #: src/ns-net.c
 msgid "No modem"
 msgstr "Brak modemu"
@@ -2880,6 +2995,12 @@ msgstr "W użyciu"
 #: src/ns-net.c
 msgid "Automatic APN"
 msgstr "Automatyczny APN"
+
+# android: Settings menu_new
+#. Android's New APN
+#: src/ns-net.c
+msgid "New APN"
+msgstr "Nowy APN"
 
 #: src/ns-net.c
 msgid "Could not set network mode"
@@ -3154,11 +3275,6 @@ msgstr "Szybkość łącza"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-# android: Settings save
-#: src/ns-net.c src/ns-system.c src/ns-ui.c
-msgid "Save"
-msgstr "Zapisz"
-
 #: src/ns-net.c
 msgid "The proxy is the same on every network."
 msgstr "Serwer proxy jest taki sam w każdej sieci."
@@ -3324,6 +3440,14 @@ msgstr "VPN, sieć przewodowa, proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "Widoczne dla innych urządzeń jako „%s”"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, udostępnianie, drukowanie"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, udostępnianie"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3355,6 +3479,19 @@ msgstr "Bluetooth, udostępnianie"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Nazwa urządzenia, widoczność"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Używaj NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Gdy NFC jest włączone, a telefon odblokowany, odczytuje on przyłożone do niego tagi i naklejki NFC: link otwiera się w swojej aplikacji, tekst można skopiować, a kontakt dodać do Kontaktów. Płatności zbliżeniowe nie są obsługiwane."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Gdy NFC jest włączone, a tablet odblokowany, odczytuje on przyłożone do niego tagi i naklejki NFC: link otwiera się w swojej aplikacji, tekst można skopiować, a kontakt dodać do Kontaktów. Płatności zbliżeniowe nie są obsługiwane."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c
@@ -3970,6 +4107,16 @@ msgstr "Romb"
 msgid "VibeOS"
 msgstr "VibeOS"
 
+#. TRANSLATORS: the Business look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Business"
+msgstr "Business"
+
+#. TRANSLATORS: the Space look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Space"
+msgstr "Space"
+
 #: src/ns-pages.c
 msgid "Material"
 msgstr "Material"
@@ -4111,20 +4258,9 @@ msgstr "Górny panel"
 msgid "Back gesture"
 msgstr "Gest cofania"
 
-#. TRANSLATORS: Settings > Home screen > Themes: the look of every VibeOS app's parts (cards, switches, buttons)
 #: src/ns-pages.c
 msgid "UI"
 msgstr "Interfejs"
-
-#. TRANSLATORS: the Business look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Business"
-msgstr "Business"
-
-#. TRANSLATORS: the Space look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Space"
-msgstr "Space"
 
 #: src/ns-pages.c
 msgid "Language, formats"

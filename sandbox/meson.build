@@ -11,7 +11,7 @@ spawn_exe = executable('flatpak-spawn', 'src/vs-spawn.c', install: true, install
 
 sandbox_core = static_library('vibeos-sandbox-core',
   'src/vs-perms.c', 'src/vs-bwrap.c', 'src/vs-exec.c', 'src/vs-registry.c', 'src/vs-run.c', 'src/vs-follow.c',
-  'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c', 'src/vs-companions.c',
+  'src/vs-input.c', 'src/vs-usb.c', 'src/vs-dev.c', 'src/vs-companions.c', 'src/vs-seccomp.c',
   c_args: '-DVS_SPAWN_DIR="@0@"'.format(spawn_dir),
   dependencies: [gio, gio_unix, sqlite, udev])
 

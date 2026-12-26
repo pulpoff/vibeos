@@ -1,0 +1,9 @@
+#!/bin/sh
+# The VibeOS session's shell, without X11 (systemd-user/org.gnome.Shell@vibeos.service.d/60-vibeos-no-x11.conf):
+# GNOME Shell mobile from /opt/gnome-mobile where vibeos-mobile-shell is installed (a phone), else Debian's GNOME Shell,
+# as the session ran before. --no-x11: no Xwayland, so no mutter-x11-frames, ibus-x11 or gsd-xsettings either.
+# VIBEOS_SHELL_MOBILE and VIBEOS_SHELL_DEBIAN: other shells, for the tests.
+mobile=${VIBEOS_SHELL_MOBILE:-/opt/gnome-mobile/bin/gnome-shell}
+debian=${VIBEOS_SHELL_DEBIAN:-/usr/bin/gnome-shell}
+[ -x "$mobile" ] && exec "$mobile" --no-x11 "$@"
+exec "$debian" --no-x11 "$@"

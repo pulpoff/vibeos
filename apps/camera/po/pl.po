@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-camera\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-24 04:32+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Polish\n"
@@ -29,11 +29,6 @@ msgstr "Rób zdjęcia i filmy, skanuj kody kreskowe"
 msgid "Camera;Photo;Video;Picture;Selfie;QR;Barcode;"
 msgstr ""
 "Aparat;Kamera;Zdjęcie;Wideo;Film;Obraz;Selfie;QR;Kod kreskowy;Camera;Photo;"
-
-# android: Aperture cancel_button_description
-#: src/cam-dialogs.c
-msgid "Cancel"
-msgstr "Anuluj"
 
 # android: Aperture location_permission_dialog_title
 #: src/cam-dialogs.c
@@ -145,11 +140,6 @@ msgstr ""
 "Aparaty obsługuje biblioteka <a href=\"https://libcamera.org/\">libcamera</"
 "a> na licencji GNU LGPL 2.1 lub nowszej."
 
-# android: Aperture title_activity_settings
-#: src/cam-settings.c
-msgid "Settings"
-msgstr "Ustawienia"
-
 # android: Aperture edge_mode_off (several translations, short)
 #: src/cam-settings.c
 msgctxt "mirror"
@@ -197,16 +187,11 @@ msgstr "Domyślne systemowe"
 msgid "Nothing"
 msgstr "Nic nie rób"
 
-# android: Framework action_bar_up_description (short)
+# android: Aperture title_activity_settings
+#. the root page
 #: src/cam-settings.c
-msgid "Navigate up"
-msgstr "Przejdź wyżej"
-
-# android: Framework input_method_nav_back_button_desc (several translations, short)
-#. the shell's back gesture presses a "Back" button at the window's top over the accessibility bus
-#: src/cam-settings.c
-msgid "Back"
-msgstr "Wstecz"
+msgid "Settings"
+msgstr "Ustawienia"
 
 # android: Aperture general_header
 #: src/cam-settings.c
@@ -254,6 +239,7 @@ msgid "Indicator that shows device orientation"
 msgstr "Wskaźnik pokazujący orientację urządzenia"
 
 # android: Aperture gestures_title
+#. Gestures: one card per key the phone has; a GNOME phone has the volume keys
 #: src/cam-settings.c
 msgid "Gestures"
 msgstr "Gesty"
@@ -473,6 +459,11 @@ msgstr "Wyłączenie dławienia termicznego, urządzenie się wyłączy."
 #: src/cam-window.c
 msgid "Location permissions not granted by the user."
 msgstr "Uprawnienia lokalizacji nie zostały przyznane przez użytkownika."
+
+#. TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off
+#: src/cam-window.c
+msgid "Location is off. Photos are saved without it."
+msgstr "Lokalizacja jest wyłączona. Zdjęcia są zapisywane bez niej."
 
 # android: Aperture pro_button_description
 #: src/cam-window.c

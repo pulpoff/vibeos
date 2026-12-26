@@ -258,11 +258,21 @@
       <summary>Ethernet on</summary>
       <description>The quick settings' Ethernet tile, as Wi-Fi's: off disconnects every USB Ethernet adapter (a hub's) and keeps it from connecting by itself, across a replug and a restart, until the tile turns it on again. A connection started by hand (Settings' Network and VPN) is let be.</description>
     </key>
+    <key name="nfc-enabled" type="b">
+      <default>true</default>
+      <summary>NFC on</summary>
+      <description>The NFC reader, on a device that has one (an adapter neard has): the quick settings' NFC tile and Settings' Connection preferences > NFC. On, the shell has neard look for tags while the screen is on and the device unlocked, and powers the reader down otherwise; a tag's link opens in its app (web, phone number, message, mail and map links only), its text shows as a notification with Copy, its contact opens in Contacts. Off, the reader stays powered down.</description>
+    </key>
     <key name="qs-tiles" type="as">
       <!-- the shell's tileorder.js DEFAULT_ORDER, which tests/tile-order.sh holds this to -->
-      <default>['wifi', 'bluetooth', 'mobile', 'ethernet', 'dnd', 'airplane', 'rotation', 'flashlight', 'saver', 'location', 'dark', 'nightlight']</default>
+      <default>['wifi', 'bluetooth', 'mobile', 'ethernet', 'dnd', 'airplane', 'rotation', 'flashlight', 'saver', 'location', 'dark', 'nightlight', 'nfc']</default>
       <summary>Quick settings tiles</summary>
-      <description>A phone's quick settings tiles, shown in this order (the shade's edit mode sets it): the first four large, upright the first pull's two rows and sideways the row over the toggles, the rest small. The tiles it leaves out are available to add in the edit mode; an id no tile has is skipped, and a tile added in a later version is available, not shown, once the list was set. Ids: wifi, bluetooth, mobile, ethernet (while an adapter is in), dnd, airplane, rotation, flashlight, saver, location, dark, nightlight. A tablet shows them all in its own order.</description>
+      <description>A phone's quick settings tiles, shown in this order (the shade's edit mode sets it): the first four large, upright the first pull's two rows and sideways the row over the toggles, the rest small. The tiles it leaves out are available to add in the edit mode; an id no tile has is skipped, and a tile added in a later version is available, not shown, once the list was set. Ids: wifi, bluetooth, mobile, ethernet (while an adapter is in), dnd, airplane, rotation, flashlight, saver, location, dark, nightlight, nfc (on a device with an NFC reader). A tablet shows them all in its own order.</description>
+    </key>
+    <key name="location-not-now" type="as">
+      <default>[]</default>
+      <summary>Apps told "Not now" for Location</summary>
+      <description>App ids (desktop file names without .desktop) whose "Turn on Location?" question (the shell's, for an app that needs the position while Location is off) was answered Not now. Such an app's own asks are answered without a question from then on; a tap of the user's in the app still asks. The shell empties the list whenever Location is turned on.</description>
     </key>
 </schema>
 </schemalist>

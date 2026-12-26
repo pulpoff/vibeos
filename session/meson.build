@@ -18,7 +18,7 @@ systemd_user = prefix / 'lib' / 'systemd' / 'user'
 local_paths = ['sed', '-e', 's|/usr/local/sbin/|' + sbindir + '/|g', '-e', 's|/usr/local/libexec/|' + libexecdir + '/|g',
                '@INPUT@']
 foreach unit : ['vibeos.service', 'gnome-desktop.service', 'vibeos-dock.service', 'input-boost.service',
-                'vibeos-wakeup.service', 'vibeos-datausage.service', 'sim-apn.service',
+                'vibeos-wakeup.service', 'vibeos-datausage.service', 'vibeos-wifi-idle.service', 'sim-apn.service',
                 'vibeos-logind-user-refresh.service']
   configure_file(input: unit, output: unit, command: local_paths, capture: true, install_dir: systemd_system)
 endforeach
@@ -64,10 +64,38 @@ install_data('pam.d/vibeos', install_dir: get_option('sysconfdir') / 'pam.d')
 install_data('vibeos.Wakeup.conf', install_dir: datadir / 'dbus-1' / 'system.d')
 # vibeos-datausage's
 install_data('vibeos.DataUsage.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# NFC (the shell's extension/nfc.js, through Debian's neard): neard started as the kernel's adapter comes and only where
+# there is one, and the device's user (netdev) let turn it on and off and poll with it, nothing more (see the files)
+install_data('90-vibeos-nfc.rules', install_dir: prefix / 'lib' / 'udev' / 'rules.d')
+install_data('systemd-system/neard.service.d/50-vibeos.conf', install_dir: systemd_system / 'neard.service.d')
+install_data('vibeos-neard.conf', install_dir: datadir / 'dbus-1' / 'system.d')
+# ... the shell's calls let through and the rest refused, on a bus of the test's own (tests/neard-policy.sh)
+test('neard-policy', find_program('tests/neard-policy.sh'), args: [meson.current_source_dir()], timeout: 60)
 # logind leaves the power key's long press to the shell (see the file)
 install_data('logind.conf.d/vibeos-power-key.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
 # logind leaves a cover's lid switch to the shell (see the file)
 install_data('logind.conf.d/vibeos-lid.conf', install_dir: prefix / 'lib' / 'systemd' / 'logind.conf.d')
+# no transparent huge pages for programs' own memory (see the file), on every device
+install_data('tmpfiles.d/vibeos-hugepages.conf', install_dir: prefix / 'lib' / 'tmpfiles.d')
+test('hugepages', find_program('tests/hugepages.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
+# the phone's and the docked desktop's shells without X11 (see systemd-user/org.gnome.Shell@vibeos.service.d)
+install_data('vibeos-shell', install_dir: libexecdir, install_mode: 'rwxr-xr-x')
+install_data('systemd-user/org.gnome.Shell@vibeos.service.d/60-vibeos-no-x11.conf',
+             install_dir: systemd_user / 'org.gnome.Shell@vibeos.service.d')
+install_data('systemd-user/org.gnome.Shell@user.service.d/60-vibeos-no-x11.conf',
+             install_dir: systemd_user / 'org.gnome.Shell@user.service.d')
+test('no-x11', find_program('tests/no-x11.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
+# GNOME's smartcard, USB protection and sharing daemons skipped on a phone, which has nothing for them (see the files)
+foreach u : ['Smartcard', 'UsbProtection', 'Sharing']
+  install_data('systemd-user/org.gnome.SettingsDaemon.' + u + '.service.d/50-vibeos.conf',
+               install_dir: systemd_user / ('org.gnome.SettingsDaemon.' + u + '.service.d'))
+endforeach
+# IBus without its emoji and Unicode picker, a GTK 3 window at every login (see the file)
+install_data('systemd-user/org.freedesktop.IBus.session.GNOME.service.d/50-vibeos.conf',
+             install_dir: systemd_user / 'org.freedesktop.IBus.session.GNOME.service.d')
+# no file indexer on a phone (see the file)
+install_data('systemd-user/localsearch-3.service.d/50-vibeos.conf', install_dir: systemd_user / 'localsearch-3.service.d')
+test('idle-services', find_program('tests/idle-services.sh'), args: [meson.current_source_dir(), meson.current_build_dir()])
 
 # bluetoothd without its autopair plugin (every pairing is the user's) and PAN, obexd with Object Push its only server
 # (see the files); check-bluetooth.py, the image's check of them, run on a made-up system with this machine's BlueZ
@@ -92,6 +120,7 @@ install_data('wireplumber/60-vibeos-bluetooth.conf', 'wireplumber/60-vibeos-no-v
              install_dir: datadir / 'wireplumber' / 'wireplumber.conf.d')
 install_data('wireplumber/scripts/vibeos/call-routing.lua', 'wireplumber/scripts/vibeos/ducking.lua',
              install_dir: datadir / 'wireplumber' / 'scripts' / 'vibeos')
+test('sim-apn', find_program('tests/sim-apn.sh'), args: [meson.current_source_dir()])
 test('call-routing', find_program('tests/call-routing.sh'), args: [meson.current_source_dir()],
      timeout: 300)  # 72-81 s in an emulated (qemu) arm64 build, over 120 s on a loaded host
 # the car's sound as on Android, with pipewire-pulse and GStreamer apps (the assistant, the directions, the browser,

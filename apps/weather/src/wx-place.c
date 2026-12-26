@@ -66,6 +66,9 @@ wx_nowhere_message (WxNowhere why)
   switch (why) {
   case WX_NOWHERE_NO_FIX:
     return N_("No location yet. Set a city in the ⋮ menu, or tap reload under open sky.");
+  case WX_NOWHERE_LOCATION_OFF:
+    /* TRANSLATORS: Location (Settings, Location) is off for every app; reload offers to turn it on */
+    return N_("Location is off. Tap reload to turn it on, or set a city in the ⋮ menu.");
   case WX_NOWHERE_OFF:
   default:
     return N_("No location. Turn on Location in Settings, then tap reload, or set a city in the ⋮ menu.");

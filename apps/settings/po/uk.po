@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-23 06:02+0100\n"
+"POT-Creation-Date: 2026-12-25 16:46+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -310,8 +310,11 @@ msgid "Data usage"
 msgstr "Використання даних"
 
 #: src/main.c
-msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
-msgstr "мобільний трафік інтернет wifi wi-fi додатки використання даних цикл застереження ліміт мегабайти гігабайти"
+msgid ""
+"mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr ""
+"мобільний трафік інтернет wifi wi-fi додатки використання даних цикл "
+"застереження ліміт мегабайти гігабайти"
 
 #: src/main.c src/ns-datausage.c src/ns-net.c
 msgid "Data warning"
@@ -346,6 +349,15 @@ msgstr "Параметри підключень"
 #: src/main.c
 msgid "bluetooth sharing printing"
 msgstr "блютуз спільний доступ надсилання друк"
+
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc мітка мітки наліпка наліпки безконтактний ближнє поле"
 
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
@@ -764,7 +776,7 @@ msgid "Status"
 msgstr "Стан"
 
 # android: Settings bluetooth_disable_hw_offload_dialog_cancel
-#: src/ns-accounts.c src/ns-pattern.c src/ns-ui.c
+#: src/ns-accounts.c src/ns-net.c src/ns-pattern.c src/ns-ui.c
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -1907,6 +1919,7 @@ msgstr "Використано %s"
 msgid "%s warning"
 msgstr "Застереження: %s"
 
+#. a bezel while Space is the UI
 #: src/ns-datausage.c
 msgid "Data warning and cycle"
 msgstr "Застереження і цикл"
@@ -1926,11 +1939,15 @@ msgid "Mobile data"
 msgstr "Мобільний трафік"
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
+msgid ""
+"Data usage is measured by your phone. It may be different from your "
+"carrier's measurements."
 msgstr "Трафік вимірює телефон. Дані оператора можуть відрізнятися."
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
+msgid ""
+"Data usage is measured by your tablet. It may be different from your "
+"carrier's measurements."
 msgstr "Трафік вимірює планшет. Дані оператора можуть відрізнятися."
 
 #: src/ns-datausage.c
@@ -1966,7 +1983,7 @@ msgid "App info"
 msgstr "Про додаток"
 
 # android: Settings screen_timeout_summary_not_set (several translations, short)
-#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+#: src/ns-datausage.c src/ns-net.c src/ns-system.c src/ns-ui.c
 msgid "Not set"
 msgstr "Не вказано"
 
@@ -1999,12 +2016,20 @@ msgid "Set data warning"
 msgstr "Сповіщення щодо трафіку"
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "Коли трафік, виміряний телефоном, досягне порогу, з'явиться сповіщення. Дані оператора можуть відрізнятися."
+msgid ""
+"A notification says when the data this phone measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"Коли трафік, виміряний телефоном, досягне порогу, з'явиться сповіщення. Дані "
+"оператора можуть відрізнятися."
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "Коли трафік, виміряний планшетом, досягне порогу, з'явиться сповіщення. Дані оператора можуть відрізнятися."
+msgid ""
+"A notification says when the data this tablet measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"Коли трафік, виміряний планшетом, досягне порогу, з'явиться сповіщення. Дані "
+"оператора можуть відрізнятися."
 
 #. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
 #. * dates (“Dec 1 – 31”)
@@ -2379,7 +2404,7 @@ msgstr ""
 # android: Settings security_settings_fingerprint_enroll_dialog_delete (several translations, short)
 #. android: Settings security_settings_fingerprint_enroll_dialog_delete
 #. android: Settings unlock_disable_frp_warning_ok
-#: src/ns-fingerprint.c src/ns-shell.c
+#: src/ns-fingerprint.c src/ns-net.c src/ns-shell.c
 msgid "Delete"
 msgstr "Видалити"
 
@@ -2854,6 +2879,92 @@ msgstr ""
 "Інші пристрої використовують мобільний трафік планшета. Поки точка доступу "
 "ввімкнена, Wi-Fi вимкнено."
 
+# android: Settings error_name_empty (quotes adapted)
+#. TRANSLATORS: Android's error_name_empty; "Name" is the field's title
+#: src/ns-net.c
+msgid "The Name field can't be empty."
+msgstr "Поле «Назва» не може бути порожнім."
+
+# android: Settings error_apn_empty
+#. TRANSLATORS: Android's error_apn_empty
+#: src/ns-net.c
+msgid "The APN can't be empty."
+msgstr "Поле APN не може бути порожнім."
+
+#: src/ns-net.c
+msgid "The APN can have at most 64 characters."
+msgstr "APN може містити не більше 64 символів."
+
+#. TRANSLATORS: NetworkManager's rule for an APN: the Latin letters, the digits and these three marks
+#: src/ns-net.c
+msgid ""
+"The APN can only have the letters A to Z, digits, dots (.), hyphens (-) and "
+"underscores (_)."
+msgstr ""
+"APN може містити лише латинські літери від A до Z, цифри, крапки (.), дефіси "
+"(-) і підкреслення (_)."
+
+#: src/ns-net.c
+msgid "Could not delete it"
+msgstr "Не вдалося видалити"
+
+#: src/ns-net.c
+msgid "Delete this APN?"
+msgstr "Видалити цю точку доступу?"
+
+# android: Settings apn_edit
+#: src/ns-net.c
+msgid "Edit access point"
+msgstr "Змінити точку доступу"
+
+# android: Settings apn_name
+#. TRANSLATORS: an access point name's own name (Android's apn_name), not a person's
+#: src/ns-net.c
+msgctxt "APN"
+msgid "Name"
+msgstr "Назва"
+
+# android: Settings apn_user
+#: src/ns-net.c
+msgid "Username"
+msgstr "Ім’я користувача"
+
+#. TRANSLATORS: a password row's state while editing: the stored password stays
+#: src/ns-net.c
+msgid "Unchanged"
+msgstr "Без змін"
+
+# android: Settings apn_auth_entries[0]
+#: src/ns-net.c
+msgctxt "APN authentication"
+msgid "None"
+msgstr "Немає"
+
+# android: Settings apn_auth_entries[3]
+#: src/ns-net.c
+msgid "PAP or CHAP"
+msgstr "PAP або CHAP"
+
+# android: Settings apn_auth_type
+#: src/ns-net.c
+msgid "Authentication type"
+msgstr "Тип автентифікації"
+
+# android: Settings apn_protocol
+#: src/ns-net.c
+msgid "APN protocol"
+msgstr "Протокол APN"
+
+# android: Settings save
+#: src/ns-net.c src/ns-system.c src/ns-ui.c
+msgid "Save"
+msgstr "Зберегти"
+
+# android: Settings menu_delete
+#: src/ns-net.c
+msgid "Delete APN"
+msgstr "Видалити APN"
+
 #: src/ns-net.c
 msgid "No modem"
 msgstr "Немає модема"
@@ -2866,6 +2977,12 @@ msgstr "Використовується"
 #: src/ns-net.c
 msgid "Automatic APN"
 msgstr "Автоматична APN"
+
+# android: Settings menu_new
+#. Android's New APN
+#: src/ns-net.c
+msgid "New APN"
+msgstr "Нова точка доступу APN"
 
 #: src/ns-net.c
 msgid "Could not set network mode"
@@ -3139,11 +3256,6 @@ msgstr "Швид. зв'язку"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-# android: Settings save
-#: src/ns-net.c src/ns-system.c src/ns-ui.c
-msgid "Save"
-msgstr "Зберегти"
-
 #: src/ns-net.c
 msgid "The proxy is the same on every network."
 msgstr "Проксі однаковий для всіх мереж."
@@ -3310,6 +3422,14 @@ msgstr "VPN, дротова мережа, проксі"
 msgid "Visible as “%s” to other devices"
 msgstr "Видимий для інших пристроїв як «%s»"
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, спільний доступ, друк"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, спільний доступ"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3340,6 +3460,19 @@ msgstr "Bluetooth, спільний доступ"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "Назва пристрою, видимість"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "Використовувати NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Поки NFC увімкнено й телефон розблоковано, він зчитує піднесені до нього NFC-мітки й наліпки: посилання відкривається у своєму додатку, текст можна скопіювати, а контакт — додати в Контакти. Безконтактна оплата не підтримується."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "Поки NFC увімкнено й планшет розблоковано, він зчитує піднесені до нього NFC-мітки й наліпки: посилання відкривається у своєму додатку, текст можна скопіювати, а контакт — додати в Контакти. Безконтактна оплата не підтримується."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c
@@ -3951,6 +4084,16 @@ msgstr "Ромб"
 msgid "VibeOS"
 msgstr "VibeOS"
 
+#. TRANSLATORS: the Business look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Business"
+msgstr "Business"
+
+#. TRANSLATORS: the Space look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Space"
+msgstr "Space"
+
 #: src/ns-pages.c
 msgid "Material"
 msgstr "Material"
@@ -4091,20 +4234,9 @@ msgstr "Верхня шторка"
 msgid "Back gesture"
 msgstr "Жест «Назад»"
 
-#. TRANSLATORS: Settings > Home screen > Themes: the look of every VibeOS app's parts (cards, switches, buttons)
 #: src/ns-pages.c
 msgid "UI"
 msgstr "Інтерфейс"
-
-#. TRANSLATORS: the Business look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Business"
-msgstr "Business"
-
-#. TRANSLATORS: the Space look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Space"
-msgstr "Space"
 
 #: src/ns-pages.c
 msgid "Language, formats"

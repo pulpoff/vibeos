@@ -17,7 +17,7 @@ mkdir "$t/guard" "$t/cover" "$t/run"
 cp "$here/proximity-guard.js" "$src/proximity.js" "$t/guard/"
 if [ -n "${VIBEOS_TEST_EMULATED:-}" ]; then
 	sed -i -E 's/^(export const FAR_MS = )(.+);$/\1(\2) * 4;/' "$t/guard/proximity.js"
-	grep -q '^export const FAR_MS = (250) \* 4;$' "$t/guard/proximity.js" ||
+	grep -Eq '^export const FAR_MS = \([0-9]+\) \* 4;$' "$t/guard/proximity.js" ||
 		{ echo "proximity.sh: FAR_MS was not stretched" >&2; exit 1; }
 fi
 printf "export const TABLET = false;\n" > "$t/guard/units.js"

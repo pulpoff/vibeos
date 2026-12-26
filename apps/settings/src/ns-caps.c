@@ -149,6 +149,20 @@ side_key_present (void)
   return FALSE;
 }
 
+/* ---- an NFC reader ---- */
+
+/* an adapter of the kernel's NFC subsystem (nfc0, ...): a driver that bound a controller */
+static gboolean
+nfc_present (void)
+{
+  g_autoptr (GDir) dir = g_dir_open ("/sys/class/nfc", 0, NULL);
+  const char *name;
+  while (dir && (name = g_dir_read_name (dir)))
+    if (g_str_has_prefix (name, "nfc"))
+      return TRUE;
+  return FALSE;
+}
+
 /* ---- the app's side ---- */
 
 void
@@ -162,11 +176,14 @@ ns_caps_init (void)
     g_auto (GStrv) names = g_strsplit (fake, ",", -1);
     caps->caps = (g_strv_contains ((const char *const *) names, "modem") ? NS_CAP_MODEM : 0)
                  | (g_strv_contains ((const char *const *) names, "battery") ? NS_CAP_BATTERY : 0)
-                 | (g_strv_contains ((const char *const *) names, "side-key") ? NS_CAP_SIDE_KEY : 0);
+                 | (g_strv_contains ((const char *const *) names, "side-key") ? NS_CAP_SIDE_KEY : 0)
+                 | (g_strv_contains ((const char *const *) names, "nfc") ? NS_CAP_NFC : 0);
     return;
   }
   if (side_key_present ())
     caps->caps |= NS_CAP_SIDE_KEY;
+  if (nfc_present ())
+    caps->caps |= NS_CAP_NFC;
   g_dbus_object_manager_client_new_for_bus (G_BUS_TYPE_SYSTEM, G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_DO_NOT_AUTO_START,
                                             "org.freedesktop.ModemManager1", "/org/freedesktop/ModemManager1", NULL,
                                             NULL, NULL, NULL, modems_got, NULL);

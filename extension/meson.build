@@ -273,6 +273,10 @@ endif
 if gjs.found()
   test('tile-order', find_program('tests/tile-order.sh'), args: [meson.current_source_dir()], timeout: 60)
 endif
+# what an NFC tag opens, and what it never does (tests/nfc-records.sh); needs gjs
+if gjs.found()
+  test('nfc-records', find_program('tests/nfc-records.sh'), args: [meson.current_source_dir()], timeout: 60)
+endif
 
 # the shell's components kept to the session mode, the keyring's dialog off under the lock (tests/componentsync.sh)
 if gjs.found()

@@ -121,6 +121,7 @@ Recommends: vibeos-session (= ${source:Version}),
             vibeos-iconpack-gnome-free (>= ${source:Version}),
             vibeos-iconpack-business (>= ${source:Version}),
             vibeos-iconpack-space (>= ${source:Version}),
+            vibeos-iconpack-dark-glass (>= ${source:Version}),
             vibeos-parallax-solar-system (>= ${source:Version}),
             fonts-vibeos-sansflex (>= ${source:Version}),
             fonts-adwaita-sans,
@@ -181,18 +182,27 @@ Description: GNOME Shell extension of VibeOS, the shell for touch devices
 
 Package: vibeos-session
 Architecture: all
+# Protected (dpkg, apt): apt's resolver treats it as essential and never removes it, nor what it depends on, to settle
+# an upgrade; it holds the upgrade back instead. On 2026-12-24, with Debian sid's gnupg and gpg a version apart, a hand
+# "apt full-upgrade" took gnupg, gdm3, gnome-session and this session off the phones it simulated (System update's
+# plan refuses any removal, so it never did). Removing it on purpose takes apt's "Yes, do as I say!"
+Protected: yes
 # /etc/xdg/gnome-mimeapps.list was vibeos-installer's
 Breaks: vibeos-installer (<< 1:0.1.3+audit3~)
 Replaces: vibeos-installer (<< 1:0.1.3+audit3~)
+# a display manager to start the session: GDM on every VibeOS image (its automatic login), any other elsewhere
 Depends: gnome-session (>= 51~),
          gnome-shell-extension-vibeos (= ${source:Version}),
+         gdm3 | x-display-manager,
          ${misc:Depends},
 # the phone's GNOME Shell mobile (/opt/gnome-mobile, image/build-mobile-deb.sh), which the session runs on a phone: a
 # Recommends, as it is built for arm64 alone and the session stays installable elsewhere. apt installs a Recommends
 # that an upgrade adds, never one the installed version had already: an image installed --no-install-recommends has
 # to name the package itself
 Recommends: vibeos-mobile-shell (>= 51.1.mobile.22-1+vibeos1),
-Suggests: gdm3,
+# NFC tags on a device whose kernel drives an NFC controller (the shell's extension/nfc.js); it runs only where there
+# is one (session/systemd-system/neard.service.d)
+            neard,
 Description: VibeOS session
  A "VibeOS" session for display managers: GNOME's own session with GNOME
  Shell in the vibeos mode, which always runs the vibeos extension.
@@ -206,6 +216,10 @@ Description: VibeOS session
  and the system's) out of Files and the file picker; SD cards and USB drives
  still show.
  .
+ NFC: neard starts only where the kernel drives an NFC controller, and the
+ device's user may turn it on and off and look for tags with it, nothing more;
+ the shell reads tags while NFC is on and the device unlocked.
+ .
  The session's default apps: App Installer for .deb files, Files for folders.
 
 Package: vibeos-daemons
@@ -214,6 +228,9 @@ Section: admin
 Depends: adduser,
          passwd,
          dconf-cli,
+         iproute2,
+         iw,
+         libglib2.0-bin,
          ${shlibs:Depends},
          ${misc:Depends},
 Description: VibeOS system helpers
@@ -237,7 +254,13 @@ Description: VibeOS system helpers
     floors tuned for the device;
   * vibeos-theme computes the system's colours from a seed colour or the
     wallpaper and stores them in vibeos.Theme (whose schema is here), which
-    the apps follow, light or dark.
+    the apps follow, light or dark;
+  * vibeos-wifi-idle lets a Broadcom Wi-Fi chip (brcmfmac) sleep more: its
+    radio sleeps again 200 ms after the last frame instead of 2 s. With the
+    screen off and no call or recording, it listens to every third beacon,
+    and the chip keeps the network's broadcast and multicast chatter from
+    the processor. It is not enabled by default: the device's package
+    enables it.
 
 Package: vibeos-unifiedpush
 Architecture: any
@@ -590,9 +613,10 @@ Recommends: accountsservice,
             vibeos-installer,
             sound-theme-freedesktop,
             vibeos-sounds,
-            cups-pk-helper,
-            cups-client,
-            cups-daemon,
+# printing: the printers page shows once CUPS is installed by hand (VibeOS's images leave it out, image/kit/slim-remove)
+Suggests: cups-pk-helper,
+          cups-client,
+          cups-daemon,
 Description: settings app for VibeOS
  VibeOS Settings is the settings app of VibeOS: connections (Wi-Fi, Bluetooth,
  mobile network, hotspot, wired networks, SSH), sounds, notifications,
@@ -931,6 +955,16 @@ Description: Space icon pack for the VibeOS launcher
  on some, lit blue strips, for VibeOS's apps and the GNOME apps it keeps; any
  other app's own icon sits in the same plate. It goes with the Space UI and
  top shade. VibeOS Settings' Home screen switches packs.
+
+Package: vibeos-iconpack-dark-glass
+Architecture: all
+Depends: ${misc:Depends},
+Recommends: vibeos-launcher,
+Description: Dark Glass icon pack for the VibeOS launcher
+ The Dark Glass icons, by catbomb: dark graphite glass squircles with a rim
+ light and a glowing coloured symbol, for VibeOS's apps and the GNOME apps
+ it keeps; any other app's own icon sits on the same dark tile. VibeOS
+ Settings' Home screen switches packs.
 
 Package: vibeos-iconpack-vibeos
 Architecture: all

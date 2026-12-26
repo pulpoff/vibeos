@@ -77,13 +77,21 @@ core = static_library('navi-core',
 core_dep = declare_dependency(link_with: core, include_directories: include_directories('src'),
                               dependencies: core_deps)
 
-test('navi', executable('test-navi', 'tests/test-navi.c', '../../libvibeos/vibeos-locale.c', dependencies: core_dep),
+# Location's switch (vibeos-location.h), which the position reads, as libvibeos has it: the app from libvibeos, the
+# tests built in
+location_c = '../../libvibeos/vibeos-location.c'
+test('navi', executable('test-navi', 'tests/test-navi.c', '../../libvibeos/vibeos-locale.c', location_c,
+                        dependencies: core_dep),
      env: ['G_TEST_SRCDIR=' + meson.current_source_dir() / 'tests', 'G_TEST_BUILDDIR=' + meson.current_build_dir(),
            'LANG=C.UTF-8', 'LANGUAGE=', 'LC_ALL=', 'LC_TIME=', 'LC_MESSAGES='])
 
 # what runs with a route and without, the window seen, hidden or closed: the real position against a GeoClue and a
-# logind of the test's own, on a D-Bus of its own (GTestDBus: dbus-daemon)
-test('awake', executable('test-awake', 'tests/test-awake.c', '../../libvibeos/vibeos-locale.c', dependencies: core_dep),
+# logind of the test's own, on a D-Bus of its own (GTestDBus: dbus-daemon); then Location off and going on, its switch
+# in memory (tests/meson.build: the schema)
+subdir('tests')
+test('awake', executable('test-awake', 'tests/test-awake.c', '../../libvibeos/vibeos-locale.c', location_c,
+                         include_directories: locale_inc, dependencies: core_dep),
+     depends: location_schemas, env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir() / 'tests'],
      timeout: 120)
 
 # the compass as Navi reads it, without Navi's window: claims iio-sensor-proxy's compass, prints the heading for a few

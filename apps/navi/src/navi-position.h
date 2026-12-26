@@ -9,6 +9,11 @@
  * The simulated drive replaces the real position for tests and demos: it drives a route at its streets' speeds
  * (Valhalla's times), slowing for the turns, and reports a fix a second, like a GPS receiver.
  *
+ * Location (org.gnome.system.location enabled) off, as on a fresh install, turns every app down: the position says so
+ * ("off", TRUE) rather than "denied", without asking GeoClue at all when it is off at the start, and starts again by
+ * itself once Location goes on ("off", FALSE), however it went on (the shell's "Turn on Location?", which the window
+ * asks for: vibeos-location.h; the quick settings; Settings).
+ *
  * Privacy: fixes are never logged; a debug build prints them to its own console. */
 #pragma once
 
@@ -54,6 +59,11 @@ void navi_position_set_last_known (NaviPosition *self, double lat, double lng);
 void navi_position_simulate (NaviPosition *self, NaviRoute *route, double speed_factor, guint interval_ms);
 gboolean navi_position_is_simulating (NaviPosition *self);
 
-/* Signals: "fix" (gpointer NaviFix *): a new fix. "denied" (): the user or Settings refused the position. */
+/* whether the position waits for Location to go on ("off") */
+gboolean navi_position_is_off (NaviPosition *self);
+
+/* Signals: "fix" (gpointer NaviFix *): a new fix. "denied" (): the user or Settings refused Navi the position, with
+ * Location on. "off" (gboolean off): TRUE when Location is off and the position waits for it, FALSE when it went on
+ * and the position started again (its fixes follow as GeoClue has them). */
 
 G_END_DECLS

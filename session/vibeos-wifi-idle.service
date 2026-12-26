@@ -1,0 +1,25 @@
+# A Broadcom Wi-Fi chip's power save while the phone is not in use: the radio back to sleep 200 ms after the last
+# frame, and with the screen off and no call or recording, beacons every 300 ms and the LAN's broadcast and multicast
+# kept from the processor (wifi/vibeos-wifi-idle). This package does not enable it: a device package with brcmfmac
+# does, with its settings, if any, in a drop-in (vibeos-wifi-idle.service.d/).
+[Unit]
+Description=Wi-Fi power save while the phone is not in use
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/local/sbin/vibeos-wifi-idle
+# after a crash or a kill: every DTIM and no filters (a clean stop has done it already)
+ExecStopPost=/usr/local/sbin/vibeos-wifi-idle --leave
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=vibeos-wifi-idle
+# the chip's settings through nl80211 (NET_ADMIN), the session's screen saver as its user (SETUID, SETGID)
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SETUID CAP_SETGID
+NoNewPrivileges=yes
+ProtectSystem=strict
+# the session bus socket is in /run/user
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

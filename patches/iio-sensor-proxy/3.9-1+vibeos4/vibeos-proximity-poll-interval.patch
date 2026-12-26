@@ -1,0 +1,110 @@
+Description: PROXIMITY_POLL_MS: how often iio-poll-proximity reads the sensor
+ The iio-poll-proximity driver reads in_proximity_raw every 700 ms while the
+ sensor is claimed, so the screen off at the ear in a call followed the
+ sensor up to 700 ms late each way (the Galaxy S10e, 2026-12-24: "a bit
+ slow"). A udev property, PROXIMITY_POLL_MS, now sets that interval in ms
+ for a device whose sensor reports more often (the Samsung sensor hub's
+ every 200 ms). Without it, or under 20 ms, the interval is 700 ms as
+ before. The sensor is still read only while a client has claimed it.
+ .
+ tests/integration-test.py: a sensor at PROXIMITY_POLL_MS 50 follows six
+ changes within 0.4 s each.
+Author: pulpoff <pashkovsky@gmail.com>
+Forwarded: no
+Last-Update: 2026-12-24
+---
+--- a/src/drv-iio-poll-proximity.c
++++ b/src/drv-iio-poll-proximity.c
+@@ -17,6 +17,12 @@
+ #include <stdlib.h>
+ 
+ #define PROXIMITY_NEAR_LEVEL "PROXIMITY_NEAR_LEVEL"
++/* How often the sensor is read while it is claimed, in ms: a device whose
++ * sensor reports often can have the screen follow it sooner (a phone's at the
++ * ear in a call). It is read only while a client has claimed it. */
++#define PROXIMITY_POLL_MS "PROXIMITY_POLL_MS"
++#define PROXIMITY_POLL_MS_DEFAULT 700
++#define PROXIMITY_POLL_MS_MIN 20
+ 
+ #define PROXIMITY_WATER_MARK_LOW  0.9
+ #define PROXIMITY_WATER_MARK_HIGH 1.1
+@@ -24,6 +30,7 @@
+ typedef struct DrvData {
+ 	char               *input_attr;
+ 	guint               timeout_id;
++	guint               poll_ms;
+ 	GUdevDevice        *dev;
+ 	gdouble             near_level;
+ 	gint                last_level;
+@@ -70,7 +77,7 @@
+ 
+ 	g_clear_handle_id (&drv_data->timeout_id, g_source_remove);
+ 	if (state) {
+-		drv_data->timeout_id = g_timeout_add (700, poll_proximity, sensor_device);
++		drv_data->timeout_id = g_timeout_add (drv_data->poll_ms, poll_proximity, sensor_device);
+ 		g_source_set_name_by_id (drv_data->timeout_id, "[iio_poll_proximity_set_polling] poll_proximity");
+ 
+ 		poll_proximity (sensor_device);
+@@ -122,6 +129,23 @@
+ 	return near_level;
+ }
+ 
++static guint
++get_poll_ms (GUdevDevice *device)
++{
++	gint poll_ms;
++
++	if (!g_udev_device_has_property (device, PROXIMITY_POLL_MS))
++		return PROXIMITY_POLL_MS_DEFAULT;
++	poll_ms = g_udev_device_get_property_as_int (device, PROXIMITY_POLL_MS);
++	if (poll_ms < PROXIMITY_POLL_MS_MIN) {
++		g_warning ("Proximity sensor's " PROXIMITY_POLL_MS " %d is under %d ms: %d ms taken",
++			   poll_ms, PROXIMITY_POLL_MS_MIN, PROXIMITY_POLL_MS_DEFAULT);
++		return PROXIMITY_POLL_MS_DEFAULT;
++	}
++	g_debug ("Poll interval: %d ms", poll_ms);
++	return poll_ms;
++}
++
+ 
+ static SensorDevice *
+ iio_poll_proximity_open (GUdevDevice *device)
+@@ -143,6 +167,7 @@
+ 	drv_data = (DrvData *) sensor_device->priv;
+ 	drv_data->dev = g_object_ref (device);
+ 	drv_data->near_level = near_level;
++	drv_data->poll_ms = get_poll_ms (device);
+ 	drv_data->input_attr = get_proximity_channel_attr (device, "raw");
+ 
+ 	if(!drv_data->input_attr)
+--- a/tests/integration-test.py
++++ b/tests/integration-test.py
+@@ -549,6 +549,28 @@
+ 
+         self.stop_daemon()
+ 
++    def test_iio_poll_proximity_poll_ms(self):
++        '''iio poll proximity, read every PROXIMITY_POLL_MS while claimed'''
++        prox = self.testbed.add_device('iio', 'iio-proximity', None,
++            ['in_proximity_raw', '0',
++             'name', 'IIO Test Proximity Sensor'],
++            ['NAME', '"IIO Proximity Sensor"',
++             'PROXIMITY_NEAR_LEVEL', '0.5',
++             'PROXIMITY_POLL_MS', '50',
++             'IIO_SENSOR_PROXY_TYPE', 'iio-poll-proximity']
++        )
++        self.start_daemon()
++        self.proxy.ClaimProximity()
++        self.assertEqual(self.get_dbus_property('ProximityNear'), False)
++
++        # each change followed within 0.4 s, where the default 700 ms poll
++        # would miss most of them
++        for raw, near in (('1', True), ('0', False)) * 3:
++            self.testbed.set_attribute(prox, 'in_proximity_raw', raw)
++            self.assertEventually(lambda: self.get_dbus_property('ProximityNear') == near, timeout=4)
++
++        self.stop_daemon()
++
+     def test_iio_poll_proximity0(self):
+         '''iio poll proximity0'''
+         prox = self.testbed.add_device('iio', 'iio-proximity', None,

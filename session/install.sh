@@ -20,10 +20,12 @@ install -m 755 vibeos-dock sim-apn /usr/local/sbin/
 install -D -m 755 vibeos-session-language /usr/local/libexec/vibeos-session-language
 install -m 644 71-vibeos-dock.rules /etc/udev/rules.d/
 install -m 644 90-vibeos-internal-storage.rules /etc/udev/rules.d/
+install -m 644 90-vibeos-nfc.rules /etc/udev/rules.d/
 install -m 644 pam.d/vibeos /etc/pam.d/
 install -D -m 644 geoclue/50-vibeos-location.conf /etc/geoclue/conf.d/50-vibeos-location.conf
 install -m 644 environment.d/60-spongy.conf /etc/environment.d/
 install -m 644 vibeos.Wakeup.conf /etc/dbus-1/system.d/
+install -m 644 vibeos-neard.conf /etc/dbus-1/system.d/
 install -D -m 644 logind.conf.d/vibeos-power-key.conf /etc/systemd/logind.conf.d/vibeos-power-key.conf
 install -D -m 644 wireplumber/60-vibeos-bluetooth.conf /etc/wireplumber/wireplumber.conf.d/60-vibeos-bluetooth.conf
 install -D -m 644 wireplumber/60-vibeos-web-volume.conf /etc/wireplumber/wireplumber.conf.d/60-vibeos-web-volume.conf
@@ -31,6 +33,7 @@ install -D -m 644 wireplumber/61-vibeos-call-routing.conf /etc/wireplumber/wirep
 install -D -m 644 wireplumber/scripts/vibeos/call-routing.lua /usr/local/share/wireplumber/scripts/vibeos/call-routing.lua
 install -D -m 644 wireplumber/scripts/vibeos/ducking.lua /usr/local/share/wireplumber/scripts/vibeos/ducking.lua
 install -D -m 644 systemd-system/bluetooth.service.d/50-vibeos.conf /etc/systemd/system/bluetooth.service.d/50-vibeos.conf
+install -D -m 644 systemd-system/neard.service.d/50-vibeos.conf /etc/systemd/system/neard.service.d/50-vibeos.conf
 install -D -m 644 systemd-user/obex.service.d/50-vibeos.conf /etc/systemd/user/obex.service.d/50-vibeos.conf
 for unit in xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk; do
     install -D -m 644 systemd-user/$unit.service.d/50-vibeos.conf /etc/systemd/user/$unit.service.d/50-vibeos.conf

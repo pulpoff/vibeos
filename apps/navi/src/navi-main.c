@@ -281,6 +281,8 @@ close_navi (GtkApplication *app, GtkWindow *win, Navi *n)
   if (GTK_WIDGET (win) != n->win || n->closed)
     return;
   n->closed = TRUE;
+  /* the shell's question, if one is open, answers no one now */
+  g_cancellable_cancel (n->location_cancel);
   if (n->mode == NAVI_MODE_DRIVE || n->mode == NAVI_MODE_ARRIVED)
     navi_stop_drive (n);
   g_clear_handle_id (&n->recenter_source, g_source_remove);

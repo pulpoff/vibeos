@@ -5,6 +5,7 @@
 #include "vs-exec.h"
 #include "vs-input.h"
 #include "vs-registry.h"
+#include "vs-seccomp.h"
 #include "vs-usb.h"
 
 #include <errno.h>
@@ -24,7 +25,7 @@
 #include <unistd.h>
 
 /* where each target fd goes in bubblewrap */
-enum { FD_INFO = 3, FD_MACHINE_ID, FD_BWRAP_INFO, FD_BLOCK, FD_PROXY_INFO, FD_PROXY_SYNC };
+enum { FD_INFO = 3, FD_MACHINE_ID, FD_BWRAP_INFO, FD_BLOCK, FD_PROXY_INFO, FD_PROXY_SYNC, FD_SECCOMP };
 
 static char *
 instances_dir (void)
@@ -612,6 +613,7 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   sb.machine_id_fd = FD_MACHINE_ID;
   sb.info_fd = FD_BWRAP_INFO;
   sb.block_fd = FD_BLOCK;
+  sb.seccomp_fd = FD_SECCOMP;
 
   /* the instance, as Flatpak's are: what it is, and who supervises it */
   g_autofree char *flatpak_info = vs_flatpak_info (&sb);
@@ -676,7 +678,8 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
   {
     int app_info = memfd_with ("flatpak-info", flatpak_info);
     int mid = memfd_with ("machine-id", machine_id);
-    if (app_info < 0 || mid < 0 || !g_unix_open_pipe (info_pipe, FD_CLOEXEC, &error)
+    int filter = vs_seccomp_memfd ();
+    if (app_info < 0 || mid < 0 || filter < 0 || !g_unix_open_pipe (info_pipe, FD_CLOEXEC, &error)
         || !g_unix_open_pipe (block_pipe, FD_CLOEXEC, &error)) {
       g_printerr ("vibeos-sandbox: %s\n", error ? error->message : g_strerror (errno));
       goto out;
@@ -688,6 +691,7 @@ vs_run_with (const char *app_id, gboolean forward_files, char **argv, const VsRu
     g_subprocess_launcher_take_fd (l, mid, FD_MACHINE_ID);
     g_subprocess_launcher_take_fd (l, info_pipe[1], FD_BWRAP_INFO);
     g_subprocess_launcher_take_fd (l, block_pipe[0], FD_BLOCK);
+    g_subprocess_launcher_take_fd (l, filter, FD_SECCOMP);
     info_pipe[1] = block_pipe[0] = -1;
     Supervisor s = { g_main_loop_new (NULL, FALSE), NULL, 125 };
     s.app = g_subprocess_launcher_spawnv (l, (const char *const *) args->pdata, &error);

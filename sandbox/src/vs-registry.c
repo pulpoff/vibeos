@@ -181,6 +181,35 @@ vs_app_cache_clear (const VsDirs *dirs, const char *package_or_app_id, GError **
 
 /* ---- dpkg ---- */
 
+/* dpkg's status, a paragraph a package: split at its blank lines (empty or only white space), in one pass. A
+ * g_regex_split_simple ("\n\\s*\n") of it took time growing with the square of the file's size: 1.5 MB, a phone's
+ * 1500 packages, came to over a second on an A55 each time, twice in every session start's sync, which the shell
+ * waits for (graphical-session-pre.target) */
+static GStrv
+dpkg_paragraphs (const char *text)
+{
+  GPtrArray *out = g_ptr_array_new ();
+  const char *start = text;
+  for (const char *line = text; *line;) {
+    const char *eol = strchr (line, '\n');
+    const char *end = eol ? eol : line + strlen (line);
+    const char *c = line;
+    while (c < end && g_ascii_isspace (*c))
+      c++;
+    if (c == end) {
+      /* a blank line: what came before it, without the newline in front of it, is a paragraph */
+      if (line > start)
+        g_ptr_array_add (out, g_strndup (start, line - start - 1));
+      start = eol ? eol + 1 : end;
+    }
+    line = eol ? eol + 1 : end;
+  }
+  if (*start)
+    g_ptr_array_add (out, g_strdup (start));
+  g_ptr_array_add (out, NULL);
+  return (GStrv) g_ptr_array_free (out, FALSE);
+}
+
 GHashTable *
 vs_dpkg_states (const VsDirs *dirs, GError **error)
 {
@@ -189,7 +218,7 @@ vs_dpkg_states (const VsDirs *dirs, GError **error)
   if (!g_file_get_contents (path, &text, NULL, error))
     return NULL;
   GHashTable *states = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
-  g_auto (GStrv) paragraphs = g_regex_split_simple ("\n\\s*\n", text, 0, 0);
+  g_auto (GStrv) paragraphs = dpkg_paragraphs (text);
   for (guint i = 0; paragraphs[i]; i++) {
     g_autofree char *name = NULL;
     const char *status = NULL;
@@ -248,7 +277,7 @@ vs_dpkg_installed (const VsDirs *dirs, GError **error)
   if (!g_file_get_contents (path, &text, NULL, error))
     return NULL;
   GHashTable *installed = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, (GDestroyNotify) dpkg_package_free);
-  g_auto (GStrv) paragraphs = g_regex_split_simple ("\n\\s*\n", text, 0, 0);
+  g_auto (GStrv) paragraphs = dpkg_paragraphs (text);
   for (guint i = 0; paragraphs[i]; i++) {
     g_autofree char *name = NULL, *version = NULL, *arch = NULL, *status = NULL;
     g_autoptr (GString) depends = g_string_new (NULL);

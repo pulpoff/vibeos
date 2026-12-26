@@ -1,5 +1,5 @@
 #!/bin/sh
-# shade-skins-shell.sh SOURCE_DIR [SHELL [SHOTS]]: the Top shade's sculpted looks, VibeOS Business and VibeOS Space, in a
+# shade-skins-shell.sh SOURCE_DIR [SHELL [SHOTS]]: the Top shade's sculpted looks, Business and Space, in a
 # whole VibeOS shell (shade-skins-shell.js): the extension started in the vibeos session mode, as on a phone, in a
 # headless shell of the test's own on a virtual 1080x2400 monitor (the POCO X3 NFC's) at 3 px to a dp. SHELL: the VibeOS
 # shell's gnome-shell (default gnome-shell on the PATH; on a VibeOS phone or in an arm64 chroot

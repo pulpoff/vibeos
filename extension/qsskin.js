@@ -1,4 +1,4 @@
-// The shade's sculpted looks on its quick settings (Settings > Home screen > Top shade: VibeOS Business, VibeOS Space;
+// The shade's sculpted looks on its quick settings (Settings > Home screen > Top shade: Business, Space;
 // skin.js draws them). Each element gets its pictures laid under it in place of its colours, its own icon and labels
 // restyled, and its motion is drawn from those pictures:
 //   - a tile, a toggle or a button sinks as it is pressed (smaller, its shadow drawn in) and springs between off and

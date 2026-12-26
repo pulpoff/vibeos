@@ -13,6 +13,8 @@
 #   - the steps after the keyring: system without the device package and the keyring, device alone;
 #   - an app from Software (Navi, from 0.3.0) in the system component: moved where installed, never installed where
 #     it is not;
+#   - a library's new soname (6d): the old library removed as its source's newer build comes in; refused when the one
+#     removed is not of Section libs or the new one is of another source;
 #   - an install cut short: the named plan refuses; a half-installed package's removal is refused; the repair
 #     (--fix-broken alone, the half-installed package unpacked first) removes nothing; the plan after it moves the rest;
 #     a repair only a removal makes is refused;
@@ -38,11 +40,16 @@
 #     (sushi 51's LibreOfficeKit chain) removed, nautilus, a package installed by hand and what autoremove takes already
 #     staying; with the owner's own Writer LibreOffice's core stays; kept when gnome-core needs it, when it is held,
 #     once stamped, on a desktop (unstamped);
+#   - what the images leave out since image/kit/slim-remove, group by group (retire-check FILE GROUP): on a phone vim
+#     with the xxd only it keeps (xxd installed by hand stays), printing with Ghostscript's library only it keeps but
+#     ssl-cert and a typelib, GNOME's wallpapers; vim kept beside a full vim (unstamped), printing kept when a driver
+#     needs CUPS while the other groups still go, held, stamped, on a desktop (unstamped), an unknown group refused;
 #   - run() itself, as root of a user namespace, installing for real into a root of its own (skipped where there is no
 #     user namespace): App Installer alone newer is installed first and its helper ends the update, no restart, and
 #     GNOME Software goes (a plain remove: its conffile stays; what it pulled in stays), and so do Debian's mpv, GNOME's
-#     Image Viewer and Papers (the Gallery, Documents and glycin's loaders stay), and the file previewer with the
-#     LibreOfficeKit chain it alone kept; App Installer and the device
+#     Image Viewer and Papers (the Gallery, Documents and glycin's loaders stay), the file previewer with the
+#     LibreOfficeKit chain it alone kept, and vim with xxd and the build's hidden vim.desktop (another desktop file
+#     stays); App Installer and the device
 #     package: App Installer first, then its helper installs the device package, a restart, and GNOME Software
 #     reinstalled by hand stays; with gnome-core it stays and the update is done; a removal that fails leaves the
 #     update done.
@@ -321,6 +328,41 @@ has 'set vibeos-navi 1:0.1.6 1:0.1.7' "$t/p6" && grep -q '^inst vibeos-navi 1:0.
 	ok "an app from Software (Navi): moved with the release where installed, never installed where it is not" ||
 	{ no "an app from Software"; cat "$t/p6" "$t/p6c"; }
 cp "$t/status-6c" "$t/dpkg/status"
+
+# 6d. a library's new soname (onnxruntime 1.23.2's libonnxruntime1.23 for 1.32.0's libonnxruntime1.32, 0.3.1): the
+#     release's app needs the new library, whose unversioned companion moves on, and the old library (it needs that
+#     companion at its own version) goes: allowed, as its source's newer build comes in. Refused still when the one
+#     removed is not a library (Section libs) or the new one is of another source
+foo() {	# SECTION-OF-THE-OLD SOURCE-OF-THE-NEW: Debian's foo 1.0 and 2.0, the phone with 1.0, the app 1:0.1.7 needing libfoo2
+	rm -f "$D"/pool/main/libfoo* "$D"/pool/main/foo-data*
+	deb foo-data 1.0 "$D/pool/main" "Source: foo"; deb foo-data 2.0 "$D/pool/main" "Source: foo"
+	deb libfoo1 1.0 "$D/pool/main" "Source: foo" "Section: $1" "Depends: foo-data (= 1.0)"
+	deb libfoo2 2.0 "$D/pool/main" "Source: $2" "Section: libs" "Depends: foo-data (= 2.0)"
+	index "$D" sid main Debian; release "$D" sid Debian main
+	mksystem yes "" "libfoo2"
+	cp "$t/status-6d" "$t/dpkg/status"
+	printf 'Package: foo-data\nStatus: install ok installed\nPriority: optional\nSection: misc\nArchitecture: all\nSource: foo\nVersion: 1.0\nMaintainer: t <t@example.org>\nDescription: foo-data\n\n' >> "$t/dpkg/status"
+	printf 'Package: libfoo1\nStatus: install ok installed\nPriority: optional\nSection: %s\nArchitecture: all\nSource: foo\nVersion: 1.0\nDepends: foo-data (= 1.0)\nMaintainer: t <t@example.org>\nDescription: libfoo1\n\n' "$1" >> "$t/dpkg/status"
+	apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }
+}
+cp "$t/dpkg/status" "$t/status-6d"
+foo libs foo
+sh "$HELPER" plan "$t/p6d" system
+has 'remv libfoo1 1.0 libfoo2' "$t/p6d" && grep -q '^inst libfoo2 - 2.0$' "$t/p6d" && grep -q '^inst foo-data 1.0 2.0$' "$t/p6d" &&
+	lacks '^refuse' "$t/p6d" && has 'rc 0' "$t/p6d" &&
+	ok "a library's new soname: the old one goes as its source's newer build comes in" || { no "a library's new soname"; cat "$t/p6d"; }
+foo misc foo
+sh "$HELPER" plan "$t/p6d2" system
+has 'refuse removal libfoo1' "$t/p6d2" && ok "the same, the one removed not a library: refused" || { no "a non-library removal"; cat "$t/p6d2"; }
+foo libs bar
+sh "$HELPER" plan "$t/p6d3" system
+has 'refuse removal libfoo1' "$t/p6d3" && ok "the same, the new library of another source: refused" || { no "another source's library"; cat "$t/p6d3"; }
+# back as before: Debian without foo, 6's system component, the phone's status
+rm -f "$D"/pool/main/libfoo* "$D"/pool/main/foo-data*
+index "$D" sid main Debian; release "$D" sid Debian main
+mksystem yes "" ""
+cp "$t/status-6d" "$t/dpkg/status"
+apt-get -q update > "$t/update.log" 2>&1 || { cat "$t/update.log"; exit 1; }
 
 # 8. an install cut short (T3's kill): vibeos-app unpacked at 1:0.1.7 before its exact libv and Debian's libdeb 1.1,
 # vibeos-navi half installed (dpkg keeps the old version until an unpack ends). With packages named, apt's solver gives
@@ -641,6 +683,69 @@ sphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
 cp "$t/dpkg/status" "$g/dpkg/status"; : > "$g/extended_states"
 [ "$(rcheck_su)" = "keep none" ] && ok "retire sushi: not installed, nothing to do" || no "retire sushi, none installed: $(rcheck_su)"
 
+# 10h. what the images leave out since image/kit/slim-remove, group by group (retire-check FILE GROUP), on a phone: vim
+#      with xxd (automatic, only vim-common needs it); printing with the automatic packages only it keeps (Ghostscript's
+#      libijs) but ssl-cert and a typelib, which stay; GNOME's wallpapers; a group another package needs, kept, the
+#      others still going; vim kept beside a full vim, and on a desktop
+gphone() {	# EXTRA-STANZAS...
+	cp "$t/dpkg/status" "$g/dpkg/status"
+	{ st xxd 2:9.2.0858-1; st vim-common 2:9.2.0858-1 install xxd; st vim-tiny 2:9.2.0858-1 install "vim-common (= 2:9.2.0858-1)"
+	  st ssl-cert 1.1.3; st gir1.2-secret-1 0.21.7-2; st libijs-0.35 0.35-16; st libgs10 10.06.0~dfsg-2 install libijs-0.35
+	  st ghostscript 10.06.0~dfsg-2 install libgs10; st cups-daemon 2.4.16-1 install "ssl-cert, gir1.2-secret-1"
+	  st cups 2.4.16-1 install "cups-daemon, ghostscript"; st gnome-backgrounds 50.0-1
+	  for x in "$@"; do printf '%s\n\n' "$x"; done; } >> "$g/dpkg/status"
+	for p in xxd ssl-cert gir1.2-secret-1 libijs-0.35 libgs10 ghostscript cups-daemon; do
+		printf 'Package: %s\nArchitecture: all\nAuto-Installed: 1\n\n' "$p"; done > "$g/extended_states"
+}
+rcheck_grp() { APT_CONFIG=$g/apt-sushi.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" "$1"; cat "$g/out"; }
+gphone
+[ "$(rcheck_grp vim)" = "remove vim-common vim-tiny xxd" ] && ok "retire vim: a phone, vim-tiny and vim-common removed, with xxd only they keep" ||
+	no "retire vim, a phone: $(rcheck_grp vim)"
+[ "$(rcheck_grp printing)" = "remove cups cups-daemon ghostscript libgs10 libijs-0.35" ] &&
+	ok "retire printing: CUPS and Ghostscript removed with the library only they keep; ssl-cert and the typelib stay" ||
+	no "retire printing, a phone: $(rcheck_grp printing)"
+[ "$(rcheck_grp wallpapers)" = "remove gnome-backgrounds" ] && ok "retire wallpapers: GNOME's wallpapers removed" ||
+	no "retire wallpapers, a phone: $(rcheck_grp wallpapers)"
+[ "$(rcheck_grp fwupd)" = "keep none" ] && ok "retire fwupd: not installed, nothing to do" || no "retire fwupd, none installed: $(rcheck_grp fwupd)"
+[ "$(rcheck_su)" = "keep none" ] && ok "retire groups: the file previewer's check unchanged by them" || no "retire, sushi beside the groups: $(rcheck_su)"
+gphone; sed -i '/^Package: xxd$/,/^$/d' "$g/extended_states"
+[ "$(rcheck_grp vim)" = "remove vim-common vim-tiny" ] && ok "retire vim: xxd installed by hand stays" ||
+	no "retire vim, xxd by hand: $(rcheck_grp vim)"
+gphone "Package: vim-nox
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 2:9.2.0858-1
+Depends: vim-common (= 2:9.2.0858-1)
+Maintainer: t <t@example.org>
+Description: v"
+[ "$(rcheck_grp vim)" = "keep fullvim vim-nox" ] && [ ! -e "$g/lib/retired-vim" ] &&
+	ok "retire vim: a full vim installed (vim-nox), vim-tiny and vim-common kept, not stamped" || no "retire vim beside vim-nox: $(rcheck_grp vim)"
+gphone "Package: printer-driver-x
+Status: install ok installed
+Priority: optional
+Architecture: all
+Version: 1.0
+Depends: cups-daemon
+Maintainer: t <t@example.org>
+Description: p"
+[ "$(rcheck_grp printing)" = "keep needed printer-driver-x" ] && [ "$(rcheck_grp wallpapers)" = "remove gnome-backgrounds" ] &&
+	[ "$(rcheck_grp vim)" = "remove vim-common vim-tiny xxd" ] &&
+	ok "retire printing: a driver someone installed needs CUPS, printing kept (named); vim and the wallpapers still go" ||
+	no "retire printing with a driver: $(rcheck_grp printing), $(rcheck_grp wallpapers)"
+gphone; sed -i '/^Package: gnome-backgrounds$/,/^$/ s/^Status: install ok installed$/Status: hold ok installed/' "$g/dpkg/status"
+[ "$(rcheck_grp wallpapers)" = "keep held gnome-backgrounds" ] && ok "retire wallpapers: held by the owner, kept" ||
+	no "retire wallpapers, held: $(rcheck_grp wallpapers)"
+gphone; : > "$g/lib/retired-vim"
+[ "$(rcheck_grp vim)" = "keep stamped" ] && ok "retire vim: stamped (done once), kept" || no "retire vim, stamped: $(rcheck_grp vim)"
+rm -f "$g/lib/retired-vim"
+gphone; sed -i '/^Package: vibeos-device-x$/,/^$/d' "$g/dpkg/status"
+[ "$(rcheck_grp vim)" = "keep desktop" ] && [ "$(rcheck_grp printing)" = "keep desktop" ] && [ ! -e "$g/lib/retired-vim" ] &&
+	ok "retire groups: no device package (a desktop), vim and printing kept, not stamped" || no "retire groups, a desktop: $(rcheck_grp vim)"
+[ "$(APT_CONFIG=$g/apt-sushi.conf VIBEOS_SU_ADMINDIR=$g/dpkg VIBEOS_SU_LIB=$g/lib sh "$HELPER" retire-check "$g/out" nosuchgroup 2>&1)" = "retire-check: no such group: nosuchgroup" ] &&
+	ok "retire-check: a group it does not know, refused" || no "retire-check, an unknown group"
+cp "$t/dpkg/status" "$g/dpkg/status"; : > "$g/extended_states"
+
 # 11. run() itself, end to end: root of a user namespace of its own (or root already), apt and dpkg installing into a
 #     root of the test's own (--root), a phone of 0.1.7 (main and system named). The helper is App Installer's own file
 #     in that root, each version's copy saying whose it is.
@@ -689,6 +794,11 @@ else
 	# GNOME's file previewer of 51, with LibreOfficeKit's chain
 	gdeb ure ""; gdeb libreoffice-common ""; gdeb libreoffice-core "libreoffice-common, ure"
 	gdeb liblibreofficekitgtk libreoffice-core; gdeb gir1.2-lokdocview-0.1 liblibreofficekitgtk; gdeb gnome-sushi gir1.2-lokdocview-0.1
+	# vim as the images up to 0.3.0 had it (xxd automatic), and the build's hidden copy of its desktop file
+	gdeb xxd ""; gdeb vim-common xxd; gdeb vim-tiny vim-common
+	mkdir -p "$E/apps"
+	printf '[Desktop Entry]\nNoDisplay=true\nName=Vim\nTryExec=vim\nExec=vim %%F\nTerminal=true\n' > "$E/apps/vim.desktop"
+	printf '[Desktop Entry]\nName=Other\nExec=other\n' > "$E/apps/other.desktop"
 	deb libv 1:0.1.7 "$W/pool/system"; deb vibeos-device-x 1:0.1.7 "$W/pool/system"; hdeb 1:0.1.7; reindex
 	printf 'Types: deb\nURIs: file:%s\nSuites: forky\nComponents: main system\nTrusted: yes\n' "$W" > "$E/etc/sources.list.d/vibeos.sources"
 	cat > "$E/apt.conf" <<CONF
@@ -703,7 +813,7 @@ CONF
 	# as root of the namespace, with the helper's places the test's own
 	asroot() {
 		$ns env APT_CONFIG="$E/apt.conf" VIBEOS_SU_ADMINDIR="$R/var/lib/dpkg" VIBEOS_SU_RUN="$E/run" \
-			VIBEOS_SU_LIB="$E/lib" VIBEOS_SU_TMP="$E/tmp" VIBEOS_SU_POWER="$t/nothing" VIBEOS_SU_PROC="$E/proc" \
+			VIBEOS_SU_LIB="$E/lib" VIBEOS_SU_TMP="$E/tmp" VIBEOS_SU_POWER="$t/nothing" VIBEOS_SU_PROC="$E/proc" VIBEOS_SU_LOCALAPPS="$E/apps" \
 			PATH="$PATH:/usr/sbin:/sbin" "$@"
 	}
 	ver() { dpkg-query --admindir="$R/var/lib/dpkg" -W -f '${Version}' "$1" 2> /dev/null; }
@@ -717,8 +827,9 @@ CONF
 	}
 	if asroot apt-get -q update > "$E/setup.log" 2>&1 &&
 		asroot apt-get -q install -y libv=1:0.1.7 vibeos-installer=1:0.1.7 vibeos-device-x=1:0.1.7 gnome-software \
-			gnome-software-plugin-deb mpv vibeos-video loupe vibeos-gallery papers vibeos-documents gnome-sushi >> "$E/setup.log" 2>&1 &&
+			gnome-software-plugin-deb mpv vibeos-video loupe vibeos-gallery papers vibeos-documents gnome-sushi vim-tiny >> "$E/setup.log" 2>&1 &&
 		[ "$(abbrev apt-config-icons)" = "ii " ] && [ "$(abbrev loupe)" = "ii " ] && [ "$(abbrev papers)" = "ii " ] &&
+		[ "$(abbrev xxd)" = "ii " ] &&
 		[ "$(abbrev libreoffice-core)" = "ii " ] &&
 		[ "$(ver vibeos-installer)" = 1:0.1.7 ] && [ -x "$R/usr/libexec/vibeos-system-update" ]; then
 		# a. App Installer alone newer
@@ -763,6 +874,14 @@ CONF
 			ok "run: a phone's file previewer removed once, with LibreOfficeKit's chain it alone kept, stamped"
 		else
 			no "run: GNOME's file previewer on a phone"; grep -iE "sushi|previewer" "$E/a.log" || true
+		fi
+		if [ "$(abbrev vim-tiny)" != "ii " ] && [ "$(abbrev vim-common)" != "ii " ] && [ "$(abbrev xxd)" != "ii " ] &&
+			[ -e "$E/lib/retired-vim" ] && [ ! -e "$E/apps/vim.desktop" ] && [ -e "$E/apps/other.desktop" ] &&
+			ordered "$E/a.log" "removing vim: vim-common vim-tiny xxd" "removed $E/apps/vim.desktop (vim's hidden launcher entry)" \
+				"removed vim"; then
+			ok "run: a phone's vim removed once with xxd, stamped; the build's hidden vim.desktop removed, another desktop file kept"
+		else
+			no "run: vim on a phone"; grep -iE "vim" "$E/a.log" || true; ls "$E/apps"
 		fi
 		# b. App Installer and the device package, GNOME Software reinstalled by hand before
 		asroot apt-get -q install -y gnome-software >> "$E/setup.log" 2>&1 || true

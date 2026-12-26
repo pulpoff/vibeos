@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-navi\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-14 00:09+0100\n"
+"POT-Creation-Date: 2026-12-24 04:26+0100\n"
 "PO-Revision-Date: 2026-11-23 04:00+0100\n"
 "Last-Translator: pulpoff\n"
 "Language-Team: German\n"
@@ -69,6 +69,7 @@ msgstr "Zurück"
 msgid "Destination"
 msgstr "Ziel"
 
+#. the menu over the map: a phone's and a car screen's (a tablet's is in its rail)
 #: src/navi-main.c src/navi-panels.c
 msgid "Menu"
 msgstr "Menü"
@@ -787,9 +788,20 @@ msgstr "Dort wurde keine Route gefunden. Wähle einen Ort an einer Straße."
 msgid "The route server cannot be reached. Check the connection."
 msgstr "Der Routenserver ist nicht erreichbar. Prüfe die Verbindung."
 
+#. TRANSLATORS: over the map while Location (Settings, Location) is off for every
+#. app; a tap on it offers to turn it on
+#: src/navi-window.c
+msgid "Location is off. Tap to turn it on."
+msgstr "Standort ist aus. Tippe, um ihn einzuschalten."
+
 #: src/navi-window.c
 msgid "No GPS – showing your approximate location"
 msgstr "Kein GPS – ungefährer Standort"
+
+#. TRANSLATORS: over the map when the user has not allowed Navi the location (Settings, Location)
+#: src/navi-window.c
+msgid "Navi may not use your location. Allow it in Settings, Location."
+msgstr "Navi darf deinen Standort nicht verwenden. Erlaube es in Einstellungen, Standort."
 
 #: src/navi-window.c
 msgid "Dropped pin"

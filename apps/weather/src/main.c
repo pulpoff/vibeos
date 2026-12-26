@@ -64,6 +64,13 @@ typedef struct {
   char            *geo_client;   /* the GeoClue client object, while it looks */
   guint            geo_signal, geo_timeout;
   gboolean         geo_asked;
+  /* Location off (vibeos-location.h): the shell asked to turn it on, by itself once a run and at each reload; the page
+   * locates itself once it is on */
+  VibeosLocationWatch *location;
+  gboolean         location_waiting;  /* the page waits for Location to go on */
+  gboolean         location_asked, location_asking;
+  gboolean         location_ask_later;  /* the page's own ask, for when the window is in front */
+  GCancellable    *cancel;            /* the shell's question, cancelled as the page goes */
   GtkWidget       *marks[WX_UNITS];   /* Settings' check marks, while it shows */
 } Page;
 
@@ -1052,10 +1059,62 @@ geo_stop (Page *p)
 }
 
 static void
+location_answered (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gboolean on = vibeos_location_ask_finish (res, &error);
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return;   /* the page is gone */
+  Page *p = data;
+  p->location_asking = FALSE;
+  if (error)
+    g_message ("location: the shell cannot ask: %s", error->message);
+  else
+    g_message ("location: %s", on ? "turned on" : "stays off");
+  /* on: the watch locates the page again (location_on) */
+}
+
+/* Location is off: the shell's "Turn on Location?"; user_action for reload and "Use my location" (always asked), else
+ * the page's own need (once a run, and not after the user's Not now) */
+static void
+ask_location (Page *p, gboolean user_action)
+{
+  if (p->location_asking || (!user_action && p->location_asked))
+    return;
+  /* the page's own ask while the window is not in front yet (it has just been presented): the shell asks only for
+   * the app in front, so the ask waits for it (on_active) */
+  p->location_ask_later = !user_action && !gtk_window_is_active (GTK_WINDOW (p->win));
+  if (p->location_ask_later)
+    return;
+  p->location_asked = TRUE;
+  p->location_asking = TRUE;
+  if (!p->cancel)
+    p->cancel = g_cancellable_new ();
+  vibeos_location_ask ("vibeos.Weather", user_action, p->cancel, location_answered, p);
+}
+
+static void
+location_off (Page *p, gboolean user_action)
+{
+  p->location_waiting = TRUE;
+  nowhere (p, WX_NOWHERE_LOCATION_OFF);
+  ask_location (p, user_action);
+}
+
+static void
 geo_failed (Page *p, const char *what, GError *error)
 {
   g_message ("location: %s: %s", what, error ? error->message : "none");
   geo_stop (p);
+  /* turned down moments after Location went on (GeoClue not told yet): the watch tries again in a second */
+  if (error && vibeos_location_watch_refused (p->location)) {
+    p->location_waiting = TRUE;
+    return;
+  }
+  if (vibeos_location_error_is_off (error)) {
+    location_off (p, FALSE);
+    return;
+  }
   nowhere (p, WX_NOWHERE_OFF);
 }
 
@@ -1151,10 +1210,16 @@ on_geo_client (GObject *src, GAsyncResult *res, gpointer data)
 }
 
 static void
-locate (Page *p)
+locate (Page *p, gboolean user_action)
 {
   if (p->geo_client || p->geo_asked)
     return;
+  /* Location off: GeoClue would only turn the page down */
+  if (!vibeos_location_enabled ()) {
+    location_off (p, user_action);
+    return;
+  }
+  p->location_waiting = FALSE;
   if (!p->system) {
     g_autoptr (GError) error = NULL;
     p->system = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
@@ -1204,14 +1269,33 @@ weather_app_city (Page *p)
   return TRUE;
 }
 
-/* where the page is for: a chosen city stays, and is shown already; otherwise GNOME Weather's or the phone's */
+/* where the page is for: a chosen city stays, and is shown already; otherwise GNOME Weather's or the phone's.
+ * user_action: reload, "Use my location" */
 static void
-where (Page *p)
+where (Page *p, gboolean user_action)
 {
   if (p->city)
     return;
   if (!weather_app_city (p))
-    locate (p);
+    locate (p, user_action);
+}
+
+static void
+on_active (GObject *win, GParamSpec *pspec, Page *p)
+{
+  if (p->location_ask_later && p->location_waiting && gtk_window_is_active (GTK_WINDOW (win)))
+    ask_location (p, FALSE);
+}
+
+/* Location went on, however it went on: the page that waited for it locates itself */
+static void
+location_on (gpointer data)
+{
+  Page *p = data;
+  if (!p->location_waiting)
+    return;
+  p->location_waiting = FALSE;
+  where (p, FALSE);
 }
 
 /* vibeos.Weather has the key: a schema compiled before it was added has not */
@@ -1285,7 +1369,7 @@ use_my_location (Page *p)
     g_settings_reset (p->settings, "city");
   if (has_key (p, "city-language"))
     g_settings_reset (p->settings, "city-language");
-  where (p);
+  where (p, TRUE);
 }
 
 static void
@@ -1295,6 +1379,9 @@ page_free (Page *p)
   g_signal_handlers_disconnect_by_data (vibeos_text_get_default (), p);
   g_clear_pointer (&p->forecast, json_node_unref);
   geo_stop (p);
+  g_cancellable_cancel (p->cancel);
+  g_clear_object (&p->cancel);
+  g_clear_pointer (&p->location, vibeos_location_watch_free);
   g_clear_object (&p->system);
   g_clear_object (&p->settings);
   g_free (p->city);
@@ -1978,7 +2065,7 @@ refresh_clicked (GtkWidget *b, Page *p)
 {
   if (p->have_place)
     fetch (p);
-  where (p);
+  where (p, TRUE);
 }
 
 /* a tablet's window mode (libvibeos's vibeos-window-mode.h): out of full screen into a window, or back */
@@ -2101,7 +2188,10 @@ activate (GtkApplication *app, gpointer data)
     waiting (p, _("Finding where you are…"));
   /* a name kept from before the language changed: in the interface's, as soon as it comes */
   name_again (p);
-  where (p);
+  /* Location going on, for a page that waits for it; the window in front, for the page's own ask */
+  p->location = vibeos_location_watch_new (location_on, p);
+  g_signal_connect (win, "notify::is-active", G_CALLBACK (on_active), p);
+  where (p, FALSE);
 }
 
 /* libvibeos's colours, font, text sizes and icons, for the whole page */

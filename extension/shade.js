@@ -260,7 +260,7 @@ export const Shade = GObject.registerClass({
         this._syncSkin();
     }
 
-    // The Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space), or none: taken up while the shade is
+    // The Top shade's sculpted look (Settings: Business, Space), or none: taken up while the shade is
     // shut (else once it has closed), its pictures baked then
     _syncSkin() {
         if (this._f > 0 || this._tracking || this._anim) {

@@ -11,6 +11,7 @@
  *   vibeos-time-picker.h  the clock-face time picker and its dialog
  *   vibeos-locale.h       dates and times in the user's language, the 12/24-hour setting, locales' names, the
  *                         session's language changed at once
+ *   vibeos-location.h     Location's switch, the system's offer to turn it on, and its going on followed
  *   vibeos-clamp.h        a column no wider than a maximum, centred (a page's content on a tablet)
  *   vibeos-fit-label.h    a label drawn smaller where its words do not fit, before any breaks
  *
@@ -32,6 +33,7 @@
 #include "vibeos-dialog.h"
 #include "vibeos-time-picker.h"
 #include "vibeos-locale.h"
+#include "vibeos-location.h"
 #include "vibeos-restart.h"
 #include "vibeos-layout.h"
 #include "vibeos-page-stack.h"

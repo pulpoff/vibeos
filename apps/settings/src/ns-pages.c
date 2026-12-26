@@ -171,6 +171,15 @@ visible_as_got (GObject *src, GAsyncResult *res, gpointer label)
   g_object_unref (label);
 }
 
+/* what Connection preferences has, under its row */
+static const char *
+connection_summary (gboolean printing, gboolean nfc)
+{
+  if (nfc)
+    return printing ? _("Bluetooth, NFC, sharing, printing") : _("Bluetooth, NFC, sharing");
+  return printing ? _("Bluetooth, sharing, printing") : _("Bluetooth, sharing");
+}
+
 /* Android 17's: pairing and the saved devices first, the connections' settings on a page of their own, and the
  * name the others see at the end */
 void
@@ -184,7 +193,7 @@ ns_page_connected_devices (GtkWidget *row, gpointer data)
   page_row (g, "go-next-symbolic", _("See all"), NULL, ns_page_bluetooth);
   g = ns_group (c, NULL);
   g_autofree char *cups = g_find_program_in_path ("lpstat");
-  page_row (g, NULL, _("Connection preferences"), cups ? _("Bluetooth, sharing, printing") : _("Bluetooth, sharing"),
+  page_row (g, NULL, _("Connection preferences"), connection_summary (cups != NULL, ns_caps_has (NS_CAP_NFC)),
             ns_page_connection_preferences);
   /* TRANSLATORS: %s is the device name; quote it as the language does */
   g_autofree char *name = g_strdup_printf (_("Visible as “%s” to other devices"), g_get_host_name ());
@@ -206,11 +215,36 @@ ns_page_connection_preferences (GtkWidget *row, gpointer data)
   NsPage *page = ns_page_new (_("Connection preferences"), &c);
   GtkWidget *g = ns_group (c, NULL);
   page_row (g, "bluetooth-symbolic", _("Bluetooth"), NULL, ns_page_bluetooth);
+  if (ns_caps_has (NS_CAP_NFC))
+    page_row (g, "vibeos-nfc-symbolic", _("NFC"), NULL, ns_page_nfc);
   page_row (g, "emblem-shared-symbolic", _("Sharing"), _("Device name, visibility"), ns_page_sharing);
   /* printing needs CUPS, which a phone rarely has: GNOME Settings' page, only when it is there */
   g_autofree char *cups = g_find_program_in_path ("lpstat");
   if (cups)
     page_row (g, "printer-symbolic", _("Printing"), NULL, ns_page_printers);
+  ns_push (page);
+}
+
+/* ---- NFC ----
+ *
+ * Android's NFC page: its switch, which the quick settings' NFC tile turns too (vibeos.Shell nfc-enabled: the shell
+ * reads tags with it, extension/nfc.js), and what it does. As Android's "Require device unlock for NFC" always on,
+ * tags are read only while the device is unlocked; nothing pays or stands in for a card. */
+void
+ns_page_nfc (GtkWidget *row, gpointer data)
+{
+  GtkWidget *c;
+  NsPage *page = ns_page_new (_("NFC"), &c);
+  GSettings *s = ns_page_settings (page, "vibeos.Shell");
+  GtkWidget *g = ns_group (c, NULL);
+  if (ns_has_key (s, "nfc-enabled"))
+    ns_row_switch (g, _("Use NFC"), NULL, s, "nfc-enabled");
+  ns_footnote (c, ns_device_text (_("While NFC is on and the phone is unlocked, it reads the NFC tags and stickers "
+                                    "held to it: a link opens in its app, a text can be copied and a contact added to "
+                                    "Contacts. Contactless payments are not supported."),
+                                  _("While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers "
+                                    "held to it: a link opens in its app, a text can be copied and a contact added to "
+                                    "Contacts. Contactless payments are not supported.")));
   ns_push (page);
 }
 

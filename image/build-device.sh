@@ -152,6 +152,23 @@ boost() {
 	POSTINST_BOOST=$(boost_handover)
 	log "input-boost: its drop-in device.conf ($(sha256sum < "$P/etc/systemd/system/input-boost.service.d/device.conf" | cut -c1-16)), enabled by the postinst; Depends: vibeos-daemons (>= $VIBEOS_DAEMONS_MIN)"
 }
+# wifi_idle [LINE...]: vibeos-wifi-idle (vibeos-daemons: a Broadcom Wi-Fi chip's power save while the phone is not in
+# use), enabled by the postinst from the next boot, with LINE... as its drop-in if any. Only for brcmfmac: on other
+# drivers it ends at once. The package depends on VIBEOS_DAEMONS_WIFI_MIN, the first vibeos-daemons that has it
+wifi_idle() {
+	: "${VIBEOS_DAEMONS_WIFI_MIN:?set VIBEOS_DAEMONS_WIFI_MIN (image/local.conf): the first vibeos-daemons with vibeos-wifi-idle}"
+	dpkg --validate-version "$VIBEOS_DAEMONS_WIFI_MIN" 2>/dev/null ||
+		{ echo "VIBEOS_DAEMONS_WIFI_MIN=$VIBEOS_DAEMONS_WIFI_MIN: not a version" >&2; exit 1; }
+	if [ $# -gt 0 ]; then
+		install -d "$P/etc/systemd/system/vibeos-wifi-idle.service.d"
+		printf '%s\n' "# $DEV's settings for vibeos-wifi-idle (see /usr/sbin/vibeos-wifi-idle)" "$@" \
+			> "$P/etc/systemd/system/vibeos-wifi-idle.service.d/device.conf"
+		chmod 644 "$P/etc/systemd/system/vibeos-wifi-idle.service.d/device.conf"
+	fi
+	POSTINST_EXTRA="$POSTINST_EXTRA vibeos-wifi-idle.service"
+	WIFI_IDLE_DEP="vibeos-daemons (>= $VIBEOS_DAEMONS_WIFI_MIN)"
+	log "vibeos-wifi-idle: enabled by the postinst${1:+, with a drop-in}; Depends: $WIFI_IDLE_DEP"
+}
 # boost_handover: the postinst's part, at configure. A touchboost.py running (0.1.5's POCO and Tab S5e: the upgrade
 # has removed its files, not stopped it) gives way to input-boost now, not at the next boot; never are both
 # writing min_freq. The POCO's touchboost.py leaves its floors where they are on a stop (no SIGTERM handler):
@@ -211,9 +228,13 @@ EOF
 # video CODECS: the codecs Video Player decodes on the device's V4L2 decoder ([Video] hwdec-codecs, mpv's names);
 # the others are decoded in software. Only codecs seen to play cleanly there, a second film opening fine after
 # the first: a decoder that takes a codec and then fails leaves the film broken, or the decoder stuck until a reboot
+# video CODECS [WEB-CODECS]: WEB-CODECS, the codecs the Browser decodes there ([Video] web-codecs, the same names), only
+# where GStreamer's V4L2 decoder plays them cleanly too; without it the Browser decodes every codec in software
 video() {
-	printf '%s\n' "# Video Player: the codecs this device's hardware decoder plays cleanly (mpv's names); the others are" \
-		"# decoded in software" "[Video]" "hwdec-codecs=$1" | install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/video.conf"
+	{ printf '%s\n' "# Video Player: the codecs this device's hardware decoder plays cleanly (mpv's names); the others are" \
+		"# decoded in software" "[Video]" "hwdec-codecs=$1"
+	[ -z "${2:-}" ] || printf '%s\n' "# the Browser: the codecs it decodes there (the same names)" "web-codecs=$2"
+	} | install -D -m 644 /dev/stdin "$P/usr/share/vibeos-device/video.conf"
 }
 # repack PKG: a .deb of PKG as the mounted k22 root ($KR) has it installed: its status stanza as the control file,
 # its files from its .list, each checked against its .md5sums (for a Debian version the archive no longer has)
@@ -272,7 +293,7 @@ regdb_append() {
 	log "initramfs $(basename "$1"): regulatory.db and .p7s appended (at byte $n, padded to $(((n + 3) / 4 * 4)))"
 	REGDB_RD=done
 }
-DEPS= DESC= KVER= POSTINST_EXTRA= POSTINST_SH= REGDB_KERNEL= REGDB_RD= POSTINST_BOOST=
+DEPS= DESC= KVER= POSTINST_EXTRA= POSTINST_SH= REGDB_KERNEL= REGDB_RD= POSTINST_BOOST= WIFI_IDLE_DEP=
 POSTINST_LATE= POSTINST_TRIGGERED= TRIGGERS=
 
 case $DEV in
@@ -430,6 +451,15 @@ s10e)
 	# No speed caps (the owner, 2026-12-24: every core up to its full speed, with schedutil taking them down at idle):
 	# s10e-speed-caps.service (2026-12-19: big cores 1976 MHz, middle 2002) is gone; the postinst below lifts the caps
 	# an upgrade from a package with it leaves set
+	# The cameras' tuning files (2026-12-20, the owner: Samsung's colour matrices): image/s10e/libcamera's in place of
+	# the stage's (10-30: the black level and a set borrowed from postmarketOS's s5kjn1/imx800). Their CCMs come from
+	# the stock camera HAL's calibration; each file says from where. The stage's copies must be the ones replaced
+	for e in s5k2l4:9af417c00e649a26 s5k3j1:c98161a4806e5530 s5k3p9:232792a46afa2b13; do
+		f=usr/share/libcamera/ipa/simple/${e%%:*}.yaml
+		[ "$(sha256sum < "$P/$f" | cut -c1-16)" = "${e#*:}" ] || { echo "the stage's /$f is not ${e#*:}: look at it before replacing it" >&2; exit 1; }
+		install -m 644 "$T/s10e/libcamera/${e%%:*}.yaml" "$P/$f"
+	done
+	log "camera tuning S10e: s5k2l4, s5k3j1, s5k3p9 <- s10e/libcamera (the stock HAL's colour matrices)"
 	# The Galaxy S10 and S10+ run this package too (2026-12-19; their U-Boot devicetrees, patches/u-boot-s10e 0008, and
 	# their DECON and panel modules, s10e/make-s10-device-deb.sh). s10e-model says which of the three phones this is,
 	# from the devicetree's compatible: the accelerometer's matrix (61-s10e-sensors.rules), the host name and the name
@@ -586,6 +616,10 @@ s10e)
 	# 156-572 MHz curve, inside the 16.7 ms of a 60 Hz frame (an estimate: the GPU's voltages are not exposed). The
 	# hold stays 1000 ms; panfrost is loaded by s10e-gpu-load
 	boost "[Unit]" "After=s10e-gpu-load.service" "[Service]" "Environment=INPUT_BOOST_GPU_HZ=433000000"
+	# the BCM4375's radio back to sleep 200 ms after the last frame (brcmfmac asks for 2 s), and while the screen is off
+	# with Wi-Fi still up (music or a download keeping the phone awake, gateway mode: s10e-minimal unloads Wi-Fi only
+	# before a sleep) every third beacon and the LAN's broadcast and multicast kept in the chip (2026-12-24)
+	wifi_idle
 	# boot: U-Boot (recovery, and boot for a whole-phone install): the first 4 MiB of v51-pinsleep (the S10e
 	# kit's default since 11-1x, r7's zip); the kernel, initramfs and arguments are in /boot/s10e above
 	head -c 4194304 "${S10E_UBOOT:?set S10E_UBOOT}" > "$W/boot/uboot.img"
@@ -596,8 +630,8 @@ s10e)
 	DESC="Galaxy S10e (beyond0lte), also the Galaxy S10 and S10+ (beyond1lte, beyond2lte): kernel 7.2.15-s10e-2 in /boot/s10e (U-Boot in recovery boots it), its modules, the vendor firmware, modem, sleep, GPU, audio, camera and sensor settings"
 	# 61-s10e-sensors.rules' proximity level of 0.5 (the screen off at the ear in a call, 2026-12-24): an
 	# iio-sensor-proxy before 3.9-1+vibeos3 reads it as 0 and leaves the sensor out, and s10e-sensors would then take
-	# the hub for broken and rebind it at each screen-on
-	DEPS="iio-sensor-proxy (>= 3.9-1+vibeos3)"
+	# the hub for broken and rebind it at each screen-on. Its PROXIMITY_POLL_MS of 50 needs 3.9-1+vibeos4
+	DEPS="iio-sensor-proxy (>= 3.9-1+vibeos4)"
 	;;
 poco)
 	# The POCO X3 NFC as its k22 ROM ran on the phone (11-17 hardware check: cameras, speaker/mic, keyboard,
@@ -1471,8 +1505,10 @@ for f in "$W"/debs/firmware-*.deb; do
 	done || exit 1
 	rm -rf "${FX:?}"
 done
-# the package; input-boost's device floors need the vibeos-daemons that reads them (boost)
+# the package; input-boost's device floors need the vibeos-daemons that reads them (boost), vibeos-wifi-idle the one
+# that has it (wifi_idle)
 [ -z "$POSTINST_BOOST" ] || DEPS="${DEPS:+$DEPS, }vibeos-daemons (>= $VIBEOS_DAEMONS_MIN)"
+[ -z "$WIFI_IDLE_DEP" ] || DEPS="${DEPS:+$DEPS, }$WIFI_IDLE_DEP"
 cat > "$P/DEBIAN/control" <<EOF
 Package: vibeos-device-$DEV
 Version: $V

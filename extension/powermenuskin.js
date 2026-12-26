@@ -1,4 +1,4 @@
-// The power menu (powermenu.js) in a sculpted look of the Top shade (Settings: VibeOS Business, VibeOS Space): its
+// The power menu (powermenu.js) in a sculpted look of the Top shade (Settings: Business, Space): its
 // panel the look's plate (PART.CARD: Business's leather in rose gold, Space's gunmetal), its buttons the look's coins
 // lit, each with its icon. The menu is built anew at each opening; its pictures are baked when the look is chosen,
 // on stand-ins kept hidden in its layer (their pictures pinned: skin.js setPinned), so an opening finds them all and

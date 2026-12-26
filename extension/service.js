@@ -160,8 +160,29 @@ const IFACE = `<node>
       <arg type="s" name="app_id" direction="in"/>
       <arg type="b" name="confirmed" direction="out"/>
     </method>
+    <!-- Android's location settings dialog: an app that needs the phone's position while Location
+         (org.gnome.system.location enabled) is off asks, and the shell offers "Turn on Location?" with Turn on, Not
+         now and Settings (locationprompt.js). on: whether Location is on once the question is over, true at once when
+         it is on already; the reply waits for the user, so call it without a timeout. app_id: the caller's desktop
+         file id without ".desktop", which the question names. user_action: true for a tap of the user's (the app's
+         "Location is off" line, its my-location button), which always asks; false for the app's own need (its
+         start), which asks only while the app is in front and never after its Not now, until Location is next
+         turned on. Not asked while the phone is locked or its screen off. Apps never write the switch themselves:
+         they start GeoClue again when it goes on (libvibeos's vibeos-location.h) -->
+    <method name="AskLocation">
+      <arg type="s" name="app_id" direction="in"/>
+      <arg type="b" name="user_action" direction="in"/>
+      <arg type="b" name="on" direction="out"/>
+    </method>
   </interface>
 </node>`;
+
+// what a launch grows out of when no window of the caller's gives a box: a small one in the screen's middle
+function middleBox() {
+    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+    const s = Math.min(area.width, area.height) / 5;
+    return {x: area.x + (area.width - s) / 2, y: area.y + (area.height - s) / 2, w: s, h: s};
+}
 
 export class Service {
     constructor(home) {
@@ -179,6 +200,7 @@ export class Service {
         this._enrolling = new Map();    // app id -> {sender, watch}: who sets a fingerprint up (FingerprintEnrolling)
         this.enrollingChanged = null;   // sidefps.js's: called when that changes
         this._confirming = false;       // an app's ConfirmOwner waits for the bouncer
+        this._locationPrompts = null;   // AskLocation's
         this._overlap = 0;
         this._power = null;
         this._powerId = 0;
@@ -272,9 +294,7 @@ export class Service {
                     const buf = opener.get_buffer_rect();
                     box = {x: buf.x + from[0], y: buf.y + from[1], w: from[2], h: from[3]};
                 } else {
-                    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
-                    const s = Math.min(area.width, area.height) / 5;
-                    box = {x: area.x + (area.width - s) / 2, y: area.y + (area.height - s) / 2, w: s, h: s};
+                    box = middleBox();
                 }
                 this._launch.open(app, box, uri, opener);
                 invocation.return_value(null);
@@ -383,6 +403,24 @@ export class Service {
         };
         keyguard.lock();
         keyguard.dismissThen(() => once(true), () => once(false));
+    }
+
+    AskLocationAsync([appId, userAction], invocation) {
+        const answer = on => invocation.return_value(new GLib.Variant('(b)', [on]));
+        if (!this._locationPrompts) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.Failed', 'The shell cannot ask for Location');
+            return;
+        }
+        this._locationPrompts.ask(appId, userAction, invocation.get_connection(), invocation.get_sender())
+            .then(answer, e => {
+                logError(e, 'vibeos: the Location question');
+                answer(false);
+            });
+    }
+
+    // locationprompt.js's LocationPrompts, which AskLocation asks
+    setLocationPrompts(prompts) {
+        this._locationPrompts = prompts;
     }
 
     setKeyguard(keyguard) {
@@ -558,6 +596,11 @@ export class Service {
     // the side button's recents (keylaunch.js)
     toggleRecents() {
         this._nav.toggleRecents();
+    }
+
+    // A link or a file the shell itself opens in @app (an NFC tag's, nfc.js): as Open's with no window of the caller's
+    openUri(app, uri) {
+        this._launch.open(app, middleBox(), uri, null);
     }
 
     // An app a key opens (keylaunch.js), with the launch's animation out of a box in the screen's middle, as an app

@@ -4,6 +4,7 @@ usr/share/applications/vibeos.Settings.desktop
 apps/settings/data/vibeos.Settings.metainfo.xml usr/share/metainfo
 usr/share/dbus-1/services/vibeos.Settings.service
 usr/share/icons/hicolor/scalable/apps/vibeos.Settings.svg
+usr/share/icons/hicolor/scalable/status/vibeos-nfc-symbolic.svg
 usr/share/locale/*/LC_MESSAGES/vibeos-settings.mo
 usr/bin/gnome-control-center
 usr/share/applications/gnome-*-panel.desktop

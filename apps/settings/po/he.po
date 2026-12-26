@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-settings\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-23 06:02+0100\n"
+"POT-Creation-Date: 2026-12-25 16:46+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Hebrew\n"
@@ -296,8 +296,11 @@ msgid "Data usage"
 msgstr "שימוש בנתונים"
 
 #: src/main.c
-msgid "mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
-msgstr "חבילת גלישה נתונים wifi תעבורה אפליקציות שימוש מחזור אזהרה מגבלה מגה-בייט ג׳יגה-בייט"
+msgid ""
+"mobile data wifi traffic app usage cycle warning limit megabytes gigabytes"
+msgstr ""
+"חבילת גלישה נתונים wifi תעבורה אפליקציות שימוש מחזור אזהרה מגבלה מגה-בייט "
+"ג׳יגה-בייט"
 
 #: src/main.c src/ns-datausage.c src/ns-net.c
 msgid "Data warning"
@@ -332,6 +335,15 @@ msgstr "העדפות חיבור"
 #: src/main.c
 msgid "bluetooth sharing printing"
 msgstr "bluetooth שיתוף הדפסה"
+
+# android: Settings nfc_quick_toggle_title
+#: src/main.c src/ns-pages.c
+msgid "NFC"
+msgstr "NFC"
+
+#: src/main.c
+msgid "nfc tag tags sticker stickers near field contactless"
+msgstr "nfc תג תגים מדבקה מדבקות ללא מגע שדה קרוב"
 
 #: src/main.c src/ns-bt.c src/ns-pages.c
 msgid "Sharing"
@@ -745,7 +757,7 @@ msgid "Status"
 msgstr "סטטוס"
 
 # android: Settings bluetooth_disable_hw_offload_dialog_cancel (several translations, short)
-#: src/ns-accounts.c src/ns-pattern.c src/ns-ui.c
+#: src/ns-accounts.c src/ns-net.c src/ns-pattern.c src/ns-ui.c
 msgid "Cancel"
 msgstr "ביטול"
 
@@ -1871,6 +1883,7 @@ msgstr "נעשה שימוש ב-%s"
 msgid "%s warning"
 msgstr "אזהרה – %s"
 
+#. a bezel while Space is the UI
 #: src/ns-datausage.c
 msgid "Data warning and cycle"
 msgstr "אזהרה ומחזור"
@@ -1890,12 +1903,18 @@ msgid "Mobile data"
 msgstr "חבילת גלישה"
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your phone. It may be different from your carrier's measurements."
-msgstr "השימוש בנתונים נמדד על ידי הטלפון. הוא עשוי להיות שונה מהמדידות של הספק."
+msgid ""
+"Data usage is measured by your phone. It may be different from your "
+"carrier's measurements."
+msgstr ""
+"השימוש בנתונים נמדד על ידי הטלפון. הוא עשוי להיות שונה מהמדידות של הספק."
 
 #: src/ns-datausage.c
-msgid "Data usage is measured by your tablet. It may be different from your carrier's measurements."
-msgstr "השימוש בנתונים נמדד על ידי הטאבלט. הוא עשוי להיות שונה מהמדידות של הספק."
+msgid ""
+"Data usage is measured by your tablet. It may be different from your "
+"carrier's measurements."
+msgstr ""
+"השימוש בנתונים נמדד על ידי הטאבלט. הוא עשוי להיות שונה מהמדידות של הספק."
 
 #: src/ns-datausage.c
 msgid "No data used in this period"
@@ -1930,7 +1949,7 @@ msgid "App info"
 msgstr "פרטי האפליקציה"
 
 # android: Settings apn_not_set_for_mvno (several translations, short)
-#: src/ns-datausage.c src/ns-system.c src/ns-ui.c
+#: src/ns-datausage.c src/ns-net.c src/ns-system.c src/ns-ui.c
 msgid "Not set"
 msgstr "לא הוגדר"
 
@@ -1963,12 +1982,20 @@ msgid "Set data warning"
 msgstr "הגדרת אזהרה לגבי שימוש בנתונים"
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this phone measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "תופיע התראה כשהנתונים שהטלפון הזה מדד יגיעו לסף האזהרה. הם עשויים להיות שונים מהמדידות של הספק."
+msgid ""
+"A notification says when the data this phone measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"תופיע התראה כשהנתונים שהטלפון הזה מדד יגיעו לסף האזהרה. הם עשויים להיות "
+"שונים מהמדידות של הספק."
 
 #: src/ns-datausage.c
-msgid "A notification says when the data this tablet measured reaches the warning. It may be different from your carrier's measurements."
-msgstr "תופיע התראה כשהנתונים שהטאבלט הזה מדד יגיעו לסף האזהרה. הם עשויים להיות שונים מהמדידות של הספק."
+msgid ""
+"A notification says when the data this tablet measured reaches the warning. "
+"It may be different from your carrier's measurements."
+msgstr ""
+"תופיע התראה כשהנתונים שהטאבלט הזה מדד יגיעו לסף האזהרה. הם עשויים להיות "
+"שונים מהמדידות של הספק."
 
 #. TRANSLATORS: Data usage's summary: the data used (“1.20 GB”), on mobile data or on Wi-Fi, and the cycle's
 #. * dates (“Dec 1 – 31”)
@@ -2339,7 +2366,7 @@ msgstr ""
 # android: Settings security_settings_fingerprint_enroll_dialog_delete (several translations, short)
 #. android: Settings security_settings_fingerprint_enroll_dialog_delete
 #. android: Settings unlock_disable_frp_warning_ok
-#: src/ns-fingerprint.c src/ns-shell.c
+#: src/ns-fingerprint.c src/ns-net.c src/ns-shell.c
 msgid "Delete"
 msgstr "מחיקה"
 
@@ -2802,6 +2829,92 @@ msgstr ""
 "מכשירים אחרים משתמשים בחבילת הגלישה של הטאבלט. ה-Wi-Fi כבוי כל עוד נקודת "
 "האינטרנט פועלת."
 
+# android: Settings error_name_empty
+#. TRANSLATORS: Android's error_name_empty; "Name" is the field's title
+#: src/ns-net.c
+msgid "The Name field can't be empty."
+msgstr "השדה 'שם' לא יכול להיות ריק."
+
+# android: Settings error_apn_empty
+#. TRANSLATORS: Android's error_apn_empty
+#: src/ns-net.c
+msgid "The APN can't be empty."
+msgstr "‏ה-APN לא יכול להיות ריק."
+
+#: src/ns-net.c
+msgid "The APN can have at most 64 characters."
+msgstr "‏ה-APN יכול להכיל עד 64 תווים."
+
+#. TRANSLATORS: NetworkManager's rule for an APN: the Latin letters, the digits and these three marks
+#: src/ns-net.c
+msgid ""
+"The APN can only have the letters A to Z, digits, dots (.), hyphens (-) and "
+"underscores (_)."
+msgstr ""
+"‏ה-APN יכול להכיל רק את האותיות A עד Z, ספרות, נקודות (.), מקפים (-) וקווים "
+"תחתונים (_)."
+
+#: src/ns-net.c
+msgid "Could not delete it"
+msgstr "לא ניתן היה למחוק"
+
+#: src/ns-net.c
+msgid "Delete this APN?"
+msgstr "למחוק את ה-APN הזה?"
+
+# android: Settings apn_edit
+#: src/ns-net.c
+msgid "Edit access point"
+msgstr "עריכת נקודת גישה"
+
+# android: Settings apn_name
+#. TRANSLATORS: an access point name's own name (Android's apn_name), not a person's
+#: src/ns-net.c
+msgctxt "APN"
+msgid "Name"
+msgstr "שם"
+
+# android: Settings apn_user
+#: src/ns-net.c
+msgid "Username"
+msgstr "שם משתמש"
+
+#. TRANSLATORS: a password row's state while editing: the stored password stays
+#: src/ns-net.c
+msgid "Unchanged"
+msgstr "ללא שינוי"
+
+# android: Settings apn_auth_entries[0]
+#: src/ns-net.c
+msgctxt "APN authentication"
+msgid "None"
+msgstr "ללא"
+
+# android: Settings apn_auth_entries[3]
+#: src/ns-net.c
+msgid "PAP or CHAP"
+msgstr "‏PAP או CHAP"
+
+# android: Settings apn_auth_type
+#: src/ns-net.c
+msgid "Authentication type"
+msgstr "סוג אימות"
+
+# android: Settings apn_protocol
+#: src/ns-net.c
+msgid "APN protocol"
+msgstr "‏פרוטוקול APN"
+
+# android: Settings save (several translations, short)
+#: src/ns-net.c src/ns-system.c src/ns-ui.c
+msgid "Save"
+msgstr "שמירה"
+
+# android: Settings menu_delete
+#: src/ns-net.c
+msgid "Delete APN"
+msgstr "‏מחיקת APN"
+
 #: src/ns-net.c
 msgid "No modem"
 msgstr "אין מודם"
@@ -2814,6 +2927,12 @@ msgstr "בשימוש"
 #: src/ns-net.c
 msgid "Automatic APN"
 msgstr "APN אוטומטי"
+
+# android: Settings menu_new
+#. Android's New APN
+#: src/ns-net.c
+msgid "New APN"
+msgstr "‏הוספת APN חדש"
 
 #: src/ns-net.c
 msgid "Could not set network mode"
@@ -3085,11 +3204,6 @@ msgstr "מהירות קישור"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-# android: Settings save (several translations, short)
-#: src/ns-net.c src/ns-system.c src/ns-ui.c
-msgid "Save"
-msgstr "שמירה"
-
 #: src/ns-net.c
 msgid "The proxy is the same on every network."
 msgstr "שרת ה-Proxy זהה בכל הרשתות."
@@ -3256,6 +3370,14 @@ msgstr "VPN, רשת קווית, שרת Proxy"
 msgid "Visible as “%s” to other devices"
 msgstr "גלוי למכשירים אחרים בשם \"%s\""
 
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing, printing"
+msgstr "Bluetooth, NFC, שיתוף, הדפסה"
+
+#: src/ns-pages.c
+msgid "Bluetooth, NFC, sharing"
+msgstr "Bluetooth, NFC, שיתוף"
+
 # android: Settings connected_device_other_device_title
 #: src/ns-pages.c
 msgid "Other devices"
@@ -3287,6 +3409,19 @@ msgstr "Bluetooth, שיתוף"
 #: src/ns-pages.c
 msgid "Device name, visibility"
 msgstr "שם המכשיר, חשיפה"
+
+# android: Settings nfc_main_switch_title
+#: src/ns-pages.c
+msgid "Use NFC"
+msgstr "‏שימוש ב-NFC"
+
+#: src/ns-pages.c
+msgid "While NFC is on and the phone is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "כל עוד NFC מופעל והטלפון לא נעול, הוא קורא תגים ומדבקות NFC שמקרבים אליו: קישור נפתח באפליקציה שלו, אפשר להעתיק טקסט ולהוסיף איש קשר לאנשי קשר. אין תמיכה בתשלומים ללא מגע."
+
+#: src/ns-pages.c
+msgid "While NFC is on and the tablet is unlocked, it reads the NFC tags and stickers held to it: a link opens in its app, a text can be copied and a contact added to Contacts. Contactless payments are not supported."
+msgstr "כל עוד NFC מופעל והטאבלט לא נעול, הוא קורא תגים ומדבקות NFC שמקרבים אליו: קישור נפתח באפליקציה שלו, אפשר להעתיק טקסט ולהוסיף איש קשר לאנשי קשר. אין תמיכה בתשלומים ללא מגע."
 
 # android: Settings wifi_proxy_settings[0] (several translations, short)
 #: src/ns-pages.c
@@ -3891,6 +4026,16 @@ msgstr "מעוין"
 msgid "VibeOS"
 msgstr "VibeOS"
 
+#. TRANSLATORS: the Business look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Business"
+msgstr "Business"
+
+#. TRANSLATORS: the Space look's name, a product name: keep it as it is
+#: src/ns-pages.c
+msgid "Space"
+msgstr "Space"
+
 #: src/ns-pages.c
 msgid "Material"
 msgstr "Material"
@@ -4030,20 +4175,9 @@ msgstr "מגש עליון"
 msgid "Back gesture"
 msgstr "מחוות חזרה"
 
-#. TRANSLATORS: Settings > Home screen > Themes: the look of every VibeOS app's parts (cards, switches, buttons)
 #: src/ns-pages.c
 msgid "UI"
 msgstr "ממשק"
-
-#. TRANSLATORS: the Business look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Business"
-msgstr "Business"
-
-#. TRANSLATORS: the Space look's name, a product name: keep it as it is
-#: src/ns-pages.c
-msgid "Space"
-msgstr "Space"
 
 #: src/ns-pages.c
 msgid "Language, formats"

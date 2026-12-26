@@ -150,7 +150,7 @@ export class PowerMenu {
             : shapeStyle(Color.surfaceContainerLow, CORNER)));
         this.layer.add_child(this._panel);
 
-        // the Top shade's sculpted look (Settings: VibeOS Business, VibeOS Space): its pictures baked as it is
+        // the Top shade's sculpted look (Settings: Business, Space): its pictures baked as it is
         // chosen, taken while the menu is shut
         this._skin = null;
         this._skinPending = false;

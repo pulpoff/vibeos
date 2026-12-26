@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-shell\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-24 04:17+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -289,6 +289,29 @@ msgctxt "media"
 msgid "Pause"
 msgstr "Призупинити"
 
+#. TRANSLATORS: an NFC tag was read; its body says what came of it
+#: nfc.js
+msgid "NFC tag"
+msgstr "NFC-мітка"
+
+#. TRANSLATORS: an NFC tag holds something (a Wi-Fi network, an Android app) that no app here opens
+#: nfc.js
+msgid "No app can open this tag."
+msgstr "Жоден додаток не може відкрити цю мітку."
+
+# android: SystemUI screenshot_copy_label
+#. TRANSLATORS: a button on an NFC tag's notification: its text to the clipboard
+#: nfc.js
+msgid "Copy"
+msgstr "Копіювати"
+
+# android: SystemUI quick_settings_nfc_label
+#. TRANSLATORS: the name NFC tags' notifications show, as an app's
+#. Android's NFC tile, on a phone with a reader (nfc.js): tags are read while it is on and the phone unlocked
+#: nfc.js qs.js
+msgid "NFC"
+msgstr "NFC"
+
 # android: Framework now_string_shortest (short)
 #. TRANSLATORS: how long ago a notification came, shortest: under a minute
 #: notifications.js
@@ -364,6 +387,12 @@ msgstr "Сповіщень немає"
 #: pairdialog.js
 msgid "Needs an administrator"
 msgstr "Потрібен адміністратор"
+
+#. TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+#. (Settings, Location)
+#: pairdialog.js
+msgid "Turn on Location?"
+msgstr "Увімкнути місцезнаходження?"
 
 #. TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name
 #: pairdialog.js
@@ -449,6 +478,28 @@ msgstr ""
 msgid "Remove"
 msgstr "Вилучити"
 
+#. TRANSLATORS: under "Turn on Location?"; %s is the app's name
+#: pairdialog.js
+#, javascript-format
+msgid "%s needs your location, and Location is off."
+msgstr "Додатку %s потрібне ваше місцезнаходження, але визначення місцезнаходження вимкнено."
+
+# android: SystemUI hearing_devices_settings_button
+#: pairdialog.js qs.js
+msgid "Settings"
+msgstr "Налаштування"
+
+#. TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+#. by itself
+#: pairdialog.js
+msgid "Not now"
+msgstr "Не зараз"
+
+#. TRANSLATORS: a button of "Turn on Location?": turns Location on for every app
+#: pairdialog.js
+msgid "Turn on"
+msgstr "Увімкнути"
+
 #: pairdialog.js
 msgid ""
 "It needs the password of another account, which the tablet cannot ask for "
@@ -500,15 +551,16 @@ msgstr "Розблокуйте телефон, щоб відповісти."
 msgid "Tap to try again."
 msgstr "Торкніться, щоб повторити спробу."
 
+# android: Framework power_off (short)
+#. the panel at its tallest: two rows of buttons, their labels one line
+#: powermenu.js
+msgid "Power off"
+msgstr "Вимкнути"
+
 # android: Framework global_action_lockdown (short)
 #: powermenu.js
 msgid "Lockdown"
 msgstr "Блокування"
-
-# android: Framework power_off (short)
-#: powermenu.js
-msgid "Power off"
-msgstr "Вимкнути"
 
 # android: Framework global_action_restart (several translations, short)
 #: powermenu.js
@@ -622,11 +674,6 @@ msgid_plural "%d apps are active"
 msgstr[0] "%d активний додаток"
 msgstr[1] "%d активні додатки"
 msgstr[2] "%d активних додатків"
-
-# android: SystemUI hearing_devices_settings_button
-#: qs.js
-msgid "Settings"
-msgstr "Налаштування"
 
 # android: SystemUI accessibility_quick_settings_power_menu (several translations, short)
 #: qs.js

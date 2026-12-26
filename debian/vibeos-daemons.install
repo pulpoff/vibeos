@@ -15,3 +15,5 @@ usr/libexec/vibeos-swipe-migrate
 usr/share/polkit-1/actions/org.vibeos.set-screen-lock.policy
 usr/share/polkit-1/rules.d/45-vibeos-swipe.rules
 usr/share/polkit-1/rules.d/50-vibeos-set-screen-lock.rules
+usr/sbin/vibeos-wifi-idle
+usr/lib/systemd/system/vibeos-wifi-idle.service

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-camera\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-26 01:54+0100\n"
+"POT-Creation-Date: 2026-12-24 04:32+0100\n"
 "PO-Revision-Date: 2026-11-25 22:34+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: Ukrainian\n"
@@ -28,11 +28,6 @@ msgstr "Знімайте фото й відео, скануйте штрихко
 #: data/vibeos.Camera.desktop.in
 msgid "Camera;Photo;Video;Picture;Selfie;QR;Barcode;"
 msgstr "камера;фото;відео;знімок;селфі;QR;штрихкод;Camera;Photo;Video;Picture;Selfie;Barcode;"
-
-# android: Aperture cancel_button_description
-#: src/cam-dialogs.c
-msgid "Cancel"
-msgstr "Скасувати"
 
 # android: Aperture location_permission_dialog_title
 #: src/cam-dialogs.c
@@ -141,11 +136,6 @@ msgstr ""
 "Камерами керує <a href=\"https://libcamera.org/\">libcamera</a> за ліцензією "
 "GNU LGPL 2.1 або пізнішої версії."
 
-# android: Aperture title_activity_settings
-#: src/cam-settings.c
-msgid "Settings"
-msgstr "Налаштування"
-
 # android: Aperture edge_mode_off (several translations, short)
 #: src/cam-settings.c
 msgctxt "mirror"
@@ -193,16 +183,11 @@ msgstr "Як у системі"
 msgid "Nothing"
 msgstr "Нічого"
 
-# android: Framework action_bar_up_description (short)
+# android: Aperture title_activity_settings
+#. the root page
 #: src/cam-settings.c
-msgid "Navigate up"
-msgstr "Перейти вгору"
-
-# android: Framework input_method_nav_back_button_desc (short)
-#. the shell's back gesture presses a "Back" button at the window's top over the accessibility bus
-#: src/cam-settings.c
-msgid "Back"
-msgstr "Назад"
+msgid "Settings"
+msgstr "Налаштування"
 
 # android: Aperture general_header
 #: src/cam-settings.c
@@ -247,6 +232,7 @@ msgid "Indicator that shows device orientation"
 msgstr "Індикатор орієнтації пристрою"
 
 # android: Aperture gestures_title
+#. Gestures: one card per key the phone has; a GNOME phone has the volume keys
 #: src/cam-settings.c
 msgid "Gestures"
 msgstr "Жести"
@@ -448,6 +434,11 @@ msgstr "Пристрій перегрівся й буде вимкнений."
 #: src/cam-window.c
 msgid "Location permissions not granted by the user."
 msgstr "Користувач не дозволив отримувати місцеперебування."
+
+#. TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off
+#: src/cam-window.c
+msgid "Location is off. Photos are saved without it."
+msgstr "Визначення місцезнаходження вимкнено. Фото зберігаються без геоданих."
 
 # android: Aperture pro_button_description
 #: src/cam-window.c

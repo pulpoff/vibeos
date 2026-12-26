@@ -18,8 +18,8 @@
  *   a session bus       only with --bus-call: xdg-dbus-proxy's, at /run/vibeos/bus, which lets through only the
  *                       method calls named (xdg-dbus-proxy's --call=NAME=RULE, with --filter) and their replies
  * and nothing else: not the user's other files, not the rest of /run (no other sockets, no real bus, no agents), no
- * GPU, no cameras, no microphone, no other process. It is the user, not root, and cannot make a user namespace of its
- * own where bubblewrap can stop it.
+ * GPU, no cameras, no microphone, no other process, no NFC sockets (the apps' seccomp filter, vs-seccomp.h). It is the
+ * user, not root, and cannot make a user namespace of its own where bubblewrap can stop it.
  *
  * The bus filter runs outside, on the caller's session bus, in the caller's process group, listening in a directory
  * of its own ($XDG_RUNTIME_DIR/vibeos-sandbox/dev-bus/<pid>, swept once its sandbox is gone); bubblewrap holds the
@@ -62,6 +62,7 @@ typedef struct {
   const char *const *setenv;    /* "NAME=VALUE", set inside as well (vs_dev_setenv_ok names) */
   const char *bus_socket;       /* the filtered session bus's socket on the host, or NULL: no bus */
   int sync_fd;                  /* kept open while the sandbox runs (the bus filter's); 2 or less: none */
+  int seccomp_fd;               /* the seccomp filter bubblewrap loads (vs-seccomp.h); 2 or less: none (tests) */
   const char *const *command;
 } VsDevSandbox;
 

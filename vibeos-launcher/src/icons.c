@@ -857,7 +857,7 @@ icons_render (Icons *self, GAppInfo *info, int px)
       cairo_pop_group_to_source (cr);
       cairo_mask_surface (cr, mask, 0, 0);
       cairo_surface_destroy (mask);
-      /* and the pack's iconupon over it, as over a wrapped icon (VibeOS Business's rim round its leather face) */
+      /* and the pack's iconupon over it, as over a wrapped icon (Business's rim round its leather face) */
       g_autoptr (GdkPixbuf) upon = pack_pixbuf (pack, pick (pack->iconupon, id), px);
       if (upon)
         paint_pixbuf (cr, upon, px, 0, 0);

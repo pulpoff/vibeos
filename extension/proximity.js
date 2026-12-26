@@ -6,7 +6,9 @@
 //
 // Something near: the screen goes off at once (power.js cover: black, every touch taken, the shell awake and
 // unlocked). Far again: it comes back once the sensor has read far FAR_MS, as Android debounces it
-// (DisplayPowerController's PROXIMITY_SENSOR_NEGATIVE_DEBOUNCE_DELAY), and at once when the call ends, its sound
+// (DisplayPowerController's PROXIMITY_SENSOR_NEGATIVE_DEBOUNCE_DELAY, 250 ms; shorter here: the readings come late
+// already, through the sensor's own reports and iio-sensor-proxy's poll, and a sensor that reads near and far itself,
+// as the Samsung sensor hub's does, already keeps far from flickering), and at once when the call ends, its sound
 // moves off the earpiece, the screen goes to sleep, or the sensor goes (iio-sensor-proxy gone or started again: its
 // claim went with it, and is made again on the new one). The power key on a covered screen brings it back, and near
 // is then not followed until the sensor reads far once (power.js).
@@ -28,7 +30,7 @@ const DIALER_PATH = '/vibeos/Dialer/Calls';
 const AT_EAR = new Set([0, 1, 4, 5]);
 
 // far this long before the screen comes back
-export const FAR_MS = 250;
+export const FAR_MS = 100;
 
 // whether one of the calls (their CallStates) is at the ear
 export function callAtEar(states) {

@@ -130,8 +130,8 @@ const buttons = root => [...actors(root)].filter(a => a instanceof St.Button);
 const button = (root, label) => buttons(root).find(b => b.accessible_name === label);
 
 function dialogLayer() {
-    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.get_n_children() === 1 &&
-        a.get_first_child().constructor.name.includes('BoxLayout')) ?? null;
+    return Main.layoutManager.modalDialogGroup.get_children().find(a => a.visible && a.name === 'vibeosDialog') ??
+        null;
 }
 
 function ourNotifications() {
@@ -145,6 +145,10 @@ export async function run() {
     await sleep(300);
     const units = await import(`file://${DIR}/ext/units.js`);
     units.geometry.start();
+    // the stock shell this runs on lacks what the VibeOS shell's keyboard has (its bottom panel box, its map of
+    // popovers): the keyboard tests' stand-in for them, or the extension's keyboard cannot go in
+    const {standInForTheMobileShell} = await import(`file://${DIR}/keyboard-standin.js`);
+    standInForTheMobileShell();
     const kb = await import(`file://${DIR}/ext/keyboard/keyboard.js`);
     const swap = new kb.KeyboardSwap();
     check('the extension\'s keyboard is in', swap.active);

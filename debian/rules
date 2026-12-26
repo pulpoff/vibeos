@@ -63,6 +63,7 @@ override_dh_installsystemd:
 		gnome-desktop.service vibeos-dock.service
 	dh_installsystemd -pvibeos-session --no-start vibeos-logind-user-refresh.service
 	dh_installsystemd -pvibeos-daemons --no-enable --no-start --restart-after-upgrade input-boost.service
+	dh_installsystemd -pvibeos-daemons --no-enable --no-start --restart-after-upgrade vibeos-wifi-idle.service
 	dh_installsystemd -pvibeos-daemons vibeos-wakeup.service
 	dh_installsystemd -pvibeos-daemons vibeos-datausage.service
 	dh_installsystemd -psim-apn

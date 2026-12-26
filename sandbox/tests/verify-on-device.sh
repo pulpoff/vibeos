@@ -156,6 +156,14 @@ check "ModemManager (system bus)" "unreachable" \
   "$(inside 'gdbus introspect --system --dest org.freedesktop.ModemManager1 --object-path /org/freedesktop/ModemManager1 >/dev/null 2>&1 && echo reachable || echo unreachable')"
 check "GeoClue (system bus)" "unreachable" \
   "$(inside 'gdbus introspect --system --dest org.freedesktop.GeoClue2 --object-path /org/freedesktop/GeoClue2/Manager >/dev/null 2>&1 && echo reachable || echo unreachable')"
+check "neard, NFC (system bus)" "unreachable" \
+  "$(inside 'gdbus introspect --system --dest org.neard --object-path / >/dev/null 2>&1 && echo reachable || echo unreachable')"
+check "the kernel's NFC sockets (seccomp)" "EAFNOSUPPORT" \
+  "$(inside 'python3 -I -c "import errno, socket
+try:
+    socket.socket(39, socket.SOCK_SEQPACKET).close(); print(\"open\")
+except OSError as e:
+    print(errno.errorcode.get(e.errno))"')"
 check "dconf (every app's settings)" "unreachable" "$(reach ca.desrt.dconf /ca/desrt/dconf/Writer/user)"
 check "GNOME Shell (screenshots, windows)" "unreachable" "$(reach org.gnome.Shell /org/gnome/Shell)"
 check "GNOME Shell screenshots" "unreachable" "$(reach org.gnome.Shell.Screenshot /org/gnome/Shell/Screenshot)"

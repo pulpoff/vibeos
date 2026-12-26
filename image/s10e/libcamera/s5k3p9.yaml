@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: CC0-1.0
+# Samsung Galaxy S10e (beyond0lte) s5k3p9, rear ultrawide, fixed focus. The sensor's black level (64 at 10 bits = 4096)
+# and the colour matrices of Samsung's own calibration; not calibrated against a chart on this phone yet.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Ccm:
+      # From the stock camera HAL's calibration: Samsung's libexynoscamera3.so (the SM-G970F's vendor/lib64, sha256
+      # e886c9f32297485f7a385306b53eaae11a84477973c7696339a3b7a80765665d), the two forward matrices the HAL's S5K3P9
+      # entry sets: FORWARD_MATRIX1 at 0x246870 with REFERENCE_ILLUMINANT1 21 (D65) and FORWARD_MATRIX2 at 0x2468b8 with
+      # REFERENCE_ILLUMINANT2 17 (Standard A), as the HAL's own static info pairs them (its sensor constructor's
+      # illuminant bytes, the fields its metadata converter reports). Each is turned into a CCM as XYZ(D50) -> linear
+      # sRGB (Bradford-adapted) x forward matrix, so white stays white (each row sums to 1).
+      # The pair at 0x242c78/0x242cc0 that this file used before belongs to no sensor entry.
+      ccms:
+        - ct: 2856
+          ccm: [    1.727,   -0.678,   -0.048,
+                   -0.279,    1.424,   -0.145,
+                   -0.042,   -1.303,    2.345 ]
+        - ct: 6504
+          ccm: [    1.856,   -0.904,    0.048,
+                   -0.179,    1.349,   -0.170,
+                    0.006,   -0.841,    1.834 ]
+  - Adjust:
+  - Agc:
+...

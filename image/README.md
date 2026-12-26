@@ -647,8 +647,15 @@ is the release as a new install from the archive has it on the day: the 0.1.8 sy
 Shell mobile with `patches/gnome-shell` (`MOBILE_DEB`, the `vibeos-mobile-shell` package of `build-mobile-deb.sh`, from
 0.1.8; `MOBILE`, `build-mobile.sh`'s tar, before) in an arm64 chroot (qemu-user), removes GNOME Settings, Showtime,
 the GNOME apps in `kit/ourapps-remove` and GNOME's file previewer (`gnome-sushi`, which since 51 brings LibreOffice's
-core and a LibreOffice icon with no LibreOffice app) with what it alone kept, sets the home screen from `kit/`, and
-checks, labels (`vibeos`) and shrinks the image. The apps from Software (Navi from 0.3.0, OBD2, Car, Podcasts, Getit and Racer: `FROM_SOFTWARE`) stay out
+core and a LibreOffice icon with no LibreOffice app) with what it alone kept, then what a phone never uses
+(`kit/slim-remove`: vim, printing, GNOME's wallpapers, fwupd, exim4, GNOME's sharing, ImageMagick and libraries
+nothing needs; exactly those, purged), sets the home screen from `kit/`, and checks, labels (`vibeos`) and shrinks the
+image, its free blocks punched to holes (`e2fsck -E discard`: zeros in the zip instead of what the build deleted). Its
+`/etc/dpkg/dpkg.cfg.d/vibeos-slim` (`rootfs/vibeos-slim.dpkg.cfg`) makes dpkg leave out the files a phone never
+reads, in the image and in every package installed later: other languages' translations and IBus emoji names (VibeOS's
+ten languages stay), the documentation but each package's licences, and Mesa's Vulkan drivers for GPUs no VibeOS
+device has. `dpkg-slim.py prune` takes the base's own copies of them out; `dpkg --verify` lists those files as
+missing, and `dpkg-slim.py verify` drops those lines wherever a check reads it. The apps from Software (Navi from 0.3.0, OBD2, Car, Podcasts, Getit and Racer: `FROM_SOFTWARE`) stay out
 of it even when `VDEBS` has them: a phone installs them from Software. It refuses any development version, a relaxed version pin on a VibeOS library, and any package or
 file named in `FORBID`. The third-party icon packs and parallax sets the 0.1.3 zip carries (`ART`) are not in this
 repository; left unset, the image has VibeOS's own icons and the NASA solar-system wallpaper only. `SYSDIVERT=DIR`

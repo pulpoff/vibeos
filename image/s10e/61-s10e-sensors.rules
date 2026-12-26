@@ -1,17 +1,26 @@
 # Galaxy S10e, S10 and S10+ sensor hub (bcm4775-shub): the hub reports in Android's axis convention,
-# iio-sensor-proxy expects X and Y the other way round. That is the S10e's matrix, the first line.
+# iio-sensor-proxy expects X and Y the other way round. That is the S10e's matrix, the first line, and the S10's and
+# S10+'s on a kernel that sends each phone its own positions, the last line.
 #
 # The S10 and S10+ have the accelerometer mounted another way: Samsung's devicetrees give the hub the chip's
-# position (ssp-acc-position) 7 on every S10e and 4 on the retail S10 and S10+ (revisions 18 and up), and this
-# driver sends the hub no position, so on them the S10e's matrix is a quarter turn off (an upright S10 shows
-# landscape). Their matrix is the last line here, the one place to change it (s10e-model: which phone this is).
+# position (ssp-acc-position) 7 on every S10e and 4 on the retail S10 and S10+ (revisions 18 and up), and the hub
+# turns the chip's readings into Android's axes by the position it is sent: the same axes on all three phones when
+# each is sent its own. linux-beyond0lte's bcm4775_shub does that from the S10 family's final kernel on ("the Galaxy
+# S10's and S10+'s own sensor formation") and shows what it sent in the hub's sensor_formation attribute, which the
+# last line matches. An older kernel sends all three the S10e's 7, a quarter turn off on the S10 and S10+ (an
+# upright S10 shows landscape), and gives the third line their matrix for that kernel (s10e-model: which phone).
 # UNCONFIRMED on a phone: "0, 1, 0; -1, 0, 0" is the S10e's matrix composed with the turn from position 7 to 4 in
 # Samsung's position table; the tester's description of the S10 points at the opposite turn, "0, -1, 0; 1, 0, 0".
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{ACCEL_MOUNT_MATRIX}="-1, 0, 0; 0, -1, 0; 0, 0, 1"
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", IMPORT{program}="/usr/local/sbin/s10e-model udev"
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ENV{S10E_MODEL}=="s10|s10plus", ENV{ACCEL_MOUNT_MATRIX}="0, 1, 0; -1, 0, 0; 0, 0, 1"
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-accel", ATTRS{sensor_formation}=="?*", ENV{ACCEL_MOUNT_MATRIX}="-1, 0, 0; 0, -1, 0; 0, 0, 1"
 # in_proximity_raw is the hub's own near (1) / far (0) decision. iio-sensor-proxy takes near as a reading above the
 # level (10 % above it from far, 10 % under it from near): at "1" the hub's 1 was never near (1 > 1.1), and no whole
 # number works for a 0/1 channel. "0.5" needs iio-sensor-proxy 3.9-1+vibeos3, which reads the level as a decimal
 # (patches/iio-sensor-proxy/3.9-1+vibeos3; the package's Depends): an older one reads it as 0 and leaves the sensor out
 SUBSYSTEM=="iio", ATTR{name}=="bcm4775-prox", ENV{PROXIMITY_NEAR_LEVEL}="0.5"
+# ... read every 50 ms while claimed (only in a call at the ear: extension/proximity.js), not iio-sensor-proxy's 700:
+# the hub reports it every 200 ms, and the screen at the ear followed it up to 700 ms late each way. PROXIMITY_POLL_MS
+# needs iio-sensor-proxy 3.9-1+vibeos4 (patches/iio-sensor-proxy/3.9-1+vibeos4); an older one leaves it at 700 ms
+SUBSYSTEM=="iio", ATTR{name}=="bcm4775-prox", ENV{PROXIMITY_POLL_MS}="50"

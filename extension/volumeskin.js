@@ -1,4 +1,4 @@
-// The volume dialog (volume.js) in a sculpted look of the Top shade (Settings: VibeOS Business, VibeOS Space): its pill
+// The volume dialog (volume.js) in a sculpted look of the Top shade (Settings: Business, Space): its pill
 // the look's plate (PART.CARD, cut to its height as the ringer's drawer opens and closes: skin.js setSlices), the
 // slider the quick settings' slab turned upright (its groove, its fill to the knob, the knob), the stream's icon over
 // its foot, the ringer's buttons the look's coins (the chosen one on), the settings button the look's glyph. All of it

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-shell\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-12-07 04:57+0100\n"
+"POT-Creation-Date: 2026-12-24 04:17+0100\n"
 "PO-Revision-Date: 2026-11-24 19:46+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: German\n"
@@ -274,6 +274,29 @@ msgctxt "media"
 msgid "Pause"
 msgstr "Pausieren"
 
+#. TRANSLATORS: an NFC tag was read; its body says what came of it
+#: nfc.js
+msgid "NFC tag"
+msgstr "NFC-Tag"
+
+#. TRANSLATORS: an NFC tag holds something (a Wi-Fi network, an Android app) that no app here opens
+#: nfc.js
+msgid "No app can open this tag."
+msgstr "Keine App kann dieses Tag öffnen."
+
+# android: SystemUI screenshot_copy_label
+#. TRANSLATORS: a button on an NFC tag's notification: its text to the clipboard
+#: nfc.js
+msgid "Copy"
+msgstr "Kopieren"
+
+# android: SystemUI quick_settings_nfc_label
+#. TRANSLATORS: the name NFC tags' notifications show, as an app's
+#. Android's NFC tile, on a phone with a reader (nfc.js): tags are read while it is on and the phone unlocked
+#: nfc.js qs.js
+msgid "NFC"
+msgstr "NFC"
+
 #. TRANSLATORS: how long ago a notification came, shortest: under a minute
 #: notifications.js
 msgid "now"
@@ -337,6 +360,12 @@ msgstr "Keine Benachrichtigungen"
 #: pairdialog.js
 msgid "Needs an administrator"
 msgstr "Administrator erforderlich"
+
+#. TRANSLATORS: the system's question when an app needs the phone's position and Location is off for every app
+#. (Settings, Location)
+#: pairdialog.js
+msgid "Turn on Location?"
+msgstr "Standort einschalten?"
 
 #. TRANSLATORS: an app records sound for the first time and asks for the microphone; %s is the app's name
 #: pairdialog.js
@@ -424,6 +453,27 @@ msgstr ""
 msgid "Remove"
 msgstr "Entfernen"
 
+#. TRANSLATORS: under "Turn on Location?"; %s is the app's name
+#: pairdialog.js
+#, javascript-format
+msgid "%s needs your location, and Location is off."
+msgstr "%s benötigt deinen Standort, aber der Standort ist ausgeschaltet."
+
+#: pairdialog.js qs.js
+msgid "Settings"
+msgstr "Einstellungen"
+
+#. TRANSLATORS: a button of "Turn on Location?": Location stays off, and the app does not ask again
+#. by itself
+#: pairdialog.js
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+#. TRANSLATORS: a button of "Turn on Location?": turns Location on for every app
+#: pairdialog.js
+msgid "Turn on"
+msgstr "Einschalten"
+
 #: pairdialog.js
 msgid ""
 "It needs the password of another account, which the tablet cannot ask for "
@@ -477,13 +527,14 @@ msgstr "Entsperre das Smartphone, um die Anfrage zu beantworten."
 msgid "Tap to try again."
 msgstr "Für einen neuen Versuch tippen."
 
-#: powermenu.js
-msgid "Lockdown"
-msgstr "Sperren"
-
+#. the panel at its tallest: two rows of buttons, their labels one line
 #: powermenu.js
 msgid "Power off"
 msgstr "Ausschalten"
+
+#: powermenu.js
+msgid "Lockdown"
+msgstr "Sperren"
 
 #: powermenu.js
 msgid "Restart"
@@ -580,10 +631,6 @@ msgid "%d app is active"
 msgid_plural "%d apps are active"
 msgstr[0] "%d App ist aktiv"
 msgstr[1] "%d Apps sind aktiv"
-
-#: qs.js
-msgid "Settings"
-msgstr "Einstellungen"
 
 #: qs.js
 msgid "Power menu"

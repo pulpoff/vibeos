@@ -56,7 +56,8 @@ read-only, a home of its own where the user's home is
 its own
 .I /tmp
 and processes, the compositor's, PipeWire's and PulseAudio's sockets, the GPU, and a session bus filtered by
-xdg-dbus-proxy (in a bubblewrap of its own). It never sees the system bus, the sound cards or the input devices.
+xdg-dbus-proxy (in a bubblewrap of its own). It never sees the system bus, the sound cards or the input devices,
+and its NFC sockets fail as on a kernel without NFC (a seccomp filter: EAFNOSUPPORT).
 A /.flatpak-info names the app, so the portals (the file chooser, the location, the camera, notifications, running
 in the background), PipeWire and GNOME Shell treat it as they treat a Flatpak app. Of VibeOS's apps it reaches, with
 no permission, only Settings, to open one of its pages, and the Gallery's pick mode, whose pictures come to it

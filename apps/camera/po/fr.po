@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vibeos-camera\n"
 "Report-Msgid-Bugs-To: https://github.com/pulpoff/vibeos/issues\n"
-"POT-Creation-Date: 2026-11-25 13:29+0100\n"
+"POT-Creation-Date: 2026-12-24 04:32+0100\n"
 "PO-Revision-Date: 2026-11-24 03:42+0100\n"
 "Last-Translator: VibeOS translators\n"
 "Language-Team: French\n"
@@ -27,11 +27,6 @@ msgstr "Prendre des photos et des vidéos, scanner des codes-barres"
 #: data/vibeos.Camera.desktop.in
 msgid "Camera;Photo;Video;Picture;Selfie;QR;Barcode;"
 msgstr "Appareil photo;Photo;Vidéo;Image;Selfie;QR;Code-barres;Caméra;"
-
-# android: Aperture cancel_button_description
-#: src/cam-dialogs.c
-msgid "Cancel"
-msgstr "Annuler"
 
 # android: Aperture location_permission_dialog_title
 #: src/cam-dialogs.c
@@ -147,11 +142,6 @@ msgstr ""
 "Les caméras sont pilotées par <a href=\"https://libcamera.org/\">libcamera</"
 "a>, sous licence GNU LGPL 2.1 ou ultérieure."
 
-# android: Aperture title_activity_settings
-#: src/cam-settings.c
-msgid "Settings"
-msgstr "Paramètres"
-
 # android: Aperture edge_mode_off (several translations, short)
 #: src/cam-settings.c
 msgctxt "mirror"
@@ -199,16 +189,11 @@ msgstr "Paramètre système par défaut"
 msgid "Nothing"
 msgstr "Aucune"
 
-# android: Framework action_bar_up_description (several translations, short)
+# android: Aperture title_activity_settings
+#. the root page
 #: src/cam-settings.c
-msgid "Navigate up"
-msgstr "Parcourir vers le haut"
-
-# android: Framework input_method_nav_back_button_desc (several translations, short)
-#. the shell's back gesture presses a "Back" button at the window's top over the accessibility bus
-#: src/cam-settings.c
-msgid "Back"
-msgstr "Retour"
+msgid "Settings"
+msgstr "Paramètres"
 
 # android: Aperture general_header (several translations, short)
 #: src/cam-settings.c
@@ -256,6 +241,7 @@ msgid "Indicator that shows device orientation"
 msgstr "Indicateur de l'orientation de l'appareil"
 
 # android: Aperture gestures_title
+#. Gestures: one card per key the phone has; a GNOME phone has the volume keys
 #: src/cam-settings.c
 msgid "Gestures"
 msgstr "Gestes"
@@ -478,6 +464,11 @@ msgstr "Régulation thermique d'arrêt, l'appareil va s'éteindre."
 #: src/cam-window.c
 msgid "Location permissions not granted by the user."
 msgstr "Autorisations de localisation non accordées par l'utilisateur."
+
+#. TRANSLATORS: a toast: Location (Settings, Location) stayed off, so Save location was turned off
+#: src/cam-window.c
+msgid "Location is off. Photos are saved without it."
+msgstr "La localisation est désactivée. Les photos sont enregistrées sans position."
 
 # android: Aperture pro_button_description
 #: src/cam-window.c

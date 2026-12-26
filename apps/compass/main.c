@@ -81,6 +81,12 @@ typedef struct {
   gboolean      have_position;
   double        lat, lon;
   char         *geo_error;
+  /* Location off (vibeos-location.h): the dial says so, a tap on it asks the shell to turn it on (the app asks by
+   * itself once a run), and the position starts once it is on */
+  VibeosLocationWatch *location;
+  gboolean      location_off, location_asked, location_asking;
+  GCancellable *location_cancel;
+  double        dial_cx, dial_cy, dial_r; /* the dial as last drawn, for a tap on its Location lines */
 } Compass;
 
 static void claim (Compass *c);
@@ -344,9 +350,69 @@ release (Compass *c)
 /* ---- where you are: one GeoClue client, started while in front ---- */
 
 static void
+location_answered (GObject *src, GAsyncResult *res, gpointer data)
+{
+  g_autoptr (GError) error = NULL;
+  gboolean on = vibeos_location_ask_finish (res, &error);
+  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    return;   /* the window closed */
+  Compass *c = data;
+  c->location_asking = FALSE;
+  if (error)
+    g_message ("compass: the shell cannot ask: %s", error->message);
+  else
+    g_message ("compass: Location %s", on ? "turned on" : "stays off");
+  /* on: the watch starts the position (location_on) */
+}
+
+/* the shell's "Turn on Location?": user_action for a tap on the dial (always asked), else the app's own need (once a
+ * run, and not after the user's Not now) */
+static void
+ask_location (Compass *c, gboolean user_action)
+{
+  if (c->location_asking || c->closed || (!user_action && c->location_asked))
+    return;
+  c->location_asked = TRUE;
+  c->location_asking = TRUE;
+  if (!c->location_cancel)
+    c->location_cancel = g_cancellable_new ();
+  vibeos_location_ask (APP_ID, user_action, c->location_cancel, location_answered, c);
+}
+
+static void
+location_off (Compass *c)
+{
+  c->location_off = TRUE;
+  g_clear_pointer (&c->geo_error, g_free);
+  gtk_widget_queue_draw (c->area);
+  ask_location (c, FALSE);
+}
+
+/* Location went on, however it went on: the position, while in front */
+static void
+location_on (gpointer data)
+{
+  Compass *c = data;
+  c->location_off = FALSE;
+  gtk_widget_queue_draw (c->area);
+  if (c->active && !c->closed)
+    geo_start (c);
+}
+
+static void
 geo_failed (Compass *c, const char *what, GError *error)
 {
   g_message ("compass: %s: %s", what, error ? error->message : "?");
+  /* turned down moments after Location went on (GeoClue not told yet): asked again a second later */
+  if (error && c->location && vibeos_location_watch_refused (c->location)) {
+    geo_stop (c);
+    return;
+  }
+  if (vibeos_location_error_is_off (error)) {
+    geo_stop (c);
+    location_off (c);
+    return;
+  }
   g_free (c->geo_error);
   c->geo_error = g_strdup (_("Location unavailable"));
   gtk_widget_queue_draw (c->area);
@@ -434,6 +500,12 @@ geo_start (Compass *c)
 {
   if (c->geo_client || c->geo_asked)
     return;
+  /* Location off: GeoClue would only turn the compass down */
+  if (!vibeos_location_enabled ()) {
+    location_off (c);
+    return;
+  }
+  c->location_off = FALSE;
   if (!c->system) {
     g_autoptr (GError) error = NULL;
     c->system = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
@@ -526,6 +598,9 @@ on_close (GtkWindow *win, gpointer data)
   }
   release (c);
   geo_stop (c);
+  /* the shell's question, if one is open, answers no one now */
+  g_cancellable_cancel (c->location_cancel);
+  g_clear_pointer (&c->location, vibeos_location_watch_free);
   return FALSE;
 }
 
@@ -697,7 +772,16 @@ draw (GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
   cairo_fill (cr);
   source (cr, VIBEOS_ON_SURFACE, 1);
   centred (cr, wd, _("Location"), R * 0.07, TRUE, cx, cy + R * 0.38);
-  if (c->have_position) {
+  c->dial_cx = cx;
+  c->dial_cy = cy;
+  c->dial_r = R;
+  if (c->location_off && !c->have_position) {
+    source (cr, VIBEOS_ON_SURFACE_VARIANT, 1);
+    /* TRANSLATORS: on the dial, under "Location", while Location (Settings, Location) is off for every app */
+    centred (cr, wd, _("Location is off"), R * 0.062, FALSE, cx, cy + R * 0.49);
+    /* TRANSLATORS: on the dial, under "Location is off": a tap there offers to turn it on */
+    centred (cr, wd, _("Tap to turn it on"), R * 0.062, FALSE, cx, cy + R * 0.59);
+  } else if (c->have_position) {
     char lat[32], lon[32];
     dms (lat, sizeof lat, c->lat, C_("direction", "N"), C_("direction", "S"));
     dms (lon, sizeof lon, c->lon, C_("direction", "E"), C_("direction", "W"));
@@ -707,6 +791,17 @@ draw (GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
     source (cr, VIBEOS_ON_SURFACE_VARIANT, 1);
     centred (cr, wd, c->geo_error ? c->geo_error : _("Locating…"), R * 0.062, FALSE, cx, cy + R * 0.49);
   }
+}
+
+/* a tap on the dial's Location lines while Location is off: the shell offers to turn it on */
+static void
+on_dial_released (GtkGestureClick *click, int n, double x, double y, Compass *c)
+{
+  if (!c->location_off || c->dial_r <= 0)
+    return;
+  double dy = (y - c->dial_cy) / c->dial_r, dx = (x - c->dial_cx) / c->dial_r;
+  if (dy >= 0.28 && dy <= 0.68 && fabs (dx) <= 0.6)
+    ask_location (c, TRUE);
 }
 
 /* ---- the window ---- */
@@ -800,6 +895,10 @@ on_activate (GtkApplication *app, gpointer data)
   gtk_widget_set_hexpand (c->area, TRUE);
   gtk_widget_set_vexpand (c->area, TRUE);
   gtk_drawing_area_set_draw_func (GTK_DRAWING_AREA (c->area), draw, c, NULL);
+  GtkGesture *tap = gtk_gesture_click_new ();
+  g_signal_connect (tap, "released", G_CALLBACK (on_dial_released), c);
+  gtk_widget_add_controller (c->area, GTK_EVENT_CONTROLLER (tap));
+  c->location = vibeos_location_watch_new (location_on, c);
   c->status = gtk_label_new ("");
   gtk_widget_add_css_class (c->status, "compass-status");
   gtk_label_set_wrap (GTK_LABEL (c->status), TRUE);
@@ -888,5 +987,7 @@ main (int argc, char **argv)
   g_clear_object (&c.sensor);
   g_clear_object (&c.system);
   g_free (c.geo_error);
+  g_clear_pointer (&c.location, vibeos_location_watch_free);
+  g_clear_object (&c.location_cancel);
   return status;
 }

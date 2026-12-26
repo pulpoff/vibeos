@@ -1481,6 +1481,37 @@ reverse_geocode (double lat, double lon, const char *language, ToolRun *run)
                                                          "properties"));
 }
 
+/* Location is off and the user asked where they are: the shell's "Turn on Location?" (vibeos.Shell AskLocation, as
+ * libvibeos's vibeos-location.h asks it, the user's own request), waited for as long as the user takes (the run can
+ * be stopped meanwhile). TRUE when Location is on then */
+static gboolean
+ask_location (ToolRun *run)
+{
+  g_autoptr (GError) failed = NULL;
+  g_autoptr (GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SESSION, tool_run_cancellable (run), &failed);
+  g_autoptr (GVariant) reply = NULL;
+  gboolean on = FALSE;
+
+  /* (the tests' dry run asks no one: the shell's question is outside) */
+  if (tool_run_dry (run))
+    {
+      g_message ("tools: dry run: the shell would ask to turn Location on");
+      return FALSE;
+    }
+  if (bus)
+    reply = g_dbus_connection_call_sync (bus, "vibeos.Shell", "/vibeos/Shell", "vibeos.Shell", "AskLocation",
+                                         g_variant_new ("(sb)", "vibeos.Agent", TRUE), G_VARIANT_TYPE ("(b)"),
+                                         G_DBUS_CALL_FLAGS_NO_AUTO_START, G_MAXINT, tool_run_cancellable (run),
+                                         &failed);
+  if (!reply)
+    {
+      g_message ("tools: the shell cannot ask to turn Location on: %s", failed->message);
+      return FALSE;
+    }
+  g_variant_get (reply, "(b)", &on);
+  return on;
+}
+
 JsonNode *
 tool_get_location (JsonObject *args, ToolRun *run, GError **error)
 {
@@ -1491,13 +1522,28 @@ tool_get_location (JsonObject *args, ToolRun *run, GError **error)
   const char *keys[][2] = { { "street", "street" }, { "district", "district" }, { "town", "city" },
                             { "county", "county" }, { "country", "country" } };
 
+  gboolean turned_on = FALSE;
+
   if (location && !g_settings_get_boolean (location, "enabled"))
     {
-      tool_error (error, "Location is turned off on this phone: the user can turn it on in the quick settings.");
-      return NULL;
+      /* (no: Not now, Settings, the phone locked, or no shell to ask) */
+      if (!ask_location (run))
+        {
+          tool_error (error, "Location is turned off on this phone: the user can turn it on in the quick settings.");
+          return NULL;
+        }
+      turned_on = TRUE;
     }
   if (!geoclue_position (&lat, &lon, &accuracy, run, error))
-    return NULL;
+    {
+      /* turned on just now: GeoClue may not have heard from the shell yet (libvibeos's VIBEOS_LOCATION_RETRY_S) */
+      if (!turned_on || g_cancellable_is_cancelled (tool_run_cancellable (run)))
+        return NULL;
+      g_clear_error (error);
+      g_usleep (G_USEC_PER_SEC);
+      if (!geoclue_position (&lat, &lon, &accuracy, run, error))
+        return NULL;
+    }
   tool_run_add_sent (run, "the phone's position, to Navi's place search on VibeOS's server, to name the street");
   place = reverse_geocode (lat, lon, "en", run);
   if (!place)

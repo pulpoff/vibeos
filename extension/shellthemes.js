@@ -17,7 +17,7 @@ const LOOKS = {
     'shade-notification-theme': ['vibeos', 'vibeos2', 'material', 'gnome'],
 };
 
-// The top shade's sculpted looks, "vibeos-business" and "vibeos-space" (VibeOS Business, VibeOS Space): the VibeOS
+// The top shade's sculpted looks, "vibeos-business" and "vibeos-space" (Business, Space): the VibeOS
 // look's layout and motion, its quick settings drawn as objects of leather, wood, metal (skin.js; its SKIN_LOOKS are
 // these). Everything else reads them as "vibeos". Apart from LOOKS so that a look added there merges in as it is.
 const SHADE_SKIN_LOOKS = ['vibeos-business', 'vibeos-space'];
