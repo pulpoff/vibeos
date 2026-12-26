@@ -141,8 +141,8 @@ To run without a display manager, see `/usr/share/doc/vibeos-session/README.Debi
 A single-zip install image puts VibeOS on a whole phone in one step from LineageOS's recovery. One file,
 `vibeos-VERSION-DEVICE.zip`, holds both the system and the phone's own part: kernel modules, firmware and the boot
 loader. It asks nothing, erases Android and everything on the internal storage, and restarts into VibeOS. LineageOS's
-recovery stays on the phone, so you can install again or go back to Android. The current images, 0.2.5 (their
-VibeOS packages at 1:0.2.5), are for:
+recovery stays on the phone, so you can install again or go back to Android. The current images, 0.3.1 (their
+VibeOS packages at 1:0.3.1), are for:
 
 - the Samsung Galaxy S10e (`beyond0lte`), from LineageOS 23 or newer recovery
 - the Samsung Galaxy S20 FE, Exynos (`r8s`), from LineageOS 23 or newer recovery
@@ -163,7 +163,7 @@ then Apply from ADB, and run:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
-adb sideload vibeos-0.2.5-s10-family.zip
+adb sideload vibeos-0.3.1-s10-family.zip
 ```
 
 **To build one** from a release's system image and device package, on Debian 13 or later:

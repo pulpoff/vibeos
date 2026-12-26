@@ -27,7 +27,7 @@ body:
     attributes:
       label: Zip
       description: The file you installed.
-      placeholder: vibeos-0.2.5-s10-family.zip
+      placeholder: vibeos-0.3.1-s10-family.zip
     validations:
       required: true
   - type: input

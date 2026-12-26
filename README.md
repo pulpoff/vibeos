@@ -58,13 +58,13 @@ What works on each, in detail: [Devices](#devices) below. Your phone isn't liste
 2. **Download** your phone's zip, `SHA256SUMS` and `INSTALL-<device>.txt` from
    [vibeos.top/releases](https://vibeos.top/releases#download).
 3. **In recovery**, choose **Apply update → Apply from ADB**, and on your computer run
-   `adb sideload vibeos-0.2.5-<device>.zip`. About 10 to 20 minutes later the phone starts VibeOS.
+   `adb sideload vibeos-0.3.1-<device>.zip`. About 10 to 20 minutes later the phone starts VibeOS.
 
 > [!WARNING]
 > **This erases Android and everything on the phone.** Copy off what you want to keep first. LineageOS's recovery
 > stays on the phone, and each `INSTALL` text says how to go back to Android.
 
-The zips install VibeOS 0.2.5; Software's System update then brings 0.3.0, the current release, and later ones.
+The zips install VibeOS 0.3.1, the current release; later ones come with Software's System update.
 The Xiaomi Pad 5 installs from TWRP instead of LineageOS's recovery: its `INSTALL` text has the steps. Already
 running Debian or Mobian? Add VibeOS's signed apt archive instead: [Install with apt](docs/building.md#install-with-apt).
 
